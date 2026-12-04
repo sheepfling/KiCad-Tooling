@@ -27,7 +27,18 @@ _LandCoverageReviewReason = Literal[
     "unsupported_rotation",
 ]
 _LandFlashKey = tuple[_ApertureShape, int, int, int, int, int]
-_LandFlashPoint = tuple[int, int, int, int, int]
+_LandFlashPoint = tuple[int, int, int, int, int, int]
+_SUPPORTED_ROUNDRECT_ROTATION_PAIRS = frozenset(
+    {
+        (0, 0),
+        (0, 45_000),
+        (0, 90_000),
+        (0, 180_000),
+        (45_000, 45_000),
+        (90_000, 90_000),
+        (180_000, 180_000),
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +54,7 @@ class SourceLandRequirement:
     size_y_nm: int
     contact_layer: Literal["top", "bottom", "through"] = "through"
     roundrect_radius_nm: int = 0
+    aperture_rotation_mdeg: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,8 +95,9 @@ def source_land_assessment(
     """Separate supported flash checks from eligible contacts needing review.
 
     Gerber standard apertures preserve quarter-turn changes by swapping their
-    dimensions. Other source rotations require a macro representation; the
-    current parser reports those artifacts as unsupported instead of guessing.
+    dimensions. Bounded KiCad RoundRect output also preserves the tested
+    pad-local 45-degree aperture rotation; footprint-only placement changes
+    do not change that local aperture. Other source rotations remain unreviewed.
     Surface-mount lands apply only to their outer copper layer; plated through
     pads and vias apply to the complete copper stack.
     """
@@ -115,7 +128,14 @@ def source_land_assessment(
             continue
         assert shape is not None and pad.size_x_nm is not None and pad.size_y_nm is not None
         size_x_nm, size_y_nm = pad.size_x_nm, pad.size_y_nm
-        if shape != "circle" and pad.land_rotation_mdeg == 90_000:
+        aperture_rotation_mdeg = 0
+        if shape == "roundrect":
+            pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
+            if pad_rotation_mdeg == 90_000:
+                size_x_nm, size_y_nm = size_y_nm, size_x_nm
+            elif pad_rotation_mdeg == 45_000:
+                aperture_rotation_mdeg = pad_rotation_mdeg
+        elif shape != "circle" and pad.land_rotation_mdeg == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
         roundrect_radius_nm = (
             kicad_roundrect_radius_nm(size_x_nm, size_y_nm, pad.roundrect_rratio)
@@ -133,6 +153,7 @@ def source_land_assessment(
                 size_y_nm=size_y_nm,
                 contact_layer=pad.contact_layer,
                 roundrect_radius_nm=roundrect_radius_nm,
+                aperture_rotation_mdeg=aperture_rotation_mdeg,
             )
         )
     requirements.extend(
@@ -161,6 +182,7 @@ def source_land_assessment(
                 item.shape,
                 item.size_x_nm,
                 item.size_y_nm,
+                item.aperture_rotation_mdeg,
             ),
         )
     )
@@ -201,7 +223,11 @@ def _land_coverage_review_reason(
         return "missing_dimensions"
     if shape == "circle" and pad.size_x_nm != pad.size_y_nm:
         return "circular_dimensions_mismatch"
-    if shape != "circle" and pad.land_rotation_mdeg not in {0, 90_000}:
+    if shape == "roundrect":
+        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg)
+        if rotation_pair not in _SUPPORTED_ROUNDRECT_ROTATION_PAIRS:
+            return "unsupported_rotation"
+    elif shape != "circle" and pad.land_rotation_mdeg not in {0, 90_000}:
         return "unsupported_rotation"
     return None
 
@@ -354,12 +380,14 @@ def _land_flash_index(
         aperture_shape = _gerber_aperture_shape(aperture_shape_text)
         if aperture_shape is None:
             continue
+        rotation_mdeg = 0
         if aperture_shape == "C" and len(dimensions) == 1:
             size_x_mm, size_y_mm, radius_mm = dimensions[0], 0.0, 0.0
         elif aperture_shape in {"O", "R"} and len(dimensions) == 2:
             size_x_mm, size_y_mm, radius_mm = dimensions[0], dimensions[1], 0.0
-        elif aperture_shape == "RR" and len(dimensions) == 3:
-            size_x_mm, size_y_mm, radius_mm = dimensions
+        elif aperture_shape == "RR" and len(dimensions) in {3, 4}:
+            size_x_mm, size_y_mm, radius_mm = dimensions[:3]
+            rotation_mdeg = round(dimensions[3] * 1000) % 180_000 if len(dimensions) == 4 else 0
         else:
             continue
         x_mm, y_mm = feature.points[0]
@@ -369,6 +397,7 @@ def _land_flash_index(
             round(size_x_mm * _NM_PER_MM),
             round(size_y_mm * _NM_PER_MM),
             round(radius_mm * _NM_PER_MM),
+            rotation_mdeg,
         )
         key = (
             aperture_shape,
@@ -408,9 +437,12 @@ def _take_matching_flash(
                         )
                         candidates = available.get(key, [])
                         for index, candidate in enumerate(candidates):
-                            if all(
-                                abs(left - right) <= tolerance
-                                for left, right in zip(candidate, expected)
+                            if (
+                                all(
+                                    abs(left - right) <= tolerance
+                                    for left, right in zip(candidate[:5], expected)
+                                )
+                                and abs(candidate[5] - requirement.aperture_rotation_mdeg) <= 1
                             ):
                                 return candidates.pop(index)
     return None

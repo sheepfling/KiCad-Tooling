@@ -66,7 +66,9 @@ def _shrink_roundrect_aperture(text: str, scale: float) -> str:
         pytest.param(45, 0, (1.6, 1.0, 0.25, 45.0), id="pad-45-degrees"),
         pytest.param(90, 0, (1.0, 1.6, 0.25), id="pad-quarter-turn"),
         pytest.param(180, 0, (1.6, 1.0, 0.25), id="pad-half-turn"),
+        pytest.param(0, 0, (1.6, 1.0, 0.25), id="unrotated"),
         pytest.param(0, 45, (1.6, 1.0, 0.25), id="footprint-45-degrees-only"),
+        pytest.param(0, 90, (1.6, 1.0, 0.25), id="footprint-quarter-turn-only"),
         pytest.param(0, 180, (1.6, 1.0, 0.25), id="footprint-half-turn-only"),
     ),
 )
@@ -116,6 +118,11 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
     report = analyze_fabrication_connectivity(board, output_directory, settings)
 
     assert report.unsupported_reasons == ()
+    assert not any(
+        finding.code in {"SOURCE_LAND_FLASH_MISSING", "SOURCE_LAND_GEOMETRY_UNREVIEWED"}
+        and "J2-1" in finding.contacts
+        for finding in report.findings
+    )
     assert report.solder_paste_aperture_coverage == "complete"
     assert report.paste_aperture_minimum_coverage == "complete"
     assert report.paste_aperture_minimums_checked == 1
@@ -151,3 +158,69 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
     assert findings[0].paste_area_evidence is not None
     assert findings[0].paste_area_evidence.source_shape == "roundrect"
     assert findings[0].paste_area_evidence.observed_area_ratio == pytest.approx(0.25, abs=1e-5)
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_rotated_roundrect_copper_aperture_mismatch_is_reviewed(
+    tmp_path: Path, version: str
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    placement = '(footprint "Synthetic:TopCircle" (layer "F.Cu") (at 9 10)'
+    circular_pad = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    roundrect_pad = (
+        '(pad "1" smd roundrect (at 0 0 45) (size 1.6 1.0) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    assert source.count(placement) == 1
+    assert source.count(circular_pad) == 1
+    source = source.replace(placement, placement[:-1] + " 0)", 1)
+    source = source.replace(circular_pad, roundrect_pad, 1)
+    board.write_text(source, encoding="utf-8")
+
+    export_fabrication_outputs(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    settings = FabricationConnectivitySettings()
+    control = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert control.unsupported_reasons == ()
+    assert not any(
+        finding.code == "SOURCE_LAND_FLASH_MISSING" and "J2-1" in finding.contacts
+        for finding in control.findings
+    )
+
+    copper_gerber = output_directory / "board-F_Cu.gbr"
+    original = copper_gerber.read_text(encoding="utf-8")
+    copper_layer = parse_gerber(copper_gerber, "F.Cu")
+    assert (
+        sum(
+            feature.kind == "flash" and feature.aperture is not None and feature.aperture[0] == "RR"
+            for feature in copper_layer.features
+        )
+        == 1
+    )
+    copper_gerber.write_text(_shrink_roundrect_aperture(original, 0.5), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert fault.unsupported_reasons == ()
+    missing = tuple(
+        finding
+        for finding in fault.findings
+        if finding.code == "SOURCE_LAND_FLASH_MISSING" and "J2-1" in finding.contacts
+    )
+    assert len(missing) == 1
+    assert missing[0].missing_layers == ("F.Cu",)

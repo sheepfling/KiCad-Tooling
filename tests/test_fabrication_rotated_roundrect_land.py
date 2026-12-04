@@ -1,0 +1,130 @@
+"""Source-land matching for native rotated RoundRect flashes."""
+
+from __future__ import annotations
+
+import pytest
+
+from kicad_tooling.hwrepo.fabrication_artwork import GerberFeature, GerberLayer
+from kicad_tooling.hwrepo.fabrication_contact_land import (
+    missing_source_land_flashes,
+    source_land_assessment,
+)
+from kicad_tooling.hwrepo.fabrication_contact_source import SourceComponentPad
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+
+
+def _roundrect_pad(
+    *, pad_rotation: int, land_rotation: int, land_orientation: int | None = None
+) -> SourceComponentPad:
+    return SourceComponentPad(
+        reference="J2",
+        number="1",
+        net_name="SIGNAL",
+        contact_layer="top",
+        x_nm=9_000_000,
+        y_nm=10_000_000,
+        pad_shape="roundrect",
+        size_x_nm=1_600_000,
+        size_y_nm=1_000_000,
+        roundrect_rratio=0.25,
+        pad_rotation_mdeg=pad_rotation,
+        land_rotation_mdeg=land_rotation,
+        land_orientation_mdeg=(land_rotation if land_orientation is None else land_orientation),
+    )
+
+
+@pytest.mark.parametrize(
+    (
+        "pad_rotation",
+        "land_rotation",
+        "land_orientation",
+        "aperture",
+        "expected_rotation",
+    ),
+    (
+        pytest.param(45_000, 45_000, 45_000, (1.6, 1.0, 0.25, 45.0), 45_000, id="pad-local-45"),
+        pytest.param(90_000, 90_000, 90_000, (1.0, 1.6, 0.25), 0, id="pad-local-90"),
+        pytest.param(180_000, 0, 180_000, (1.6, 1.0, 0.25), 0, id="pad-local-180"),
+        pytest.param(0, 45_000, 45_000, (1.6, 1.0, 0.25), 0, id="footprint-only-45"),
+        pytest.param(0, 90_000, 90_000, (1.6, 1.0, 0.25), 0, id="footprint-only-90"),
+        pytest.param(0, 0, 180_000, (1.6, 1.0, 0.25), 0, id="footprint-only-180"),
+        pytest.param(0, 0, 0, (1.6, 1.0, 0.25), 0, id="unrotated"),
+    ),
+)
+def test_supported_native_roundrect_rotations_match_source_flash(
+    pad_rotation: int,
+    land_rotation: int,
+    land_orientation: int,
+    aperture: tuple[float, ...],
+    expected_rotation: int,
+) -> None:
+    assessment = source_land_assessment(
+        (
+            _roundrect_pad(
+                pad_rotation=pad_rotation,
+                land_rotation=land_rotation,
+                land_orientation=land_orientation,
+            ),
+        ),
+        (),
+    )
+    layer = GerberLayer(
+        name="F.Cu",
+        layer="F.Cu",
+        features=(
+            GerberFeature(
+                kind="flash",
+                points=((9.0, -10.0),),
+                aperture=("RR", aperture),
+            ),
+        ),
+    )
+
+    assert assessment.unreviewed == ()
+    assert len(assessment.requirements) == 1
+    assert assessment.requirements[0].aperture_rotation_mdeg == expected_rotation
+    assert missing_source_land_flashes((layer,), assessment.requirements) == ()
+
+
+@pytest.mark.parametrize(
+    "aperture",
+    (
+        pytest.param((1.6, 1.0, 0.25, 30.0), id="wrong-angle"),
+        pytest.param((1.5, 1.0, 0.25, 45.0), id="wrong-width"),
+        pytest.param((1.6, 1.0, 0.2, 45.0), id="wrong-radius"),
+    ),
+)
+def test_rotated_roundrect_outline_mismatch_is_not_a_source_land_match(
+    aperture: tuple[float, ...],
+) -> None:
+    assessment = source_land_assessment(
+        (_roundrect_pad(pad_rotation=45_000, land_rotation=45_000),), ()
+    )
+    layer = GerberLayer(
+        name="F.Cu",
+        layer="F.Cu",
+        features=(
+            GerberFeature(
+                kind="flash",
+                points=((9.0, -10.0),),
+                aperture=("RR", aperture),
+            ),
+        ),
+    )
+
+    missing = missing_source_land_flashes((layer,), assessment.requirements)
+
+    assert len(missing) == 1
+    assert missing[0].requirement.contact == "J2-1"
+    assert missing[0].layers == ("F.Cu",)
+
+
+def test_unprobed_roundrect_pad_rotation_stays_unreviewed() -> None:
+    assessment = source_land_assessment(
+        (_roundrect_pad(pad_rotation=135_000, land_rotation=135_000),), ()
+    )
+
+    assert assessment.requirements == ()
+    assert len(assessment.unreviewed) == 1
+    assert assessment.unreviewed[0].reason == "unsupported_rotation"

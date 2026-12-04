@@ -239,20 +239,24 @@ annular-ring dimensions, or a complete copper outline. The finding follows the
 configured `review`/`block` mode and can be ignored only by its exact fingerprint
 with a written reason.
 
-For ordinary vias, full-stack plated through-hole pads, and standard circular, oval, or rectangular
-surface-mount pads without custom padstacks, the analyzer also requires a source-sized Gerber D03
-flash at the source center. A via or plated through-hole pad requires its flash on every copper
-layer; a surface-mount pad requires it only on its assigned outer layer (`F.Cu` or `B.Cu`).
-Quarter-turn pad orientations are compared with their exported aperture dimensions; non-circular
-pads at other angles may use Gerber macros the bounded parser does not support, so the overall
-analyzer remains `UNSUPPORTED`. It reports `SOURCE_LAND_FLASH_MISSING` only when raster analysis
-still sees copper at that contact on a layer where the source flash is absent. This catches a
-missing land that same-layer track or other artwork would otherwise make look present. Matching
-allows 13 nm for supported six-decimal inch coordinate and aperture quantization. Larger encoded
-aperture-size differences prompt review rather than being absorbed as manufacturing tolerance. A
-region-based substitute for a standard flash prompts for review rather than being treated as
-equivalent. This finding uses the same `review`/`block` and exact-fingerprint ignore policy. It
-verifies the expected flash record, not the full surrounding copper shape or annular-ring adequacy.
+For ordinary vias, full-stack plated through-hole pads, and standard circular, oval, rectangular,
+or rounded-rectangle surface-mount pads without custom padstacks, the analyzer also requires a
+source-sized Gerber D03 flash at the source center. A via or plated through-hole pad requires its
+flash on every copper layer; a surface-mount pad requires it only on its assigned outer layer
+(`F.Cu` or `B.Cu`). Quarter-turn standard apertures are compared with their exported dimensions.
+For the bounded KiCad `RoundRect` macro, pad-local 45° apertures retain their angle, pad-local 90°
+apertures swap dimensions, and pad-local 180° apertures are symmetric. Exact-version checks also
+cover footprint-only 45°, 90°, and 180° placements; those placements do not alter the local
+aperture signature. Other pad-local angle combinations remain unreviewed. It reports
+`SOURCE_LAND_FLASH_MISSING` only when raster analysis still sees copper at that contact on a layer
+where the expected source flash is absent. This catches a missing or mismatched land that
+same-layer track or other artwork would otherwise make look present. Matching allows 13 nm for
+supported six-decimal inch coordinate and aperture quantization and 1 mdeg for the bounded
+round-rectangle aperture angle. Larger encoded aperture-size differences prompt review rather than
+being absorbed as manufacturing tolerance. A region-based substitute for a standard flash prompts
+for review rather than being treated as equivalent. This finding uses the same `review`/`block` and
+exact-fingerprint ignore policy. It verifies the expected flash record, not the full surrounding
+copper shape or annular-ring adequacy.
 
 Eligible copper pads omitted from this matcher because they use a custom padstack, an unsupported
 shape or rotation, or incomplete dimensions produce `SOURCE_LAND_GEOMETRY_UNREVIEWED`. The
@@ -439,8 +443,9 @@ filled-region opening. It also measures a chamfered rectangular source pad when
 KiCad provides a finite chamfer ratio, declared corner list, and supported
 centered `FreePoly` output. Its source-area calculation subtracts the declared
 chamfer triangles and treats the other corners as rounded at the same KiCad
-corner length. The source copper-land outline remains separately unreviewed by
-the land-geometry check. Unsupported source shapes, malformed chamfer data,
+corner length. Its source copper-land outline is evaluated separately by the
+source-land geometry check; a paste-area match does not establish that outline.
+Unsupported source shapes, malformed chamfer data,
 custom padstacks, unsupported rounded-rectangle macro rotation fields,
 off-center or skewed RoundRect corner coordinates, ambiguous multiple centered
 openings, nearby off-center/segmented openings, and unbound requirements remain

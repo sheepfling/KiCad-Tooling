@@ -875,7 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc932):** LINT-589
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc933):** LINT-590
+  parses rotated KiCad RoundRect apertures without losing geometry. The
+  tag-scoped Docker selection passed 81 tests, including exact-version KiCad
+  10.0.0 and 10.0.5 controls. GitHub Actions run 1400 (`47349956379`) passed
+  the scoped gate and installed-wheel rehearsal against a separate project
+  checkout. Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc932):** LINT-589
   compares rotated chamfered copper apertures with the full source-pad outline.
   The tag-scoped Docker selection passed 104 tests on KiCad 10.0.0 and 10.0.5.
   GitHub Actions run 1399 (`47342973249`) passed the scoped gate and the
@@ -33300,8 +33306,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-590 — Parse rotated KiCad RoundRect apertures without losing geometry
 
-- **Status:** Implemented; local synthetic and exact-version native checks pass;
-  scoped hosted acceptance pending.
+- **Status:** Complete; local and tagged hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. KiCad emits rotated
   `RoundRect` corner centers in Gerber aperture macros for rotated pads. The
   existing parser accepted only axis-aligned corner centers, so copper
@@ -33348,7 +33353,63 @@ acceptance threads while new lint features proceed:
   seconds. Linux and Windows targeted Pyright checks reported zero diagnostics;
   Ruff checks and formatting passed; the focused fabrication module architecture
   test passed. Documentation and backlog checks are rerun before publication.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc933`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc933` passed
+  GitHub Actions run 1400 (`47349956379`), including the evidence-lint selection
+  and installed-wheel rehearsal against the separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-591 — Match rotated RoundRect copper flashes to source pads
+
+- **Status:** Implemented; local synthetic and exact-version native checks pass;
+  scoped hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-590 parses rotated KiCad
+  `RoundRect` apertures, but the source-land matcher still excluded those
+  rotations and four-value apertures. A wrong or missing pad flash could
+  therefore escape the expected-flash check when same-layer routing kept the
+  contact connected.
+- **Predicate:** For uncustomized rounded-rectangle source pads with valid
+  dimensions and `roundrect_rratio`, compare the Gerber D03 center, width,
+  height, corner radius, and bounded aperture angle against the native pad.
+  Distinguish pad-local rotations from footprint placement: pad-local 45°
+  retains the angle, pad-local 90° swaps dimensions, and pad-local 180° is
+  symmetric; footprint-only 45°, 90°, and 180° placements preserve the local
+  aperture signature in the pinned exports. Match center and dimensions within
+  the existing 13 nm tolerance and angle within 1 mdeg. Exact matches clear the
+  source-land geometry coverage gap and participate in the existing
+  `SOURCE_LAND_FLASH_MISSING` check. Advance the fabrication-connectivity
+  analyzer to version 53; report schema remains 11.
+- **Boundary:** The supported source/pad rotation pairs and export behavior are
+  exact-version tested on KiCad 10.0.0 and 10.0.5. Other pad-local angles,
+  combined pad/footprint rotations not present in the matrix, custom padstacks,
+  chamfered pads, invalid ratios, ambiguous centers, non-D03 substitutes, and
+  unsupported macro forms remain unreviewed or unsupported. A missing or
+  mismatched source-sized flash is reported only when raster evidence shows
+  copper at that contact; this does not prove physical continuity, land
+  solderability, annular-ring adequacy, or manufacturing quality.
+- **Fixtures:** Synthetic source/artifact cases cover pad-local 45°, 90°, and
+  180°, footprint-only 45°, 90°, and 180°, exact matches, wrong angle, wrong
+  width, wrong radius, and an unprobed 135° control that remains unreviewed.
+  Exact-version Docker cases export each supported rotation pair. A separate
+  native fault scales only the centered F.Cu `RoundRect` aperture while the
+  track still crosses J2-1; the expected source-flash finding must name J2-1
+  and F.Cu without an unsupported parse reason.
+- **Selection:** Select
+  `tests/test_fabrication_rotated_roundrect_land.py`,
+  `tests/test_fabrication_land_coverage.py`,
+  `tests/test_fabrication_connectivity.py`, and
+  `tests/test_fabrication_roundrect_rotation_native.py` with `design_lint`,
+  `evidence_lint`, and `pcb_lint`. Enable
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` for the exact-version Docker lane.
+- **Local validation (2026-12-04):** The focused synthetic source matching,
+  adjacent land coverage, and connectivity selection passed 37 tests. The
+  broader fabrication evidence slice passed 427 tests with 102 native-only
+  cases skipped. The exact annotated-tag selection passed 53 tests in 39.24
+  seconds. Its Docker RoundRect matrix passed 16 tests on KiCad 10.0.0 and
+  10.0.5, including an undersized copper-aperture fault with the route retained.
+  Linux and Windows-targeted Pyright reported zero diagnostics; Ruff, Rumdl,
+  mdrepo, tag-scope preflight, and the fabrication module architecture check
+  passed.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc934`.
 
 ## Completion and release gate
 
