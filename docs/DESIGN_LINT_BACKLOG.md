@@ -875,7 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc942):** LINT-599
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
+  matches native-verified combined RoundRect land rotations. The local
+  tag-scoped Docker selection passed 377 tests, including 12 exact-version
+  KiCad 10.0.0 and 10.0.5 combinations. GitHub Actions run 1410
+  (`47399543554`) passed the scoped evidence gate and installed-wheel rehearsal
+  against a separate project checkout. Package and preview jobs were skipped
+  under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc942):** LINT-599
   extends native-verified combined rotations to rectangular and oval lands.
   The local tag-scoped Docker selection passed 332 tests, including all 24
   exact-version KiCad 10.0.0 and 10.0.5 combinations. GitHub Actions run 1409
@@ -33886,8 +33893,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-600 — Match native-verified combined roundrect land rotations
 
-- **Status:** Implemented; focused exact-version Docker fault/control matrix
-  passes locally. Hosted acceptance is pending.
+- **Status:** Implemented and hosted-accepted.
 - **Gap:** LINT-599 supports combined diagonal rotations for rectangular and
   oval lands. Rounded-rectangle pads at the same pad-local and footprint
   rotations remained unreviewed even though KiCad emits a stable `RoundRect`
@@ -33926,6 +33932,46 @@ acceptance threads while new lint features proceed:
   reported zero diagnostics for the changed production modules. Ruff,
   formatting, Rumdl, mdrepo, tag-scope preflight, and `git diff --check` passed.
   The implementation modules and focused suites remain below 500 lines.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc943` passed
+  GitHub Actions run 1410 (`47399543554`), including the scoped evidence gate
+  and installed-wheel rehearsal against a separate project checkout. Package
+  and preview jobs were skipped under prerelease policy.
+
+#### LINT-601 — Match the native pad-local 135° RoundRect land
+
+- **Status:** Implemented; focused local acceptance passes. Hosted acceptance
+  is pending.
+- **Gap:** LINT-600 covered pad-local 135° RoundRect lands when the footprint
+  was rotated by 45°, 90°, or 135°. The common unrotated-footprint case still
+  remained unreviewed, even though its native Gerber signature retains the
+  same exact source-sized `RoundRect` aperture.
+- **Predicate:** Recognize only the `(pad-local 135°, footprint 0°)` source
+  orientation pair in addition to the previously validated pairs. Advance the
+  fabrication-connectivity analyzer to version 63; report schema remains 11.
+- **Boundary:** Verify the source and exported aperture on KiCad 10.0.0 and
+  10.0.5. Other untested combined angles, unsupported shapes, custom
+  padstacks, and unknown aperture macros remain unreviewed or unsupported.
+  Matching the source and Gerber aperture does not prove physical continuity,
+  solderability, manufacturing quality, or fabrication approval.
+- **Fixtures:** Extend the tooling-owned synthetic board with a native
+  pad-local 135°/footprint 0° valid control and a removed-flash fault on both
+  exact KiCad versions. Also check a changed source-sized RoundRect aperture
+  and retain an unsupported local-135°/footprint-30° unit control. No external
+  project source or proprietary board fixture is used.
+- **Selection:** Use the same 30-path `design_lint` and `evidence_lint`
+  selection as LINT-600, with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Local validation (2026-12-04):** The focused unit boundary selection passed
+  19 tests. The exact-version Docker test module passed all 34 fault/control
+  cases across KiCad 10.0.0 and 10.0.5. The full 30-path Docker selection
+  passed 385 tests in 158.89 seconds, including the analyzer-version
+  assertions and both native KiCad versions. The module-size architecture
+  test passed. Linux and Windows Pyright reported zero diagnostics for the
+  changed production modules. Ruff and formatting passed for all 22 changed
+  Python files; Rumdl and mdrepo passed for the changed documentation. The
+  30-path tag-scope preflight and `git diff --check` passed.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate

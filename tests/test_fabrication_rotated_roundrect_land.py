@@ -44,6 +44,14 @@ def _roundrect_pad(
     ),
     (
         pytest.param(45_000, 45_000, 45_000, (1.6, 1.0, 0.25, 45.0), 45_000, id="pad-local-45"),
+        pytest.param(
+            135_000,
+            135_000,
+            135_000,
+            (1.6, 1.0, 0.25, 135.0),
+            135_000,
+            id="pad-local-135-no-footprint",
+        ),
         pytest.param(90_000, 90_000, 90_000, (1.0, 1.6, 0.25), 0, id="pad-local-90"),
         pytest.param(180_000, 0, 180_000, (1.6, 1.0, 0.25), 0, id="pad-local-180"),
         pytest.param(0, 45_000, 45_000, (1.6, 1.0, 0.25), 0, id="footprint-only-45"),
@@ -87,8 +95,18 @@ def test_supported_native_roundrect_rotations_match_source_flash(
     assert missing_source_land_flashes((layer,), assessment.requirements) == ()
 
 
-@pytest.mark.parametrize("pad_rotation", (45_000, 135_000))
-@pytest.mark.parametrize("footprint_rotation", (45_000, 90_000, 135_000))
+@pytest.mark.parametrize(
+    ("pad_rotation", "footprint_rotation"),
+    (
+        pytest.param(45_000, 45_000, id="pad-45-footprint-45"),
+        pytest.param(45_000, 90_000, id="pad-45-footprint-90"),
+        pytest.param(45_000, 135_000, id="pad-45-footprint-135"),
+        pytest.param(135_000, 0, id="pad-135-no-footprint"),
+        pytest.param(135_000, 45_000, id="pad-135-footprint-45"),
+        pytest.param(135_000, 90_000, id="pad-135-footprint-90"),
+        pytest.param(135_000, 135_000, id="pad-135-footprint-135"),
+    ),
+)
 def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
     pad_rotation: int, footprint_rotation: int
 ) -> None:
@@ -152,7 +170,7 @@ def test_rotated_roundrect_outline_mismatch_is_not_a_source_land_match(
 
 def test_unprobed_roundrect_pad_rotation_stays_unreviewed() -> None:
     assessment = source_land_assessment(
-        (_roundrect_pad(pad_rotation=135_000, land_rotation=135_000),), ()
+        (_roundrect_pad(pad_rotation=135_000, land_rotation=165_000),), ()
     )
 
     assert assessment.requirements == ()

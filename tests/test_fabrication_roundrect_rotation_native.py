@@ -65,6 +65,7 @@ def _shrink_roundrect_aperture(text: str, scale: float) -> str:
     ("pad_rotation", "footprint_rotation", "expected_aperture"),
     (
         pytest.param(45, 0, (1.6, 1.0, 0.25, 45.0), id="pad-45-degrees"),
+        pytest.param(135, 0, (1.6, 1.0, 0.25, 135.0), id="pad-local-135-degrees"),
         pytest.param(90, 0, (1.0, 1.6, 0.25), id="pad-quarter-turn"),
         pytest.param(180, 0, (1.6, 1.0, 0.25), id="pad-half-turn"),
         pytest.param(0, 0, (1.6, 1.0, 0.25), id="unrotated"),
@@ -162,8 +163,18 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-@pytest.mark.parametrize("pad_rotation", (45, 135))
-@pytest.mark.parametrize("footprint_rotation", (45, 90, 135))
+@pytest.mark.parametrize(
+    ("pad_rotation", "footprint_rotation"),
+    (
+        pytest.param(45, 45, id="pad-45-footprint-45"),
+        pytest.param(45, 90, id="pad-45-footprint-90"),
+        pytest.param(45, 135, id="pad-45-footprint-135"),
+        pytest.param(135, 0, id="pad-135-no-footprint"),
+        pytest.param(135, 45, id="pad-135-footprint-45"),
+        pytest.param(135, 90, id="pad-135-footprint-90"),
+        pytest.param(135, 135, id="pad-135-footprint-135"),
+    ),
+)
 def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
     tmp_path: Path,
     version: str,
@@ -239,8 +250,9 @@ def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("pad_rotation", (45, 135))
 def test_native_rotated_roundrect_copper_aperture_mismatch_is_reviewed(
-    tmp_path: Path, version: str
+    tmp_path: Path, version: str, pad_rotation: int
 ) -> None:
     fixture_directory = tmp_path / "fixtures"
     fixture_directory.mkdir()
@@ -254,7 +266,7 @@ def test_native_rotated_roundrect_copper_aperture_mismatch_is_reviewed(
         '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
     )
     roundrect_pad = (
-        '(pad "1" smd roundrect (at 0 0 45) (size 1.6 1.0) '
+        f'(pad "1" smd roundrect (at 0 0 {pad_rotation}) (size 1.6 1.0) '
         '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
         '(net 1 "SIGNAL"))'
     )
