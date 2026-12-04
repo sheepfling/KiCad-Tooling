@@ -82,6 +82,8 @@ class GerberParser:
             return kind, (sizes[0] * self.scale, *sizes[1:])
         if kind == "FP":
             return kind, tuple(size * self.scale for size in sizes)
+        if kind == "RR" and len(sizes) == 4:
+            return kind, (*tuple(size * self.scale for size in sizes[:3]), sizes[3])
         return kind, tuple(size * self.scale for size in sizes)
 
     def _require_coordinate_header(self) -> None:

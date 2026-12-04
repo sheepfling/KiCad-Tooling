@@ -875,13 +875,19 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc928):** LINT-587
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc932):** LINT-589
+  compares rotated chamfered copper apertures with the full source-pad outline.
+  The tag-scoped Docker selection passed 104 tests on KiCad 10.0.0 and 10.0.5.
+  GitHub Actions run 1399 (`47342973249`) passed the scoped gate and the
+  installed-wheel rehearsal against a separate project checkout. Package and
+  preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc928):** LINT-587
   compares chamfered copper flashes against the complete source-pad outline.
   The tag-scoped selection passed 28 tests, including digest-pinned KiCad
   10.0.0 and 10.0.5 exports. Linux and Windows type checks, wheel/sdist builds,
   installed-wheel origin/version checks, and the separate-project external
-  rehearsal passed in GitHub Actions run 1395 (`47331181490`).
-  Package and preview jobs were skipped under prerelease policy.
+  rehearsal passed in GitHub Actions run 1395 (`47331181490`). Package and
+  preview jobs were skipped under prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc927):** LINT-586
   measures project-authored solder-paste minimums for supported chamfered lands.
   The tag-scoped selection passed 221 tests, including exact-version Docker
@@ -33237,8 +33243,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-589 — Compare rotated chamfered source-land outlines
 
-- **Status:** Implemented; local synthetic and exact-version native checks pass;
-  scoped hosted acceptance pending.
+- **Status:** Complete; local and hosted scoped acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-587/588 compared complete
   source chamfer outlines but left rotated pads outside the matcher. KiCad emits
   nonzero aperture rotations for chamfered `FreePoly0` and `Outline8P` artwork,
@@ -33288,7 +33293,62 @@ acceptance threads while new lint features proceed:
   90-degree pad rotations, the exact tag-scoped Docker selection passed 104
   tests in 84.97 seconds on the pinned KiCad 10.0.0 and 10.0.5 images. Tag
   scope and diff checks are rerun before publication.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc932`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc932` passed
+  GitHub Actions run 1399 (`47342973249`), including the selected evidence
+  tests and the installed-wheel rehearsal against the separate public project
+  checkout. Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-590 — Parse rotated KiCad RoundRect apertures without losing geometry
+
+- **Status:** Implemented; local synthetic and exact-version native checks pass;
+  scoped hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. KiCad emits rotated
+  `RoundRect` corner centers in Gerber aperture macros for rotated pads. The
+  existing parser accepted only axis-aligned corner centers, so copper
+  connectivity and an authored solder-paste area check could both become
+  `UNSUPPORTED` on an otherwise bounded aperture.
+- **Predicate:** Accept the exact KiCad `RoundRect` macro when its finite
+  corner-center coordinates describe a centered rectangle within the Gerber
+  coordinate tolerance and its aperture rotation field is zero. Recover side
+  lengths, radius, and orientation from the four ordered corners. Normalize
+  quarter turns to axis-aligned world dimensions; retain other pad-local
+  orientations in the aperture record for copper rasterization. Solder-paste
+  area remains rotation-invariant. Advance the fabrication-connectivity
+  analyzer to version 52; report schema remains 11.
+- **Boundary:** Native exports cover pad-local 45-, 90-, and 180-degree
+  rotations and footprint-only 45- and 180-degree placements on KiCad 10.0.0
+  and 10.0.5. Other native versions and angles are not implied. A nonzero
+  aperture rotation field, off-center or skewed corner centers, malformed
+  macros, and unsupported parameter forms remain `UNSUPPORTED`. Rotated
+  rounded corners are represented by a bounded 64-segment-per-quarter raster
+  outline and remain subject to the analyzer's existing raster phase and
+  resolution review. The check does not establish solderability, fabrication
+  quality, copper capacity, or physical continuity.
+- **Fixtures:** Reuse the tooling-owned multilayer fabrication board and
+  Gerber macro template. Synthetic cases cover axis-aligned, 45-degree, and
+  quarter-turn coordinates; off-center, skewed, and nonzero-macro-rotation
+  controls remain rejected. Raster tests verify that the rotated rectangle's
+  occupied area follows its angle and that bounds include its projected
+  extents. Exact-version Docker cases assert native aperture geometry for
+  pad-local 45/90/180-degree rotations, footprint-only 45/180-degree
+  placements, and scaled aperture faults that must produce a below-minimum
+  paste-area REVIEW with no unsupported reason.
+- **Selection:** Select
+  `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_gerber_roundrect_rotation.py`,
+  `tests/test_fabrication_paste_area_minimums.py`,
+  `tests/test_fabrication_paste_area_minimums_native.py`, and
+  `tests/test_fabrication_roundrect_rotation_native.py` with `design_lint` and
+  `evidence_lint`. Enable `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` for the
+  exact-version native lane.
+- **Local validation (2026-12-04):** The synthetic parser, bounds, raster, and
+  area selection passed 65 tests. The exact-version Docker rotation matrix
+  passed 10 fault/control tests on KiCad 10.0.0 and 10.0.5 with raster phase
+  stability enabled. The complete focused selection passed 81 tests in 40.95
+  seconds. Linux and Windows targeted Pyright checks reported zero diagnostics;
+  Ruff checks and formatting passed; the focused fabrication module architecture
+  test passed. Documentation and backlog checks are rerun before publication.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc933`.
 
 ## Completion and release gate
 

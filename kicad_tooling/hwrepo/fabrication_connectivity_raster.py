@@ -15,6 +15,7 @@ from .fabrication_artwork import Contact, GerberFeature, GerberLayer
 from .fabrication_excellon import DrillHit
 
 _PIXEL_LIMIT = 24_000_000
+_ROTATED_ROUNDRECT_ARC_SEGMENTS = 64
 RasterPhase = Literal["origin", "x_half", "y_half", "xy_half"]
 RASTER_ALTERNATE_PHASES: tuple[RasterPhase, ...] = ("x_half", "y_half", "xy_half")
 _RASTER_PHASE_OFFSETS: dict[RasterPhase, tuple[float, float]] = {
@@ -128,6 +129,17 @@ def _coordinates(
                 if kind == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
                     vertices = tuple(zip(sizes[::2], sizes[1::2], strict=True))
                     points.extend((x + vx, y + vy) for vx, vy in vertices)
+                elif kind == "RR" and (len(sizes) == 3 or len(sizes) == 4):
+                    angle = math.radians(sizes[3] if len(sizes) == 4 else 0.0)
+                    half_width = (
+                        abs(sizes[0] * math.cos(angle)) + abs(sizes[1] * math.sin(angle))
+                    ) / 2
+                    half_height = (
+                        abs(sizes[0] * math.sin(angle)) + abs(sizes[1] * math.cos(angle))
+                    ) / 2
+                    points.extend(
+                        ((x - half_width, y - half_height), (x + half_width, y + half_height))
+                    )
                 else:
                     extent = sizes[0] if kind == "P" and sizes else max(sizes[:2], default=0.0)
                     radius = extent / 2
@@ -196,11 +208,24 @@ def _draw_feature(draw: ImageDraw.ImageDraw, canvas: _Canvas, feature: GerberFea
             width = sizes[0] * canvas.density
             height = sizes[1] * canvas.density
             radius = sizes[2] * canvas.density
-            draw.rounded_rectangle(
-                (x - width / 2, y - height / 2, x + width / 2, y + height / 2),
-                radius=radius,
-                fill=255,
-            )
+            if len(sizes) == 3:
+                draw.rounded_rectangle(
+                    (x - width / 2, y - height / 2, x + width / 2, y + height / 2),
+                    radius=radius,
+                    fill=255,
+                )
+            elif len(sizes) == 4:
+                draw.polygon(
+                    _rotated_roundrect_polygon(
+                        canvas,
+                        feature.points[0],
+                        sizes[0],
+                        sizes[1],
+                        sizes[2],
+                        sizes[3],
+                    ),
+                    fill=255,
+                )
         elif kind == "P":
             diameter, vertices = sizes[:2]
             rotation = sizes[2] if len(sizes) > 2 else 0.0
@@ -227,6 +252,36 @@ def _draw_feature(draw: ImageDraw.ImageDraw, canvas: _Canvas, feature: GerberFea
                 for vx, vy in zip(sizes[::2], sizes[1::2], strict=True)
             ]
             draw.polygon(polygon, fill=255)
+
+
+def _rotated_roundrect_polygon(
+    canvas: _Canvas,
+    center: tuple[float, float],
+    width: float,
+    height: float,
+    radius: float,
+    rotation_degrees: float,
+) -> list[tuple[int, int]]:
+    """Rasterize a rotated rounded rectangle with bounded quarter-circle arcs."""
+    half_width, half_height = width / 2, height / 2
+    corners = (
+        (half_width - radius, -half_height + radius, -90.0),
+        (half_width - radius, half_height - radius, 0.0),
+        (-half_width + radius, half_height - radius, 90.0),
+        (-half_width + radius, -half_height + radius, 180.0),
+    )
+    rotation = math.radians(rotation_degrees)
+    cosine, sine = math.cos(rotation), math.sin(rotation)
+    result: list[tuple[int, int]] = []
+    for corner_x, corner_y, start_degrees in corners:
+        for step in range(_ROTATED_ROUNDRECT_ARC_SEGMENTS + 1):
+            angle = math.radians(start_degrees + 90 * step / _ROTATED_ROUNDRECT_ARC_SEGMENTS)
+            local_x = corner_x + radius * math.cos(angle)
+            local_y = corner_y + radius * math.sin(angle)
+            rotated_x = local_x * cosine - local_y * sine
+            rotated_y = local_x * sine + local_y * cosine
+            result.append(canvas.point(center[0] + rotated_x, center[1] + rotated_y))
+    return result
 
 
 def _render(layer: GerberLayer, canvas: _Canvas) -> np.ndarray:

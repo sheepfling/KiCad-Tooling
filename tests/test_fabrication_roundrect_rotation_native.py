@@ -1,0 +1,153 @@
+"""Exact-version native regressions for rotated RoundRect Gerber apertures."""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.fabrication_artwork import parse_gerber
+from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_connectivity
+from kicad_tooling.hwrepo.fabrication_connectivity_models import (
+    FabricationConnectivitySettings,
+    FabricationPasteApertureMinimum,
+)
+from tests.fabrication_connectivity_native_support import (
+    export_fabrication_outputs,
+    export_solder_paste_gerbers,
+)
+from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY") != "1",
+        reason="native fabrication artifact checks run in the digest-pinned acceptance lane",
+    ),
+]
+
+_FIXTURE = Path(__file__).parent / (
+    "fixtures/fabrication-connectivity/multilayer/four-layer-smd-paste-aperture.kicad_pcb"
+)
+_COPPER_LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+_MINIMUM = FabricationPasteApertureMinimum(
+    reference="J2",
+    pad="1",
+    layer="F.Paste",
+    minimum_area_ratio=0.5,
+)
+
+
+def _shrink_roundrect_aperture(text: str, scale: float) -> str:
+    """Scale one aperture's radius and corner centers around its flash origin."""
+    matches = tuple(re.finditer(r"(?m)^%ADD([0-9]+)RoundRect,([^*]+)\*%$", text))
+    if len(matches) != 1 or not 0 < scale < 1:
+        raise AssertionError("expected one RoundRect aperture and a strict shrink scale")
+    match = matches[0]
+    fields = match.group(2).split("X")
+    if len(fields) != 10 or float(fields[-1]) != 0:
+        raise AssertionError("unexpected KiCad RoundRect aperture parameter template")
+    scaled = [f"{float(value) * scale:.6f}" for value in fields[:-1]]
+    parameters = "X".join((*scaled, fields[-1]))
+    replacement = f"%ADD{match.group(1)}RoundRect,{parameters}*%"
+    return text[: match.start()] + replacement + text[match.end() :]
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize(
+    ("pad_rotation", "footprint_rotation", "expected_aperture"),
+    (
+        pytest.param(45, 0, (1.6, 1.0, 0.25, 45.0), id="pad-45-degrees"),
+        pytest.param(90, 0, (1.0, 1.6, 0.25), id="pad-quarter-turn"),
+        pytest.param(180, 0, (1.6, 1.0, 0.25), id="pad-half-turn"),
+        pytest.param(0, 45, (1.6, 1.0, 0.25), id="footprint-45-degrees-only"),
+        pytest.param(0, 180, (1.6, 1.0, 0.25), id="footprint-half-turn-only"),
+    ),
+)
+def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
+    tmp_path: Path,
+    version: str,
+    pad_rotation: int,
+    footprint_rotation: int,
+    expected_aperture: tuple[float, ...],
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    placement = '(footprint "Synthetic:TopCircle" (layer "F.Cu") (at 9 10)'
+    circular_pad = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    roundrect_pad = (
+        f'(pad "1" smd roundrect (at 0 0 {pad_rotation}) (size 1.6 1.0) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    assert source.count(placement) == 1
+    assert source.count(circular_pad) == 1
+    source = source.replace(placement, placement[:-1] + f" {footprint_rotation})", 1)
+    source = source.replace(circular_pad, roundrect_pad, 1)
+    board.write_text(source, encoding="utf-8")
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    export_fabrication_outputs(
+        image,
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    export_solder_paste_gerbers(image, tmp_path, fixture_directory, output_directory, board)
+    settings = FabricationConnectivitySettings(
+        check_solder_paste_aperture_coverage=True,
+        paste_aperture_minimums=(_MINIMUM,),
+    )
+    report = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert report.unsupported_reasons == ()
+    assert report.solder_paste_aperture_coverage == "complete"
+    assert report.paste_aperture_minimum_coverage == "complete"
+    assert report.paste_aperture_minimums_checked == 1
+    assert report.paste_aperture_minimums_unreviewed == 0
+    assert not any(
+        finding.code == "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA" for finding in report.findings
+    )
+
+    paste_gerber = output_directory / "board-F_Paste.gbr"
+    original = paste_gerber.read_text(encoding="utf-8")
+    layer = parse_gerber(paste_gerber, "F.Paste")
+    roundrect_features = tuple(
+        feature
+        for feature in layer.features
+        if feature.kind == "flash" and feature.aperture is not None and feature.aperture[0] == "RR"
+    )
+    assert len(roundrect_features) == 1
+    aperture = roundrect_features[0].aperture
+    assert aperture is not None
+    assert aperture[1] == pytest.approx(expected_aperture, abs=2e-6)
+
+    paste_gerber.write_text(_shrink_roundrect_aperture(original, 0.5), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert fault.status == "REVIEW"
+    assert fault.unsupported_reasons == ()
+    findings = tuple(
+        finding
+        for finding in fault.findings
+        if finding.code == "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA"
+    )
+    assert len(findings) == 1
+    assert findings[0].paste_area_evidence is not None
+    assert findings[0].paste_area_evidence.source_shape == "roundrect"
+    assert findings[0].paste_area_evidence.observed_area_ratio == pytest.approx(0.25, abs=1e-5)

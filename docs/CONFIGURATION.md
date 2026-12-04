@@ -441,10 +441,17 @@ centered `FreePoly` output. Its source-area calculation subtracts the declared
 chamfer triangles and treats the other corners as rounded at the same KiCad
 corner length. The source copper-land outline remains separately unreviewed by
 the land-geometry check. Unsupported source shapes, malformed chamfer data,
-custom padstacks, unsupported rounded-rectangle macro rotations, ambiguous multiple centered
+custom padstacks, unsupported rounded-rectangle macro rotation fields,
+off-center or skewed RoundRect corner coordinates, ambiguous multiple centered
 openings, nearby off-center/segmented openings, and unbound requirements remain
-unreviewed instead of receiving an area pass. This does not verify stencil
-segmentation, paste volume, solderability, or manufacturing quality.
+unreviewed instead of receiving an area pass. KiCad's exact RoundRect macro is
+supported when its corner centers form a centered rectangle, including
+pad-local rotations encoded in those coordinates. The recovered angle is
+retained for copper rasterization; paste area remains rotation-invariant.
+Native fixtures cover pad-local 45°, 90°, and 180° rotations plus footprint-only
+45° and 180° placements on KiCad 10.0.0 and 10.0.5. Other native versions and
+angles are not implied. This does not verify stencil segmentation, paste
+volume, solderability, or manufacturing quality.
 
 ## Approve a different KiCad version
 

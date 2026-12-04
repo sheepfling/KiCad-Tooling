@@ -67,7 +67,9 @@ def _add_unused_aperture(tmp_path: Path, kind: str, parameters: str) -> tuple[Pa
     return board, fabrication, gerber
 
 
-def _write_kicad_roundrect_gerber(tmp_path: Path, *, altered: bool = False) -> Path:
+def _write_kicad_roundrect_gerber(
+    tmp_path: Path, *, altered: bool = False, parameters: str | None = None
+) -> Path:
     macro = """%AMRoundRect*
 0 Rectangle with rounded corners*
 0 $1 Rounding radius*
@@ -87,11 +89,14 @@ def _write_kicad_roundrect_gerber(tmp_path: Path, *, altered: bool = False) -> P
     if altered:
         macro = macro.replace("1,1,$1+$1,$2,$3*", "1,1,$1,$2,$3*", 1)
     gerber = tmp_path / "roundrect.gbr"
+    aperture_parameters = parameters or (
+        "0.200000X-0.400000X-0.200000X0.400000X-0.200000X0.400000X0.200000X-0.400000X0.200000X0"
+    )
     gerber.write_text(
         f"""%FSLAX46Y46*%
 %MOMM*%
 {macro}
-%ADD10RoundRect,0.200000X-0.400000X-0.200000X0.400000X-0.200000X0.400000X0.200000X-0.400000X0.200000X0*%
+%ADD10RoundRect,{aperture_parameters}*%
 D10*
 X0Y0D03*
 M02*
@@ -129,7 +134,7 @@ def test_non_finite_aperture_blocks_source_bound_analysis(tmp_path: Path) -> Non
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "51"
+    assert result.analyzer_version == "52"
     assert result.status == "UNSUPPORTED"
     assert "aperture" in result.unsupported_reasons[0]
     assert result.findings == ()
@@ -156,6 +161,80 @@ def test_kicad_roundrect_macro_exports_source_dimensions_and_radius(tmp_path: Pa
     shape, dimensions = layer.features[0].aperture
     assert shape == "RR"
     assert dimensions == pytest.approx((1.2, 0.8, 0.2))
+
+
+@pytest.mark.parametrize(
+    ("parameters", "expected"),
+    (
+        pytest.param(
+            "0.200000X-0.141421X-0.424264X0.424264X0.141421X"
+            "0.141421X0.424264X-0.424264X-0.141421X0",
+            (1.2, 0.8, 0.2, 45.0),
+            id="rotated-45-degrees",
+        ),
+        pytest.param(
+            "0.200000X0.200000X-0.400000X0.200000X0.400000X"
+            "-0.200000X0.400000X-0.200000X-0.400000X0",
+            (0.8, 1.2, 0.2),
+            id="quarter-turn-normalizes-world-dimensions",
+        ),
+        pytest.param(
+            "0.200000X0.400000X0.200000X-0.400000X0.200000X"
+            "-0.400000X-0.200000X0.400000X-0.200000X0",
+            (1.2, 0.8, 0.2),
+            id="half-turn-symmetric",
+        ),
+    ),
+)
+def test_kicad_roundrect_macro_recovers_rotated_rectangle_geometry(
+    tmp_path: Path,
+    parameters: str,
+    expected: tuple[float, ...],
+) -> None:
+    gerber = _write_kicad_roundrect_gerber(tmp_path, parameters=parameters)
+
+    feature = parse_gerber(gerber, "F.Paste").features[0]
+
+    assert feature.aperture is not None
+    assert feature.aperture[0] == "RR"
+    assert feature.aperture[1] == pytest.approx(expected, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    (
+        pytest.param(
+            "0.200000X-0.300000X-0.200000X0.500000X-0.200000X"
+            "0.500000X0.200000X-0.300000X0.200000X0",
+            id="off-center-corner-rectangle",
+        ),
+        pytest.param(
+            "0.200000X-0.400000X-0.200000X0.400000X-0.200000X"
+            "0.500000X0.200000X-0.400000X0.200000X0",
+            id="non-rectangular-corner-centers",
+        ),
+    ),
+)
+def test_kicad_roundrect_macro_rejects_off_center_or_skewed_coordinates(
+    tmp_path: Path, parameters: str
+) -> None:
+    gerber = _write_kicad_roundrect_gerber(tmp_path, parameters=parameters)
+
+    with pytest.raises(UnsupportedFabricationFormat, match="corner coordinates"):
+        parse_gerber(gerber, "F.Paste")
+
+
+def test_kicad_roundrect_macro_rejects_nonzero_aperture_rotation(tmp_path: Path) -> None:
+    gerber = _write_kicad_roundrect_gerber(
+        tmp_path,
+        parameters=(
+            "0.200000X-0.400000X-0.200000X0.400000X-0.200000X"
+            "0.400000X0.200000X-0.400000X0.200000X15.000000"
+        ),
+    )
+
+    with pytest.raises(UnsupportedFabricationFormat, match="radius or rotation"):
+        parse_gerber(gerber, "F.Paste")
 
 
 def test_kicad_freepoly_macro_exports_closed_local_outline(tmp_path: Path) -> None:
@@ -286,7 +365,7 @@ def test_invalid_polygon_parameters_block_source_bound_analysis(tmp_path: Path) 
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "51"
+    assert result.analyzer_version == "52"
     assert result.status == "UNSUPPORTED"
     assert "aperture" in result.unsupported_reasons[0]
     assert result.findings == ()

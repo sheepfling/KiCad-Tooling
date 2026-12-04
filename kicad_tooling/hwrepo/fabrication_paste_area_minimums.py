@@ -161,8 +161,19 @@ def _feature_bounds_mm(
             expansion = sizes[0] / 2
         elif shape in {"R", "O"} and len(sizes) == 2:
             expansion = max(sizes) / 2
-        elif shape == "RR" and len(sizes) == 3:
-            expansion = max(sizes[:2]) / 2
+        elif shape == "RR" and len(sizes) in {3, 4}:
+            if len(feature.points) != 1:
+                return None
+            center_x, center_y = feature.points[0]
+            angle = math.radians(sizes[3] if len(sizes) == 4 else 0.0)
+            half_width = (abs(sizes[0] * math.cos(angle)) + abs(sizes[1] * math.sin(angle))) / 2
+            half_height = (abs(sizes[0] * math.sin(angle)) + abs(sizes[1] * math.cos(angle))) / 2
+            return (
+                center_x - half_width,
+                center_y - half_height,
+                center_x + half_width,
+                center_y + half_height,
+            )
         elif shape == "P" and len(sizes) in {2, 3}:
             expansion = sizes[0] / 2
         elif shape == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
@@ -251,8 +262,8 @@ def _feature_area_mm2(feature: GerberFeature) -> float | None:
         diameter, vertices = sizes[:2]
         if vertices.is_integer() and 3 <= vertices <= 12:
             return vertices * diameter * diameter * math.sin(2 * math.pi / vertices) / 8
-    if shape == "RR" and len(sizes) == 3:
-        width, height, radius = sizes
+    if shape == "RR" and len(sizes) in {3, 4}:
+        width, height, radius = sizes[:3]
         return width * height - (4 - math.pi) * radius * radius
     if shape == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
         return _polygon_area_mm2(tuple(zip(sizes[::2], sizes[1::2], strict=True)))
