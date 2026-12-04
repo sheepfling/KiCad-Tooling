@@ -32918,7 +32918,13 @@ acceptance threads while new lint features proceed:
   module-size preflight, and `git diff --check` passed. The package acceptance
   run built the wheel and sdist, but its isolated install could not resolve
   pinned dependencies because the local sandbox blocked DNS to PyPI.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance:** Tag `v0.5.3rc923` failed GitHub Actions run
+  `47299565547` during Linux Pyright because the source-land review reason
+  `unsupported_roundrect_ratio` was missing from the typed report evidence
+  model. The model now declares the reason and a regression constructs the
+  typed evidence from an unsupported round-rectangle source pad. Hosted
+  acceptance for this follow-up is pending; the installed-wheel external
+  project check did not run after Pyright stopped the job.
 
 ## Completion and release gate
 

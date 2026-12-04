@@ -77,6 +77,7 @@ class FabricationConnectivityLandCoverageEvidence(StrictModel):
     reason: Literal[
         "custom_padstack",
         "unsupported_pad_shape",
+        "unsupported_roundrect_ratio",
         "missing_dimensions",
         "circular_dimensions_mismatch",
         "unsupported_rotation",

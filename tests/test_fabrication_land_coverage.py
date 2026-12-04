@@ -9,6 +9,7 @@ import pytest
 from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_connectivity
 from kicad_tooling.hwrepo.fabrication_connectivity_models import (
     FabricationConnectivityIgnore,
+    FabricationConnectivityLandCoverageEvidence,
     FabricationConnectivitySettings,
 )
 from kicad_tooling.hwrepo.fabrication_contact_land import source_land_assessment
@@ -102,6 +103,17 @@ def test_source_land_assessment_reports_each_eligible_unmatched_geometry_class()
             size_x_nm=1_200_000,
             size_y_nm=800_000,
         ),
+        SourceComponentPad(
+            "J8",
+            "1",
+            "SIGNAL",
+            "top",
+            15_000_000,
+            2_000_000,
+            pad_shape="roundrect",
+            size_x_nm=1_200_000,
+            size_y_nm=800_000,
+        ),
     )
 
     assessment = source_land_assessment(pads, ())
@@ -113,7 +125,34 @@ def test_source_land_assessment_reports_each_eligible_unmatched_geometry_class()
         ("J4-1", "unsupported_rotation"),
         ("J5-1", "missing_dimensions"),
         ("J6-1", "circular_dimensions_mismatch"),
+        ("J8-1", "unsupported_roundrect_ratio"),
     )
+
+
+def test_roundrect_without_ratio_has_typed_unreviewed_evidence() -> None:
+    pad = SourceComponentPad(
+        "J1",
+        "1",
+        "SIGNAL",
+        "top",
+        1_000_000,
+        2_000_000,
+        pad_shape="roundrect",
+        size_x_nm=1_200_000,
+        size_y_nm=800_000,
+    )
+    unreviewed = source_land_assessment((pad,), ()).unreviewed[0]
+
+    evidence = FabricationConnectivityLandCoverageEvidence(
+        reason=unreviewed.reason,
+        pad_shape=unreviewed.pad_shape,
+        contact_layer=unreviewed.contact_layer,
+        size_x_nm=unreviewed.size_x_nm,
+        size_y_nm=unreviewed.size_y_nm,
+        rotation_mdeg=unreviewed.rotation_mdeg,
+    )
+
+    assert evidence.reason == "unsupported_roundrect_ratio"
 
 
 def test_matching_source_contact_with_unhandled_pad_shape_no_longer_passes(
