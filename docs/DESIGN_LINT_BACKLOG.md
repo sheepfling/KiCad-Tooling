@@ -875,7 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc938):** LINT-595
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc939):** LINT-596
+  matches pad-local 135-degree rectangular and oval lands. The local
+  tag-scoped Docker selection passed 300 tests, including exact-version KiCad
+  10.0.0 and 10.0.5 controls. GitHub Actions run `47374341789` passed the
+  scoped evidence gate and installed-wheel rehearsal against a separate project
+  checkout. Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc938):** LINT-595
   matches footprint-only 135-degree rectangular and oval lands. The local
   tag-scoped Docker selection passed 294 tests, including exact-version KiCad
   10.0.0 and 10.0.5 controls. GitHub Actions run 1405 (`47371170664`) passed
@@ -33694,7 +33700,8 @@ acceptance threads while new lint features proceed:
 #### LINT-596 — Match pad-local 135-degree rectangular and oval lands
 
 - **Status:** Implemented; synthetic and exact-version Docker checks plus the
-  expanded evidence selection pass. Hosted acceptance is pending.
+  expanded evidence selection pass. Hosted acceptance passed in GitHub Actions
+  run `47374341789` for tag `v0.5.3rc939`.
 - **Priority:** P1 fabrication-evidence coverage. After LINT-595, the source
   matcher still left pad-local 135-degree `RotRect` and `HorizOval` apertures
   unreviewed even though the corresponding footprint-only orientation was
@@ -33729,7 +33736,10 @@ acceptance threads while new lint features proceed:
   Ruff checks and formatting passed for all 23 changed Python files. Rumdl,
   mdrepo, tag-scope preflight, and `git diff --check` passed. The two changed
   production modules remain under the 500-line review limit.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance:** Passed for `v0.5.3rc939` in GitHub Actions run
+  `47374341789`; scoped evidence gate and separate-project installed-wheel
+  rehearsal passed. Package and preview jobs were skipped under prerelease
+  policy.
 
 ## Completion and release gate
 
