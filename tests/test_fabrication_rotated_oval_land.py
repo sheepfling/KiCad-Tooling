@@ -36,7 +36,8 @@ def _oval_pad(*, pad_rotation: int, land_rotation: int) -> SourceComponentPad:
     (
         pytest.param(0, 0, (1.6, 1.0, 0.0), id="unrotated"),
         pytest.param(45_000, 45_000, (1.6, 1.0, 45.0), id="pad-local-diagonal"),
-        pytest.param(45_000, 135_000, (1.6, 1.0, 45.0), id="combined-pad-footprint-rotation"),
+        pytest.param(45_000, 135_000, (1.6, 1.0, 45.0), id="combined-pad45-footprint90"),
+        pytest.param(135_000, 45_000, (1.6, 1.0, 135.0), id="combined-pad135-footprint90"),
         pytest.param(135_000, 135_000, (1.6, 1.0, 135.0), id="pad-local-135-degree"),
         pytest.param(90_000, 90_000, (1.0, 1.6, 0.0), id="pad-local-quarter-turn"),
         pytest.param(180_000, 180_000, (1.6, 1.0, 0.0), id="pad-local-half-turn"),

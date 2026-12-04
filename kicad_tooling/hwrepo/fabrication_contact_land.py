@@ -48,10 +48,12 @@ _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
         (90_000, 90_000),
         (180_000, 0),
         (45_000, 45_000),
+        (45_000, 135_000),
+        (135_000, 45_000),
         (135_000, 135_000),
     }
 )
-_SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS | {(45_000, 135_000)}
+_SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS
 
 
 @dataclass(frozen=True, slots=True)

@@ -41,6 +41,8 @@ def _rect_pad(*, pad_rotation: int, land_rotation: int) -> SourceComponentPad:
         pytest.param(180_000, 180_000, (1.6, 1.0, 0.0), id="pad-local-half-turn"),
         pytest.param(0, 45_000, (1.6, 1.0, 0.0), id="footprint-diagonal"),
         pytest.param(0, 90_000, (1.0, 1.6, 0.0), id="footprint-quarter-turn"),
+        pytest.param(45_000, 135_000, (1.6, 1.0, 45.0), id="combined-pad45-footprint90"),
+        pytest.param(135_000, 45_000, (1.6, 1.0, 135.0), id="combined-pad135-footprint90"),
     ),
 )
 def test_supported_rectangular_land_orientations_match_source_flash(
@@ -71,7 +73,6 @@ def test_supported_rectangular_land_orientations_match_source_flash(
     ("pad_rotation", "land_rotation"),
     (
         pytest.param(150_000, 150_000, id="untested-pad-local-angle"),
-        pytest.param(45_000, 135_000, id="combined-rotation-with-unverified-rectangle-output"),
         pytest.param(0, 150_000, id="untested-footprint-angle"),
     ),
 )

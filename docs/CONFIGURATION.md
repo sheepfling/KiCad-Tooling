@@ -252,14 +252,14 @@ pad-local 45° and 135° rectangular apertures and `HorizOval` macro for pad-loc
 (capsule) apertures. Those macro centers and dimensions use the same 13 nm quantization tolerance,
 with the aperture angle compared within 1 mdeg. Footprint-only 45° and 135° placements of standard
 rectangular and oval pads export axis-aligned standard apertures at their transformed centers;
-their local source dimensions are preserved. One combined case is also supported for oval pads:
-a 45° pad-local rotation inside a 90° footprint rotation exports a source-sized `HorizOval`
-aperture whose 45° centerline is matched to the source. The corresponding combined rectangular
-case exports a standard `R` aperture without an encoded angle, so it remains explicitly
-unreviewed as `unsupported_rotation`. The capsule's bounds and raster share its centerline and
-circular-end geometry, and paste-area analysis uses its rotation-invariant area. These tested
-cases are verified on KiCad 10.0.0 and 10.0.5. Other combined source and footprint angles, other
-pad-local angles, and other aperture macro forms remain unreviewed or unsupported. The check reports
+their local source dimensions are preserved. Exact combined pairs are supported for both
+rectangular and oval lands: 45° pad-local rotation inside a 90° footprint rotation matches a 45°
+aperture angle, and 135° pad-local rotation inside a 90° footprint rotation matches a 135°
+aperture angle. In both cases KiCad's exported aperture retains the source dimensions and local
+angle. The capsule's bounds and raster share its centerline and circular-end geometry, and
+paste-area analysis uses its rotation-invariant area. These tested cases are verified on KiCad
+10.0.0 and 10.0.5. Other combined source and footprint angles, other pad-local angles, and other
+aperture macro forms remain unreviewed or unsupported. The check reports
 `SOURCE_LAND_FLASH_MISSING` only when raster analysis still sees copper at that contact on a layer
 where the expected source flash is absent. This catches a missing or mismatched land that
 same-layer track or other artwork would otherwise make look present. Matching allows 13 nm for

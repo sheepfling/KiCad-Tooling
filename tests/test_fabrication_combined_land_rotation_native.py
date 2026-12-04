@@ -36,7 +36,7 @@ _LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
 @pytest.mark.parametrize(
-    ("number", "shape", "old_pad", "other_pad", "target_y"),
+    ("number", "shape", "old_pad", "other_pad", "target_y", "pad_rotation", "angle"),
     (
         (
             "1",
@@ -44,6 +44,17 @@ _LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
             '(pad "1" thru_hole oval (at 0 0 90)',
             '(pad "3" thru_hole rect (at 8 0 90)',
             15,
+            45,
+            45.0,
+        ),
+        (
+            "1",
+            "O",
+            '(pad "1" thru_hole oval (at 0 0 90)',
+            '(pad "3" thru_hole rect (at 8 0 90)',
+            15,
+            135,
+            135.0,
         ),
         (
             "3",
@@ -51,10 +62,21 @@ _LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
             '(pad "3" thru_hole rect (at 8 0 90)',
             '(pad "1" thru_hole oval (at 0 0 90)',
             7,
+            45,
+            45.0,
+        ),
+        (
+            "3",
+            "R",
+            '(pad "3" thru_hole rect (at 8 0 90)',
+            '(pad "1" thru_hole oval (at 0 0 90)',
+            7,
+            135,
+            135.0,
         ),
     ),
 )
-def test_combined_rotation_support_is_limited_to_native_verified_shapes(
+def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
     tmp_path: Path,
     version: str,
     number: str,
@@ -62,6 +84,8 @@ def test_combined_rotation_support_is_limited_to_native_verified_shapes(
     old_pad: str,
     other_pad: str,
     target_y: int,
+    pad_rotation: int,
+    angle: float,
 ) -> None:
     board_text = _FIXTURE.read_text(encoding="utf-8")
     old_footprint = '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 5)'
@@ -69,7 +93,7 @@ def test_combined_rotation_support_is_limited_to_native_verified_shapes(
     rotated_footprint = old_footprint.replace("(at 5 5)", "(at 5 15 90)")
     board_text = board_text.replace(old_footprint, rotated_footprint, 1)
     assert board_text.count(old_pad) == 1
-    board_text = board_text.replace(old_pad, old_pad[:-3] + "45)", 1)
+    board_text = board_text.replace(old_pad, old_pad[:-3] + f"{pad_rotation})", 1)
     for selector in ('(pad "2" thru_hole rect (at 4 0)', other_pad):
         line = next(item for item in board_text.splitlines() if selector in item)
         circle_line = line.replace("rect", "circle", 1).replace("oval", "circle", 1)
@@ -117,23 +141,11 @@ def test_combined_rotation_support_is_limited_to_native_verified_shapes(
     )
     assert len(target_flashes) == 1
     assert target_flashes[0].aperture is not None
-    if shape == "R":
-        assert control.status == "REVIEW"
-        geometry_findings = tuple(
-            item for item in control.findings if item.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
-        )
-        assert len(geometry_findings) == 1
-        assert geometry_findings[0].contacts == (f"J1-{number}",)
-        assert geometry_findings[0].land_coverage_evidence is not None
-        assert geometry_findings[0].land_coverage_evidence.reason == "unsupported_rotation"
-        assert not any(item.code == "SOURCE_LAND_FLASH_MISSING" for item in control.findings)
-        return
-
     assert control.status == "PASS"
     assert control.findings == ()
     assert control.unsupported_reasons == ()
     assert len(target_flashes[0].aperture[1]) == 3
-    assert target_flashes[0].aperture[1][2] == pytest.approx(45.0)
+    assert target_flashes[0].aperture[1][2] == pytest.approx(angle)
 
     copper_gerber = output_directory / "board-F_Cu.gbr"
     original = copper_gerber.read_text(encoding="utf-8")

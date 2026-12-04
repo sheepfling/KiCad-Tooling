@@ -33757,12 +33757,12 @@ acceptance threads while new lint features proceed:
   matched to source geometry. Advance the fabrication-connectivity analyzer
   to version 59; report schema remains 11.
 - **Boundary:** Exact-version exports establish the oval case on KiCad 10.0.0
-  and 10.0.5. The corresponding rectangular case exports a standard `R`
-  aperture without an encoded orientation; it remains `REVIEW` with
-  `unsupported_rotation`, and must not produce a missing-flash finding. Other
-  combined angles, shapes, pad-local angles, and macro forms remain unreviewed
-  or unsupported. Source-to-Gerber matching does not prove physical
-  continuity, solderability, manufacturing quality, or fabrication approval.
+  and 10.0.5. LINT-597 initially left the corresponding rectangle in `REVIEW`.
+  A follow-up native matrix found that the Gerber carries its `RotRect` angle;
+  LINT-598 below corrects that boundary. Other combined angles, pad-local
+  angles, and macro forms remain unreviewed or unsupported. Source-to-Gerber
+  matching does not prove physical continuity, solderability, manufacturing
+  quality, or fabrication approval.
 - **Fixtures:** A test modifies only the tooling-owned multilayer synthetic
   board. The oval control must match cleanly; removing its F.Cu flash while
   retaining crossing route copper must produce deterministic
@@ -33786,6 +33786,46 @@ acceptance threads while new lint features proceed:
   GitHub Actions run 1407 (`47382365105`), including the scoped evidence gate
   and installed-wheel rehearsal against a separate project checkout. Package
   and preview jobs were skipped under prerelease policy.
+
+#### LINT-598 — Match native-verified combined rectangular and oval lands
+
+- **Status:** Implemented; source, native, and exact-version Docker tests pass.
+  Hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage and correction. The LINT-597
+  boundary note misidentified the combined rectangle's parsed `R` signature
+  as standard and unoriented. The broader native matrix showed that KiCad's
+  rectangular `RotRect` and oval `HorizOval` apertures retain their pad-local
+  angles for both tested combined pairs.
+- **Predicate:** Match rectangular and oval lands for the exact pairs of
+  45-degree pad rotation inside a 90-degree footprint rotation and
+  135-degree pad rotation inside a 90-degree footprint rotation. The Gerber
+  aperture retains the corresponding 45- or 135-degree source angle. Advance
+  the fabrication-connectivity analyzer to version 60; report schema remains
+  11.
+- **Boundary:** Native signatures were verified on KiCad 10.0.0 and 10.0.5.
+  Only these two source/footprint pairs for standard rectangular and oval lands
+  are recognized. Other combined angles, custom padstacks, unsupported shapes,
+  and unknown aperture macros remain unreviewed or unsupported. Matching the
+  source and Gerber aperture does not prove physical continuity, solderability,
+  manufacturing quality, or fabrication approval.
+- **Fixtures:** The tooling-owned synthetic multilayer board exercises both
+  shapes at both pairs on both exact KiCad versions. Each clean export must
+  match with no findings; removing only the target F.Cu flash while retaining
+  crossing route copper must produce deterministic
+  `SOURCE_LAND_FLASH_MISSING` evidence. No external project source or
+  proprietary board fixture is used.
+- **Selection:** Use the same 28-path `design_lint` and `evidence_lint`
+  selection as LINT-597, including the native test module and analyzer-version
+  assertions. Set `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the
+  digest-pinned Docker lane.
+- **Local validation (2026-12-04):** The exact 28-path Docker selection passed
+  312 tests in 50.65 seconds, including eight native combinations across
+  KiCad 10.0.0 and 10.0.5. The focused architecture selection passed 7 tests.
+  Linux and Windows Pyright reported zero diagnostics for both changed
+  implementation modules. Ruff and formatting passed for all 23 changed
+  Python files; Rumdl and mdrepo passed for the changed documentation.
+  Tag-scope preflight and `git diff --check` passed.
+- **Hosted acceptance:** Pending for `v0.5.3rc941`.
 
 ## Completion and release gate
 
