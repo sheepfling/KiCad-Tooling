@@ -124,13 +124,16 @@ def test_native_missing_shaped_lands_are_found_with_route_copper_retained(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("pad_rotation", (45, 135), ids=("45-degree", "135-degree"))
 def test_native_diagonal_rectangle_land_matches_and_missing_flash_is_detected(
-    tmp_path: Path, version: str
+    tmp_path: Path, version: str, pad_rotation: int
 ) -> None:
     board_text = _FIXTURE.read_text(encoding="utf-8")
     original_pad = '(pad "3" thru_hole rect (at 8 0 90)'
     assert board_text.count(original_pad) == 1
-    rotated_board = board_text.replace(original_pad, '(pad "3" thru_hole rect (at 8 0 45)', 1)
+    rotated_board = board_text.replace(
+        original_pad, f'(pad "3" thru_hole rect (at 8 0 {pad_rotation})', 1
+    )
     assert rotated_board.endswith(")\n")
     rotated_board = rotated_board[:-2] + (
         '\n  (segment (start 12 5) (end 14 5) (width 0.3) (layer "F.Cu") '
@@ -158,7 +161,7 @@ def test_native_diagonal_rectangle_land_matches_and_missing_flash_is_detected(
     )
     assert len(rotated_flashes) == 1
     assert rotated_flashes[0].aperture is not None
-    assert rotated_flashes[0].aperture[1][2] == pytest.approx(45.0)
+    assert rotated_flashes[0].aperture[1][2] == pytest.approx(float(pad_rotation))
 
     copper_gerber.write_text(remove_native_gerber_flash(original, 13, 5), encoding="utf-8")
     fault = analyze_fabrication_connectivity(board, output_directory, settings)
@@ -201,13 +204,16 @@ def test_native_diagonal_rectangle_land_matches_and_missing_flash_is_detected(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("pad_rotation", (45, 135), ids=("45-degree", "135-degree"))
 def test_native_diagonal_oval_land_matches_and_missing_flash_is_detected(
-    tmp_path: Path, version: str
+    tmp_path: Path, version: str, pad_rotation: int
 ) -> None:
     board_text = _FIXTURE.read_text(encoding="utf-8")
     original_pad = '(pad "1" thru_hole oval (at 0 0 90)'
     assert board_text.count(original_pad) == 1
-    rotated_board = board_text.replace(original_pad, '(pad "1" thru_hole oval (at 0 0 45)', 1)
+    rotated_board = board_text.replace(
+        original_pad, f'(pad "1" thru_hole oval (at 0 0 {pad_rotation})', 1
+    )
     assert rotated_board.endswith(")\n")
     rotated_board = rotated_board[:-2] + (
         '\n  (segment (start 4 5) (end 6 5) (width 0.3) (layer "F.Cu") '
@@ -235,7 +241,7 @@ def test_native_diagonal_oval_land_matches_and_missing_flash_is_detected(
     )
     assert len(rotated_flashes) == 1
     assert rotated_flashes[0].aperture is not None
-    assert rotated_flashes[0].aperture[1][2] == pytest.approx(45.0)
+    assert rotated_flashes[0].aperture[1][2] == pytest.approx(float(pad_rotation))
 
     copper_gerber.write_text(remove_native_gerber_flash(original, 5, 5), encoding="utf-8")
     fault = analyze_fabrication_connectivity(board, output_directory, settings)

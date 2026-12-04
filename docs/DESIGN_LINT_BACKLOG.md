@@ -33651,12 +33651,12 @@ acceptance threads while new lint features proceed:
 - **Predicate:** Accept the tested rotation pair where the pad-local rotation
   is zero and the footprint placement is 135 degrees. Preserve the source
   width and height and match the standard rectangular or oval flash at its
-  transformed center. Pad-local 135-degree rotations and other untested angles
-  remain unreviewed. Advance the fabrication-connectivity analyzer to version
-  57; report schema remains 11.
+  transformed center. Pad-local 135-degree rotations were left unreviewed in
+  this increment and are covered by LINT-596. Advance the fabrication-connectivity
+  analyzer to version 57; report schema remains 11.
 - **Boundary:** Native exports confirm this geometry on KiCad 10.0.0 and
-  10.0.5 only. Custom padstacks, other shapes, pad-local 135-degree rotation,
-  and other untested source/footprint combinations remain unreviewed or
+  10.0.5 only. Custom padstacks, other shapes, pad-local 135-degree rotation
+  (covered by LINT-596), and other untested source/footprint combinations remain unreviewed or
   `UNSUPPORTED`. Matching source and Gerber records does not prove physical
   continuity, manufacturing quality, or fabrication approval.
 - **Fixtures:** The existing tooling-owned multilayer board is rotated to
@@ -33666,7 +33666,7 @@ acceptance threads while new lint features proceed:
   produce deterministic `SOURCE_LAND_FLASH_MISSING` evidence. The tests cover
   REVIEW, block, exact-fingerprint ignore, and restoration on both pinned
   KiCad versions. Existing synthetic controls keep a 150-degree footprint
-  placement and a pad-local 135-degree orientation unreviewed. No external
+  placement and a pad-local 150-degree orientation unreviewed. No external
   project or board sources are added.
 - **Selection:** The LINT-594 27-path `design_lint` and `evidence_lint`
   selection already includes the native module and the affected analyzer
@@ -33680,6 +33680,46 @@ acceptance threads while new lint features proceed:
   Pyright reported zero diagnostics for both changed implementation modules.
   Ruff, Python formatting, Rumdl on the two changed documents, mdrepo,
   tag-scope preflight, and `git diff --check` passed.
+- **Hosted acceptance:** Pending.
+
+#### LINT-596 — Match pad-local 135-degree rectangular and oval lands
+
+- **Status:** Implemented; synthetic and exact-version Docker checks plus the
+  expanded evidence selection pass. Hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. After LINT-595, the source
+  matcher still left pad-local 135-degree `RotRect` and `HorizOval` apertures
+  unreviewed even though the corresponding footprint-only orientation was
+  covered. This increment matches only the separately tested pad-local form.
+- **Predicate:** Accept the pad-local 135-degree rotation pair for standard
+  rectangular and oval lands, preserve their source dimensions, and compare
+  the transformed center and macro angle with the exported flash. Advance the
+  fabrication-connectivity analyzer to version 58; report schema remains 11.
+- **Boundary:** Native exports establish the matching `RotRect` and
+  `HorizOval` signatures on KiCad 10.0.0 and 10.0.5. Pad-local 150-degree
+  orientation remains an explicit unsupported control. Other pad-local angles,
+  combined pad-local and footprint rotations, custom padstacks, unsupported
+  shapes, and unknown macro forms remain unreviewed or `UNSUPPORTED`. Matching
+  source and Gerber records does not prove physical continuity, solderability,
+  manufacturing quality, or fabrication approval.
+- **Fixtures:** Synthetic source-matching cases accept 135 degrees and reject
+  150 degrees for both shapes. Exact-version Docker fixtures cover clean
+  rectangular and oval exports at pad-local 45 and 135 degrees on both pinned
+  KiCad versions; removing only the target flash while retaining route copper
+  produces `SOURCE_LAND_FLASH_MISSING`. Cases verify REVIEW, block,
+  exact-fingerprint ignore, and restoration. Fixtures are tooling-owned; no
+  external project or board sources are added.
+- **Selection:** Use the same 27-path `design_lint` and `evidence_lint`
+  selection listed by LINT-594 and LINT-595, including the native module and
+  analyzer-version assertions. Set
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+- **Local validation (2026-12-04):** The 27-path Docker selection passed 300
+  tests in 36.72 seconds, including eighteen native cases across KiCad 10.0.0
+  and 10.0.5. The focused native module passed all 18 tests in 33.79 seconds.
+  The focused architecture selection passed 5 tests. Linux and Windows
+  Pyright reported zero diagnostics for both changed implementation modules;
+  Ruff checks and formatting passed for all 23 changed Python files. Rumdl,
+  mdrepo, tag-scope preflight, and `git diff --check` passed. The two changed
+  production modules remain under the 500-line review limit.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate

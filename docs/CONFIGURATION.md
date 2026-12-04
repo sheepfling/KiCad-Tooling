@@ -247,15 +247,16 @@ flash on every copper layer; a surface-mount pad requires it only on its assigne
 For the bounded KiCad `RoundRect` macro, pad-local 45° apertures retain their angle, pad-local 90°
 apertures swap dimensions, and pad-local 180° apertures are symmetric. Exact-version checks also
 cover footprint-only 45°, 90°, and 180° placements; those placements do not alter the local
-aperture signature. Exact-version support also recognizes the tested KiCad `RotRect` macro for a
-pad-local 45° rectangular aperture and `HorizOval` macro for a pad-local 45° oval (capsule)
-aperture. Those macro centers and dimensions use the same 13 nm quantization tolerance, with the
-diagonal aperture angle compared within 1 mdeg. Footprint-only 45° and 135° placements of standard
+aperture signature. Exact-version support also recognizes the tested KiCad `RotRect` macro for
+pad-local 45° and 135° rectangular apertures and `HorizOval` macro for pad-local 45° and 135° oval
+(capsule) apertures. Those macro centers and dimensions use the same 13 nm quantization tolerance,
+with the aperture angle compared within 1 mdeg. Footprint-only 45° and 135° placements of standard
 rectangular and oval pads export axis-aligned standard apertures at their transformed centers;
 their local source dimensions are preserved. The capsule's bounds and raster share its centerline
 and circular-end geometry, and paste-area analysis uses its rotation-invariant area. These diagonal
 and footprint-placement cases are verified on KiCad 10.0.0 and 10.0.5. Other combined source and
-footprint angles or aperture macro forms remain unreviewed or unsupported. It reports
+footprint angles, other pad-local angles, and other aperture macro forms remain unreviewed or
+unsupported. The check reports
 `SOURCE_LAND_FLASH_MISSING` only when raster analysis still sees copper at that contact on a layer
 where the expected source flash is absent. This catches a missing or mismatched land that
 same-layer track or other artwork would otherwise make look present. Matching allows 13 nm for

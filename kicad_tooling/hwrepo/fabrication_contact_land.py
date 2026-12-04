@@ -48,6 +48,7 @@ _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
         (90_000, 90_000),
         (180_000, 0),
         (45_000, 45_000),
+        (135_000, 135_000),
     }
 )
 _SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS
@@ -153,8 +154,9 @@ def source_land_assessment(
             land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
             if land_rotation_mdeg == 90_000:
                 size_x_nm, size_y_nm = size_y_nm, size_x_nm
-            if pad.pad_rotation_mdeg % 180_000 == 45_000:
-                aperture_rotation_mdeg = 45_000
+            pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
+            if pad_rotation_mdeg in {45_000, 135_000}:
+                aperture_rotation_mdeg = pad_rotation_mdeg
         elif shape != "circle" and pad.land_rotation_mdeg == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
         roundrect_radius_nm = (
