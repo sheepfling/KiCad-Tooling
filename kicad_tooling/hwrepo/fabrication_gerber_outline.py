@@ -34,7 +34,10 @@ def parse_kicad_outline_macro(raw: str, name: str) -> tuple[str, int]:
         "$2",
         f"${2 * vertex_count + 1}",
     )
-    if len(primitives) != 1 or tuple(value.strip() for value in primitives[0].split(",")) != expected:
+    if (
+        len(primitives) != 1
+        or tuple(value.strip() for value in primitives[0].split(",")) != expected
+    ):
         raise UnsupportedFabricationFormat(
             f"unsupported KiCad {aperture_name} macro definition in {name}"
         )

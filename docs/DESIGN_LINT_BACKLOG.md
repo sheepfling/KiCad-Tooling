@@ -33217,9 +33217,14 @@ acceptance threads while new lint features proceed:
   sides and the source-outline mutation. The broad fabrication
   evidence selection passed 399 tests with 62 native-only skips. Module-size
   and lint-suite architecture checks passed 5; Linux and Windows-targeted
-  Pyright reported zero diagnostics. Ruff, formatting, Rumdl, mdrepo,
-  tag-scope preflight, and `git diff --check` passed. Hosted acceptance is
-  pending for tag `v0.5.3rc929`.
+  Pyright reported zero diagnostics. Ruff and formatting over modified and
+  untracked Python files, Rumdl, mdrepo, tag-scope preflight, and
+  `git diff --check` passed. Hosted acceptance is pending for tag
+  `v0.5.3rc930`.
+- **Hosted follow-up (2026-12-04):** Tag `v0.5.3rc929` stopped at the Ruff
+  format check before tests because the newly added
+  `fabrication_gerber_outline.py` needed one formatter change. The file is
+  formatted now; tag `v0.5.3rc930` carries the correction for hosted rerun.
 - **Hosted acceptance:** Pending annotated tag acceptance.
 
 ## Completion and release gate
