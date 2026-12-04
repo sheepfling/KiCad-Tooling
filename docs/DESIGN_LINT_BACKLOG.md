@@ -34037,7 +34037,10 @@ acceptance threads while new lint features proceed:
   tests in 173.40 seconds. Pyright passed for Linux and Windows; Ruff,
   formatting, Rumdl, mdrepo, module-size architecture, and tag-scope preflight
   passed. `git diff --check` was clean.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc953` passed
+  GitHub Actions run
+  [47446410080](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47446410080)
+  in 17 minutes 38 seconds.
 
 #### LINT-603 — Match symmetry-equivalent RoundRect angles in diagonal footprints
 
