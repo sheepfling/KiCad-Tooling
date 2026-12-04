@@ -93,6 +93,9 @@ def _has_raster_area(feature: GerberFeature) -> bool:
         and feature.aperture[1]
     ):
         return feature.aperture[1][0] > 0.0
+    if feature.kind == "flash" and feature.aperture is not None and feature.aperture[0] == "FP":
+        coordinates = feature.aperture[1]
+        return len(coordinates) >= 8 and len(coordinates) % 2 == 0
     return True
 
 
@@ -121,10 +124,14 @@ def _coordinates(
             points.extend(feature.points)
             if feature.aperture:
                 kind, sizes = feature.aperture
-                extent = sizes[0] if kind == "P" else max(sizes[:2], default=0.0)
-                radius = extent / 2
                 x, y = feature.points[0]
-                points.extend(((x - radius, y - radius), (x + radius, y + radius)))
+                if kind == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
+                    vertices = tuple(zip(sizes[::2], sizes[1::2], strict=True))
+                    points.extend((x + vx, y + vy) for vx, vy in vertices)
+                else:
+                    extent = sizes[0] if kind == "P" and sizes else max(sizes[:2], default=0.0)
+                    radius = extent / 2
+                    points.extend(((x - radius, y - radius), (x + radius, y + radius)))
             elif feature.width_mm:
                 radius = feature.width_mm / 2
                 points.extend(
@@ -213,6 +220,13 @@ def _draw_feature(draw: ImageDraw.ImageDraw, canvas: _Canvas, feature: GerberFea
                 for i in range(int(vertices))
             ]
             draw.polygon(points, fill=255)
+        elif kind == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
+            center_x_mm, center_y_mm = feature.points[0]
+            polygon = [
+                canvas.point(center_x_mm + vx, center_y_mm + vy)
+                for vx, vy in zip(sizes[::2], sizes[1::2], strict=True)
+            ]
+            draw.polygon(polygon, fill=255)
 
 
 def _render(layer: GerberLayer, canvas: _Canvas) -> np.ndarray:

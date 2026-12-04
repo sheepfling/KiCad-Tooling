@@ -19,6 +19,7 @@ _SourceLandShape = Literal["circle", "oval", "rect", "roundrect"]
 _ApertureShape = Literal["C", "O", "R", "RR"]
 _LandCoverageReviewReason = Literal[
     "custom_padstack",
+    "unsupported_chamfered_pad",
     "unsupported_pad_shape",
     "unsupported_roundrect_ratio",
     "missing_dimensions",
@@ -190,6 +191,8 @@ def _land_coverage_review_reason(
 ) -> _LandCoverageReviewReason | None:
     if pad.has_custom_padstack:
         return "custom_padstack"
+    if pad.chamfer_corners:
+        return "unsupported_chamfered_pad"
     if shape is None:
         return "unsupported_pad_shape"
     if pad.pad_shape == "roundrect" and pad.roundrect_rratio is None:

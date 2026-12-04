@@ -244,15 +244,15 @@ surface-mount pads without custom padstacks, the analyzer also requires a source
 flash at the source center. A via or plated through-hole pad requires its flash on every copper
 layer; a surface-mount pad requires it only on its assigned outer layer (`F.Cu` or `B.Cu`).
 Quarter-turn pad orientations are compared with their exported aperture dimensions; non-circular
-pads at other angles use Gerber macros the current parser does not support, so the overall analyzer
-remains `UNSUPPORTED`. It reports `SOURCE_LAND_FLASH_MISSING` only when raster analysis still sees
-copper at that contact on a layer where the source flash is absent. This catches a missing land that
-same-layer track or other artwork would otherwise make look present. Matching allows 13 nm for
-supported six-decimal inch coordinate and aperture quantization. Larger encoded aperture-size
-differences prompt review rather than being absorbed as manufacturing tolerance. A region-based
-substitute for a standard flash prompts for review rather than being treated as equivalent. This
-finding uses the same `review`/`block` and exact-fingerprint ignore policy. It verifies the expected
-flash record, not the full surrounding copper shape or annular-ring adequacy.
+pads at other angles may use Gerber macros the bounded parser does not support, so the overall
+analyzer remains `UNSUPPORTED`. It reports `SOURCE_LAND_FLASH_MISSING` only when raster analysis
+still sees copper at that contact on a layer where the source flash is absent. This catches a
+missing land that same-layer track or other artwork would otherwise make look present. Matching
+allows 13 nm for supported six-decimal inch coordinate and aperture quantization. Larger encoded
+aperture-size differences prompt review rather than being absorbed as manufacturing tolerance. A
+region-based substitute for a standard flash prompts for review rather than being treated as
+equivalent. This finding uses the same `review`/`block` and exact-fingerprint ignore policy. It
+verifies the expected flash record, not the full surrounding copper shape or annular-ring adequacy.
 
 Eligible copper pads omitted from this matcher because they use a custom padstack, an unsupported
 shape or rotation, or incomplete dimensions produce `SOURCE_LAND_GEOMETRY_UNREVIEWED`. The
@@ -260,6 +260,12 @@ source-bound finding records the pad shape, copper side, dimensions, rotation, c
 location. It reports a coverage gap; it does not claim that the land is missing. The finding is
 assembled from the board source before Gerber parsing, so it remains visible when a separate
 Gerber-format limitation makes the overall analysis `UNSUPPORTED`.
+
+Chamfered source pads produce `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
+`unsupported_chamfered_pad`. The analyzer accepts and rasterizes KiCad `FreePoly0` outlines for
+connectivity, but it does not compare those outlines with the authored chamfer settings. The
+source-sized land check therefore remains unreviewed and does not claim the chamfered land is
+present or missing.
 
 `review` (the default) retains findings in the export receipt without blocking
 the export. `block` fails the export when the analyzer reports an open, short,
@@ -413,7 +419,7 @@ is left unreviewed and retains the existing missing-opening finding rather than
 being interpreted as zero area. The area
 comparison currently supports circular, rectangular, and oval source pads with
 a single centered circular, rectangular, oval, polygon, or closed filled-region
-opening. Unsupported source shapes, custom padstacks, ambiguous multiple
+opening. Chamfered source pads, unsupported source shapes, custom padstacks, ambiguous multiple
 centered openings, nearby off-center/segmented openings, and unbound
 requirements remain unreviewed instead of receiving an area pass. This does
 not verify stencil segmentation, paste volume, solderability, or manufacturing

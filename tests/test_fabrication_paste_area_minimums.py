@@ -181,6 +181,20 @@ def test_roundrect_without_a_supported_corner_ratio_remains_unreviewed() -> None
     assert observation.unreviewed_reason == "unsupported_source_roundrect_ratio"
 
 
+def test_chamfered_source_area_minimum_remains_unreviewed() -> None:
+    target = next(item for item in _pads() if item.reference == "J3")
+    chamfered = replace(target, chamfer_ratio=0.25, chamfer_corners=("top_left",))
+    layer = GerberLayer(
+        "paste.gbr",
+        "F.Paste",
+        (GerberFeature("flash", ((13.0, -10.0),), aperture=("R", (1.6, 1.0))),),
+    )
+
+    observation = assess_paste_aperture_minimums((layer,), (chamfered,), (_minimum("J3"),))[0]
+
+    assert observation.unreviewed_reason == "unsupported_source_chamfered_pad"
+
+
 def test_custom_unsupported_and_ambiguous_pads_remain_unreviewed() -> None:
     pads = _pads()
     target = next(item for item in pads if item.reference == "J2")

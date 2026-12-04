@@ -158,6 +158,53 @@ def test_kicad_roundrect_macro_exports_source_dimensions_and_radius(tmp_path: Pa
     assert dimensions == pytest.approx((1.2, 0.8, 0.2))
 
 
+def test_kicad_freepoly_macro_exports_closed_local_outline(tmp_path: Path) -> None:
+    gerber = tmp_path / "freepoly.gbr"
+    gerber.write_text(
+        """%FSLAX46Y46*%
+%MOMM*%
+%AMFreePoly0*4,1,5,-0.5,-0.5,0.5,-0.5,0.5,0.5,-0.5,0.5,-0.5,-0.5,$1*%
+%ADD10FreePoly0,0.000000*%
+D10*
+X1000000Y-2000000D03*
+M02*
+""",
+        encoding="utf-8",
+    )
+
+    feature = parse_gerber(gerber, "F.Cu").features[0]
+
+    assert feature.kind == "flash"
+    assert feature.points == ((1.0, -2.0),)
+    assert feature.aperture == ("FP", (-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5, -0.5))
+
+
+@pytest.mark.parametrize(
+    ("source_change", "replacement", "message"),
+    (
+        ("4,1,5,", "4,1,6,", "contour"),
+        ("%ADD10FreePoly0,0.000000*%", "%ADD10FreePoly0,45.000000*%", "rotation"),
+    ),
+)
+def test_unsupported_freepoly_geometry_fails_closed(
+    tmp_path: Path, source_change: str, replacement: str, message: str
+) -> None:
+    source = """%FSLAX46Y46*%
+%MOMM*%
+%AMFreePoly0*4,1,5,-0.5,-0.5,0.5,-0.5,0.5,0.5,-0.5,0.5,-0.5,-0.5,$1*%
+%ADD10FreePoly0,0.000000*%
+D10*
+X1000000Y-2000000D03*
+M02*
+"""
+    gerber = tmp_path / "unsupported-freepoly.gbr"
+    source = source.replace(source_change, replacement, 1)
+    gerber.write_text(source, encoding="utf-8")
+
+    with pytest.raises(UnsupportedFabricationFormat, match=message):
+        parse_gerber(gerber, "F.Cu")
+
+
 def test_unknown_kicad_roundrect_macro_primitive_is_rejected(tmp_path: Path) -> None:
     gerber = _write_kicad_roundrect_gerber(tmp_path, altered=True)
 

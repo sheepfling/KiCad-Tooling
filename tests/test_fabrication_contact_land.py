@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.fabrication_artwork import (
     Contact,
     GerberFeature,
     GerberLayer,
+    UnsupportedFabricationFormat,
     parse_gerber,
 )
 from kicad_tooling.hwrepo.fabrication_connectivity_raster import PadAssignment
@@ -18,6 +19,7 @@ from kicad_tooling.hwrepo.fabrication_contact_land import (
     SourceLandRequirement,
     missing_source_land_flashes,
     raster_visible_missing_layers,
+    source_land_assessment,
     source_land_requirements,
 )
 from kicad_tooling.hwrepo.fabrication_contact_source import (
@@ -41,6 +43,47 @@ def _shaped_flash(
 
 def _layer(name: str, *features: GerberFeature) -> GerberLayer:
     return GerberLayer(name, name, tuple(features))
+
+
+def test_chamfer_metadata_keeps_source_land_out_of_rectangular_matching() -> None:
+    board = Path(__file__).parent / (
+        "fixtures/fabrication-connectivity/multilayer/four-layer-smd-land-flash.kicad_pcb"
+    )
+    source = board.read_text(encoding="utf-8")
+    rectangular = '(pad "1" smd rect (at 0 0) (size 1.6 1.0)'
+    chamfered = '(pad "1" smd rect (at 0 0) (size 1.6 1.0) (chamfer_ratio 0.25) (chamfer top_left)'
+    assert source.count(rectangular) == 1
+    pads = source_component_pads(source.replace(rectangular, chamfered, 1))
+    pad = next(item for item in pads if item.reference == "J3")
+
+    assessment = source_land_assessment((pad,), ())
+
+    assert pad.chamfer_ratio == 0.25
+    assert pad.chamfer_corners == ("top_left",)
+    assert assessment.requirements == ()
+    assert tuple((item.contact, item.reason) for item in assessment.unreviewed) == (
+        ("J3-1", "unsupported_chamfered_pad"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    (
+        ("(chamfer top_left_extra)", "chamfer corner"),
+        ("(chamfer_ratio 0.5) (chamfer top_left)", "chamfer ratio"),
+    ),
+)
+def test_unsupported_source_chamfer_metadata_fails_closed(metadata: str, message: str) -> None:
+    board = Path(__file__).parent / (
+        "fixtures/fabrication-connectivity/multilayer/four-layer-smd-land-flash.kicad_pcb"
+    )
+    source = board.read_text(encoding="utf-8")
+    rectangular = '(pad "1" smd rect (at 0 0) (size 1.6 1.0)'
+    chamfered = f"{rectangular} {metadata}"
+    assert source.count(rectangular) == 1
+
+    with pytest.raises(UnsupportedFabricationFormat, match=message):
+        source_component_pads(source.replace(rectangular, chamfered, 1))
 
 
 def test_requirements_include_only_supported_full_stack_plated_standard_lands() -> None:

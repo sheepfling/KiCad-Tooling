@@ -13,6 +13,10 @@ from .fabrication_artwork_models import (
     UnsupportedFabricationFormat,
 )
 from .fabrication_gerber_codes import parse_gerber_aperture_number
+from .fabrication_gerber_freepoly import (
+    parse_kicad_freepoly_aperture,
+    parse_kicad_freepoly_macro,
+)
 from .fabrication_gerber_regions import gerber_region_issue
 from .fabrication_gerber_roundrect import (
     parse_kicad_roundrect_aperture,
@@ -38,7 +42,8 @@ class GerberParser:
         self.name = name
         self.features: list[GerberFeature] = []
         self.apertures: dict[int, tuple[str, tuple[float, ...]]] = {}
-        self.roundrect_macro_supported = False
+        self.aperture_macros: set[str] = set()
+        self.freepoly_vertices: tuple[float, ...] | None = None
         self.scale = 1.0
         self.units_seen = False
         self.format: dict[str, tuple[int, int]] | None = None
@@ -70,6 +75,8 @@ class GerberParser:
         kind, sizes = aperture
         if kind == "P":
             return kind, (sizes[0] * self.scale, *sizes[1:])
+        if kind == "FP":
+            return kind, tuple(size * self.scale for size in sizes)
         return kind, tuple(size * self.scale for size in sizes)
 
     def _require_coordinate_header(self) -> None:
@@ -169,12 +176,24 @@ class GerberParser:
             self.units_seen = True
             self.scale = 25.4 if raw == "MOIN" else 1.0
         elif raw.startswith("AM"):
-            if self.operations_started or self.roundrect_macro_supported:
+            if self.operations_started:
                 raise UnsupportedFabricationFormat(
                     f"Gerber has an out-of-order or duplicate aperture macro in {self.name}"
                 )
-            validate_kicad_roundrect_macro(raw, self.name)
-            self.roundrect_macro_supported = True
+            macro_name = raw.split("*", 1)[0].strip()
+            if macro_name in self.aperture_macros:
+                raise UnsupportedFabricationFormat(
+                    f"Gerber has an out-of-order or duplicate aperture macro in {self.name}"
+                )
+            if macro_name == "AMRoundRect":
+                validate_kicad_roundrect_macro(raw, self.name)
+            elif macro_name == "AMFreePoly0":
+                self.freepoly_vertices = parse_kicad_freepoly_macro(raw, self.name)
+            else:
+                raise UnsupportedFabricationFormat(
+                    f"unsupported Gerber aperture macro in {self.name}"
+                )
+            self.aperture_macros.add(macro_name)
         elif raw.startswith("AD"):
             match = re.fullmatch(r"ADD([0-9]+)([A-Za-z][A-Za-z0-9_]*),?(.*)", raw)
             if not match:
@@ -192,7 +211,7 @@ class GerberParser:
                     f"Gerber aperture D{number} cannot be reassigned in {self.name}"
                 )
             if kind == "RoundRect":
-                if not self.roundrect_macro_supported:
+                if "AMRoundRect" not in self.aperture_macros:
                     raise UnsupportedFabricationFormat(
                         f"KiCad RoundRect aperture has no supported macro in {self.name}"
                     )
@@ -200,6 +219,17 @@ class GerberParser:
                     "RR",
                     parse_kicad_roundrect_aperture(raw_sizes, self.name),
                 )
+                return
+            if kind == "FreePoly0":
+                if self.freepoly_vertices is None:
+                    raise UnsupportedFabricationFormat(
+                        f"KiCad FreePoly aperture has no supported macro in {self.name}"
+                    )
+                raw_rotation = raw_sizes.strip()
+                vertices = parse_kicad_freepoly_aperture(
+                    raw_rotation, self.freepoly_vertices, self.name
+                )
+                self.apertures[number] = ("FP", vertices)
                 return
             if kind not in {"C", "R", "O", "P"}:
                 raise UnsupportedFabricationFormat(f"unsupported {kind} aperture in {self.name}")

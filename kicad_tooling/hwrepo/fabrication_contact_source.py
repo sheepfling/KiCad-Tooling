@@ -44,6 +44,8 @@ class SourceComponentPad:
     paste_layers: tuple[Literal["F.Paste", "B.Paste"], ...] = ()
     paste_layers_known: bool = True
     roundrect_rratio: float | None = None
+    chamfer_ratio: float | None = None
+    chamfer_corners: tuple[str, ...] = ()
 
 
 def kicad_roundrect_radius_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> int:
@@ -135,6 +137,8 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         paste_layers,
                         paste_layers_known,
                         roundrect_rratio=_pad_roundrect_ratio(board_text, pad, atoms[3]),
+                        chamfer_ratio=_pad_chamfer_ratio(board_text, pad),
+                        chamfer_corners=_pad_chamfer_corners(board_text, pad),
                     )
                 )
         return tuple(result)
@@ -204,6 +208,39 @@ def _pad_roundrect_ratio(document: str, pad: SExprSpan, shape: str) -> float | N
     except ValueError:
         return None
     return ratio if 0 <= ratio <= 0.5 else None
+
+
+def _pad_chamfer_ratio(document: str, pad: SExprSpan) -> float | None:
+    nodes = sexpr_nodes(document, pad, "chamfer_ratio")
+    if len(nodes) > 1:
+        raise UnsupportedFabricationFormat("source pad has multiple chamfer ratios")
+    if not nodes:
+        return None
+    values = sexpr_field(document, pad, "chamfer_ratio")
+    if len(values) != 1:
+        raise UnsupportedFabricationFormat("source pad has a malformed chamfer ratio")
+    try:
+        ratio = _finite_number(values[0])
+    except ValueError as exc:
+        raise UnsupportedFabricationFormat("source pad has a malformed chamfer ratio") from exc
+    if not 0 <= ratio < 0.5:
+        raise UnsupportedFabricationFormat("source pad chamfer ratio is outside supported bounds")
+    return ratio
+
+
+def _pad_chamfer_corners(document: str, pad: SExprSpan) -> tuple[str, ...]:
+    nodes = sexpr_nodes(document, pad, "chamfer")
+    if len(nodes) > 1:
+        raise UnsupportedFabricationFormat("source pad has multiple chamfer corner lists")
+    if not nodes:
+        return ()
+    corners = sexpr_field(document, pad, "chamfer")
+    allowed = {"top_left", "top_right", "bottom_left", "bottom_right"}
+    if not corners or any(corner not in allowed for corner in corners):
+        raise UnsupportedFabricationFormat("source pad has unsupported chamfer corner data")
+    if len(set(corners)) != len(corners):
+        raise UnsupportedFabricationFormat("source pad repeats a chamfer corner")
+    return tuple(sorted(corners))
 
 
 def _pad_net_name(document: str, pad: SExprSpan, reference: str, number: str) -> str | None:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.fabrication_artwork import Contact, GerberLayer
+from kicad_tooling.hwrepo.fabrication_artwork import Contact, GerberFeature, GerberLayer
 from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_connectivity
 from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConnectivitySettings
 from kicad_tooling.hwrepo.fabrication_connectivity_raster import analyze_raster
@@ -49,3 +49,19 @@ def test_finite_contact_geometry_exceeding_raster_budget_is_rejected() -> None:
 
     with pytest.raises(ValueError, match="raster exceeds"):
         analyze_raster((GerberLayer("synthetic-F_Cu.gbr", "F.Cu", ()),), (contact,), (), 50)
+
+
+def test_freepoly_flash_rasterizes_its_local_outline() -> None:
+    feature = GerberFeature(
+        "flash",
+        ((0.0, 0.0),),
+        aperture=("FP", (-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.25, 0.5, -0.5, 0.25, -0.5, -0.5)),
+    )
+    contact = Contact("SIGNAL", "J1", "1", 0.0, 0.0, "top", 0.4)
+
+    result = analyze_raster(
+        (GerberLayer("synthetic-F_Cu.gbr", "F.Cu", (feature,)),), (contact,), (), 100
+    )
+
+    assert result.no_copper == ()
+    assert result.assignments[0].components

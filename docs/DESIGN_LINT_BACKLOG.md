@@ -32869,7 +32869,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-583 — Measure rounded-rectangle solder-paste apertures
 
-- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Status:** Complete; scoped hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-582 supports circular,
   rectangular, oval, polygon, and closed-region Gerber apertures, but KiCad
   exports rounded-rectangle pads through an aperture macro that the bounded
@@ -32931,6 +32931,52 @@ acceptance threads while new lint features proceed:
   `47303034327`. The focused lint gate and installed-wheel rehearsal against
   the separate public project checkout passed; package and preview jobs were
   skipped under prerelease policy.
+
+#### LINT-584 — Keep chamfered-pad fabrication evidence explicit
+
+- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence review. The pinned native exports show KiCad chamfered
+  rounded rectangles as local `FreePoly` apertures. The previous bounded parser rejected those
+  artifacts, while treating them as ordinary rectangles would create false land-size evidence.
+  KiCad's Gerber exporter builds a chamfered rounded-rectangle outline and can store it as a
+  free-polygon aperture macro ([KiCad Gerber exporter source][kicad-gerber-chamfered-aperture]); the
+  behavior is also exercised with the exact pinned Docker images below.
+- **Predicate:** Accept only one bounded KiCad `FreePoly0` outline primitive:
+  finite decimal coordinates, a simple closed polygon, no more than 128
+  vertices, and a zero D-code rotation. Rasterize its actual local outline for
+  copper connectivity analysis. Parse source chamfer ratio and selected
+  corners. Since source-to-FreePoly shape comparison is not implemented, emit
+  `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason `unsupported_chamfered_pad`
+  instead of matching the artifact as a rectangular source land. Project-authored
+  solder-paste area minimums for chamfered source pads also remain unreviewed.
+- **Boundary:** Exact native evidence covers KiCad 10.0.0 and 10.0.5. The new
+  path does not prove chamfered-land dimensions against the source pad or detect
+  a missing chamfered land flash when other copper retains connectivity. That
+  remains an explicit REVIEW outcome. Unknown macros, malformed contours,
+  unsupported rotations, other polygon shapes, and changes outside those exact
+  versions must fail closed or stay unreviewed. This check does not establish
+  manufacturing readiness.
+- **Fixtures:** Synthetic parser cases check a closed polygon and reject a
+  mismatched vertex count and rotated aperture. The raster control verifies
+  local polygon geometry is used. Exact-version native exports from a
+  tooling-owned synthetic board verify the `FreePoly0` aperture and report the
+  chamfered source pad as unreviewed on both pinned versions. Repeated analyzer
+  runs must produce identical reports. No external or proprietary project
+  source is used.
+- **Selection:** Run `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_contact_land.py`,
+  `tests/test_fabrication_land_coverage.py`,
+  `tests/test_fabrication_paste_area_minimums.py`, and
+  `tests/test_fabrication_raster_geometry_bounds.py` with
+  `design_lint`, `evidence_lint`, and `pcb_lint`. Run
+  `tests/test_fabrication_chamfered_land_native.py` in the digest-pinned Docker
+  lane with `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The exact annotated-tag selection passed
+  82 tests; an adjacent native fabrication selection passed 14 cases across
+  KiCad 10.0.0 and 10.0.5. The focused backlog, marker, architecture,
+  module-size, and lint-tag selection passed 66 tests. Scoped Pyright reported
+  zero diagnostics; Ruff, format, Rumdl, mdrepo, and `git diff --check` passed.
+- **Hosted acceptance:** Pending annotated gate tag and GitHub Actions.
 
 ## Completion and release gate
 
@@ -33032,3 +33078,4 @@ quality, or first-article continuity.
 [gerber-layer-spec-2026-05]: https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf?eac6410808ad1d0b3f977429ddaab7d0=
 [gerber-data-types]: https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf?eac6410808ad1d0b3f977429ddaab7d0=
 [kicad-ipc-d356-exporter]: https://gitlab.com/kicad/code/kicad/-/blob/50eaba42111fd1ed5554df7aef7cb595624f3da8/pcbnew/exporters/export_d356.cpp
+[kicad-gerber-chamfered-aperture]: https://docs.kicad.org/doxygen/GERBER__plotter_8cpp_source.html

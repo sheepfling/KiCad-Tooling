@@ -155,6 +155,34 @@ def test_roundrect_without_ratio_has_typed_unreviewed_evidence() -> None:
     assert evidence.reason == "unsupported_roundrect_ratio"
 
 
+def test_chamfered_pad_has_typed_unreviewed_land_evidence() -> None:
+    pad = SourceComponentPad(
+        "J1",
+        "1",
+        "SIGNAL",
+        "top",
+        1_000_000,
+        2_000_000,
+        pad_shape="rect",
+        size_x_nm=1_200_000,
+        size_y_nm=800_000,
+        chamfer_ratio=0.25,
+        chamfer_corners=("top_left",),
+    )
+    unreviewed = source_land_assessment((pad,), ()).unreviewed[0]
+
+    evidence = FabricationConnectivityLandCoverageEvidence(
+        reason=unreviewed.reason,
+        pad_shape=unreviewed.pad_shape,
+        contact_layer=unreviewed.contact_layer,
+        size_x_nm=unreviewed.size_x_nm,
+        size_y_nm=unreviewed.size_y_nm,
+        rotation_mdeg=unreviewed.rotation_mdeg,
+    )
+
+    assert evidence.reason == "unsupported_chamfered_pad"
+
+
 def test_matching_source_contact_with_unhandled_pad_shape_no_longer_passes(
     tmp_path: Path,
 ) -> None:

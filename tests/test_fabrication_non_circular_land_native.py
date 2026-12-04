@@ -145,7 +145,9 @@ def test_native_diagonal_rectangle_macro_remains_unsupported(tmp_path: Path, ver
     assert finding.contacts == ("J1-3",)
     assert finding.land_coverage_evidence is not None
     assert finding.land_coverage_evidence.reason == "unsupported_rotation"
-    assert any("RotRect" in reason for reason in report.unsupported_reasons)
+    assert any(
+        "unsupported Gerber aperture macro" in reason for reason in report.unsupported_reasons
+    )
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))

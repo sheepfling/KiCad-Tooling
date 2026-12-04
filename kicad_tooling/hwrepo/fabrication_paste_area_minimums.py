@@ -48,6 +48,9 @@ def assess_paste_aperture_minimums(
         if pad.has_custom_padstack:
             observations.append(_unreviewed(requirement, "custom_padstack"))
             continue
+        if pad.chamfer_corners:
+            observations.append(_unreviewed(requirement, "unsupported_source_chamfered_pad"))
+            continue
         if pad.pad_shape == "roundrect" and pad.roundrect_rratio is None:
             observations.append(_unreviewed(requirement, "unsupported_source_roundrect_ratio"))
             continue
