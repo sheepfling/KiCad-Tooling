@@ -875,12 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc939):** LINT-596
-  matches pad-local 135-degree rectangular and oval lands. The local
-  tag-scoped Docker selection passed 300 tests, including exact-version KiCad
-  10.0.0 and 10.0.5 controls. GitHub Actions run `47374341789` passed the
-  scoped evidence gate and installed-wheel rehearsal against a separate project
-  checkout. Package and preview jobs were skipped under prerelease policy.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc940):** LINT-597
+  bounds combined pad and footprint rotation support to the native-verified
+  oval case. The local tag-scoped Docker selection passed 306 tests, including
+  exact-version KiCad 10.0.0 and 10.0.5 controls. GitHub Actions run 1407
+  (`47382365105`) passed the scoped evidence gate and installed-wheel rehearsal
+  against a separate project checkout. Package and preview jobs were skipped
+  under prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc938):** LINT-595
   matches footprint-only 135-degree rectangular and oval lands. The local
   tag-scoped Docker selection passed 294 tests, including exact-version KiCad
@@ -33744,7 +33745,8 @@ acceptance threads while new lint features proceed:
 #### LINT-597 — Bound combined pad and footprint rotation support
 
 - **Status:** Implemented; focused unit and exact-version Docker checks pass.
-  Hosted acceptance is pending.
+  Hosted acceptance passed in GitHub Actions run `47382365105` for tag
+  `v0.5.3rc940`.
 - **Priority:** P1 fabrication-evidence coverage. LINT-596 covered pad-local
   135-degree lands and intentionally left combined pad and footprint rotations
   unsupported. This increment adds only the oval combination whose native
@@ -33780,7 +33782,10 @@ acceptance threads while new lint features proceed:
   reported zero diagnostics for both changed implementation modules. Ruff and
   formatting passed for all changed Python files; Rumdl and mdrepo passed for
   the changed documentation. Tag-scope preflight and `git diff --check` passed.
-- **Hosted acceptance:** Pending for `v0.5.3rc940`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc940` passed
+  GitHub Actions run 1407 (`47382365105`), including the scoped evidence gate
+  and installed-wheel rehearsal against a separate project checkout. Package
+  and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
