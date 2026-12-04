@@ -875,7 +875,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc902):** LINT-567
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc925):** LINT-584
+  bounds KiCad `FreePoly0` parsing and preserves explicit REVIEW coverage for
+  chamfered source pads whose geometry is not yet compared with the export.
+  The tag-scoped selection passed 82 tests, including exact-version Docker
+  exports for KiCad 10.0.0 and 10.0.5. Linux and Windows type checks, wheel
+  and sdist builds, and installed-wheel verification against a separate project
+  checkout passed in [GitHub Actions run 1392][lint584-run].
+  Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc902):** LINT-567
   binds IPC-D-356 component-pad sizes to their unique source centers. The
   local fabrication evidence selection passed 286 tests, including exact-version
   KiCad 10.0.0 and 10.0.5 Docker cases. GitHub Actions run `44283806089`
@@ -33084,3 +33092,4 @@ quality, or first-article continuity.
 [gerber-data-types]: https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf?eac6410808ad1d0b3f977429ddaab7d0=
 [kicad-ipc-d356-exporter]: https://gitlab.com/kicad/code/kicad/-/blob/50eaba42111fd1ed5554df7aef7cb595624f3da8/pcbnew/exporters/export_d356.cpp
 [kicad-gerber-chamfered-aperture]: https://docs.kicad.org/doxygen/GERBER__plotter_8cpp_source.html
+[lint584-run]: https://github.com/sheepfling/KiCad-Tooling/actions/runs/47313145002
