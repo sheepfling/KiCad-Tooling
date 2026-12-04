@@ -86,6 +86,33 @@ def export_fabrication_outputs(
     )
 
 
+def export_solder_mask_gerbers(
+    image: str,
+    work: Path,
+    fixture_directory: Path,
+    output_directory: Path,
+    board: Path,
+) -> None:
+    """Export the negative-polarity outer mask layers used by the source-mask check."""
+    run_kicad_cli(
+        image,
+        work,
+        fixture_directory,
+        output_directory,
+        board,
+        (
+            "pcb",
+            "export",
+            "gerbers",
+            "--layers",
+            "F.Mask,B.Mask",
+            "--no-protel-ext",
+            "--output",
+            str(output_directory),
+        ),
+    )
+
+
 def remove_native_gerber_flash(text: str, x_mm: int, y_mm: int) -> str:
     """Remove exactly one KiCad-emitted D03 flash at the given board point."""
     command = f"X{x_mm * 1_000_000}Y{-y_mm * 1_000_000}D03*"

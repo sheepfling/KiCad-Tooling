@@ -309,6 +309,41 @@ gaps smaller than all sampled pixels or shared parser/rendering errors. Keep
 the check opt-in for boards whose dimensions make the additional raster passes
 too expensive.
 
+### Review solder-mask aperture coverage
+
+Set `release_exports.fabrication_connectivity.check_solder_mask_aperture_coverage`
+to `true` to compare source pad centers with exported solder-mask artwork. The
+release export configuration must include both `F.Mask` and `B.Mask` Gerber
+layers. For example:
+
+```json
+{
+  "release_exports": {
+    "gerber_layers": ["F.Cu", "B.Cu", "F.Mask", "B.Mask", "Edge.Cuts"],
+    "coordinate_origin": "absolute",
+    "supplier_formats": ["ipcd356"],
+    "fabrication_connectivity": {
+      "check_solder_mask_aperture_coverage": true
+    }
+  }
+}
+```
+
+The check selects pads whose KiCad source explicitly assigns `F.Mask` or
+`B.Mask`. For supported standard pad shapes, it looks for a negative-polarity
+Gerber flash or filled region containing the pad center, using a 13 nm
+coordinate quantization tolerance. Missing openings produce a
+`SOURCE_MASK_APERTURE_MISSING` finding that follows the configured `review` or
+`block` mode and exact-fingerprint ignore policy. The option defaults to
+`false`; reports distinguish disabled, complete, partial, and unavailable
+coverage and record checked and unreviewed source pads.
+
+This center-coverage check does not compare the opening's size or full shape,
+prove solderability, assess mask-web spacing, or evaluate vias and other
+fabrication constraints. Custom padstacks and unsupported source geometry
+remain unreviewed and make coverage partial or unavailable; the report does
+not count those pads as checked.
+
 ## Approve a different KiCad version
 
 Each project selects a `toolchain_id` from its configured toolchains catalog.

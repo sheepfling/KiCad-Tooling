@@ -39,6 +39,7 @@ def finding_fingerprint(
         code
         in {
             "SOURCE_LAND_FLASH_MISSING",
+            "SOURCE_MASK_APERTURE_MISSING",
             "SOURCE_LAND_GEOMETRY_UNREVIEWED",
         }
         and identity_location_mm is not None

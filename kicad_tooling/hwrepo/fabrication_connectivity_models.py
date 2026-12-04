@@ -12,6 +12,7 @@ from .model_primitives import Digest, NonEmptyText, RepositoryPath, StrictModel
 RasterCheckState = Literal["disabled", "checked", "unavailable"]
 RasterDensity = Literal[25, 50, 100]
 RasterComparisonDensity = Literal[50, 100]
+MaskApertureCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 
 
 class FabricationConnectivityIgnore(StrictModel):
@@ -28,6 +29,7 @@ class FabricationConnectivitySettings(StrictModel):
     pixel_density: RasterDensity = 50
     check_raster_phase_stability: bool = True
     check_raster_resolution_stability: bool = False
+    check_solder_mask_aperture_coverage: bool = False
     ignores: tuple[FabricationConnectivityIgnore, ...] = ()
 
     @model_validator(mode="after")
@@ -76,6 +78,7 @@ class FabricationConnectivityFinding(StrictModel):
         "UNBOUND_DRILL_HIT",
         "LAYER_COPPER_MISSING",
         "SOURCE_LAND_FLASH_MISSING",
+        "SOURCE_MASK_APERTURE_MISSING",
         "SOURCE_LAND_GEOMETRY_UNREVIEWED",
         "RASTER_SENSITIVE",
         "RASTER_RESOLUTION_SENSITIVE",
@@ -104,10 +107,15 @@ class FabricationConnectivityFinding(StrictModel):
             raise ValueError(
                 "unreviewed land-geometry findings require exactly one coverage record"
             )
-        if (self.code in {"LAYER_COPPER_MISSING", "SOURCE_LAND_FLASH_MISSING"}) != bool(
-            self.missing_layers
-        ):
-            raise ValueError("copper-layer findings require at least one missing layer")
+        if (
+            self.code
+            in {
+                "LAYER_COPPER_MISSING",
+                "SOURCE_LAND_FLASH_MISSING",
+                "SOURCE_MASK_APERTURE_MISSING",
+            }
+        ) != bool(self.missing_layers):
+            raise ValueError("layer-coverage findings require at least one missing layer")
         if len(set(self.missing_layers)) != len(self.missing_layers):
             raise ValueError("copper-layer findings cannot repeat a missing layer")
         return self
@@ -116,14 +124,17 @@ class FabricationConnectivityFinding(StrictModel):
 class FabricationConnectivitySummary(StrictModel):
     """Reproducible result whose input files are bound by SHA-256."""
 
-    schema_version: Literal["8"] = "8"
-    analyzer_version: Literal["43"] = "43"
+    schema_version: Literal["8", "9"] = "9"
+    analyzer_version: Literal["43", "44"] = "44"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]
     pixel_density: RasterDensity
     raster_phase_check: RasterCheckState = "unavailable"
     raster_resolution_check: RasterCheckState = "disabled"
+    solder_mask_aperture_coverage: MaskApertureCoverage = "disabled"
+    solder_mask_apertures_checked: Annotated[int, Field(ge=0)] = 0
+    solder_mask_apertures_unreviewed: Annotated[int, Field(ge=0)] = 0
     findings: tuple[FabricationConnectivityFinding, ...] = ()
     ignored_findings: tuple[FabricationConnectivityFinding, ...] = ()
     stale_ignore_fingerprints: tuple[Digest, ...] = ()
@@ -144,4 +155,18 @@ class FabricationConnectivitySummary(StrictModel):
         object.__setattr__(
             self, "stale_ignore_fingerprints", tuple(sorted(self.stale_ignore_fingerprints))
         )
+        if self.solder_mask_aperture_coverage == "disabled" and (
+            self.solder_mask_apertures_checked or self.solder_mask_apertures_unreviewed
+        ):
+            raise ValueError("disabled solder-mask checks cannot report coverage counts")
+        if (
+            self.solder_mask_aperture_coverage == "complete"
+            and self.solder_mask_apertures_unreviewed
+        ):
+            raise ValueError("complete solder-mask coverage cannot have unreviewed pads")
+        if (
+            self.solder_mask_aperture_coverage == "partial"
+            and not self.solder_mask_apertures_unreviewed
+        ):
+            raise ValueError("partial solder-mask coverage requires unreviewed pads")
         return self

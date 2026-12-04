@@ -92,6 +92,46 @@ def classify_copper_files(
     return tuple((found[name.casefold()], name) for name in copper_layers)
 
 
+def classify_solder_mask_files(
+    paths: tuple[Path, ...], mask_layers: tuple[str, ...]
+) -> tuple[tuple[Path, str], ...]:
+    """Match required solder-mask Gerbers by their declared layer function."""
+    expected = {name.casefold(): name for name in mask_layers}
+    found: dict[str, Path] = {}
+    for path in paths:
+        head = path.read_text(encoding="utf-8", errors="replace")[:4000]
+        function = re.search(r"%TF\.FileFunction,([^*]*)\*%", head)
+        if function is None:
+            continue
+        fields = tuple(field.strip().casefold() for field in function.group(1).split(","))
+        if not fields or fields[0] != "soldermask":
+            continue
+        side_fields = set(fields[1:])
+        if "top" in side_fields and not ({"bot", "bottom"} & side_fields):
+            layer_name = "F.Mask"
+        elif {"bot", "bottom"} & side_fields and "top" not in side_fields:
+            layer_name = "B.Mask"
+        else:
+            raise UnsupportedFabricationFormat(f"ambiguous solder-mask FileFunction in {path.name}")
+        polarity = re.search(r"%TF\.FilePolarity,([^*]*)\*%", head)
+        if polarity is None or polarity.group(1).strip().casefold() != "negative":
+            raise UnsupportedFabricationFormat(
+                f"solder-mask Gerber is not explicitly negative polarity in {path.name}"
+            )
+        key = layer_name.casefold()
+        if key in found:
+            raise UnsupportedFabricationFormat(f"multiple Gerbers for {layer_name}")
+        if key in expected:
+            found[key] = path
+    if set(found) != set(expected):
+        missing = tuple(expected[key] for key in expected.keys() - found.keys())
+        raise UnsupportedFabricationFormat(
+            "solder-mask coverage requires one negative-polarity Gerber for each source layer: "
+            + ", ".join(sorted(missing))
+        )
+    return tuple((found[layer.casefold()], layer) for layer in mask_layers)
+
+
 class GerberParser:
     """Parse a bounded, positive-polarity RS-274X subset into copper features."""
 
@@ -393,8 +433,8 @@ class GerberParser:
 def parse_gerber(path: Path, layer: str) -> GerberLayer:
     text = path.read_text(encoding="utf-8", errors="replace")
     parser = GerberParser(text, path.name)
-    if not layer.casefold().endswith(".cu"):
-        raise UnsupportedFabricationFormat(f"unknown copper layer for {path.name}")
+    if not (layer.casefold().endswith(".cu") or layer.casefold() in {"f.mask", "b.mask"}):
+        raise UnsupportedFabricationFormat(f"unknown fabrication layer for {path.name}")
     return GerberLayer(path.name, layer, tuple(parser.features))
 
 

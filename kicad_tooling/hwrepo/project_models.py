@@ -290,6 +290,12 @@ class ReleaseExportSettings(StrictModel):
                 raise ValueError("fabrication connectivity review requires the ipcd356 export")
             if self.coordinate_origin != "absolute":
                 raise ValueError("fabrication connectivity review requires absolute coordinates")
+            if self.fabrication_connectivity.check_solder_mask_aperture_coverage:
+                selected_layers = {layer.casefold() for layer in self.gerber_layers}
+                if not {"f.mask", "b.mask"} <= selected_layers:
+                    raise ValueError(
+                        "solder-mask aperture review requires F.Mask and B.Mask Gerber exports"
+                    )
         return self
 
 

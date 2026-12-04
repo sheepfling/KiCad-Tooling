@@ -38,12 +38,16 @@ class SourceComponentPad:
     size_y_nm: int | None = None
     has_custom_padstack: bool = False
     land_rotation_mdeg: int = 0
+    mask_layers: tuple[Literal["F.Mask", "B.Mask"], ...] = ()
+    mask_layers_known: bool = True
+    solder_mask_margin_nm: int | None = None
 
 
 def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
     """Parse component-pad identity, net assignment, and native board-space center."""
     try:
         root = sexpr_root(board_text, "kicad_pcb")
+        default_mask_margin_nm = _board_pad_mask_clearance(board_text, root)
         references: set[str] = set()
         assignments: dict[tuple[str, str], str | None] = {}
         result: list[SourceComponentPad] = []
@@ -86,6 +90,10 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                 )
                 size_x_nm, size_y_nm = _pad_size(board_text, pad, reference, number)
                 has_custom_padstack = bool(sexpr_nodes(board_text, pad, "padstack"))
+                mask_layers, mask_layers_known = _pad_mask_layers(board_text, pad)
+                solder_mask_margin_nm = _pad_mask_margin(
+                    board_text, pad, default_mask_margin_nm, reference, number
+                )
                 x_nm = round(placement[0] + local_x_nm * cosine + local_y_nm * sine)
                 y_nm = round(placement[1] - local_x_nm * sine + local_y_nm * cosine)
                 land_rotation_mdeg = round((placement[2] + pad_rotation_deg) * 1000) % 180_000
@@ -110,6 +118,9 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         size_y_nm,
                         has_custom_padstack,
                         land_rotation_mdeg,
+                        mask_layers,
+                        mask_layers_known,
+                        solder_mask_margin_nm,
                     )
                 )
         return tuple(result)
@@ -221,6 +232,77 @@ def _pad_contact_layer(document: str, pad: SExprSpan) -> Literal["top", "bottom"
     ):
         return None
     return "top" if "f.cu" in outer_copper else "bottom"
+
+
+def _board_pad_mask_clearance(document: str, root: SExprSpan) -> int | None:
+    setup_nodes = sexpr_nodes(document, root, "setup")
+    if len(setup_nodes) > 1:
+        raise UnsupportedFabricationFormat("source board has multiple setup records")
+    if not setup_nodes:
+        return None
+    clearance_nodes = sexpr_nodes(document, setup_nodes[0], "pad_to_mask_clearance")
+    if len(clearance_nodes) > 1:
+        raise UnsupportedFabricationFormat("source board has multiple pad-to-mask clearances")
+    if not clearance_nodes:
+        return None
+    values = sexpr_atoms(document, clearance_nodes[0])
+    if len(values) != 2:
+        raise UnsupportedFabricationFormat("source board has a malformed pad-to-mask clearance")
+    try:
+        return round(millimeters_to_nanometers(values[1]))
+    except ValueError as exc:
+        raise UnsupportedFabricationFormat(
+            "source board has a non-finite pad-to-mask clearance"
+        ) from exc
+
+
+def _pad_mask_layers(
+    document: str, pad: SExprSpan
+) -> tuple[tuple[Literal["F.Mask", "B.Mask"], ...], bool]:
+    layer_nodes = sexpr_nodes(document, pad, "layers")
+    if len(layer_nodes) != 1:
+        return (), False
+    layers = {value.casefold() for value in sexpr_atoms(document, layer_nodes[0])[1:]}
+    if "*.mask" in layers:
+        return ("F.Mask", "B.Mask"), True
+    unknown_mask_layers = {
+        layer for layer in layers if layer.endswith(".mask") and layer not in {"f.mask", "b.mask"}
+    }
+    if unknown_mask_layers:
+        return (), False
+    result: list[Literal["F.Mask", "B.Mask"]] = []
+    if "f.mask" in layers:
+        result.append("F.Mask")
+    if "b.mask" in layers:
+        result.append("B.Mask")
+    return tuple(result), True
+
+
+def _pad_mask_margin(
+    document: str,
+    pad: SExprSpan,
+    board_margin_nm: int | None,
+    reference: str,
+    number: str,
+) -> int | None:
+    margin_nodes = sexpr_nodes(document, pad, "solder_mask_margin")
+    if len(margin_nodes) > 1:
+        raise UnsupportedFabricationFormat(
+            f"source pad {reference}.{number} has multiple solder-mask margins"
+        )
+    if not margin_nodes:
+        return board_margin_nm
+    values = sexpr_atoms(document, margin_nodes[0])
+    if len(values) != 2:
+        raise UnsupportedFabricationFormat(
+            f"source pad {reference}.{number} has a malformed solder-mask margin"
+        )
+    try:
+        return round(millimeters_to_nanometers(values[1]))
+    except ValueError as exc:
+        raise UnsupportedFabricationFormat(
+            f"source pad {reference}.{number} has a non-finite solder-mask margin"
+        ) from exc
 
 
 def _pad_drill(

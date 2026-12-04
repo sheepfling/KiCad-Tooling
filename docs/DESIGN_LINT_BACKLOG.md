@@ -32706,6 +32706,57 @@ acceptance threads while new lint features proceed:
   wheel rehearsal against the separate acceptance project passed. Package and
   preview jobs were skipped under prerelease policy.
 
+#### LINT-580 — Review source-to-Gerber solder-mask aperture coverage
+
+- **Status:** Implemented; synthetic fault/control and exact-version native
+  checks pass locally. The scoped hosted gate is pending.
+- **Priority:** P1 fabrication-evidence coverage. A source pad can have a
+  valid copper land and routed connectivity while its released mask artwork
+  lacks the opening over that land. KiCad board assignment and copper checks
+  alone do not compare this source-to-fabrication relationship.
+- **Predicate:** Add opt-in
+  `release_exports.fabrication_connectivity.check_solder_mask_aperture_coverage`
+  (default `false`) and require the project to declare both `F.Mask` and
+  `B.Mask` Gerber exports when enabled. For source pads with explicit mask-layer
+  assignments and supported standard geometry, require a negative-polarity
+  Gerber flash or filled region to contain the source pad center within 13 nm
+  coordinate quantization. Emit the source-bound
+  `SOURCE_MASK_APERTURE_MISSING` finding through the existing `review`/`block`
+  and exact-fingerprint ignore policy. Report checked and unreviewed counts,
+  with disabled, complete, partial, and unavailable coverage states.
+- **Boundary:** Center coverage does not compare aperture dimensions or full
+  shape, verify mask-web clearance or solderability, or establish fabrication
+  quality. Custom padstacks, unsupported shapes, and negative mask margins
+  remain unreviewed; they do not count as checked or produce a clean coverage
+  claim. The check does not infer expected mask assignments from pad or net
+  names.
+- **Fixtures:** Tooling-owned synthetic faults remove one `F.Mask` opening
+  while keeping copper and IPC-D-356 evidence unchanged. Controls cover the
+  restored opening, region coverage, explicitly unmasked pads, unavailable
+  artifacts, review/block/ignore policy, disabled compatibility, and stable
+  report fingerprints. Exact KiCad 10.0.0 and 10.0.5 Docker runs export both
+  mask layers from a synthetic board, then remove one opening and verify the
+  matching source-bound finding. No external project sources are used.
+- **Selection:** Run `tests/test_fabrication_mask_coverage.py` with
+  `design_lint`, `evidence_lint`, and `pcb_lint` for deterministic source,
+  artifact, and policy behavior. Run
+  `tests/test_design_lint_determinism_fabrication_mask.py` for cross-process
+  hash-seed stability. `tests/test_fabrication_mask_coverage_native.py` is
+  marked `design_lint`, `evidence_lint`, `pcb_lint`, `native_kicad`, and
+  `slow`; run it in the Docker lane with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The focused mask, existing fabrication,
+  architecture, backlog, marker, and hash-seed selection passed 54 tests; both
+  exact-version Docker native cases passed. Package smoke passed 86 tests. Ruff,
+  scoped Pyright for all seven changed production modules, and `mdrepo` on the
+  changed documentation passed. A freshly built wheel installed into a
+  separate environment and passed template inventory and surface-parity checks
+  against a synthetic external project checkout. Local pip index access was
+  unavailable, so the host reused preinstalled Pillow 12.3.0 and SciPy 1.17.1
+  rather than the optional-extra pins; Rumdl also could not run because its
+  native binary is absent from both available environments. The exact pinned
+  dependency and Rumdl gates remain for hosted CI.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
