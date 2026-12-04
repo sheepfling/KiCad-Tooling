@@ -14,6 +14,7 @@ from .fabrication_contact_source import (
     kicad_chamfer_length_nm,
     kicad_roundrect_radius_nm,
 )
+from .fabrication_rectangle_geometry import rotated_rectangle_bounds
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +162,8 @@ def _feature_bounds_mm(
             expansion = sizes[0] / 2
         elif shape in {"R", "O"} and len(sizes) == 2:
             expansion = max(sizes) / 2
+        elif shape == "R" and len(sizes) == 3:
+            return rotated_rectangle_bounds(feature.points[0], sizes[0], sizes[1], sizes[2])
         elif shape == "RR" and len(sizes) in {3, 4}:
             if len(feature.points) != 1:
                 return None
@@ -253,7 +256,7 @@ def _feature_area_mm2(feature: GerberFeature) -> float | None:
     shape, sizes = feature.aperture
     if shape == "C" and len(sizes) == 1:
         return math.pi * sizes[0] * sizes[0] / 4
-    if shape == "R" and len(sizes) == 2:
+    if shape == "R" and len(sizes) in {2, 3}:
         return sizes[0] * sizes[1]
     if shape == "O" and len(sizes) == 2:
         short, long = sorted(sizes)

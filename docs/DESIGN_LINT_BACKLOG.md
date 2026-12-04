@@ -33360,8 +33360,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-591 — Match rotated RoundRect copper flashes to source pads
 
-- **Status:** Implemented; local synthetic and exact-version native checks pass;
-  scoped hosted acceptance pending.
+- **Status:** Complete. Local synthetic and exact-version native checks, plus
+  scoped hosted acceptance, passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-590 parses rotated KiCad
   `RoundRect` apertures, but the source-land matcher still excluded those
   rotations and four-value apertures. A wrong or missing pad flash could
@@ -33409,7 +33409,62 @@ acceptance threads while new lint features proceed:
   Linux and Windows-targeted Pyright reported zero diagnostics; Ruff, Rumdl,
   mdrepo, tag-scope preflight, and the fabrication module architecture check
   passed.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc934`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc934` passed
+  GitHub Actions run 1401 (run ID `47354137433`).
+  The scoped evidence-lint gate and installed-wheel rehearsal against the
+  separate public project checkout passed. Package and preview jobs were
+  skipped under prerelease policy.
+
+#### LINT-592 — Match diagonal standard rectangular copper lands
+
+- **Status:** Implemented; focused synthetic and exact-version native checks
+  pass. Scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. KiCad 10 emits `RotRect`
+  aperture macros for tested 45-degree rectangular pads. The previous parser
+  returned `UNSUPPORTED`, leaving a source land unreviewed even when its
+  exported copper flash matched the source.
+- **Predicate:** Accept only the tested KiCad `AMRotRect` line-primitive
+  definition and finite positive width/height with a finite angle. Match its
+  D03 center, dimensions, and normalized rectangular aperture angle against
+  the independently parsed board pad. Preserve the existing 13 nm center and
+  size tolerance and 1 mdeg angle tolerance. Rasterize rotated rectangle
+  geometry and use the same bounds for paste-aperture review. Advance the
+  fabrication-connectivity analyzer to version 54; report schema remains 11.
+- **Boundary:** Exact native support covers the pad-local 45-degree case on
+  KiCad 10.0.0 and 10.0.5. Existing supported cardinal rectangular rotations
+  remain supported. Other diagonal source/pad/footprint rotation combinations,
+  unrecognized macro primitives, non-finite or non-positive dimensions, and
+  other aperture macro forms remain `UNSUPPORTED` or source-land `REVIEW`.
+  A missing D03 is reported only where raster copper remains at that contact;
+  this does not prove physical continuity or manufacturing quality.
+- **Fixtures:** Synthetic controls cover the known diagonal match, wrong angle
+  and width, unsupported source rotations, malformed macro definitions,
+  inch-unit dimension scaling, rotated bounds/area/raster, and existing
+  cardinal controls. Exact-version Docker exports use the tooling-owned
+  four-layer fixture with a routed F.Cu track crossing J1-3. Removing only
+  its rectangular D03 must produce deterministic `SOURCE_LAND_FLASH_MISSING`
+  evidence on F.Cu while preserving the route. The tests also check REVIEW,
+  block, exact-fingerprint ignore, and restored-output control. No external
+  board or project source is used.
+- **Selection:** Select `tests/test_fabrication_gerber_rotrect.py`,
+  `tests/test_fabrication_rotated_rectangle_land.py`,
+  `tests/test_fabrication_land_coverage.py`,
+  `tests/test_fabrication_connectivity.py`,
+  `tests/test_fabrication_non_circular_land_native.py`,
+  `tests/test_fabrication_paste_area_minimums.py`,
+  `tests/test_fabrication_gerber_aperture_values.py`, and
+  `tests/test_fabrication_raster_geometry_bounds.py` with `design_lint` and
+  `evidence_lint`. The native test module is marked `native_kicad` and `slow`;
+  enable `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker
+  lane.
+- **Local validation (2026-12-04):** The exact eight-path evidence-lint
+  selection passed 115 tests in 11.74 seconds, including six Docker native
+  tests across KiCad 10.0.0 and 10.0.5. The source module size/ownership check
+  passed. Linux and Windows Pyright reported zero diagnostics for the seven
+  changed implementation modules. Ruff, Python formatting, mdrepo, architecture
+  checks, tag scope preflight, and `git diff --check` passed. The local Rumdl
+  wrapper has no native binary; the hosted lint gate remains pending.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc935`.
 
 ## Completion and release gate
 

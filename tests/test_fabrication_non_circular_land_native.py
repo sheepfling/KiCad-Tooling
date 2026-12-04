@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.hwrepo.fabrication_artwork import parse_gerber
 from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_connectivity
 from kicad_tooling.hwrepo.fabrication_connectivity_models import (
     FabricationConnectivityIgnore,
@@ -123,31 +124,81 @@ def test_native_missing_shaped_lands_are_found_with_route_copper_retained(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_diagonal_rectangle_macro_remains_unsupported(tmp_path: Path, version: str) -> None:
+def test_native_diagonal_rectangle_land_matches_and_missing_flash_is_detected(
+    tmp_path: Path, version: str
+) -> None:
     board_text = _FIXTURE.read_text(encoding="utf-8")
     original_pad = '(pad "3" thru_hole rect (at 8 0 90)'
     assert board_text.count(original_pad) == 1
     rotated_board = board_text.replace(original_pad, '(pad "3" thru_hole rect (at 8 0 45)', 1)
+    assert rotated_board.endswith(")\n")
+    rotated_board = rotated_board[:-2] + (
+        '\n  (segment (start 12 5) (end 14 5) (width 0.3) (layer "F.Cu") '
+        '(net 1) (uuid "00000000-0000-0000-0000-000000000102"))\n)\n'
+    )
     board, output_directory = _export_fixture(
         PINNED_NATIVE_KICAD_IMAGES[version], tmp_path, rotated_board
     )
 
-    report = analyze_fabrication_connectivity(
+    settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
+    control = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert control.status == "PASS"
+    assert control.findings == ()
+    assert control.unsupported_reasons == ()
+    copper_gerber = output_directory / "board-F_Cu.gbr"
+    original = copper_gerber.read_text(encoding="utf-8")
+    parsed = parse_gerber(copper_gerber, "F.Cu")
+    rotated_flashes = tuple(
+        feature
+        for feature in parsed.features
+        if feature.kind == "flash"
+        and feature.aperture is not None
+        and feature.aperture[0] == "R"
+        and len(feature.aperture[1]) == 3
+    )
+    assert len(rotated_flashes) == 1
+    assert rotated_flashes[0].aperture is not None
+    assert rotated_flashes[0].aperture[1][2] == pytest.approx(45.0)
+
+    copper_gerber.write_text(remove_native_gerber_flash(original, 13, 5), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+    repeated_fault = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert fault == repeated_fault
+    assert fault.status == "REVIEW"
+    assert fault.unsupported_reasons == ()
+    findings = tuple(item for item in fault.findings if item.code == "SOURCE_LAND_FLASH_MISSING")
+    assert len(findings) == 1
+    assert findings[0].contacts == ("J1-3",)
+    assert findings[0].missing_layers == ("F.Cu",)
+    blocked = analyze_fabrication_connectivity(
         board,
         output_directory,
-        FabricationConnectivitySettings(check_raster_phase_stability=False),
+        FabricationConnectivitySettings(mode="block", check_raster_phase_stability=False),
     )
+    ignored = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(
+            mode="block",
+            check_raster_phase_stability=False,
+            ignores=(
+                FabricationConnectivityIgnore(
+                    fingerprint=findings[0].fingerprint,
+                    reason="synthetic exact-fingerprint rotated-land suppression control",
+                ),
+            ),
+        ),
+    )
+    assert blocked.status == "FAIL"
+    assert ignored.status == "PASS"
+    assert ignored.ignored_findings == findings
 
-    assert report.status == "UNSUPPORTED"
-    assert len(report.findings) == 1
-    finding = report.findings[0]
-    assert finding.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
-    assert finding.contacts == ("J1-3",)
-    assert finding.land_coverage_evidence is not None
-    assert finding.land_coverage_evidence.reason == "unsupported_rotation"
-    assert any(
-        "unsupported Gerber aperture macro" in reason for reason in report.unsupported_reasons
-    )
+    copper_gerber.write_text(original, encoding="utf-8")
+    restored = analyze_fabrication_connectivity(board, output_directory, settings)
+    assert restored.status == "PASS"
+    assert restored.findings == ()
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
