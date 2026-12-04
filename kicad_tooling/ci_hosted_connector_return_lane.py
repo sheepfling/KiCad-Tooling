@@ -148,6 +148,7 @@ def ret_return_label_fixture_lane(
             "cpu-mixed-fault",
             "cpu-mixed-unlike-stem-control",
             "ret-numbered-fault",
+            "rs-protocol-numbers-fault",
             "ret-unindexed-fault",
             "ret-control",
             "vss-control",

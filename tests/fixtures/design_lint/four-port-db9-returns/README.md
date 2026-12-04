@@ -21,6 +21,7 @@ warnings caused by unrelated unassigned synthetic pins.
 | `cpu-mixed-fault.kicad_sch`               | J1 pins 7/9 use `CPU_GND`; J2 pins 7/9 use `CPU1_GND`; J3/J4 use unrelated labels                               | `REVIEW` with exact base/index evidence                         |
 | `cpu-mixed-unlike-stem-control.kicad_sch` | J1/J3/J4 use `CPU_GND`; J2 uses `AGND1`                                                                         | No numbered-return finding                                      |
 | `ret-numbered-fault.kicad_sch`            | J1/J2 use `VSSA1`/`VSSA2`; J3/J4 use `PORT3_RET`/`PORT4_RET`; CAN, I2C, and SPI return labels are split by port | `REVIEW` with exact numbered-return evidence                    |
+| `rs-protocol-numbers-fault.kicad_sch`     | J1/J2 use `RS232_GND`/`RS485_GND`; J3/J4 share `RET`                                                            | No numbered-return finding; protocol IDs are not domain indices |
 | `ret-unindexed-fault.kicad_sch`           | J1/J2 use `RET_USB`/`RET_SERIAL`; J3/J4 use neutral labels                                                      | `REVIEW` for unindexed return-like labels                       |
 | `ret-control.kicad_sch`                   | All J1–J4 pins 7/9 use one `RET` net with numeric pin functions                                                 | No numbered or unindexed RET-label finding                      |
 | `vss-control.kicad_sch`                   | All J1–J4 pins 7/9 use one `VSSA` net with explicit `GND` pin roles                                             | `PASS`                                                          |
@@ -36,6 +37,10 @@ allowlist. It confirms that `CPU1_GND` through `CPU4_GND` receives a review
 prompt while one common `CPU_GND` net remains quiet. These labels are synthetic
 and do not assert that processor returns must be common.
 
+The RS-232/RS-485 case keeps two protocol-specific return labels split while
+the remaining connector returns share `RET`. This native false-positive control
+checks that protocol numbers are not treated as return-domain indices.
+
 The mixed CPU pair covers a base label beside exactly one numbered sibling.
 The unlike-stem control keeps `CPU_GND` separate from `AGND1`, so normalization
 does not merge distinct recognized return stems. Both sources are synthetic
@@ -50,14 +55,17 @@ synthetic values.
 
 ## Bounded return-label native fault and control coverage
 
-The source-hash-pinned native lane also covers six synthetic return-label
+The source-hash-pinned native lane also covers focused synthetic return-label
 cases. The compact-prefix fault exercises `CPU1_GND` through `CPU4_GND` beside
 the common `CPU_GND` control. The numbered fault exercises
 `VSSA1`/`VSSA2`, `PORT3_RET`/`PORT4_RET`,
 `CAN1_GND`/`CAN2_GND`, `I2C1_0V`/`I2C2_0V`, and `SPI1_RET`/`SPI2_RET`; it must
 produce exact numbered-return evidence for each split family. The
-unindexed fault assigns `RET_USB` and `RET_SERIAL` to separate connector return
-pairs while leaving two neutral-label pairs as controls; it must produce the
+`RS232_GND`/`RS485_GND` false-positive control must preserve the two split
+protocol-specific groups and the common `RET` group without a numbered-return
+finding. The unindexed fault assigns `RET_USB` and `RET_SERIAL` to separate
+connector return pairs while leaving two neutral-label pairs as controls; it
+must produce the
 unindexed return-label review without a numbered-return finding. The common
 `RET` and `VSSA` controls each place all eight contacts on one net and must
 produce neither return-label finding. The `RET` control has numeric pin

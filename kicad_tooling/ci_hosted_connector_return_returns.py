@@ -119,6 +119,25 @@ def verify_ret_return_label_cases(ctx: ConnectorReturnFixtureContext) -> None:
     ):
         raise ValueError("Native numbered RET labels lost their exact numbered-return review")
 
+    protocol_numbers = ctx.reports["rs-protocol-numbers-fault", "first"]
+    protocol_numbered_findings = [
+        finding
+        for finding in protocol_numbers.findings
+        if finding.rule_id == "net.numbered_returns"
+    ]
+    protocol_nets = ctx.observed_contracts["rs-protocol-numbers-fault", "first"].nets
+    expected_protocol_nets = {
+        "RS232_GND": {"J1.7", "J1.9"},
+        "RS485_GND": {"J2.7", "J2.9"},
+        "RET": {"J3.7", "J3.9", "J4.7", "J4.9"},
+    }
+    if protocol_numbered_findings or any(
+        set(protocol_nets.get(name, ())) != pins for name, pins in expected_protocol_nets.items()
+    ):
+        raise ValueError(
+            "Native RS-232/RS-485 protocol numbers were misread as return-domain indices"
+        )
+
     unindexed = ctx.reports["ret-unindexed-fault", "first"]
     unindexed_findings = [
         finding

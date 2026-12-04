@@ -48,6 +48,8 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "four-db9-neutral-control": fixture_root
         / "four-port-db9-returns/numeric-function-neutral-control.kicad_sch",
         "ret-numbered-fault": fixture_root / "four-port-db9-returns/ret-numbered-fault.kicad_sch",
+        "rs-protocol-numbers-fault": fixture_root
+        / "four-port-db9-returns/rs-protocol-numbers-fault.kicad_sch",
         "ret-unindexed-fault": fixture_root / "four-port-db9-returns/ret-unindexed-fault.kicad_sch",
         "ret-control": fixture_root / "four-port-db9-returns/ret-control.kicad_sch",
         "vss-control": fixture_root / "four-port-db9-returns/vss-control.kicad_sch",
@@ -340,6 +342,7 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "four-db9-neutral-fault": "8b54babacd735da898cbd477b641a57085ff03b74bf0d9aa665fc8625a36f65f",
         "four-db9-neutral-control": "49e3bca48e79e4b46ce4eba8298026b5c730fca56b119a3ec407dfaafbcf54cd",
         "ret-numbered-fault": "6633ad46ad3084141df7e82232cb0bb38f8f374bd2262ee980b4a7866b77de92",
+        "rs-protocol-numbers-fault": "d541094a1526bb55ee71a2d55d522c85da0521a197a4e9e04fb669dc0e7540b4",
         "ret-unindexed-fault": "2f3dfe64f45cded7cc24f921882ce6ba472d30f7d6a49a8ebb20d4fbca7e1fc7",
         "ret-control": "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7f3c3d70efa",
         "vss-control": "436eaa0d1379af45404e5633640bbc080352719c9db58246f7616f8c1f860b38",

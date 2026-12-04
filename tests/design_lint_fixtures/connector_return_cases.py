@@ -376,6 +376,16 @@ def ret_return_label_case_contracts() -> dict[str, NetlistContract]:
                 },
             }
         ),
+        "rs-protocol-numbers-fault": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "RS232_GND": ("J1.7", "J1.9"),
+                    "RS485_GND": ("J2.7", "J2.9"),
+                    "RET": ("J3.7", "J3.9", "J4.7", "J4.9"),
+                }
+            }
+        ),
         "ret-unindexed-fault": neutral.model_copy(
             update={
                 "nets": {

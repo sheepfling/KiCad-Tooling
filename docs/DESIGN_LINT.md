@@ -3376,9 +3376,11 @@ asks whether each family’s domains should be common, bonded, or intentionally
 isolated; it does not infer that every port or processor domain must share
 ground. The recognizer also accepts one letter after `GND` or `VSS` (for
 example, `GNDA1`/`GNDA2` or `VSSA1`/`VSSA2`). Longer suffixes such as `VSSIO`
-stay outside that pattern. Synthetic tests cover valid compact and delimited
-identifiers, malformed-prefix controls, common-net controls, rule policy, and
-exact-version native export. The mixed USB/serial native fault also verifies
+stay outside that pattern. Typed-netlist tests cover valid compact and
+delimited identifiers, malformed-prefix controls, common-net controls, and
+rule policy. A source-hashed native fixture exercises split `RS232_GND` and
+`RS485_GND` labels beside a common `RET` control on the exact supported KiCad
+versions. The mixed USB/serial native fault also verifies
 that the `USB1_GND` evidence includes the USB and serial connector pins, while
 the separate `USB2_GND` pin produces one REVIEW candidate; the common-return
 control is quiet.

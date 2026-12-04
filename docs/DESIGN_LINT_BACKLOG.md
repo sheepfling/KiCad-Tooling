@@ -23812,12 +23812,31 @@ acceptance threads while new lint features proceed:
   Other numbered return groups remain review clues; separate interface
   grounds may be intentional.
 - **Fixtures:** Three synthetic controls cover compact, hyphenated, and
-  underscored serial protocol spellings. Existing DB9-style
+  underscored serial protocol spellings. The exact-rule native gate includes a
+  source-hashed false-positive control with split `RS232_GND`/`RS485_GND` nets
+  beside a shared `RET` net, proving the labels and pin membership survive
+  native export without a numbered-return finding. Existing DB9-style
   `0V PWM 1`–`0V PWM 4` fault/control schematics remain in the exact-rule gate,
   including repeated KiCad 10.0.0 and 10.0.5 exports.
-- **Selection:** Run the catalog-derived
-  `design_lint_rule(rule_id="net.numbered_returns")` selection and the native
-  fixture switch `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Selection:** Run focused synthetic and native cases:
+
+  ```sh
+  .venv/bin/python -I -m pytest tests/test_protocol_return_name_groups.py \
+    tests/test_design_lint_numbered_returns.py \
+    tests/test_design_lint_determinism_returns.py \
+    tests/test_numbered_return_native_fixture_lane.py \
+    -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="net.numbered_returns")'
+
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+    tests/test_numbered_return_native_fixture_lane.py \
+    -k native_ret_return_label_fault_and_control_are_focused_and_repeatable \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="net.numbered_returns")'
+  ```
+
+- **Local verification (2026-12-04):** The focused selector passed 17 tests;
+  its four opt-in native cases were run separately. The digest-pinned Docker
+  lane passed both KiCad 10.0.0 and 10.0.5 cases. Ruff, Rumdl, and `git diff
+  --check` passed.
 
 #### LINT-380 — Review an authored board fiducial minimum
 

@@ -132,6 +132,7 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/four-db9-neutral-fault",
         "connector-return-fixture/four-db9-neutral-control",
         "connector-return-fixture/ret-numbered-fault",
+        "connector-return-fixture/rs-protocol-numbers-fault",
         "connector-return-fixture/ret-unindexed-fault",
         "connector-return-fixture/ret-control",
         "connector-return-fixture/vss-control",
