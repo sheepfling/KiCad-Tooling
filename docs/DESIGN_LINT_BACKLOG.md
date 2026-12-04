@@ -875,11 +875,11 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc940):** LINT-597
-  bounds combined pad and footprint rotation support to the native-verified
-  oval case. The local tag-scoped Docker selection passed 306 tests, including
-  exact-version KiCad 10.0.0 and 10.0.5 controls. GitHub Actions run 1407
-  (`47382365105`) passed the scoped evidence gate and installed-wheel rehearsal
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc941):** LINT-598
+  matches native-verified combined rectangular and oval lands. The local
+  tag-scoped Docker selection passed 312 tests, including eight exact-version
+  KiCad 10.0.0 and 10.0.5 combinations. GitHub Actions run 1408
+  (`47389844446`) passed the scoped evidence gate and installed-wheel rehearsal
   against a separate project checkout. Package and preview jobs were skipped
   under prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc938):** LINT-595
@@ -33825,7 +33825,55 @@ acceptance threads while new lint features proceed:
   implementation modules. Ruff and formatting passed for all 23 changed
   Python files; Rumdl and mdrepo passed for the changed documentation.
   Tag-scope preflight and `git diff --check` passed.
-- **Hosted acceptance:** Pending for `v0.5.3rc941`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc941` passed
+  GitHub Actions run 1408 (`47389844446`), including the scoped evidence gate
+  and installed-wheel rehearsal against a separate project checkout. Package
+  and preview jobs were skipped under prerelease policy.
+
+#### LINT-599 — Extend combined rectangular and oval land rotations
+
+- **Status:** Implemented; the complete exact-version native matrix passes
+  locally. Hosted acceptance is pending.
+- **Gap:** LINT-598 covered 45° and 135° pad-local rotations only inside a 90°
+  footprint. Other common diagonal footprint rotations had native Gerber
+  signatures, but the source matcher still treated those combined pairs as
+  unsupported.
+- **Predicate:** Recognize both rectangular `RotRect` and oval `HorizOval`
+  lands with pad-local angles of 45° or 135° inside footprint rotations of
+  45°, 90°, or 135°. The exported macro retains the pad-local aperture angle
+  and source dimensions, including when combined land orientation is a quarter
+  turn. Preserve the source dimensions in that case instead of swapping them
+  from combined orientation alone. Advance the fabrication-connectivity
+  analyzer to version 61; report schema remains 11.
+- **Boundary:** Exact export signatures and source matches were checked on
+  KiCad 10.0.0 and 10.0.5. The bounded set is limited to those two shapes,
+  those pad-local angles, and those footprint angles. Other angles, custom
+  padstacks, unsupported shapes, and unknown aperture macros remain
+  unreviewed or unsupported. Matching the source and Gerber aperture does not
+  prove physical continuity, solderability, manufacturing quality, or
+  fabrication approval.
+- **Fixtures:** The synthetic multilayer board exercises 24 combinations:
+  both shapes, both pad-local angles, all three footprint angles, and both
+  exact KiCad versions. Each control must match without findings; removing
+  only the selected F.Cu flash while retaining route copper must produce a
+  repeatable `SOURCE_LAND_FLASH_MISSING` finding. Unit cases verify source
+  dimensions remain unchanged for the quarter-turn combined pairs. No external
+  project source or proprietary board fixture is used.
+- **Selection:** Use the 28-path `design_lint` and `evidence_lint` selection
+  listed by LINT-598, including analyzer-version assertions, and run
+  `tests/test_fabrication_combined_land_rotation_native.py` with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Local validation (2026-12-04):** The exact 28-path Docker selection passed
+  332 tests in 80.89 seconds, including all 24 native matrix combinations
+  across KiCad 10.0.0 and 10.0.5. The focused unit boundary selection passed
+  4 tests. Linux and Windows Pyright reported zero diagnostics for both
+  implementation modules. Ruff and formatting passed for all 22 changed
+  Python files; Rumdl and mdrepo passed for the changed documentation. Module
+  and test sizes remain below 500 lines, tag-scope preflight passed, and
+  `git diff --check` was clean.
+- **Hosted acceptance:** Pending for the next prerelease tag.
 
 ## Completion and release gate
 

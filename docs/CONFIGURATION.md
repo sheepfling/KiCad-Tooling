@@ -253,10 +253,11 @@ pad-local 45° and 135° rectangular apertures and `HorizOval` macro for pad-loc
 with the aperture angle compared within 1 mdeg. Footprint-only 45° and 135° placements of standard
 rectangular and oval pads export axis-aligned standard apertures at their transformed centers;
 their local source dimensions are preserved. Exact combined pairs are supported for both
-rectangular and oval lands: 45° pad-local rotation inside a 90° footprint rotation matches a 45°
-aperture angle, and 135° pad-local rotation inside a 90° footprint rotation matches a 135°
-aperture angle. In both cases KiCad's exported aperture retains the source dimensions and local
-angle. The capsule's bounds and raster share its centerline and circular-end geometry, and
+rectangular and oval lands with pad-local rotations of 45° or 135° inside footprint rotations of
+45°, 90°, or 135°. Across these tested combinations, KiCad's exported aperture retains the
+pad-local angle and source dimensions, including when the combined land orientation is a quarter
+turn. The capsule's
+bounds and raster share its centerline and circular-end geometry, and
 paste-area analysis uses its rotation-invariant area. These tested cases are verified on KiCad
 10.0.0 and 10.0.5. Other combined source and footprint angles, other pad-local angles, and other
 aperture macro forms remain unreviewed or unsupported. The check reports

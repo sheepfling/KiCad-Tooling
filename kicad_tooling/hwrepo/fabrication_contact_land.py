@@ -48,8 +48,12 @@ _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
         (90_000, 90_000),
         (180_000, 0),
         (45_000, 45_000),
+        (45_000, 90_000),
+        (45_000, 0),
         (45_000, 135_000),
         (135_000, 45_000),
+        (135_000, 0),
+        (135_000, 90_000),
         (135_000, 135_000),
     }
 )
@@ -111,10 +115,12 @@ def source_land_assessment(
 
     Gerber standard apertures preserve quarter-turn changes by swapping their
     dimensions. Bounded KiCad output also preserves the tested pad-local
-    45-degree aperture rotation for RoundRect, RotRect, and HorizOval. Exact
-    native exports show that footprint-only 45- and 135-degree placements
-    leave standard rectangular and oval apertures axis-aligned. Other source
-    rotations remain unreviewed.
+    45-degree aperture rotation for RoundRect, RotRect, and HorizOval. For
+    explicitly supported combined rectangular and oval rotations, that macro
+    keeps the source dimensions even when the combined land orientation is a
+    quarter turn. Exact native exports show that footprint-only 45- and
+    135-degree placements leave standard rectangular and oval apertures
+    axis-aligned. Other source rotations remain unreviewed.
     Surface-mount lands apply only to their outer copper layer; plated through
     pads and vias apply to the complete copper stack.
     """
@@ -154,9 +160,9 @@ def source_land_assessment(
                 aperture_rotation_mdeg = pad_rotation_mdeg
         elif shape == "rect" or shape == "oval":
             land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
-            if land_rotation_mdeg == 90_000:
-                size_x_nm, size_y_nm = size_y_nm, size_x_nm
             pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
+            if land_rotation_mdeg == 90_000 and pad_rotation_mdeg not in {45_000, 135_000}:
+                size_x_nm, size_y_nm = size_y_nm, size_x_nm
             if pad_rotation_mdeg in {45_000, 135_000}:
                 aperture_rotation_mdeg = pad_rotation_mdeg
         elif shape != "circle" and pad.land_rotation_mdeg == 90_000:

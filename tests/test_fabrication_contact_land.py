@@ -260,6 +260,36 @@ def test_source_pad_parser_preserves_quarter_turn_land_orientations() -> None:
     ]
 
 
+@pytest.mark.parametrize("pad_rotation", (45_000, 135_000))
+@pytest.mark.parametrize("pad_shape", ("oval", "rect"))
+def test_combined_diagonal_pad_rotation_keeps_native_aperture_dimensions(
+    pad_rotation: int, pad_shape: str
+) -> None:
+    pad = SourceComponentPad(
+        "J1",
+        "1",
+        "SIGNAL",
+        "through",
+        5_000_000,
+        5_000_000,
+        drill_plating="plated",
+        pad_shape=pad_shape,
+        size_x_nm=1_600_000,
+        size_y_nm=1_000_000,
+        land_rotation_mdeg=90_000,
+        land_orientation_mdeg=90_000,
+        pad_rotation_mdeg=pad_rotation,
+    )
+
+    assessment = source_land_assessment((pad,), ())
+
+    assert assessment.unreviewed == ()
+    assert len(assessment.requirements) == 1
+    requirement = assessment.requirements[0]
+    assert (requirement.size_x_nm, requirement.size_y_nm) == (1_600_000, 1_000_000)
+    assert requirement.aperture_rotation_mdeg == pad_rotation
+
+
 def test_source_land_requirements_map_smd_geometry_to_its_outer_layer() -> None:
     fixture = Path(__file__).parent / (
         "fixtures/fabrication-connectivity/multilayer/four-layer-smd-land-flash.kicad_pcb"

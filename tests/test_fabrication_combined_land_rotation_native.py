@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from math import cos, radians, sin
 from pathlib import Path
 
 import pytest
@@ -32,50 +33,43 @@ _FIXTURE = Path(__file__).parent / (
     "fixtures/fabrication-connectivity/multilayer/four-layer-shaped-land-flash.kicad_pcb"
 )
 _LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
+_FOOTPRINT_CENTER = (15.0, 15.0)
+
+
+def _rotated_pad_center(local_x_mm: float, rotation_degrees: int) -> tuple[float, float]:
+    radians_value = radians(rotation_degrees)
+    return (
+        round(_FOOTPRINT_CENTER[0] + local_x_mm * cos(radians_value), 6),
+        round(_FOOTPRINT_CENTER[1] - local_x_mm * sin(radians_value), 6),
+    )
+
+
+def _format_mm(value: float) -> str:
+    return f"{value:.6f}".rstrip("0").rstrip(".")
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
 @pytest.mark.parametrize(
-    ("number", "shape", "old_pad", "other_pad", "target_y", "pad_rotation", "angle"),
+    ("number", "shape", "old_pad", "other_pad", "local_x_mm"),
     (
         (
             "1",
             "O",
             '(pad "1" thru_hole oval (at 0 0 90)',
             '(pad "3" thru_hole rect (at 8 0 90)',
-            15,
-            45,
-            45.0,
-        ),
-        (
-            "1",
-            "O",
-            '(pad "1" thru_hole oval (at 0 0 90)',
-            '(pad "3" thru_hole rect (at 8 0 90)',
-            15,
-            135,
-            135.0,
+            0.0,
         ),
         (
             "3",
             "R",
             '(pad "3" thru_hole rect (at 8 0 90)',
             '(pad "1" thru_hole oval (at 0 0 90)',
-            7,
-            45,
-            45.0,
-        ),
-        (
-            "3",
-            "R",
-            '(pad "3" thru_hole rect (at 8 0 90)',
-            '(pad "1" thru_hole oval (at 0 0 90)',
-            7,
-            135,
-            135.0,
+            8.0,
         ),
     ),
 )
+@pytest.mark.parametrize(("pad_rotation", "angle"), ((45, 45.0), (135, 135.0)))
+@pytest.mark.parametrize("footprint_rotation", (45, 90, 135))
 def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
     tmp_path: Path,
     version: str,
@@ -83,14 +77,20 @@ def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
     shape: str,
     old_pad: str,
     other_pad: str,
-    target_y: int,
+    local_x_mm: float,
     pad_rotation: int,
+    footprint_rotation: int,
     angle: float,
 ) -> None:
+    target_x, target_y = _rotated_pad_center(local_x_mm, footprint_rotation)
     board_text = _FIXTURE.read_text(encoding="utf-8")
     old_footprint = '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 5)'
     assert board_text.count(old_footprint) == 1
-    rotated_footprint = old_footprint.replace("(at 5 5)", "(at 5 15 90)")
+    rotated_footprint = old_footprint.replace(
+        "(at 5 5)",
+        f"(at {_format_mm(_FOOTPRINT_CENTER[0])} {_format_mm(_FOOTPRINT_CENTER[1])} "
+        f"{footprint_rotation})",
+    )
     board_text = board_text.replace(old_footprint, rotated_footprint, 1)
     assert board_text.count(old_pad) == 1
     board_text = board_text.replace(old_pad, old_pad[:-3] + f"{pad_rotation})", 1)
@@ -101,11 +101,26 @@ def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
         board_text = board_text.replace(line, circle_line, 1)
     original_route = "(start 5 5) (end 13 5)"
     assert board_text.count(original_route) == 2
-    board_text = board_text.replace(original_route, "(start 5 15) (end 5 7)")
+    route_end_x, route_end_y = _rotated_pad_center(8.0, footprint_rotation)
+    rotated_route = (
+        f"(start {_format_mm(_FOOTPRINT_CENTER[0])} {_format_mm(_FOOTPRINT_CENTER[1])}) "
+        f"(end {_format_mm(route_end_x)} {_format_mm(route_end_y)})"
+    )
+    board_text = board_text.replace(original_route, rotated_route)
+    outline_replacements = (
+        ("(start 0 0) (end 20 0)", "(start 0 0) (end 40 0)"),
+        ("(start 20 0) (end 20 20)", "(start 40 0) (end 40 40)"),
+        ("(start 20 20) (end 0 20)", "(start 40 40) (end 0 40)"),
+        ("(start 0 20) (end 0 0)", "(start 0 40) (end 0 0)"),
+    )
+    for source, replacement in outline_replacements:
+        assert board_text.count(source) == 1
+        board_text = board_text.replace(source, replacement, 1)
     insertion = "\n  (gr_line"
     assert board_text.count(insertion) >= 1
     surface_route = (
-        f"\n  (segment (start 4.5 {target_y}) (end 5.5 {target_y}) "
+        f"\n  (segment (start {_format_mm(target_x - 0.5)} {_format_mm(target_y)}) "
+        f"(end {_format_mm(target_x + 0.5)} {_format_mm(target_y)}) "
         '(width 0.3) (layer "F.Cu") (net 1) '
         '(uuid "00000000-0000-0000-0000-000000000104"))'
     )
@@ -132,7 +147,7 @@ def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
         if feature.kind == "flash"
         and feature.aperture is not None
         and feature.aperture[0] == shape
-        and feature.points == ((5.0, float(-target_y)),)
+        and feature.points == ((target_x, float(-target_y)),)
     )
     control = analyze_fabrication_connectivity(
         board,
@@ -149,7 +164,9 @@ def test_combined_rotation_pairs_match_and_missing_flash_is_detected(
 
     copper_gerber = output_directory / "board-F_Cu.gbr"
     original = copper_gerber.read_text(encoding="utf-8")
-    copper_gerber.write_text(remove_native_gerber_flash(original, 5, target_y), encoding="utf-8")
+    copper_gerber.write_text(
+        remove_native_gerber_flash(original, target_x, target_y), encoding="utf-8"
+    )
     fault = analyze_fabrication_connectivity(
         board,
         output_directory,
