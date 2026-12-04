@@ -14,7 +14,10 @@ from .fabrication_artwork import (
 )
 from .fabrication_connectivity_apertures import evaluate_fabrication_apertures
 from .fabrication_connectivity_findings import make_connectivity_finding as _finding
-from .fabrication_connectivity_land_findings import source_land_flash_findings
+from .fabrication_connectivity_land_findings import (
+    resolve_chamfered_land_geometry_coverage,
+    source_land_flash_findings,
+)
 from .fabrication_connectivity_models import (
     FabricationConnectivityDrillEvidence,
     FabricationConnectivityFinding,
@@ -23,7 +26,10 @@ from .fabrication_connectivity_models import (
     FabricationConnectivitySummary,
     RasterCheckState,
 )
-from .fabrication_contact_chamfer import source_chamfered_land_requirements
+from .fabrication_contact_chamfer import (
+    review_chamfered_land_outlines,
+    source_chamfered_land_requirements,
+)
 from .fabrication_contact_geometry import (
     require_ipc356_source_pad_coordinates,
     require_ipc356_source_pad_dimensions,
@@ -285,6 +291,10 @@ def analyze_fabrication_connectivity(
             )
         copper_paths = classify_copper_files(gerber_paths, copper_layers)
         layers = tuple(parse_gerber(path, layer) for path, layer in copper_paths)
+        findings = resolve_chamfered_land_geometry_coverage(
+            findings,
+            review_chamfered_land_outlines(layers, chamfered_land_requirements),
+        )
         aperture_review = evaluate_fabrication_apertures(
             gerber_paths,
             source_pads,

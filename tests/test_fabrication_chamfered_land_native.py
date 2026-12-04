@@ -41,9 +41,10 @@ _CHAMFERED_PAD = '(pad "1" smd rect (at 0 0) (size 1.6 1.0) (chamfer_ratio 0.25)
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("side", ("top", "bottom"))
 @pytest.mark.parametrize("corner", ("top_left", "top_right", "bottom_left", "bottom_right"))
 def test_native_chamfered_pad_signature_and_missing_flash(
-    tmp_path: Path, version: str, corner: str
+    tmp_path: Path, version: str, side: str, corner: str
 ) -> None:
     fixture_directory = tmp_path / "fixtures"
     fixture_directory.mkdir()
@@ -52,6 +53,17 @@ def test_native_chamfered_pad_signature_and_missing_flash(
     board = fixture_directory / "board.kicad_pcb"
     source = _FIXTURE.read_text(encoding="utf-8")
     assert source.count(_RECTANGULAR_PAD) == 1
+    expected_layer = "F.Cu"
+    if side == "bottom":
+        top_footprint = '(footprint "Synthetic:TopRectangle" (layer "F.Cu")'
+        bottom_footprint = '(footprint "Synthetic:TopRectangle" (layer "B.Cu")'
+        assert source.count(top_footprint) == 1
+        source = source.replace(top_footprint, bottom_footprint, 1)
+        front_layers = f'{_RECTANGULAR_PAD} (layers "F.Cu" "F.Paste" "F.Mask")'
+        back_layers = '(layers "B.Cu" "B.Paste" "B.Mask")'
+        assert source.count(front_layers) == 1
+        source = source.replace(front_layers, f"{_RECTANGULAR_PAD} {back_layers}", 1)
+        expected_layer = "B.Cu"
     board.write_text(
         source.replace(_RECTANGULAR_PAD, _CHAMFERED_PAD.format(corner=corner), 1),
         encoding="utf-8",
@@ -66,7 +78,9 @@ def test_native_chamfered_pad_signature_and_missing_flash(
         _COPPER_LAYERS,
     )
 
-    layer = parse_gerber(output_directory / "board-F_Cu.gbr", "F.Cu")
+    layer = parse_gerber(
+        output_directory / f"board-{expected_layer.replace('.', '_')}.gbr", expected_layer
+    )
     freepoly_flashes = tuple(
         feature
         for feature in layer.features
@@ -107,16 +121,27 @@ def test_native_chamfered_pad_signature_and_missing_flash(
     )
 
     assert report == repeated
-    assert report.status == "REVIEW"
+    assert report.status == "PASS"
     assert report.unsupported_reasons == ()
-    assert {finding.code for finding in report.findings} == {"SOURCE_LAND_GEOMETRY_UNREVIEWED"}
-    finding = report.findings[0]
-    assert finding.contacts == ("J3-1",)
-    assert finding.land_coverage_evidence is not None
-    assert finding.land_coverage_evidence.reason == "unsupported_chamfered_pad"
+    assert report.findings == ()
 
-    gerber_path = output_directory / "board-F_Cu.gbr"
+    gerber_path = output_directory / f"board-{expected_layer.replace('.', '_')}.gbr"
     original = gerber_path.read_text(encoding="utf-8")
+    gerber_path.write_text(_perturb_native_round_corner_vertex(original), encoding="utf-8")
+    mismatched = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(check_raster_phase_stability=False),
+    )
+    assert mismatched.status == "REVIEW"
+    assert mismatched.unsupported_reasons == ()
+    assert len(mismatched.findings) == 1
+    geometry_review = mismatched.findings[0]
+    assert geometry_review.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
+    assert geometry_review.contacts == ("J3-1",)
+    assert geometry_review.land_coverage_evidence is not None
+    assert geometry_review.land_coverage_evidence.reason == "chamfered_outline_mismatch"
+
     gerber_path.write_text(remove_native_gerber_flash(original, 13, 10), encoding="utf-8")
     fault = analyze_fabrication_connectivity(
         board,
@@ -139,7 +164,7 @@ def test_native_chamfered_pad_signature_and_missing_flash(
     missing = next(item for item in fault.findings if item.code == "SOURCE_LAND_FLASH_MISSING")
     assert missing.contacts == ("J3-1",)
     assert missing.location_mm == (13.0, -10.0)
-    assert missing.missing_layers == ("F.Cu",)
+    assert missing.missing_layers == (expected_layer,)
 
     blocked = analyze_fabrication_connectivity(
         board,
@@ -172,3 +197,64 @@ def test_native_chamfered_pad_signature_and_missing_flash(
         FabricationConnectivitySettings(check_raster_phase_stability=False),
     )
     assert restored == report
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_all_four_chamfered_corners_remain_unreviewed(tmp_path: Path, version: str) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    assert source.count(_RECTANGULAR_PAD) == 1
+    board.write_text(
+        source.replace(
+            _RECTANGULAR_PAD,
+            _CHAMFERED_PAD.format(corner="top_left top_right bottom_left bottom_right"),
+            1,
+        ),
+        encoding="utf-8",
+    )
+    export_fabrication_outputs(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+
+    report = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(check_raster_phase_stability=False),
+    )
+
+    assert report.status == "UNSUPPORTED"
+    assert report.unsupported_reasons == ("unsupported Gerber aperture macro in board-F_Cu.gbr",)
+    assert len(report.findings) == 1
+    finding = report.findings[0]
+    assert finding.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
+    assert finding.contacts == ("J3-1",)
+    assert finding.land_coverage_evidence is not None
+    assert finding.land_coverage_evidence.reason == "unsupported_chamfered_pad"
+
+
+def _perturb_native_round_corner_vertex(text: str) -> str:
+    """Change one native arc vertex while preserving the pad center and chamfer edges."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("4,1,"):
+            continue
+        fields = line.split(",")
+        coordinates = fields[3:-1]
+        for offset in range(0, len(coordinates) - 2, 2):
+            x, y = float(coordinates[offset]), float(coordinates[offset + 1])
+            if abs(x) < 0.8 and abs(y) < 0.5:
+                coordinates[offset] = f"{x + 0.005:.6f}"
+                fields[3:-1] = coordinates
+                lines[index] = ",".join(fields)
+                return "\n".join(lines) + "\n"
+        raise AssertionError("native FreePoly macro has no rounded-corner interior point")
+    raise AssertionError("native copper Gerber has no FreePoly macro")

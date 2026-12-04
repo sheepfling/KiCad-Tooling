@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.fabrication_artwork import GerberFeature, GerberLayer
+from kicad_tooling.hwrepo.fabrication_artwork import GerberFeature, GerberLayer, parse_gerber
 from kicad_tooling.hwrepo.fabrication_contact_chamfer import (
     ChamferedLandRequirement,
     missing_chamfered_land_flashes,
+    review_chamfered_land_outlines,
     source_chamfered_land_requirements,
 )
 from kicad_tooling.hwrepo.fabrication_contact_source import (
@@ -18,6 +19,9 @@ from kicad_tooling.hwrepo.fabrication_contact_source import (
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+_GERBER_FIXTURE = Path(__file__).parent / (
+    "fixtures/fabrication-connectivity/chamfered-land-top-left-F_Cu.gbr"
+)
 
 
 def _pad(**overrides: object) -> SourceComponentPad:
@@ -44,19 +48,16 @@ def _requirement() -> ChamferedLandRequirement:
 
 def _feature(
     *,
-    points: tuple[tuple[float, float], ...] | None = None,
     center: tuple[float, float] = (13.0, -10.0),
+    changed_vertex: int | None = None,
 ) -> GerberFeature:
-    outline = points or (
-        (-0.8, 0.25),
-        (-0.55, 0.5),
-        (0.8, 0.5),
-        (0.8, -0.5),
-        (-0.8, -0.5),
-        (-0.8, 0.25),
-    )
-    coordinates = tuple(value for point in outline for value in point)
-    return GerberFeature("flash", (center,), aperture=("FP", coordinates))
+    feature = parse_gerber(_GERBER_FIXTURE, "F.Cu").features[0]
+    assert feature.aperture is not None
+    shape, original = feature.aperture
+    coordinates = list(original)
+    if changed_vertex is not None:
+        coordinates[2 * changed_vertex] += 0.005
+    return GerberFeature("flash", (center,), aperture=(shape, tuple(coordinates)))
 
 
 def _layer(*features: GerberFeature) -> GerberLayer:
@@ -103,39 +104,70 @@ def test_source_parser_preserves_half_turn_for_asymmetric_chamfer_selection() ->
     assert source_chamfered_land_requirements((pad,)) == ()
 
 
-def test_native_style_signature_matches_source_bounds_and_each_chamfer_edge() -> None:
+def test_native_source_outline_fixture_matches_complete_chamfered_outline() -> None:
     requirement = _requirement()
     feature = _feature()
 
+    reviews = review_chamfered_land_outlines((_layer(feature),), (requirement,))
+
+    assert len(reviews) == 1
+    assert reviews[0].status == "matched"
     assert missing_chamfered_land_flashes((_layer(feature),), (requirement,)) == ()
 
 
 @pytest.mark.parametrize(
-    "feature",
+    ("features", "expected_status", "missing_flash"),
     (
-        None,
-        _feature(
-            points=((-0.8, 0.2), (-0.6, 0.5), (0.8, 0.5), (0.8, -0.5), (-0.8, -0.5), (-0.8, 0.2))
-        ),
-        _feature(center=(13.00002, -10.0)),
+        ((), "missing", True),
+        ((_feature(changed_vertex=3),), "mismatched", False),
+        ((_feature(center=(13.00002, -10.0)),), "missing", True),
     ),
 )
-def test_missing_or_mismatched_chamfer_signature_is_reported(feature: GerberFeature | None) -> None:
+def test_absent_and_changed_chamfered_outlines_remain_reviewable(
+    features: tuple[GerberFeature, ...], expected_status: str, missing_flash: bool
+) -> None:
     requirement = _requirement()
-    features = () if feature is None else (feature,)
+    layer = _layer(*features)
 
-    missing = missing_chamfered_land_flashes((_layer(*features),), (requirement,))
+    review = review_chamfered_land_outlines((layer,), (requirement,))
+    missing = missing_chamfered_land_flashes((layer,), (requirement,))
 
-    assert len(missing) == 1
-    assert missing[0].requirement == requirement
-    assert missing[0].layers == ("F.Cu",)
+    assert review[0].status == expected_status
+    assert bool(missing) is missing_flash
+    if missing_flash:
+        assert len(missing) == 1
+        assert missing[0].requirement == requirement
+        assert missing[0].layers == ("F.Cu",)
 
 
 def test_gerber_quantization_tolerance_accepts_small_source_bound_rounding() -> None:
     requirement = _requirement()
     rounded = _feature(center=(13.000013, -10.000013))
 
+    assert review_chamfered_land_outlines((_layer(rounded),), (requirement,))[0].status == "matched"
     assert missing_chamfered_land_flashes((_layer(rounded),), (requirement,)) == ()
+
+
+@pytest.mark.parametrize("reverse", (False, True))
+def test_outline_matching_accepts_cyclic_start_and_direction(reverse: bool) -> None:
+    requirement = _requirement()
+    feature = _feature()
+    assert feature.aperture is not None
+    shape, coordinates = feature.aperture
+    points = tuple(zip(coordinates[::2], coordinates[1::2], strict=True))[:-1]
+    if reverse:
+        points = tuple(reversed(points))
+    rotated = (*points[5:], *points[:5], points[5])
+    cyclic_feature = GerberFeature(
+        "flash",
+        feature.points,
+        aperture=(shape, tuple(value for point in rotated for value in point)),
+    )
+
+    assert (
+        review_chamfered_land_outlines((_layer(cyclic_feature),), (requirement,))[0].status
+        == "matched"
+    )
 
 
 def test_ambiguous_coincident_source_pads_are_left_unreviewed() -> None:
@@ -143,3 +175,6 @@ def test_ambiguous_coincident_source_pads_are_left_unreviewed() -> None:
 
     assert len(requirements) == 2
     assert missing_chamfered_land_flashes((_layer(),), requirements) == ()
+    assert {item.status for item in review_chamfered_land_outlines((_layer(),), requirements)} == {
+        "ambiguous"
+    }

@@ -875,7 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc926):** LINT-585
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc927):** LINT-586
+  measures project-authored solder-paste minimums for supported chamfered lands.
+  The tag-scoped selection passed 221 tests, including exact-version Docker
+  exports for KiCad 10.0.0 and 10.0.5. Linux and Windows type checks, wheel/sdist
+  builds, and installed-wheel verification against a separate project checkout
+  passed in GitHub Actions run 1394 (`47325652178`). Package and preview jobs
+  were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc926):** LINT-585
   detects a missing chamfered-land flash even when connected route copper masks
   the missing pad aperture. The tag-scoped selection passed 232 tests,
   including exact-version Docker exports for KiCad 10.0.0 and 10.0.5. Linux
@@ -33050,7 +33057,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-586 — Measure authored solder-paste minimums for chamfered lands
 
-- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Status:** Complete; local and hosted scoped acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-584 and LINT-585 recognize
   chamfered copper apertures, but an authored solder-paste minimum for the same
   pad remained unreviewed even when KiCad emitted a supported `FreePoly` flash.
@@ -33088,6 +33095,65 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.0 and 10.0.5. Focused architecture checks passed 12 tests; scoped
   Pyright on Linux and Windows targets reported zero diagnostics. Ruff, Rumdl,
   mdrepo, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc927` passed
+  GitHub Actions run 1394 (`47325652178`). The scoped selection passed 221 tests,
+  including exact-version KiCad 10.0.0 and 10.0.5 exports. Linux and Windows
+  Pyright, wheel/sdist builds, installed-package checks, and external-project
+  rehearsal passed; package and preview jobs were skipped under prerelease
+  policy.
+
+#### LINT-587 — Compare chamfered copper apertures with the complete source outline
+
+- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-585 recognizes a center,
+  bounds, and declared chamfer edge, but an altered rounded corner could still
+  appear to match that partial signature. LINT-586 measures paste area and does
+  not establish copper-outline equality.
+- **Predicate:** For a unique uncustomized, unrotated rectangular surface pad,
+  construct the expected local closed outline from source dimensions, the
+  rounded chamfer length, and selected corners. Compare its ordered vertices
+  with one centered `FreePoly0` copper flash, allowing cyclic start-point and
+  direction changes and at most 13 nm per coordinate. The currently supported
+  KiCad 10.0.0 and 10.0.5 exports use four line segments for each unchamfered
+  rounded corner. A match clears the chamfered-land coverage finding. A centered
+  but different outline remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
+  `chamfered_outline_mismatch`; an absent or ambiguous flash remains
+  unreviewed, while LINT-585 continues to report a missing flash only when
+  raster evidence shows copper at the contact.
+- **Boundary:** The exact vertex-count and coordinate signature is deliberately
+  bounded to supported output. Other tessellations, rotated pads, custom
+  padstacks, coincident source centers, unsupported shapes, and malformed or
+  segmented artifacts remain unreviewed; they are not accepted by approximate
+  area alone. This compares source land geometry with exported copper artwork.
+  It does not prove net connectivity, copper quality, fabrication quality, or
+  first-article continuity. Existing `review`/`block` and exact-fingerprint
+  ignore behavior applies. Advance fabrication-connectivity analyzer version
+  to 49; the report schema is unchanged.
+- **Fixtures:** A small stored Gerber fixture preserves a tooling-owned KiCad
+  10.0.0 export. Unit controls accept cyclic/reversed vertex ordering and the
+  exact outline; a fault changes one rounded-corner vertex while retaining the
+  center, bounds, and chamfer edges. Exact-version Docker tests cover all four
+  single-corner variants on both board sides with KiCad 10.0.0 and 10.0.5, and
+  mutate one native rounded-corner vertex to verify REVIEW with the specific
+  mismatch reason. The combined all-four-corners case emits KiCad's distinct
+  `Outline8P` macro and remains explicitly unreviewed/UNSUPPORTED. Removing the
+  whole flash still exercises LINT-585's separate missing-flash finding. No
+  external or proprietary project source is used.
+- **Selection:** The annotated tag selects
+  `tests/test_fabrication_contact_chamfer.py` and
+  `tests/test_fabrication_chamfered_land_native.py` with `design_lint` and
+  `evidence_lint`. The native fixture is enabled with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`. The local regression also runs the
+  full fabrication evidence slice and module/test-size architecture checks.
+- **Local validation (2026-12-04):** The focused unit and Docker selection
+  passed 28 tests, including all four single-corner variants on both board sides
+  in KiCad 10.0.0 and 10.0.5, whole-flash removal, rounded-corner geometry
+  mutation, and explicit fail-closed handling of the combined-corner `Outline8P`
+  macro. The broader fabrication evidence selection passed 393 tests with 60
+  native-only skips; module-size and lint-suite architecture checks passed 5.
+  Linux and Windows Pyright reported zero diagnostics. Ruff, Rumdl (408 Markdown
+  files), mdrepo, tag-scope preflight, and `git diff --check` passed. Hosted
+  acceptance remains pending.
 
 ## Completion and release gate
 

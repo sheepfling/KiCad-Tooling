@@ -77,6 +77,7 @@ class FabricationConnectivityLandCoverageEvidence(StrictModel):
     reason: Literal[
         "custom_padstack",
         "unsupported_chamfered_pad",
+        "chamfered_outline_mismatch",
         "unsupported_pad_shape",
         "unsupported_roundrect_ratio",
         "missing_dimensions",
@@ -174,7 +175,7 @@ class FabricationConnectivitySummary(StrictModel):
     """Reproducible result whose input files are bound by SHA-256."""
 
     schema_version: Literal["8", "9", "10", "11"] = "11"
-    analyzer_version: Literal["43", "44", "45", "46", "47", "48"] = "48"
+    analyzer_version: Literal["43", "44", "45", "46", "47", "48", "49"] = "49"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]

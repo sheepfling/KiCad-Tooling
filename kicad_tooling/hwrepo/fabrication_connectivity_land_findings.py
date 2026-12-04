@@ -7,6 +7,7 @@ from .fabrication_connectivity_findings import make_connectivity_finding
 from .fabrication_connectivity_models import FabricationConnectivityFinding
 from .fabrication_connectivity_raster import PadAssignment
 from .fabrication_contact_chamfer import (
+    ChamferedLandOutlineReview,
     ChamferedLandRequirement,
     missing_chamfered_land_flashes,
 )
@@ -60,3 +61,51 @@ def source_land_flash_findings(
                 )
             )
     return tuple(findings)
+
+
+def resolve_chamfered_land_geometry_coverage(
+    findings: list[FabricationConnectivityFinding],
+    reviews: tuple[ChamferedLandOutlineReview, ...],
+) -> list[FabricationConnectivityFinding]:
+    """Clear matched chamfer coverage and label centered but changed outlines."""
+    status_by_source_pad = {
+        (
+            review.requirement.contact,
+            review.requirement.x_nm,
+            review.requirement.y_nm,
+            review.requirement.contact_layer,
+        ): review.status
+        for review in reviews
+    }
+    resolved: list[FabricationConnectivityFinding] = []
+    for finding in findings:
+        evidence = finding.land_coverage_evidence
+        if (
+            finding.code != "SOURCE_LAND_GEOMETRY_UNREVIEWED"
+            or evidence is None
+            or evidence.reason != "unsupported_chamfered_pad"
+            or len(finding.contacts) != 1
+            or finding.location_mm is None
+        ):
+            resolved.append(finding)
+            continue
+
+        key = (
+            finding.contacts[0],
+            round(finding.location_mm[0] * 1_000_000),
+            round(finding.location_mm[1] * 1_000_000),
+            evidence.contact_layer,
+        )
+        status = status_by_source_pad.get(key)
+        if status == "matched":
+            continue
+        if status == "mismatched":
+            finding = finding.model_copy(
+                update={
+                    "land_coverage_evidence": evidence.model_copy(
+                        update={"reason": "chamfered_outline_mismatch"}
+                    )
+                }
+            )
+        resolved.append(finding)
+    return resolved

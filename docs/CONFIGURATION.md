@@ -261,13 +261,21 @@ location. It reports a coverage gap; it does not claim that the land is missing.
 assembled from the board source before Gerber parsing, so it remains visible when a separate
 Gerber-format limitation makes the overall analysis `UNSUPPORTED`.
 
-Chamfered source pads produce `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
-`unsupported_chamfered_pad`. The analyzer accepts and rasterizes KiCad `FreePoly0` outlines for
-connectivity, but it does not compare those outlines with the authored chamfer settings. The
-source-sized land check therefore remains unreviewed and does not claim the chamfered land is
-present or missing. A separate project-authored solder-paste minimum can measure supported
-chamfered-rectangle paste openings; that measurement does not resolve the copper-land geometry
-finding or prove the full land outline.
+Uncustomized, unrotated rectangular chamfered pads with unique source centers can be compared with
+the complete local outline of one centered KiCad `FreePoly0` copper flash. The supported signature
+includes each source chamfer and the four-segment rounded corners emitted for the other corners;
+all polygon vertices must match within the 13 nm Gerber quantization tolerance. A matching outline
+resolves the chamfered-land coverage finding. A centered flash with changed or unsupported outline
+geometry remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
+`chamfered_outline_mismatch`; an absent or ambiguous flash remains unreviewed with reason
+`unsupported_chamfered_pad`. Other polygon tessellations, coincident source centers, rotations,
+custom padstacks, and unsupported pad shapes stay unreviewed; an unknown Gerber aperture macro can
+make the full analysis `UNSUPPORTED`. Exact native fixtures cover KiCad 10.0.0 and 10.0.5 on both
+board sides; other tool versions are not implied by that compatibility evidence. This compares
+source pad geometry with exported copper aperture geometry; it does not prove surrounding copper
+connectivity, annular-ring adequacy, manufacturing quality, or fabricated-board continuity. A
+separate project-authored solder-paste minimum can measure supported chamfered-rectangle paste
+openings but does not establish those copper properties.
 
 `review` (the default) retains findings in the export receipt without blocking
 the export. `block` fails the export when the analyzer reports an open, short,

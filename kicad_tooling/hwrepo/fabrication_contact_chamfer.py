@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass
-from itertools import pairwise
 from typing import Literal
 
 from .fabrication_artwork import GerberFeature, GerberLayer
@@ -15,6 +14,7 @@ from .fabrication_contact_source import SourceComponentPad, kicad_chamfer_length
 _NM_PER_MM = 1_000_000
 _SurfaceLayer = Literal["top", "bottom"]
 _CORNER_NAMES = frozenset({"top_left", "top_right", "bottom_left", "bottom_right"})
+_ChamferedOutlineStatus = Literal["matched", "missing", "mismatched", "ambiguous"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +38,14 @@ class MissingChamferedLandFlash:
 
     requirement: ChamferedLandRequirement
     layers: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ChamferedLandOutlineReview:
+    """One supported source pad and its exact copper-aperture review state."""
+
+    requirement: ChamferedLandRequirement
+    status: _ChamferedOutlineStatus
 
 
 def source_chamfered_land_requirements(
@@ -110,22 +118,56 @@ def missing_chamfered_land_flashes(
     existing unreviewed-geometry finding instead of assigning one aperture to
     multiple source contacts.
     """
-    centers = Counter((item.contact_layer, item.x_nm, item.y_nm) for item in requirements)
     missing: list[MissingChamferedLandFlash] = []
-    for requirement in requirements:
-        center_key = (requirement.contact_layer, requirement.x_nm, requirement.y_nm)
-        if centers[center_key] != 1:
-            continue
-        missing_layers: list[str] = []
-        expected_layer = "F.Cu" if requirement.contact_layer == "top" else "B.Cu"
-        for layer in layers:
-            if layer.layer != expected_layer:
-                continue
-            if not any(_feature_matches(requirement, feature) for feature in layer.features):
-                missing_layers.append(layer.layer)
-        if missing_layers:
-            missing.append(MissingChamferedLandFlash(requirement, tuple(missing_layers)))
+    for review in review_chamfered_land_outlines(layers, requirements):
+        if review.status == "missing":
+            expected_layer = "F.Cu" if review.requirement.contact_layer == "top" else "B.Cu"
+            missing.append(MissingChamferedLandFlash(review.requirement, (expected_layer,)))
     return tuple(missing)
+
+
+def review_chamfered_land_outlines(
+    layers: tuple[GerberLayer, ...],
+    requirements: tuple[ChamferedLandRequirement, ...],
+) -> tuple[ChamferedLandOutlineReview, ...]:
+    """Classify unique chamfered source pads against native copper FreePoly outlines.
+
+    Only the current bounded four-segment rounded-corner signature is accepted.
+    A centered aperture with different geometry stays unreviewed; it is not
+    mislabeled as a missing copper flash.
+    """
+    centers = Counter((item.contact_layer, item.x_nm, item.y_nm) for item in requirements)
+    layer_by_name = {layer.layer: layer for layer in layers}
+    reviews: list[ChamferedLandOutlineReview] = []
+    for requirement in requirements:
+        key = (requirement.contact_layer, requirement.x_nm, requirement.y_nm)
+        if centers[key] != 1:
+            reviews.append(ChamferedLandOutlineReview(requirement, "ambiguous"))
+            continue
+
+        layer_name = "F.Cu" if requirement.contact_layer == "top" else "B.Cu"
+        layer = layer_by_name.get(layer_name)
+        if layer is None:
+            reviews.append(ChamferedLandOutlineReview(requirement, "missing"))
+            continue
+
+        centered = tuple(
+            feature
+            for feature in layer.features
+            if feature.kind == "flash"
+            and len(feature.points) == 1
+            and _point_matches(requirement, feature.points[0])
+        )
+        if not centered:
+            status: _ChamferedOutlineStatus = "missing"
+        elif len(centered) != 1:
+            status = "ambiguous"
+        elif _feature_matches(requirement, centered[0]):
+            status = "matched"
+        else:
+            status = "mismatched"
+        reviews.append(ChamferedLandOutlineReview(requirement, status))
+    return tuple(reviews)
 
 
 def _feature_matches(requirement: ChamferedLandRequirement, feature: GerberFeature) -> bool:
@@ -133,9 +175,7 @@ def _feature_matches(requirement: ChamferedLandRequirement, feature: GerberFeatu
         return False
     if len(feature.points) != 1:
         return False
-    x_nm, y_nm = (value * _NM_PER_MM for value in feature.points[0])
-    tolerance = GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
-    if abs(x_nm - requirement.x_nm) > tolerance or abs(y_nm - requirement.y_nm) > tolerance:
+    if not _point_matches(requirement, feature.points[0]):
         return False
 
     coordinates = feature.aperture[1]
@@ -146,60 +186,91 @@ def _feature_matches(requirement: ChamferedLandRequirement, feature: GerberFeatu
     )
     if any(not math.isfinite(value) for point in points for value in point):
         return False
-    xs, ys = tuple(point[0] for point in points), tuple(point[1] for point in points)
-    expected = (
-        (-requirement.size_x_nm / 2, requirement.size_x_nm / 2),
-        (-requirement.size_y_nm / 2, requirement.size_y_nm / 2),
-    )
-    observed = (
-        (min(xs) * _NM_PER_MM, max(xs) * _NM_PER_MM),
-        (min(ys) * _NM_PER_MM, max(ys) * _NM_PER_MM),
-    )
-    if any(
-        abs(actual - target) > tolerance
-        for actual_bounds, target_bounds in zip(observed, expected, strict=True)
-        for actual, target in zip(actual_bounds, target_bounds, strict=True)
-    ):
-        return False
-
-    expected_segments = _expected_chamfer_segments(requirement)
-    edges = tuple(pairwise(points))
-    return all(
-        any(_same_segment(edge, expected_edge, tolerance) for edge in edges)
-        for expected_edge in expected_segments
-    )
+    return _same_closed_outline(points, _expected_chamfered_outline(requirement))
 
 
-def _expected_chamfer_segments(
+def _point_matches(requirement: ChamferedLandRequirement, point: tuple[float, float]) -> bool:
+    tolerance = GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
+    x_nm, y_nm = (value * _NM_PER_MM for value in point)
+    return abs(x_nm - requirement.x_nm) <= tolerance and abs(y_nm - requirement.y_nm) <= tolerance
+
+
+def _expected_chamfered_outline(
     requirement: ChamferedLandRequirement,
-) -> tuple[tuple[tuple[float, float], tuple[float, float]], ...]:
-    half_x = requirement.size_x_nm / 2
-    half_y = requirement.size_y_nm / 2
-    length = requirement.chamfer_length_nm
-    segments = {
+) -> tuple[tuple[int, int], ...]:
+    """Build KiCad's bounded local outline, including four-segment corner arcs."""
+    half_x, half_y = requirement.size_x_nm // 2, requirement.size_y_nm // 2
+    radius = requirement.chamfer_length_nm
+    corners = set(requirement.corners)
+    points: list[tuple[int, int]] = []
+    for name, center, start_angle in (
+        ("top_left", (-half_x + radius, half_y - radius), 180),
+        ("top_right", (half_x - radius, half_y - radius), 90),
+        ("bottom_right", (half_x - radius, -half_y + radius), 0),
+        ("bottom_left", (-half_x + radius, -half_y + radius), -90),
+    ):
+        if name in corners:
+            points.extend(_chamfer_endpoints(name, half_x, half_y, radius))
+            continue
+        points.extend(
+            _rounded_corner_points(center, radius, start_angle - step * 22.5) for step in range(5)
+        )
+    return (*points, points[0])
+
+
+def _rounded_corner_points(
+    center: tuple[int, int], radius: int, angle_degrees: float
+) -> tuple[int, int]:
+    radians = math.radians(angle_degrees)
+    return (
+        _round_native_coordinate(center[0] + radius * math.cos(radians)),
+        _round_native_coordinate(center[1] + radius * math.sin(radians)),
+    )
+
+
+def _chamfer_endpoints(
+    corner: str, half_x: int, half_y: int, length: int
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    return {
         "top_left": ((-half_x, half_y - length), (-half_x + length, half_y)),
         "top_right": ((half_x - length, half_y), (half_x, half_y - length)),
-        "bottom_left": ((-half_x, -half_y + length), (-half_x + length, -half_y)),
         "bottom_right": ((half_x, -half_y + length), (half_x - length, -half_y)),
-    }
-    return tuple(segments[corner] for corner in requirement.corners)
+        "bottom_left": ((-half_x + length, -half_y), (-half_x, -half_y + length)),
+    }[corner]
 
 
-def _same_segment(
-    observed: tuple[tuple[float, float], tuple[float, float]],
-    expected: tuple[tuple[float, float], tuple[float, float]],
-    tolerance_nm: int,
+def _round_native_coordinate(value: float) -> int:
+    return math.floor(value + 0.5) if value >= 0 else math.ceil(value - 0.5)
+
+
+def _same_closed_outline(
+    observed: tuple[tuple[float, float], ...], expected: tuple[tuple[int, int], ...]
 ) -> bool:
-    observed_nm: tuple[tuple[float, float], tuple[float, float]] = (
-        (observed[0][0] * _NM_PER_MM, observed[0][1] * _NM_PER_MM),
-        (observed[1][0] * _NM_PER_MM, observed[1][1] * _NM_PER_MM),
-    )
+    tolerance = GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
+    if len(observed) < 4 or len(expected) < 4:
+        return False
+    observed_nm = tuple((x * _NM_PER_MM, y * _NM_PER_MM) for x, y in observed)
+    if any(
+        abs(first - second) > tolerance
+        for first, second in zip(observed_nm[0], observed_nm[-1], strict=True)
+    ):
+        return False
+    observed_open = observed_nm[:-1]
+    expected_open = expected[:-1]
+    if len(observed_open) != len(expected_open):
+        return False
 
-    def same_point(left: tuple[float, float], right: tuple[float, float]) -> bool:
+    def close(left: tuple[float, float], right: tuple[int, int]) -> bool:
         return all(
-            abs(first - second) <= tolerance_nm for first, second in zip(left, right, strict=True)
+            abs(first - second) <= tolerance for first, second in zip(left, right, strict=True)
         )
 
-    return (
-        same_point(observed_nm[0], expected[0]) and same_point(observed_nm[1], expected[1])
-    ) or (same_point(observed_nm[0], expected[1]) and same_point(observed_nm[1], expected[0]))
+    count = len(expected_open)
+    return any(
+        all(
+            close(observed_open[(offset + direction * index) % count], expected_open[index])
+            for index in range(count)
+        )
+        for direction in (1, -1)
+        for offset in range(count)
+    )
