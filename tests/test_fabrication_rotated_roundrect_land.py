@@ -131,6 +131,7 @@ def test_supported_native_roundrect_rotations_match_source_flash(
         pytest.param(270_000, 45_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-45"),
         pytest.param(270_000, 90_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-90"),
         pytest.param(270_000, 135_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-135"),
+        pytest.param(270_000, 30_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-30"),
         pytest.param(270_000, 180_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-180"),
         pytest.param(270_000, 225_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-225"),
         pytest.param(270_000, 270_000, (1.0, 1.6, 0.25), 0, id="pad-270-footprint-270"),
@@ -211,7 +212,7 @@ def test_rotated_roundrect_outline_mismatch_is_not_a_source_land_match(
     ("pad_rotation", "land_rotation", "land_orientation"),
     (
         pytest.param(315_000, 345_000, 345_000, id="pad-315-footprint-30"),
-        pytest.param(270_000, 120_000, 300_000, id="pad-270-footprint-30"),
+        pytest.param(270_000, 107_500, 287_500, id="pad-270-footprint-17_5"),
     ),
 )
 def test_unprobed_roundrect_pad_rotation_stays_unreviewed(

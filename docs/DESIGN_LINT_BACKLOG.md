@@ -34103,7 +34103,8 @@ acceptance threads while new lint features proceed:
   builds, installed-wheel origin/version checks, and the separate public
   template's inventory, surface, verify, adapted-project, and playtest checks
   all passed. The annotated-tag scope preflight and `git diff --check` passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc947` passed GitHub Actions run
+  `47418316730`.
 
 #### LINT-605 — Match pad-local 270° RoundRect lands across 45° footprint rotations
 
@@ -34132,6 +34133,40 @@ acceptance threads while new lint features proceed:
   acceptance passed 14 cases across KiCad 10.0.0 and 10.0.5 for the seven rotated-footprint
   pairs. The full scoped 30-path `scripts/ci.py` gate passed 442 tests in 231.54 seconds.
   Ruff, formatting, Alphus architecture and duplication, Rumdl, mdrepo, module-size preflight,
+  Linux and Windows Pyright, wheel/sdist builds, installed-wheel origin/version checks, and
+  the separate public template's inventory, surface, verify, adapted-project, and playtest
+  checks all passed. The tag-scope preflight and `git diff --check` passed.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc948` passed GitHub Actions run
+  `47422184580`.
+
+#### LINT-606 — Match a 30° footprint rotation for pad-local 270° RoundRect lands
+
+- **Status:** Implemented; focused synthetic, exact-version native, and full scoped local
+  acceptance pass. Hosted acceptance is pending.
+- **Gap:** LINT-605 left non-45° footprint placements unreviewed. Native probing of a 30°
+  footprint with a pad-local 270° land produced the same `1.0 × 1.6 mm` RoundRect aperture
+  on both supported KiCad versions, but the matcher did not recognize that pair.
+- **Predicate:** Add only the exact `(pad-local 270°, combined 300°)` pair, comparing swapped
+  source dimensions with the native aperture. Advance the fabrication-connectivity analyzer
+  to version 68; report schema remains 11.
+- **Boundary:** Support the 30° pair only for pad-local 270° RoundRect lands. Other unprobed
+  rotations (including 17.5°), shapes, custom padstacks, and unknown aperture macros remain
+  unreviewed or unsupported. Source-to-Gerber matching does not prove physical continuity,
+  solderability, manufacturing quality, or fabrication approval.
+- **Fixtures:** Tooling-owned synthetic tests retain 17.5° as an unsupported control. Native
+  tests on KiCad 10.0.0 and 10.0.5 require the measured aperture, a clean source match, and a
+  repeatable `SOURCE_LAND_FLASH_MISSING` review when the F.Cu flash is removed. Paste-area
+  checks also retain the clean control and a below-minimum fault. No external project or
+  proprietary board fixture is used.
+- **Report compatibility:** Retain analyzer versions 66 and 67 in the typed summary model
+  while defaulting new reports to version 68; a regression round-trips all three values.
+- **Selection:** Same 30-path `design_lint` and `evidence_lint` selection as LINT-605, with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane. No CLI or MCP
+  surface changes in this gate, so surface parity is not applicable.
+- **Local validation (2026-12-04):** The RoundRect unit suite passed 39 tests. Exact native
+  acceptance passed four cases across KiCad 10.0.0 and 10.0.5 for the 30° footprint pair.
+  The full scoped 30-path `scripts/ci.py` gate passed 447 tests in 240.34 seconds. Ruff,
+  formatting, Alphus architecture and duplication, Rumdl, mdrepo, module-size preflight,
   Linux and Windows Pyright, wheel/sdist builds, installed-wheel origin/version checks, and
   the separate public template's inventory, surface, verify, adapted-project, and playtest
   checks all passed. The tag-scope preflight and `git diff --check` passed.
