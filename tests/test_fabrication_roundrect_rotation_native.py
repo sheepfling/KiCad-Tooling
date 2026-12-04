@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import (
 from tests.fabrication_connectivity_native_support import (
     export_fabrication_outputs,
     export_solder_paste_gerbers,
+    remove_native_gerber_flash,
 )
 from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 
@@ -158,6 +159,83 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
     assert findings[0].paste_area_evidence is not None
     assert findings[0].paste_area_evidence.source_shape == "roundrect"
     assert findings[0].paste_area_evidence.observed_area_ratio == pytest.approx(0.25, abs=1e-5)
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("pad_rotation", (45, 135))
+@pytest.mark.parametrize("footprint_rotation", (45, 90, 135))
+def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
+    tmp_path: Path,
+    version: str,
+    pad_rotation: int,
+    footprint_rotation: int,
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    placement = '(footprint "Synthetic:TopCircle" (layer "F.Cu") (at 9 10)'
+    circular_pad = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    roundrect_pad = (
+        f'(pad "1" smd roundrect (at 0 0 {pad_rotation}) (size 1.6 1.0) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    assert source.count(placement) == 1
+    assert source.count(circular_pad) == 1
+    source = source.replace(placement, placement[:-1] + f" {footprint_rotation})", 1)
+    source = source.replace(circular_pad, roundrect_pad, 1)
+    board.write_text(source, encoding="utf-8")
+
+    export_fabrication_outputs(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    copper = parse_gerber(output_directory / "board-F_Cu.gbr", "F.Cu")
+    flashes = tuple(
+        feature
+        for feature in copper.features
+        if feature.kind == "flash" and feature.aperture is not None and feature.aperture[0] == "RR"
+    )
+
+    assert len(flashes) == 1
+    assert flashes[0].aperture is not None
+    assert flashes[0].aperture[1] == pytest.approx((1.6, 1.0, 0.25, float(pad_rotation)), abs=2e-6)
+
+    settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
+    control = analyze_fabrication_connectivity(board, output_directory, settings)
+    assert control.unsupported_reasons == ()
+    assert not any(
+        finding.code in {"SOURCE_LAND_FLASH_MISSING", "SOURCE_LAND_GEOMETRY_UNREVIEWED"}
+        and "J2-1" in finding.contacts
+        for finding in control.findings
+    )
+
+    copper_path = output_directory / "board-F_Cu.gbr"
+    original = copper_path.read_text(encoding="utf-8")
+    copper_path.write_text(remove_native_gerber_flash(original, 9.0, 10.0), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+    repeated = analyze_fabrication_connectivity(board, output_directory, settings)
+    findings = tuple(
+        finding
+        for finding in fault.findings
+        if finding.code == "SOURCE_LAND_FLASH_MISSING" and "J2-1" in finding.contacts
+    )
+
+    assert fault == repeated
+    assert fault.status == "REVIEW"
+    assert fault.unsupported_reasons == ()
+    assert len(findings) == 1
+    assert findings[0].missing_layers == ("F.Cu",)
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))

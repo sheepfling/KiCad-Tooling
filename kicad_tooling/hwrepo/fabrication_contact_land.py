@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from .fabrication_artwork import GerberFeature, GerberLayer
+from .fabrication_contact_land_rotations import source_land_aperture_orientation
 from .fabrication_contact_source import SourceComponentPad, kicad_roundrect_radius_nm
 from .fabrication_via_binding import SourceVia
 
@@ -28,36 +29,6 @@ _LandCoverageReviewReason = Literal[
 ]
 _LandFlashKey = tuple[_ApertureShape, int, int, int, int, int]
 _LandFlashPoint = tuple[int, int, int, int, int, int]
-_SUPPORTED_ROUNDRECT_ROTATION_PAIRS = frozenset(
-    {
-        (0, 0),
-        (0, 45_000),
-        (0, 90_000),
-        (0, 180_000),
-        (45_000, 45_000),
-        (90_000, 90_000),
-        (180_000, 180_000),
-    }
-)
-_SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
-    {
-        (0, 0),
-        (0, 45_000),
-        (0, 90_000),
-        (0, 135_000),
-        (90_000, 90_000),
-        (180_000, 0),
-        (45_000, 45_000),
-        (45_000, 90_000),
-        (45_000, 0),
-        (45_000, 135_000),
-        (135_000, 45_000),
-        (135_000, 0),
-        (135_000, 90_000),
-        (135_000, 135_000),
-    }
-)
-_SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +104,9 @@ def source_land_assessment(
             continue
         shape = _source_land_shape(pad.pad_shape)
         reason = _land_coverage_review_reason(pad, shape)
+        orientation = source_land_aperture_orientation(pad, shape) if shape is not None else None
+        if reason is None and orientation is None:
+            reason = "unsupported_rotation"
         if reason is not None:
             unreviewed.append(
                 UnreviewedSourceLandGeometry(
@@ -149,26 +123,11 @@ def source_land_assessment(
                 )
             )
             continue
-        assert shape is not None and pad.size_x_nm is not None and pad.size_y_nm is not None
-        size_x_nm, size_y_nm = pad.size_x_nm, pad.size_y_nm
-        aperture_rotation_mdeg = 0
-        if shape == "roundrect":
-            pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
-            if pad_rotation_mdeg == 90_000:
-                size_x_nm, size_y_nm = size_y_nm, size_x_nm
-            elif pad_rotation_mdeg == 45_000:
-                aperture_rotation_mdeg = pad_rotation_mdeg
-        elif shape == "rect" or shape == "oval":
-            land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
-            pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
-            if land_rotation_mdeg == 90_000 and pad_rotation_mdeg not in {45_000, 135_000}:
-                size_x_nm, size_y_nm = size_y_nm, size_x_nm
-            if pad_rotation_mdeg in {45_000, 135_000}:
-                aperture_rotation_mdeg = pad_rotation_mdeg
-        elif shape != "circle" and pad.land_rotation_mdeg == 90_000:
-            size_x_nm, size_y_nm = size_y_nm, size_x_nm
+        assert shape is not None and orientation is not None
         roundrect_radius_nm = (
-            kicad_roundrect_radius_nm(size_x_nm, size_y_nm, pad.roundrect_rratio)
+            kicad_roundrect_radius_nm(
+                orientation.size_x_nm, orientation.size_y_nm, pad.roundrect_rratio
+            )
             if shape == "roundrect" and pad.roundrect_rratio is not None
             else 0
         )
@@ -179,11 +138,11 @@ def source_land_assessment(
                 x_nm=pad.x_nm,
                 y_nm=-pad.y_nm,
                 shape=shape,
-                size_x_nm=size_x_nm,
-                size_y_nm=size_y_nm,
+                size_x_nm=orientation.size_x_nm,
+                size_y_nm=orientation.size_y_nm,
                 contact_layer=pad.contact_layer,
                 roundrect_radius_nm=roundrect_radius_nm,
-                aperture_rotation_mdeg=aperture_rotation_mdeg,
+                aperture_rotation_mdeg=orientation.rotation_mdeg,
             )
         )
     requirements.extend(
@@ -253,25 +212,7 @@ def _land_coverage_review_reason(
         return "missing_dimensions"
     if shape == "circle" and pad.size_x_nm != pad.size_y_nm:
         return "circular_dimensions_mismatch"
-    if shape == "roundrect":
-        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg)
-        if rotation_pair not in _SUPPORTED_ROUNDRECT_ROTATION_PAIRS:
-            return "unsupported_rotation"
-    elif shape == "rect":
-        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg % 180_000)
-        if (
-            rotation_pair not in _SUPPORTED_RECT_ROTATION_PAIRS
-            or pad.land_rotation_mdeg % 180_000 != rotation_pair[1]
-        ):
-            return "unsupported_rotation"
-    elif shape == "oval":
-        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg % 180_000)
-        if (
-            rotation_pair not in _SUPPORTED_OVAL_ROTATION_PAIRS
-            or pad.land_rotation_mdeg % 180_000 != rotation_pair[1]
-        ):
-            return "unsupported_rotation"
-    elif shape != "circle" and pad.land_rotation_mdeg not in {0, 90_000}:
+    if source_land_aperture_orientation(pad, shape) is None:
         return "unsupported_rotation"
     return None
 

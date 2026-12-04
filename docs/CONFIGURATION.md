@@ -256,11 +256,14 @@ their local source dimensions are preserved. Exact combined pairs are supported 
 rectangular and oval lands with pad-local rotations of 45° or 135° inside footprint rotations of
 45°, 90°, or 135°. Across these tested combinations, KiCad's exported aperture retains the
 pad-local angle and source dimensions, including when the combined land orientation is a quarter
-turn. The capsule's
+turn. The same bounded combinations are supported for rounded-rectangle lands; exact exports keep
+the source dimensions and pad-local 45° or 135° `RoundRect` aperture angle across footprint
+rotations of 45°, 90°, and 135°. All three shapes are verified on KiCad 10.0.0 and 10.0.5. Other
+combined source and footprint angles and other pad-local angles remain unreviewed or unsupported.
+The capsule's
 bounds and raster share its centerline and circular-end geometry, and
-paste-area analysis uses its rotation-invariant area. These tested cases are verified on KiCad
-10.0.0 and 10.0.5. Other combined source and footprint angles, other pad-local angles, and other
-aperture macro forms remain unreviewed or unsupported. The check reports
+paste-area analysis uses its rotation-invariant area. Other aperture macro forms remain
+unreviewed or unsupported. The check reports
 `SOURCE_LAND_FLASH_MISSING` only when raster analysis still sees copper at that contact on a layer
 where the expected source flash is absent. This catches a missing or mismatched land that
 same-layer track or other artwork would otherwise make look present. Matching allows 13 nm for

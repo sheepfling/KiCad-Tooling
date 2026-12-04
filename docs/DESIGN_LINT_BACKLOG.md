@@ -33875,6 +33875,50 @@ acceptance threads while new lint features proceed:
   `git diff --check` was clean.
 - **Hosted acceptance:** Pending for the next prerelease tag.
 
+#### LINT-600 — Match native-verified combined roundrect land rotations
+
+- **Status:** Implemented; focused exact-version Docker fault/control matrix
+  passes locally. Hosted acceptance is pending.
+- **Gap:** LINT-599 supports combined diagonal rotations for rectangular and
+  oval lands. Rounded-rectangle pads at the same pad-local and footprint
+  rotations remained unreviewed even though KiCad emits a stable `RoundRect`
+  aperture signature.
+- **Predicate:** Match rounded-rectangle lands with pad-local angles of 45° or
+  135° inside footprint rotations of 45°, 90°, or 135°. The exported macro
+  retains the pad-local angle and source dimensions for every tested pair.
+  Advance the fabrication-connectivity analyzer to version 62; report schema
+  remains 11. The rotation mapping now has its own focused implementation
+  module to keep the source matcher below the architecture size limit.
+- **Boundary:** Exact export signatures and source matches are checked on
+  KiCad 10.0.0 and 10.0.5. Only those two pad-local angles and three footprint
+  angles are supported. Other combined pairs, including pad-local 135° with no
+  footprint rotation, custom padstacks, unsupported shapes, and unknown
+  aperture macros remain unreviewed or unsupported. Matching the source and
+  Gerber aperture does not prove physical continuity, solderability,
+  manufacturing quality, or fabrication approval.
+- **Fixtures:** A tooling-owned synthetic board exercises all 12 angle pairs
+  on both exact KiCad versions. Each clean export must match with no source
+  land finding. Removing only the selected F.Cu flash while retaining a track
+  across the pad must produce repeatable `SOURCE_LAND_FLASH_MISSING` evidence.
+  Unit controls keep unprobed roundrect rotations unreviewed. No external
+  project source or proprietary board fixture is used.
+- **Selection:** Use the same 28-path `design_lint` and `evidence_lint`
+  selection as LINT-599, plus
+  `tests/test_fabrication_rotated_roundrect_land.py` and
+  `tests/test_fabrication_roundrect_rotation_native.py`. Set
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Local validation (2026-12-04):** The 30-module Docker selection passed
+  377 tests in 143.18 seconds, including all 12 exact native combinations for
+  KiCad 10.0.0 and 10.0.5 and repeated missing-flash fault evidence. The
+  focused roundrect unit selection passed 37 tests; the fabrication module
+  ownership and global module-size checks passed. Linux and Windows Pyright
+  reported zero diagnostics for the changed production modules. Ruff,
+  formatting, Rumdl, mdrepo, tag-scope preflight, and `git diff --check` passed.
+  The implementation modules and focused suites remain below 500 lines.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

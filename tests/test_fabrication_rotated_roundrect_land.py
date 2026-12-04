@@ -87,6 +87,36 @@ def test_supported_native_roundrect_rotations_match_source_flash(
     assert missing_source_land_flashes((layer,), assessment.requirements) == ()
 
 
+@pytest.mark.parametrize("pad_rotation", (45_000, 135_000))
+@pytest.mark.parametrize("footprint_rotation", (45_000, 90_000, 135_000))
+def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
+    pad_rotation: int, footprint_rotation: int
+) -> None:
+    land_orientation = pad_rotation + footprint_rotation
+    pad = _roundrect_pad(
+        pad_rotation=pad_rotation,
+        land_rotation=land_orientation % 180_000,
+        land_orientation=land_orientation,
+    )
+    assessment = source_land_assessment((pad,), ())
+    layer = GerberLayer(
+        name="F.Cu",
+        layer="F.Cu",
+        features=(
+            GerberFeature(
+                kind="flash",
+                points=((9.0, -10.0),),
+                aperture=("RR", (1.6, 1.0, 0.25, pad_rotation / 1000)),
+            ),
+        ),
+    )
+
+    assert assessment.unreviewed == ()
+    assert len(assessment.requirements) == 1
+    assert assessment.requirements[0].aperture_rotation_mdeg == pad_rotation
+    assert missing_source_land_flashes((layer,), assessment.requirements) == ()
+
+
 @pytest.mark.parametrize(
     "aperture",
     (
