@@ -17,6 +17,10 @@ from .fabrication_gerber_freepoly import (
     parse_kicad_freepoly_aperture,
     parse_kicad_freepoly_macro,
 )
+from .fabrication_gerber_outline import (
+    parse_kicad_outline_aperture,
+    parse_kicad_outline_macro,
+)
 from .fabrication_gerber_regions import gerber_region_issue
 from .fabrication_gerber_roundrect import (
     parse_kicad_roundrect_aperture,
@@ -44,6 +48,7 @@ class GerberParser:
         self.apertures: dict[int, tuple[str, tuple[float, ...]]] = {}
         self.aperture_macros: set[str] = set()
         self.freepoly_vertices: tuple[float, ...] | None = None
+        self.outline_macros: dict[str, int] = {}
         self.scale = 1.0
         self.units_seen = False
         self.format: dict[str, tuple[int, int]] | None = None
@@ -189,6 +194,9 @@ class GerberParser:
                 validate_kicad_roundrect_macro(raw, self.name)
             elif macro_name == "AMFreePoly0":
                 self.freepoly_vertices = parse_kicad_freepoly_macro(raw, self.name)
+            elif macro_name.startswith("AMOutline"):
+                aperture_name, vertex_count = parse_kicad_outline_macro(raw, self.name)
+                self.outline_macros[aperture_name] = vertex_count
             else:
                 raise UnsupportedFabricationFormat(
                     f"unsupported Gerber aperture macro in {self.name}"
@@ -229,6 +237,15 @@ class GerberParser:
                 vertices = parse_kicad_freepoly_aperture(
                     raw_rotation, self.freepoly_vertices, self.name
                 )
+                self.apertures[number] = ("FP", vertices)
+                return
+            if kind.startswith("Outline"):
+                vertex_count = self.outline_macros.get(kind)
+                if vertex_count is None:
+                    raise UnsupportedFabricationFormat(
+                        f"KiCad {kind} aperture has no supported macro in {self.name}"
+                    )
+                vertices = parse_kicad_outline_aperture(raw_sizes, vertex_count, self.name)
                 self.apertures[number] = ("FP", vertices)
                 return
             if kind not in {"C", "R", "O", "P"}:

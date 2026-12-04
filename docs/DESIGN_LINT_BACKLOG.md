@@ -875,7 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc927):** LINT-586
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc928):** LINT-587
+  compares chamfered copper flashes against the complete source-pad outline.
+  The tag-scoped selection passed 28 tests, including digest-pinned KiCad
+  10.0.0 and 10.0.5 exports. Linux and Windows type checks, wheel/sdist builds,
+  installed-wheel origin/version checks, and the separate-project external
+  rehearsal passed in GitHub Actions run 1395 (`47331181490`).
+  Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc927):** LINT-586
   measures project-authored solder-paste minimums for supported chamfered lands.
   The tag-scoped selection passed 221 tests, including exact-version Docker
   exports for KiCad 10.0.0 and 10.0.5. Linux and Windows type checks, wheel/sdist
@@ -33104,7 +33111,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-587 — Compare chamfered copper apertures with the complete source outline
 
-- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Status:** Complete; local and hosted scoped acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-585 recognizes a center,
   bounds, and declared chamfer edge, but an altered rounded corner could still
   appear to match that partial signature. LINT-586 measures paste area and does
@@ -33112,8 +33119,9 @@ acceptance threads while new lint features proceed:
 - **Predicate:** For a unique uncustomized, unrotated rectangular surface pad,
   construct the expected local closed outline from source dimensions, the
   rounded chamfer length, and selected corners. Compare its ordered vertices
-  with one centered `FreePoly0` copper flash, allowing cyclic start-point and
-  direction changes and at most 13 nm per coordinate. The currently supported
+  with one centered polygon aperture normalized from `FreePoly0` or the bounded
+  KiCad `Outline5P` through `Outline8P` templates, allowing cyclic start-point
+  and direction changes and at most 13 nm per coordinate. The currently supported
   KiCad 10.0.0 and 10.0.5 exports use four line segments for each unchamfered
   rounded corner. A match clears the chamfered-land coverage finding. A centered
   but different outline remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
@@ -33135,10 +33143,11 @@ acceptance threads while new lint features proceed:
   center, bounds, and chamfer edges. Exact-version Docker tests cover all four
   single-corner variants on both board sides with KiCad 10.0.0 and 10.0.5, and
   mutate one native rounded-corner vertex to verify REVIEW with the specific
-  mismatch reason. The combined all-four-corners case emits KiCad's distinct
-  `Outline8P` macro and remains explicitly unreviewed/UNSUPPORTED. Removing the
-  whole flash still exercises LINT-585's separate missing-flash finding. No
-  external or proprietary project source is used.
+  mismatch reason. The initial implementation left KiCad's all-four-corner
+  `Outline8P` macro unsupported; follow-up LINT-588 adds bounded parsing and
+  native full-outline fault/control coverage. Removing the whole flash still
+  exercises LINT-585's separate missing-flash finding. No external or
+  proprietary project source is used.
 - **Selection:** The annotated tag selects
   `tests/test_fabrication_contact_chamfer.py` and
   `tests/test_fabrication_chamfered_land_native.py` with `design_lint` and
@@ -33152,8 +33161,66 @@ acceptance threads while new lint features proceed:
   macro. The broader fabrication evidence selection passed 393 tests with 60
   native-only skips; module-size and lint-suite architecture checks passed 5.
   Linux and Windows Pyright reported zero diagnostics. Ruff, Rumdl (408 Markdown
-  files), mdrepo, tag-scope preflight, and `git diff --check` passed. Hosted
-  acceptance remains pending.
+  files), mdrepo, tag-scope preflight, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc928` passed
+  GitHub Actions run 1395 (`47331181490`). The scoped selection passed 28
+  tests, including exact-version KiCad 10.0.0
+  and 10.0.5 Docker exports. Linux and Windows Pyright, wheel/sdist/sdist-wheel
+  builds, installed-wheel origin/version checks, and the external-project
+  inventory, surface, verification, and playtest rehearsal passed. Package and
+  preview jobs were skipped under prerelease policy.
+
+#### LINT-588 — Parse KiCad Outline apertures for full chamfered-land review
+
+- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. KiCad emits `Outline8P` when
+  all four corners of a rectangular pad are chamfered. The existing parser
+  rejected the full Gerber file, leaving a supported source shape outside the
+  complete copper-outline comparison added by LINT-587.
+- **Predicate:** Recognize the exact KiCad `Outline5P` through `Outline8P`
+  macro templates and an aperture containing the matching number of finite
+  decimal coordinate pairs plus one rotation value. Accept only zero rotation,
+  a simple nonzero-area contour, and the exact macro primitive sequence; close
+  and normalize the polygon to the existing local `FP` representation. This
+  lets rasterization and source-outline matching use their existing typed
+  paths. Advance fabrication-connectivity analyzer version to 50; report schema
+  remains 11.
+- **Boundary:** Unknown macro definitions, mismatched parameter counts,
+  nondecimal or nonfinite coordinates, nonzero aperture rotation, repeated or
+  self-intersecting vertices, and unsupported vertex counts remain
+  `UNSUPPORTED`. The rule does not approximate a polygon or infer pad intent.
+  Supported native fixtures cover only KiCad 10.0.0 and 10.0.5. This parser
+  change does not establish net connectivity, copper quality, fabrication
+  quality, or fabricated-board continuity.
+- **Fixtures:** A minimal stored Gerber fixture records the exact macro
+  templates and one synthetic eight-vertex aperture. Synthetic tests cover
+  Outline5P through Outline8P, bounded macro definitions, rotation and arity
+  rejection, and invalid contours. Exact-version Docker exports exercise the
+  all-four-corner chamfered rectangular pad on both board sides. Intact native
+  output must match the complete source outline; a single changed outline
+  vertex with preserved center and bounds must retain
+  `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason `chamfered_outline_mismatch`.
+  Existing one-, two-, and three-corner FreePoly controls remain covered. No
+  external or proprietary project source is used.
+- **Selection:** The annotated tag selects
+  `tests/test_fabrication_gerber_outline.py`,
+  `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_contact_chamfer.py`,
+  `tests/test_fabrication_chamfered_land_native.py`,
+  `tests/test_fabrication_connectivity.py`,
+  `tests/test_fabrication_raster_geometry_bounds.py`, and
+  `tests/test_fabrication_paste_area_minimums.py` with `design_lint` and
+  `evidence_lint`. The native fixture runs with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The exact tag-scoped selection passed 122
+  tests, including exact KiCad 10.0.0 and 10.0.5 all-corner exports on both
+  sides and the source-outline mutation. The broad fabrication
+  evidence selection passed 399 tests with 62 native-only skips. Module-size
+  and lint-suite architecture checks passed 5; Linux and Windows-targeted
+  Pyright reported zero diagnostics. Ruff, formatting, Rumdl, mdrepo,
+  tag-scope preflight, and `git diff --check` passed. Hosted acceptance is
+  pending for tag `v0.5.3rc929`.
+- **Hosted acceptance:** Pending annotated tag acceptance.
 
 ## Completion and release gate
 

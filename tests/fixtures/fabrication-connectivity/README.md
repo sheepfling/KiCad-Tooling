@@ -92,3 +92,10 @@ board level as well as on the top-side circle/rectangle and bottom-side oval
 pads. This declaration is required for the pinned KiCad versions to emit paste
 Gerbers. Its native fault removes only the top paste flash at J2; the remaining
 paste artwork and source connectivity are preserved.
+
+## Gerber macro fixture
+
+`outline-8p-aperture.gbr` is a minimal synthetic aperture fixture. It preserves
+the bounded `Outline5P` through `Outline8P` macro templates emitted by the
+pinned KiCad versions and an eight-vertex polygon aperture; it is used to test
+the strict parser without storing another generated board project.

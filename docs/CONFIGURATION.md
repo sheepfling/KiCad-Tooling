@@ -262,17 +262,20 @@ assembled from the board source before Gerber parsing, so it remains visible whe
 Gerber-format limitation makes the overall analysis `UNSUPPORTED`.
 
 Uncustomized, unrotated rectangular chamfered pads with unique source centers can be compared with
-the complete local outline of one centered KiCad `FreePoly0` copper flash. The supported signature
-includes each source chamfer and the four-segment rounded corners emitted for the other corners;
-all polygon vertices must match within the 13 nm Gerber quantization tolerance. A matching outline
-resolves the chamfered-land coverage finding. A centered flash with changed or unsupported outline
-geometry remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
-`chamfered_outline_mismatch`; an absent or ambiguous flash remains unreviewed with reason
-`unsupported_chamfered_pad`. Other polygon tessellations, coincident source centers, rotations,
-custom padstacks, and unsupported pad shapes stay unreviewed; an unknown Gerber aperture macro can
-make the full analysis `UNSUPPORTED`. Exact native fixtures cover KiCad 10.0.0 and 10.0.5 on both
-board sides; other tool versions are not implied by that compatibility evidence. This compares
-source pad geometry with exported copper aperture geometry; it does not prove surrounding copper
+the complete local outline of one centered KiCad `FreePoly0` or supported `Outline5P` through
+`Outline8P` copper flash. Outline macros are accepted only with KiCad's exact polygon primitive
+template, finite decimal vertices, a simple closed contour, and zero rotation; they are normalized
+to the same polygon representation as `FreePoly0`. The supported signature includes each source
+chamfer and the four-segment rounded corners emitted for the other corners; all polygon vertices
+must match within the 13 nm Gerber quantization tolerance. A matching outline resolves the
+chamfered-land coverage finding. A centered flash with changed or unsupported outline geometry
+remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason `chamfered_outline_mismatch`; an absent or
+ambiguous flash remains unreviewed with reason `unsupported_chamfered_pad`. Other polygon
+tessellations, nonzero outline rotations, coincident source centers, rotated pads, custom padstacks,
+and unsupported pad shapes stay unreviewed; an unknown or malformed Gerber aperture macro can make
+the full analysis `UNSUPPORTED`. Exact native fixtures cover KiCad 10.0.0 and 10.0.5 on both board
+sides; other tool versions are not implied by that compatibility evidence. This compares source pad
+geometry with exported copper aperture geometry; it does not prove surrounding copper
 connectivity, annular-ring adequacy, manufacturing quality, or fabricated-board continuity. A
 separate project-authored solder-paste minimum can measure supported chamfered-rectangle paste
 openings but does not establish those copper properties.

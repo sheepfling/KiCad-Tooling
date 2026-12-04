@@ -40,6 +40,20 @@ _RECTANGULAR_PAD = '(pad "1" smd rect (at 0 0) (size 1.6 1.0)'
 _CHAMFERED_PAD = '(pad "1" smd rect (at 0 0) (size 1.6 1.0) (chamfer_ratio 0.25) (chamfer {corner})'
 
 
+def _source_for_side(source: str, side: str) -> tuple[str, str]:
+    if side == "top":
+        return source, "F.Cu"
+    assert side == "bottom"
+    top_footprint = '(footprint "Synthetic:TopRectangle" (layer "F.Cu")'
+    bottom_footprint = '(footprint "Synthetic:TopRectangle" (layer "B.Cu")'
+    assert source.count(top_footprint) == 1
+    source = source.replace(top_footprint, bottom_footprint, 1)
+    front_layers = f'{_RECTANGULAR_PAD} (layers "F.Cu" "F.Paste" "F.Mask")'
+    back_layers = '(layers "B.Cu" "B.Paste" "B.Mask")'
+    assert source.count(front_layers) == 1
+    return source.replace(front_layers, f"{_RECTANGULAR_PAD} {back_layers}", 1), "B.Cu"
+
+
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
 @pytest.mark.parametrize("side", ("top", "bottom"))
 @pytest.mark.parametrize("corner", ("top_left", "top_right", "bottom_left", "bottom_right"))
@@ -53,17 +67,7 @@ def test_native_chamfered_pad_signature_and_missing_flash(
     board = fixture_directory / "board.kicad_pcb"
     source = _FIXTURE.read_text(encoding="utf-8")
     assert source.count(_RECTANGULAR_PAD) == 1
-    expected_layer = "F.Cu"
-    if side == "bottom":
-        top_footprint = '(footprint "Synthetic:TopRectangle" (layer "F.Cu")'
-        bottom_footprint = '(footprint "Synthetic:TopRectangle" (layer "B.Cu")'
-        assert source.count(top_footprint) == 1
-        source = source.replace(top_footprint, bottom_footprint, 1)
-        front_layers = f'{_RECTANGULAR_PAD} (layers "F.Cu" "F.Paste" "F.Mask")'
-        back_layers = '(layers "B.Cu" "B.Paste" "B.Mask")'
-        assert source.count(front_layers) == 1
-        source = source.replace(front_layers, f"{_RECTANGULAR_PAD} {back_layers}", 1)
-        expected_layer = "B.Cu"
+    source, expected_layer = _source_for_side(source, side)
     board.write_text(
         source.replace(_RECTANGULAR_PAD, _CHAMFERED_PAD.format(corner=corner), 1),
         encoding="utf-8",
@@ -200,7 +204,10 @@ def test_native_chamfered_pad_signature_and_missing_flash(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-def test_native_all_four_chamfered_corners_remain_unreviewed(tmp_path: Path, version: str) -> None:
+@pytest.mark.parametrize("side", ("top", "bottom"))
+def test_native_four_corner_outline_matches_and_changed_outline_is_reviewed(
+    tmp_path: Path, version: str, side: str
+) -> None:
     fixture_directory = tmp_path / "fixtures"
     fixture_directory.mkdir()
     output_directory = tmp_path / "output"
@@ -208,6 +215,7 @@ def test_native_all_four_chamfered_corners_remain_unreviewed(tmp_path: Path, ver
     board = fixture_directory / "board.kicad_pcb"
     source = _FIXTURE.read_text(encoding="utf-8")
     assert source.count(_RECTANGULAR_PAD) == 1
+    source, expected_layer = _source_for_side(source, side)
     board.write_text(
         source.replace(
             _RECTANGULAR_PAD,
@@ -231,14 +239,26 @@ def test_native_all_four_chamfered_corners_remain_unreviewed(tmp_path: Path, ver
         FabricationConnectivitySettings(check_raster_phase_stability=False),
     )
 
-    assert report.status == "UNSUPPORTED"
-    assert report.unsupported_reasons == ("unsupported Gerber aperture macro in board-F_Cu.gbr",)
-    assert len(report.findings) == 1
-    finding = report.findings[0]
+    assert report.status == "PASS"
+    assert report.unsupported_reasons == ()
+    assert report.findings == ()
+
+    gerber_path = output_directory / f"board-{expected_layer.replace('.', '_')}.gbr"
+    original = gerber_path.read_text(encoding="utf-8")
+    gerber_path.write_text(_perturb_native_outline8p_aperture(original), encoding="utf-8")
+    mismatched = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(check_raster_phase_stability=False),
+    )
+    assert mismatched.status == "REVIEW"
+    assert mismatched.unsupported_reasons == ()
+    assert len(mismatched.findings) == 1
+    finding = mismatched.findings[0]
     assert finding.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
     assert finding.contacts == ("J3-1",)
     assert finding.land_coverage_evidence is not None
-    assert finding.land_coverage_evidence.reason == "unsupported_chamfered_pad"
+    assert finding.land_coverage_evidence.reason == "chamfered_outline_mismatch"
 
 
 def _perturb_native_round_corner_vertex(text: str) -> str:
@@ -258,3 +278,22 @@ def _perturb_native_round_corner_vertex(text: str) -> str:
                 return "\n".join(lines) + "\n"
         raise AssertionError("native FreePoly macro has no rounded-corner interior point")
     raise AssertionError("native copper Gerber has no FreePoly macro")
+
+
+def _perturb_native_outline8p_aperture(text: str) -> str:
+    """Change one bounded Outline8P vertex while retaining its center and bounds."""
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        if not line.startswith("%ADD") or "Outline8P," not in line:
+            continue
+        prefix, raw_values = line.split(",", 1)
+        suffix = "*%"
+        if not raw_values.endswith(suffix):
+            raise AssertionError("native Outline8P aperture has no terminator")
+        values = raw_values[: -len(suffix)].split("X")
+        if len(values) != 17:
+            raise AssertionError("native Outline8P aperture has unexpected parameter count")
+        values[2] = f"{float(values[2]) + 0.005:.6f}"
+        lines[index] = f"{prefix},{'X'.join(values)}{suffix}"
+        return "\n".join(lines) + "\n"
+    raise AssertionError("native copper Gerber has no Outline8P aperture")
