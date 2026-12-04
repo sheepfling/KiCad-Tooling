@@ -32918,13 +32918,19 @@ acceptance threads while new lint features proceed:
   module-size preflight, and `git diff --check` passed. The package acceptance
   run built the wheel and sdist, but its isolated install could not resolve
   pinned dependencies because the local sandbox blocked DNS to PyPI.
+- **Follow-up validation:** The typed evidence fix passed 16 focused synthetic
+  tests, 10 digest-pinned Docker tests across KiCad 10.0.0 and 10.0.5, and a
+  full package Pyright run with zero diagnostics. Ruff check, format, and tag
+  scope preflight passed.
 - **Hosted acceptance:** Tag `v0.5.3rc923` failed GitHub Actions run
   `47299565547` during Linux Pyright because the source-land review reason
   `unsupported_roundrect_ratio` was missing from the typed report evidence
   model. The model now declares the reason and a regression constructs the
-  typed evidence from an unsupported round-rectangle source pad. Hosted
-  acceptance for this follow-up is pending; the installed-wheel external
-  project check did not run after Pyright stopped the job.
+  typed evidence from an unsupported round-rectangle source pad. Follow-up
+  tag `v0.5.3rc924` at commit `4e260fa4` passed GitHub Actions run
+  `47303034327`. The focused lint gate and installed-wheel rehearsal against
+  the separate public project checkout passed; package and preview jobs were
+  skipped under prerelease policy.
 
 ## Completion and release gate
 
