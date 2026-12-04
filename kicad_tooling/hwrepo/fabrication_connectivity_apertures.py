@@ -14,12 +14,16 @@ from .fabrication_artwork import (
 from .fabrication_connectivity_findings import make_connectivity_finding
 from .fabrication_connectivity_models import (
     FabricationConnectivityFinding,
+    FabricationConnectivityPasteAreaEvidence,
+    FabricationPasteApertureMinimum,
     MaskApertureCoverage,
     PasteApertureCoverage,
+    PasteAreaMinimumCoverage,
 )
 from .fabrication_contact_mask import missing_source_mask_openings, source_mask_assessment
 from .fabrication_contact_paste import missing_source_paste_openings, source_paste_assessment
 from .fabrication_contact_source import SourceComponentPad
+from .fabrication_paste_area_minimums import assess_paste_aperture_minimums
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +36,10 @@ class FabricationApertureCoverage:
     paste_coverage: PasteApertureCoverage
     paste_checked: int
     paste_unreviewed: int
+    paste_minimum_coverage: PasteAreaMinimumCoverage
+    paste_minimums_declared: int
+    paste_minimums_checked: int
+    paste_minimums_unreviewed: int
     findings: tuple[FabricationConnectivityFinding, ...]
     unsupported_reasons: tuple[str, ...]
 
@@ -42,6 +50,7 @@ def evaluate_fabrication_apertures(
     *,
     check_mask: bool,
     check_paste: bool,
+    paste_minimums: tuple[FabricationPasteApertureMinimum, ...] = (),
 ) -> FabricationApertureCoverage:
     """Compare explicitly assigned pad centers with their declared aperture artwork."""
     mask_coverage: MaskApertureCoverage = "unavailable" if check_mask else "disabled"
@@ -50,6 +59,11 @@ def evaluate_fabrication_apertures(
     paste_coverage: PasteApertureCoverage = "unavailable" if check_paste else "disabled"
     paste_checked = 0
     paste_unreviewed = 0
+    paste_minimum_coverage: PasteAreaMinimumCoverage = (
+        "unavailable" if paste_minimums else "disabled"
+    )
+    paste_minimums_checked = 0
+    paste_minimums_unreviewed = 0
     findings: list[FabricationConnectivityFinding] = []
     reasons: list[str] = []
 
@@ -105,8 +119,33 @@ def evaluate_fabrication_apertures(
                 f"solder-paste aperture coverage is unavailable for {item.contact}: {item.reason}"
                 for item in assessment.unreviewed
             )
+            observations = (
+                assess_paste_aperture_minimums(paste_layers, source_pads, paste_minimums)
+                if paste_minimums
+                else ()
+            )
+            confirmed_zero_area_keys = {
+                (
+                    item.requirement.reference.casefold(),
+                    item.requirement.pad.casefold(),
+                    item.requirement.layer.casefold(),
+                )
+                for item in observations
+                if item.unreviewed_reason is None and item.aperture_area_mm2 == 0
+            }
             for missing in missing_source_paste_openings(paste_layers, assessment.requirements):
                 requirement = missing.requirement
+                if (
+                    requirement.reference is not None
+                    and requirement.pad_number is not None
+                    and (
+                        requirement.reference.casefold(),
+                        requirement.pad_number.casefold(),
+                        requirement.layer.casefold(),
+                    )
+                    in confirmed_zero_area_keys
+                ):
+                    continue
                 findings.append(
                     make_connectivity_finding(
                         "SOURCE_PASTE_APERTURE_MISSING",
@@ -116,10 +155,54 @@ def evaluate_fabrication_apertures(
                         missing_layers=(requirement.layer,),
                     )
                 )
+            if paste_minimums:
+                for observation in observations:
+                    if observation.unreviewed_reason is not None:
+                        paste_minimums_unreviewed += 1
+                        reasons.append(
+                            "paste aperture minimum is unreviewed for "
+                            f"{observation.requirement.reference}-{observation.requirement.pad} "
+                            f"on {observation.requirement.layer}: {observation.unreviewed_reason}"
+                        )
+                        continue
+                    paste_minimums_checked += 1
+                    assert observation.source_area_mm2 is not None
+                    assert observation.aperture_area_mm2 is not None
+                    assert observation.observed_area_ratio is not None
+                    if observation.observed_area_ratio < observation.requirement.minimum_area_ratio:
+                        location = next(
+                            pad
+                            for pad in source_pads
+                            if pad.reference.casefold()
+                            == observation.requirement.reference.casefold()
+                            and pad.number.casefold() == observation.requirement.pad.casefold()
+                        )
+                        evidence = FabricationConnectivityPasteAreaEvidence(
+                            layer=observation.requirement.layer,
+                            source_shape=observation.source_shape or "unknown",
+                            source_area_mm2=round(observation.source_area_mm2, 12),
+                            aperture_area_mm2=round(observation.aperture_area_mm2, 12),
+                            observed_area_ratio=round(observation.observed_area_ratio, 12),
+                            minimum_area_ratio=observation.requirement.minimum_area_ratio,
+                        )
+                        findings.append(
+                            make_connectivity_finding(
+                                "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA",
+                                (f"{location.reference}-{location.number}",),
+                                location.net_name,
+                                (location.x_nm / 1_000_000, location.y_nm / 1_000_000),
+                                paste_area_evidence=evidence,
+                            )
+                        )
+                paste_minimum_coverage = "partial" if paste_minimums_unreviewed else "complete"
         except (OSError, UnicodeError, UnsupportedFabricationFormat, ValueError) as exc:
             paste_coverage = "unavailable"
             paste_checked = 0
             reasons.append(f"solder-paste aperture coverage is unavailable: {exc}")
+            if paste_minimums:
+                paste_minimum_coverage = "unavailable"
+                paste_minimums_checked = 0
+                paste_minimums_unreviewed = len(paste_minimums)
 
     return FabricationApertureCoverage(
         mask_coverage=mask_coverage,
@@ -128,6 +211,10 @@ def evaluate_fabrication_apertures(
         paste_coverage=paste_coverage,
         paste_checked=paste_checked,
         paste_unreviewed=paste_unreviewed,
+        paste_minimum_coverage=paste_minimum_coverage,
+        paste_minimums_declared=len(paste_minimums),
+        paste_minimums_checked=paste_minimums_checked,
+        paste_minimums_unreviewed=paste_minimums_unreviewed,
         findings=tuple(findings),
         unsupported_reasons=tuple(reasons),
     )

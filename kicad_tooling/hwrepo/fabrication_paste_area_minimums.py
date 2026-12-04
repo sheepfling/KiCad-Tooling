@@ -1,0 +1,220 @@
+"""Compare supported paste openings with project-authored minimum areas."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from itertools import pairwise
+
+from .fabrication_artwork_models import GerberFeature, GerberLayer
+from .fabrication_connectivity_models import FabricationPasteApertureMinimum
+from .fabrication_contact_aperture_geometry import feature_contains_center
+from .fabrication_contact_source import SourceComponentPad
+
+
+@dataclass(frozen=True, slots=True)
+class PasteApertureAreaObservation:
+    """One exact pad requirement and either its measured ratio or review gap."""
+
+    requirement: FabricationPasteApertureMinimum
+    source_shape: str | None
+    source_area_mm2: float | None
+    aperture_area_mm2: float | None
+    observed_area_ratio: float | None
+    unreviewed_reason: str | None = None
+
+
+def assess_paste_aperture_minimums(
+    layers: tuple[GerberLayer, ...],
+    pads: tuple[SourceComponentPad, ...],
+    minimums: tuple[FabricationPasteApertureMinimum, ...],
+) -> tuple[PasteApertureAreaObservation, ...]:
+    """Measure one unambiguous centered aperture for each authored minimum."""
+    by_layer = {layer.layer.casefold(): layer for layer in layers}
+    by_pad: dict[tuple[str, str], list[SourceComponentPad]] = {}
+    for pad in pads:
+        by_pad.setdefault((pad.reference.casefold(), pad.number.casefold()), []).append(pad)
+
+    observations: list[PasteApertureAreaObservation] = []
+    for requirement in minimums:
+        matches = by_pad.get((requirement.reference.casefold(), requirement.pad.casefold()), [])
+        if len(matches) != 1:
+            observations.append(_unreviewed(requirement, "source_pad_missing_or_ambiguous"))
+            continue
+        pad = matches[0]
+        if not pad.paste_layers_known or requirement.layer not in pad.paste_layers:
+            observations.append(_unreviewed(requirement, "source_paste_layer_mismatch"))
+            continue
+        if pad.has_custom_padstack:
+            observations.append(_unreviewed(requirement, "custom_padstack"))
+            continue
+        source_area = _source_pad_area_mm2(pad)
+        if source_area is None:
+            observations.append(_unreviewed(requirement, "unsupported_source_pad_shape"))
+            continue
+        layer = by_layer.get(requirement.layer.casefold())
+        if layer is None:
+            observations.append(_unreviewed(requirement, "paste_gerber_missing"))
+            continue
+        matching_features = tuple(
+            feature
+            for feature in layer.features
+            if feature_contains_center(feature, pad.x_nm, -pad.y_nm)
+        )
+        if not matching_features:
+            if any(_feature_intersects_pad(feature, pad) for feature in layer.features):
+                observations.append(_unreviewed(requirement, "offset_or_segmented_apertures"))
+                continue
+            observations.append(
+                PasteApertureAreaObservation(
+                    requirement=requirement,
+                    source_shape=pad.pad_shape,
+                    source_area_mm2=source_area,
+                    aperture_area_mm2=0.0,
+                    observed_area_ratio=0.0,
+                )
+            )
+            continue
+        if len(matching_features) != 1:
+            observations.append(_unreviewed(requirement, "multiple_centered_apertures"))
+            continue
+        centered_feature = matching_features[0]
+        if any(
+            feature is not centered_feature and _feature_intersects_pad(feature, pad)
+            for feature in layer.features
+        ):
+            observations.append(_unreviewed(requirement, "offset_or_segmented_apertures"))
+            continue
+        aperture_area = _feature_area_mm2(centered_feature)
+        if aperture_area is None:
+            observations.append(_unreviewed(requirement, "unsupported_aperture_geometry"))
+            continue
+        observations.append(
+            PasteApertureAreaObservation(
+                requirement=requirement,
+                source_shape=pad.pad_shape,
+                source_area_mm2=source_area,
+                aperture_area_mm2=aperture_area,
+                observed_area_ratio=aperture_area / source_area,
+            )
+        )
+    return tuple(observations)
+
+
+def _feature_intersects_pad(feature: GerberFeature, pad: SourceComponentPad) -> bool:
+    """Conservatively detect nearby output before treating a missing center as zero area."""
+    bounds = _feature_bounds_mm(feature)
+    if bounds is None:
+        return True
+
+    x_center = pad.x_nm / 1_000_000
+    y_center = -pad.y_nm / 1_000_000
+    width = (pad.size_x_nm or 0) / 1_000_000
+    height = (pad.size_y_nm or 0) / 1_000_000
+    if width <= 0 or height <= 0:
+        return True
+    angle = math.radians(pad.land_rotation_mdeg / 1000)
+    cosine, sine = abs(math.cos(angle)), abs(math.sin(angle))
+    half_width = (width * cosine + height * sine) / 2
+    half_height = (width * sine + height * cosine) / 2
+    epsilon_mm = 13 / 1_000_000
+    pad_bounds = (
+        x_center - half_width - epsilon_mm,
+        y_center - half_height - epsilon_mm,
+        x_center + half_width + epsilon_mm,
+        y_center + half_height + epsilon_mm,
+    )
+    left, bottom, right, top = bounds
+    return not (
+        right < pad_bounds[0]
+        or left > pad_bounds[2]
+        or top < pad_bounds[1]
+        or bottom > pad_bounds[3]
+    )
+
+
+def _feature_bounds_mm(
+    feature: GerberFeature,
+) -> tuple[float, float, float, float] | None:
+    """Return a conservative axis-aligned bound, or None for unknown geometry."""
+    if not feature.points:
+        return None
+    xs = tuple(point[0] for point in feature.points)
+    ys = tuple(point[1] for point in feature.points)
+    expansion = 0.0
+    if feature.kind == "flash":
+        if feature.aperture is None:
+            return None
+        shape, sizes = feature.aperture
+        if shape == "C" and len(sizes) == 1:
+            expansion = sizes[0] / 2
+        elif shape in {"R", "O"} and len(sizes) == 2:
+            expansion = max(sizes) / 2
+        elif shape == "P" and len(sizes) in {2, 3}:
+            expansion = sizes[0] / 2
+        else:
+            return None
+    elif feature.kind == "stroke":
+        if feature.width_mm < 0:
+            return None
+        expansion = feature.width_mm / 2
+    elif feature.kind != "region":
+        return None
+    return min(xs) - expansion, min(ys) - expansion, max(xs) + expansion, max(ys) + expansion
+
+
+def _unreviewed(
+    requirement: FabricationPasteApertureMinimum, reason: str
+) -> PasteApertureAreaObservation:
+    return PasteApertureAreaObservation(
+        requirement=requirement,
+        source_shape=None,
+        source_area_mm2=None,
+        aperture_area_mm2=None,
+        observed_area_ratio=None,
+        unreviewed_reason=reason,
+    )
+
+
+def _source_pad_area_mm2(pad: SourceComponentPad) -> float | None:
+    if pad.size_x_nm is None or pad.size_y_nm is None or not pad.pad_shape:
+        return None
+    x_mm, y_mm = pad.size_x_nm / 1_000_000, pad.size_y_nm / 1_000_000
+    if pad.pad_shape == "rect":
+        return x_mm * y_mm
+    if pad.pad_shape == "circle" and pad.size_x_nm == pad.size_y_nm:
+        return math.pi * x_mm * x_mm / 4
+    if pad.pad_shape == "oval":
+        short, long = sorted((x_mm, y_mm))
+        return (long - short) * short + math.pi * short * short / 4
+    return None
+
+
+def _feature_area_mm2(feature: GerberFeature) -> float | None:
+    if feature.kind == "region":
+        return _polygon_area_mm2(feature.points)
+    if feature.kind != "flash" or feature.aperture is None:
+        return None
+    shape, sizes = feature.aperture
+    if shape == "C" and len(sizes) == 1:
+        return math.pi * sizes[0] * sizes[0] / 4
+    if shape == "R" and len(sizes) == 2:
+        return sizes[0] * sizes[1]
+    if shape == "O" and len(sizes) == 2:
+        short, long = sorted(sizes)
+        return (long - short) * short + math.pi * short * short / 4
+    if shape == "P" and len(sizes) in {2, 3}:
+        diameter, vertices = sizes[:2]
+        if vertices.is_integer() and 3 <= vertices <= 12:
+            return vertices * diameter * diameter * math.sin(2 * math.pi / vertices) / 8
+    return None
+
+
+def _polygon_area_mm2(points: tuple[tuple[float, float], ...]) -> float | None:
+    if len(points) < 4 or points[0] != points[-1]:
+        return None
+    twice_area = sum(
+        start_x * end_y - end_x * start_y for (start_x, start_y), (end_x, end_y) in pairwise(points)
+    )
+    area = abs(twice_area) / 2
+    return area if area > 0 else None

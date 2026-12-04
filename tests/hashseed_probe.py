@@ -360,6 +360,8 @@ REPORT_ORDER = (
     "fabrication_mask_coverage_control",
     "fabrication_paste_coverage_fault",
     "fabrication_paste_coverage_control",
+    "fabrication_paste_area_minimum_fault",
+    "fabrication_paste_area_minimum_control",
     "pcb_dnp_board_only_mismatch",
     "pcb_dnp_schematic_only_mismatch",
     "pcb_dnp_fitted_control",

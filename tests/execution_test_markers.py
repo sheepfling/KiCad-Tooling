@@ -81,6 +81,7 @@ _NATIVE_KICAD_MODULES = frozenset(
         "tests/test_pcb_signal_path_native.py",
         "tests/test_fabrication_mask_coverage_native.py",
         "tests/test_fabrication_paste_coverage_native.py",
+        "tests/test_fabrication_paste_area_minimums_native.py",
         "tests/test_schematic_geometry_native_pin_connectivity.py",
         "tests/test_schematic_geometry_native_symbol_body.py",
         "tests/test_schematic_geometry_native_text.py",

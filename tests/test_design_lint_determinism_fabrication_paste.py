@@ -36,3 +36,28 @@ def test_missing_paste_opening_and_control_reports_are_deterministic() -> None:
 
     assert control["status"] == "PASS"
     assert control["findings"] == []
+
+    area_fault = reports["fabrication_paste_area_minimum_fault"]
+    area_control = reports["fabrication_paste_area_minimum_control"]
+    assert area_fault["board_sha256"] == area_control["board_sha256"]
+    assert area_fault["artifact_sha256"].keys() == area_control["artifact_sha256"].keys()
+    for artifact in area_fault["artifact_sha256"]:
+        if artifact == "fabrication/board-F_Paste.gbr":
+            assert (
+                area_fault["artifact_sha256"][artifact] != area_control["artifact_sha256"][artifact]
+            )
+        else:
+            assert (
+                area_fault["artifact_sha256"][artifact] == area_control["artifact_sha256"][artifact]
+            )
+    assert area_fault["status"] == "REVIEW"
+    assert area_fault["solder_paste_aperture_coverage"] == "complete"
+    assert area_fault["paste_aperture_minimum_coverage"] == "complete"
+    assert area_fault["paste_aperture_minimums_checked"] == 1
+    assert [finding["code"] for finding in area_fault["findings"]] == [
+        "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA"
+    ]
+    assert area_fault["findings"][0]["contacts"] == ["J1-1"]
+    assert area_fault["findings"][0]["paste_area_evidence"]["observed_area_ratio"] == 0.0625
+    assert area_control["status"] == "PASS"
+    assert area_control["findings"] == []

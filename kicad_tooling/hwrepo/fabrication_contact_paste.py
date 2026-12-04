@@ -21,6 +21,8 @@ class SourcePasteOpeningRequirement:
     x_nm: int
     y_nm: int
     layer: PasteLayer
+    reference: str | None = None
+    pad_number: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +66,15 @@ def source_paste_assessment(pads: tuple[SourceComponentPad, ...]) -> SourcePaste
             unreviewed.append(UnreviewedSourcePastePad(contact, "custom_padstack"))
             continue
         requirements.extend(
-            SourcePasteOpeningRequirement(contact, pad.net_name, pad.x_nm, -pad.y_nm, layer)
+            SourcePasteOpeningRequirement(
+                contact,
+                pad.net_name,
+                pad.x_nm,
+                -pad.y_nm,
+                layer,
+                reference=pad.reference,
+                pad_number=pad.number,
+            )
             for layer in pad.paste_layers
         )
     return SourcePasteAssessment(

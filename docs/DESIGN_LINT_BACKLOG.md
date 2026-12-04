@@ -4850,7 +4850,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 420 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 423 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -32762,7 +32762,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-581 — Review source-to-Gerber solder-paste aperture coverage
 
-- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Status:** Complete; local and tagged hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. A source SMD pad can retain
   copper and mask coverage while its released solder-paste artwork omits the
   stencil aperture at the pad center.
@@ -32804,6 +32804,64 @@ acceptance threads while new lint features proceed:
   Focused source, hash-seed, marker, fixture-inventory, backlog, theme-selection,
   module-size, and lint-tag checks passed 462 tests. Scoped Pyright reported
   zero diagnostics; Ruff, Rumdl, mdrepo, and `git diff --check` passed.
+- **Hosted acceptance:** Annotated tag `v0.5.3rc921` at commit `44e52faa`
+  passed GitHub Actions run `47287710584`.
+  The scoped evidence-lint gate and installed-wheel rehearsal passed; package
+  and preview jobs were skipped under prerelease policy.
+
+#### LINT-582 — Check project-authored minimum solder-paste area
+
+- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence integrity. LINT-581 detects a missing
+  opening at the source pad center but accepts a centered opening that is much
+  smaller than the nominal pad. A universal acceptable ratio is not known, so
+  this check requires a project-authored minimum for each exact pad and layer.
+- **Predicate:** Extend opt-in
+  `release_exports.fabrication_connectivity.paste_aperture_minimums` with
+  `reference`, `pad`, `layer`, and `minimum_area_ratio`. Each entry names one
+  unique source pad and explicit outer paste layer and requires the existing
+  solder-paste coverage check. Compare the single centered positive-Gerber
+  feature's measured area with the nominal source pad area. Emit
+  `SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA` when the measured ratio is below
+  the authored minimum; preserve `review`/`block` and exact-fingerprint ignore
+  behavior. When an exact minimum exists, a missing centered opening has zero
+  measured area and is reported once by the more specific below-minimum
+  finding only when the paste layer has no geometry near the source pad;
+  otherwise LINT-581 continues to report `SOURCE_PASTE_APERTURE_MISSING` and
+  the area minimum stays unreviewed. This avoids interpreting nearby offset or
+  segmented output as zero area. Report declared, checked, and unreviewed
+  minimum counts separately from center coverage. Advance fabrication
+  connectivity schema to 11 and analyzer version to 46.
+- **Boundary:** The ratio is a project requirement, not a library-wide
+  manufacturing rule. Nominal source area currently supports circular,
+  rectangular, and oval pads. Gerber area supports circular, rectangular, oval,
+  polygon, and one closed region feature. Custom padstacks, unsupported source
+  shapes, missing/unbound requirements, multiple centered features, and
+  nearby offset or segmented output remain unreviewed. A complete absence of
+  nearby output is distinguishable from that unsupported geometry. This does
+  not validate stencil segmentation, paste volume, solderability, or fabrication
+  quality.
+- **Fixtures:** Synthetic tests establish supported shape areas, threshold
+  controls, unsupported cases, and typed findings. A tooling-owned native
+  four-layer board exports a 1.2 mm circular source pad; the fault shrinks only
+  its Gerber aperture to 0.3 mm, leaving center coverage complete while
+  violating a 0.5 project-authored minimum. The control and fault use digest-
+  pinned KiCad 10.0.0 and 10.0.5. No external or proprietary project source is
+  used.
+- **Selection:** Run `tests/test_fabrication_paste_area_minimums.py` for
+  synthetic geometry, contract, coverage, and policy checks. Run
+  `tests/test_design_lint_determinism_fabrication_paste.py` for cross-process
+  report stability. Run `tests/test_fabrication_paste_area_minimums_native.py`
+  in the Docker lane with `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The exact scoped evidence-lint gate passed
+  44 tests, including digest-pinned KiCad 10.0.0 and 10.0.5 Docker controls and
+  faults. Synthetic cases verify that nearby offset or segmented output remains
+  unreviewed and that a complete absence is reported as zero area. The focused
+  non-native fabrication selection passed 363 tests with 38 native cases
+  deselected. The marker, native-fixture, backlog, catalog, module-size,
+  lint-suite, and fabrication architecture selection passed 78 tests. Linux and
+  Windows-targeted Pyright reported zero diagnostics. Ruff, Rumdl, mdrepo,
+  `git diff --check`, and tag-scope preflight passed.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate

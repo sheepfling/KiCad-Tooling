@@ -19,6 +19,8 @@ PCB_THEME_SUITES = (
     "test_design_lint_determinism_fabrication_mask.py",
     "test_fabrication_paste_coverage.py",
     "test_fabrication_paste_coverage_native.py",
+    "test_fabrication_paste_area_minimums.py",
+    "test_fabrication_paste_area_minimums_native.py",
     "test_design_lint_determinism_fabrication_paste.py",
     "test_design_lint_determinism_fabrication_land_coverage.py",
     "test_design_lint_determinism_fabrication_land_flash.py",

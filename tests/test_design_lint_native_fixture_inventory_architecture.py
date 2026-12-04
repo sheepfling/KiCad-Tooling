@@ -83,6 +83,11 @@ _NON_RULE_NATIVE_TESTS = MappingProxyType(
             None,
             "test_native_missing_paste_opening_is_source_bound_and_reviewable",
         ): "This lane compares explicit synthetic source paste-pad assignments with KiCad Gerber output; it checks center presence only and does not approve fabrication.",
+        (
+            "tests.test_fabrication_paste_area_minimums_native",
+            None,
+            "test_native_centered_but_undersized_paste_opening_is_contract_review",
+        ): "This lane checks one project-authored minimum paste-area requirement against synthetic source and exact-version KiCad Gerber output; it does not infer stencil design intent or approve fabrication.",
     }
 )
 

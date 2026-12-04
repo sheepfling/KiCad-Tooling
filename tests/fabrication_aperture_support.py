@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Literal
 
@@ -13,12 +14,15 @@ def write_aperture_layer(
     side: Literal["top", "bottom"],
     aperture: ApertureKind,
     contacts: tuple[tuple[int, int], ...],
+    diameter_mm: float = 1.0,
 ) -> Path:
     """Write a minimal polarity-declared layer with centered aperture flashes."""
     if side not in {"top", "bottom"}:
         raise ValueError("outer aperture side must be top or bottom")
     if aperture not in {"mask", "paste"}:
         raise ValueError("outer aperture type must be mask or paste")
+    if not math.isfinite(diameter_mm) or diameter_mm <= 0:
+        raise ValueError("aperture diameter must be a positive finite millimeter value")
     title = "Top" if side == "top" else "Bot"
     suffix = "Mask" if aperture == "mask" else "Paste"
     function = "Soldermask" if aperture == "mask" else "Paste"
@@ -29,7 +33,7 @@ def write_aperture_layer(
     path.write_text(
         f"%TF.FileFunction,{function},{title}*%\n"
         f"%TF.FilePolarity,{polarity}*%\n"
-        "%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\n%ADD10C,1.000000*%\n"
+        f"%FSLAX46Y46*%\n%MOMM*%\n%LPD*%\n%ADD10C,{diameter_mm:.6f}*%\n"
         f"D10*\n{commands}M02*\n",
         encoding="utf-8",
     )

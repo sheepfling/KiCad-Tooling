@@ -378,6 +378,47 @@ stencil design, calculate paste volume, or establish solderability. Custom
 padstacks and unresolved paste-layer assignments remain unreviewed. The check
 does not infer paste expectations from pad, footprint, or net names.
 
+When the project has a reviewed minimum for a specific aperture, add an exact
+pad-and-layer requirement to `paste_aperture_minimums`:
+
+```json
+{
+  "release_exports": {
+    "gerber_layers": ["F.Cu", "B.Cu", "F.Paste", "B.Paste", "Edge.Cuts"],
+    "coordinate_origin": "absolute",
+    "supplier_formats": ["ipcd356"],
+    "fabrication_connectivity": {
+      "check_solder_paste_aperture_coverage": true,
+      "paste_aperture_minimums": [
+        {
+          "reference": "U1",
+          "pad": "17",
+          "layer": "F.Paste",
+          "minimum_area_ratio": 0.35
+        }
+      ]
+    }
+  }
+}
+```
+
+`minimum_area_ratio` is the minimum area of one centered Gerber opening divided
+by the nominal source pad area. Use a project-reviewed value from the board's
+stencil or assembly requirements; no universal ratio is assumed. A smaller
+measured opening produces `SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA` and follows
+the same `review` or `block` policy and exact-fingerprint ignore process. A
+complete absence of Gerber output near the source pad has zero measured area
+and produces the below-minimum finding. Nearby off-center or segmented output
+is left unreviewed and retains the existing missing-opening finding rather than
+being interpreted as zero area. The area
+comparison currently supports circular, rectangular, and oval source pads with
+a single centered circular, rectangular, oval, polygon, or closed filled-region
+opening. Unsupported source shapes, custom padstacks, ambiguous multiple
+centered openings, nearby off-center/segmented openings, and unbound
+requirements remain unreviewed instead of receiving an area pass. This does
+not verify stencil segmentation, paste volume, solderability, or manufacturing
+quality.
+
 ## Approve a different KiCad version
 
 Each project selects a `toolchain_id` from its configured toolchains catalog.

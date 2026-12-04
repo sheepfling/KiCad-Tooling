@@ -9,6 +9,7 @@ from .fabrication_connectivity_models import (
     FabricationConnectivityDrillEvidence,
     FabricationConnectivityFinding,
     FabricationConnectivityLandCoverageEvidence,
+    FabricationConnectivityPasteAreaEvidence,
 )
 
 
@@ -22,6 +23,7 @@ def finding_fingerprint(
     missing_layers: tuple[str, ...] = (),
     identity_location_mm: tuple[float, float] | None = None,
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None,
+    paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None,
 ) -> str:
     """Hash stable source and artifact evidence fields for one finding."""
     payload: dict[str, object] = {"code": code, "net": net, "contacts": sorted(contacts)}
@@ -33,6 +35,8 @@ def finding_fingerprint(
         payload["raster_density"] = raster_density
     if land_coverage_evidence is not None:
         payload["land_coverage_evidence"] = land_coverage_evidence.model_dump(mode="json")
+    if paste_area_evidence is not None:
+        payload["paste_area_evidence"] = paste_area_evidence.model_dump(mode="json")
     if missing_layers:
         payload["missing_layers"] = sorted(missing_layers)
     if (
@@ -41,6 +45,7 @@ def finding_fingerprint(
             "SOURCE_LAND_FLASH_MISSING",
             "SOURCE_MASK_APERTURE_MISSING",
             "SOURCE_PASTE_APERTURE_MISSING",
+            "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA",
             "SOURCE_LAND_GEOMETRY_UNREVIEWED",
         }
         and identity_location_mm is not None
@@ -65,6 +70,7 @@ def make_connectivity_finding(
     raster_density: int | None = None,
     missing_layers: tuple[str, ...] = (),
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None,
+    paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None,
 ) -> FabricationConnectivityFinding:
     """Create one normalized typed observation using its canonical identity."""
     contacts = tuple(sorted(contact_labels))
@@ -80,12 +86,14 @@ def make_connectivity_finding(
             missing_layers,
             location,
             land_coverage_evidence,
+            paste_area_evidence,
         ),
         net=net,
         contacts=contacts,
         location_mm=location,
         drill_evidence=drill_evidence,
         land_coverage_evidence=land_coverage_evidence,
+        paste_area_evidence=paste_area_evidence,
         raster_phase=raster_phase,  # type: ignore[arg-type]
         raster_density=raster_density,  # type: ignore[arg-type]
         missing_layers=missing_layers,

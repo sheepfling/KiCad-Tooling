@@ -246,6 +246,11 @@ def analyze_fabrication_connectivity(
     )
     solder_paste_apertures_checked = 0
     solder_paste_apertures_unreviewed = 0
+    paste_aperture_minimum_coverage = (
+        "unavailable" if settings.paste_aperture_minimums else "disabled"
+    )
+    paste_aperture_minimums_checked = 0
+    paste_aperture_minimums_unreviewed = 0
     try:
         board_text = board_bytes.decode("utf-8")
         gerber_paths, ipc_path, drill_paths = _source_inputs(fabrication_dir)
@@ -286,6 +291,7 @@ def analyze_fabrication_connectivity(
             source_pads,
             check_mask=settings.check_solder_mask_aperture_coverage,
             check_paste=settings.check_solder_paste_aperture_coverage,
+            paste_minimums=settings.paste_aperture_minimums,
         )
         solder_mask_aperture_coverage = aperture_review.mask_coverage
         solder_mask_apertures_checked = aperture_review.mask_checked
@@ -293,6 +299,9 @@ def analyze_fabrication_connectivity(
         solder_paste_aperture_coverage = aperture_review.paste_coverage
         solder_paste_apertures_checked = aperture_review.paste_checked
         solder_paste_apertures_unreviewed = aperture_review.paste_unreviewed
+        paste_aperture_minimum_coverage = aperture_review.paste_minimum_coverage
+        paste_aperture_minimums_checked = aperture_review.paste_minimums_checked
+        paste_aperture_minimums_unreviewed = aperture_review.paste_minimums_unreviewed
         findings.extend(aperture_review.findings)
         reasons.extend(aperture_review.unsupported_reasons)
         plated: list[DrillHit] = []
@@ -426,6 +435,10 @@ def analyze_fabrication_connectivity(
             )
     except (OSError, UnicodeError, UnsupportedFabricationFormat, ValueError) as exc:
         reasons.append(str(exc))
+        if settings.paste_aperture_minimums:
+            paste_aperture_minimum_coverage = "unavailable"
+            paste_aperture_minimums_checked = 0
+            paste_aperture_minimums_unreviewed = len(settings.paste_aperture_minimums)
 
     try:
         gerber_paths, ipc_path, drill_paths = _source_inputs(fabrication_dir)
@@ -464,6 +477,10 @@ def analyze_fabrication_connectivity(
         solder_paste_aperture_coverage=solder_paste_aperture_coverage,  # type: ignore[arg-type]
         solder_paste_apertures_checked=solder_paste_apertures_checked,
         solder_paste_apertures_unreviewed=solder_paste_apertures_unreviewed,
+        paste_aperture_minimum_coverage=paste_aperture_minimum_coverage,  # type: ignore[arg-type]
+        paste_aperture_minimums_declared=len(settings.paste_aperture_minimums),
+        paste_aperture_minimums_checked=paste_aperture_minimums_checked,
+        paste_aperture_minimums_unreviewed=paste_aperture_minimums_unreviewed,
         findings=active,
         ignored_findings=ignored,
         stale_ignore_fingerprints=stale,

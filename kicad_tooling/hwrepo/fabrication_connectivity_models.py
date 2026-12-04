@@ -14,6 +14,7 @@ RasterDensity = Literal[25, 50, 100]
 RasterComparisonDensity = Literal[50, 100]
 MaskApertureCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 PasteApertureCoverage = Literal["disabled", "complete", "partial", "unavailable"]
+PasteAreaMinimumCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 
 
 class FabricationConnectivityIgnore(StrictModel):
@@ -21,6 +22,15 @@ class FabricationConnectivityIgnore(StrictModel):
 
     fingerprint: Digest
     reason: NonEmptyText
+
+
+class FabricationPasteApertureMinimum(StrictModel):
+    """Project-authored minimum paste area for one exact source pad and layer."""
+
+    reference: NonEmptyText
+    pad: NonEmptyText
+    layer: Literal["F.Paste", "B.Paste"]
+    minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
 class FabricationConnectivitySettings(StrictModel):
@@ -32,13 +42,22 @@ class FabricationConnectivitySettings(StrictModel):
     check_raster_resolution_stability: bool = False
     check_solder_mask_aperture_coverage: bool = False
     check_solder_paste_aperture_coverage: bool = False
+    paste_aperture_minimums: tuple[FabricationPasteApertureMinimum, ...] = ()
     ignores: tuple[FabricationConnectivityIgnore, ...] = ()
 
     @model_validator(mode="after")
-    def unique_ignores(self) -> FabricationConnectivitySettings:
+    def validate_policy(self) -> FabricationConnectivitySettings:
         fingerprints = tuple(item.fingerprint for item in self.ignores)
         if len(set(fingerprints)) != len(fingerprints):
             raise ValueError("fabrication connectivity ignore fingerprints must be unique")
+        minimum_keys = tuple(
+            (item.reference.casefold(), item.pad.casefold(), item.layer.casefold())
+            for item in self.paste_aperture_minimums
+        )
+        if len(set(minimum_keys)) != len(minimum_keys):
+            raise ValueError("paste aperture minimums must identify unique source pads and layers")
+        if self.paste_aperture_minimums and not self.check_solder_paste_aperture_coverage:
+            raise ValueError("paste aperture minimums require solder-paste aperture coverage")
         return self
 
 
@@ -69,6 +88,17 @@ class FabricationConnectivityLandCoverageEvidence(StrictModel):
     rotation_mdeg: Annotated[int, Field(ge=0, lt=180_000)]
 
 
+class FabricationConnectivityPasteAreaEvidence(StrictModel):
+    """Measured Gerber opening area compared with a project-authored minimum."""
+
+    layer: Literal["F.Paste", "B.Paste"]
+    source_shape: NonEmptyText
+    source_area_mm2: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    aperture_area_mm2: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    observed_area_ratio: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
 class FabricationConnectivityFinding(StrictModel):
     """A source- and artifact-local connectivity observation."""
 
@@ -82,6 +112,7 @@ class FabricationConnectivityFinding(StrictModel):
         "SOURCE_LAND_FLASH_MISSING",
         "SOURCE_MASK_APERTURE_MISSING",
         "SOURCE_PASTE_APERTURE_MISSING",
+        "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA",
         "SOURCE_LAND_GEOMETRY_UNREVIEWED",
         "RASTER_SENSITIVE",
         "RASTER_RESOLUTION_SENSITIVE",
@@ -92,6 +123,7 @@ class FabricationConnectivityFinding(StrictModel):
     location_mm: tuple[float, float] | None = None
     drill_evidence: FabricationConnectivityDrillEvidence | None = None
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None
+    paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None
     raster_phase: Literal["x_half", "y_half", "xy_half"] | None = None
     raster_density: RasterComparisonDensity | None = None
     missing_layers: tuple[NonEmptyText, ...] = ()
@@ -110,6 +142,17 @@ class FabricationConnectivityFinding(StrictModel):
             raise ValueError(
                 "unreviewed land-geometry findings require exactly one coverage record"
             )
+        if (self.code == "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA") != (
+            self.paste_area_evidence is not None
+        ):
+            raise ValueError(
+                "undersized paste-aperture findings require exactly one area evidence record"
+            )
+        if self.paste_area_evidence is not None and (
+            self.paste_area_evidence.observed_area_ratio
+            >= self.paste_area_evidence.minimum_area_ratio
+        ):
+            raise ValueError("undersized paste-aperture evidence must be below its minimum")
         if (
             self.code
             in {
@@ -128,8 +171,8 @@ class FabricationConnectivityFinding(StrictModel):
 class FabricationConnectivitySummary(StrictModel):
     """Reproducible result whose input files are bound by SHA-256."""
 
-    schema_version: Literal["8", "9", "10"] = "10"
-    analyzer_version: Literal["43", "44", "45"] = "45"
+    schema_version: Literal["8", "9", "10", "11"] = "11"
+    analyzer_version: Literal["43", "44", "45", "46"] = "46"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]
@@ -142,6 +185,10 @@ class FabricationConnectivitySummary(StrictModel):
     solder_paste_aperture_coverage: PasteApertureCoverage = "disabled"
     solder_paste_apertures_checked: Annotated[int, Field(ge=0)] = 0
     solder_paste_apertures_unreviewed: Annotated[int, Field(ge=0)] = 0
+    paste_aperture_minimum_coverage: PasteAreaMinimumCoverage = "disabled"
+    paste_aperture_minimums_declared: Annotated[int, Field(ge=0)] = 0
+    paste_aperture_minimums_checked: Annotated[int, Field(ge=0)] = 0
+    paste_aperture_minimums_unreviewed: Annotated[int, Field(ge=0)] = 0
     findings: tuple[FabricationConnectivityFinding, ...] = ()
     ignored_findings: tuple[FabricationConnectivityFinding, ...] = ()
     stale_ignore_fingerprints: tuple[Digest, ...] = ()
@@ -190,4 +237,26 @@ class FabricationConnectivitySummary(StrictModel):
             and not self.solder_paste_apertures_unreviewed
         ):
             raise ValueError("partial solder-paste coverage requires unreviewed pads")
+        if self.paste_aperture_minimum_coverage == "disabled" and (
+            self.paste_aperture_minimums_declared
+            or self.paste_aperture_minimums_checked
+            or self.paste_aperture_minimums_unreviewed
+        ):
+            raise ValueError("disabled paste-area checks cannot report requirement counts")
+        if self.paste_aperture_minimum_coverage == "complete" and (
+            self.paste_aperture_minimums_checked != self.paste_aperture_minimums_declared
+            or self.paste_aperture_minimums_unreviewed
+        ):
+            raise ValueError("complete paste-area coverage must check every declared minimum")
+        if self.paste_aperture_minimum_coverage == "partial" and (
+            not self.paste_aperture_minimums_unreviewed
+            or self.paste_aperture_minimums_checked + self.paste_aperture_minimums_unreviewed
+            != self.paste_aperture_minimums_declared
+        ):
+            raise ValueError("partial paste-area coverage must account for every minimum")
+        if self.paste_aperture_minimum_coverage == "unavailable" and (
+            self.paste_aperture_minimums_checked
+            or self.paste_aperture_minimums_unreviewed != self.paste_aperture_minimums_declared
+        ):
+            raise ValueError("unavailable paste-area coverage leaves every minimum unreviewed")
         return self
