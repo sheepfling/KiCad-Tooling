@@ -34020,6 +34020,51 @@ acceptance threads while new lint features proceed:
   passed. `git diff --check` was clean.
 - **Hosted acceptance:** Pending.
 
+#### LINT-603 — Match symmetry-equivalent RoundRect angles in diagonal footprints
+
+- **Status:** Implemented; local acceptance passed. Hosted acceptance is pending.
+- **Gap:** LINT-602 covers local 225° and 315° RoundRect lands only when the
+  footprint is unrotated. KiCad retains those symmetric land shapes under the
+  already-tested 45°, 90°, and 135° footprint rotations, but the matcher did
+  not yet recognize those six source/placement pairs.
+- **Predicate:** Match pad-local 225° lands at footprint rotations of 45°,
+  90°, and 135°, whose source combined angles normalize modulo 360° to 270°,
+  315°, and 0°. Match pad-local 315° at those footprint rotations, whose
+  combined angles normalize to 0°, 45°, and 90°. The exported RoundRect
+  aperture angles normalize modulo 180° to 45° and 135°. Advance the
+  fabrication-connectivity analyzer to version 65; report schema remains 11.
+- **Boundary:** These exact pairs are checked on KiCad 10.0.0 and 10.0.5.
+  Other angles, footprint placements, custom padstacks, unsupported shapes,
+  and unknown aperture macros remain unreviewed or unsupported. Matching the
+  source and Gerber aperture does not establish physical continuity,
+  solderability, manufacturing quality, or fabrication approval.
+- **Fixtures:** Add six valid source/placement pairs and repeated missing-flash
+  faults to the tooling-owned native matrix on both exact versions. The clean
+  reports must have no unreviewed land finding. No external project source or
+  proprietary board fixture is used.
+- **Selection:** Use the same 30-path `design_lint` and `evidence_lint`
+  selection as LINT-602, with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Implementation note:** The first exact native probe exposed four missing
+  modulo-360 combined-angle keys: pad-local 225° at footprint 135° and
+  pad-local 315° at footprint 45°, 90°, and 135°. KiCad's aperture signatures
+  matched, but the source matcher correctly kept those lands unreviewed. The
+  rule now keys the exact source-normalized angles.
+- **Local validation (2026-12-04):** The synthetic RoundRect rotation suite
+  passed 29 tests. The exact-version native module passed 54 tests across
+  KiCad 10.0.0 and 10.0.5, including clean controls and repeatable
+  missing-flash faults. The full tagged 30-path Docker gate passed 415 tests
+  in 196.75 seconds. Ruff, formatting, both Alphus architecture profiles,
+  Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright, wheel and
+  sdist builds, package installation, and the installed-wheel rehearsal
+  passed. The rehearsal used the public workflow-template checkout at
+  `5ca79bedf665a9b6577d96b1d47f13ccd518c968` outside this repository; its
+  inventory, surface, adapted-project, and playtest checks passed. The
+  30-path tag-scope preflight and `git diff --check` passed.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

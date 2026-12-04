@@ -122,13 +122,19 @@ def test_supported_native_roundrect_rotations_match_source_flash(
         pytest.param(135_000, 90_000, id="pad-135-footprint-90"),
         pytest.param(135_000, 135_000, id="pad-135-footprint-135"),
         pytest.param(225_000, 0, id="pad-225-no-footprint"),
+        pytest.param(225_000, 45_000, id="pad-225-footprint-45"),
+        pytest.param(225_000, 90_000, id="pad-225-footprint-90"),
+        pytest.param(225_000, 135_000, id="pad-225-footprint-135"),
         pytest.param(315_000, 0, id="pad-315-no-footprint"),
+        pytest.param(315_000, 45_000, id="pad-315-footprint-45"),
+        pytest.param(315_000, 90_000, id="pad-315-footprint-90"),
+        pytest.param(315_000, 135_000, id="pad-315-footprint-135"),
     ),
 )
 def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
     pad_rotation: int, footprint_rotation: int
 ) -> None:
-    land_orientation = pad_rotation + footprint_rotation
+    land_orientation = (pad_rotation + footprint_rotation) % 360_000
     pad = _roundrect_pad(
         pad_rotation=pad_rotation,
         land_rotation=land_orientation % 180_000,

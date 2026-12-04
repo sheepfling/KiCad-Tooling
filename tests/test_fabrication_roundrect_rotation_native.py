@@ -174,7 +174,13 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
         pytest.param(135, 90, 135, id="pad-135-footprint-90"),
         pytest.param(135, 135, 135, id="pad-135-footprint-135"),
         pytest.param(225, 0, 45, id="pad-225-no-footprint"),
+        pytest.param(225, 45, 45, id="pad-225-footprint-45"),
+        pytest.param(225, 90, 45, id="pad-225-footprint-90"),
+        pytest.param(225, 135, 45, id="pad-225-footprint-135"),
         pytest.param(315, 0, 135, id="pad-315-no-footprint"),
+        pytest.param(315, 45, 135, id="pad-315-footprint-45"),
+        pytest.param(315, 90, 135, id="pad-315-footprint-90"),
+        pytest.param(315, 135, 135, id="pad-315-footprint-135"),
     ),
 )
 def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
