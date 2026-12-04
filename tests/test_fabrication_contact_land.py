@@ -113,6 +113,7 @@ def test_requirements_include_only_supported_full_stack_plated_standard_lands() 
             size_x_nm=1_000_000,
             size_y_nm=800_000,
             land_rotation_mdeg=90_000,
+            land_orientation_mdeg=90_000,
         ),
         SourceComponentPad(
             "J1",
@@ -190,6 +191,7 @@ def test_surface_mount_requirements_keep_source_outer_copper_access() -> None:
             size_x_nm=1_600_000,
             size_y_nm=1_000_000,
             land_rotation_mdeg=90_000,
+            land_orientation_mdeg=90_000,
         ),
         SourceComponentPad(
             "J5",

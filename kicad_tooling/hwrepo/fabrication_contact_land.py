@@ -44,10 +44,11 @@ _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
         (0, 0),
         (0, 90_000),
         (90_000, 90_000),
-        (180_000, 180_000),
+        (180_000, 0),
         (45_000, 45_000),
     }
 )
+_SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +145,7 @@ def source_land_assessment(
                 size_x_nm, size_y_nm = size_y_nm, size_x_nm
             elif pad_rotation_mdeg == 45_000:
                 aperture_rotation_mdeg = pad_rotation_mdeg
-        elif shape == "rect":
+        elif shape == "rect" or shape == "oval":
             land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
             if land_rotation_mdeg == 90_000:
                 size_x_nm, size_y_nm = size_y_nm, size_x_nm
@@ -243,8 +244,18 @@ def _land_coverage_review_reason(
         if rotation_pair not in _SUPPORTED_ROUNDRECT_ROTATION_PAIRS:
             return "unsupported_rotation"
     elif shape == "rect":
-        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg)
-        if rotation_pair not in _SUPPORTED_RECT_ROTATION_PAIRS:
+        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg % 180_000)
+        if (
+            rotation_pair not in _SUPPORTED_RECT_ROTATION_PAIRS
+            or pad.land_rotation_mdeg % 180_000 != rotation_pair[1]
+        ):
+            return "unsupported_rotation"
+    elif shape == "oval":
+        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg % 180_000)
+        if (
+            rotation_pair not in _SUPPORTED_OVAL_ROTATION_PAIRS
+            or pad.land_rotation_mdeg % 180_000 != rotation_pair[1]
+        ):
             return "unsupported_rotation"
     elif shape != "circle" and pad.land_rotation_mdeg not in {0, 90_000}:
         return "unsupported_rotation"
@@ -404,7 +415,7 @@ def _land_flash_index(
             size_x_mm, size_y_mm, radius_mm = dimensions[0], 0.0, 0.0
         elif aperture_shape in {"O", "R"} and len(dimensions) == 2:
             size_x_mm, size_y_mm, radius_mm = dimensions[0], dimensions[1], 0.0
-        elif aperture_shape == "R" and len(dimensions) == 3:
+        elif aperture_shape in {"R", "O"} and len(dimensions) == 3:
             size_x_mm, size_y_mm, radius_mm = dimensions[0], dimensions[1], 0.0
             rotation_mdeg = round(dimensions[2] * 1000) % 180_000
         elif aperture_shape == "RR" and len(dimensions) in {3, 4}:

@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw
 
 from .fabrication_artwork import Contact, GerberFeature, GerberLayer
 from .fabrication_excellon import DrillHit
+from .fabrication_oval_geometry import oval_centerline_endpoints, rotated_oval_bounds
 from .fabrication_rectangle_geometry import rotated_rectangle_bounds, rotated_rectangle_vertices
 
 _PIXEL_LIMIT = 24_000_000
@@ -146,6 +147,11 @@ def _coordinates(
                         (x, y), sizes[0], sizes[1], sizes[2]
                     )
                     points.extend(((left, bottom), (right, top)))
+                elif kind == "O" and len(sizes) == 3:
+                    left, bottom, right, top = rotated_oval_bounds(
+                        (x, y), sizes[0], sizes[1], sizes[2]
+                    )
+                    points.extend(((left, bottom), (right, top)))
                 else:
                     extent = sizes[0] if kind == "P" and sizes else max(sizes[:2], default=0.0)
                     radius = extent / 2
@@ -205,6 +211,14 @@ def _draw_feature(draw: ImageDraw.ImageDraw, canvas: _Canvas, feature: GerberFea
         elif kind == "R" and len(sizes) == 3:
             vertices = rotated_rectangle_vertices(feature.points[0], sizes[0], sizes[1], sizes[2])
             draw.polygon([canvas.point(vx, vy) for vx, vy in vertices], fill=255)
+        elif kind == "O" and len(sizes) == 3:
+            endpoints = oval_centerline_endpoints(feature.points[0], sizes[0], sizes[1], sizes[2])
+            points = [canvas.point(x, y) for x, y in endpoints]
+            diameter = max(1, round(sizes[1] * canvas.density))
+            radius = diameter / 2
+            draw.line(points, fill=255, width=diameter)
+            for x, y in points:
+                draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=255)
         elif kind in {"R", "O"}:
             width = sizes[0] * canvas.density
             height = sizes[1] * canvas.density if len(sizes) > 1 else width

@@ -14,6 +14,7 @@ from .fabrication_contact_source import (
     kicad_chamfer_length_nm,
     kicad_roundrect_radius_nm,
 )
+from .fabrication_oval_geometry import rotated_oval_bounds
 from .fabrication_rectangle_geometry import rotated_rectangle_bounds
 
 
@@ -164,6 +165,8 @@ def _feature_bounds_mm(
             expansion = max(sizes) / 2
         elif shape == "R" and len(sizes) == 3:
             return rotated_rectangle_bounds(feature.points[0], sizes[0], sizes[1], sizes[2])
+        elif shape == "O" and len(sizes) == 3:
+            return rotated_oval_bounds(feature.points[0], sizes[0], sizes[1], sizes[2])
         elif shape == "RR" and len(sizes) in {3, 4}:
             if len(feature.points) != 1:
                 return None
@@ -258,8 +261,8 @@ def _feature_area_mm2(feature: GerberFeature) -> float | None:
         return math.pi * sizes[0] * sizes[0] / 4
     if shape == "R" and len(sizes) in {2, 3}:
         return sizes[0] * sizes[1]
-    if shape == "O" and len(sizes) == 2:
-        short, long = sorted(sizes)
+    if shape == "O" and len(sizes) in {2, 3}:
+        short, long = sorted(sizes[:2])
         return (long - short) * short + math.pi * short * short / 4
     if shape == "P" and len(sizes) in {2, 3}:
         diameter, vertices = sizes[:2]

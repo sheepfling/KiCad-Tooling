@@ -33466,6 +33466,80 @@ acceptance threads while new lint features proceed:
   wrapper has no native binary; the hosted lint gate remains pending.
 - **Hosted acceptance:** Pending annotated tag `v0.5.3rc935`.
 
+#### LINT-593 — Match diagonal standard oval copper lands
+
+- **Status:** Implemented; focused synthetic and exact-version Docker checks
+  pass. Scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. KiCad 10 emits a
+  `HorizOval` Gerber macro for the tested 45-degree oval pad. The parser did
+  not recognize this macro, so the source land remained unreviewed even when
+  the Gerber flash matched the board.
+- **Predicate:** Accept only the tested `AMHorizOval` primitive sequence with
+  six finite dimensions, positive width, a zero reserved angle, centered and
+  nonzero-separated endpoints. Recover the capsule's overall length, width,
+  and centerline angle. Match the D03 center and dimensions to the source oval
+  and its normalized angle within the existing 13 nm and 1 mdeg tolerances.
+  Scale dimensions with Gerber units but preserve the angle. Use shared capsule
+  geometry for raster bounds, rendering, and paste-area calculations. Advance
+  the fabrication-connectivity analyzer to version 55; report schema remains
+  11.
+- **Boundary:** Exact native evidence covers the pad-local 45-degree oval on
+  KiCad 10.0.0 and 10.0.5. Existing supported cardinal oval rotations remain
+  covered. Other pad-local angles, non-centered or zero-length capsules,
+  nonzero reserved macro angles, altered primitives, non-finite values, and
+  unsupported macro forms remain unreviewed or `UNSUPPORTED`. A missing flash
+  is reported only when raster evidence still finds copper at that contact;
+  the check does not establish physical continuity, solderability, or
+  manufacturing quality.
+- **Fixtures:** Parser tests cover exact primitive recognition, inch-unit
+  scaling, malformed macro forms, and capsule geometry in area, bounds, and
+  rasterization. Source-matching controls cover supported cardinal and
+  diagonal rotations, wrong dimensions and angles, and unreviewed rotations.
+  Exact-version Docker tests export the tooling-owned multilayer fixture with
+  an F.Cu route retained across J1-1; removing only the oval D03 must produce
+  deterministic `SOURCE_LAND_FLASH_MISSING` evidence. The fault/control pair
+  checks REVIEW, block, exact-fingerprint ignore, and restoration. No external
+  board or project source is used.
+- **Selection:** Select
+  `tests/test_fabrication_gerber_horizoval.py`,
+  `tests/test_fabrication_rotated_oval_land.py`,
+  `tests/test_fabrication_gerber_rotrect.py`,
+  `tests/test_fabrication_rotated_rectangle_land.py`,
+  `tests/test_fabrication_land_coverage.py`,
+  `tests/test_fabrication_contact_land.py`,
+  `tests/test_fabrication_connectivity.py`,
+  `tests/test_fabrication_non_circular_land_native.py`,
+  `tests/test_fabrication_paste_area_minimums.py`,
+  `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_raster_geometry_bounds.py`, and
+  `tests/test_fabrication_gerber_roundrect_rotation.py`,
+  `tests/test_fabrication_excellon_coordinate_int_range.py`,
+  `tests/test_fabrication_excellon_coordinate_validation.py`,
+  `tests/test_fabrication_excellon_end_marker.py`,
+  `tests/test_fabrication_excellon_finite_tool_diameters.py`,
+  `tests/test_fabrication_excellon_tool_diameter_range.py`,
+  `tests/test_fabrication_excellon_tool_token_validation.py`,
+  `tests/test_fabrication_gerber_aperture_identity.py`,
+  `tests/test_fabrication_gerber_command_validation.py`,
+  `tests/test_fabrication_gerber_coordinate_format.py`,
+  `tests/test_fabrication_gerber_end_marker.py`,
+  `tests/test_fabrication_gerber_region_closure.py`,
+  `tests/test_fabrication_ipc356_numeric_bounds.py`,
+  `tests/test_fabrication_raster_phase_stability.py`,
+  `tests/test_fabrication_raster_resolution_stability.py`, and
+  `tests/test_fabrication_unbound_drill_hits.py` with `design_lint` and
+  `evidence_lint`. The existing analyzer-version assertions in these suites
+  are included with the feature-specific tests. The native test module is
+  marked `native_kicad` and `slow`; enable
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+- **Local validation (2026-12-04):** The exact 27-path Docker selection passed
+  284 tests in 13.02 seconds, including every changed analyzer-version
+  assertion and six native fault/control cases across KiCad 10.0.0 and 10.0.5.
+  The focused architecture and module-size selection passed 36 tests. Ruff,
+  formatting, Linux and Windows Pyright, Rumdl, mdrepo, tag-scope preflight,
+  and `git diff --check` passed. Scoped hosted acceptance remains pending.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc936`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

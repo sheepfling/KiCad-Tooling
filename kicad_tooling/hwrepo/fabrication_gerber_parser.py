@@ -17,6 +17,10 @@ from .fabrication_gerber_freepoly import (
     parse_kicad_freepoly_aperture,
     parse_kicad_freepoly_macro,
 )
+from .fabrication_gerber_horizoval import (
+    parse_kicad_horizoval_aperture,
+    validate_kicad_horizoval_macro,
+)
 from .fabrication_gerber_outline import (
     parse_kicad_outline_aperture,
     parse_kicad_outline_macro,
@@ -86,6 +90,8 @@ class GerberParser:
             return kind, (sizes[0] * self.scale, *sizes[1:])
         if kind == "FP":
             return kind, tuple(size * self.scale for size in sizes)
+        if kind == "O" and len(sizes) == 3:
+            return kind, (sizes[0] * self.scale, sizes[1] * self.scale, sizes[2])
         if kind == "R" and len(sizes) == 3:
             return kind, (sizes[0] * self.scale, sizes[1] * self.scale, sizes[2])
         if kind == "RR" and len(sizes) == 4:
@@ -202,6 +208,8 @@ class GerberParser:
                 validate_kicad_roundrect_macro(raw, self.name)
             elif macro_name == "AMRotRect":
                 validate_kicad_rotrect_macro(raw, self.name)
+            elif macro_name == "AMHorizOval":
+                validate_kicad_horizoval_macro(raw, self.name)
             elif macro_name == "AMFreePoly0":
                 self.freepoly_vertices = parse_kicad_freepoly_macro(raw, self.name)
             elif macro_name.startswith("AMOutline"):
@@ -246,6 +254,16 @@ class GerberParser:
                 self.apertures[number] = (
                     "R",
                     parse_kicad_rotrect_aperture(raw_sizes, self.name),
+                )
+                return
+            if kind == "HorizOval":
+                if "AMHorizOval" not in self.aperture_macros:
+                    raise UnsupportedFabricationFormat(
+                        f"KiCad HorizOval aperture has no supported macro in {self.name}"
+                    )
+                self.apertures[number] = (
+                    "O",
+                    parse_kicad_horizoval_aperture(raw_sizes, self.name),
                 )
                 return
             if kind == "FreePoly0":
