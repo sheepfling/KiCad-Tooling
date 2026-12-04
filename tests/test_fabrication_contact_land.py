@@ -232,6 +232,11 @@ def test_source_pad_parser_preserves_quarter_turn_land_orientations() -> None:
         ("2", 0),
         ("3", 90_000),
     ]
+    assert [(pad.number, pad.land_orientation_mdeg) for pad in pads] == [
+        ("1", 90_000),
+        ("2", 0),
+        ("3", 90_000),
+    ]
     board_text = fixture.read_text(encoding="utf-8")
     footprint_placement = '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 5)'
     assert board_text.count(footprint_placement) == 1
@@ -245,6 +250,11 @@ def test_source_pad_parser_preserves_quarter_turn_land_orientations() -> None:
         ("1", 0),
         ("2", 90_000),
         ("3", 0),
+    ]
+    assert [(pad.number, pad.land_orientation_mdeg) for pad in rotated_pads] == [
+        ("1", 180_000),
+        ("2", 90_000),
+        ("3", 180_000),
     ]
 
 

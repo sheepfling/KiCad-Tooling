@@ -174,7 +174,7 @@ class FabricationConnectivitySummary(StrictModel):
     """Reproducible result whose input files are bound by SHA-256."""
 
     schema_version: Literal["8", "9", "10", "11"] = "11"
-    analyzer_version: Literal["43", "44", "45", "46"] = "46"
+    analyzer_version: Literal["43", "44", "45", "46", "47"] = "47"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]

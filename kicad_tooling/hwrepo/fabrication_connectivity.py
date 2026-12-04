@@ -14,6 +14,7 @@ from .fabrication_artwork import (
 )
 from .fabrication_connectivity_apertures import evaluate_fabrication_apertures
 from .fabrication_connectivity_findings import make_connectivity_finding as _finding
+from .fabrication_connectivity_land_findings import source_land_flash_findings
 from .fabrication_connectivity_models import (
     FabricationConnectivityDrillEvidence,
     FabricationConnectivityFinding,
@@ -22,16 +23,13 @@ from .fabrication_connectivity_models import (
     FabricationConnectivitySummary,
     RasterCheckState,
 )
+from .fabrication_contact_chamfer import source_chamfered_land_requirements
 from .fabrication_contact_geometry import (
     require_ipc356_source_pad_coordinates,
     require_ipc356_source_pad_dimensions,
 )
 from .fabrication_contact_inventory import require_ipc356_source_pad_inventory
-from .fabrication_contact_land import (
-    missing_source_land_flashes,
-    raster_visible_missing_layers,
-    source_land_assessment,
-)
+from .fabrication_contact_land import source_land_assessment
 from .fabrication_contact_layers import (
     require_ipc356_source_pad_access_codes,
     require_ipc356_source_pad_layers,
@@ -266,6 +264,7 @@ def analyze_fabrication_connectivity(
         require_ipc356_source_via_geometry(source_vias, contacts)
         require_ipc356_source_via_access_codes(source_vias, contacts)
         land_assessment = source_land_assessment(source_pads, source_vias)
+        chamfered_land_requirements = source_chamfered_land_requirements(source_pads)
         for unreviewed in land_assessment.unreviewed:
             location = (unreviewed.x_nm / 1_000_000, unreviewed.y_nm / 1_000_000)
             findings.append(
@@ -332,21 +331,14 @@ def analyze_fabrication_connectivity(
             tuple(plated),
             settings.pixel_density,
         )
-        for missing in missing_source_land_flashes(layers, land_assessment.requirements):
-            requirement = missing.requirement
-            visible_layers = raster_visible_missing_layers(missing, raster.assignments)
-            if not visible_layers:
-                continue
-            location = (requirement.x_nm / 1_000_000, requirement.y_nm / 1_000_000)
-            findings.append(
-                _finding(
-                    "SOURCE_LAND_FLASH_MISSING",
-                    (requirement.contact,),
-                    requirement.net,
-                    location,
-                    missing_layers=visible_layers,
-                )
+        findings.extend(
+            source_land_flash_findings(
+                layers,
+                land_assessment.requirements,
+                chamfered_land_requirements,
+                raster.assignments,
             )
+        )
         for assignment in raster.assignments:
             if (
                 assignment.contact.layer == "through"

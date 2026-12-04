@@ -32991,6 +32991,49 @@ acceptance threads while new lint features proceed:
   builds, and installed-wheel verification against the separate project
   checkout also passed.
 
+#### LINT-585 — Detect missing chamfered-land flashes behind connected copper
+
+- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-584 can parse KiCad's
+  chamfered-pad `FreePoly0` aperture and preserve an explicit unreviewed result,
+  but a missing aperture can still be masked by same-net route copper at the
+  source contact.
+- **Predicate:** For an uncustomized, unrotated, top- or bottom-side rectangular
+  pad with a positive chamfer ratio and a declared chamfer corner, recognize a
+  source-bound Gerber flash signature consisting of the source center, source
+  bounds, and every declared straight chamfer edge. When that signature is
+  absent from the assigned outer copper layer while raster analysis sees copper
+  at the contact, emit the existing `SOURCE_LAND_FLASH_MISSING` finding and
+  preserve the `SOURCE_LAND_GEOMETRY_UNREVIEWED` finding. Advance the
+  fabrication-connectivity analyzer version to 47; report schema is unchanged.
+- **Boundary:** This is a partial aperture-presence signature, not full
+  source-to-FreePoly outline equality. Curved corners, custom padstacks, other
+  source shapes, rotations, coincident source pads, paste-area requirements,
+  manufacturing quality, and fabricated-board continuity remain unreviewed or
+  outside this check. Unsupported cases do not count as a clean source-land
+  match. Findings continue through existing `review`/`block` and exact-fingerprint
+  ignore policy.
+- **Fixtures:** Synthetic source/artifact cases exercise matching center,
+  bounds, chamfer-edge endpoints, quantization tolerance, mismatches, and
+  ambiguous coincident pads. Exact KiCad 10.0.0 and 10.0.5 exports from the
+  tooling-owned synthetic board exercise all four chamfer corners as valid
+  controls; the fault removes only J3's FreePoly D03 flash while retaining route
+  copper and IPC-D-356 evidence.
+  The report must remain deterministic, identify J3-1/F.Cu, and preserve the
+  explicit geometry-review finding. No external or proprietary project source
+  is used.
+- **Selection:** Run `tests/test_fabrication_contact_chamfer.py` and the
+  adjacent land-coverage, raster, and source-contact suites with
+  `design_lint`, `evidence_lint`, and `pcb_lint`. Run
+  `tests/test_fabrication_chamfered_land_native.py` in the digest-pinned Docker
+  lane with `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The tag-scoped evidence selection passed
+  232 tests, including all four chamfer corners on digest-pinned KiCad 10.0.0
+  and 10.0.5, the missing-flash fault with route copper retained, and
+  deterministic REVIEW/BLOCK/ignore behavior. The focused architecture and
+  marker selection passed 23 tests. Changed-module Pyright on Linux and Windows targets,
+  Ruff, Rumdl, mdrepo, and `git diff --check` passed.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

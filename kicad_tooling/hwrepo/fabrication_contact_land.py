@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from .fabrication_connectivity_raster import PadAssignment
 
 _NM_PER_MM = 1_000_000
-_GERBER_INCH_QUANTIZATION_TOLERANCE_NM = 13
+GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM = 13
 _BUCKET_NM = 26
 _SourceLandShape = Literal["circle", "oval", "rect", "roundrect"]
 _ApertureShape = Literal["C", "O", "R", "RR"]
@@ -252,32 +252,51 @@ def raster_visible_missing_layers(
     the contact makes raster connectivity consider the source land present.
     """
     requirement = missing.requirement
+    return raster_visible_missing_contact_layers(
+        requirement.contact,
+        requirement.net,
+        requirement.x_nm,
+        requirement.y_nm,
+        missing.layers,
+        assignments,
+    )
+
+
+def raster_visible_missing_contact_layers(
+    contact_label: str,
+    net: str | None,
+    x_nm: int,
+    y_nm: int,
+    missing_layers: tuple[str, ...],
+    assignments: tuple[PadAssignment, ...],
+) -> tuple[str, ...]:
+    """Limit missing-flash findings to layers where raster copper masks the loss."""
     matches: list[PadAssignment] = []
     for assignment in assignments:
         contact = assignment.contact
-        if contact.label != requirement.contact:
+        if contact.label != contact_label:
             continue
-        if requirement.net is not None and contact.net != requirement.net:
+        if net is not None and contact.net != net:
             continue
-        if requirement.net is None and not contact.net.startswith("N/C:"):
+        if net is None and not contact.net.startswith("N/C:"):
             continue
         tolerance_nm = contact.coordinate_resolution_nm // 2 + 1
         observed = (round(contact.x_mm * _NM_PER_MM), round(contact.y_mm * _NM_PER_MM))
-        expected = (requirement.x_nm, requirement.y_nm)
+        expected = (x_nm, y_nm)
         if all(abs(left - right) <= tolerance_nm for left, right in zip(observed, expected)):
             matches.append(assignment)
     if not matches:
-        return missing.layers
+        return missing_layers
     if not any(assignment.components for assignment in matches):
         return ()
     raster_present: set[str] = {
         layer
         for assignment in matches
         if assignment.components
-        for layer in missing.layers
+        for layer in missing_layers
         if layer not in assignment.missing_layers
     }
-    return tuple(layer for layer in missing.layers if layer in raster_present)
+    return tuple(layer for layer in missing_layers if layer in raster_present)
 
 
 def _land_aperture_shape(requirement: SourceLandRequirement) -> _ApertureShape:
@@ -369,7 +388,7 @@ def _take_matching_flash(
     available: dict[_LandFlashKey, list[_LandFlashPoint]],
     requirement: SourceLandRequirement,
 ) -> _LandFlashPoint | None:
-    tolerance = _GERBER_INCH_QUANTIZATION_TOLERANCE_NM
+    tolerance = GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
     sizes = _land_aperture_sizes(requirement)
     expected = (requirement.x_nm, requirement.y_nm, *sizes)
     center = tuple(_bucket(value) for value in expected)

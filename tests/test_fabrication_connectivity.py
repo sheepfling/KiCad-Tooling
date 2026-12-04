@@ -43,6 +43,7 @@ _OWNERS = (
     "fabrication_contact_geometry.py",
     "fabrication_contact_inventory.py",
     "fabrication_contact_layers.py",
+    "fabrication_contact_chamfer.py",
     "fabrication_contact_land.py",
     "fabrication_contact_mask.py",
     "fabrication_contact_source.py",
@@ -54,6 +55,7 @@ _OWNERS = (
     "fabrication_ipc356.py",
     "fabrication_connectivity_models.py",
     "fabrication_connectivity_findings.py",
+    "fabrication_connectivity_land_findings.py",
     "fabrication_connectivity.py",
     "fabrication_connectivity_raster.py",
     "fabrication_connectivity_resolution.py",
@@ -208,7 +210,7 @@ def test_artifact_connectivity_reports_opens_shorts_and_intentional_isolation(
     assert {item.code for item in report.findings} == expected
     assert not report.unsupported_reasons, report.unsupported_reasons
     assert report.status == status
-    assert report.analyzer_version == "46"
+    assert report.analyzer_version == "47"
     assert report.board_sha256
     assert "fabrication/board.d356" in report.artifact_sha256
 

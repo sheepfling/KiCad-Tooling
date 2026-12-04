@@ -46,6 +46,7 @@ class SourceComponentPad:
     roundrect_rratio: float | None = None
     chamfer_ratio: float | None = None
     chamfer_corners: tuple[str, ...] = ()
+    land_orientation_mdeg: int = 0
 
 
 def kicad_roundrect_radius_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> int:
@@ -53,6 +54,11 @@ def kicad_roundrect_radius_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> i
     if size_x_nm <= 0 or size_y_nm <= 0 or not math.isfinite(ratio) or not 0 <= ratio <= 0.5:
         raise ValueError("rounded-rectangle source dimensions or ratio are invalid")
     return math.floor(min(size_x_nm, size_y_nm) * ratio + 0.5)
+
+
+def kicad_chamfer_length_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> int:
+    """Return KiCad's rounded internal-unit chamfer length for a pad."""
+    return kicad_roundrect_radius_nm(size_x_nm, size_y_nm, ratio)
 
 
 def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
@@ -139,6 +145,8 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         roundrect_rratio=_pad_roundrect_ratio(board_text, pad, atoms[3]),
                         chamfer_ratio=_pad_chamfer_ratio(board_text, pad),
                         chamfer_corners=_pad_chamfer_corners(board_text, pad),
+                        land_orientation_mdeg=round((placement[2] + pad_rotation_deg) * 1000)
+                        % 360_000,
                     )
                 )
         return tuple(result)
