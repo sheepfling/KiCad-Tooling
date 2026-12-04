@@ -279,36 +279,45 @@ def test_native_diagonal_oval_land_matches_and_missing_flash_is_detected(
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
 @pytest.mark.parametrize(
-    ("pad_shape", "pad_number", "center_mm", "aperture"),
+    ("pad_shape", "pad_number", "aperture"),
     (
         pytest.param(
             "oval",
             "1",
-            (5.0, 15.0),
             ("O", (1.6, 1.0)),
             id="oval",
         ),
         pytest.param(
             "rect",
             "3",
-            (10.656854, 9.343146),
             ("R", (1.6, 1.0)),
             id="rect",
         ),
     ),
 )
-def test_native_footprint_only_diagonal_land_matches_and_missing_flash_is_detected(
+@pytest.mark.parametrize(
+    ("footprint_rotation", "footprint_origin_mm", "rect_center_mm"),
+    (
+        pytest.param(45, (5.0, 15.0), (10.656854, 9.343146), id="45-degree"),
+        pytest.param(135, (10.0, 10.0), (4.343146, 4.343146), id="135-degree"),
+    ),
+)
+def test_native_footprint_only_rotated_land_matches_and_missing_flash_is_detected(
     tmp_path: Path,
     version: str,
     pad_shape: str,
     pad_number: str,
-    center_mm: tuple[float, float],
     aperture: tuple[str, tuple[float, float]],
+    footprint_rotation: int,
+    footprint_origin_mm: tuple[float, float],
+    rect_center_mm: tuple[float, float],
 ) -> None:
+    center_mm = footprint_origin_mm if pad_number == "1" else rect_center_mm
     board_text = _FIXTURE.read_text(encoding="utf-8")
     rotated_board = board_text.replace(
         '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 5)',
-        '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 15 45)',
+        '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") '
+        f"(at {footprint_origin_mm[0]:g} {footprint_origin_mm[1]:g} {footprint_rotation})",
         1,
     )
     assert rotated_board != board_text
@@ -322,12 +331,13 @@ def test_native_footprint_only_diagonal_land_matches_and_missing_flash_is_detect
     assert rotated_board.count(original_route) == 2
     rotated_board = rotated_board.replace(
         original_route,
-        "(start 5 15) (end 10.656854 9.343146)",
+        f"(start {footprint_origin_mm[0]:g} {footprint_origin_mm[1]:g}) "
+        f"(end {rect_center_mm[0]:.6f} {rect_center_mm[1]:.6f})",
     )
     assert rotated_board.endswith(")\n")
     target_track = (
-        f"\n  (segment (start {center_mm[0] - 1.1} {center_mm[1]}) "
-        f'(end {center_mm[0] + 1.1} {center_mm[1]}) (width 0.3) (layer "F.Cu") '
+        f"\n  (segment (start {center_mm[0] - 1.1:g} {center_mm[1]:g}) "
+        f'(end {center_mm[0] + 1.1:g} {center_mm[1]:g}) (width 0.3) (layer "F.Cu") '
         f'(net 1) (uuid "00000000-0000-0000-0000-000000000104"))\n)\n'
     )
     rotated_board = rotated_board[:-2] + target_track

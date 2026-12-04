@@ -250,7 +250,7 @@ cover footprint-only 45°, 90°, and 180° placements; those placements do not a
 aperture signature. Exact-version support also recognizes the tested KiCad `RotRect` macro for a
 pad-local 45° rectangular aperture and `HorizOval` macro for a pad-local 45° oval (capsule)
 aperture. Those macro centers and dimensions use the same 13 nm quantization tolerance, with the
-diagonal aperture angle compared within 1 mdeg. Footprint-only 45° placements of standard
+diagonal aperture angle compared within 1 mdeg. Footprint-only 45° and 135° placements of standard
 rectangular and oval pads export axis-aligned standard apertures at their transformed centers;
 their local source dimensions are preserved. The capsule's bounds and raster share its centerline
 and circular-end geometry, and paste-area analysis uses its rotation-invariant area. These diagonal

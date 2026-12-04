@@ -875,7 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc936):** LINT-593
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc937):** LINT-594
+  matches footprint-only diagonal rectangular and oval lands. The tag-scoped
+  Docker selection passed 290 tests, including exact-version KiCad 10.0.0 and
+  10.0.5 controls. GitHub Actions run 1404 (`47366527478`) passed the scoped
+  gate and installed-wheel rehearsal against a separate project checkout.
+  Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc936):** LINT-593
   matches diagonal standard oval lands. The tag-scoped Docker selection passed
   284 tests, including exact-version KiCad 10.0.0 and 10.0.5 controls. GitHub
   Actions run 1403 (`47363086828`) passed the scoped gate and installed-wheel
@@ -33628,7 +33634,53 @@ acceptance threads while new lint features proceed:
   and 10.0.5. The focused architecture and module-size selection passed 36
   tests. Linux and Windows Pyright, Ruff, formatting, Rumdl, mdrepo,
   tag-scope preflight, and `git diff --check` passed.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc937`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc937` passed
+  GitHub Actions run 1404 (`47366527478`), including the scoped evidence-lint
+  gate and installed-wheel rehearsal against a separate project checkout.
+  Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-595 — Match 135-degree footprint-only rectangular and oval lands
+
+- **Status:** Implemented; focused exact-version Docker cases and the expanded
+  evidence selection pass. Hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-594 established that a
+  45-degree footprint placement leaves standard rectangular and oval apertures
+  axis-aligned. The same source matcher still left a 135-degree footprint
+  placement unreviewed, despite KiCad exporting the same standard aperture
+  geometry at the transformed center.
+- **Predicate:** Accept the tested rotation pair where the pad-local rotation
+  is zero and the footprint placement is 135 degrees. Preserve the source
+  width and height and match the standard rectangular or oval flash at its
+  transformed center. Pad-local 135-degree rotations and other untested angles
+  remain unreviewed. Advance the fabrication-connectivity analyzer to version
+  57; report schema remains 11.
+- **Boundary:** Native exports confirm this geometry on KiCad 10.0.0 and
+  10.0.5 only. Custom padstacks, other shapes, pad-local 135-degree rotation,
+  and other untested source/footprint combinations remain unreviewed or
+  `UNSUPPORTED`. Matching source and Gerber records does not prove physical
+  continuity, manufacturing quality, or fabrication approval.
+- **Fixtures:** The existing tooling-owned multilayer board is rotated to
+  135 degrees while its internal routes are moved to retain source
+  connectivity. Oval and rectangular controls require a clean source-to-Gerber
+  match; removing only each target flash while preserving route copper must
+  produce deterministic `SOURCE_LAND_FLASH_MISSING` evidence. The tests cover
+  REVIEW, block, exact-fingerprint ignore, and restoration on both pinned
+  KiCad versions. Existing synthetic controls keep a 150-degree footprint
+  placement and a pad-local 135-degree orientation unreviewed. No external
+  project or board sources are added.
+- **Selection:** The LINT-594 27-path `design_lint` and `evidence_lint`
+  selection already includes the native module and the affected analyzer
+  version assertions. Enable `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the
+  digest-pinned Docker lane.
+- **Local validation (2026-12-04):** The exact 27-path Docker selection passed
+  294 tests in 28.04 seconds, including fourteen native cases across KiCad
+  10.0.0 and 10.0.5. The 135-degree rectangle and oval cases include clean
+  controls, missing-flash faults, REVIEW/BLOCK/ignore, and restoration. Focused
+  architecture and module-size checks passed 5 tests. Linux and Windows
+  Pyright reported zero diagnostics for both changed implementation modules.
+  Ruff, Python formatting, Rumdl on the two changed documents, mdrepo,
+  tag-scope preflight, and `git diff --check` passed.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

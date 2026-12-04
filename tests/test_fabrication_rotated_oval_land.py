@@ -70,7 +70,7 @@ def test_supported_oval_land_orientations_match_source_flash(
     ("pad_rotation", "land_rotation"),
     (
         pytest.param(135_000, 135_000, id="untested-pad-local-angle"),
-        pytest.param(0, 135_000, id="untested-footprint-angle"),
+        pytest.param(0, 150_000, id="untested-footprint-angle"),
     ),
 )
 def test_unprobed_oval_land_orientations_remain_unreviewed(
