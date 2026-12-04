@@ -875,7 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc937):** LINT-594
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc938):** LINT-595
+  matches footprint-only 135-degree rectangular and oval lands. The local
+  tag-scoped Docker selection passed 294 tests, including exact-version KiCad
+  10.0.0 and 10.0.5 controls. GitHub Actions run 1405 (`47371170664`) passed
+  the scoped gate and installed-wheel rehearsal against a separate project
+  checkout. Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc937):** LINT-594
   matches footprint-only diagonal rectangular and oval lands. The tag-scoped
   Docker selection passed 290 tests, including exact-version KiCad 10.0.0 and
   10.0.5 controls. GitHub Actions run 1404 (`47366527478`) passed the scoped
@@ -33680,7 +33686,10 @@ acceptance threads while new lint features proceed:
   Pyright reported zero diagnostics for both changed implementation modules.
   Ruff, Python formatting, Rumdl on the two changed documents, mdrepo,
   tag-scope preflight, and `git diff --check` passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc938` passed
+  GitHub Actions run 1405 (`47371170664`), including the scoped evidence-lint
+  gate and installed-wheel rehearsal against a separate project checkout.
+  Package and preview jobs were skipped under prerelease policy.
 
 #### LINT-596 — Match pad-local 135-degree rectangular and oval lands
 
