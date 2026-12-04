@@ -47,6 +47,7 @@ class SourceComponentPad:
     chamfer_ratio: float | None = None
     chamfer_corners: tuple[str, ...] = ()
     land_orientation_mdeg: int = 0
+    pad_rotation_mdeg: int = 0
 
 
 def kicad_roundrect_radius_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> int:
@@ -147,6 +148,7 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         chamfer_corners=_pad_chamfer_corners(board_text, pad),
                         land_orientation_mdeg=round((placement[2] + pad_rotation_deg) * 1000)
                         % 360_000,
+                        pad_rotation_mdeg=round(pad_rotation_deg * 1000) % 360_000,
                     )
                 )
         return tuple(result)

@@ -33172,8 +33172,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-588 — Parse KiCad Outline apertures for full chamfered-land review
 
-- **Status:** Implemented; local scoped acceptance passed; hosted lint correction
-  is pushed with acceptance pending.
+- **Status:** Complete; local scoped acceptance and hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. KiCad emits `Outline8P` when
   all four corners of a rectangular pad are chamfered. The existing parser
   rejected the full Gerber file, leaving a supported source shape outside the
@@ -33221,7 +33220,7 @@ acceptance threads while new lint features proceed:
   Pyright reported zero diagnostics. The corrected checkout passed its full
   Ruff format check (4,202 files), Ruff lint, Rumdl (408 Markdown files),
   mdrepo, tag-scope preflight, and `git diff --check`. The explicit scoped
-  Docker rerun passed 122 tests. Hosted acceptance is pending for tag
+  Docker rerun passed 122 tests. Hosted acceptance passed for tag
   `v0.5.3rc931`.
 - **Hosted follow-up (2026-12-04):** GitHub run 1396 for tag `v0.5.3rc929`
   stopped at Ruff format because the new `fabrication_gerber_outline.py`
@@ -33230,9 +33229,66 @@ acceptance threads while new lint features proceed:
   `tests/test_fabrication_gerber_outline.py`; the earlier local Ruff command
   had omitted that still-untracked test module. Explicit string grouping now
   satisfies the rule. The complete focused Docker selection and repository-wide
-  quality checks pass locally; correction is tagged as `v0.5.3rc931` for
-  hosted rerun.
-- **Hosted acceptance:** Pending annotated tag acceptance.
+  quality checks pass locally; correction is tagged as `v0.5.3rc931`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc931` passed
+  GitHub Actions run 1398 (`47337554333`). The scoped evidence gate and
+  installed-wheel rehearsal against the separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
+
+#### LINT-589 — Compare rotated chamfered source-land outlines
+
+- **Status:** Implemented; local synthetic and exact-version native checks pass;
+  scoped hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-587/588 compared complete
+  source chamfer outlines but left rotated pads outside the matcher. KiCad emits
+  nonzero aperture rotations for chamfered `FreePoly0` and `Outline8P` artwork,
+  so the existing parser failed closed before the source comparison could run.
+- **Predicate:** Parse only the existing exact KiCad `FreePoly0` and
+  `Outline5P` through `Outline8P` macros with finite decimal rotation values in
+  `[0, 360)` degrees. Rotate their closed polygon vertices using the macro's
+  counterclockwise convention. Store the source pad's own angle separately
+  from its combined land/footprint orientation, then rotate the expected
+  chamfer outline by that pad-local angle before full vertex comparison. Keep
+  center matching, unique-pad requirements, vertex tolerance, `review`/`block`
+  behavior, and exact-fingerprint ignores unchanged. Advance the fabrication
+  connectivity analyzer to version 51; report schema remains 11.
+- **Boundary:** Native exports confirm the tested 45- and 90-degree aperture
+  rotations for single-corner `FreePoly0` and four-corner `Outline8P` on KiCad
+  10.0.0 and 10.0.5. Footprint placements at 45 and 180 degrees with an
+  unrotated pad leave the aperture unrotated in both tested versions. The parser
+  accepts bounded finite rotation values, but native compatibility evidence is
+  limited to the tested 45- and 90-degree pad rotations and exact versions.
+  Other macros, malformed contours,
+  out-of-range rotations, custom padstacks, unsupported source shapes, and
+  ambiguous centers remain unreviewed or unsupported. This check compares
+  source pad geometry with exported copper artwork; it does not establish
+  surrounding connectivity, fabrication quality, or physical continuity.
+- **Fixtures:** Reuse tooling-owned board and Gerber fixtures and mutate only
+  their synthetic source/artifact text. Parser controls cover rotated
+  `FreePoly0` and `Outline8P` vertices. Exact-version Docker tests cover both
+  board sides, both aperture families, pad-local rotation, footprint-only
+  rotation, and centered vertex mutations that must remain
+  `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
+  `chamfered_outline_mismatch`. No external or proprietary project data is
+  used.
+- **Selection:** Select
+  `tests/test_fabrication_gerber_polygon_rotation.py`,
+  `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_gerber_outline.py`,
+  `tests/test_fabrication_contact_chamfer.py`, and
+  `tests/test_fabrication_chamfered_land_native.py` with `design_lint` and
+  `evidence_lint`. Enable `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` for the
+  exact-version native lane.
+- **Local validation (2026-12-04):** The focused parser/source selection passed
+  60 tests. The earlier full fabrication evidence slice passed 407 tests with
+  74 native-only skips. The focused architecture and module-size checks passed
+  8 tests. Linux and Windows-targeted Pyright reported zero diagnostics. Ruff
+  format checked 4,248 files, Ruff lint passed, Rumdl passed for both changed
+  Markdown files, and mdrepo passed. After expanding the native matrix with
+  90-degree pad rotations, the exact tag-scoped Docker selection passed 104
+  tests in 84.97 seconds on the pinned KiCad 10.0.0 and 10.0.5 images. Tag
+  scope and diff checks are rerun before publication.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc932`.
 
 ## Completion and release gate
 

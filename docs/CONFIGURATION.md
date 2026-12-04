@@ -261,24 +261,27 @@ location. It reports a coverage gap; it does not claim that the land is missing.
 assembled from the board source before Gerber parsing, so it remains visible when a separate
 Gerber-format limitation makes the overall analysis `UNSUPPORTED`.
 
-Uncustomized, unrotated rectangular chamfered pads with unique source centers can be compared with
-the complete local outline of one centered KiCad `FreePoly0` or supported `Outline5P` through
-`Outline8P` copper flash. Outline macros are accepted only with KiCad's exact polygon primitive
-template, finite decimal vertices, a simple closed contour, and zero rotation; they are normalized
-to the same polygon representation as `FreePoly0`. The supported signature includes each source
-chamfer and the four-segment rounded corners emitted for the other corners; all polygon vertices
-must match within the 13 nm Gerber quantization tolerance. A matching outline resolves the
-chamfered-land coverage finding. A centered flash with changed or unsupported outline geometry
-remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason `chamfered_outline_mismatch`; an absent or
-ambiguous flash remains unreviewed with reason `unsupported_chamfered_pad`. Other polygon
-tessellations, nonzero outline rotations, coincident source centers, rotated pads, custom padstacks,
-and unsupported pad shapes stay unreviewed; an unknown or malformed Gerber aperture macro can make
-the full analysis `UNSUPPORTED`. Exact native fixtures cover KiCad 10.0.0 and 10.0.5 on both board
-sides; other tool versions are not implied by that compatibility evidence. This compares source pad
-geometry with exported copper aperture geometry; it does not prove surrounding copper
-connectivity, annular-ring adequacy, manufacturing quality, or fabricated-board continuity. A
-separate project-authored solder-paste minimum can measure supported chamfered-rectangle paste
-openings but does not establish those copper properties.
+Uncustomized rectangular chamfered pads with unique source centers can be compared with the
+complete local outline of one centered KiCad `FreePoly0` or supported `Outline5P` through
+`Outline8P` copper flash. The parser accepts those exact macro templates, finite decimal vertices,
+simple closed contours, and finite aperture rotations from 0° up to but excluding 360°. It rotates
+the aperture-local vertices before comparing the source outline. The source check uses the pad's
+own angle separately from its footprint placement angle; native exports tested here leave the
+chamfer aperture unrotated when only the footprint placement angle changes. The supported
+signature includes each source chamfer and the four-segment rounded corners emitted for the other
+corners; all polygon vertices must match within the 13 nm Gerber quantization tolerance. A matching
+outline resolves the chamfered-land coverage finding. A centered flash with changed or unsupported
+outline geometry remains `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
+`chamfered_outline_mismatch`; an absent or ambiguous flash remains unreviewed with reason
+`unsupported_chamfered_pad`. Other polygon tessellations, out-of-range rotations, coincident source
+centers, custom padstacks, and unsupported pad shapes stay unreviewed; an unknown or malformed
+Gerber aperture macro can make the full analysis `UNSUPPORTED`. Exact native fixtures cover KiCad
+10.0.0 and 10.0.5 on both board sides, including 45° and 90° `FreePoly0` and `Outline8P` apertures
+and footprint-only rotation. Other tool versions and angles are not implied by that compatibility
+evidence. This compares source pad geometry with exported copper aperture geometry; it does not
+prove surrounding copper connectivity, annular-ring adequacy, manufacturing quality, or
+fabricated-board continuity. A separate project-authored solder-paste minimum can measure
+supported chamfered-rectangle paste openings but does not establish those copper properties.
 
 `review` (the default) retains findings in the export receipt without blocking
 the export. `block` fails the export when the analyzer reports an open, short,
@@ -438,7 +441,7 @@ centered `FreePoly` output. Its source-area calculation subtracts the declared
 chamfer triangles and treats the other corners as rounded at the same KiCad
 corner length. The source copper-land outline remains separately unreviewed by
 the land-geometry check. Unsupported source shapes, malformed chamfer data,
-custom padstacks, unsupported macro rotations, ambiguous multiple centered
+custom padstacks, unsupported rounded-rectangle macro rotations, ambiguous multiple centered
 openings, nearby off-center/segmented openings, and unbound requirements remain
 unreviewed instead of receiving an area pass. This does not verify stencil
 segmentation, paste volume, solderability, or manufacturing quality.

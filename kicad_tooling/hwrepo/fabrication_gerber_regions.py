@@ -8,6 +8,18 @@ _MAX_REGION_EDGES = 2_048
 _PICOMETERS_PER_MM = 1_000_000_000
 
 _Point = tuple[int, int]
+_GerberPoint = tuple[float, float]
+
+
+def rotate_gerber_polygon(
+    points: tuple[_GerberPoint, ...], rotation_degrees: float
+) -> tuple[_GerberPoint, ...]:
+    """Rotate aperture-local points counterclockwise in Gerber coordinates."""
+    if rotation_degrees == 0:
+        return points
+    radians = math.radians(rotation_degrees)
+    cosine, sine = math.cos(radians), math.sin(radians)
+    return tuple((x * cosine - y * sine, x * sine + y * cosine) for x, y in points)
 
 
 def gerber_region_issue(points: list[tuple[float, float]] | None) -> str | None:

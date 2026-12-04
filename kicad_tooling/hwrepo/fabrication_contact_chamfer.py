@@ -10,6 +10,7 @@ from typing import Literal
 from .fabrication_artwork import GerberFeature, GerberLayer
 from .fabrication_contact_land import GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
 from .fabrication_contact_source import SourceComponentPad, kicad_chamfer_length_nm
+from .fabrication_gerber_regions import rotate_gerber_polygon
 
 _NM_PER_MM = 1_000_000
 _SurfaceLayer = Literal["top", "bottom"]
@@ -30,6 +31,7 @@ class ChamferedLandRequirement:
     size_y_nm: int
     chamfer_length_nm: int
     corners: tuple[str, ...]
+    pad_rotation_mdeg: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +70,6 @@ def source_chamfered_land_requirements(
         if (
             pad.has_custom_padstack
             or pad.pad_shape != "rect"
-            or pad.land_rotation_mdeg != 0
-            or pad.land_orientation_mdeg != 0
             or pad.size_x_nm is None
             or pad.size_y_nm is None
             or pad.chamfer_ratio is None
@@ -92,6 +92,7 @@ def source_chamfered_land_requirements(
                 size_y_nm=pad.size_y_nm,
                 chamfer_length_nm=chamfer_length_nm,
                 corners=tuple(sorted(pad.chamfer_corners)),
+                pad_rotation_mdeg=pad.pad_rotation_mdeg,
             )
         )
     return tuple(
@@ -197,8 +198,8 @@ def _point_matches(requirement: ChamferedLandRequirement, point: tuple[float, fl
 
 def _expected_chamfered_outline(
     requirement: ChamferedLandRequirement,
-) -> tuple[tuple[int, int], ...]:
-    """Build KiCad's bounded local outline, including four-segment corner arcs."""
+) -> tuple[tuple[float, float], ...]:
+    """Build the bounded outline and apply the source pad's aperture rotation."""
     half_x, half_y = requirement.size_x_nm // 2, requirement.size_y_nm // 2
     radius = requirement.chamfer_length_nm
     corners = set(requirement.corners)
@@ -215,7 +216,8 @@ def _expected_chamfered_outline(
         points.extend(
             _rounded_corner_points(center, radius, start_angle - step * 22.5) for step in range(5)
         )
-    return (*points, points[0])
+    closed = (*points, points[0])
+    return rotate_gerber_polygon(closed, requirement.pad_rotation_mdeg / 1000)
 
 
 def _rounded_corner_points(
@@ -244,7 +246,7 @@ def _round_native_coordinate(value: float) -> int:
 
 
 def _same_closed_outline(
-    observed: tuple[tuple[float, float], ...], expected: tuple[tuple[int, int], ...]
+    observed: tuple[tuple[float, float], ...], expected: tuple[tuple[float, float], ...]
 ) -> bool:
     tolerance = GERBER_COORDINATE_QUANTIZATION_TOLERANCE_NM
     if len(observed) < 4 or len(expected) < 4:
@@ -260,7 +262,7 @@ def _same_closed_outline(
     if len(observed_open) != len(expected_open):
         return False
 
-    def close(left: tuple[float, float], right: tuple[int, int]) -> bool:
+    def close(left: tuple[float, float], right: tuple[float, float]) -> bool:
         return all(
             abs(first - second) <= tolerance for first, second in zip(left, right, strict=True)
         )

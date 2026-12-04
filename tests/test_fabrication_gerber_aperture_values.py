@@ -129,7 +129,7 @@ def test_non_finite_aperture_blocks_source_bound_analysis(tmp_path: Path) -> Non
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "50"
+    assert result.analyzer_version == "51"
     assert result.status == "UNSUPPORTED"
     assert "aperture" in result.unsupported_reasons[0]
     assert result.findings == ()
@@ -183,7 +183,7 @@ M02*
     ("source_change", "replacement", "message"),
     (
         ("4,1,5,", "4,1,6,", "contour"),
-        ("%ADD10FreePoly0,0.000000*%", "%ADD10FreePoly0,45.000000*%", "rotation"),
+        ("%ADD10FreePoly0,0.000000*%", "%ADD10FreePoly0,360.000000*%", "rotation"),
     ),
 )
 def test_unsupported_freepoly_geometry_fails_closed(
@@ -286,7 +286,7 @@ def test_invalid_polygon_parameters_block_source_bound_analysis(tmp_path: Path) 
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "50"
+    assert result.analyzer_version == "51"
     assert result.status == "UNSUPPORTED"
     assert "aperture" in result.unsupported_reasons[0]
     assert result.findings == ()

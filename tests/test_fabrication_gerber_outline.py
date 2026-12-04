@@ -80,7 +80,7 @@ def test_native_outline_templates_support_five_through_eight_vertices(
     ("source_change", "replacement", "message"),
     (
         ("4,1,8,$1,", "4,1,7,$1,", "macro definition"),
-        ("X-0.250000X0.000000*%", "X-0.250000X45.000000*%", "rotation"),
+        ("X-0.250000X0.000000*%", "X-0.250000X360.000000*%", "rotation"),
         ("X-0.250000X0.000000*%", "X-0.250000*%", "aperture parameters"),
         ("%AMOutline8P*", "%AMUnsupportedP*", "macro"),
     ),

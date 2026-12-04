@@ -261,6 +261,88 @@ def test_native_four_corner_outline_matches_and_changed_outline_is_reviewed(
     assert finding.land_coverage_evidence.reason == "chamfered_outline_mismatch"
 
 
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize("side", ("top", "bottom"))
+@pytest.mark.parametrize(
+    ("footprint_rotation", "pad_rotation", "corners"),
+    (
+        pytest.param(0, 45, "top_left", id="rotated-freepoly"),
+        pytest.param(
+            0,
+            45,
+            "top_left top_right bottom_left bottom_right",
+            id="rotated-outline8p",
+        ),
+        pytest.param(0, 90, "top_left", id="quarter-turn-freepoly"),
+        pytest.param(
+            0,
+            90,
+            "top_left top_right bottom_left bottom_right",
+            id="quarter-turn-outline8p",
+        ),
+        pytest.param(45, 0, "top_left", id="footprint-rotation-only"),
+        pytest.param(180, 0, "top_left", id="footprint-half-turn-only"),
+    ),
+)
+def test_native_rotated_chamfered_pads_match_and_review_changed_outlines(
+    tmp_path: Path,
+    version: str,
+    side: str,
+    footprint_rotation: int,
+    pad_rotation: int,
+    corners: str,
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    source, expected_layer = _source_for_side(source, side)
+    placement = "(at 13 10)"
+    assert source.count(placement) == 1
+    source = source.replace(placement, f"(at 13 10 {footprint_rotation})", 1)
+    pad = _CHAMFERED_PAD.format(corner=corners)
+    if pad_rotation:
+        pad = pad.replace("(at 0 0)", f"(at 0 0 {pad_rotation})", 1)
+    assert source.count(_RECTANGULAR_PAD) == 1
+    board.write_text(source.replace(_RECTANGULAR_PAD, pad, 1), encoding="utf-8")
+    export_fabrication_outputs(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+
+    settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
+    report = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert report.status == "PASS"
+    assert report.unsupported_reasons == ()
+    assert report.findings == ()
+
+    gerber_path = output_directory / f"board-{expected_layer.replace('.', '_')}.gbr"
+    original = gerber_path.read_text(encoding="utf-8")
+    perturb = (
+        _perturb_native_outline8p_aperture
+        if len(corners.split()) == 4
+        else _perturb_native_round_corner_vertex
+    )
+    gerber_path.write_text(perturb(original), encoding="utf-8")
+    mismatched = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert mismatched.status == "REVIEW"
+    assert mismatched.unsupported_reasons == ()
+    assert len(mismatched.findings) == 1
+    finding = mismatched.findings[0]
+    assert finding.code == "SOURCE_LAND_GEOMETRY_UNREVIEWED"
+    assert finding.contacts == ("J3-1",)
+    assert finding.land_coverage_evidence is not None
+    assert finding.land_coverage_evidence.reason == "chamfered_outline_mismatch"
+
+
 def _perturb_native_round_corner_vertex(text: str) -> str:
     """Change one native arc vertex while preserving the pad center and chamfer edges."""
     lines = text.splitlines()

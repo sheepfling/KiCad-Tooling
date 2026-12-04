@@ -37,6 +37,7 @@ def _pad(**overrides: object) -> SourceComponentPad:
         "size_y_nm": 1_000_000,
         "chamfer_ratio": 0.25,
         "chamfer_corners": ("top_left",),
+        "pad_rotation_mdeg": 0,
     }
     values.update(overrides)
     return SourceComponentPad(**values)  # type: ignore[arg-type]
@@ -64,12 +65,12 @@ def _layer(*features: GerberFeature) -> GerberLayer:
     return GerberLayer("F.Cu", "F.Cu", tuple(features))
 
 
-def test_source_signature_requires_rectangular_unrotated_simple_chamfers() -> None:
+def test_source_signature_uses_pad_rotation_not_combined_land_rotation() -> None:
     requirements = source_chamfered_land_requirements(
         (
             _pad(),
             _pad(reference="J4", has_custom_padstack=True),
-            _pad(reference="J5", land_rotation_mdeg=90_000),
+            _pad(reference="J5", land_rotation_mdeg=90_000, pad_rotation_mdeg=90_000),
             _pad(reference="J10", land_orientation_mdeg=180_000),
             _pad(reference="J6", chamfer_ratio=None),
             _pad(reference="J7", size_x_nm=None),
@@ -78,10 +79,14 @@ def test_source_signature_requires_rectangular_unrotated_simple_chamfers() -> No
         )
     )
 
-    assert requirements == (_requirement(),)
+    assert {(item.contact, item.pad_rotation_mdeg) for item in requirements} == {
+        ("J3-1", 0),
+        ("J5-1", 90_000),
+        ("J10-1", 0),
+    }
 
 
-def test_source_parser_preserves_half_turn_for_asymmetric_chamfer_selection() -> None:
+def test_source_requirement_uses_pad_local_rotation_after_footprint_half_turn() -> None:
     fixture = Path(__file__).parent / (
         "fixtures/fabrication-connectivity/multilayer/four-layer-smd-land-flash.kicad_pcb"
     )
@@ -101,7 +106,42 @@ def test_source_parser_preserves_half_turn_for_asymmetric_chamfer_selection() ->
 
     assert pad.land_rotation_mdeg == 0
     assert pad.land_orientation_mdeg == 180_000
-    assert source_chamfered_land_requirements((pad,)) == ()
+    assert pad.pad_rotation_mdeg == 0
+    assert source_chamfered_land_requirements((pad,)) == (_requirement(),)
+
+
+def test_source_requirement_separates_pad_rotation_from_footprint_rotation() -> None:
+    fixture = Path(__file__).parent / (
+        "fixtures/fabrication-connectivity/multilayer/four-layer-smd-land-flash.kicad_pcb"
+    )
+    base = fixture.read_text(encoding="utf-8")
+    placement = '(footprint "Synthetic:TopRectangle" (layer "F.Cu") (at 13 10)'
+    rectangular = '(pad "1" smd rect (at 0 0) (size 1.6 1.0)'
+    assert base.count(placement) == 1
+    assert base.count(rectangular) == 1
+
+    footprint_rotated = base.replace(placement, placement[:-1] + " 45)", 1).replace(
+        rectangular,
+        rectangular + " (chamfer_ratio 0.25) (chamfer top_left)",
+        1,
+    )
+    pad_rotated = base.replace(
+        rectangular,
+        rectangular.replace("(at 0 0)", "(at 0 0 45)", 1)
+        + " (chamfer_ratio 0.25) (chamfer top_left)",
+        1,
+    )
+
+    footprint_pad = next(
+        pad for pad in source_component_pads(footprint_rotated) if pad.reference == "J3"
+    )
+    rotated_pad = next(pad for pad in source_component_pads(pad_rotated) if pad.reference == "J3")
+
+    assert footprint_pad.land_orientation_mdeg == 45_000
+    assert footprint_pad.pad_rotation_mdeg == 0
+    assert source_chamfered_land_requirements((footprint_pad,))[0].pad_rotation_mdeg == 0
+    assert rotated_pad.pad_rotation_mdeg == 45_000
+    assert source_chamfered_land_requirements((rotated_pad,))[0].pad_rotation_mdeg == 45_000
 
 
 def test_native_source_outline_fixture_matches_complete_chamfered_outline() -> None:
@@ -146,6 +186,21 @@ def test_gerber_quantization_tolerance_accepts_small_source_bound_rounding() -> 
 
     assert review_chamfered_land_outlines((_layer(rounded),), (requirement,))[0].status == "matched"
     assert missing_chamfered_land_flashes((_layer(rounded),), (requirement,)) == ()
+
+
+def test_rotated_freepoly_matches_only_the_source_pad_rotation(tmp_path: Path) -> None:
+    source = _GERBER_FIXTURE.read_text(encoding="utf-8")
+    aperture = "%ADD10FreePoly0,0.000000*%"
+    assert source.count(aperture) == 1
+    gerber = tmp_path / "rotated-freepoly.gbr"
+    gerber.write_text(source.replace(aperture, "%ADD10FreePoly0,45.000000*%", 1), encoding="utf-8")
+    feature = parse_gerber(gerber, "F.Cu").features[0]
+
+    rotated = source_chamfered_land_requirements((_pad(pad_rotation_mdeg=45_000),))
+    unrotated = source_chamfered_land_requirements((_pad(),))
+
+    assert review_chamfered_land_outlines((_layer(feature),), rotated)[0].status == "matched"
+    assert review_chamfered_land_outlines((_layer(feature),), unrotated)[0].status == "mismatched"
 
 
 @pytest.mark.parametrize("reverse", (False, True))

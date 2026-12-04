@@ -6,7 +6,7 @@ import math
 import re
 
 from .fabrication_artwork_models import UnsupportedFabricationFormat
-from .fabrication_gerber_regions import gerber_region_issue
+from .fabrication_gerber_regions import gerber_region_issue, rotate_gerber_polygon
 
 _DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 _MAX_VERTICES = 128
@@ -52,10 +52,16 @@ def parse_kicad_freepoly_macro(raw: str, name: str) -> tuple[float, ...]:
 def parse_kicad_freepoly_aperture(
     raw_rotation: str, vertices: tuple[float, ...], name: str
 ) -> tuple[float, ...]:
-    """Return a supported unrotated FreePoly flash aperture."""
+    """Return a supported, rotated FreePoly flash aperture."""
     if _DECIMAL.fullmatch(raw_rotation) is None:
         raise UnsupportedFabricationFormat(f"invalid KiCad FreePoly rotation in {name}")
     rotation = float(raw_rotation)
-    if not math.isfinite(rotation) or rotation != 0:
+    if not math.isfinite(rotation) or not 0 <= rotation < 360:
         raise UnsupportedFabricationFormat(f"unsupported KiCad FreePoly rotation in {name}")
-    return vertices
+    points = tuple(zip(vertices[::2], vertices[1::2], strict=True))
+    rotated = rotate_gerber_polygon(points, rotation)
+    if issue := gerber_region_issue(list(rotated)):
+        raise UnsupportedFabricationFormat(
+            f"invalid rotated KiCad FreePoly contour in {name}: {issue}"
+        )
+    return tuple(value for point in rotated for value in point)

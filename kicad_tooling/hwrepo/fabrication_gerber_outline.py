@@ -6,7 +6,7 @@ import math
 import re
 
 from .fabrication_artwork_models import UnsupportedFabricationFormat
-from .fabrication_gerber_regions import gerber_region_issue
+from .fabrication_gerber_regions import gerber_region_issue, rotate_gerber_polygon
 
 _DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 _SUPPORTED_VERTEX_COUNTS = range(5, 9)
@@ -47,7 +47,7 @@ def parse_kicad_outline_macro(raw: str, name: str) -> tuple[str, int]:
 def parse_kicad_outline_aperture(
     raw_values: str, vertex_count: int, name: str
 ) -> tuple[float, ...]:
-    """Return one simple, closed, unrotated polygon from an Outline aperture."""
+    """Return one simple, closed, rotated polygon from an Outline aperture."""
     fields = tuple(value.strip() for value in raw_values.split("X"))
     expected_length = 2 * vertex_count + 1
     if vertex_count not in _SUPPORTED_VERTEX_COUNTS or len(fields) != expected_length:
@@ -63,7 +63,8 @@ def parse_kicad_outline_aperture(
         raise UnsupportedFabricationFormat(
             f"non-finite KiCad Outline{vertex_count}P aperture coordinates in {name}"
         )
-    if values[-1] != 0:
+    rotation = values[-1]
+    if not 0 <= rotation < 360:
         raise UnsupportedFabricationFormat(
             f"unsupported KiCad Outline{vertex_count}P aperture rotation in {name}"
         )
@@ -74,4 +75,9 @@ def parse_kicad_outline_aperture(
         raise UnsupportedFabricationFormat(
             f"invalid KiCad Outline{vertex_count}P aperture contour in {name}: {issue}"
         )
-    return tuple(value for point in closed for value in point)
+    rotated = rotate_gerber_polygon(closed, rotation)
+    if issue := gerber_region_issue(list(rotated)):
+        raise UnsupportedFabricationFormat(
+            f"invalid rotated KiCad Outline{vertex_count}P aperture contour in {name}: {issue}"
+        )
+    return tuple(value for point in rotated for value in point)
