@@ -45,6 +45,84 @@ _MINIMUM = FabricationPasteApertureMinimum(
 )
 
 
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize(
+    ("pad_rotation_mdeg", "expected_aperture"),
+    (
+        pytest.param(1, (1.6, 1.0, 0.25, 0.001), id="pad-0_001-degree"),
+        pytest.param(17_600, (1.6, 1.0, 0.25, 17.6), id="pad-17_6-degrees"),
+        pytest.param(89_999, (1.6, 1.0, 0.25, 89.999), id="before-quarter-turn"),
+        pytest.param(90_000, (1.0, 1.6, 0.25), id="quarter-turn"),
+        pytest.param(90_001, (1.6, 1.0, 0.25, 90.001), id="after-quarter-turn"),
+        pytest.param(359_999, (1.6, 1.0, 0.25, 179.999), id="before-full-turn"),
+    ),
+)
+def test_native_arbitrary_roundrect_rotation_matches_local_aperture(
+    tmp_path: Path,
+    version: str,
+    pad_rotation_mdeg: int,
+    expected_aperture: tuple[float, ...],
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    placement = '(footprint "Synthetic:TopCircle" (layer "F.Cu") (at 9 10)'
+    circular_pad = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    angle = pad_rotation_mdeg / 1000
+    roundrect_pad = (
+        f'(pad "1" smd roundrect (at 0 0 {angle:g}) (size 1.6 1.0) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    assert source.count(placement) == 1
+    assert source.count(circular_pad) == 1
+    source = source.replace(placement, placement[:-1] + " 52.5)", 1)
+    source = source.replace(circular_pad, roundrect_pad, 1)
+    board.write_text(source, encoding="utf-8")
+
+    export_fabrication_outputs(
+        PINNED_NATIVE_KICAD_IMAGES[version],
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    copper = parse_gerber(output_directory / "board-F_Cu.gbr", "F.Cu")
+    flashes = tuple(
+        feature
+        for feature in copper.features
+        if feature.kind == "flash" and feature.aperture is not None and feature.aperture[0] == "RR"
+    )
+
+    assert len(flashes) == 1
+    aperture = flashes[0].aperture
+    assert aperture is not None
+    assert aperture[1][:3] == pytest.approx(expected_aperture[:3], abs=2e-6)
+    if len(expected_aperture) == 4:
+        assert aperture[1][3] == pytest.approx(expected_aperture[3], abs=0.001)
+    else:
+        assert len(aperture[1]) == 3
+
+    report = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(check_raster_phase_stability=False),
+    )
+    assert report.unsupported_reasons == ()
+    assert not any(
+        finding.code in {"SOURCE_LAND_FLASH_MISSING", "SOURCE_LAND_GEOMETRY_UNREVIEWED"}
+        and "J2-1" in finding.contacts
+        for finding in report.findings
+    )
+
+
 def _shrink_roundrect_aperture(text: str, scale: float) -> str:
     """Scale one aperture's radius and corner centers around its flash origin."""
     matches = tuple(re.finditer(r"(?m)^%ADD([0-9]+)RoundRect,([^*]+)\*%$", text))

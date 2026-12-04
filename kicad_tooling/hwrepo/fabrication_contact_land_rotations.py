@@ -10,42 +10,6 @@ if TYPE_CHECKING:
 
 _SourceLandShape = Literal["circle", "oval", "rect", "roundrect"]
 
-_SUPPORTED_ROUNDRECT_ROTATION_PAIRS = frozenset(
-    {
-        (0, 0),
-        (0, 45_000),
-        (0, 90_000),
-        (0, 180_000),
-        (45_000, 45_000),
-        (45_000, 90_000),
-        (45_000, 135_000),
-        (45_000, 180_000),
-        (90_000, 90_000),
-        (135_000, 135_000),
-        (135_000, 180_000),
-        (135_000, 225_000),
-        (135_000, 270_000),
-        (180_000, 180_000),
-        (225_000, 225_000),
-        (225_000, 270_000),
-        (225_000, 315_000),
-        (225_000, 0),
-        (270_000, 0),
-        (270_000, 45_000),
-        (270_000, 90_000),
-        (270_000, 135_000),
-        (270_000, 180_000),
-        (270_000, 225_000),
-        (270_000, 270_000),
-        (270_000, 300_000),
-        (270_000, 287_500),
-        (270_000, 315_000),
-        (315_000, 315_000),
-        (315_000, 0),
-        (315_000, 45_000),
-        (315_000, 90_000),
-    }
-)
 _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
     {
         (0, 0),
@@ -86,14 +50,11 @@ def source_land_aperture_orientation(
     size_x_nm, size_y_nm = pad.size_x_nm, pad.size_y_nm
     aperture_rotation_mdeg = 0
     if shape == "roundrect":
-        pad_rotation_mdeg = pad.pad_rotation_mdeg
-        rotation_pair = (pad_rotation_mdeg, pad.land_orientation_mdeg)
-        if rotation_pair not in _SUPPORTED_ROUNDRECT_ROTATION_PAIRS:
-            return None
-        if pad_rotation_mdeg % 180_000 == 90_000:
+        local_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
+        if local_rotation_mdeg == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
-        elif pad_rotation_mdeg % 180_000 in {45_000, 135_000}:
-            aperture_rotation_mdeg = pad_rotation_mdeg % 180_000
+        else:
+            aperture_rotation_mdeg = local_rotation_mdeg
     elif shape in {"rect", "oval"}:
         land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
         pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000

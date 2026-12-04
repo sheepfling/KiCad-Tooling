@@ -143,6 +143,35 @@ def test_supported_native_roundrect_rotations_match_source_flash(
         pytest.param(
             315_000, 135_000, (1.6, 1.0, 0.25, 135.0), 135_000, id="pad-315-footprint-135"
         ),
+        pytest.param(1, 17_600, (1.6, 1.0, 0.25, 0.001), 1, id="pad-0_001-footprint-17_6"),
+        pytest.param(
+            17_600,
+            52_500,
+            (1.6, 1.0, 0.25, 17.6),
+            17_600,
+            id="pad-17_6-footprint-52_5",
+        ),
+        pytest.param(
+            89_999,
+            17_600,
+            (1.6, 1.0, 0.25, 89.999),
+            89_999,
+            id="pad-before-quarter-turn",
+        ),
+        pytest.param(
+            90_001,
+            17_600,
+            (1.6, 1.0, 0.25, 90.001),
+            90_001,
+            id="pad-after-quarter-turn",
+        ),
+        pytest.param(
+            359_999,
+            52_500,
+            (1.6, 1.0, 0.25, 179.999),
+            179_999,
+            id="pad-before-full-turn",
+        ),
     ),
 )
 def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
@@ -207,29 +236,3 @@ def test_rotated_roundrect_outline_mismatch_is_not_a_source_land_match(
     assert len(missing) == 1
     assert missing[0].requirement.contact == "J2-1"
     assert missing[0].layers == ("F.Cu",)
-
-
-@pytest.mark.parametrize(
-    ("pad_rotation", "land_rotation", "land_orientation"),
-    (
-        pytest.param(315_000, 345_000, 345_000, id="pad-315-footprint-30"),
-        pytest.param(270_000, 107_600, 287_600, id="pad-270-footprint-17_6"),
-    ),
-)
-def test_unprobed_roundrect_pad_rotation_stays_unreviewed(
-    pad_rotation: int, land_rotation: int, land_orientation: int
-) -> None:
-    assessment = source_land_assessment(
-        (
-            _roundrect_pad(
-                pad_rotation=pad_rotation,
-                land_rotation=land_rotation,
-                land_orientation=land_orientation,
-            ),
-        ),
-        (),
-    )
-
-    assert assessment.requirements == ()
-    assert len(assessment.unreviewed) == 1
-    assert assessment.unreviewed[0].reason == "unsupported_rotation"

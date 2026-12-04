@@ -34161,7 +34161,7 @@ acceptance threads while new lint features proceed:
 #### LINT-606 — Match a 30° footprint rotation for pad-local 270° RoundRect lands
 
 - **Status:** Implemented; focused synthetic, exact-version native, and full scoped local
-  acceptance pass. Hosted acceptance is pending.
+  acceptance pass. Hosted acceptance passed in GitHub Actions run 47439202047.
 - **Gap:** LINT-605 left non-45° footprint placements unreviewed. Native probing of a 30°
   footprint with a pad-local 270° land produced the same `1.0 × 1.6 mm` RoundRect aperture
   on both supported KiCad versions, but the matcher did not recognize that pair.
@@ -34189,7 +34189,10 @@ acceptance threads while new lint features proceed:
   Linux and Windows Pyright, wheel/sdist builds, installed-wheel origin/version checks, and
   the separate public template's inventory, surface, verify, adapted-project, and playtest
   checks all passed. The tag-scope preflight and `git diff --check` passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** The complete RoundRect native test module
+  was included in tag `v0.5.3rc952`; GitHub Actions run
+  [47439202047](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47439202047)
+  passed.
 
 #### LINT-607 — Match a 17.5° footprint rotation for pad-local 270° RoundRect lands
 
@@ -34223,7 +34226,49 @@ acceptance threads while new lint features proceed:
   version compatibility checks. The exact-version Docker regression passed both
   KiCad 10.0.0 and 10.0.5 cases, including removal of the expected F.Cu flash and
   repeatable `SOURCE_LAND_FLASH_MISSING` REVIEW. Ruff, formatting, Rumdl, and
-  `git diff --check` passed for the changed files. Hosted acceptance is pending.
+  `git diff --check` passed for the changed files.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc952` passed GitHub Actions
+  run [47439202047](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47439202047).
+
+#### LINT-608 — Derive standard RoundRect aperture rotation from pad-local angle
+
+- **Status:** Implemented; focused synthetic and exact-version native validation
+  pass locally. Hosted acceptance is pending.
+- **Gap:** The RoundRect source matcher accumulated exact pairs of pad-local
+  and combined footprint angles. This left ordinary angles such as 17.6° or a
+  52.5° footprint rotation unreviewed even when KiCad's exported aperture was
+  predictable. The separate rectangle and obround transforms have different
+  native behavior and remain explicitly bounded.
+- **Predicate:** For standard RoundRect pads, reduce the source pad-local angle
+  modulo 180°. At exactly 90°, swap the source dimensions and use a zero aperture
+  angle; for every other angle, retain the dimensions and use that reduced angle.
+  The footprint's combined angle does not alter this aperture transform. Native
+  Gerber corner coordinates can represent the angle with small decimal rounding,
+  so matching retains the existing millidegree normalization.
+- **Boundary:** This change applies only to standard RoundRect pads with known
+  dimensions. Custom padstacks and unsupported Gerber macros remain unreviewed;
+  rectangle and obround support is unchanged. A matched aperture does not prove
+  copper continuity, paste quality, fabrication quality, or manufacturing
+  approval.
+- **Fixtures:** Synthetic cases cover 0.001°, 17.6°, angles immediately before
+  and after 90°, the exact 90° dimension swap, and 359.999° with non-cardinal
+  footprint angles. Exact native tests cover all six rotations in both KiCad
+  10.0.0 and 10.0.5, verify exported aperture dimensions/angles, and require
+  source-bound analysis to avoid missing-flash and unreviewed-geometry findings.
+  No external project or proprietary board fixture is used.
+- **Report compatibility:** Advance the fabrication-connectivity analyzer to
+  version 70 while retaining report schema 11 and compatibility with analyzer
+  versions 66–69; the typed summary round-trips versions 66–70.
+- **Selection:** Focused `design_lint`, `evidence_lint`, and `pcb_lint` synthetic
+  suites plus the arbitrary-angle cases in
+  `tests/test_fabrication_roundrect_rotation_native.py`, enabled with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No catalog rule or CLI/MCP operation changes in this gate.
+- **Local validation (2026-12-04):** The focused synthetic fabrication
+  selection passed 245 tests, and all 12 new exact-version Docker cases passed
+  across KiCad 10.0.0 and 10.0.5. The complete native RoundRect module passed
+  90 tests. The architecture interface suite passed 25 tests; Ruff, formatting,
+  Rumdl, targeted Pyright for the transform owner, and `git diff --check` passed.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate
