@@ -875,7 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc941):** LINT-598
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc942):** LINT-599
+  extends native-verified combined rotations to rectangular and oval lands.
+  The local tag-scoped Docker selection passed 332 tests, including all 24
+  exact-version KiCad 10.0.0 and 10.0.5 combinations. GitHub Actions run 1409
+  (`47394986997`) passed the scoped evidence gate and installed-wheel rehearsal
+  against a separate project checkout. Package and preview jobs were skipped
+  under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc941):** LINT-598
   matches native-verified combined rectangular and oval lands. The local
   tag-scoped Docker selection passed 312 tests, including eight exact-version
   KiCad 10.0.0 and 10.0.5 combinations. GitHub Actions run 1408
@@ -33832,8 +33839,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-599 — Extend combined rectangular and oval land rotations
 
-- **Status:** Implemented; the complete exact-version native matrix passes
-  locally. Hosted acceptance is pending.
+- **Status:** Implemented and hosted-accepted.
 - **Gap:** LINT-598 covered 45° and 135° pad-local rotations only inside a 90°
   footprint. Other common diagonal footprint rotations had native Gerber
   signatures, but the source matcher still treated those combined pairs as
@@ -33873,7 +33879,10 @@ acceptance threads while new lint features proceed:
   Python files; Rumdl and mdrepo passed for the changed documentation. Module
   and test sizes remain below 500 lines, tag-scope preflight passed, and
   `git diff --check` was clean.
-- **Hosted acceptance:** Pending for the next prerelease tag.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc942` passed
+  GitHub Actions run 1409 (`47394986997`), including the scoped evidence gate
+  and installed-wheel rehearsal against a separate project checkout. Package
+  and preview jobs were skipped under prerelease policy.
 
 #### LINT-600 — Match native-verified combined roundrect land rotations
 
