@@ -71,6 +71,7 @@ def test_supported_rectangular_land_orientations_match_source_flash(
     ("pad_rotation", "land_rotation"),
     (
         pytest.param(150_000, 150_000, id="untested-pad-local-angle"),
+        pytest.param(45_000, 135_000, id="combined-rotation-with-unverified-rectangle-output"),
         pytest.param(0, 150_000, id="untested-footprint-angle"),
     ),
 )

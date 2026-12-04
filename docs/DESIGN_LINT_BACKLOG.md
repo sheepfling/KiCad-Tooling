@@ -33741,6 +33741,47 @@ acceptance threads while new lint features proceed:
   rehearsal passed. Package and preview jobs were skipped under prerelease
   policy.
 
+#### LINT-597 — Bound combined pad and footprint rotation support
+
+- **Status:** Implemented; focused unit and exact-version Docker checks pass.
+  Hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-596 covered pad-local
+  135-degree lands and intentionally left combined pad and footprint rotations
+  unsupported. This increment adds only the oval combination whose native
+  output retains enough geometry to match deterministically.
+- **Predicate:** Recognize the exact pair of 45-degree pad-local rotation
+  inside a 90-degree footprint rotation for oval lands. KiCad exports a
+  source-sized `HorizOval` aperture with a 45-degree centerline, which is
+  matched to source geometry. Advance the fabrication-connectivity analyzer
+  to version 59; report schema remains 11.
+- **Boundary:** Exact-version exports establish the oval case on KiCad 10.0.0
+  and 10.0.5. The corresponding rectangular case exports a standard `R`
+  aperture without an encoded orientation; it remains `REVIEW` with
+  `unsupported_rotation`, and must not produce a missing-flash finding. Other
+  combined angles, shapes, pad-local angles, and macro forms remain unreviewed
+  or unsupported. Source-to-Gerber matching does not prove physical
+  continuity, solderability, manufacturing quality, or fabrication approval.
+- **Fixtures:** A test modifies only the tooling-owned multilayer synthetic
+  board. The oval control must match cleanly; removing its F.Cu flash while
+  retaining crossing route copper must produce deterministic
+  `SOURCE_LAND_FLASH_MISSING` evidence. The combined rectangular control must
+  remain explicitly unreviewed without a false missing-flash finding. Both
+  shapes run against KiCad 10.0.0 and 10.0.5. No external project source or
+  proprietary board fixture is used.
+- **Selection:** Use the 27-path `design_lint` and `evidence_lint` selection
+  listed by LINT-596, including the analyzer-version assertions, and add
+  `tests/test_fabrication_combined_land_rotation_native.py`. Set
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Local validation (2026-12-04):** The 28-path Docker selection passed 306
+  tests in 42.99 seconds, including exact KiCad 10.0.0 and 10.0.5 runs. The
+  focused architecture selection passed 7 tests. Linux and Windows Pyright
+  reported zero diagnostics for both changed implementation modules. Ruff and
+  formatting passed for all changed Python files; Rumdl and mdrepo passed for
+  the changed documentation. Tag-scope preflight and `git diff --check` passed.
+- **Hosted acceptance:** Pending for `v0.5.3rc940`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
