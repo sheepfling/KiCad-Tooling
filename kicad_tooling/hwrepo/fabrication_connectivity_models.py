@@ -176,8 +176,21 @@ class FabricationConnectivitySummary(StrictModel):
 
     schema_version: Literal["8", "9", "10", "11"] = "11"
     analyzer_version: Literal[
-        "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55"
-    ] = "55"
+        "43",
+        "44",
+        "45",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+    ] = "56"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]

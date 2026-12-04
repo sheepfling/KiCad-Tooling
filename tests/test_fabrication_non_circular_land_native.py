@@ -142,7 +142,6 @@ def test_native_diagonal_rectangle_land_matches_and_missing_flash_is_detected(
 
     settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
     control = analyze_fabrication_connectivity(board, output_directory, settings)
-
     assert control.status == "PASS"
     assert control.findings == ()
     assert control.unsupported_reasons == ()
@@ -220,7 +219,6 @@ def test_native_diagonal_oval_land_matches_and_missing_flash_is_detected(
 
     settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
     control = analyze_fabrication_connectivity(board, output_directory, settings)
-
     assert control.status == "PASS"
     assert control.findings == ()
     assert control.unsupported_reasons == ()
@@ -265,6 +263,122 @@ def test_native_diagonal_oval_land_matches_and_missing_flash_is_detected(
                 FabricationConnectivityIgnore(
                     fingerprint=findings[0].fingerprint,
                     reason="synthetic exact-fingerprint rotated-oval suppression control",
+                ),
+            ),
+        ),
+    )
+    assert blocked.status == "FAIL"
+    assert ignored.status == "PASS"
+    assert ignored.ignored_findings == findings
+
+    copper_gerber.write_text(original, encoding="utf-8")
+    restored = analyze_fabrication_connectivity(board, output_directory, settings)
+    assert restored.status == "PASS"
+    assert restored.findings == ()
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+@pytest.mark.parametrize(
+    ("pad_shape", "pad_number", "center_mm", "aperture"),
+    (
+        pytest.param(
+            "oval",
+            "1",
+            (5.0, 15.0),
+            ("O", (1.6, 1.0)),
+            id="oval",
+        ),
+        pytest.param(
+            "rect",
+            "3",
+            (10.656854, 9.343146),
+            ("R", (1.6, 1.0)),
+            id="rect",
+        ),
+    ),
+)
+def test_native_footprint_only_diagonal_land_matches_and_missing_flash_is_detected(
+    tmp_path: Path,
+    version: str,
+    pad_shape: str,
+    pad_number: str,
+    center_mm: tuple[float, float],
+    aperture: tuple[str, tuple[float, float]],
+) -> None:
+    board_text = _FIXTURE.read_text(encoding="utf-8")
+    rotated_board = board_text.replace(
+        '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 5)',
+        '(footprint "Synthetic:TwoPadConnector" (layer "F.Cu") (at 5 15 45)',
+        1,
+    )
+    assert rotated_board != board_text
+    for pad_record in (
+        '(pad "1" thru_hole oval (at 0 0 90)',
+        '(pad "3" thru_hole rect (at 8 0 90)',
+    ):
+        assert rotated_board.count(pad_record) == 1
+        rotated_board = rotated_board.replace(pad_record, pad_record.replace(" 90)", " 0)"), 1)
+    original_route = "(start 5 5) (end 13 5)"
+    assert rotated_board.count(original_route) == 2
+    rotated_board = rotated_board.replace(
+        original_route,
+        "(start 5 15) (end 10.656854 9.343146)",
+    )
+    assert rotated_board.endswith(")\n")
+    target_track = (
+        f"\n  (segment (start {center_mm[0] - 1.1} {center_mm[1]}) "
+        f'(end {center_mm[0] + 1.1} {center_mm[1]}) (width 0.3) (layer "F.Cu") '
+        f'(net 1) (uuid "00000000-0000-0000-0000-000000000104"))\n)\n'
+    )
+    rotated_board = rotated_board[:-2] + target_track
+    board, output_directory = _export_fixture(
+        PINNED_NATIVE_KICAD_IMAGES[version], tmp_path, rotated_board
+    )
+
+    settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
+    control = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert control.status == "PASS"
+    assert control.findings == ()
+    assert control.unsupported_reasons == ()
+    copper_gerber = output_directory / "board-F_Cu.gbr"
+    original = copper_gerber.read_text(encoding="utf-8")
+    parsed = parse_gerber(copper_gerber, "F.Cu")
+    target_flash = tuple(
+        feature
+        for feature in parsed.features
+        if feature.kind == "flash"
+        and feature.points[0] == pytest.approx((center_mm[0], -center_mm[1]), abs=1e-6)
+        and feature.aperture == aperture
+    )
+    assert len(target_flash) == 1
+
+    copper_gerber.write_text(remove_native_gerber_flash(original, *center_mm), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+    repeated_fault = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert fault == repeated_fault
+    assert fault.status == "REVIEW"
+    assert fault.unsupported_reasons == ()
+    findings = tuple(item for item in fault.findings if item.code == "SOURCE_LAND_FLASH_MISSING")
+    assert len(findings) == 1
+    assert findings[0].contacts == (f"J1-{pad_number}",)
+    assert findings[0].missing_layers == ("F.Cu",)
+    blocked = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(mode="block", check_raster_phase_stability=False),
+    )
+    ignored = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        FabricationConnectivitySettings(
+            mode="block",
+            check_raster_phase_stability=False,
+            ignores=(
+                FabricationConnectivityIgnore(
+                    fingerprint=findings[0].fingerprint,
+                    reason=f"synthetic exact-fingerprint {pad_shape} suppression control",
                 ),
             ),
         ),

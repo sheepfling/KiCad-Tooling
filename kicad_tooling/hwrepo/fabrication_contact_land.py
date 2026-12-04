@@ -42,6 +42,7 @@ _SUPPORTED_ROUNDRECT_ROTATION_PAIRS = frozenset(
 _SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
     {
         (0, 0),
+        (0, 45_000),
         (0, 90_000),
         (90_000, 90_000),
         (180_000, 0),
@@ -105,9 +106,11 @@ def source_land_assessment(
     """Separate supported flash checks from eligible contacts needing review.
 
     Gerber standard apertures preserve quarter-turn changes by swapping their
-    dimensions. Bounded KiCad RoundRect output also preserves the tested
-    pad-local 45-degree aperture rotation; footprint-only placement changes
-    do not change that local aperture. Other source rotations remain unreviewed.
+    dimensions. Bounded KiCad output also preserves the tested pad-local
+    45-degree aperture rotation for RoundRect, RotRect, and HorizOval. Exact
+    native exports show that a footprint-only 45-degree placement leaves the
+    standard rectangular and oval apertures axis-aligned. Other source
+    rotations remain unreviewed.
     Surface-mount lands apply only to their outer copper layer; plated through
     pads and vias apply to the complete copper stack.
     """

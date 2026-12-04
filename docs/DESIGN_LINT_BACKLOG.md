@@ -875,7 +875,19 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc933):** LINT-590
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc936):** LINT-593
+  matches diagonal standard oval lands. The tag-scoped Docker selection passed
+  284 tests, including exact-version KiCad 10.0.0 and 10.0.5 controls. GitHub
+  Actions run 1403 (`47363086828`) passed the scoped gate and installed-wheel
+  rehearsal against a separate project checkout. Package and preview jobs were
+  skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc935):** LINT-592
+  matches diagonal standard rectangular lands. The tag-scoped Docker selection
+  passed 115 tests, including exact-version KiCad 10.0.0 and 10.0.5 controls.
+  GitHub Actions run 1402 (`47359117708`) passed the scoped gate and
+  installed-wheel rehearsal against a separate project checkout. Package and
+  preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc933):** LINT-590
   parses rotated KiCad RoundRect apertures without losing geometry. The
   tag-scoped Docker selection passed 81 tests, including exact-version KiCad
   10.0.0 and 10.0.5 controls. GitHub Actions run 1400 (`47349956379`) passed
@@ -33464,7 +33476,10 @@ acceptance threads while new lint features proceed:
   changed implementation modules. Ruff, Python formatting, mdrepo, architecture
   checks, tag scope preflight, and `git diff --check` passed. The local Rumdl
   wrapper has no native binary; the hosted lint gate remains pending.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc935`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc935` passed
+  GitHub Actions run 1402 (`47359117708`), including the scoped evidence-lint
+  gate and installed-wheel rehearsal against a separate project checkout.
+  Package and preview jobs were skipped under prerelease policy.
 
 #### LINT-593 — Match diagonal standard oval copper lands
 
@@ -33538,7 +33553,82 @@ acceptance threads while new lint features proceed:
   The focused architecture and module-size selection passed 36 tests. Ruff,
   formatting, Linux and Windows Pyright, Rumdl, mdrepo, tag-scope preflight,
   and `git diff --check` passed. Scoped hosted acceptance remains pending.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc936`.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc936` passed
+  GitHub Actions run 1403 (`47363086828`), including the expanded evidence-lint
+  selection and installed-wheel rehearsal against a separate project checkout.
+  Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-594 — Match footprint-only diagonal rectangular and oval lands
+
+- **Status:** Implemented; focused synthetic and exact-version Docker checks
+  pass. Scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. Native KiCad 10.0.0 and
+  10.0.5 exports show that a 45-degree footprint placement with axis-aligned
+  standard rectangular or oval pads keeps the aperture axis-aligned while
+  transforming its center. The source matcher marked these observed flashes
+  unreviewed because it treated the footprint orientation as an aperture
+  rotation.
+- **Predicate:** Accept the tested source orientation pair where the pad-local
+  rotation is zero and the footprint-only rotation is 45 degrees. Preserve
+  the source width and height and compare against the axis-aligned standard
+  rectangle or oval aperture at the transformed source center. Keep a
+  pad-local 45-degree aperture distinct: its `RotRect` or `HorizOval` macro
+  carries the 45-degree aperture angle. Advance the fabrication-connectivity
+  analyzer to version 56; report schema remains 11.
+- **Boundary:** Exact native evidence covers the footprint-only 45-degree
+  rectangular and oval cases on KiCad 10.0.0 and 10.0.5. Other combinations
+  of pad-local and footprint rotations, untested angles, custom padstacks,
+  unsupported shapes, and unrecognized macros remain unreviewed or
+  `UNSUPPORTED`. The check compares KiCad source and exported flash geometry;
+  it does not independently establish physical pad geometry or continuity.
+- **Fixtures:** Synthetic source-matching tests distinguish footprint-only
+  45-degree placement from pad-local 45-degree rotation and retain a 135-degree
+  unreviewed control. Exact-version Docker tests rotate the tooling-owned
+  multilayer fixture, route the transformed pads on both internal layers, and
+  add an F.Cu track across the selected pad. The clean control must have no
+  findings or unsupported reasons. Removing only the source-sized F.Cu flash
+  while retaining that track must produce deterministic
+  `SOURCE_LAND_FLASH_MISSING` evidence. Tests cover REVIEW, block,
+  exact-fingerprint ignore, and restoration for both shapes and both versions.
+  No external board or project source is used.
+- **Selection:** Select
+  `tests/test_fabrication_gerber_horizoval.py`,
+  `tests/test_fabrication_rotated_oval_land.py`,
+  `tests/test_fabrication_gerber_rotrect.py`,
+  `tests/test_fabrication_rotated_rectangle_land.py`,
+  `tests/test_fabrication_land_coverage.py`,
+  `tests/test_fabrication_contact_land.py`,
+  `tests/test_fabrication_connectivity.py`,
+  `tests/test_fabrication_non_circular_land_native.py`,
+  `tests/test_fabrication_paste_area_minimums.py`,
+  `tests/test_fabrication_gerber_aperture_values.py`,
+  `tests/test_fabrication_raster_geometry_bounds.py`,
+  `tests/test_fabrication_gerber_roundrect_rotation.py`,
+  `tests/test_fabrication_excellon_coordinate_int_range.py`,
+  `tests/test_fabrication_excellon_coordinate_validation.py`,
+  `tests/test_fabrication_excellon_end_marker.py`,
+  `tests/test_fabrication_excellon_finite_tool_diameters.py`,
+  `tests/test_fabrication_excellon_tool_diameter_range.py`,
+  `tests/test_fabrication_excellon_tool_token_validation.py`,
+  `tests/test_fabrication_gerber_aperture_identity.py`,
+  `tests/test_fabrication_gerber_command_validation.py`,
+  `tests/test_fabrication_gerber_coordinate_format.py`,
+  `tests/test_fabrication_gerber_end_marker.py`,
+  `tests/test_fabrication_gerber_region_closure.py`,
+  `tests/test_fabrication_ipc356_numeric_bounds.py`,
+  `tests/test_fabrication_raster_phase_stability.py`,
+  `tests/test_fabrication_raster_resolution_stability.py`, and
+  `tests/test_fabrication_unbound_drill_hits.py` with `design_lint` and
+  `evidence_lint`. The existing analyzer-version assertions are included with
+  the feature tests. The native test module is marked `native_kicad` and
+  `slow`; enable `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the
+  digest-pinned Docker lane.
+- **Local validation (2026-12-04):** The exact 27-path Docker selection passed
+  290 tests in 20.79 seconds, including ten native cases across KiCad 10.0.0
+  and 10.0.5. The focused architecture and module-size selection passed 36
+  tests. Linux and Windows Pyright, Ruff, formatting, Rumdl, mdrepo,
+  tag-scope preflight, and `git diff --check` passed.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc937`.
 
 ## Completion and release gate
 
