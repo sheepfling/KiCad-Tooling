@@ -32934,7 +32934,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-584 — Keep chamfered-pad fabrication evidence explicit
 
-- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Status:** Complete; scoped hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence review. The pinned native exports show KiCad chamfered
   rounded rectangles as local `FreePoly` apertures. The previous bounded parser rejected those
   artifacts, while treating them as ordinary rectangles would create false land-size evidence.
@@ -32976,7 +32976,12 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.0 and 10.0.5. The focused backlog, marker, architecture,
   module-size, and lint-tag selection passed 66 tests. Scoped Pyright reported
   zero diagnostics; Ruff, format, Rumdl, mdrepo, and `git diff --check` passed.
-- **Hosted acceptance:** Pending annotated gate tag and GitHub Actions.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc925` passed
+  [GitHub Actions run 1392](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47313145002).
+  The scoped selection passed 82 tests, including the digest-pinned KiCad
+  10.0.0 and 10.0.5 exports. Pyright, Windows type checks, wheel and sdist
+  builds, and installed-wheel verification against the separate project
+  checkout also passed.
 
 ## Completion and release gate
 
