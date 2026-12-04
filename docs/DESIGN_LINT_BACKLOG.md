@@ -33172,7 +33172,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-588 — Parse KiCad Outline apertures for full chamfered-land review
 
-- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Status:** Implemented; local scoped acceptance passed; hosted lint correction
+  is pushed with acceptance pending.
 - **Priority:** P1 fabrication-evidence coverage. KiCad emits `Outline8P` when
   all four corners of a rectangular pad are chamfered. The existing parser
   rejected the full Gerber file, leaving a supported source shape outside the
@@ -33217,14 +33218,20 @@ acceptance threads while new lint features proceed:
   sides and the source-outline mutation. The broad fabrication
   evidence selection passed 399 tests with 62 native-only skips. Module-size
   and lint-suite architecture checks passed 5; Linux and Windows-targeted
-  Pyright reported zero diagnostics. Ruff and formatting over modified and
-  untracked Python files, Rumdl, mdrepo, tag-scope preflight, and
-  `git diff --check` passed. Hosted acceptance is pending for tag
-  `v0.5.3rc930`.
-- **Hosted follow-up (2026-12-04):** Tag `v0.5.3rc929` stopped at the Ruff
-  format check before tests because the newly added
-  `fabrication_gerber_outline.py` needed one formatter change. The file is
-  formatted now; tag `v0.5.3rc930` carries the correction for hosted rerun.
+  Pyright reported zero diagnostics. The corrected checkout passed its full
+  Ruff format check (4,202 files), Ruff lint, Rumdl (408 Markdown files),
+  mdrepo, tag-scope preflight, and `git diff --check`. The explicit scoped
+  Docker rerun passed 122 tests. Hosted acceptance is pending for tag
+  `v0.5.3rc931`.
+- **Hosted follow-up (2026-12-04):** GitHub run 1396 for tag `v0.5.3rc929`
+  stopped at Ruff format because the new `fabrication_gerber_outline.py`
+  needed a formatter change. Run 1397 for tag `v0.5.3rc930` passed Ruff format
+  but stopped at Ruff lint with `ISC004` in the new
+  `tests/test_fabrication_gerber_outline.py`; the earlier local Ruff command
+  had omitted that still-untracked test module. Explicit string grouping now
+  satisfies the rule. The complete focused Docker selection and repository-wide
+  quality checks pass locally; correction is tagged as `v0.5.3rc931` for
+  hosted rerun.
 - **Hosted acceptance:** Pending annotated tag acceptance.
 
 ## Completion and release gate
