@@ -34191,6 +34191,41 @@ acceptance threads while new lint features proceed:
   checks all passed. The tag-scope preflight and `git diff --check` passed.
 - **Hosted acceptance:** Pending.
 
+#### LINT-607 — Match a 17.5° footprint rotation for pad-local 270° RoundRect lands
+
+- **Status:** Implemented; focused synthetic and exact-version native validation pass locally.
+- **Gap:** LINT-606 retained 17.5° as unsupported. The exact native probe showed KiCad
+  10.0.0 and 10.0.5 export the expected `1.0 × 1.6 mm` RoundRect flash for a
+  17.5° footprint with a pad-local 270° land, but the source-land matcher still
+  reported that source geometry as unreviewed.
+- **Predicate:** Recognize only the exact `(pad-local 270°, combined 287.5°)`
+  RoundRect orientation pair, preserving the native aperture's swapped source
+  dimensions. Advance the fabrication-connectivity analyzer to version 69;
+  report schema remains 11.
+- **Boundary:** A 17.6° footprint remains unsupported, as do other unprobed
+  angles, shapes, custom padstacks, and unknown aperture macros. Matching the
+  source land to exported Gerber does not prove copper continuity, solderability,
+  manufacturing quality, or fabrication approval.
+- **Fixtures:** Tooling-owned synthetic source/flash matching includes the new
+  exact pair and retains 17.6° as an unsupported control. Exact native tests on
+  KiCad 10.0.0 and 10.0.5 verify the exported aperture, a clean source match,
+  and a repeatable `SOURCE_LAND_FLASH_MISSING` review after deleting the F.Cu
+  flash. No external project or proprietary board fixture is used.
+- **Report compatibility:** Retain analyzer versions 66–68 in the typed summary
+  model while defaulting new reports to version 69; a regression round-trips all
+  four values.
+- **Selection:** Focused `design_lint`, `evidence_lint`, and `pcb_lint` synthetic
+  suites plus `test_fabrication_roundrect_rotation_native.py` with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP operation changes, so surface parity is not applicable.
+- **Local validation (2026-12-04):** The focused themed fabrication selection passed
+  242 tests with the new 17.5° valid case, 17.6° unsupported control, and analyzer
+  version compatibility checks. The exact-version Docker regression passed both
+  KiCad 10.0.0 and 10.0.5 cases, including removal of the expected F.Cu flash and
+  repeatable `SOURCE_LAND_FLASH_MISSING` REVIEW. Ruff, formatting, Rumdl, and
+  `git diff --check` passed for the changed files. Hosted acceptance is pending.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

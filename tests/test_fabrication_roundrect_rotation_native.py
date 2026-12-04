@@ -188,6 +188,7 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
         pytest.param(270, 270, (1.0, 1.6, 0.25), id="pad-270-footprint-270"),
         pytest.param(270, 315, (1.0, 1.6, 0.25), id="pad-270-footprint-315"),
         pytest.param(270, 30, (1.0, 1.6, 0.25), id="pad-270-footprint-30"),
+        pytest.param(270, 17.5, (1.0, 1.6, 0.25), id="pad-270-footprint-17_5"),
         pytest.param(315, 0, (1.6, 1.0, 0.25, 135.0), id="pad-315-no-footprint"),
         pytest.param(315, 45, (1.6, 1.0, 0.25, 135.0), id="pad-315-footprint-45"),
         pytest.param(315, 90, (1.6, 1.0, 0.25, 135.0), id="pad-315-footprint-90"),
@@ -198,7 +199,7 @@ def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
     tmp_path: Path,
     version: str,
     pad_rotation: int,
-    footprint_rotation: int,
+    footprint_rotation: float,
     expected_aperture: tuple[float, ...],
 ) -> None:
     fixture_directory = tmp_path / "fixtures"
