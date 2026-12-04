@@ -30,6 +30,7 @@ _SUPPORTED_ROUNDRECT_ROTATION_PAIRS = frozenset(
         (225_000, 270_000),
         (225_000, 315_000),
         (225_000, 0),
+        (270_000, 270_000),
         (315_000, 315_000),
         (315_000, 0),
         (315_000, 45_000),
@@ -80,7 +81,7 @@ def source_land_aperture_orientation(
         rotation_pair = (pad_rotation_mdeg, pad.land_orientation_mdeg)
         if rotation_pair not in _SUPPORTED_ROUNDRECT_ROTATION_PAIRS:
             return None
-        if pad_rotation_mdeg == 90_000:
+        if pad_rotation_mdeg % 180_000 == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
         elif pad_rotation_mdeg % 180_000 in {45_000, 135_000}:
             aperture_rotation_mdeg = pad_rotation_mdeg % 180_000

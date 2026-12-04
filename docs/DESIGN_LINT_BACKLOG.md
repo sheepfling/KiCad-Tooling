@@ -34065,6 +34065,46 @@ acceptance threads while new lint features proceed:
   30-path tag-scope preflight and `git diff --check` passed.
 - **Hosted acceptance:** Pending.
 
+#### LINT-604 — Match pad-local 270° RoundRect lands
+
+- **Status:** Implemented; focused unit and exact-version native acceptance
+  and the full scoped local gate pass. Hosted acceptance is pending.
+- **Gap:** The supported RoundRect source matcher handled a pad-local 90°
+  quarter turn, but left the symmetry-equivalent 270° turn unreviewed. KiCad
+  10.0.0 and 10.0.5 both export this source land with the width and height
+  swapped and no aperture angle, so an otherwise matching Gerber flash was not
+  recognized.
+- **Predicate:** Support the exact pad-local 270° / combined 270° pair for an
+  unrotated footprint. Normalize the pad-local quarter-turn test modulo 180°
+  and compare the exported aperture against the swapped source dimensions.
+  Advance the fabrication-connectivity analyzer to version 66; report schema
+  remains 11.
+- **Boundary:** Only this exact 270° source and footprint combination is added.
+  Other footprint rotations, source angles, custom padstacks, unsupported
+  shapes, and unknown aperture macros remain unreviewed or unsupported. A
+  source-to-Gerber match does not establish physical continuity, solderability,
+  manufacturing quality, or fabrication approval.
+- **Fixtures:** A tooling-owned synthetic pad matches the exact native
+  `1.0 × 1.6 mm` aperture on both pinned KiCad versions. Removing only its
+  F.Cu flash produces one deterministic `SOURCE_LAND_FLASH_MISSING` review;
+  the unchanged export is the valid control. No external project or
+  proprietary board fixture is used.
+- **Selection:** Use the same 30-path `design_lint` and `evidence_lint`
+  selection as LINT-603, with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` in the digest-pinned Docker lane.
+  No CLI or MCP surface changes in this gate, so surface parity is not
+  applicable.
+- **Local validation (2026-12-04):** The focused synthetic RoundRect
+  orientation suite passed 30 tests. Exact native tests for the new clean and
+  missing-flash cases passed all four versioned cases across KiCad 10.0.0 and
+  10.0.5. The full scoped 30-path `scripts/ci.py` gate passed 420 tests in
+  206.09 seconds. Ruff, formatting, Alphus architecture and duplication,
+  Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist
+  builds, installed-wheel origin/version checks, and the separate public
+  template's inventory, surface, verify, adapted-project, and playtest checks
+  all passed. The annotated-tag scope preflight and `git diff --check` passed.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

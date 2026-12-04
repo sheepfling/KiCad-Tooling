@@ -69,6 +69,7 @@ def _roundrect_pad(
             id="pad-local-315-no-footprint",
         ),
         pytest.param(90_000, 90_000, 90_000, (1.0, 1.6, 0.25), 0, id="pad-local-90"),
+        pytest.param(270_000, 90_000, 270_000, (1.0, 1.6, 0.25), 0, id="pad-local-270"),
         pytest.param(180_000, 0, 180_000, (1.6, 1.0, 0.25), 0, id="pad-local-180"),
         pytest.param(0, 45_000, 45_000, (1.6, 1.0, 0.25), 0, id="footprint-only-45"),
         pytest.param(0, 90_000, 90_000, (1.6, 1.0, 0.25), 0, id="footprint-only-90"),
