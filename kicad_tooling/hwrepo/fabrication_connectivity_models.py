@@ -195,7 +195,8 @@ class FabricationConnectivitySummary(StrictModel):
         "61",
         "62",
         "63",
-    ] = "63"
+        "64",
+    ] = "64"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]

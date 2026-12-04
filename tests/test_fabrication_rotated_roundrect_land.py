@@ -52,6 +52,22 @@ def _roundrect_pad(
             135_000,
             id="pad-local-135-no-footprint",
         ),
+        pytest.param(
+            225_000,
+            225_000,
+            225_000,
+            (1.6, 1.0, 0.25, 45.0),
+            45_000,
+            id="pad-local-225-no-footprint",
+        ),
+        pytest.param(
+            315_000,
+            135_000,
+            315_000,
+            (1.6, 1.0, 0.25, 135.0),
+            135_000,
+            id="pad-local-315-no-footprint",
+        ),
         pytest.param(90_000, 90_000, 90_000, (1.0, 1.6, 0.25), 0, id="pad-local-90"),
         pytest.param(180_000, 0, 180_000, (1.6, 1.0, 0.25), 0, id="pad-local-180"),
         pytest.param(0, 45_000, 45_000, (1.6, 1.0, 0.25), 0, id="footprint-only-45"),
@@ -105,6 +121,8 @@ def test_supported_native_roundrect_rotations_match_source_flash(
         pytest.param(135_000, 45_000, id="pad-135-footprint-45"),
         pytest.param(135_000, 90_000, id="pad-135-footprint-90"),
         pytest.param(135_000, 135_000, id="pad-135-footprint-135"),
+        pytest.param(225_000, 0, id="pad-225-no-footprint"),
+        pytest.param(315_000, 0, id="pad-315-no-footprint"),
     ),
 )
 def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
@@ -124,14 +142,14 @@ def test_native_combined_roundrect_rotation_matches_pad_local_aperture(
             GerberFeature(
                 kind="flash",
                 points=((9.0, -10.0),),
-                aperture=("RR", (1.6, 1.0, 0.25, pad_rotation / 1000)),
+                aperture=("RR", (1.6, 1.0, 0.25, (pad_rotation % 180_000) / 1000)),
             ),
         ),
     )
 
     assert assessment.unreviewed == ()
     assert len(assessment.requirements) == 1
-    assert assessment.requirements[0].aperture_rotation_mdeg == pad_rotation
+    assert assessment.requirements[0].aperture_rotation_mdeg == pad_rotation % 180_000
     assert missing_source_land_flashes((layer,), assessment.requirements) == ()
 
 
@@ -170,7 +188,7 @@ def test_rotated_roundrect_outline_mismatch_is_not_a_source_land_match(
 
 def test_unprobed_roundrect_pad_rotation_stays_unreviewed() -> None:
     assessment = source_land_assessment(
-        (_roundrect_pad(pad_rotation=135_000, land_rotation=165_000),), ()
+        (_roundrect_pad(pad_rotation=315_000, land_rotation=345_000),), ()
     )
 
     assert assessment.requirements == ()

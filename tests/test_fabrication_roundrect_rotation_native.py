@@ -164,15 +164,17 @@ def test_native_rotated_roundrect_aperture_area_is_measured_and_configurable(
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
 @pytest.mark.parametrize(
-    ("pad_rotation", "footprint_rotation"),
+    ("pad_rotation", "footprint_rotation", "aperture_rotation"),
     (
-        pytest.param(45, 45, id="pad-45-footprint-45"),
-        pytest.param(45, 90, id="pad-45-footprint-90"),
-        pytest.param(45, 135, id="pad-45-footprint-135"),
-        pytest.param(135, 0, id="pad-135-no-footprint"),
-        pytest.param(135, 45, id="pad-135-footprint-45"),
-        pytest.param(135, 90, id="pad-135-footprint-90"),
-        pytest.param(135, 135, id="pad-135-footprint-135"),
+        pytest.param(45, 45, 45, id="pad-45-footprint-45"),
+        pytest.param(45, 90, 45, id="pad-45-footprint-90"),
+        pytest.param(45, 135, 45, id="pad-45-footprint-135"),
+        pytest.param(135, 0, 135, id="pad-135-no-footprint"),
+        pytest.param(135, 45, 135, id="pad-135-footprint-45"),
+        pytest.param(135, 90, 135, id="pad-135-footprint-90"),
+        pytest.param(135, 135, 135, id="pad-135-footprint-135"),
+        pytest.param(225, 0, 45, id="pad-225-no-footprint"),
+        pytest.param(315, 0, 135, id="pad-315-no-footprint"),
     ),
 )
 def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
@@ -180,6 +182,7 @@ def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
     version: str,
     pad_rotation: int,
     footprint_rotation: int,
+    aperture_rotation: int,
 ) -> None:
     fixture_directory = tmp_path / "fixtures"
     fixture_directory.mkdir()
@@ -220,7 +223,9 @@ def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
 
     assert len(flashes) == 1
     assert flashes[0].aperture is not None
-    assert flashes[0].aperture[1] == pytest.approx((1.6, 1.0, 0.25, float(pad_rotation)), abs=2e-6)
+    assert flashes[0].aperture[1] == pytest.approx(
+        (1.6, 1.0, 0.25, float(aperture_rotation)), abs=2e-6
+    )
 
     settings = FabricationConnectivitySettings(check_raster_phase_stability=False)
     control = analyze_fabrication_connectivity(board, output_directory, settings)
@@ -250,7 +255,7 @@ def test_native_combined_roundrect_rotation_retains_pad_local_aperture(
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
-@pytest.mark.parametrize("pad_rotation", (45, 135))
+@pytest.mark.parametrize("pad_rotation", (45, 135, 225, 315))
 def test_native_rotated_roundrect_copper_aperture_mismatch_is_reviewed(
     tmp_path: Path, version: str, pad_rotation: int
 ) -> None:

@@ -259,7 +259,9 @@ pad-local angle and source dimensions, including when the combined land orientat
 turn. The same bounded combinations are supported for rounded-rectangle lands; exact exports keep
 the source dimensions and pad-local 45° or 135° `RoundRect` aperture angle across footprint
 rotations of 45°, 90°, and 135°. Pad-local 135° with no footprint rotation is also verified and
-retains its 135° aperture angle. All three shapes are verified on KiCad 10.0.0 and 10.0.5. Other
+retains its 135° aperture angle. Pad-local 225° and 315° with no footprint rotation are also
+verified; KiCad exports their equivalent 45° and 135° aperture angles. All three shapes are
+verified on KiCad 10.0.0 and 10.0.5. Other
 combined source and footprint angles and other pad-local angles remain unreviewed or unsupported.
 The capsule's
 bounds and raster share its centerline and circular-end geometry, and
