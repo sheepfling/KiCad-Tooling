@@ -43,14 +43,30 @@ _MINIMUM = FabricationPasteApertureMinimum(
     layer="F.Paste",
     minimum_area_ratio=0.5,
 )
+_CHAMFER_MINIMUM = FabricationPasteApertureMinimum(
+    reference="J3",
+    pad="1",
+    layer="F.Paste",
+    minimum_area_ratio=0.99,
+)
+_RECTANGULAR_PAD = (
+    '(pad "1" smd rect (at 0 0) (size 1.6 1.0) (layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+)
+_CHAMFERED_PAD = (
+    '(pad "1" smd rect (at 0 0) (size 1.6 1.0) '
+    "(chamfer_ratio 0.25) (chamfer top_left) "
+    '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+)
 
 
-def _settings(*, mode: str = "review", ignores=()) -> FabricationConnectivitySettings:
+def _settings(
+    *, mode: str = "review", ignores=(), minimum: FabricationPasteApertureMinimum = _MINIMUM
+) -> FabricationConnectivitySettings:
     return FabricationConnectivitySettings(
         mode=mode,
         check_raster_phase_stability=False,
         check_solder_paste_aperture_coverage=True,
-        paste_aperture_minimums=(_MINIMUM,),
+        paste_aperture_minimums=(minimum,),
         ignores=ignores,
     )
 
@@ -72,6 +88,40 @@ def _shrink_flash_aperture(text: str, x_mm: int, y_mm: int) -> str:
     match = matches[0]
     replacement = match.group(0).replace(match.group(1), "0.3", 1)
     return text[: match.start()] + replacement + text[match.end() :]
+
+
+def _shrink_freepoly_aperture(text: str, scale: float) -> str:
+    """Scale exactly one KiCad FreePoly aperture polygon around its origin."""
+    prefix = "%AMFreePoly0*\n"
+    if text.count(prefix) != 1 or not 0 < scale < 1:
+        raise AssertionError("expected one bounded KiCad FreePoly macro and a shrink scale")
+    start = text.index(prefix) + len(prefix)
+    end = text.index("*%", start)
+    fields = text[start:end].split(",")
+    if len(fields) < 10 or fields[:2] != ["4", "1"] or fields[-1] != "$1":
+        raise AssertionError("unexpected KiCad FreePoly macro format")
+    vertex_count = int(fields[2])
+    coordinates = tuple(float(value) for value in fields[3:-1])
+    if len(coordinates) % 2:
+        raise AssertionError("FreePoly macro has an unmatched coordinate")
+    points = tuple(zip(coordinates[::2], coordinates[1::2], strict=True))
+    while len(points) > vertex_count and points[-1] == points[-2] == points[0]:
+        points = points[:-1]
+    if len(points) != vertex_count or points[0] != points[-1]:
+        raise AssertionError("FreePoly macro does not contain the declared vertex count")
+    scaled = ",".join(f"{value * scale:.6f}" for value in coordinates)
+    return (
+        text[:start]
+        + fields[0]
+        + ","
+        + fields[1]
+        + ","
+        + fields[2]
+        + ","
+        + scaled
+        + ",$1"
+        + text[end:]
+    )
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
@@ -218,3 +268,82 @@ def test_native_roundrect_paste_opening_has_measurable_source_area(
     assert finding.paste_area_evidence is not None
     assert finding.paste_area_evidence.source_shape == "roundrect"
     assert finding.paste_area_evidence.observed_area_ratio == pytest.approx(0.25)
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_chamfered_paste_area_minimum_is_measured_and_configurable(
+    tmp_path: Path, version: str
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    if source.count(_RECTANGULAR_PAD) != 1:
+        raise AssertionError("expected one tooling-owned rectangular J3 pad")
+    board.write_text(source.replace(_RECTANGULAR_PAD, _CHAMFERED_PAD, 1), encoding="utf-8")
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    export_fabrication_outputs(
+        image,
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    export_solder_paste_gerbers(image, tmp_path, fixture_directory, output_directory, board)
+    settings = _settings(minimum=_CHAMFER_MINIMUM)
+    control = analyze_fabrication_connectivity(board, output_directory, settings)
+    repeated_control = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert control == repeated_control
+    assert control.solder_paste_aperture_coverage == "complete"
+    assert control.paste_aperture_minimum_coverage == "complete"
+    assert control.paste_aperture_minimums_checked == 1
+    assert control.paste_aperture_minimums_unreviewed == 0
+    assert "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA" not in {
+        finding.code for finding in control.findings
+    }
+
+    paste_gerber = output_directory / "board-F_Paste.gbr"
+    original = paste_gerber.read_text(encoding="utf-8")
+    paste_gerber.write_text(_shrink_freepoly_aperture(original, 0.5), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, settings)
+    repeated_fault = analyze_fabrication_connectivity(board, output_directory, settings)
+
+    assert fault == repeated_fault
+    assert fault.status == "REVIEW"
+    assert fault.solder_paste_aperture_coverage == "complete"
+    assert fault.paste_aperture_minimum_coverage == "complete"
+    assert fault.paste_aperture_minimums_checked == 1
+    assert fault.paste_aperture_minimums_unreviewed == 0
+    finding = next(
+        item for item in fault.findings if item.code == "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA"
+    )
+    assert finding.contacts == ("J3-1",)
+    assert finding.paste_area_evidence is not None
+    assert finding.paste_area_evidence.source_shape == "chamfered_rect"
+    assert finding.paste_area_evidence.observed_area_ratio < _CHAMFER_MINIMUM.minimum_area_ratio
+
+    blocked = analyze_fabrication_connectivity(
+        board, output_directory, _settings(mode="block", minimum=_CHAMFER_MINIMUM)
+    )
+    ignored = analyze_fabrication_connectivity(
+        board,
+        output_directory,
+        _settings(
+            mode="block",
+            minimum=_CHAMFER_MINIMUM,
+            ignores=(
+                FabricationConnectivityIgnore(
+                    fingerprint=finding.fingerprint,
+                    reason="synthetic exact-fingerprint paste minimum exception",
+                ),
+            ),
+        ),
+    )
+    assert blocked.status == "FAIL"
+    assert finding in ignored.ignored_findings
+    assert all(item.code != "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA" for item in ignored.findings)

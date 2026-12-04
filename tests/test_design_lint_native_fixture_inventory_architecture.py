@@ -88,6 +88,16 @@ _NON_RULE_NATIVE_TESTS = MappingProxyType(
             None,
             "test_native_centered_but_undersized_paste_opening_is_contract_review",
         ): "This lane checks one project-authored minimum paste-area requirement against synthetic source and exact-version KiCad Gerber output; it does not infer stencil design intent or approve fabrication.",
+        (
+            "tests.test_fabrication_paste_area_minimums_native",
+            None,
+            "test_native_roundrect_paste_opening_has_measurable_source_area",
+        ): "This lane checks a synthetic round-rectangle paste aperture against a project-authored minimum; it does not infer stencil design intent or approve fabrication.",
+        (
+            "tests.test_fabrication_paste_area_minimums_native",
+            None,
+            "test_native_chamfered_paste_area_minimum_is_measured_and_configurable",
+        ): "This lane checks a synthetic chamfered paste aperture against a project-authored minimum; it does not infer stencil design intent or approve fabrication.",
     }
 )
 

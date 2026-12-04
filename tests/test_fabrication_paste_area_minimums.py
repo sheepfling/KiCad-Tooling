@@ -181,18 +181,107 @@ def test_roundrect_without_a_supported_corner_ratio_remains_unreviewed() -> None
     assert observation.unreviewed_reason == "unsupported_source_roundrect_ratio"
 
 
-def test_chamfered_source_area_minimum_remains_unreviewed() -> None:
+def test_chamfered_source_area_minimum_measures_freepoly_aperture() -> None:
     target = next(item for item in _pads() if item.reference == "J3")
     chamfered = replace(target, chamfer_ratio=0.25, chamfer_corners=("top_left",))
+    vertices = (
+        (-0.8, 0.25),
+        (-0.55, 0.5),
+        (0.55, 0.5),
+        (0.645671, 0.480970),
+        (0.726777, 0.426777),
+        (0.780970, 0.345671),
+        (0.8, 0.25),
+        (0.8, -0.25),
+        (0.780970, -0.345671),
+        (0.726777, -0.426777),
+        (0.645671, -0.480970),
+        (0.55, -0.5),
+        (-0.55, -0.5),
+        (-0.645671, -0.480970),
+        (-0.726777, -0.426777),
+        (-0.780970, -0.345671),
+        (-0.8, -0.25),
+        (-0.8, 0.25),
+    )
     layer = GerberLayer(
         "paste.gbr",
         "F.Paste",
-        (GerberFeature("flash", ((13.0, -10.0),), aperture=("R", (1.6, 1.0))),),
+        (
+            GerberFeature(
+                "flash",
+                ((13.0, -10.0),),
+                aperture=("FP", tuple(value for point in vertices for value in point)),
+            ),
+        ),
     )
+
+    observation = assess_paste_aperture_minimums(
+        (layer,), (chamfered,), (_minimum("J3", ratio=0.99),)
+    )[0]
+
+    assert observation.unreviewed_reason is None
+    assert observation.source_shape == "chamfered_rect"
+    assert observation.source_area_mm2 == pytest.approx(1.528512155637)
+    assert observation.aperture_area_mm2 == pytest.approx(1.524756503969)
+    assert observation.observed_area_ratio == pytest.approx(0.997542936342)
+    assert observation.observed_area_ratio >= observation.requirement.minimum_area_ratio
+
+
+def test_chamfered_rectangle_without_ratio_remains_unreviewed() -> None:
+    target = next(item for item in _pads() if item.reference == "J3")
+    chamfered = replace(target, chamfer_corners=("top_left",))
+    layer = GerberLayer("paste.gbr", "F.Paste", ())
 
     observation = assess_paste_aperture_minimums((layer,), (chamfered,), (_minimum("J3"),))[0]
 
     assert observation.unreviewed_reason == "unsupported_source_chamfered_pad"
+
+
+@pytest.mark.parametrize(
+    "corners",
+    (
+        ("top_left",),
+        ("top_left", "top_right"),
+        ("top_left", "top_right", "bottom_left"),
+        ("top_left", "top_right", "bottom_left", "bottom_right"),
+    ),
+)
+def test_chamfered_source_area_accounts_for_each_selected_corner(
+    corners: tuple[str, ...],
+) -> None:
+    target = next(item for item in _pads() if item.reference == "J3")
+    chamfered = replace(target, chamfer_ratio=0.25, chamfer_corners=corners)
+    layer = GerberLayer("paste.gbr", "F.Paste", ())
+
+    observation = assess_paste_aperture_minimums((layer,), (chamfered,), (_minimum("J3"),))[0]
+
+    length_squared = 0.25**2
+    chamfered_area = len(corners) * length_squared / 2
+    rounded_area = (4 - len(corners)) * (1 - 3.141592653589793 / 4) * length_squared
+    assert observation.unreviewed_reason is None
+    assert observation.source_area_mm2 == pytest.approx(1.6 - chamfered_area - rounded_area)
+
+
+def test_offset_freepoly_aperture_is_not_counted_as_zero_area() -> None:
+    target = next(item for item in _pads() if item.reference == "J3")
+    vertices = (-0.8, -0.5, 0.8, -0.5, 0.8, 0.5, -0.8, 0.5, -0.8, -0.5)
+    layer = GerberLayer(
+        "paste.gbr",
+        "F.Paste",
+        (
+            GerberFeature(
+                "flash",
+                ((14.0, -10.0),),
+                aperture=("FP", vertices),
+            ),
+        ),
+    )
+
+    observation = assess_paste_aperture_minimums((layer,), (target,), (_minimum("J3"),))[0]
+
+    assert observation.unreviewed_reason == "offset_or_segmented_apertures"
+    assert observation.aperture_area_mm2 is None
 
 
 def test_custom_unsupported_and_ambiguous_pads_remain_unreviewed() -> None:

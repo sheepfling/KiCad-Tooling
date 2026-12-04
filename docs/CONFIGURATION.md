@@ -265,7 +265,9 @@ Chamfered source pads produce `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason
 `unsupported_chamfered_pad`. The analyzer accepts and rasterizes KiCad `FreePoly0` outlines for
 connectivity, but it does not compare those outlines with the authored chamfer settings. The
 source-sized land check therefore remains unreviewed and does not claim the chamfered land is
-present or missing.
+present or missing. A separate project-authored solder-paste minimum can measure supported
+chamfered-rectangle paste openings; that measurement does not resolve the copper-land geometry
+finding or prove the full land outline.
 
 `review` (the default) retains findings in the export receipt without blocking
 the export. `block` fails the export when the analyzer reports an open, short,
@@ -416,14 +418,19 @@ the same `review` or `block` policy and exact-fingerprint ignore process. A
 complete absence of Gerber output near the source pad has zero measured area
 and produces the below-minimum finding. Nearby off-center or segmented output
 is left unreviewed and retains the existing missing-opening finding rather than
-being interpreted as zero area. The area
-comparison currently supports circular, rectangular, and oval source pads with
-a single centered circular, rectangular, oval, polygon, or closed filled-region
-opening. Chamfered source pads, unsupported source shapes, custom padstacks, ambiguous multiple
-centered openings, nearby off-center/segmented openings, and unbound
-requirements remain unreviewed instead of receiving an area pass. This does
-not verify stencil segmentation, paste volume, solderability, or manufacturing
-quality.
+being interpreted as zero area. The area comparison supports circular,
+rectangular, oval, and round-rectangle source pads with a single centered
+circular, rectangular, oval, polygon, supported `FreePoly`, or closed
+filled-region opening. It also measures a chamfered rectangular source pad when
+KiCad provides a finite chamfer ratio, declared corner list, and supported
+centered `FreePoly` output. Its source-area calculation subtracts the declared
+chamfer triangles and treats the other corners as rounded at the same KiCad
+corner length. The source copper-land outline remains separately unreviewed by
+the land-geometry check. Unsupported source shapes, malformed chamfer data,
+custom padstacks, unsupported macro rotations, ambiguous multiple centered
+openings, nearby off-center/segmented openings, and unbound requirements remain
+unreviewed instead of receiving an area pass. This does not verify stencil
+segmentation, paste volume, solderability, or manufacturing quality.
 
 ## Approve a different KiCad version
 

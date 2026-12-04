@@ -9,7 +9,11 @@ from itertools import pairwise
 from .fabrication_artwork_models import GerberFeature, GerberLayer
 from .fabrication_connectivity_models import FabricationPasteApertureMinimum
 from .fabrication_contact_aperture_geometry import feature_contains_center
-from .fabrication_contact_source import SourceComponentPad, kicad_roundrect_radius_nm
+from .fabrication_contact_source import (
+    SourceComponentPad,
+    kicad_chamfer_length_nm,
+    kicad_roundrect_radius_nm,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +52,7 @@ def assess_paste_aperture_minimums(
         if pad.has_custom_padstack:
             observations.append(_unreviewed(requirement, "custom_padstack"))
             continue
-        if pad.chamfer_corners:
+        if pad.chamfer_corners and not _supports_chamfered_rectangle(pad):
             observations.append(_unreviewed(requirement, "unsupported_source_chamfered_pad"))
             continue
         if pad.pad_shape == "roundrect" and pad.roundrect_rratio is None:
@@ -58,6 +62,7 @@ def assess_paste_aperture_minimums(
         if source_area is None:
             observations.append(_unreviewed(requirement, "unsupported_source_pad_shape"))
             continue
+        source_shape = "chamfered_rect" if pad.chamfer_corners else pad.pad_shape
         layer = by_layer.get(requirement.layer.casefold())
         if layer is None:
             observations.append(_unreviewed(requirement, "paste_gerber_missing"))
@@ -74,7 +79,7 @@ def assess_paste_aperture_minimums(
             observations.append(
                 PasteApertureAreaObservation(
                     requirement=requirement,
-                    source_shape=pad.pad_shape,
+                    source_shape=source_shape,
                     source_area_mm2=source_area,
                     aperture_area_mm2=0.0,
                     observed_area_ratio=0.0,
@@ -98,7 +103,7 @@ def assess_paste_aperture_minimums(
         observations.append(
             PasteApertureAreaObservation(
                 requirement=requirement,
-                source_shape=pad.pad_shape,
+                source_shape=source_shape,
                 source_area_mm2=source_area,
                 aperture_area_mm2=aperture_area,
                 observed_area_ratio=aperture_area / source_area,
@@ -160,6 +165,17 @@ def _feature_bounds_mm(
             expansion = max(sizes[:2]) / 2
         elif shape == "P" and len(sizes) in {2, 3}:
             expansion = sizes[0] / 2
+        elif shape == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
+            if len(feature.points) != 1:
+                return None
+            center_x, center_y = feature.points[0]
+            local_xs, local_ys = sizes[::2], sizes[1::2]
+            return (
+                center_x + min(local_xs),
+                center_y + min(local_ys),
+                center_x + max(local_xs),
+                center_y + max(local_ys),
+            )
         else:
             return None
     elif feature.kind == "stroke":
@@ -189,7 +205,20 @@ def _source_pad_area_mm2(pad: SourceComponentPad) -> float | None:
         return None
     x_mm, y_mm = pad.size_x_nm / 1_000_000, pad.size_y_nm / 1_000_000
     if pad.pad_shape == "rect":
-        return x_mm * y_mm
+        area_mm2 = x_mm * y_mm
+        if pad.chamfer_corners:
+            if not _supports_chamfered_rectangle(pad):
+                return None
+            assert pad.chamfer_ratio is not None
+            corner_length_mm = (
+                kicad_chamfer_length_nm(pad.size_x_nm, pad.size_y_nm, pad.chamfer_ratio) / 1_000_000
+            )
+            corner_area_mm2 = corner_length_mm**2
+            chamfered = len(pad.chamfer_corners)
+            rounded = 4 - chamfered
+            # KiCad rounds the unchamfered corners using the same corner length.
+            area_mm2 -= corner_area_mm2 * (chamfered / 2 + rounded * (1 - math.pi / 4))
+        return area_mm2 if area_mm2 > 0 else None
     if pad.pad_shape == "circle" and pad.size_x_nm == pad.size_y_nm:
         return math.pi * x_mm * x_mm / 4
     if pad.pad_shape == "oval":
@@ -225,7 +254,26 @@ def _feature_area_mm2(feature: GerberFeature) -> float | None:
     if shape == "RR" and len(sizes) == 3:
         width, height, radius = sizes
         return width * height - (4 - math.pi) * radius * radius
+    if shape == "FP" and len(sizes) >= 8 and len(sizes) % 2 == 0:
+        return _polygon_area_mm2(tuple(zip(sizes[::2], sizes[1::2], strict=True)))
     return None
+
+
+def _supports_chamfered_rectangle(pad: SourceComponentPad) -> bool:
+    """Return whether the source gives a bounded rounded/chamfered rectangle."""
+    return (
+        pad.pad_shape == "rect"
+        and pad.size_x_nm is not None
+        and pad.size_x_nm > 0
+        and pad.size_y_nm is not None
+        and pad.size_y_nm > 0
+        and pad.chamfer_ratio is not None
+        and math.isfinite(pad.chamfer_ratio)
+        and 0 <= pad.chamfer_ratio < 0.5
+        and bool(pad.chamfer_corners)
+        and set(pad.chamfer_corners) <= {"top_left", "top_right", "bottom_left", "bottom_right"}
+        and len(set(pad.chamfer_corners)) == len(pad.chamfer_corners)
+    )
 
 
 def _polygon_area_mm2(points: tuple[tuple[float, float], ...]) -> float | None:

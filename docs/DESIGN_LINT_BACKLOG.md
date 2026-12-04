@@ -875,7 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc925):** LINT-584
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc926):** LINT-585
+  detects a missing chamfered-land flash even when connected route copper masks
+  the missing pad aperture. The tag-scoped selection passed 232 tests,
+  including exact-version Docker exports for KiCad 10.0.0 and 10.0.5. Linux
+  and Windows type checks, wheel/sdist builds, and installed-wheel verification
+  against a separate project checkout passed in GitHub Actions run 1393
+  (`47321443027`). Package and preview jobs were skipped under prerelease policy.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc925):** LINT-584
   bounds KiCad `FreePoly0` parsing and preserves explicit REVIEW coverage for
   chamfered source pads whose geometry is not yet compared with the export.
   The tag-scoped selection passed 82 tests, including exact-version Docker
@@ -32956,7 +32963,8 @@ acceptance threads while new lint features proceed:
   corners. Since source-to-FreePoly shape comparison is not implemented, emit
   `SOURCE_LAND_GEOMETRY_UNREVIEWED` with reason `unsupported_chamfered_pad`
   instead of matching the artifact as a rectangular source land. Project-authored
-  solder-paste area minimums for chamfered source pads also remain unreviewed.
+  solder-paste area minimums for chamfered source pads remained unreviewed at
+  this stage; LINT-586 later adds a separate bounded area comparison.
 - **Boundary:** Exact native evidence covers KiCad 10.0.0 and 10.0.5. The new
   path does not prove chamfered-land dimensions against the source pad or detect
   a missing chamfered land flash when other copper retains connectivity. That
@@ -32993,7 +33001,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-585 — Detect missing chamfered-land flashes behind connected copper
 
-- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Status:** Complete; local and hosted scoped acceptance passed.
 - **Priority:** P1 fabrication-evidence coverage. LINT-584 can parse KiCad's
   chamfered-pad `FreePoly0` aperture and preserve an explicit unreviewed result,
   but a missing aperture can still be masked by same-net route copper at the
@@ -33008,10 +33016,11 @@ acceptance threads while new lint features proceed:
   fabrication-connectivity analyzer version to 47; report schema is unchanged.
 - **Boundary:** This is a partial aperture-presence signature, not full
   source-to-FreePoly outline equality. Curved corners, custom padstacks, other
-  source shapes, rotations, coincident source pads, paste-area requirements,
-  manufacturing quality, and fabricated-board continuity remain unreviewed or
-  outside this check. Unsupported cases do not count as a clean source-land
-  match. Findings continue through existing `review`/`block` and exact-fingerprint
+  source shapes, rotations, coincident source pads, paste-area requirements
+  (covered separately by LINT-586), manufacturing quality, and fabricated-board
+  continuity remain unreviewed or outside this check. Unsupported cases do not
+  count as a clean source-land match. Findings continue through existing
+  `review`/`block` and exact-fingerprint
   ignore policy.
 - **Fixtures:** Synthetic source/artifact cases exercise matching center,
   bounds, chamfer-edge endpoints, quantization tolerance, mismatches, and
@@ -33033,6 +33042,52 @@ acceptance threads while new lint features proceed:
   deterministic REVIEW/BLOCK/ignore behavior. The focused architecture and
   marker selection passed 23 tests. Changed-module Pyright on Linux and Windows targets,
   Ruff, Rumdl, mdrepo, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc926` passed
+  GitHub Actions run 1393 (`47321443027`).
+  The scoped selection passed 232 tests, including digest-pinned KiCad 10.0.0
+  and 10.0.5 exports. Linux and Windows Pyright, wheel/sdist builds, installed
+  package checks, and external-project rehearsal all passed.
+
+#### LINT-586 — Measure authored solder-paste minimums for chamfered lands
+
+- **Status:** Implemented; local scoped acceptance passed, hosted acceptance pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-584 and LINT-585 recognize
+  chamfered copper apertures, but an authored solder-paste minimum for the same
+  pad remained unreviewed even when KiCad emitted a supported `FreePoly` flash.
+- **Predicate:** For a unique uncustomized rectangular surface pad with a finite
+  KiCad chamfer ratio and one or more declared chamfer corners, calculate the
+  source land area from its size and corner configuration. KiCad rounds each
+  unchamfered corner with the same corner length used for the chamfers. Measure
+  one centered, supported Gerber `FreePoly` aperture by its closed polygon area
+  and compare it with the project's exact `minimum_area_ratio`. The source
+  finding identifies the geometry as `chamfered_rect`.
+- **Boundary:** The project-authored ratio remains the only threshold; the tool
+  does not invent a universal paste-area minimum. Custom padstacks, unsupported
+  source shapes, missing or malformed chamfer data, rotated or unsupported
+  aperture macros, ambiguous/segmented output, and unsupported polygons remain
+  unreviewed. A geometric ratio does not establish stencil release, paste
+  transfer, assembly quality, or manufacturing acceptance. Existing
+  `review`/`block` and exact-fingerprint ignore behavior applies. Advance the
+  fabrication-connectivity analyzer version to 48; the report schema is
+  unchanged.
+- **Fixtures:** A tooling-owned synthetic rectangular pad is chamfered and
+  exported by digest-pinned KiCad 10.0.0 and 10.0.5. The intact `FreePoly`
+  aperture is checked against an authored 0.99 area ratio; the fault scales the
+  native macro coordinates to fall below that authored minimum. Repeated runs,
+  coverage state, REVIEW/BLOCK, and exact-fingerprint ignore behavior are
+  controlled. Unit cases cover one through four chamfered corners and reject an
+  off-center FreePoly as a zero-area reading. No external or proprietary project
+  source is used.
+- **Selection:** Run `tests/test_fabrication_paste_area_minimums.py` with
+  `design_lint`, `evidence_lint`, and `pcb_lint`; run the fabrication analyzer
+  version assertions in the focused evidence selection. Run the chamfered
+  native test in the digest-pinned lane with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The exact prerelease evidence selection
+  passed 221 tests, including all six paste-area native cases on digest-pinned
+  KiCad 10.0.0 and 10.0.5. Focused architecture checks passed 12 tests; scoped
+  Pyright on Linux and Windows targets reported zero diagnostics. Ruff, Rumdl,
+  mdrepo, and `git diff --check` passed.
 
 ## Completion and release gate
 
