@@ -9,7 +9,7 @@ from itertools import pairwise
 from .fabrication_artwork_models import GerberFeature, GerberLayer
 from .fabrication_connectivity_models import FabricationPasteApertureMinimum
 from .fabrication_contact_aperture_geometry import feature_contains_center
-from .fabrication_contact_source import SourceComponentPad
+from .fabrication_contact_source import SourceComponentPad, kicad_roundrect_radius_nm
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +47,9 @@ def assess_paste_aperture_minimums(
             continue
         if pad.has_custom_padstack:
             observations.append(_unreviewed(requirement, "custom_padstack"))
+            continue
+        if pad.pad_shape == "roundrect" and pad.roundrect_rratio is None:
+            observations.append(_unreviewed(requirement, "unsupported_source_roundrect_ratio"))
             continue
         source_area = _source_pad_area_mm2(pad)
         if source_area is None:
@@ -150,6 +153,8 @@ def _feature_bounds_mm(
             expansion = sizes[0] / 2
         elif shape in {"R", "O"} and len(sizes) == 2:
             expansion = max(sizes) / 2
+        elif shape == "RR" and len(sizes) == 3:
+            expansion = max(sizes[:2]) / 2
         elif shape == "P" and len(sizes) in {2, 3}:
             expansion = sizes[0] / 2
         else:
@@ -187,6 +192,13 @@ def _source_pad_area_mm2(pad: SourceComponentPad) -> float | None:
     if pad.pad_shape == "oval":
         short, long = sorted((x_mm, y_mm))
         return (long - short) * short + math.pi * short * short / 4
+    if pad.pad_shape == "roundrect" and pad.roundrect_rratio is not None:
+        assert pad.size_x_nm is not None and pad.size_y_nm is not None
+        radius = (
+            kicad_roundrect_radius_nm(pad.size_x_nm, pad.size_y_nm, pad.roundrect_rratio)
+            / 1_000_000
+        )
+        return x_mm * y_mm - (4 - math.pi) * radius * radius
     return None
 
 
@@ -207,6 +219,9 @@ def _feature_area_mm2(feature: GerberFeature) -> float | None:
         diameter, vertices = sizes[:2]
         if vertices.is_integer() and 3 <= vertices <= 12:
             return vertices * diameter * diameter * math.sin(2 * math.pi / vertices) / 8
+    if shape == "RR" and len(sizes) == 3:
+        width, height, radius = sizes
+        return width * height - (4 - math.pi) * radius * radius
     return None
 
 

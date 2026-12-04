@@ -185,6 +185,15 @@ def _draw_feature(draw: ImageDraw.ImageDraw, canvas: _Canvas, feature: GerberFea
                 draw.rounded_rectangle(box, radius=min(width, height) / 2, fill=255)
             else:
                 draw.rectangle(box, fill=255)
+        elif kind == "RR":
+            width = sizes[0] * canvas.density
+            height = sizes[1] * canvas.density
+            radius = sizes[2] * canvas.density
+            draw.rounded_rectangle(
+                (x - width / 2, y - height / 2, x + width / 2, y + height / 2),
+                radius=radius,
+                fill=255,
+            )
         elif kind == "P":
             diameter, vertices = sizes[:2]
             rotation = sizes[2] if len(sizes) > 2 else 0.0

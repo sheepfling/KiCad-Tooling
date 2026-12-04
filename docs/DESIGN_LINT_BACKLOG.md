@@ -32811,7 +32811,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-582 — Check project-authored minimum solder-paste area
 
-- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Status:** Implemented; scoped hosted acceptance passed.
 - **Priority:** P1 fabrication-evidence integrity. LINT-581 detects a missing
   opening at the source pad center but accepts a centered opening that is much
   smaller than the nominal pad. A universal acceptable ratio is not known, so
@@ -32862,6 +32862,62 @@ acceptance threads while new lint features proceed:
   lint-suite, and fabrication architecture selection passed 78 tests. Linux and
   Windows-targeted Pyright reported zero diagnostics. Ruff, Rumdl, mdrepo,
   `git diff --check`, and tag-scope preflight passed.
+- **Hosted acceptance:** Annotated tag `v0.5.3rc922` at commit `16230b9e`
+  passed GitHub Actions run `47293783630`. The scoped evidence-lint gate and
+  installed-wheel external-project rehearsal passed; package and preview jobs
+  were skipped under prerelease policy.
+
+#### LINT-583 — Measure rounded-rectangle solder-paste apertures
+
+- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. LINT-582 supports circular,
+  rectangular, oval, polygon, and closed-region Gerber apertures, but KiCad
+  exports rounded-rectangle pads through an aperture macro that the bounded
+  Gerber parser previously rejected. Common rounded-rectangle source pads
+  therefore remained unreviewed for project-authored paste-area minimums.
+- **Predicate:** Parse only the known KiCad `RoundRect` aperture macro and
+  unrotated D-code representation. Recover Gerber aperture width, height, and
+  radius from its radius and four corner coordinates. Derive the source pad
+  radius from `roundrect_rratio` times the smaller source dimension and compare
+  the measured paste area against the source pad area:
+  `width * height - (4 - pi) * radius^2`. KiCad's 10.0.5 implementation
+  documents the ratio relative to the smaller pad dimension and rounds the
+  resulting radius in internal units ([KiCad 10.0.5 source][kicad-10.0.5-padstack]).
+  Unknown or mutated macro definitions, rotated macro apertures, and missing
+  or invalid source ratios fail closed or remain unreviewed rather than being
+  approximated. Rounded rectangles also participate in the source-land
+  comparison and fabrication raster geometry.
+- **Boundary:** Native controls and faults cover exact KiCad 10.0.0 and 10.0.5
+  Docker images. This does not claim compatibility with every KiCad release,
+  arbitrary Gerber macros, rotated macro apertures, custom padstacks, or
+  independent fabrication interpretations of rounded corners. A matching
+  schematic or source pad shape does not establish the physical paste volume
+  or solder-joint quality.
+- **Fixtures:** A tooling-owned synthetic Gerber checks the recognized macro
+  and a changed primitive sequence is rejected. Synthetic source-paste tests
+  check area calculation and missing-ratio review. Exact-version native
+  controls confirm that each pinned KiCad image exports a measurable
+  rounded-rectangle aperture; the fault shrinks only that aperture to one
+  quarter of its original area and expects a source-bound REVIEW finding. The
+  same exports exercise rounded-rectangle source-land mapping. No external or
+  proprietary project source is used.
+- **Selection:** Run `tests/test_fabrication_gerber_aperture_values.py` and
+  `tests/test_fabrication_paste_area_minimums.py` for parser, geometry,
+  contract, and policy behavior. Run
+  `tests/test_fabrication_paste_area_minimums_native.py` in Docker with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1` for exact-version controls and
+  faults. Include `tests/test_fabrication_connectivity.py` and
+  `tests/test_fabrication_paste_coverage.py` when checking adjacent parser,
+  land mapping, and raster consumers.
+- **Local validation (2026-12-04):** The focused synthetic parser, source-area,
+  connectivity, paste-coverage, and hash-seed selection passed 77 tests. Four
+  digest-pinned Docker cases passed across KiCad 10.0.0 and 10.0.5, covering
+  native rounded-rectangle controls and undersized-area faults. Backlog,
+  architecture, module-size, and lint-scope checks passed 70 tests. Linux and
+  Windows-targeted Pyright reported zero diagnostics; Ruff, Rumdl, mdrepo,
+  module-size preflight, and `git diff --check` passed. The package acceptance
+  run built the wheel and sdist, but its isolated install could not resolve
+  pinned dependencies because the local sandbox blocked DNS to PyPI.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate
@@ -32908,6 +32964,7 @@ quality, or first-article continuity.
 [kicad-skills-pcb]: <https://github.com/sabas0ba/kicad_skills/blob/main/docs/guides/kicad-pcb-review.md>
 [usb-c-generic-connector-fixtures]: ../tests/fixtures/design_lint/usb-c-generic-connector-native/README.md
 [kicad-10-erc-cli]: https://docs.kicad.org/10.0/en/cli/cli.html
+[kicad-10.0.5-padstack]: https://gitlab.com/kicad/code/kicad/-/blob/10.0.5/pcbnew/padstack.cpp
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

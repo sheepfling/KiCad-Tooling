@@ -43,6 +43,14 @@ class SourceComponentPad:
     solder_mask_margin_nm: int | None = None
     paste_layers: tuple[Literal["F.Paste", "B.Paste"], ...] = ()
     paste_layers_known: bool = True
+    roundrect_rratio: float | None = None
+
+
+def kicad_roundrect_radius_nm(size_x_nm: int, size_y_nm: int, ratio: float) -> int:
+    """Return KiCad's rounded internal-unit corner radius for a standard pad."""
+    if size_x_nm <= 0 or size_y_nm <= 0 or not math.isfinite(ratio) or not 0 <= ratio <= 0.5:
+        raise ValueError("rounded-rectangle source dimensions or ratio are invalid")
+    return math.floor(min(size_x_nm, size_y_nm) * ratio + 0.5)
 
 
 def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
@@ -126,6 +134,7 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         solder_mask_margin_nm,
                         paste_layers,
                         paste_layers_known,
+                        roundrect_rratio=_pad_roundrect_ratio(board_text, pad, atoms[3]),
                     )
                 )
         return tuple(result)
@@ -182,6 +191,19 @@ def _pad_size(document: str, pad: SExprSpan, reference: str, number: str) -> tup
     if size_x_nm <= 0 or size_y_nm <= 0:
         raise UnsupportedFabricationFormat(f"source pad {reference}.{number} has non-positive size")
     return size_x_nm, size_y_nm
+
+
+def _pad_roundrect_ratio(document: str, pad: SExprSpan, shape: str) -> float | None:
+    if shape != "roundrect":
+        return None
+    try:
+        values = sexpr_field(document, pad, "roundrect_rratio", required=False)
+        if len(values) != 1:
+            return None
+        ratio = _finite_number(values[0])
+    except ValueError:
+        return None
+    return ratio if 0 <= ratio <= 0.5 else None
 
 
 def _pad_net_name(document: str, pad: SExprSpan, reference: str, number: str) -> str | None:

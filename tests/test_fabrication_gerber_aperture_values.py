@@ -67,6 +67,40 @@ def _add_unused_aperture(tmp_path: Path, kind: str, parameters: str) -> tuple[Pa
     return board, fabrication, gerber
 
 
+def _write_kicad_roundrect_gerber(tmp_path: Path, *, altered: bool = False) -> Path:
+    macro = """%AMRoundRect*
+0 Rectangle with rounded corners*
+0 $1 Rounding radius*
+0 $2 $3 $4 $5 $6 $7 $8 $9 X,Y pos of 4 corners*
+0 Add a 4 corners polygon primitive as box body*
+4,1,4,$2,$3,$4,$5,$6,$7,$8,$9,$2,$3,0*
+0 Add four circle primitives for the rounded corners*
+1,1,$1+$1,$2,$3*
+1,1,$1+$1,$4,$5*
+1,1,$1+$1,$6,$7*
+1,1,$1+$1,$8,$9*
+0 Add four rect primitives between the rounded corners*
+20,1,$1+$1,$2,$3,$4,$5,0*
+20,1,$1+$1,$4,$5,$6,$7,0*
+20,1,$1+$1,$6,$7,$8,$9,0*
+20,1,$1+$1,$8,$9,$2,$3,0*%"""
+    if altered:
+        macro = macro.replace("1,1,$1+$1,$2,$3*", "1,1,$1,$2,$3*", 1)
+    gerber = tmp_path / "roundrect.gbr"
+    gerber.write_text(
+        f"""%FSLAX46Y46*%
+%MOMM*%
+{macro}
+%ADD10RoundRect,0.200000X-0.400000X-0.200000X0.400000X-0.200000X0.400000X0.200000X-0.400000X0.200000X0*%
+D10*
+X0Y0D03*
+M02*
+""",
+        encoding="utf-8",
+    )
+    return gerber
+
+
 @pytest.mark.parametrize(
     "value",
     (
@@ -111,6 +145,24 @@ def test_finite_gerber_decimal_aperture_values_remain_supported(
     layer = parse_gerber(gerber, "F.Cu")
 
     assert layer.features
+
+
+def test_kicad_roundrect_macro_exports_source_dimensions_and_radius(tmp_path: Path) -> None:
+    gerber = _write_kicad_roundrect_gerber(tmp_path)
+
+    layer = parse_gerber(gerber, "F.Paste")
+
+    assert layer.features[0].aperture is not None
+    shape, dimensions = layer.features[0].aperture
+    assert shape == "RR"
+    assert dimensions == pytest.approx((1.2, 0.8, 0.2))
+
+
+def test_unknown_kicad_roundrect_macro_primitive_is_rejected(tmp_path: Path) -> None:
+    gerber = _write_kicad_roundrect_gerber(tmp_path, altered=True)
+
+    with pytest.raises(UnsupportedFabricationFormat, match="RoundRect macro definition"):
+        parse_gerber(gerber, "F.Paste")
 
 
 @pytest.mark.parametrize(

@@ -49,6 +49,8 @@ _OWNERS = (
     "fabrication_drill_files.py",
     "fabrication_excellon.py",
     "fabrication_gerber_codes.py",
+    "fabrication_gerber_parser.py",
+    "fabrication_gerber_roundrect.py",
     "fabrication_ipc356.py",
     "fabrication_connectivity_models.py",
     "fabrication_connectivity_findings.py",

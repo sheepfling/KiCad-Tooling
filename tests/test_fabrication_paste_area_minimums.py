@@ -18,6 +18,7 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import (
 )
 from kicad_tooling.hwrepo.fabrication_contact_source import (
     SourceComponentPad,
+    kicad_roundrect_radius_nm,
     source_component_pads,
 )
 from kicad_tooling.hwrepo.fabrication_paste_area_minimums import (
@@ -132,6 +133,54 @@ def test_closed_region_area_is_measured_without_pixel_rasterization() -> None:
     assert observation.observed_area_ratio == pytest.approx(0.5 / 1.6)
 
 
+def test_roundrect_source_ratio_is_parsed_and_area_is_measured() -> None:
+    source = _BOARD.read_text(encoding="utf-8")
+    circle = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    roundrect = (
+        '(pad "1" smd roundrect (at 0 0) (size 1.2 1.2) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    assert source.count(circle) == 1
+    pads = source_component_pads(source.replace(circle, roundrect, 1))
+    target = next(item for item in pads if item.reference == "J2")
+    paste_target = replace(target, paste_layers=("F.Paste",))
+    layer = GerberLayer(
+        "paste.gbr",
+        "F.Paste",
+        (GerberFeature("flash", ((9.0, -10.0),), aperture=("R", (1.2, 0.8))),),
+    )
+
+    observation = assess_paste_aperture_minimums((layer,), (paste_target,), (_minimum(),))[0]
+
+    rounded_radius_mm = 1.2 * 0.25
+    expected_area = 1.2 * 1.2 - (4 - 3.141592653589793) * rounded_radius_mm**2
+    assert target.pad_shape == "roundrect"
+    assert target.roundrect_rratio == 0.25
+    assert observation.unreviewed_reason is None
+    assert observation.source_area_mm2 == pytest.approx(expected_area)
+    assert observation.aperture_area_mm2 == pytest.approx(0.96)
+    assert observation.observed_area_ratio == pytest.approx(0.96 / expected_area)
+    assert kicad_roundrect_radius_nm(1_000_001, 1_000_001, 0.5) == 500_001
+
+
+def test_roundrect_without_a_supported_corner_ratio_remains_unreviewed() -> None:
+    target = next(item for item in _pads() if item.reference == "J2")
+    roundrect = replace(target, pad_shape="roundrect", roundrect_rratio=None)
+    layer = GerberLayer(
+        "paste.gbr",
+        "F.Paste",
+        (GerberFeature("flash", ((9.0, -10.0),), aperture=("C", (1.0,))),),
+    )
+
+    observation = assess_paste_aperture_minimums((layer,), (roundrect,), (_minimum(),))[0]
+
+    assert observation.unreviewed_reason == "unsupported_source_roundrect_ratio"
+
+
 def test_custom_unsupported_and_ambiguous_pads_remain_unreviewed() -> None:
     pads = _pads()
     target = next(item for item in pads if item.reference == "J2")
@@ -157,7 +206,7 @@ def test_custom_unsupported_and_ambiguous_pads_remain_unreviewed() -> None:
     )
     assert (
         assess_paste_aperture_minimums(
-            (layer,), (replace(target, pad_shape="roundrect"),), (_minimum(),)
+            (layer,), (replace(target, pad_shape="trapezoid"),), (_minimum(),)
         )[0].unreviewed_reason
         == "unsupported_source_pad_shape"
     )

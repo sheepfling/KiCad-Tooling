@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from .fabrication_artwork import GerberFeature, GerberLayer
-from .fabrication_contact_source import SourceComponentPad
+from .fabrication_contact_source import SourceComponentPad, kicad_roundrect_radius_nm
 from .fabrication_via_binding import SourceVia
 
 if TYPE_CHECKING:
@@ -15,17 +15,18 @@ if TYPE_CHECKING:
 _NM_PER_MM = 1_000_000
 _GERBER_INCH_QUANTIZATION_TOLERANCE_NM = 13
 _BUCKET_NM = 26
-_SourceLandShape = Literal["circle", "oval", "rect"]
-_ApertureShape = Literal["C", "O", "R"]
+_SourceLandShape = Literal["circle", "oval", "rect", "roundrect"]
+_ApertureShape = Literal["C", "O", "R", "RR"]
 _LandCoverageReviewReason = Literal[
     "custom_padstack",
     "unsupported_pad_shape",
+    "unsupported_roundrect_ratio",
     "missing_dimensions",
     "circular_dimensions_mismatch",
     "unsupported_rotation",
 ]
-_LandFlashKey = tuple[_ApertureShape, int, int, int, int]
-_LandFlashPoint = tuple[int, int, int, int]
+_LandFlashKey = tuple[_ApertureShape, int, int, int, int, int]
+_LandFlashPoint = tuple[int, int, int, int, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +41,7 @@ class SourceLandRequirement:
     size_x_nm: int
     size_y_nm: int
     contact_layer: Literal["top", "bottom", "through"] = "through"
+    roundrect_radius_nm: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +116,11 @@ def source_land_assessment(
         size_x_nm, size_y_nm = pad.size_x_nm, pad.size_y_nm
         if shape != "circle" and pad.land_rotation_mdeg == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
+        roundrect_radius_nm = (
+            kicad_roundrect_radius_nm(size_x_nm, size_y_nm, pad.roundrect_rratio)
+            if shape == "roundrect" and pad.roundrect_rratio is not None
+            else 0
+        )
         requirements.append(
             SourceLandRequirement(
                 contact=f"{pad.reference}-{pad.number}",
@@ -124,6 +131,7 @@ def source_land_assessment(
                 size_x_nm=size_x_nm,
                 size_y_nm=size_y_nm,
                 contact_layer=pad.contact_layer,
+                roundrect_radius_nm=roundrect_radius_nm,
             )
         )
     requirements.extend(
@@ -184,6 +192,8 @@ def _land_coverage_review_reason(
         return "custom_padstack"
     if shape is None:
         return "unsupported_pad_shape"
+    if pad.pad_shape == "roundrect" and pad.roundrect_rratio is None:
+        return "unsupported_roundrect_ratio"
     if pad.size_x_nm is None or pad.size_y_nm is None:
         return "missing_dimensions"
     if shape == "circle" and pad.size_x_nm != pad.size_y_nm:
@@ -268,7 +278,12 @@ def raster_visible_missing_layers(
 
 
 def _land_aperture_shape(requirement: SourceLandRequirement) -> _ApertureShape:
-    shapes: dict[_SourceLandShape, _ApertureShape] = {"circle": "C", "oval": "O", "rect": "R"}
+    shapes: dict[_SourceLandShape, _ApertureShape] = {
+        "circle": "C",
+        "oval": "O",
+        "rect": "R",
+        "roundrect": "RR",
+    }
     return shapes[requirement.shape]
 
 
@@ -279,6 +294,8 @@ def _source_land_shape(value: str | None) -> _SourceLandShape | None:
         return "oval"
     if value == "rect":
         return "rect"
+    if value == "roundrect":
+        return "roundrect"
     return None
 
 
@@ -289,13 +306,15 @@ def _gerber_aperture_shape(value: str) -> _ApertureShape | None:
         return "O"
     if value == "R":
         return "R"
+    if value == "RR":
+        return "RR"
     return None
 
 
-def _land_aperture_sizes(requirement: SourceLandRequirement) -> tuple[int, int]:
+def _land_aperture_sizes(requirement: SourceLandRequirement) -> tuple[int, int, int]:
     if requirement.shape == "circle":
-        return requirement.size_x_nm, 0
-    return requirement.size_x_nm, requirement.size_y_nm
+        return requirement.size_x_nm, 0, 0
+    return requirement.size_x_nm, requirement.size_y_nm, requirement.roundrect_radius_nm
 
 
 def _bucket(value_nm: int) -> int:
@@ -314,9 +333,11 @@ def _land_flash_index(
         if aperture_shape is None:
             continue
         if aperture_shape == "C" and len(dimensions) == 1:
-            size_x_mm, size_y_mm = dimensions[0], 0.0
+            size_x_mm, size_y_mm, radius_mm = dimensions[0], 0.0, 0.0
         elif aperture_shape in {"O", "R"} and len(dimensions) == 2:
-            size_x_mm, size_y_mm = dimensions
+            size_x_mm, size_y_mm, radius_mm = dimensions[0], dimensions[1], 0.0
+        elif aperture_shape == "RR" and len(dimensions) == 3:
+            size_x_mm, size_y_mm, radius_mm = dimensions
         else:
             continue
         x_mm, y_mm = feature.points[0]
@@ -325,6 +346,7 @@ def _land_flash_index(
             round(y_mm * _NM_PER_MM),
             round(size_x_mm * _NM_PER_MM),
             round(size_y_mm * _NM_PER_MM),
+            round(radius_mm * _NM_PER_MM),
         )
         key = (
             aperture_shape,
@@ -332,6 +354,7 @@ def _land_flash_index(
             _bucket(point[1]),
             _bucket(point[2]),
             _bucket(point[3]),
+            _bucket(point[4]),
         )
         index.setdefault(key, []).append(point)
     for points in index.values():
@@ -352,12 +375,20 @@ def _take_matching_flash(
         for dy in (-1, 0, 1):
             for dsx in (-1, 0, 1):
                 for dsy in (-1, 0, 1):
-                    key = (shape, center[0] + dx, center[1] + dy, center[2] + dsx, center[3] + dsy)
-                    candidates = available.get(key, [])
-                    for index, candidate in enumerate(candidates):
-                        if all(
-                            abs(left - right) <= tolerance
-                            for left, right in zip(candidate, expected)
-                        ):
-                            return candidates.pop(index)
+                    for dr in (-1, 0, 1):
+                        key = (
+                            shape,
+                            center[0] + dx,
+                            center[1] + dy,
+                            center[2] + dsx,
+                            center[3] + dsy,
+                            center[4] + dr,
+                        )
+                        candidates = available.get(key, [])
+                        for index, candidate in enumerate(candidates):
+                            if all(
+                                abs(left - right) <= tolerance
+                                for left, right in zip(candidate, expected)
+                            ):
+                                return candidates.pop(index)
     return None

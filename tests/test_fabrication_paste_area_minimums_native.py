@@ -150,3 +150,71 @@ def test_native_centered_but_undersized_paste_opening_is_contract_review(
     assert [item.code for item in missing.findings] == ["SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA"]
     assert missing.findings[0].paste_area_evidence is not None
     assert missing.findings[0].paste_area_evidence.observed_area_ratio == 0
+
+
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_roundrect_paste_opening_has_measurable_source_area(
+    tmp_path: Path, version: str
+) -> None:
+    fixture_directory = tmp_path / "fixtures"
+    fixture_directory.mkdir()
+    output_directory = tmp_path / "output"
+    output_directory.mkdir()
+    board = fixture_directory / "board.kicad_pcb"
+    source = _FIXTURE.read_text(encoding="utf-8")
+    circular_pad = (
+        '(pad "1" smd circle (at 0 0) (size 1.2 1.2) '
+        '(layers "F.Cu" "F.Paste" "F.Mask") (net 1 "SIGNAL"))'
+    )
+    roundrect_pad = (
+        '(pad "1" smd roundrect (at 0 0) (size 1.2 1.2) '
+        '(roundrect_rratio 0.25) (layers "F.Cu" "F.Paste" "F.Mask") '
+        '(net 1 "SIGNAL"))'
+    )
+    if source.count(circular_pad) != 1:
+        raise AssertionError("expected one source-sized circular J2 pad")
+    board.write_text(source.replace(circular_pad, roundrect_pad, 1), encoding="utf-8")
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    export_fabrication_outputs(
+        image,
+        tmp_path,
+        fixture_directory,
+        output_directory,
+        board,
+        _COPPER_LAYERS,
+    )
+    export_solder_paste_gerbers(image, tmp_path, fixture_directory, output_directory, board)
+    report = analyze_fabrication_connectivity(board, output_directory, _settings())
+
+    assert report.status == "PASS", report.unsupported_reasons
+    assert report.solder_paste_aperture_coverage == "complete"
+    assert report.paste_aperture_minimum_coverage == "complete"
+    assert report.paste_aperture_minimums_checked == 1
+    assert report.paste_aperture_minimums_unreviewed == 0
+    assert report.findings == ()
+
+    paste_gerber = output_directory / "board-F_Paste.gbr"
+    original = paste_gerber.read_text(encoding="utf-8")
+    aperture = re.search(r"(?m)^%ADD([0-9]+)RoundRect,([^*]+)\*%$", original)
+    if aperture is None:
+        raise AssertionError("native paste export has no rounded-rectangle aperture")
+    if re.search(r"(?m)^%ADD[0-9]+RoundRect,[^*]+\*%$", original).group(0) != aperture.group(0):
+        raise AssertionError("native paste export has ambiguous rounded-rectangle apertures")
+    undersized = (
+        f"%ADD{aperture.group(1)}RoundRect,"
+        "0.150000X-0.150000X-0.150000X0.150000X-0.150000X"
+        "0.150000X0.150000X-0.150000X0.150000X0*%"
+    )
+    paste_gerber.write_text(original.replace(aperture.group(0), undersized, 1), encoding="utf-8")
+    fault = analyze_fabrication_connectivity(board, output_directory, _settings())
+
+    assert fault.status == "REVIEW"
+    assert fault.solder_paste_aperture_coverage == "complete"
+    assert fault.paste_aperture_minimum_coverage == "complete"
+    assert len(fault.findings) == 1
+    finding = fault.findings[0]
+    assert finding.code == "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA"
+    assert finding.paste_area_evidence is not None
+    assert finding.paste_area_evidence.source_shape == "roundrect"
+    assert finding.paste_area_evidence.observed_area_ratio == pytest.approx(0.25)
