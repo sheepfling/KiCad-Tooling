@@ -20,6 +20,7 @@ HASHSEED_REPORT_FAMILIES = (
     "fabrication_land_coverage",
     "fabrication_land_flash",
     "fabrication_mask_coverage",
+    "fabrication_paste_coverage",
     "pcb_touch_pad_clearance",
     "pcb_mechanical_edge_clearance",
     "connector_scope_singletons",

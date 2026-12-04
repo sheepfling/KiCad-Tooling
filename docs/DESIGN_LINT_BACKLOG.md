@@ -32708,8 +32708,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-580 — Review source-to-Gerber solder-mask aperture coverage
 
-- **Status:** Implemented; synthetic fault/control and exact-version native
-  checks pass locally. The scoped hosted gate is pending.
+- **Status:** Complete. Synthetic fault/control, exact-version native, and
+  hosted acceptance gates pass.
 - **Priority:** P1 fabrication-evidence coverage. A source pad can have a
   valid copper land and routed connectivity while its released mask artwork
   lacks the opening over that land. KiCad board assignment and copper checks
@@ -32756,6 +32756,55 @@ acceptance threads while new lint features proceed:
   rather than the optional-extra pins; Rumdl also could not run because its
   native binary is absent from both available environments. The exact pinned
   dependency and Rumdl gates remain for hosted CI.
+- **Hosted acceptance:** Annotated tag `v0.5.3rc920` passed GitHub Actions run
+  `47280792201`. The scoped evidence-lint gate and exact-version native fixtures passed;
+  package and preview jobs were skipped under prerelease policy.
+
+#### LINT-581 — Review source-to-Gerber solder-paste aperture coverage
+
+- **Status:** Implemented locally; scoped hosted acceptance is pending.
+- **Priority:** P1 fabrication-evidence coverage. A source SMD pad can retain
+  copper and mask coverage while its released solder-paste artwork omits the
+  stencil aperture at the pad center.
+- **Predicate:** Add opt-in
+  `release_exports.fabrication_connectivity.check_solder_paste_aperture_coverage`
+  (default `false`) and require declared `F.Paste` and `B.Paste` Gerber exports
+  when enabled. For source pads explicitly assigned paste layers, require a
+  positive-polarity Gerber flash or filled region to contain each supported
+  center within 13 nm coordinate quantization. Emit the source-bound
+  `SOURCE_PASTE_APERTURE_MISSING` finding through the existing `review`/`block`
+  and exact-fingerprint ignore policy. Report coverage state and checked and
+  unreviewed counts independently from solder-mask coverage.
+- **Report version:** Advance fabrication-connectivity schema to `10` and
+  analyzer version to `45` for the added typed paste coverage state and counts.
+- **Boundary:** Center coverage does not compare aperture size or shape,
+  validate stencil design, calculate paste volume, assess solderability, or
+  establish fabrication quality. Custom padstacks and unresolved layer
+  assignments remain unreviewed; they do not count as checked. The check does
+  not infer paste assignments from pad, footprint, or net names.
+- **Fixtures:** Tooling-owned synthetic faults remove one explicit F.Paste
+  opening while retaining copper, mask, and IPC-D-356 evidence. Controls cover
+  front/back source assignment, `*.Paste`, positive polarity, filled regions,
+  no-paste pads, missing Gerbers, default REVIEW, block, exact ignore, and
+  stable fingerprints. Exact KiCad 10.0.0 and 10.0.5 Docker cases use a
+  four-layer synthetic board with KiCad paste-layer declarations and verify a
+  native exported control before removing one centered aperture. No external
+  or proprietary project data is used.
+- **Selection:** Run `tests/test_fabrication_paste_coverage.py` with
+  `design_lint`, `evidence_lint`, and `pcb_lint` for deterministic source,
+  artifact, and policy behavior. Run
+  `tests/test_design_lint_determinism_fabrication_paste.py` for cross-process
+  hash-seed stability. `tests/test_fabrication_paste_coverage_native.py` is
+  marked `design_lint`, `evidence_lint`, `pcb_lint`, `native_kicad`, and
+  `slow`; run it in Docker with
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY=1`.
+- **Local validation (2026-12-04):** The source-paste, source-mask, and existing
+  fabrication selection passed 352 tests with 36 native cases deselected. The
+  four exact-version mask/paste Docker tests passed on KiCad 10.0.0 and 10.0.5.
+  Focused source, hash-seed, marker, fixture-inventory, backlog, theme-selection,
+  module-size, and lint-tag checks passed 462 tests. Scoped Pyright reported
+  zero diagnostics; Ruff, Rumdl, mdrepo, and `git diff --check` passed.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

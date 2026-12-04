@@ -34,7 +34,7 @@ def test_finite_aperture_geometry_respects_raster_budget(tmp_path: Path, oversiz
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "44"
+    assert result.analyzer_version == "45"
     assert result.findings == ()
     if oversized:
         assert result.status == "UNSUPPORTED"

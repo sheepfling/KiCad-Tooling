@@ -14,6 +14,12 @@ PCB_SOURCE_INTEGRITY_SUITES = (
 PCB_THEME_SUITES = (
     "test_fabrication_connectivity.py",
     "test_fabrication_connectivity_native.py",
+    "test_fabrication_mask_coverage.py",
+    "test_fabrication_mask_coverage_native.py",
+    "test_design_lint_determinism_fabrication_mask.py",
+    "test_fabrication_paste_coverage.py",
+    "test_fabrication_paste_coverage_native.py",
+    "test_design_lint_determinism_fabrication_paste.py",
     "test_design_lint_determinism_fabrication_land_coverage.py",
     "test_design_lint_determinism_fabrication_land_flash.py",
     "test_fabrication_excellon_end_marker.py",

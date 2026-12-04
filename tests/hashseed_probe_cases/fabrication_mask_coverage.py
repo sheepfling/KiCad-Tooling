@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 
 from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_connectivity
 from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConnectivitySettings
+from tests.fabrication_aperture_support import remove_aperture, write_aperture_layer
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
-from tests.fabrication_mask_support import remove_mask_opening, write_mask_layer
 from tests.json_types import JsonObject
 
 _SETTINGS = FabricationConnectivitySettings(
@@ -20,13 +20,14 @@ _SETTINGS = FabricationConnectivitySettings(
 def _report(directory: Path, *, fault: bool) -> JsonObject:
     directory.mkdir(parents=True)
     board, artifacts = write_synthetic_fabrication(directory)
-    mask = write_mask_layer(
+    mask = write_aperture_layer(
         artifacts,
         "top",
+        "mask",
         ((5_000_000, -5_000_000), (7_000_000, -5_000_000)),
     )
     if fault:
-        remove_mask_opening(mask, 7_000_000, -5_000_000)
+        remove_aperture(mask, 7_000_000, -5_000_000)
     report = analyze_fabrication_connectivity(board, artifacts, _SETTINGS)
     return report.model_dump(mode="json")
 

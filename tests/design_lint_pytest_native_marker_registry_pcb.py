@@ -5,6 +5,8 @@ from types import MappingProxyType
 PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
     {
         "test_fabrication_connectivity_native.py": frozenset({"evidence_lint", "pcb_lint"}),
+        "test_fabrication_mask_coverage_native.py": frozenset({"evidence_lint", "pcb_lint"}),
+        "test_fabrication_paste_coverage_native.py": frozenset({"evidence_lint", "pcb_lint"}),
         "test_fabrication_land_coverage_native.py": frozenset({"evidence_lint", "pcb_lint"}),
         "test_fabrication_smd_land_native.py": frozenset({"evidence_lint", "pcb_lint"}),
         "test_fabrication_contact_layers_native.py": frozenset({"evidence_lint", "pcb_lint"}),

@@ -41,6 +41,8 @@ class SourceComponentPad:
     mask_layers: tuple[Literal["F.Mask", "B.Mask"], ...] = ()
     mask_layers_known: bool = True
     solder_mask_margin_nm: int | None = None
+    paste_layers: tuple[Literal["F.Paste", "B.Paste"], ...] = ()
+    paste_layers_known: bool = True
 
 
 def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
@@ -91,6 +93,7 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                 size_x_nm, size_y_nm = _pad_size(board_text, pad, reference, number)
                 has_custom_padstack = bool(sexpr_nodes(board_text, pad, "padstack"))
                 mask_layers, mask_layers_known = _pad_mask_layers(board_text, pad)
+                paste_layers, paste_layers_known = _pad_paste_layers(board_text, pad)
                 solder_mask_margin_nm = _pad_mask_margin(
                     board_text, pad, default_mask_margin_nm, reference, number
                 )
@@ -121,6 +124,8 @@ def source_component_pads(board_text: str) -> tuple[SourceComponentPad, ...]:
                         mask_layers,
                         mask_layers_known,
                         solder_mask_margin_nm,
+                        paste_layers,
+                        paste_layers_known,
                     )
                 )
         return tuple(result)
@@ -275,6 +280,30 @@ def _pad_mask_layers(
         result.append("F.Mask")
     if "b.mask" in layers:
         result.append("B.Mask")
+    return tuple(result), True
+
+
+def _pad_paste_layers(
+    document: str, pad: SExprSpan
+) -> tuple[tuple[Literal["F.Paste", "B.Paste"], ...], bool]:
+    layer_nodes = sexpr_nodes(document, pad, "layers")
+    if len(layer_nodes) != 1:
+        return (), False
+    layers = {value.casefold() for value in sexpr_atoms(document, layer_nodes[0])[1:]}
+    if "*.paste" in layers:
+        return ("F.Paste", "B.Paste"), True
+    unknown_paste_layers = {
+        layer
+        for layer in layers
+        if layer.endswith(".paste") and layer not in {"f.paste", "b.paste"}
+    }
+    if unknown_paste_layers:
+        return (), False
+    result: list[Literal["F.Paste", "B.Paste"]] = []
+    if "f.paste" in layers:
+        result.append("F.Paste")
+    if "b.paste" in layers:
+        result.append("B.Paste")
     return tuple(result), True
 
 

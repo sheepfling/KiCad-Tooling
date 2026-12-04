@@ -25,8 +25,8 @@ from kicad_tooling.hwrepo.fabrication_contact_mask import (
 )
 from kicad_tooling.hwrepo.fabrication_contact_source import source_component_pads
 from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
+from tests.fabrication_aperture_support import remove_aperture, write_aperture_layer
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
-from tests.fabrication_mask_support import remove_mask_opening, write_mask_layer
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
@@ -54,7 +54,7 @@ def _synthetic_result(
     directory.mkdir(parents=True, exist_ok=True)
     board, fabrication = write_synthetic_fabrication(directory)
     if mask_contacts is not None:
-        write_mask_layer(fabrication, "top", mask_contacts)
+        write_aperture_layer(fabrication, "top", "mask", mask_contacts)
     return analyze_fabrication_connectivity(board, fabrication, settings or _settings())
 
 
@@ -92,8 +92,8 @@ def test_custom_padstack_and_negative_mask_margin_remain_unreviewed() -> None:
 def test_mask_classifier_requires_each_declared_negative_polarity_layer(
     tmp_path: Path,
 ) -> None:
-    top = write_mask_layer(tmp_path, "top", ())
-    bottom = write_mask_layer(tmp_path, "bottom", ())
+    top = write_aperture_layer(tmp_path, "top", "mask", ())
+    bottom = write_aperture_layer(tmp_path, "bottom", "mask", ())
 
     paths = classify_solder_mask_files((bottom, top), ("F.Mask", "B.Mask"))
 
@@ -109,7 +109,7 @@ def test_mask_classifier_requires_each_declared_negative_polarity_layer(
 
 def test_centered_flash_and_filled_region_cover_a_source_mask_center(tmp_path: Path) -> None:
     requirement = SourceMaskOpeningRequirement("J1-1", "SIGNAL", 5_000_000, -5_000_000, "F.Mask")
-    centered = write_mask_layer(tmp_path, "top", ((5_000_000, -5_000_000),))
+    centered = write_aperture_layer(tmp_path, "top", "mask", ((5_000_000, -5_000_000),))
     flash_layer = parse_gerber(centered, "F.Mask")
     region_layer = GerberLayer(
         "region.gbr",
@@ -135,7 +135,7 @@ def test_missing_centered_flash_follows_review_block_ignore_policy(tmp_path: Pat
     assert result.solder_mask_apertures_unreviewed == 0
 
     missing = tmp_path / "fault/fabrication/board-F_Mask.gbr"
-    remove_mask_opening(missing, 7_000_000, -5_000_000)
+    remove_aperture(missing, 7_000_000, -5_000_000)
     fault = analyze_fabrication_connectivity(
         tmp_path / "fault/board.kicad_pcb", tmp_path / "fault/fabrication", _settings()
     )

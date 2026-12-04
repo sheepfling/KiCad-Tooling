@@ -344,6 +344,40 @@ fabrication constraints. Custom padstacks and unsupported source geometry
 remain unreviewed and make coverage partial or unavailable; the report does
 not count those pads as checked.
 
+### Review solder-paste aperture coverage
+
+Set `release_exports.fabrication_connectivity.check_solder_paste_aperture_coverage`
+to `true` to compare explicitly assigned source pad centers with exported
+solder-paste artwork. The release export configuration must include both
+`F.Paste` and `B.Paste` Gerber layers:
+
+```json
+{
+  "release_exports": {
+    "gerber_layers": ["F.Cu", "B.Cu", "F.Paste", "B.Paste", "Edge.Cuts"],
+    "coordinate_origin": "absolute",
+    "supplier_formats": ["ipcd356"],
+    "fabrication_connectivity": {
+      "check_solder_paste_aperture_coverage": true
+    }
+  }
+}
+```
+
+The check selects component pads whose KiCad source explicitly assigns
+`F.Paste`, `B.Paste`, or `*.Paste`. It requires a positive-polarity Gerber
+flash or filled region to contain each supported pad center within a 13 nm
+coordinate quantization tolerance. Missing openings produce a
+`SOURCE_PASTE_APERTURE_MISSING` finding that follows the configured `review`
+or `block` mode and exact-fingerprint ignore policy. The option defaults to
+`false`; reports distinguish disabled, complete, partial, and unavailable
+coverage and record checked and unreviewed source pads.
+
+This center-coverage check does not compare aperture size or shape, confirm
+stencil design, calculate paste volume, or establish solderability. Custom
+padstacks and unresolved paste-layer assignments remain unreviewed. The check
+does not infer paste expectations from pad, footprint, or net names.
+
 ## Approve a different KiCad version
 
 Each project selects a `toolchain_id` from its configured toolchains catalog.

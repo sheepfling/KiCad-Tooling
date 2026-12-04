@@ -9,10 +9,10 @@ from .fabrication_artwork import (
     Contact,
     UnsupportedFabricationFormat,
     classify_copper_files,
-    classify_solder_mask_files,
     parse_gerber,
     parse_ipc356,
 )
+from .fabrication_connectivity_apertures import evaluate_fabrication_apertures
 from .fabrication_connectivity_findings import make_connectivity_finding as _finding
 from .fabrication_connectivity_models import (
     FabricationConnectivityDrillEvidence,
@@ -36,7 +36,6 @@ from .fabrication_contact_layers import (
     require_ipc356_source_pad_access_codes,
     require_ipc356_source_pad_layers,
 )
-from .fabrication_contact_mask import missing_source_mask_openings, source_mask_assessment
 from .fabrication_contact_source import source_component_pads
 from .fabrication_drill_binding import UnboundDrillHit, require_excellon_source_drills
 from .fabrication_drill_files import drill_file_function, drill_file_is_plated
@@ -242,6 +241,11 @@ def analyze_fabrication_connectivity(
     )
     solder_mask_apertures_checked = 0
     solder_mask_apertures_unreviewed = 0
+    solder_paste_aperture_coverage = (
+        "unavailable" if settings.check_solder_paste_aperture_coverage else "disabled"
+    )
+    solder_paste_apertures_checked = 0
+    solder_paste_apertures_unreviewed = 0
     try:
         board_text = board_bytes.decode("utf-8")
         gerber_paths, ipc_path, drill_paths = _source_inputs(fabrication_dir)
@@ -277,30 +281,20 @@ def analyze_fabrication_connectivity(
             )
         copper_paths = classify_copper_files(gerber_paths, copper_layers)
         layers = tuple(parse_gerber(path, layer) for path, layer in copper_paths)
-        if settings.check_solder_mask_aperture_coverage:
-            mask_assessment = source_mask_assessment(source_pads)
-            solder_mask_apertures_unreviewed = len(mask_assessment.unreviewed)
-            mask_paths = classify_solder_mask_files(gerber_paths, mask_assessment.required_layers)
-            mask_layers = tuple(parse_gerber(path, layer) for path, layer in mask_paths)
-            solder_mask_apertures_checked = len(mask_assessment.requirements)
-            solder_mask_aperture_coverage = "partial" if mask_assessment.unreviewed else "complete"
-            for unreviewed in mask_assessment.unreviewed:
-                reasons.append(
-                    f"solder-mask aperture coverage is unavailable for "
-                    f"{unreviewed.contact}: {unreviewed.reason}"
-                )
-            for missing in missing_source_mask_openings(mask_layers, mask_assessment.requirements):
-                requirement = missing.requirement
-                location = (requirement.x_nm / 1_000_000, requirement.y_nm / 1_000_000)
-                findings.append(
-                    _finding(
-                        "SOURCE_MASK_APERTURE_MISSING",
-                        (requirement.contact,),
-                        requirement.net,
-                        location,
-                        missing_layers=(requirement.layer,),
-                    )
-                )
+        aperture_review = evaluate_fabrication_apertures(
+            gerber_paths,
+            source_pads,
+            check_mask=settings.check_solder_mask_aperture_coverage,
+            check_paste=settings.check_solder_paste_aperture_coverage,
+        )
+        solder_mask_aperture_coverage = aperture_review.mask_coverage
+        solder_mask_apertures_checked = aperture_review.mask_checked
+        solder_mask_apertures_unreviewed = aperture_review.mask_unreviewed
+        solder_paste_aperture_coverage = aperture_review.paste_coverage
+        solder_paste_apertures_checked = aperture_review.paste_checked
+        solder_paste_apertures_unreviewed = aperture_review.paste_unreviewed
+        findings.extend(aperture_review.findings)
+        reasons.extend(aperture_review.unsupported_reasons)
         plated: list[DrillHit] = []
         nonplated: list[DrillHit] = []
         for path in drill_paths:
@@ -467,6 +461,9 @@ def analyze_fabrication_connectivity(
         solder_mask_aperture_coverage=solder_mask_aperture_coverage,  # type: ignore[arg-type]
         solder_mask_apertures_checked=solder_mask_apertures_checked,
         solder_mask_apertures_unreviewed=solder_mask_apertures_unreviewed,
+        solder_paste_aperture_coverage=solder_paste_aperture_coverage,  # type: ignore[arg-type]
+        solder_paste_apertures_checked=solder_paste_apertures_checked,
+        solder_paste_apertures_unreviewed=solder_paste_apertures_unreviewed,
         findings=active,
         ignored_findings=ignored,
         stale_ignore_fingerprints=stale,

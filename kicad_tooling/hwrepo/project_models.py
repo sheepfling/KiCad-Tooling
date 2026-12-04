@@ -296,6 +296,12 @@ class ReleaseExportSettings(StrictModel):
                     raise ValueError(
                         "solder-mask aperture review requires F.Mask and B.Mask Gerber exports"
                     )
+            if self.fabrication_connectivity.check_solder_paste_aperture_coverage:
+                selected_layers = {layer.casefold() for layer in self.gerber_layers}
+                if not {"f.paste", "b.paste"} <= selected_layers:
+                    raise ValueError(
+                        "solder-paste aperture review requires F.Paste and B.Paste Gerber exports"
+                    )
         return self
 
 

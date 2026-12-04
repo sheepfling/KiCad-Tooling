@@ -73,6 +73,16 @@ _NON_RULE_NATIVE_TESTS = MappingProxyType(
             None,
             "test_native_return_path_fixture_cases_on_supported_kicad",
         ): "This lane validates authored PCB copper-continuity cases; it does not implement a catalogued schematic return-label or PCB layout heuristic.",
+        (
+            "tests.test_fabrication_mask_coverage_native",
+            None,
+            "test_native_missing_mask_opening_is_source_bound_and_reviewable",
+        ): "This lane compares explicit synthetic source mask-pad assignments with KiCad Gerber output; it checks center presence only and does not approve fabrication.",
+        (
+            "tests.test_fabrication_paste_coverage_native",
+            None,
+            "test_native_missing_paste_opening_is_source_bound_and_reviewable",
+        ): "This lane compares explicit synthetic source paste-pad assignments with KiCad Gerber output; it checks center presence only and does not approve fabrication.",
     }
 )
 
