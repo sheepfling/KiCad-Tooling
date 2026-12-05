@@ -34762,7 +34762,7 @@ acceptance threads while new lint features proceed:
   Pyright, Ruff, Markdown, tag-scope preflight, and `git diff --check` passed.
   The full power-lint area suite was not run.
 - **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc964` passed
-  [GitHub Actions run 47494122056](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47494122056).
+  GitHub Actions run `47494122056`.
   The scoped prerelease job, including the tag-selected lint tests, type checks,
   wheel/sdist builds, and installed-wheel check against the separate public
   project checkout, passed. Package and preview jobs were skipped under
