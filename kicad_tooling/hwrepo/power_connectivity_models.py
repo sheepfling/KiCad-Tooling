@@ -97,6 +97,10 @@ class PowerConnectivityAnalysis(StrictModel):
     unconnected_component_supply_pin_reasons: Mapping[Reference, NonEmptyText] = Field(
         default_factory=dict
     )
+    component_power_output_coverage: Literal["off", "required"] = "off"
+    non_source_component_power_output_reasons: Mapping[Reference, NonEmptyText] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def unique_rails_and_endpoint_pins(self) -> PowerConnectivityAnalysis:
@@ -127,8 +131,19 @@ class PowerConnectivityAnalysis(StrictModel):
             raise ValueError(
                 "Unconnected component supply-pin reasons require component supply coverage"
             )
+        if (
+            self.component_power_output_coverage == "off"
+            and self.non_source_component_power_output_reasons
+        ):
+            raise ValueError(
+                "Non-source component power-output reasons require component power-output coverage"
+            )
         if len({pin.casefold() for pin in self.unconnected_component_supply_pin_reasons}) != len(
             self.unconnected_component_supply_pin_reasons
         ):
             raise ValueError("Unconnected component supply-pin reasons must be unique")
+        if len({pin.casefold() for pin in self.non_source_component_power_output_reasons}) != len(
+            self.non_source_component_power_output_reasons
+        ):
+            raise ValueError("Non-source component power-output reasons must be unique")
         return self

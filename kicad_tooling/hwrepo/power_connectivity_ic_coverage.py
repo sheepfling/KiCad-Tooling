@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from .component_references import is_integrated_circuit_reference
 from .component_supply_range_models import ComponentSupplyVoltageRangeMap
 from .electrical_report_models import BoundElectricalInputs, ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .power_connectivity_ic_inventory import fitted_integrated_circuit_pin_inventories
+from .power_connectivity_ic_output_coverage import (
+    source_bound_power_connectivity_ic_output_coverage_check,
+)
 from .power_connectivity_models import PowerConnectivityAnalysis
 from .project_models import ProjectConfig
 
@@ -41,6 +44,23 @@ def source_bound_power_connectivity_ic_supply_coverage_check(
     return power_connectivity_ic_supply_coverage_check(requirement, observed, supply_map)
 
 
+def source_bound_power_connectivity_ic_endpoint_coverage_checks(
+    config: ProjectConfig,
+    requirement: PowerConnectivityAnalysis,
+    observed: NetlistContract,
+    bound_inputs: BoundElectricalInputs,
+) -> tuple[ElectricalCheck, ...]:
+    """Evaluate both source-mapped IC supply-input and power-output coverage checks."""
+    return (
+        source_bound_power_connectivity_ic_supply_coverage_check(
+            config, requirement, observed, bound_inputs
+        ),
+        source_bound_power_connectivity_ic_output_coverage_check(
+            requirement, observed, bound_inputs
+        ),
+    )
+
+
 def power_connectivity_ic_supply_coverage_check(
     requirement: PowerConnectivityAnalysis,
     observed: NetlistContract,
@@ -65,8 +85,7 @@ def power_connectivity_ic_supply_coverage_check(
 
     components = {key.casefold(): (key, value) for key, value in observed.components.items()}
     symbols = {key.casefold(): value for key, value in observed.component_symbols.items()}
-    dnp = {item.casefold() for item in observed.dnp_components}
-    inventories = {key.casefold(): value for key, value in observed.component_pin_numbers.items()}
+    dnp = {reference.casefold() for reference in observed.dnp_components}
     functions = {key.casefold(): (key, value) for key, value in observed.pin_functions.items()}
     electrical_types = {
         key.casefold(): (key, value.casefold())
@@ -86,38 +105,13 @@ def power_connectivity_ic_supply_coverage_check(
     connected_supply_pins: dict[str, str] = {}
     discovered_open_pins: set[str] = set()
 
-    ic_references = {
-        reference
-        for reference, _component in observed.components.items()
-        if is_integrated_circuit_reference(reference) and reference.casefold() not in dnp
-    }
-    for reference in sorted(ic_references, key=lambda item: (item.casefold(), item)):
+    for inventory_evidence in fitted_integrated_circuit_pin_inventories(observed):
+        reference = inventory_evidence.reference
         key = reference.casefold()
-        inventory = inventories.get(key)
-        if not inventory:
-            issues.append(f"{reference} has no complete native pin-number inventory")
-            continue
-        numbers = {number.casefold() for number in inventory}
-        typed_for_component = {
-            pin: value for pin, value in electrical_types.items() if pin.rpartition(".")[0] == key
-        }
-        outside_inventory = sorted(
-            pin
-            for pin, _value in typed_for_component.values()
-            if pin.rsplit(".", 1)[1].casefold() not in numbers
-        )
-        if outside_inventory:
-            issues.append(f"{reference} has typed pins outside its inventory: {outside_inventory}")
-        missing_types = sorted(
-            f"{reference}.{number}"
-            for number in inventory
-            if f"{reference}.{number}".casefold() not in electrical_types
-        )
-        if missing_types:
-            issues.append(f"{reference} has pins without native electrical types: {missing_types}")
-
+        issues.extend(inventory_evidence.issues)
+        numbers = {number.casefold() for number in inventory_evidence.pin_numbers}
         supply_pins = tuple(
-            pin for pin, pin_type in typed_for_component.values() if pin_type == "power_in"
+            pin for pin, pin_type in inventory_evidence.typed_pins if pin_type == "power_in"
         )
         for pin in sorted(supply_pins, key=lambda item: (item.casefold(), item)):
             pin_key = pin.casefold()

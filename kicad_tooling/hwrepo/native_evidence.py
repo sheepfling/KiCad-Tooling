@@ -24,6 +24,9 @@ from .power_connectivity import power_connectivity_checks
 from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
+from .power_connectivity_ic_output_coverage import (
+    source_bound_power_connectivity_ic_output_coverage_check,
+)
 from .product import check_project_netlist
 from .project_models import ProjectKind
 from .release_contract_models import EvidenceFile
@@ -215,6 +218,19 @@ def verify_native(
                     raise ValueError(
                         "Retained netlist fails current connector power coverage: "
                         f"{coverage.detail}"
+                    )
+                output_coverage = source_bound_power_connectivity_ic_output_coverage_check(
+                    power_connectivity,
+                    netlist,
+                    bound_inputs(root, config, electrical),
+                )
+                if (
+                    power_connectivity.component_power_output_coverage == "required"
+                    and output_coverage.status != "PASS"
+                ):
+                    raise ValueError(
+                        "Retained netlist fails current IC power-output coverage: "
+                        f"{output_coverage.detail}"
                     )
             if isinstance(power_connectivity, electrical_contracts.AnalysisPending):
                 raise ValueError("Current power connectivity requirements remain pending")

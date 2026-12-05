@@ -46,7 +46,11 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     manifest_path = workspace.root / ISLAND / "project.json"
     contract_path = workspace.root / ISLAND / "tests/electrical.json"
     updated_contract = workspace.contract.model_copy(
-        update={"power_connectivity": ic_supply_connectivity_requirement()}
+        update={
+            "power_connectivity": ic_supply_connectivity_requirement().model_copy(
+                update={"component_power_output_coverage": "required"}
+            )
+        }
     )
     write_model(contract_path, updated_contract)
     interface_catalog_path = install_synthetic_connector_interface_map(
@@ -122,6 +126,7 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     checks = {item.id: item for item in retained.checks}
     assert checks["power-connectivity/connector-coverage"].status == "PASS"
     assert checks["power-connectivity/component-supply-coverage"].status == "PASS"
+    assert checks["power-connectivity/component-power-output-coverage"].status == "PASS"
 
     current_contract = ElectricalAnalysisContract.model_validate_json(
         contract_path.read_text(encoding="utf-8")

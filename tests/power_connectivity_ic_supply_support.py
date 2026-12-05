@@ -7,7 +7,10 @@ from kicad_tooling.hwrepo.component_supply_range_models import (
     ComponentSupplyVoltageRangeRequirement,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
-from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
+from kicad_tooling.hwrepo.power_connectivity_models import (
+    PowerConnectivityAnalysis,
+    PowerPinEndpointRequirement,
+)
 from tests.electrical_power_connectivity_support import (
     power_connectivity_netlist,
     power_connectivity_requirement,
@@ -15,8 +18,12 @@ from tests.electrical_power_connectivity_support import (
 
 
 def ic_supply_netlist() -> NetlistContract:
-    """Return a complete synthetic power-input inventory for two fitted ICs."""
+    """Return native-like input and output pin inventories for two fitted ICs."""
     observed = power_connectivity_netlist()
+    nets = {
+        net: tuple(sorted((*pins, "U40.2", "U41.2"))) if net == "VIN_IN" else pins
+        for net, pins in observed.nets.items()
+    }
     return observed.model_copy(
         update={
             "components": {
@@ -32,8 +39,24 @@ def ic_supply_netlist() -> NetlistContract:
                     part_id="SYNTHETIC-MONITOR",
                 ),
             },
-            "pin_functions": {"U40.1": "VIN", "U41.1": "VIN"},
-            "pin_electrical_types": {"U40.1": "power_in", "U41.1": "power_in"},
+            "nets": nets,
+            "pin_functions": {
+                "U40.1": "VIN",
+                "U40.2": "VOUT",
+                "U41.1": "VIN",
+                "U41.2": "VOUT",
+            },
+            "pin_electrical_types": {
+                "U40.1": "power_in",
+                "U40.2": "power_out",
+                "U41.1": "power_in",
+                "U41.2": "power_out",
+            },
+            "component_pin_numbers": {
+                **observed.component_pin_numbers,
+                "U40": ("1", "2"),
+                "U41": ("1", "2"),
+            },
         }
     )
 
@@ -81,8 +104,37 @@ def ic_supply_connectivity_requirement(
     *, omit_component: str | None = None
 ) -> PowerConnectivityAnalysis:
     """Return the connector power requirement, optionally omitting one IC load."""
-    requirement = power_connectivity_requirement().model_copy(
-        update={"component_supply_pin_coverage": "required"}
+    requirement = power_connectivity_requirement()
+    rail = requirement.rails[0]
+    source_group = rail.source_groups[0]
+    output_endpoints = tuple(
+        PowerPinEndpointRequirement(
+            id=pin,
+            reference=reference,
+            symbol=symbol,
+            footprint=footprint,
+            pins=(pin,),
+        )
+        for pin, reference, symbol, footprint in (
+            ("U40.2", "U40", "Synthetic:PowerRegulator", "Package_SO:SOIC-8"),
+            ("U41.2", "U41", "Synthetic:VoltageMonitor", "Package_SOT:SOT-23-5"),
+        )
+    )
+    requirement = requirement.model_copy(
+        update={
+            "component_supply_pin_coverage": "required",
+            "rails": (
+                rail.model_copy(
+                    update={
+                        "source_groups": (
+                            source_group.model_copy(
+                                update={"endpoints": (*source_group.endpoints, *output_endpoints)}
+                            ),
+                        )
+                    }
+                ),
+            ),
+        }
     )
     if omit_component is None:
         return requirement
@@ -108,5 +160,32 @@ def ic_supply_connectivity_requirement(
                     }
                 ),
             )
+        }
+    )
+
+
+def ic_power_output_connectivity_requirement(
+    *,
+    omit_source_pin: str | None = None,
+    non_source_reasons: dict[str, str] | None = None,
+) -> PowerConnectivityAnalysis:
+    """Require fitted IC power outputs to be sourced or explicitly dispositioned."""
+    requirement = ic_supply_connectivity_requirement()
+    rail = requirement.rails[0]
+    group = rail.source_groups[0]
+    source_endpoints = tuple(
+        endpoint
+        for endpoint in group.endpoints
+        if not any(pin.casefold() == (omit_source_pin or "").casefold() for pin in endpoint.pins)
+    )
+    rail = rail.model_copy(
+        update={"source_groups": (group.model_copy(update={"endpoints": source_endpoints}),)}
+    )
+    return requirement.model_copy(
+        update={
+            "component_supply_pin_coverage": "off",
+            "component_power_output_coverage": "required",
+            "non_source_component_power_output_reasons": non_source_reasons or {},
+            "rails": (rail,),
         }
     )

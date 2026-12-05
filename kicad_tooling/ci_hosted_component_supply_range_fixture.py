@@ -27,6 +27,9 @@ from .hwrepo.power_component_supply_range_coverage import (
     component_supply_range_pin_coverage_issues,
 )
 from .hwrepo.power_connectivity_ic_coverage import power_connectivity_ic_supply_coverage_check
+from .hwrepo.power_connectivity_ic_output_coverage import (
+    power_connectivity_ic_output_coverage_check,
+)
 from .hwrepo.power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerConnectivityRailRequirement,
@@ -74,6 +77,59 @@ def _ic_supply_connectivity_requirement(
                         id="loads",
                         basis="Synthetic native fixture only",
                         endpoints=tuple(map(endpoint, load_pins)),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def _ic_power_output_connectivity_requirement(
+    observed: NetlistContract,
+    *,
+    omit_source_pin: str | None = None,
+) -> PowerConnectivityAnalysis:
+    """Build a native fixture source map with an optional omitted IC output."""
+
+    def endpoint(pin: str) -> PowerPinEndpointRequirement:
+        reference = pin.rsplit(".", maxsplit=1)[0]
+        component = observed.components[reference]
+        return PowerPinEndpointRequirement(
+            id=pin,
+            reference=reference,
+            symbol=observed.component_symbols[reference],
+            footprint=component.footprint,
+            pins=(pin,),
+        )
+
+    output_net = next(
+        net for net, pins in observed.nets.items() if any(pin.casefold() == "u2.1" for pin in pins)
+    )
+    source_pins = ("U2.1", "U1.1")
+    source_pins = tuple(
+        pin for pin in source_pins if pin.casefold() != (omit_source_pin or "").casefold()
+    )
+    return PowerConnectivityAnalysis(
+        basis="Synthetic native IC power-output source coverage",
+        component_power_output_coverage="required",
+        rails=(
+            PowerConnectivityRailRequirement(
+                id="synthetic-output-rail",
+                basis="Synthetic native fixture rail",
+                net=output_net,
+                source_groups=(
+                    PowerSourceGroupRequirement(
+                        id="synthetic-output-sources",
+                        basis="Synthetic source outputs and fallback pin",
+                        selection="all",
+                        endpoints=tuple(endpoint(pin) for pin in source_pins),
+                    ),
+                ),
+                loads=(
+                    PowerLoadConnectivityRequirement(
+                        id="synthetic-output-loads",
+                        basis="Synthetic native fixture loads",
+                        endpoints=(endpoint("U3.1"),),
                     ),
                 ),
             ),
@@ -285,6 +341,21 @@ def verify_component_supply_range_fixture(
             "Native IC power-connectivity endpoint coverage fault/control did not match"
         )
 
+    if not {"U1.1", "U2.1", "U3.1"} <= set(control.nets.get("5V", ())):
+        raise ValueError("Native output-coverage control lost its shared synthetic 5V net")
+    output_coverage_control = power_connectivity_ic_output_coverage_check(
+        _ic_power_output_connectivity_requirement(control), control
+    )
+    output_coverage_fault = power_connectivity_ic_output_coverage_check(
+        _ic_power_output_connectivity_requirement(control, omit_source_pin="U2.1"), control
+    )
+    if (
+        output_coverage_control.status != "PASS"
+        or output_coverage_fault.status != "NOT_CONFIGURED"
+        or "U2.1" not in output_coverage_fault.detail
+    ):
+        raise ValueError("Native IC power-output endpoint coverage fault/control did not match")
+
     log.event(
         "component-supply-range-fixture/native-export",
         "PASS",
@@ -350,6 +421,24 @@ def verify_component_supply_range_fixture(
         kicad_version=context.config.kicad_version,
         mapped_power_in_pins="4",
         coverage_status=power_coverage_control.status,
+        repeatable="true",
+    )
+    log.event(
+        "component-power-output-connectivity-fixture/omitted-source-endpoint",
+        "PASS",
+        project=context.project,
+        kicad_version=context.config.kicad_version,
+        missing_endpoint="U2.1",
+        coverage_status=output_coverage_fault.status,
+        repeatable="true",
+    )
+    log.event(
+        "component-power-output-connectivity-fixture/complete-source-map",
+        "PASS",
+        project=context.project,
+        kicad_version=context.config.kicad_version,
+        native_power_output="U2.1",
+        coverage_status=output_coverage_control.status,
         repeatable="true",
     )
     log.event(

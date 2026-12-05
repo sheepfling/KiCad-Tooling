@@ -102,6 +102,27 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             "component-supply-range-fixture/unmapped-component-fault",
             "component-supply-range-fixture/complete-project-map-control",
         }
+        output_coverage_results = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("component-power-output-connectivity-fixture/")
+        }
+        assert set(output_coverage_results) == {
+            "component-power-output-connectivity-fixture/omitted-source-endpoint",
+            "component-power-output-connectivity-fixture/complete-source-map",
+        }
+        assert (
+            output_coverage_results[
+                "component-power-output-connectivity-fixture/omitted-source-endpoint"
+            ]["coverage_status"]
+            == "NOT_CONFIGURED"
+        )
+        assert (
+            output_coverage_results[
+                "component-power-output-connectivity-fixture/complete-source-map"
+            ]["coverage_status"]
+            == "PASS"
+        )
         supply_range_native = supply_range_results["component-supply-range-fixture/native-export"]
         assert supply_range_native["status"] == "PASS"
         assert supply_range_native["kicad_version"] == version

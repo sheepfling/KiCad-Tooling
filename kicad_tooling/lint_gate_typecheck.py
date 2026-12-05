@@ -72,6 +72,7 @@ RETURN_PATH_TYPECHECK_PATHS = (
     "kicad_tooling/package_assets.py",
 )
 POWER_CONNECTIVITY_TYPECHECK_PATHS = (
+    "kicad_tooling/ci_hosted_component_supply_range_fixture.py",
     "kicad_tooling/ci_hosted_connector_named_power_input.py",
     "kicad_tooling/hwrepo/electrical.py",
     "kicad_tooling/hwrepo/electrical_evidence_contract_checks.py",
@@ -80,6 +81,8 @@ POWER_CONNECTIVITY_TYPECHECK_PATHS = (
     "kicad_tooling/hwrepo/power_connectivity.py",
     "kicad_tooling/hwrepo/power_connectivity_coverage.py",
     "kicad_tooling/hwrepo/power_connectivity_ic_coverage.py",
+    "kicad_tooling/hwrepo/power_connectivity_ic_inventory.py",
+    "kicad_tooling/hwrepo/power_connectivity_ic_output_coverage.py",
     "kicad_tooling/hwrepo/power_connectivity_models.py",
     "kicad_tooling/package_assets.py",
 )

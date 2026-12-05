@@ -34603,6 +34603,59 @@ acceptance threads while new lint features proceed:
   required `Lint-Area` or `Lint-Rule` selector; `rc961` carries the corrected
   scope and points to the same source commit.
 
+#### LINT-614 — Require fitted IC power outputs to have an authored source disposition
+
+- **Status:** Implemented as opt-in power-connectivity coverage. Focused
+  synthetic, CLI/MCP, retained-evidence, and exact-version Docker fault/control
+  checks pass locally; hosted prerelease acceptance is pending.
+- **Priority:** P0 source-map completeness. LINT-613 accounts for fitted IC
+  `power_in` pins, but a connected regulator or other fitted IC `power_out`
+  pin can be omitted from an otherwise complete power source/load contract.
+- **Predicate:** Opt in with
+  `power_connectivity.component_power_output_coverage = "required"`. Compare
+  the exact current source-group endpoints with native pin-number and
+  electrical-type inventories for fitted U/IC references. Each native
+  `power_out` pin must appear in a source group and have one current net
+  assignment, or have an exact project-authored reason under
+  `non_source_component_power_output_reasons`. A pin cannot be both sourced
+  and dispositioned. DNP components are excluded. Incomplete or stale
+  coverage is `NOT_CONFIGURED`, separate from net-mismatch failures.
+- **Boundary:** Native `power_out` metadata is used only to identify pins that
+  need an authored decision. It does not establish a component's physical
+  function or infer that every output is a board rail. A project may record a
+  connected or open pin as non-source with a reason. Missing or incorrect
+  symbol pin metadata and omitted package pins remain outside the check.
+- **Source binding:** The project manifest, checks, and electrical
+  requirements must have unambiguous source bindings. Electrical report
+  generation and retained evidence verification call the same coverage
+  service. The separate power-connectivity checks continue validating the net
+  of every declared source endpoint.
+- **Fixtures:** Synthetic coverage includes complete outputs, an omitted
+  output, a connected explicit non-source disposition, stale reasons,
+  conflicting source/reason decisions, incomplete native pin-type evidence,
+  and a DNP control. A tooling-owned schematic with native `U2.1` typed
+  `power_out` is checked against a complete source map and an omitted-endpoint
+  map on digest-pinned KiCad 10.0.0 and 10.0.5. No external or proprietary
+  project source is used.
+- **Test selection:** Run
+  `tests/test_power_connectivity_ic_output_coverage.py`,
+  `tests/test_electrical_power_connectivity_ic_output_coverage_parity.py`, and
+  `tests/test_electrical_power_connectivity_coverage_evidence.py` with
+  `design_lint and power_lint`. The exact native check runs through
+  `tests/test_component_rating_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES`.
+- **Local validation (2026-12-04):** The focused power-connectivity selection
+  passed 31 tests, including source-disposition parity and retained evidence.
+  The power-model and module-size architecture selection passed 4 tests;
+  Ruff check/format, the changed Markdown checks, and configured Pyright on all
+  eight changed production modules passed. The component-rating Docker lane
+  passed its exact-version native fixture on digest-pinned KiCad 10.0.0 and
+  10.0.5. Standard `pip install -e '.[dev]'` could not reach PyPI/GitHub DNS in
+  this environment, so tests used an isolated Python 3.11 virtual environment
+  with system-site packages and an editable `--no-build-isolation --no-deps`
+  install of this checkout. The full power-lint area suite and package
+  rehearsal were not run.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

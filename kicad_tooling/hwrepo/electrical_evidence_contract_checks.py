@@ -41,7 +41,7 @@ from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
 from .power_connectivity_ic_coverage import (
-    source_bound_power_connectivity_ic_supply_coverage_check,
+    source_bound_power_connectivity_ic_endpoint_coverage_checks,
 )
 from .project_models import (
     ProjectConfig,
@@ -401,21 +401,19 @@ def retained_electrical_contract_checks(
     if isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis):
         assert netlist is not None
         checks.extend(power_connectivity_checks(power_connectivity, netlist))
+        bound_power_inputs = bind_electrical_inputs(root, config, contract, report.input_sha256)
         checks.append(
             source_bound_power_connectivity_connector_coverage_check(
                 root,
                 config,
                 power_connectivity,
                 netlist,
-                bind_electrical_inputs(root, config, contract, report.input_sha256),
+                bound_power_inputs,
             )
         )
-        checks.append(
-            source_bound_power_connectivity_ic_supply_coverage_check(
-                config,
-                power_connectivity,
-                netlist,
-                bind_electrical_inputs(root, config, contract, report.input_sha256),
+        checks.extend(
+            source_bound_power_connectivity_ic_endpoint_coverage_checks(
+                config, power_connectivity, netlist, bound_power_inputs
             )
         )
     elif power_connectivity is not None:

@@ -11164,6 +11164,51 @@ python -I -m pytest \
 The existing source-hashed component supply fixture also runs an omitted-pin
 fault and complete control through digest-pinned KiCad 10.0.0 and 10.0.5.
 
+### Require fitted IC power outputs to be accounted for
+
+Set `component_power_output_coverage` to `required` inside
+`power_connectivity` when the project wants every fitted U/IC pin typed by
+KiCad as `power_out` to have an authored source decision. Each connected
+output must appear by exact pin in a `power_connectivity` source group. If an
+output is not a board-rail source, add an exact pin reason under
+`non_source_component_power_output_reasons`:
+
+```json
+{
+  "power_connectivity": {
+    "component_power_output_coverage": "required",
+    "non_source_component_power_output_reasons": {
+      "U7.4": "This diagnostic output is not a board supply source"
+    }
+  }
+}
+```
+
+The project-authored reason is a disposition for a connected or open
+`power_out` pin. A pin listed in a source group cannot also have a non-source
+reason. DNP components are excluded. The check requires current native pin
+number and electrical-type inventories for fitted U/IC references; absent or
+stale coverage is reported as `NOT_CONFIGURED`, not as an inferred electrical
+defect. The existing source/load connectivity check still compares every
+declared source endpoint with its expected net.
+
+This option is off by default and is source-bound to the project manifest,
+checks, electrical requirements, and current native netlist. Retained evidence
+replays the same comparison. Native `power_out` metadata can be incomplete or
+incorrect, and the symbol can omit package pins; this check therefore verifies
+coverage of KiCad's typed schematic pins, not regulator function, rail voltage,
+PCB continuity, or physical connectivity.
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template python -I -m pytest \
+  tests/test_power_connectivity_ic_output_coverage.py \
+  tests/test_electrical_power_connectivity_ic_output_coverage_parity.py \
+  -m 'design_lint and component_lint and power_lint'
+```
+
+The component-rating native acceptance lane also checks the mapped-output
+fault and complete control on digest-pinned KiCad 10.0.0 and 10.0.5.
+
 ## Require a mapped series power path
 
 Use `design_lint.power_path_map` when a reviewed supply-tree requirement crosses

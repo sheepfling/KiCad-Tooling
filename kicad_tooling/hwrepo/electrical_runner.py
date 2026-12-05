@@ -80,7 +80,7 @@ from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
 from .power_connectivity_ic_coverage import (
-    source_bound_power_connectivity_ic_supply_coverage_check,
+    source_bound_power_connectivity_ic_endpoint_coverage_checks,
 )
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
@@ -654,6 +654,22 @@ def _analyze(
                             ),
                         )
                     )
+                    checks.append(
+                        ElectricalCheck(
+                            id="power-connectivity/component-power-output-coverage",
+                            status=(
+                                "NOT_RUN"
+                                if power_connectivity.component_power_output_coverage == "required"
+                                else "NOT_APPLICABLE"
+                            ),
+                            detail=(
+                                "Current source-bound IC power-output evidence is unavailable; "
+                                "source endpoint coverage was not evaluated."
+                                if power_connectivity.component_power_output_coverage == "required"
+                                else "IC power-output coverage was not requested by the power-connectivity contract."
+                            ),
+                        )
+                    )
                 else:
                     checks.extend(power_connectivity_checks(power_connectivity, netlist))
                     checks.append(
@@ -661,8 +677,8 @@ def _analyze(
                             root, config, power_connectivity, netlist, inputs
                         )
                     )
-                    checks.append(
-                        source_bound_power_connectivity_ic_supply_coverage_check(
+                    checks.extend(
+                        source_bound_power_connectivity_ic_endpoint_coverage_checks(
                             config, power_connectivity, netlist, inputs
                         )
                     )
