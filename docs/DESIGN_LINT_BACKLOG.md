@@ -34438,7 +34438,13 @@ acceptance threads while new lint features proceed:
   matches native evidence: after a plated via joins the planes, both endpoint
   pads report both connected zone identities. No source-check behavior changed
   in that fixture assertion.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc957` passed GitHub
+  Actions run `47470217798`, including annotated-scope resolution, focused
+  tests, Linux and Windows Pyright, wheel/sdist rebuilding, and the installed
+  wheel rehearsal against the separate public training checkout. The two
+  environment-guarded native Docker modules were skipped by the hosted
+  prerelease job; their four pinned cases passed locally on KiCad 10.0.0 and
+  10.0.5.
 
 ## Completion and release gate
 
