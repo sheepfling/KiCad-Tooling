@@ -34320,8 +34320,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-610 — Check project-authored minimum solder-mask opening areas
 
-- **Status:** Implemented; local synthetic, exact-version native, and scoped
-  package acceptance passed. Hosted acceptance is pending.
+- **Status:** Implemented; local synthetic, exact-version native, scoped
+  package, and hosted acceptance passed.
 - **Gap:** Center coverage accepts any negative-polarity mask opening that
   contains a source pad center. It can therefore miss a centered but
   undersized opening when a project has an independent, reviewed minimum.
@@ -34363,6 +34363,15 @@ acceptance threads while new lint features proceed:
   public 0BSD training checkout at commit
   `ed89536f0dbbcb013145af2994fef41b2250143e`.
 - **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** The first tag, `v0.5.3rc955`, stopped
+  at Ruff before the selected tests because a local-only `noqa` was unused by
+  the hosted Ruff selection. The correction combines the two async context
+  managers so both Ruff configurations pass. Tag `v0.5.3rc956` passed GitHub
+  Actions run `47461509644`, including focused scope resolution, the scoped
+  fabrication checks, selected type checks, and the installed-wheel check
+  against the separate public training checkout. After the correction, the
+  digest-pinned Docker mask-opening tests also passed on KiCad 10.0.0 and
+  10.0.5 (2 tests).
 
 ## Completion and release gate
 
