@@ -46,6 +46,7 @@ def test_i2c_candidate_scan_delegates_wire_projection_to_the_theme_owner() -> No
 
 def test_i2c_pullup_requirement_coverage_has_a_focused_source_owner() -> None:
     owner = HWREPO / "i2c_pullup_contract_coverage.py"
+    connector_owner = HWREPO / "i2c_pullup_connector_coverage.py"
     rule = next(
         item for item in rule_catalog().rules if item.rule_id == "bus.i2c_pullup_contract_coverage"
     )
@@ -53,11 +54,25 @@ def test_i2c_pullup_requirement_coverage_has_a_focused_source_owner() -> None:
     imports = {node.module for node in owner_tree.body if isinstance(node, ast.ImportFrom)}
 
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(connector_owner) < IMPLEMENTATION_MAX_LINES
     assert rule.theme == "interfaces"
     assert rule.implementation_owner == (
         "kicad_tooling/hwrepo/i2c_pullup_contract_coverage.py#"
         "i2c_pullup_contract_coverage_candidates"
     )
     assert rule.implementation_owner in rule.implementation_refs
-    assert "i2c_pullup_voltage_models" in imports
+    assert (
+        "kicad_tooling/hwrepo/i2c_pullup_connector_coverage.py#"
+        "i2c_pullup_connector_coverage_entries"
+    ) in rule.implementation_refs
+    assert "i2c_pullup_models" in imports
     assert "resistor_paths" in imports
+
+
+def test_i2c_pullup_heuristics_delegates_connector_coverage_to_its_owner() -> None:
+    source = HWREPO / "i2c_pullup_heuristics.py"
+    tree = ast.parse(source.read_text(encoding="utf-8"), filename=source.name)
+    imports = {node.module for node in tree.body if isinstance(node, ast.ImportFrom)}
+
+    assert "i2c_pullup_connector_coverage" in imports
+    assert "i2c_connector_signal_endpoints" not in imports

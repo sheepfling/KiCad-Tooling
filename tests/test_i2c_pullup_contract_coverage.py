@@ -9,12 +9,14 @@ from kicad_tooling.hwrepo.design_lint import candidates, evaluate
 from kicad_tooling.hwrepo.design_lint_candidate_aggregation import fingerprint
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.i2c_pullup_contract import i2c_pullup_checks
 from kicad_tooling.hwrepo.i2c_pullup_contract_coverage import (
     i2c_pullup_contract_coverage_candidates,
 )
 from kicad_tooling.hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
 from tests.electrical_i2c_support import (
+    i2c_connector_series_pullup_netlist,
     i2c_pullup_requirement,
     i2c_series_pullup_netlist,
 )
@@ -80,6 +82,59 @@ def test_visible_sda_scl_pullups_prompt_for_missing_exact_requirement() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_connector_only_visible_pullups_prompt_for_missing_exact_requirement() -> None:
+    observed = i2c_connector_series_pullup_netlist()
+    coverage = _coverage(observed=observed)
+
+    findings = i2c_pullup_contract_coverage_candidates(observed, coverage)
+
+    assert len(coverage.connector_entries) == 1
+    assert coverage.connector_entries[0].endpoint_pins == ("J1.1", "J1.2")
+    assert coverage.connector_entries[0].bus_id is None
+    assert coverage.voltage_entries == ()
+    assert len(findings) == 1
+    assert findings[0].evidence["ordered_bus_nets"] == ("SDA=I2C_SDA", "SCL=I2C_SCL")
+    assert findings[0].evidence["endpoint_pins"] == ("J1.1", "J1.2")
+    assert findings[0].evidence["visible_pullup_paths"] == (
+        "R10 + R11=4700Ω to +3V3",
+        "R12=4700Ω to +3V3",
+    )
+    assert findings[0].evidence["native_netlist_sha256"] == (NETLIST_SHA256,)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_exact_connector_bus_requirement_suppresses_only_coverage_prompt() -> None:
+    observed = i2c_connector_series_pullup_netlist()
+    requirement = i2c_pullup_requirement()
+    coverage = _coverage("required", requirement, observed=observed)
+
+    assert coverage.connector_entries[0].bus_id == "control"
+    assert not i2c_pullup_contract_coverage_candidates(observed, coverage)
+    checks = {item.id: item for item in i2c_pullup_checks(requirement, observed)}
+    assert checks["i2c-pullup/control/sda"].status == "FAIL"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_controller_and_connector_on_one_pair_do_not_duplicate_prompt() -> None:
+    observed = i2c_connector_series_pullup_netlist(include_controller=True)
+    coverage = _coverage(observed=observed)
+
+    assert coverage.connector_entries == ()
+    findings = i2c_pullup_contract_coverage_candidates(observed, coverage)
+    assert len(findings) == 1
+    assert findings[0].evidence["endpoint_pins"] == ("U1.1", "U1.2")
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_connector_without_complete_pin_metadata_is_not_inferred() -> None:
+    observed = i2c_connector_series_pullup_netlist().model_copy(update={"pin_electrical_types": {}})
+    coverage = _coverage(observed=observed)
+
+    assert coverage.connector_entries == ()
+    assert not i2c_pullup_contract_coverage_candidates(observed, coverage)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_exact_ordered_bus_requirement_suppresses_only_coverage_prompt() -> None:
     observed = i2c_series_pullup_netlist()
     coverage = _coverage("required", i2c_pullup_requirement(), observed=observed)
@@ -136,17 +191,17 @@ def test_no_visible_local_pullup_does_not_duplicate_missing_path_prompt() -> Non
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_candidate_fingerprint_is_stable_under_unrelated_netlist_reordering() -> None:
-    observed = i2c_series_pullup_netlist()
-    reordered = observed.model_copy(
-        update={
-            "nets": dict(reversed(tuple(observed.nets.items()))),
-            "components": dict(reversed(tuple(observed.components.items()))),
-        }
-    )
-    first = i2c_pullup_contract_coverage_candidates(observed, _coverage(observed=observed))
-    second = i2c_pullup_contract_coverage_candidates(reordered, _coverage(observed=reordered))
+    for observed in (i2c_series_pullup_netlist(), i2c_connector_series_pullup_netlist()):
+        reordered = observed.model_copy(
+            update={
+                "nets": dict(reversed(tuple(observed.nets.items()))),
+                "components": dict(reversed(tuple(observed.components.items()))),
+            }
+        )
+        first = i2c_pullup_contract_coverage_candidates(observed, _coverage(observed=observed))
+        second = i2c_pullup_contract_coverage_candidates(reordered, _coverage(observed=reordered))
 
-    assert tuple(map(fingerprint, first)) == tuple(map(fingerprint, second))
+        assert tuple(map(fingerprint, first)) == tuple(map(fingerprint, second))
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

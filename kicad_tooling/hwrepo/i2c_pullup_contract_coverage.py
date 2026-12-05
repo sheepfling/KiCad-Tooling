@@ -2,14 +2,31 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
-from .i2c_pullup_voltage_models import I2cPullupVoltageCoverageEntry
 from .netlist_contract_models import NetlistContract
 from .resistor_paths import visible_resistor_pullups
 
 RULE_ID: DesignLintRuleId = "bus.i2c_pullup_contract_coverage"
+
+
+def _new_bus_lines() -> dict[str, str]:
+    return {}
+
+
+def _new_endpoint_pins() -> set[str]:
+    return set()
+
+
+@dataclass(slots=True)
+class _BusPullupCoverageEvidence:
+    sda_net: str
+    scl_net: str
+    lines: dict[str, str] = field(default_factory=_new_bus_lines)
+    endpoint_pins: set[str] = field(default_factory=_new_endpoint_pins)
 
 
 def i2c_pullup_contract_coverage_candidates(
@@ -25,25 +42,38 @@ def i2c_pullup_contract_coverage_candidates(
         return ()
 
     visible_paths = visible_resistor_pullups(observed, include_device_r_symbol=True)
-    uncovered: dict[tuple[str, str], dict[str, I2cPullupVoltageCoverageEntry]] = {}
+    uncovered: dict[tuple[str, str], _BusPullupCoverageEvidence] = {}
     for entry in coverage.voltage_entries:
         if entry.bus_id is not None:
             continue
         key = (entry.sda_net.casefold(), entry.scl_net.casefold())
-        uncovered.setdefault(key, {})[entry.line] = entry
+        evidence = uncovered.setdefault(
+            key,
+            _BusPullupCoverageEvidence(sda_net=entry.sda_net, scl_net=entry.scl_net),
+        )
+        evidence.lines[entry.line] = entry.signal_net
+        evidence.endpoint_pins.update(entry.endpoint_pins)
+    for entry in coverage.connector_entries:
+        if entry.bus_id is not None:
+            continue
+        key = (entry.sda_net.casefold(), entry.scl_net.casefold())
+        evidence = uncovered.setdefault(
+            key,
+            _BusPullupCoverageEvidence(sda_net=entry.sda_net, scl_net=entry.scl_net),
+        )
+        evidence.lines.setdefault("SDA", entry.sda_net)
+        evidence.lines.setdefault("SCL", entry.scl_net)
+        evidence.endpoint_pins.update(entry.endpoint_pins)
 
     candidates: list[Candidate] = []
     for pair in sorted(uncovered):
-        entries = uncovered[pair]
-        exemplar = entries.get("SDA") or entries.get("SCL")
-        if exemplar is None:
-            continue
+        bus = uncovered[pair]
         paths = tuple(
             sorted(
                 {
                     f"{' + '.join(path.references)}={path.resistance_ohms:.6g}Ω to {path.rail_net}"
-                    for entry in entries.values()
-                    for path in visible_paths.get(entry.signal_net, ())
+                    for signal_net in bus.lines.values()
+                    for path in visible_paths.get(signal_net, ())
                 },
                 key=lambda item: (item.casefold(), item),
             )
@@ -52,15 +82,15 @@ def i2c_pullup_contract_coverage_candidates(
             continue
         endpoint_pins = tuple(
             sorted(
-                {pin for entry in entries.values() for pin in entry.endpoint_pins},
+                bus.endpoint_pins,
                 key=lambda item: (item.casefold(), item),
             )
         )
         visible_lines = tuple(
-            f"{line}={entries[line].signal_net}" for line in ("SDA", "SCL") if line in entries
+            f"{line}={bus.lines[line]}" for line in ("SDA", "SCL") if line in bus.lines
         )
         evidence = {
-            "ordered_bus_nets": (f"SDA={exemplar.sda_net}", f"SCL={exemplar.scl_net}"),
+            "ordered_bus_nets": (f"SDA={bus.sda_net}", f"SCL={bus.scl_net}"),
             "visible_pullup_lines": visible_lines,
             "visible_pullup_paths": paths,
             "endpoint_pins": endpoint_pins,
@@ -78,9 +108,7 @@ def i2c_pullup_contract_coverage_candidates(
         candidates.append(
             Candidate(
                 rule_id=RULE_ID,
-                subject=(
-                    f"SDA {exemplar.sda_net} / SCL {exemplar.scl_net}: pull-up requirement coverage"
-                ),
+                subject=(f"SDA {bus.sda_net} / SCL {bus.scl_net}: pull-up requirement coverage"),
                 message=(
                     f"Current I2C endpoint pins ({', '.join(endpoint_pins)}) have visible local "
                     f"pull-up paths ({', '.join(paths)}), but {message_detail}. Review and "

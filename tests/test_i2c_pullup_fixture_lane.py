@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -34,7 +35,11 @@ def _low_resistance_observation(value: str) -> NetlistContract:
                 "R1": "Device:R",
                 "R2": "Device:R",
             },
-            "component_pin_numbers": {"R1": ("1", "2"), "R2": ("1", "2")},
+            "component_pin_numbers": {
+                "U1": ("1", "2"),
+                "R1": ("1", "2"),
+                "R2": ("1", "2"),
+            },
         }
     )
 
@@ -133,9 +138,22 @@ def test_native_array_lane_checks_contract_resolution_against_typed_exports(
     monkeypatch.setattr(i2c_pullup_service, "selected_config", fake_selected_config)
     monkeypatch.setattr(i2c_pullup_service, "run_command", fake_run_command)
     monkeypatch.setattr(i2c_pullup_service, "read_netlist", fake_read_netlist)
+    connector_coverage_lane = Mock()
+    monkeypatch.setattr(
+        i2c_pullup_service,
+        "i2c_pullup_connector_coverage_fixture_lane",
+        connector_coverage_lane,
+    )
 
     log = HostedLog(root, "i2c-pullup-native-lane-synthetic")
     i2c_pullup_native_fixture_lane(root, project="synthetic", image=image, log=log)
+    connector_coverage_lane.assert_called_once_with(
+        root,
+        project="synthetic",
+        version="10.0.0",
+        image=image,
+        log=log,
+    )
 
     results = {
         item["stage"]: item

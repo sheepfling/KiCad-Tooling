@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .bus_signal_roles import i2c_signal_role
+from .i2c_pullup_connector_coverage import i2c_pullup_connector_coverage_entries
 from .i2c_pullup_contract import i2c_pullup_checks
 from .i2c_pullup_models import (
     I2cPullupAnalysis,
@@ -205,6 +206,11 @@ def i2c_pullup_heuristic_coverage(
         spec=spec,
         checks_by_id=checks_by_id,
     )
+    connector_entries = i2c_pullup_connector_coverage_entries(
+        observed,
+        spec=spec,
+        voltage_entries=voltage_entries,
+    )
     if spec is None:
         reason = {
             "pending": "Project I2C pull-up review is pending; no requirement can resolve this prompt.",
@@ -234,9 +240,10 @@ def i2c_pullup_heuristic_coverage(
             status=status,
             source_path=source_path,
             source_sha256=source_sha256,
-            netlist_sha256=netlist_sha256 if gaps or voltage_entries else None,
+            netlist_sha256=netlist_sha256 if gaps or voltage_entries or connector_entries else None,
             entries=tuple(entries),
             voltage_entries=voltage_entries,
+            connector_entries=connector_entries,
             issue=(reason if state == "blocked" else None),
         )
 
@@ -334,6 +341,7 @@ def i2c_pullup_heuristic_coverage(
         netlist_sha256=netlist_sha256,
         entries=tuple(entries),
         voltage_entries=voltage_entries,
+        connector_entries=connector_entries,
     )
 
 
@@ -355,6 +363,7 @@ def i2c_pullup_coverage_issue(
         coverage.status == "COMPLETE"
         or bool(coverage.entries)
         or bool(coverage.voltage_entries)
+        or bool(coverage.connector_entries)
         or coverage.netlist_sha256 is not None
     )
     if has_evidence and (

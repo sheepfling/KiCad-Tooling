@@ -57,6 +57,25 @@ class I2cPullupHeuristicEntry(StrictModel):
         return self
 
 
+class I2cPullupConnectorCoverageEntry(StrictModel):
+    """One complete connector SDA/SCL pair and its uniquely matched authored bus, if any."""
+
+    sda_net: NetName
+    scl_net: NetName
+    endpoint_pins: tuple[Reference, ...]
+    bus_id: Identifier | None = None
+
+    @model_validator(mode="after")
+    def unique_ordered_pair_and_endpoints(self) -> I2cPullupConnectorCoverageEntry:
+        if self.sda_net.casefold() == self.scl_net.casefold():
+            raise ValueError("I2C connector coverage needs distinct ordered signal nets")
+        if not self.endpoint_pins or len({pin.casefold() for pin in self.endpoint_pins}) != len(
+            self.endpoint_pins
+        ):
+            raise ValueError("I2C connector coverage needs unique endpoint pins")
+        return self
+
+
 class I2cPullupHeuristicCoverage(StrictModel):
     """Source-bound accounting for I2C pull-up and input-voltage hint coverage."""
 
@@ -68,13 +87,16 @@ class I2cPullupHeuristicCoverage(StrictModel):
     netlist_sha256: Digest | None = None
     entries: tuple[I2cPullupHeuristicEntry, ...] = ()
     voltage_entries: tuple[I2cPullupVoltageCoverageEntry, ...] = ()
+    connector_entries: tuple[I2cPullupConnectorCoverageEntry, ...] = ()
     issue: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def source_bound_coverage(self) -> I2cPullupHeuristicCoverage:
         if (self.source_path is None) != (self.source_sha256 is None):
             raise ValueError("I2C pull-up contract path and hash must be recorded together")
-        if (self.entries or self.voltage_entries) and self.netlist_sha256 is None:
+        if (
+            self.entries or self.voltage_entries or self.connector_entries
+        ) and self.netlist_sha256 is None:
             raise ValueError("I2C pull-up candidate coverage needs its native netlist hash")
         pairs = [(item.sda_net.casefold(), item.scl_net.casefold()) for item in self.entries]
         if len(pairs) != len(set(pairs)):
@@ -85,6 +107,11 @@ class I2cPullupHeuristicCoverage(StrictModel):
         ]
         if len(voltage_keys) != len(set(voltage_keys)):
             raise ValueError("I2C voltage coverage entries need unique ordered pair and line")
+        connector_pairs = [
+            (item.sda_net.casefold(), item.scl_net.casefold()) for item in self.connector_entries
+        ]
+        if len(connector_pairs) != len(set(connector_pairs)):
+            raise ValueError("I2C connector coverage entries need unique ordered net pairs")
         if self.status == "COMPLETE" and any(item.status != "COVERED" for item in self.entries):
             raise ValueError("Complete I2C pull-up coverage cannot contain open candidates")
         if self.status == "OPEN" and not any(item.status == "OPEN" for item in self.entries):

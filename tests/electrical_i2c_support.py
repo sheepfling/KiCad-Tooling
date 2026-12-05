@@ -222,6 +222,54 @@ def i2c_series_pullup_netlist(
     )
 
 
+def i2c_connector_series_pullup_netlist(
+    *,
+    include_controller: bool = False,
+    dnp: tuple[str, ...] = (),
+) -> NetlistContract:
+    """Replace or supplement the endpoint with a fully inventoried I2C connector."""
+    source = i2c_series_pullup_netlist(dnp=dnp)
+    components = dict(source.components)
+    component_symbols = dict(source.component_symbols)
+    pin_functions = dict(source.pin_functions)
+    component_pin_numbers = dict(source.component_pin_numbers)
+    if not include_controller:
+        components.pop("U1")
+        component_symbols.pop("U1")
+        component_pin_numbers.pop("U1")
+        pin_functions = {
+            pin: function for pin, function in pin_functions.items() if not pin.startswith("U1.")
+        }
+    components["J1"] = ComponentContract(
+        value="Synthetic I2C connector", footprint="Synthetic:Conn_01x02"
+    )
+    component_symbols["J1"] = "Connector_Generic:Conn_01x02"
+    component_pin_numbers["J1"] = ("1", "2")
+    pin_functions.update({"J1.1": "SDA", "J1.2": "SCL"})
+    if include_controller:
+        nets = {
+            net: (*pins, *({"I2C_SDA": ("J1.1",), "I2C_SCL": ("J1.2",)}.get(net, ())))
+            for net, pins in source.nets.items()
+        }
+    else:
+        nets = {
+            net: tuple(
+                "J1.1" if pin == "U1.1" else "J1.2" if pin == "U1.2" else pin for pin in pins
+            )
+            for net, pins in source.nets.items()
+        }
+    return source.model_copy(
+        update={
+            "components": components,
+            "nets": nets,
+            "component_symbols": component_symbols,
+            "component_pin_numbers": component_pin_numbers,
+            "pin_functions": pin_functions,
+            "pin_electrical_types": {"J1.1": "passive", "J1.2": "passive"},
+        }
+    )
+
+
 def i2c_pullup_array_requirement(
     *, unmapped_pin_reasons: Mapping[str, str] | None = None
 ) -> I2cPullupAnalysis:

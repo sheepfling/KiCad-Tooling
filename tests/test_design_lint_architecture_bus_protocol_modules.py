@@ -83,6 +83,7 @@ BUS_ANALYSIS_MODULES = (
     "i2c_pullup_contract.py",
     "i2c_pullup_capacitance.py",
     "i2c_pullup_voltage_coverage.py",
+    "i2c_pullup_connector_coverage.py",
     "i2c_pullup_heuristics.py",
     "can_termination_contract.py",
     "can_termination_heuristics.py",

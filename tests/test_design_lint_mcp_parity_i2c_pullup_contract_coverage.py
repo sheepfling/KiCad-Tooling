@@ -16,7 +16,11 @@ from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalA
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import DesignLintPolicy, ProjectTestContract
-from tests.electrical_i2c_support import i2c_pullup_requirement, i2c_series_pullup_netlist
+from tests.electrical_i2c_support import (
+    i2c_connector_series_pullup_netlist,
+    i2c_pullup_requirement,
+    i2c_series_pullup_netlist,
+)
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.mcp_parity_support import parity_design_lint_policy, semantic_design_lint_report
 from tests.synthetic_design_lint_project import (
@@ -82,33 +86,37 @@ def test_unconfigured_pullup_contract_matches_between_cli_and_mcp(tmp_path: Path
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
-    netlist = i2c_series_pullup_netlist()
-    install_synthetic_netlist(native, contract_netlist_xml(netlist))
-
-    cases = (
-        (
-            AnalysisPending(reason="Synthetic I2C pull-up review is pending"),
-            True,
-        ),
+    endpoint_cases = (
+        ("controller", i2c_series_pullup_netlist()),
+        ("connector-only", i2c_connector_series_pullup_netlist()),
+    )
+    requirements = (
+        (AnalysisPending(reason="Synthetic I2C pull-up review is pending"), True),
         (i2c_pullup_requirement(), False),
     )
-    for requirement, expect_finding in cases:
-        electrical_path = _write_electrical_contract(root, requirement=requirement)
-        process = run_design_lint_cli(tmp_path, root, native)
-        assert process.returncode in {0, 1}, process.stderr + process.stdout
-        cli = DesignLintReport.model_validate_json(process.stdout)
-        mcp = _inspect_mcp(root, native)
+    for endpoint_case, netlist in endpoint_cases:
+        install_synthetic_netlist(native, contract_netlist_xml(netlist))
+        for requirement, expect_finding in requirements:
+            electrical_path = _write_electrical_contract(root, requirement=requirement)
+            process = run_design_lint_cli(tmp_path, root, native)
+            assert process.returncode in {0, 1}, process.stderr + process.stdout
+            cli = DesignLintReport.model_validate_json(process.stdout)
+            mcp = _inspect_mcp(root, native)
 
-        assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
-        findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
-        assert len(findings) == int(expect_finding)
-        if expect_finding:
-            finding = findings[0]
-            assert finding.mode == "review"
-            assert finding.evidence["electrical_requirements_path"] == (
-                electrical_path.relative_to(root).as_posix(),
-            )
-            assert finding.evidence["electrical_requirements_sha256"] == (digest(electrical_path),)
-            assert finding.evidence["native_netlist_sha256"] == (
-                digest(native.parent / "netlist.xml"),
-            )
+            assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
+            findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
+            assert len(findings) == int(expect_finding)
+            if expect_finding:
+                finding = findings[0]
+                assert finding.mode == "review"
+                assert finding.evidence["electrical_requirements_path"] == (
+                    electrical_path.relative_to(root).as_posix(),
+                )
+                assert finding.evidence["electrical_requirements_sha256"] == (
+                    digest(electrical_path),
+                )
+                assert finding.evidence["native_netlist_sha256"] == (
+                    digest(native.parent / "netlist.xml"),
+                )
+                if endpoint_case == "connector-only":
+                    assert finding.evidence["endpoint_pins"] == ("J1.1", "J1.2")

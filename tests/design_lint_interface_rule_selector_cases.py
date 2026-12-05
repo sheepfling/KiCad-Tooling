@@ -13,6 +13,13 @@ INTERFACE_RULE_NODE_CASES = (
     (
         "bus.i2c_pullup_contract_coverage",
         (
+            "tests/test_i2c_pullup_contract_coverage.py::"
+            "test_connector_only_visible_pullups_prompt_for_missing_exact_requirement"
+        ),
+    ),
+    (
+        "bus.i2c_pullup_contract_coverage",
+        (
             "tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py::"
             "test_unconfigured_pullup_contract_matches_between_cli_and_mcp"
         ),

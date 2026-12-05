@@ -9503,20 +9503,24 @@ native checks and evidence boundary.
 ## Prompt when I2C pull-up requirements are missing
 
 `bus.i2c_pullup_contract_coverage` emits one default-REVIEW prompt when a
-recognized current SDA/SCL endpoint has a visible local resistor pull-up on at
-least one line but the electrical requirements do not name that exact ordered
-bus pair. The evidence includes the nets, endpoint pins, resistor path and
-rail, electrical-contract path and digest when present, and the raw native
-netlist digest. This asks the project owner to record the expected per-line
-rail and resistance range, or an explicit `not_applicable` decision when the
-topology is outside board-local pull-up review.
+recognized current U/IC SDA/SCL endpoint pair or a complete connector SDA/SCL
+pair has a visible local resistor pull-up on at least one line, but the
+electrical requirements do not name that exact ordered bus pair. Connector
+evidence requires complete native pin inventory, SDA/SCL functions and types,
+and unique net assignments. Connector pairs already represented by U/IC
+coverage are deduplicated. The evidence includes the nets, endpoint pins,
+resistor path and rail, electrical-contract path and digest when present, and
+the raw native netlist digest. This asks the project owner to record the
+expected per-line rail and resistance range, or an explicit `not_applicable`
+decision when the topology is outside board-local pull-up review.
 
 An exact bus entry suppresses this coverage prompt even if its resistor path
 or limits fail; the existing I2C topology and input-voltage findings report
 those cases. This rule does not decide that pull-ups are required, validate
 electrical limits, discover unmapped resistor arrays, or prove PCB and
-off-board continuity. It remains configurable with the project's standard
-`review`, `block`, `off`, and exact-ignore controls.
+off-board continuity. Incomplete connector pin metadata and external pull-ups
+remain outside its candidate set. It remains configurable with the project's
+standard `review`, `block`, `off`, and exact-ignore controls.
 
 Run the source-bound synthetic, CLI/MCP, and pinned Docker cases with:
 

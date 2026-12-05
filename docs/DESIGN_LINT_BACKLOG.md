@@ -35152,6 +35152,57 @@ acceptance threads while new lint features proceed:
   checks passed, including the separate public-template installed-wheel
   acceptance. Package and preview jobs were skipped under prerelease policy.
 
+#### LINT-623 — Extend exact I2C pull-up coverage to connector-only buses
+
+- **Status:** Implemented as a default-`REVIEW` extension to
+  `bus.i2c_pullup_contract_coverage`.
+- **Priority:** P1 requirement-coverage gap. LINT-620's endpoint inventory
+  recognizes U/IC responder pins. A board that exposes a fully identified
+  SDA/SCL pair only through a connector can therefore have visible local
+  pull-ups without prompting for a source-authored bus requirement.
+- **Predicate:** For a complete connector with uniquely assigned native SDA
+  and SCL pins, prompt when at least one fitted direct or unbranched pull-up
+  path is visible and `i2c_pullups` does not uniquely name that exact ordered
+  bus pair. Require complete connector pin inventory, native pin functions
+  and types, and unique net assignments. Deduplicate a pair already
+  represented through U/IC voltage-coverage evidence. An exact bus pair
+  suppresses only this coverage prompt; the separate electrical contract
+  checks retain responsibility for path, rail, range, and limit mismatches.
+- **Evidence and boundary:** Connector pin identities and ordered nets are
+  captured with the native netlist digest. Findings also include visible
+  resistor paths and rails plus the electrical-contract status, path, and
+  digest. The rule uses explicit pin functions and complete metadata; it does
+  not infer endpoints from net names. It does not infer that pull-ups are
+  required, verify voltage compatibility, or prove PCB copper or off-board
+  continuity. Incomplete or custom unsupported connector metadata and
+  external pull-ups remain outside its candidate set.
+- **Fixtures:** Tooling-owned synthetic cases cover a connector-only fault,
+  exact ordered-pair control, incomplete metadata, no visible fitted path,
+  controller/connector deduplication, stable ordering, and CLI/MCP parity.
+  The source-bound native lane reuses the synthetic connector-only schematic
+  and checks repeatable exports with exact KiCad 10.0.0 and 10.0.5 Docker
+  images. No project or cohort source is copied.
+- **Selection:** Run
+  `tests/test_i2c_pullup_contract_coverage.py` and
+  `tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py` with
+  `design_lint and interface_lint and
+  design_lint_rule(rule_id="bus.i2c_pullup_contract_coverage")`. The native
+  test is selected from `tests/test_i2c_pullup_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1`.
+- **Incremental-value claim:** This covers an independently supported
+  connector-only I2C topology that the previous U/IC-based candidate set did
+  not represent. It remains a requirement-coverage review prompt and does not
+  claim a physical defect or a new endpoint rule for connectors generally.
+- **Local scoped acceptance (2026-12-05):** `scripts/ci.py` passed 528
+  selected tests with 10,969 deselected. The connector-only native fault and
+  exact-pair control passed on digest-pinned KiCad 10.0.0 and 10.0.5. Ruff,
+  both Alphus architecture profiles, Rumdl, mdrepo, module-size preflight,
+  Linux and Windows Pyright, wheel/sdist/sdist-built wheel, clean installation,
+  external-template inventory/surface/verification, adapted-template checks,
+  and external playtest passed. The complete receipt is under ignored
+  `build/ci/run-7_omj__c/`.
+- **Hosted acceptance:** Pending the prerelease tag workflow.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

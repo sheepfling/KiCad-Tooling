@@ -11,6 +11,9 @@ import tempfile
 from pathlib import Path
 
 from .ci_hosted_i2c_low_equivalent_resistance import check_i2c_low_equivalent_native_cases
+from .ci_hosted_i2c_pullup_connector_coverage import (
+    i2c_pullup_connector_coverage_fixture_lane,
+)
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -446,7 +449,10 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         contract_coverage_observed, exact_contract_coverage
     )
     if len(missing_contract_findings) != 1 or exact_contract_findings:
-        raise ValueError("Native I2C pull-up did not distinguish missing from exact bus coverage")
+        raise ValueError(
+            "Native I2C pull-up did not distinguish missing from exact bus coverage: "
+            f"unconfigured={missing_contract_findings!r}, exact={exact_contract_findings!r}"
+        )
     log.event(
         "i2c-pullup-fixture/contract-coverage",
         "PASS",
@@ -474,5 +480,12 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         observations=observations,
         command_receipt=scratch / "native.command.json",
         root=root,
+        log=log,
+    )
+    i2c_pullup_connector_coverage_fixture_lane(
+        root,
+        project=project,
+        version=config.kicad_version,
+        image=config.image,
         log=log,
     )

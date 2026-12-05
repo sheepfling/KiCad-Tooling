@@ -76,6 +76,29 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
             "i2c-pullup-fixture/symbol-resistor",
             "i2c-pullup-fixture/contract-coverage",
         }
+        connector_results = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("i2c-pullup-connector-fixture/")
+        }
+        assert set(connector_results) == {
+            "i2c-pullup-connector-fixture/native-export",
+            "i2c-pullup-connector-fixture/coverage",
+        }
+        connector_export = connector_results["i2c-pullup-connector-fixture/native-export"]
+        connector_coverage = connector_results["i2c-pullup-connector-fixture/coverage"]
+        assert connector_export["status"] == "PASS"
+        assert connector_export["kicad_version"] == version
+        assert connector_export["repeatable"] == "true"
+        assert (
+            connector_export["normalized_netlist_sha256"]
+            == connector_export["repeat_normalized_netlist_sha256"]
+        )
+        assert connector_coverage["status"] == "PASS"
+        assert connector_coverage["endpoint_pins"] == "J1.1,J1.2"
+        assert connector_coverage["unconfigured_findings"] == ("bus.i2c_pullup_contract_coverage")
+        assert connector_coverage["exact_bus_findings"] == "none"
+        assert len(connector_coverage["electrical_requirements_sha256"]) == 64
         assert results["i2c-pullup-fixture/native-export"]["status"] == "PASS"
         control = results["i2c-pullup-fixture/control"]
         fault = results["i2c-pullup-fixture/fault"]
