@@ -130,11 +130,21 @@ def verify_pcb_return_plane_evidence(case: PcbReturnCaseEvidence):
             }
             front_zone = zone_by_layer.get("f.cu")
             back_zone = zone_by_layer.get("b.cu")
+            expected_first_zones: set[tuple[str, str]] = set()
+            expected_second_zones: set[tuple[str, str]] = set()
+            if front_zone is not None:
+                expected_first_zones.add((front_zone.uuid.casefold(), "f.cu"))
+            if back_zone is not None:
+                expected_second_zones.add((back_zone.uuid.casefold(), "b.cu"))
+            if case.expected_connected and front_zone is not None and back_zone is not None:
+                # A filled via-stitch puts both pads in one native copper component.
+                expected_first_zones.add((back_zone.uuid.casefold(), "b.cu"))
+                expected_second_zones.add((front_zone.uuid.casefold(), "f.cu"))
             if (
                 front_zone is None
                 or back_zone is None
-                or first_zone_ids != {(front_zone.uuid.casefold(), "f.cu")}
-                or (second_zone_ids != {(back_zone.uuid.casefold(), "b.cu")})
+                or first_zone_ids != expected_first_zones
+                or second_zone_ids != expected_second_zones
             ):
                 case.failures.append(
                     "Plane-stitch fixture endpoint pads are not assigned to their expected copper layers"

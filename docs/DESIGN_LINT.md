@@ -3545,6 +3545,32 @@ tie, the check verifies the native pad group, footprint identity, and DNP state;
 it does not prove that the footprint contains conductive copper joining those
 pads. Review that footprint geometry and verify continuity on a first article.
 
+### Cover every mapped connector return in the PCB contract
+
+When `pcb_return_paths` is required, electrical analysis also compares the
+source-matched connector interface map with the PCB return-path endpoints. A
+complete connector inventory is required. Each mapped pin with role `return`
+and one current net assignment must appear as the exact `reference.pad` and net
+in one declared return domain. A mapped return pin with an explicit
+`unconnected_pin_reasons` entry is an authored open-contact disposition and
+does not need a copper endpoint. A return pin without a unique net or an
+explicit open-contact reason leaves coverage incomplete.
+
+Missing mapped endpoints, net disagreement between the interface map and the
+PCB contract, incomplete connector inventory, or stale pin evidence appears as
+a `NOT_CONFIGURED` coverage result. Missing or mismatched source-bound catalog
+evidence appears as `NOT_RUN`. These outcomes mean the requirements cannot be
+checked completely; they do not claim a circuit defect. The interface catalog
+is part of the electrical input hash and the saved evidence replay recomputes
+this comparison from the retained source-bound netlist.
+
+This coverage check preserves each pin's authored net and domain. Separate
+connector returns can remain separate when the project declares them that way;
+the check never infers a common-ground requirement. Native PCB connectivity is
+still checked separately against the declared domains. The contract coverage
+check does not prove that a connector map is complete beyond its reviewed
+inventory, nor does it establish fabricated continuity or electrical adequacy.
+
 ## Declare I2C responder addresses
 
 Address checks need an explicit project map in `design_lint.i2c_address_map`.

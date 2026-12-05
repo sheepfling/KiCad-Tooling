@@ -28,6 +28,7 @@ ElectricalInputBindingRole = Literal[
     "project-manifest",
     "project-checks",
     "electrical-requirements",
+    "connector-interface-catalog",
     "simulation-model",
 ]
 

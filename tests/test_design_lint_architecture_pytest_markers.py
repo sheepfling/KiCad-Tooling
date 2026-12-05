@@ -152,6 +152,7 @@ def test_peer_reference_regressions_are_selectable_in_return_path_scope() -> Non
         assert "return_path_lint" in markers
 
 
+@pytest.mark.return_path_lint
 def test_return_path_registry_entries_exist_and_receive_both_lint_markers() -> None:
     tests_root = Path(__file__).parent
     for path in sorted(RETURN_PATH_LINT_TEST_MODULES):

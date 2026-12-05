@@ -20,7 +20,7 @@ from kicad_tooling.hwrepo.pcb_test_access_models import PcbAccessAnalysis, TestA
 from kicad_tooling.hwrepo.pin_connectivity_models import PinConnectivityAnalysis
 
 from .contracts import parse_model_text, read_model, repo_path
-from .discovery import load_config
+from .discovery import load_config, load_registry
 from .electrical_report_models import (
     BoundElectricalInputs,
     ElectricalCheck,
@@ -141,6 +141,14 @@ def bound_inputs(
     )
     for path, role in input_files:
         record_input(path.relative_to(root).as_posix(), model_digest(path), role)
+    if config.interfaces:
+        interface_catalog = load_registry(root).catalogs.interfaces
+        interface_catalog_path = repo_path(root, interface_catalog)
+        record_input(
+            interface_catalog,
+            model_digest(interface_catalog_path),
+            "connector-interface-catalog",
+        )
     for case in simulation_cases(contract):
         if dict(case.source_sha256) != source:
             raise ValueError(f"{case.id}: stale or incomplete reviewed design source hashes")

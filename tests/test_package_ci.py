@@ -79,6 +79,7 @@ from scripts import ci
         "kicad_tooling/hwrepo/ethernet_col_output_sharing.py",
         "kicad_tooling/hwrepo/ethernet_phy_identity.py",
         "kicad_tooling/hwrepo/component_references.py",
+        "kicad_tooling/hwrepo/pcb_return_path_coverage.py",
         "kicad_tooling/hwrepo/signal_pair_output_sharing.py",
         "kicad_tooling/ci_hosted_can_tx_output_sharing.py",
         "kicad_tooling/ci_hosted_can_rx_output_sharing.py",
@@ -157,6 +158,7 @@ from scripts import ci
         "ethernet-col-output-sharing-rule-owner",
         "ethernet-phy-identity-service",
         "component-reference-service",
+        "pcb-return-path-coverage-service",
         "shared-signal-output-groups",
         "can-tx-output-sharing-native-fixture-lane",
         "can-rx-output-sharing-native-fixture-lane",
@@ -174,6 +176,8 @@ from scripts import ci
     ),
 )
 @pytest.mark.architecture
+@pytest.mark.design_lint
+@pytest.mark.return_path_lint
 def test_wheel_requires_rule_catalog_and_theme_owned_models(
     tmp_path: Path, missing_asset: str
 ) -> None:

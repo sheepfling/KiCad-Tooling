@@ -77,6 +77,8 @@ def test_production_consumers_import_electrical_reports_from_the_owner() -> None
     assert not violations, "Import electrical reports from their owner: " + "; ".join(violations)
 
 
+@pytest.mark.design_lint
+@pytest.mark.return_path_lint
 def test_electrical_input_binding_models_are_internal_and_read_only() -> None:
     source_path = "projects/board/board.kicad_sch"
     model_path = "projects/board/models/startup.cir"
@@ -85,7 +87,7 @@ def test_electrical_input_binding_models_are_internal_and_read_only() -> None:
             electrical_report_models.ElectricalInputDigest(
                 source_path=source_path,
                 source_sha256="b" * 64,
-                roles=("design-source",),
+                roles=("design-source", "connector-interface-catalog"),
             ),
             electrical_report_models.ElectricalInputDigest(
                 source_path=model_path,
@@ -98,6 +100,7 @@ def test_electrical_input_binding_models_are_internal_and_read_only() -> None:
     assert dict(bindings.all_sha256) == {source_path: "b" * 64, model_path: "c" * 64}
     assert dict(bindings.source_sha256) == {source_path: "b" * 64}
     assert dict(bindings.model_sha256) == {model_path: "c" * 64}
+    assert "connector-interface-catalog" in bindings.entries[0].roles
     with pytest.raises(TypeError):
         setitem(cast(Any, bindings.all_sha256), source_path, "d" * 64)
     for name in _INTERNAL_INPUT_BINDING_MODEL_NAMES:

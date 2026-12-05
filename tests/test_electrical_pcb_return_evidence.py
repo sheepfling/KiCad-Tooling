@@ -16,6 +16,8 @@ from kicad_tooling.hwrepo.electrical_runner import analyze
 from kicad_tooling.hwrepo.evidence import digest, source_state
 from kicad_tooling.hwrepo.models import (
     CommandEvidence,
+    ComponentContract,
+    NetlistContract,
     PcbConnectivitySnapshot,
     PcbPadConnectivityObservation,
     PcbReturnDomainRequirement,
@@ -31,6 +33,7 @@ from kicad_tooling.hwrepo.pcb_return_path_capture import (
     native_pcb_command_matches,
     native_probe_source,
 )
+from kicad_tooling.hwrepo.releasing import reference
 from tests.electrical_evidence_support import (
     ElectricalEvidenceWorkspace,
 )
@@ -38,10 +41,17 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_simulation_support import ISLAND, NA, PROJECT
+from tests.pcb_return_path_coverage_support import (
+    install_synthetic_connector_return_map,
+    install_synthetic_netlist_summary,
+    refresh_synthetic_summary_source_binding,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.return_path_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
     pytest.mark.evidence_lint,
     pytest.mark.template_checkout,
 ]
@@ -87,6 +97,27 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         }
     )
     write_model(contract_path, contract)
+    interface_catalog_path = install_synthetic_connector_return_map(
+        workspace.root,
+        workspace.root / ISLAND / "project.json",
+        {"J1": ("1",), "J2": ("1",)},
+        interface_id="synthetic-return-pad-map",
+        basis="Synthetic reviewed connector return pinout",
+    )
+    observed = NetlistContract(
+        components={
+            reference: ComponentContract(
+                value="Synthetic return test pad", footprint="Synthetic:TestPad"
+            )
+            for reference in ("J1", "J2")
+        },
+        nets={"RETURN": ("J1.1", "J2.1")},
+        component_symbols={"J1": "Synthetic:TestPad", "J2": "Synthetic:TestPad"},
+        pin_functions={"J1.1": "GND", "J2.1": "GND"},
+        component_pin_numbers={"J1": ("1",), "J2": ("1",)},
+    )
+    native_summary_path = workspace.fixture.native / "summary.json"
+    install_synthetic_netlist_summary(observed, native_summary_path)
     subprocess.run(
         (
             "git",
@@ -95,6 +126,8 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
             "add",
             board_path.relative_to(workspace.root).as_posix(),
             contract_path.relative_to(workspace.root).as_posix(),
+            (workspace.root / ISLAND / "project.json").relative_to(workspace.root).as_posix(),
+            interface_catalog_path,
         ),
         check=True,
         capture_output=True,
@@ -117,6 +150,10 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
     )
     workspace.source = source_state(workspace.root)
     workspace.output = workspace.root / "build/electrical/pcb-return-paths"
+    refresh_synthetic_summary_source_binding(
+        workspace.root, selected_config(workspace.root, PROJECT), native_summary_path
+    )
+    workspace.native = reference(workspace.root, native_summary_path)
 
     def capture(_root, selected, output):
         output.mkdir(parents=True)
@@ -211,7 +248,13 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         "kicad_tooling.hwrepo.electrical_runner.capture_native_pcb_connectivity_result",
         side_effect=capture,
     ):
-        report = analyze(workspace.root, PROJECT, workspace.output, ngspice="missing-simulator")
+        report = analyze(
+            workspace.root,
+            PROJECT,
+            workspace.output,
+            native_summary=native_summary_path,
+            ngspice="missing-simulator",
+        )
     assert report.status == "PASS", report.checks
     assert (
         next(
@@ -219,6 +262,10 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
             for row in report.checks
             if row.id == "pcb-return-paths/serial-returns/connectivity"
         )
+        == "PASS"
+    )
+    assert (
+        next(row.status for row in report.checks if row.id == "pcb-return-paths/connector-coverage")
         == "PASS"
     )
     workspace.path = workspace.output / "electrical.json"

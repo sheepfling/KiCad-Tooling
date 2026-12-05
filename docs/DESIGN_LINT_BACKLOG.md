@@ -34374,6 +34374,72 @@ acceptance threads while new lint features proceed:
   digest-pinned Docker mask-opening tests also passed on KiCad 10.0.0 and
   10.0.5 (2 tests).
 
+#### LINT-611 — Require PCB return contracts to cover mapped connector returns
+
+- **Status:** Implemented; focused synthetic, CLI/MCP parity, evidence replay,
+  and exact-version Docker return-path lanes pass locally.
+- **Gap:** A project could map connector contacts as returns but omit one from
+  `pcb_return_paths`. Native connectivity checked every declared endpoint and
+  could therefore pass the declared subset without identifying the missing
+  contract coverage.
+- **Predicate:** For a required PCB return contract, compare the exact current
+  netlist with the project-authored connector interface catalog and complete
+  connector inventory. Every source-matched pin with role `return` and one net
+  assignment must appear in a declared PCB return domain with the same exact
+  pad reference and net. A mapped open contact needs an explicit
+  `unconnected_pin_reasons` entry. Incomplete connector scope, stale pin
+  evidence, omitted endpoints, or map/contract net disagreement remain
+  non-passing coverage results, separate from copper connectivity findings.
+- **Boundary:** The predicate does not infer that return pins on separate
+  interfaces must share a net or domain. The project chooses direct or bonded
+  relationships and declares separate domains where appropriate. Connector
+  inventory completeness still depends on a reviewed project inventory. The
+  existing native check verifies current KiCad copper connectivity; neither
+  check proves fabricated continuity, capacity, or first-article acceptance.
+- **Evidence binding:** The configured interface catalog is added to the
+  electrical input digest inventory. Both analysis and evidence replay rebuild
+  connector coverage from the current source-bound native netlist and compare
+  the catalog digest with that input inventory.
+- **Fixtures:** Synthetic controls cover all mapped returns, independently
+  assigned return nets, an explicitly unconnected mapped return, and a complete
+  but stale pin map. A fault omits one mapped endpoint from the PCB contract;
+  an incomplete inventory and a missing catalog binding remain visible.
+  Existing synthetic planes, net ties, and four-connector DB9 cases remain in
+  the focused native lanes; no project-owned or proprietary source was added.
+- **Test selection:** Use
+  `tests/test_pcb_return_path_connector_coverage.py`,
+  `tests/test_electrical_pcb_return_path_parity.py`,
+  `tests/test_electrical_pcb_return_evidence.py`,
+  `tests/test_pcb_return_paths.py`,
+  `tests/test_pcb_return_path_zones.py`, and
+  `tests/test_design_lint_architecture_pcb.py`,
+  `tests/test_design_lint_architecture_pytest_markers.py`,
+  `tests/test_electrical_report_model_architecture.py`, and
+  `tests/test_lint_gate_scope.py`; wheel payload coverage uses
+  `tests/test_package_ci.py -m architecture`. The native DB9 lane uses
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`; the native PCB lane uses
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1` with the digest-pinned images.
+- **Local validation (2026-12-04):** The annotated-tag return-path selection
+  passed 109 tests, skipped 4 environment-guarded native cases, and deselected
+  64 unrelated tests. It includes the wheel payload architecture checks.
+  Return-path Pyright targets passed on Linux and Windows with zero
+  diagnostics. Ruff, formatting, module-size preflight, both Alphus profiles,
+  Rumdl, mdrepo, wheel/sdist builds, and `git diff --check` passed.
+  The pinned Docker DB9 and PCB lanes passed 4 native regression cases on
+  KiCad 10.0.0 and 10.0.5. The wheel payload architecture slice passed 77
+  cases in its architecture-only selection. The full local CI script reached
+  wheel/sdist build,
+  then its clean dependency install could not resolve PyPI because network
+  access is restricted. Using only preinstalled local dependencies, the built
+  wheel passed origin/version, external inventory, CLI/MCP surface, portable
+  verification, relocated-project verification, and playtest checks. That
+  offline wheel rehearsal does not validate a fresh resolver install or the
+  exact pinned optional dependency set. The stitched-plane assertion now
+  matches native evidence: after a plated via joins the planes, both endpoint
+  pads report both connected zone identities. No source-check behavior changed
+  in that fixture assertion.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

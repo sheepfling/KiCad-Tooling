@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
-from kicad_tooling.lint_gate_typecheck import implementation_paths_by_rule
+from kicad_tooling.lint_gate_typecheck import (
+    RETURN_PATH_TYPECHECK_PATHS,
+    implementation_paths_by_rule,
+)
 from scripts.lint_gate_scope import (
     configured_native_fixtures,
     main,
@@ -350,6 +353,8 @@ def test_theme_area_typechecks_every_active_catalog_owner_for_that_theme(
         for rule in rule_catalog(theme=theme, status="active").rules
         for path in typecheck_paths_for_rule(str(rule.rule_id))
     }
+    if area == "return_path_lint":
+        expected.update(RETURN_PATH_TYPECHECK_PATHS)
 
     scope = read_message_scope(f"Lint-Area: {area}", repository)
 
@@ -360,6 +365,14 @@ def test_theme_area_typechecks_every_active_catalog_owner_for_that_theme(
         set(implementations[str(rule.rule_id)]).issubset(scope.typecheck_paths)
         for rule in rule_catalog(theme=theme, status="active").rules
     )
+
+
+@pytest.mark.return_path_lint
+def test_return_path_area_typechecks_contract_coverage_adapters() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    scope = read_message_scope("Lint-Area: return_path_lint", repository)
+
+    assert set(RETURN_PATH_TYPECHECK_PATHS).issubset(scope.typecheck_paths)
 
 
 @pytest.mark.parametrize("area", ("architecture", "evidence_lint", "parity_lint"))

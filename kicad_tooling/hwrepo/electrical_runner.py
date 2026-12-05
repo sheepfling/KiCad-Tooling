@@ -72,6 +72,9 @@ from .pcb_return_path_capture import (
     capture_native_pcb_connectivity_result,
     expected_probe_sha256,
 )
+from .pcb_return_path_coverage import (
+    source_bound_pcb_return_path_connector_coverage_check,
+)
 from .power_connectivity import power_connectivity_checks
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
@@ -233,6 +236,7 @@ def _analyze(
                     isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis),
                     isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis),
                     isinstance(test_access, electrical_contracts.TestAccessAnalysis),
+                    isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis),
                 )
             )
             if needs_netlist:
@@ -258,6 +262,28 @@ def _analyze(
                 )
                 if isinstance(netlist_evidence, NetlistEvidenceObserved):
                     netlist = netlist_evidence.observed
+            if isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis):
+                if netlist is None:
+                    checks.append(
+                        ElectricalCheck(
+                            id="pcb-return-paths/connector-coverage",
+                            status="NOT_RUN",
+                            detail=(
+                                "Current source-bound connector pinout evidence is unavailable; "
+                                "PCB return endpoint coverage was not evaluated."
+                            ),
+                        )
+                    )
+                else:
+                    checks.append(
+                        source_bound_pcb_return_path_connector_coverage_check(
+                            root,
+                            config,
+                            pcb_return_paths,
+                            netlist,
+                            inputs,
+                        )
+                    )
             if isinstance(grounding, electrical_contracts.GroundingAnalysis):
                 if netlist is None:
                     checks.append(

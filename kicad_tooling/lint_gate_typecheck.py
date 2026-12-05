@@ -62,6 +62,15 @@ FABRICATION_TYPECHECK_PATHS = tuple(
         }
     )
 )
+RETURN_PATH_TYPECHECK_PATHS = (
+    "kicad_tooling/ci_hosted_pcb_return_evidence.py",
+    "kicad_tooling/hwrepo/electrical.py",
+    "kicad_tooling/hwrepo/electrical_evidence_contract_checks.py",
+    "kicad_tooling/hwrepo/electrical_report_models.py",
+    "kicad_tooling/hwrepo/electrical_runner.py",
+    "kicad_tooling/hwrepo/pcb_return_path_coverage.py",
+    "kicad_tooling/package_assets.py",
+)
 
 _AREA_THEMES: dict[str, frozenset[DesignLintTheme]] = {
     "component_lint": frozenset({"components"}),
@@ -144,6 +153,8 @@ def typecheck_paths_for_area(area: str) -> tuple[str, ...]:
         rules = tuple(rule for rule in catalog.rules if rule.theme in themes)
 
     paths: set[str] = set(RULE_GATE_TYPECHECK_PATHS)
+    if area == "return_path_lint":
+        paths.update(RETURN_PATH_TYPECHECK_PATHS)
     implementations = implementation_paths_by_rule()
     for rule in rules:
         paths.update(implementations[str(rule.rule_id)])

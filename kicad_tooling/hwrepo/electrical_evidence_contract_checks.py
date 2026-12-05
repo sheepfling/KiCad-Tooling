@@ -17,7 +17,12 @@ from .connector_contact_ratings import connector_contact_rating_checks
 from .contracts import read_model, repo_path
 from .control_input_checks import control_input_checks
 from .digital_peer_voltages import digital_peer_voltage_checks
-from .electrical import grounding_checks, pin_relationship_checks, power_budget_checks
+from .electrical import (
+    bind_electrical_inputs,
+    grounding_checks,
+    pin_relationship_checks,
+    power_budget_checks,
+)
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .electrical_report_models import ElectricalAnalysisReport, ElectricalCheck
 from .evidence import digest
@@ -27,6 +32,9 @@ from .native_netlist_evidence import NativeNetlistEvidenceIdentity, read_bound_n
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_return_path_capture import expected_probe_sha256, native_pcb_command_matches
 from .pcb_return_path_checks import pcb_return_path_checks
+from .pcb_return_path_coverage import (
+    source_bound_pcb_return_path_connector_coverage_check,
+)
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
 from .project_models import (
@@ -134,12 +142,24 @@ def retained_electrical_contract_checks(
         or isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis)
         or isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis)
         or isinstance(test_access, electrical_contracts.TestAccessAnalysis)
+        or isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis)
     )
     netlist, native_identity = (
         read_bound_native_netlist(root, native, config, hashes(root, config.source_roots))
         if needs_netlist
         else (None, None)
     )
+    if isinstance(pcb_return_paths, electrical_contracts.PcbReturnPathsAnalysis):
+        assert netlist is not None
+        checks.append(
+            source_bound_pcb_return_path_connector_coverage_check(
+                root,
+                config,
+                pcb_return_paths,
+                netlist,
+                bind_electrical_inputs(root, config, contract, report.input_sha256),
+            )
+        )
     if isinstance(grounding, electrical_contracts.GroundingAnalysis):
         assert netlist is not None
         checks.extend(grounding_checks(grounding, netlist))

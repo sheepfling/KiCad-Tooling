@@ -9,6 +9,7 @@ import pytest
 from kicad_tooling.hwrepo import (
     pcb_return_path_capture,
     pcb_return_path_checks,
+    pcb_return_path_coverage,
     pcb_return_paths,
 )
 from tests.lint_architecture_support import (
@@ -47,6 +48,7 @@ PCB_RETURN_PATH_MODULES = (
     "pcb_return_path_models.py",
     "pcb_return_path_checks.py",
     "pcb_return_path_capture.py",
+    "pcb_return_path_coverage.py",
 )
 PCB_SHARED_PAD_MODULES = ("pcb_pad_review.py", "pcb_pad_union_find.py")
 PCB_POWER_TRACK_WIDTH_MODULES = ("pcb_power_pin_track_width_coverage.py",)
@@ -143,6 +145,7 @@ def test_pcb_drc_rule_refs_point_to_the_owning_modules() -> None:
     assert "kicad_tooling/hwrepo/pcb_drc_rule_coverage.py#compare_native_signal_path_rules" in text
 
 
+@pytest.mark.return_path_lint
 def test_pcb_return_paths_stay_split_between_checks_and_native_capture() -> None:
     facade = HWREPO / "pcb_return_paths.py"
     modules = [HWREPO / name for name in PCB_RETURN_PATH_MODULES]
@@ -160,6 +163,7 @@ def test_pcb_return_paths_stay_split_between_checks_and_native_capture() -> None
     )
 
 
+@pytest.mark.return_path_lint
 def test_pcb_return_path_facade_reexports_the_thematic_owners() -> None:
     assert (
         pcb_return_paths.NativePcbConnectivityCapture
@@ -182,8 +186,10 @@ def test_pcb_return_path_facade_reexports_the_thematic_owners() -> None:
         is pcb_return_path_capture.native_pcb_command_matches
     )
     assert pcb_return_paths.pcb_return_path_checks is pcb_return_path_checks.pcb_return_path_checks
+    assert callable(pcb_return_path_coverage.pcb_return_path_connector_coverage_check)
 
 
+@pytest.mark.return_path_lint
 def test_internal_pcb_return_path_services_import_from_their_owners() -> None:
     facade = HWREPO / "pcb_return_paths.py"
     legacy_imports: list[str] = []
@@ -200,9 +206,23 @@ def test_internal_pcb_return_path_services_import_from_their_owners() -> None:
             legacy_imports.append(module.relative_to(REPO_ROOT).as_posix())
 
     assert not legacy_imports, (
-        "Internal PCB services should import from pcb_return_path_checks or "
+        "Internal PCB services should import from return-path theme owners, not "
         f"pcb_return_path_capture, not the compatibility facade: {legacy_imports}"
     )
+    for relative in (
+        "kicad_tooling/hwrepo/electrical_runner.py",
+        "kicad_tooling/hwrepo/electrical_evidence_contract_checks.py",
+    ):
+        tree = ast.parse((REPO_ROOT / relative).read_text(encoding="utf-8"), filename=relative)
+        assert any(
+            isinstance(node, ast.ImportFrom)
+            and node.module == "pcb_return_path_coverage"
+            and any(
+                alias.name == "source_bound_pcb_return_path_connector_coverage_check"
+                for alias in node.names
+            )
+            for node in ast.walk(tree)
+        ), f"{relative} should import the source-bound return coverage owner"
 
 
 def test_shared_pcb_pad_services_stay_small_and_are_reused() -> None:

@@ -10,12 +10,13 @@ from unittest.mock import patch
 import pytest
 from mcp import Client
 
-from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
+from kicad_tooling.hwrepo.contracts import repo_path
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
-    ElectricalAnalysisContract,
+    ComponentContract,
     ElectricalAnalysisReport,
+    NetlistContract,
     PcbReturnDomainRequirement,
     PcbReturnEndpointRequirement,
     PcbReturnPathsAnalysis,
@@ -23,12 +24,18 @@ from kicad_tooling.hwrepo.models import (
 from tests.contract_coach_support import fake_executable
 from tests.electrical_parity_support import parity_harness  # noqa: F401
 from tests.electrical_simulation_support import ISLAND, PROJECT
+from tests.pcb_return_path_coverage_support import (
+    install_synthetic_connector_return_map,
+    refresh_synthetic_summary_source_binding,
+)
 from tests.test_source_parity import source_bytes
 
 pytestmark = [
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
     pytest.mark.return_path_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
     pytest.mark.parity_lint,
     pytest.mark.slow,
 ]
@@ -65,13 +72,38 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
     )
     config = selected_config(parity.root, PROJECT)
     for root in (parity.root, parity.mcp_root):
-        contract_path = root / ISLAND / "tests/electrical.json"
-        contract = read_model(contract_path, ElectricalAnalysisContract).model_copy(
-            update={"pcb_return_paths": requirement}
-        )
-        write_model(contract_path, contract)
         board_path = repo_path(root, config.project).with_suffix(".kicad_pcb")
         board_path.write_text(board_source, encoding="utf-8")
+
+    interface_catalog_path = ""
+    for root in (parity.root, parity.mcp_root):
+        interface_catalog_path = install_synthetic_connector_return_map(
+            root,
+            root / ISLAND / "project.json",
+            {"J1": ("7",), "J2": ("7",)},
+            interface_id="synthetic-db9-return-coverage",
+            basis="Synthetic approved DB9 return pinout",
+        )
+    observed = NetlistContract(
+        components={
+            reference: ComponentContract(value="Synthetic DB9", footprint="Synthetic:DB9")
+            for reference in ("J1", "J2")
+        },
+        nets={"0V_PWM": ("J1.7", "J2.7")},
+        component_symbols={
+            "J1": "Synthetic:DB9",
+            "J2": "Synthetic:DB9",
+        },
+        pin_functions={"J1.7": "GND", "J2.7": "GND"},
+        component_pin_numbers={"J1": ("7",), "J2": ("7",)},
+    )
+    parity.install_netlist_contract(observed, {"pcb_return_paths": requirement})
+    for root in (parity.root, parity.mcp_root):
+        refresh_synthetic_summary_source_binding(
+            root,
+            selected_config(root, PROJECT),
+            root / "build/native/controller/summary.json",
+        )
 
     fake_bin = parity.root.parent / "fake-pcb-docker"
     fake_bin.mkdir()
@@ -111,6 +143,8 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
                 "kicad_tooling.electrical",
                 "--project",
                 PROJECT,
+                "--native-summary",
+                "build/native/controller/summary.json",
                 "--output",
                 f"build/electrical/{view}",
             )
@@ -122,7 +156,11 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
             ) as client:
                 result = await client.call_tool(
                     "analyze_electrical",
-                    {"project_id": PROJECT, "view_id": view},
+                    {
+                        "project_id": PROJECT,
+                        "view_id": view,
+                        "native_summary": "build/native/controller/summary.json",
+                    },
                 )
             assert not result.is_error, result.content
             mcp_report = ElectricalAnalysisReport.model_validate_json(
@@ -130,6 +168,7 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
             )
         assert cli_report.checks == mcp_report.checks
         assert cli_report.input_sha256 == mcp_report.input_sha256
+        assert interface_catalog_path in cli_report.input_sha256
         wanted = "PASS" if connected else "FAIL"
         for report in (cli_report, mcp_report):
             assert report.status == wanted
@@ -140,6 +179,10 @@ async def _run_pcb_return_path_contract_matches_cli_and_mcp(parity) -> None:
             )
             assert check.status == wanted
             assert "pcb-connectivity" in report.commands
+            coverage = next(
+                row for row in report.checks if row.id == "pcb-return-paths/connector-coverage"
+            )
+            assert coverage.status == "PASS"
 
     await analyze_pair("pcb-return-pass", True)
     await analyze_pair("pcb-return-fault", False)
