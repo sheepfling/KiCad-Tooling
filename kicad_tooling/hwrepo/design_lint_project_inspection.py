@@ -28,6 +28,7 @@ from .design_lint_power_input_coverage_context import (
 )
 from .design_lint_power_supply_range_coverage_context import supply_range_context_from_policy
 from .design_lint_project_contexts import (
+    can_termination_coverage_from_project,
     control_input_bias_coverage_from_project,
     i2c_pullup_coverage_from_project,
     rs485_peer_reference_context,
@@ -234,6 +235,11 @@ def inspect_design_lint_request(
             coach.observed,
             coach.netlist_sha256,
         )
+        can_termination_coverage = can_termination_coverage_from_project(
+            root,
+            config,
+            coach.netlist_sha256,
+        )
         protection_coverage = external_protection_coverage_from_project(
             root,
             config,
@@ -264,6 +270,7 @@ def inspect_design_lint_request(
                 usb_c_port_roster=usb_c_port_roster,
                 control_input_bias_coverage=control_bias_coverage,
                 i2c_pullup_heuristic_coverage=i2c_pullup_coverage,
+                can_termination_coverage=can_termination_coverage,
                 peer_scan_inputs=PeerDesignLintScanInputs(
                     digital_peer_voltage_context=digital_peer_voltage_context,
                     serial_peer_roster=serial_peer_roster,
@@ -369,6 +376,11 @@ def inspect_design_lint_request(
                 i2c_pullup_coverage.source_path is not None
                 and digest(repo_path(root, i2c_pullup_coverage.source_path))
                 != i2c_pullup_coverage.source_sha256
+            )
+            or (
+                can_termination_coverage.source_path is not None
+                and digest(repo_path(root, can_termination_coverage.source_path))
+                != can_termination_coverage.source_sha256
             )
         ):
             raise ValueError("Project manifest or lint policy changed during inspection")

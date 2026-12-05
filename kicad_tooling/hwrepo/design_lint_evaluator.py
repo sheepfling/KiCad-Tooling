@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing_extensions import Unpack
 
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_return_distribution_models import ConnectorReturnDistributionCoverageReport
 from .contract_coach_models import ContractCoachReport
@@ -85,6 +86,7 @@ def evaluate(
     pcb_reference_plane_coverage: PcbReferencePlaneCoverageReport | None = None,
     control_input_bias_coverage: ControlInputBiasHeuristicCoverage | None = None,
     i2c_pullup_heuristic_coverage: I2cPullupHeuristicCoverage | None = None,
+    can_termination_coverage: CanTerminationContractCoverageContext | None = None,
     digital_peer_voltage_context: DigitalPeerVoltageLintContext | None = None,
     serial_peer_roster: SerialPeerRosterContext | None = None,
     rs485_peer_reference_context: Rs485PeerReferenceContext | None = None,
@@ -119,6 +121,7 @@ def evaluate(
         usb_c_port_roster=usb_c_port_roster,
         control_input_bias_coverage=control_input_bias_coverage,
         i2c_pullup_heuristic_coverage=i2c_pullup_heuristic_coverage,
+        can_termination_coverage=can_termination_coverage,
         peer_scan_inputs=PeerDesignLintScanInputs(
             digital_peer_voltage_context=digital_peer_voltage_context,
             serial_peer_roster=serial_peer_roster,

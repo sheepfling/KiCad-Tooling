@@ -146,6 +146,7 @@ def candidates(
                 spi_roster=legacy.get("spi_roster"),
                 spi_peer_reference_scan=legacy.get("spi_peer_reference_scan"),
                 can_peer_reference_scan=legacy.get("can_peer_reference_scan"),
+                can_termination_coverage=legacy.get("can_termination_coverage"),
                 rs485_peer_reference_scan=legacy.get("rs485_peer_reference_scan"),
                 pcb_differential_pair_rule_map=legacy.get("pcb_differential_pair_rule_map"),
                 reviewed_connector_references=legacy.get("reviewed_connector_references", ()),

@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 428 active rules.
+The catalog currently contains 429 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -9704,6 +9704,32 @@ supports `review`, project `block` or `off`, and exact ignores. Its native
 fault/control adds a three-endpoint schematic with one of two 120 Ω options
 marked DNP; exports are repeated with KiCad 10.0.0 and 10.0.5. See the
 [fixture record](../tests/fixtures/design_lint/can-termination-heuristics-native/README.md).
+
+`bus.can_termination_contract_coverage` asks for an authored decision when a
+recognized CANH/CANL pair has a fitted direct 108 Ω–132 Ω resistor but the
+electrical contract does not declare that ordered net pair and its complete
+recognized endpoint-pin sets. The prompt is `REVIEW` by default and includes
+the visible resistor references, native netlist digest, and electrical
+contract path and digest. A complete exact bus declaration suppresses this
+coverage prompt even if a separate authored topology check fails. An explicit
+`not_applicable` decision also suppresses it; missing, pending, or incomplete
+coverage stays visible. This is a coverage question, not a finding that local
+termination is required or that the visible value is correct. It does not
+locate physical bus ends, assess cable impedance, or prove placement, copper,
+or off-board connectivity. Synthetic fault/control cases and CLI/MCP parity
+are covered by:
+
+```sh
+python -I -m pytest \
+  tests/test_can_termination_contract_coverage.py \
+  tests/test_design_lint_mcp_parity_can_termination_coverage.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.can_termination_contract_coverage")'
+```
+
+The native case uses the existing tooling-owned CAN schematic fixtures and
+the exact KiCad 10.0.0 and 10.0.5 Docker images. Select it with
+`KICAD_RUN_NATIVE_CAN_TERMINATION_FIXTURES=1` and
+`tests/test_can_native_fixture_lanes.py`.
 
 ## Require a USB-C port role and pin map
 

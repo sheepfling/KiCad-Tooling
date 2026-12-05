@@ -93,6 +93,7 @@ def bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
             component_peer_findings,
             inputs.reviewed_connector_references,
             inputs.connector_coverage,
+            inputs.can_termination_coverage,
         ),
         *rs485_candidates(
             observed,

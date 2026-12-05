@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 428 rules are implemented with synthetic regression coverage.
+The following 429 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 428 active rules.
+The catalog currently contains 429 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -35012,6 +35012,61 @@ acceptance threads while new lint features proceed:
   lint and type checks, wheel/sdist builds, and installed-wheel check against
   the separate public project checkout. Package and preview jobs were skipped
   under prerelease policy.
+
+#### LINT-621 — Prompt when visible CAN termination lacks exact contract coverage
+
+- **Status:** Implemented locally as the default-`REVIEW` rule
+  `bus.can_termination_contract_coverage`.
+- **Priority:** P1 authored-requirement coverage. Existing CAN rules review
+  missing, excessive, or single-local termination patterns, but do not require
+  an exact source-authored topology decision when a conventional local
+  terminator is visible.
+- **Predicate:** For each recognized fitted CANH/CANL net pair with at least
+  one direct conventional 108 Ω–132 Ω resistor path, prompt unless the
+  electrical contract names the exact role-ordered nets and all recognized
+  endpoint pins. An exact bus-and-pin match suppresses the coverage prompt
+  even if separate topology checks fail. Explicit `not_applicable` suppresses;
+  missing, pending, and incomplete requirements remain reviewable.
+- **Evidence and boundary:** The candidate carries role-ordered nets, endpoint
+  pins, visible direct resistor identities and values, the electrical-contract
+  path/digest or missing state, and the normalized native-netlist digest. This
+  asks for review of the intended local, split, or external topology. The
+  resistor pattern is only an applicability hint; the rule does not infer that
+  local termination is required or value-correct. It cannot locate physical
+  bus ends, assess cable impedance, or establish placement, PCB copper, or
+  off-board connectivity.
+- **Fixtures:** Synthetic fault/control and metamorphic cases cover missing,
+  pending, exact, reversed-role, incomplete-pin, and not-applicable contract
+  states; resistor range, DNP, and non-resistor reference controls; and
+  configurable `block`/`off` modes. CLI/MCP parity uses a synthetic project
+  contract. The exact-version native lane reuses tooling-owned CAN schematic
+  fixtures with pinned KiCad 10.0.0 and 10.0.5 Docker exports. No project or
+  cohort source is copied.
+- **Selection:** Run
+  `tests/test_can_termination_contract_coverage.py` and
+  `tests/test_design_lint_mcp_parity_can_termination_coverage.py` with
+  the selector:
+
+  ```text
+  design_lint and interface_lint and
+  design_lint_rule(rule_id="bus.can_termination_contract_coverage")
+  ```
+
+  The exact-native test is in `tests/test_can_native_fixture_lanes.py`,
+  selected with `KICAD_RUN_NATIVE_CAN_TERMINATION_FIXTURES=1`.
+- **Incremental-value claim:** This closes the gap between seeing an apparent
+  local terminator and having a reviewed bus-level topology/pin decision. The
+  existing missing/excess/single-local checks remain separate topology-review
+  prompts and do not imply the CAN terminations are defective.
+- **Verification:** The annotated-tag scope preflight passed. The scoped package
+  gate passed 524 selected tests with 10,949 deselected, including native
+  exports on KiCad 10.0.0 and 10.0.5 through the pinned Docker images. Ruff,
+  both Alphus architecture profiles, Rumdl, mdrepo, module-size preflight,
+  Linux and Windows Pyright, wheel and sdist builds, and isolated wheel
+  installation passed. External inventory, CLI/MCP surface parity, project
+  verification, adapted-project checks, and playtest passed against the
+  separate public template checkout. Hosted Actions acceptance will run after
+  the prerelease tag is pushed.
 
 ## Completion and release gate
 

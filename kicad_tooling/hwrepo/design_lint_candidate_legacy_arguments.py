@@ -6,6 +6,7 @@ from typing import TypedDict
 
 from .bus_signal_pairs import ComplementaryPinFunctionAliasResolution
 from .can_peer_reference_scan import CanPeerReferenceScan
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .component_peer_pin_scan import ComponentPeerPinAssignmentScans
 from .component_role_models import ComponentRoleMap
 from .component_supply_range_models import ComponentSupplyVoltageRangeMap
@@ -106,6 +107,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     i2c_peer_reference_scan: I2cPeerReferenceScan | None
     spi_peer_reference_scan: SpiPeerReferenceScan | None
     can_peer_reference_scan: CanPeerReferenceScan | None
+    can_termination_coverage: CanTerminationContractCoverageContext | None
     rs485_peer_reference_scan: Rs485PeerReferenceScan | None
     peer_power_output_review_enabled: bool
     connector_power_output_review_enabled: bool

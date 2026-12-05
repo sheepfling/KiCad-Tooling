@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .bus_signal_pairs import ComplementaryPinFunctionAliasResolution
 from .can_peer_reference_scan import CanPeerReferenceScan
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .connector_coverage_models import ConnectorCoverageReport
 from .design_lint_types import Candidate
 from .i2c_address_inputs import I2cAddressCandidateInput
@@ -30,6 +31,7 @@ class BusCandidateInputs:
     spi_roster: SpiRosterContext | None = None
     spi_peer_reference_scan: SpiPeerReferenceScan | None = None
     can_peer_reference_scan: CanPeerReferenceScan | None = None
+    can_termination_coverage: CanTerminationContractCoverageContext | None = None
     rs485_peer_reference_scan: Rs485PeerReferenceScan | None = None
     component_peer_findings: tuple[Candidate, ...] = ()
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None = None

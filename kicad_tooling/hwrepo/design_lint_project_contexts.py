@@ -7,6 +7,7 @@ from typing import TypeAlias
 
 import kicad_tooling.hwrepo.electrical_analysis_contract_models as electrical_contracts
 
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .contracts import repo_path
 from .control_input_bias import control_input_bias_heuristic_coverage
 from .control_input_models import ControlInputBiasHeuristicCoverage
@@ -242,6 +243,50 @@ def i2c_pullup_coverage_from_project(
         source_sha256=expected_digest,
         state=state,
         spec=spec,
+    )
+
+
+def can_termination_coverage_from_project(
+    root: Path,
+    config: ProjectConfig,
+    netlist_sha256: str,
+) -> CanTerminationContractCoverageContext:
+    """Bind CAN termination coverage to the configured contract and native netlist."""
+    if config.electrical is None:
+        return CanTerminationContractCoverageContext(
+            status="NOT_CONFIGURED",
+            netlist_sha256=netlist_sha256,
+        )
+    path = repo_path(root, config.electrical)
+    relative_path = path.relative_to(root).as_posix()
+    expected_digest = digest(path)
+    contract = load_analysis(root, config)
+    if digest(path) != expected_digest:
+        raise ValueError("Electrical contract changed during CAN termination coverage inspection")
+    section = None if contract is None else contract.can_termination
+    if isinstance(section, electrical_contracts.CanTerminationAnalysis):
+        status = "REQUIRED"
+        analysis = section
+        decision_reason = None
+    elif isinstance(section, electrical_contracts.AnalysisPending):
+        status = "PENDING"
+        analysis = None
+        decision_reason = section.reason
+    elif isinstance(section, electrical_contracts.AnalysisNotApplicable):
+        status = "NOT_APPLICABLE"
+        analysis = None
+        decision_reason = section.reason
+    else:
+        status = "NOT_CONFIGURED"
+        analysis = None
+        decision_reason = None
+    return CanTerminationContractCoverageContext(
+        status=status,
+        source_path=relative_path,
+        source_sha256=expected_digest,
+        netlist_sha256=netlist_sha256,
+        analysis=analysis,
+        decision_reason=decision_reason,
     )
 
 

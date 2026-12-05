@@ -19,9 +19,11 @@ from kicad_tooling.ci_hosted import (
 )
 from kicad_tooling.ci_hosted_can_peer_reference import can_peer_reference_native_fixture_lane
 from kicad_tooling.hwrepo.electrical import selected_config
+from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.can_termination_heuristic_fixture_manifest import NATIVE_FIXTURE_SOURCE_HASHES
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.support import reference_root
+from tests.synthetic_design_lint_project import synthetic_design_lint_project
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -150,10 +152,18 @@ def test_native_can_split_termination_fault_and_control(
 @pytest.mark.design_lint_rule(rule_id="bus.can_excess_termination")
 @pytest.mark.design_lint_rule(rule_id="bus.can_missing_termination")
 @pytest.mark.design_lint_rule(rule_id="bus.can_single_local_termination")
+@pytest.mark.design_lint_rule(rule_id="bus.can_termination_contract_coverage")
 @pytest.mark.parametrize(("project", "version", "image"), PROJECT_TOOLCHAINS)
 def test_native_can_termination_heuristics_fault_and_control(
-    native_project_root: Path, project: str, version: str, image: str
+    tmp_path: Path, project: str, version: str, image: str
 ) -> None:
+    native_project_root, _native_summary = synthetic_design_lint_project(
+        tmp_path,
+        DesignLintPolicy(),
+        project_id=project,
+        kicad_version=version,
+        image=image,
+    )
     config = selected_config(native_project_root, project)
     assert (config.kicad_version, config.image) == (version, image)
     log = HostedLog(native_project_root, f"native-can-termination-heuristics-{project}")
@@ -216,6 +226,26 @@ def test_native_can_termination_heuristics_fault_and_control(
     assert json.loads(single_results["can-single-local-termination-fixture/partial"]["evidence"])[
         "endpoint_components"
     ] == ["U1", "U2", "U3"]
+
+    coverage_results = _stage_results(log, "can-termination-contract-coverage-fixture/")
+    assert set(coverage_results) == {
+        f"can-termination-contract-coverage-fixture/{case}" for case in NATIVE_FIXTURE_SOURCE_HASHES
+    }
+    assert {
+        case: coverage_results[f"can-termination-contract-coverage-fixture/{case}"][
+            "missing_contract_findings"
+        ]
+        for case in NATIVE_FIXTURE_SOURCE_HASHES
+    } == {"control": 1, "fault": 1, "missing": 0, "partial": 1}
+    for case, expected_source_hash in NATIVE_FIXTURE_SOURCE_HASHES.items():
+        result = coverage_results[f"can-termination-contract-coverage-fixture/{case}"]
+        assert result["status"] == "PASS"
+        assert result["kicad_version"] == version
+        assert result["source_sha256"] == expected_source_hash
+        assert result["repeatable"] == "true"
+        assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+        assert result["exact_contract_findings"] == 0
+        assert result["not_applicable_findings"] == 0
 
 
 @pytest.mark.skipif(

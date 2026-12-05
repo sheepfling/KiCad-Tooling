@@ -95,7 +95,8 @@ from tests.design_lint_fixtures.schematic_source_integrity import (
 def source_bound_rule_ids() -> frozenset[str]:
     """Reach source-bound schematic and PCB review rules."""
     return (
-        schematic_erc_global_severity_rule_ids()
+        frozenset({"bus.can_termination_contract_coverage"})
+        | schematic_erc_global_severity_rule_ids()
         | schematic_erc_duplicate_severity_rule_ids()
         | schematic_erc_duplicate_section_rule_ids()
         | schematic_erc_nonstring_severity_rule_ids()

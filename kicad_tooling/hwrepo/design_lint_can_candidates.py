@@ -11,6 +11,8 @@ from .can_peer_reference_scan import (
 )
 from .can_rx_output_sharing import can_rx_output_sharing_candidates
 from .can_signal_named_rail import can_signal_on_named_rail_candidates
+from .can_termination_contract_coverage import can_termination_contract_coverage_candidates
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .can_termination_heuristics import (
     can_buses_with_excessive_local_termination,
     can_buses_with_single_local_termination,
@@ -39,6 +41,7 @@ def can_candidates(
     component_peer_findings: tuple[Candidate, ...] = (),
     reviewed_connector_references: tuple[str, ...] = (),
     connector_coverage: ConnectorCoverageReport | None = None,
+    termination_coverage: CanTerminationContractCoverageContext | None = None,
 ) -> tuple[Candidate, ...]:
     """Build CAN termination and peer-assignment review prompts."""
     found: list[Candidate] = []
@@ -82,6 +85,7 @@ def can_candidates(
                 ),
             )
         )
+    found.extend(can_termination_contract_coverage_candidates(observed, termination_coverage))
     found.extend(can_line_polarity_label_candidates(observed))
     found.extend(can_line_on_named_rail_candidates(observed))
     found.extend(can_signal_on_named_rail_candidates(observed))

@@ -10,6 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_can_termination_coverage import can_termination_contract_coverage_fixture_case
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contracts import write_model
@@ -376,4 +377,16 @@ def can_termination_heuristics_native_fixture_lane(
             dnp_components=",".join(observed.dnp_components),
             repeatable="true",
             command_receipt=command_receipt,
+        )
+        can_termination_contract_coverage_fixture_case(
+            project=project,
+            kicad_version=config.kicad_version,
+            image=pinned,
+            case=case,
+            observed=observed,
+            source_sha256=source_hashes[case],
+            normalized_netlist_sha256=first_hash,
+            repeat_normalized_netlist_sha256=repeat_hash,
+            command_receipt=command_receipt,
+            log=log,
         )

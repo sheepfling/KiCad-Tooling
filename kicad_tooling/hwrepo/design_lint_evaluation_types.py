@@ -10,6 +10,7 @@ from .bus_signal_pairs import (
     ComplementaryPinFunctionAliasResolution,
 )
 from .can_peer_reference_models import CanPeerReferenceCoverageReport
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .component_peer_pin_models import ComponentPeerPinRuleCoverage
 from .component_roles import ComponentRoleResolution
 from .connector_coverage_models import ConnectorCoverageReport
@@ -116,6 +117,7 @@ class DesignLintEvaluationRequest:
     usb_c_port_roster: UsbCPortRosterContext | None = None
     control_input_bias_coverage: ControlInputBiasHeuristicCoverage | None = None
     i2c_pullup_heuristic_coverage: I2cPullupHeuristicCoverage | None = None
+    can_termination_coverage: CanTerminationContractCoverageContext | None = None
     peer_scan_inputs: PeerDesignLintScanInputs = field(default_factory=PeerDesignLintScanInputs)
     pcb_input_coverage: PcbInputCoverageInputs = field(default_factory=PcbInputCoverageInputs)
     pcb_mapped_coverage: PcbMappedCoverageInputs = field(default_factory=PcbMappedCoverageInputs)

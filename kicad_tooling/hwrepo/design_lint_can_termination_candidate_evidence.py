@@ -5,16 +5,81 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .can_termination_coverage_models import CanTerminationContractCoverageContext
 from .can_termination_heuristics import (
+    CanSignalPair,
     CanSingleLocalTermination,
     CanTerminationExcess,
     CanTerminationGap,
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .resistor_paths import DirectResistor
 
 CanTerminationCandidateEvidence: TypeAlias = (
     CanTerminationGap | CanTerminationExcess | CanSingleLocalTermination
 )
+
+
+@dataclass(frozen=True, slots=True)
+class CanTerminationContractCoverageEvidence:
+    """Source-bound bus, visible paths, and requirement state for coverage review."""
+
+    bus: CanSignalPair
+    terminations: tuple[DirectResistor, ...]
+    coverage: CanTerminationContractCoverageContext
+
+
+def project_can_termination_contract_coverage_evidence(
+    source: CanTerminationContractCoverageEvidence,
+) -> CandidateEvidenceProjection:
+    """Project the exact native and project-authored sources into report evidence."""
+    return CandidateEvidenceProjection(
+        rule_id="bus.can_termination_contract_coverage",
+        evidence={
+            "ordered_bus_nets": (f"CANH={source.bus.high_net}", f"CANL={source.bus.low_net}"),
+            "endpoint_pins": (*source.bus.high_pins, *source.bus.low_pins),
+            "visible_terminations": tuple(
+                f"{item.reference}={item.resistance_ohms:.6g} Ω" for item in source.terminations
+            ),
+            "electrical_requirements_status": (source.coverage.status,),
+            "electrical_requirements_path": (source.coverage.source_path or "not-configured",),
+            "electrical_requirements_sha256": (source.coverage.source_sha256 or "not-available",),
+            "electrical_requirements_decision": (source.coverage.decision_reason or "none",),
+            "native_netlist_sha256": (source.coverage.netlist_sha256,),
+        },
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CanTerminationContractCoverageCandidate(Candidate):
+    """Coverage prompt retaining its typed bus and source authority."""
+
+    source_evidence: CanTerminationContractCoverageEvidence
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_can_termination_contract_coverage_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id:
+            raise ValueError("CAN coverage candidate rule must match its source evidence")
+        if self.evidence != projection.evidence:
+            raise ValueError("CAN coverage evidence must match its typed source projection")
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        *,
+        source_evidence: CanTerminationContractCoverageEvidence,
+        subject: str,
+        message: str,
+    ) -> CanTerminationContractCoverageCandidate:
+        projection = project_can_termination_contract_coverage_evidence(source_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
 
 
 def project_can_termination_evidence(

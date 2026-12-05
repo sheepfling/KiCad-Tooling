@@ -8278,6 +8278,50 @@
       "implementation_owner": "kicad_tooling/hwrepo/can_termination_heuristics.py#can_buses_with_single_local_termination"
     },
     {
+      "rule_id": "bus.can_termination_contract_coverage",
+      "title": "Visible CAN termination lacks exact authored topology coverage",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For each recognized fitted CANH/CANL endpoint pair with at least one fitted direct 108 Ω through 132 Ω resistor across the exact native net pair, emit a REVIEW candidate unless project-authored electrical requirements uniquely declare the ordered nets and all assigned endpoint pins.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; native fixture acceptance is pinned to 10.0.0 and 10.0.5"
+      ],
+      "limitations": [
+        "The visible resistor range is an applicability hint only; the rule does not infer that local termination is required or that the resistor value is correct.",
+        "The contract coverage match is exact for CANH/CANL net roles and the complete recognized endpoint-pin sets. A complete match suppresses this coverage prompt even if separate topology or component checks fail.",
+        "The rule does not identify physical bus ends, verify resistor placement or tolerance, establish cable impedance, or prove assembled copper or off-board connectivity."
+      ],
+      "fault_fixtures": [
+        "tests.test_can_termination_contract_coverage.test_visible_local_termination_prompts_for_missing_or_incomplete_bus_contract",
+        "tests.test_can_native_fixture_lanes.test_native_can_termination_heuristics_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_can_termination_contract_coverage.test_exact_pin_complete_contract_and_not_applicable_suppress_coverage",
+        "tests.test_can_native_fixture_lanes.test_native_can_termination_heuristics_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_can_termination_contract_coverage.test_candidate_is_order_stable_and_disappears_after_exact_contract"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CAN_TERMINATION_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/can_termination_contract_coverage.py#can_termination_contract_coverage_candidates",
+        "kicad_tooling/hwrepo/can_termination_contract_coverage.py#_exact_bus_requirement",
+        "kicad_tooling/hwrepo/can_termination_heuristics.py#recognized_can_signal_pairs",
+        "kicad_tooling/hwrepo/resistor_paths.py#direct_resistors",
+        "kicad_tooling/hwrepo/design_lint_can_termination_candidate_evidence.py#project_can_termination_contract_coverage_evidence",
+        "kicad_tooling/hwrepo/design_lint_can_candidates.py#can_candidates",
+        "kicad_tooling/ci_hosted_can_termination_coverage.py#can_termination_contract_coverage_fixture_case",
+        "kicad_tooling/ci_hosted_can_termination_heuristics.py#can_termination_heuristics_native_fixture_lane"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/can_termination_contract_coverage.py#can_termination_contract_coverage_candidates"
+    },
+    {
       "rule_id": "bus.can_peer_assignment_divergence",
       "title": "CAN peers sharing one line use different complementary nets",
       "status": "active",

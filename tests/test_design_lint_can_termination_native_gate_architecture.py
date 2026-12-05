@@ -12,6 +12,10 @@ _CAN_TERMINATION_NATIVE_CASES = (
     pytest.param("bus.can_missing_termination", id="can-missing-termination"),
     pytest.param("bus.can_excess_termination", id="can-excess-termination"),
     pytest.param("bus.can_single_local_termination", id="can-single-local-termination"),
+    pytest.param(
+        "bus.can_termination_contract_coverage",
+        id="can-termination-contract-coverage",
+    ),
 )
 
 

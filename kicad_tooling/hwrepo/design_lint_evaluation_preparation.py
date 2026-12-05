@@ -428,6 +428,7 @@ def prepare_evaluation(
             spi_roster=request.spi_roster,
             spi_peer_reference_scan=peer_evidence.spi_peer_reference_scan,
             can_peer_reference_scan=peer_evidence.can_peer_reference_scan,
+            can_termination_coverage=request.can_termination_coverage,
             rs485_peer_reference_scan=peer_evidence.rs485_peer_reference_scan,
             pcb_differential_pair_rule_map=policy.pcb_differential_pair_rule_map,
             reviewed_connector_references=peer_evidence.reviewed_connector_references,
