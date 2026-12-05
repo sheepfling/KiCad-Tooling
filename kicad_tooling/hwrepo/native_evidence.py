@@ -14,13 +14,16 @@ from .command_evidence_models import CommandEvidence
 from .contracts import read_model, repo_path
 from .control_input_checks import control_input_checks
 from .discovery import load_config
-from .electrical import grounding_checks, load_analysis
+from .electrical import bound_inputs, grounding_checks, load_analysis
 from .evidence import digest, evidence_path, source_state, verify_source
 from .i2c_pullup_contract import i2c_pullup_checks
 from .native_command import svg_files
 from .native_project_validation_models import ValidationSummary
 from .native_report_parsing import check_netlist, check_report, read_netlist
 from .power_connectivity import power_connectivity_checks
+from .power_connectivity_coverage import (
+    source_bound_power_connectivity_connector_coverage_check,
+)
 from .product import check_project_netlist
 from .project_models import ProjectKind
 from .release_contract_models import EvidenceFile
@@ -200,6 +203,19 @@ def verify_native(
                 for row in power_connectivity_checks(power_connectivity, netlist)
             ):
                 raise ValueError("Retained netlist fails current power connectivity requirements")
+            if isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis):
+                coverage = source_bound_power_connectivity_connector_coverage_check(
+                    root,
+                    config,
+                    power_connectivity,
+                    netlist,
+                    bound_inputs(root, config, electrical),
+                )
+                if coverage.status != "PASS":
+                    raise ValueError(
+                        "Retained netlist fails current connector power coverage: "
+                        f"{coverage.detail}"
+                    )
             if isinstance(power_connectivity, electrical_contracts.AnalysisPending):
                 raise ValueError("Current power connectivity requirements remain pending")
 

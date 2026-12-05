@@ -9,6 +9,7 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from kicad_tooling.lint_gate_typecheck import (
+    POWER_CONNECTIVITY_TYPECHECK_PATHS,
     RETURN_PATH_TYPECHECK_PATHS,
     implementation_paths_by_rule,
 )
@@ -355,6 +356,8 @@ def test_theme_area_typechecks_every_active_catalog_owner_for_that_theme(
     }
     if area == "return_path_lint":
         expected.update(RETURN_PATH_TYPECHECK_PATHS)
+    if area == "power_lint":
+        expected.update(POWER_CONNECTIVITY_TYPECHECK_PATHS)
 
     scope = read_message_scope(f"Lint-Area: {area}", repository)
 

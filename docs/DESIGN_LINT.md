@@ -11084,6 +11084,35 @@ tree. Keep the section `pending` until the source/load map is reviewed; use
 `not_applicable` when this map is not relevant. Older contracts without
 `power_connectivity` make no pin-level source/load membership claim.
 
+When `power_connectivity` is required, electrical analysis also compares the
+map with the project's complete connector inventory and interface catalog.
+Every source-matched connector pin with the reviewed `supply` role and one
+current net assignment must appear by exact pin and net in a source group or
+load endpoint. A mapped open supply contact needs an explicit
+`unconnected_pin_reasons` entry. Missing power endpoints or net disagreement
+are reported as `NOT_CONFIGURED`; incomplete connector inventory is also a
+coverage gap. A missing or changed catalog digest is `NOT_RUN`. These results
+do not claim an electrical defect, and they do not infer whether a connector
+contact is a source or a load. Projects still choose the role and rail
+relationship in `power_connectivity`; separate supplies are not automatically
+joined. The catalog digest is included in the electrical input binding and
+the same comparison is replayed from retained source-bound netlist evidence.
+
+This coverage check is schematic pin membership only. It does not prove PCB
+copper continuity, current capacity, off-board wiring, or that the authored
+connector inventory is physically exhaustive. Run it with the existing power
+contract tests:
+
+```sh
+python -I -m pytest \
+  tests/test_power_connectivity_connector_coverage.py \
+  tests/test_electrical_power_connectivity_parity.py \
+  -m 'design_lint and power_lint'
+```
+
+The existing native connector power-input lane also runs a tooling-owned
+fault/control source through the digest-pinned KiCad 10.0.0 and 10.0.5 images.
+
 ## Require a mapped series power path
 
 Use `design_lint.power_path_map` when a reviewed supply-tree requirement crosses

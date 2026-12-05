@@ -20,6 +20,7 @@ from kicad_tooling.ci_hosted_connector_named_power_input import (
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
 from tests.native_fixture_support import assert_native_fixture_mounts
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
@@ -53,8 +54,12 @@ def test_named_connector_power_input_hosted_case_validator_accepts_all_four_case
         "J2": "Lint:NamedPeerPowerInputB",
     }
     components = {
-        reference: SimpleNamespace(part_id="SYNTHETIC-CONNECTOR-NAMED-INPUT-001")
-        for reference in symbols
+        reference: ComponentContract(
+            value=symbol,
+            footprint="Synthetic:Package",
+            part_id="SYNTHETIC-CONNECTOR-NAMED-INPUT-001",
+        )
+        for reference, symbol in symbols.items()
     }
     report_findings = {
         fault_case: (
@@ -81,28 +86,34 @@ def test_named_connector_power_input_hosted_case_validator_accepts_all_four_case
         (case, "first"): SimpleNamespace(findings=findings)
         for case, findings in report_findings.items()
     }
-    observed_contracts = {
-        (fault_case, "first"): SimpleNamespace(
-            component_symbols=symbols,
+    component_pin_numbers = {"J1": ("1", "2"), "J2": ("1", "2")}
+    pin_functions = {
+        "J1.1": "BIAS_IN",
+        "J1.2": "SIGNAL",
+        "J2.1": "BIAS_IN",
+        "J2.2": "SIGNAL",
+    }
+    pin_electrical_types = {"J1.1": "power_in", "J2.1": "power_in"}
+
+    def netlist(nets: dict[str, tuple[str, ...]]) -> NetlistContract:
+        return NetlistContract(
             components=components,
-            component_pin_numbers={"J1": ("1", "2"), "J2": ("1", "2")},
-            pin_functions={"J1.1": "BIAS_IN", "J2.1": "BIAS_IN"},
-            pin_electrical_types={"J1.1": "power_in", "J2.1": "power_in"},
-        ),
-        (control_case, "first"): SimpleNamespace(
-            nets={"+3V3": ("J1.1", "J2.1")},
-        ),
+            nets=nets,
+            component_symbols=symbols,
+            component_pin_numbers=component_pin_numbers,
+            pin_functions=pin_functions,
+            pin_electrical_types=pin_electrical_types,
+        )
+
+    observed_contracts = {
+        (fault_case, "first"): netlist({"+3V3": ("J1.1",), "SIGNAL": ("J1.2", "J2.2")}),
+        (control_case, "first"): netlist({"+3V3": ("J1.1", "J2.1"), "SIGNAL": ("J1.2", "J2.2")}),
         (all_open_case, "first"): SimpleNamespace(
             component_symbols=symbols,
             nets={"SIGNAL": ("J1.2", "J2.2")},
         ),
-        (divergent_case, "first"): SimpleNamespace(
-            component_symbols=symbols,
-            components=components,
-            component_pin_numbers={"J1": ("1", "2"), "J2": ("1", "2")},
-            pin_functions={"J1.1": "BIAS_IN", "J2.1": "BIAS_IN"},
-            pin_electrical_types={"J1.1": "power_in", "J2.1": "power_in"},
-            nets={"+3V3": ("J1.1",), "+5V": ("J2.1",), "SIGNAL": ("J1.2", "J2.2")},
+        (divergent_case, "first"): netlist(
+            {"+3V3": ("J1.1",), "+5V": ("J2.1",), "SIGNAL": ("J1.2", "J2.2")}
         ),
     }
 

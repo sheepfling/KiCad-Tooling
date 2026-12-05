@@ -25,6 +25,8 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/power_path_models.py",
         "kicad_tooling/hwrepo/power_sequence_models.py",
         "kicad_tooling/hwrepo/power_connectivity_models.py",
+        "kicad_tooling/hwrepo/power_connectivity_coverage.py",
+        "kicad_tooling/ci_hosted_connector_named_power_input.py",
         "kicad_tooling/hwrepo/ic_decoupling_models.py",
         "kicad_tooling/hwrepo/analysis_state_models.py",
         "kicad_tooling/hwrepo/crystal_network_models.py",

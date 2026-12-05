@@ -6,6 +6,9 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
     {
         "tests/test_connector_stateful_contacts.py",
         "tests/test_connector_stateful_contact_architecture.py",
+        "tests/test_power_connectivity_connector_coverage.py",
+        "tests/test_electrical_power_connectivity_coverage_evidence.py",
+        "tests/test_electrical_power_connectivity_parity.py",
         "tests/test_connector_mapped_interface_other_unassigned.py",
         "tests/test_connector_mapped_named_signal_native.py",
         "tests/test_connector_mapped_interface_signal_peer_context.py",

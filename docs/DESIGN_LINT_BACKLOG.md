@@ -34446,6 +34446,67 @@ acceptance threads while new lint features proceed:
   prerelease job; their four pinned cases passed locally on KiCad 10.0.0 and
   10.0.5.
 
+#### LINT-612 — Require connector supply coverage in the power contract
+
+- **Status:** Implemented; hosted acceptance pending.
+- **Priority:** P0 power-map coverage. A valid subset of declared sources can
+  pass while an independently mapped connector supply contact is absent from
+  the project-authored source/load requirement.
+- **Gap:** `power_connectivity` checks every endpoint the project declared. It
+  cannot identify a mapped connector supply pin that the requirement omitted;
+  in particular, an `any` source group can pass using one listed alternative
+  while another reviewed connector supply remains outside the regression map.
+- **Predicate:** When `power_connectivity` is required, compare the current
+  source-bound native netlist with the project's complete connector inventory
+  and interface catalog. Every source-matched connector pin with role `supply`
+  and exactly one assigned net must appear by exact pin and net in a declared
+  power source group or load endpoint. A mapped open supply pin requires an
+  explicit `unconnected_pin_reasons` disposition. Missing, stale, or
+  incomplete connector evidence and contract/net disagreement remain
+  non-passing coverage results, separate from connectivity findings.
+- **Boundary:** This check does not infer source versus load direction, require
+  different connector supplies to share a rail, verify physical current
+  direction or capacity, or prove PCB copper continuity. Connector inventory,
+  pin role, source/load role, and rail relationship remain project-authored.
+  Native source evidence is limited to the supported KiCad 10.0.0 and 10.0.5
+  export lanes.
+- **Evidence binding:** Connector catalog source and digest must match the
+  electrical input binding. Analysis, retained electrical evidence replay, and
+  native evidence verification run the same typed comparison over the current
+  source-matched netlist.
+- **Fixtures:** Synthetic controls cover complete supply coverage, an omitted
+  peer supply even when `selection: any` still passes the source check, an
+  authored open supply, an open pin without a reason, net disagreement,
+  stale pin evidence, incomplete inventory, and missing catalog binding. CLI
+  and MCP reports compare equal for both a covered map and an omitted
+  connector endpoint. The exact native lane reuses the tooling-owned named
+  power-input peer fault/control and confirms coverage on pinned KiCad 10.0.0
+  and 10.0.5. No private project source or fixture is used.
+- **Test selection:**
+  `tests/test_power_connectivity_connector_coverage.py`,
+  `tests/test_electrical_power_connectivity_parity.py`,
+  `tests/test_electrical_power_connectivity_coverage_evidence.py`,
+  `tests/test_connector_named_power_input_native_fixture_lane.py`,
+  `tests/test_lint_gate_power_scope.py`,
+  `tests/test_design_lint_architecture_pytest_markers.py`,
+  `tests/test_lint_gate_scope.py`, and `tests/test_package_ci.py -m architecture`.
+  The exact native cases use `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **Validation:** The scoped `power_lint` pipeline passed its quality stages,
+  13 selected tests, and Linux/Windows Pyright for 72 files; its two native
+  cases were exercised separately. The marker, scope, module-size, backlog,
+  and package architecture checks passed (53 and 77 tests in their recorded
+  selections). Ruff, Ruff format, Alphus module-role and duplicate-helper
+  profiles, Rumdl, wheel build, sdist build, and sdist-to-wheel build passed.
+  The exact connector-native Docker lane passed 2 tests on pinned KiCad
+  10.0.0 and 10.0.5. An offline installed-wheel rehearsal passed package
+  origin/version checks, external inventory and CLI/MCP surface checks,
+  controller verification, relocated-project verification, and playtest
+  against the separate public training checkout. The regular fresh resolver
+  install could not run locally because PyPI DNS was unavailable while
+  resolving pinned `pydantic==2.13.5`; the offline rehearsal used already
+  installed dependencies and `--no-deps`. The local CI run used
+  `--skip-mdrepo`; hosted acceptance remains pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

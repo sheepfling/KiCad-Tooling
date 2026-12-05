@@ -3,6 +3,23 @@
 from __future__ import annotations
 
 from .ci_hosted_connector_return_context import ConnectorReturnFixtureContext
+from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
+from .hwrepo.connector_coverage_models import (
+    ConnectorInterfaceReview,
+    ConnectorInventoryReview,
+)
+from .hwrepo.electrical_report_models import BoundElectricalInputs, ElectricalInputDigest
+from .hwrepo.models import InterfacePin, InterfaceRecord
+from .hwrepo.netlist_contract_models import NetlistContract
+from .hwrepo.power_connectivity import power_connectivity_checks
+from .hwrepo.power_connectivity_coverage import power_connectivity_connector_coverage_check
+from .hwrepo.power_connectivity_models import (
+    PowerConnectivityAnalysis,
+    PowerConnectivityRailRequirement,
+    PowerLoadConnectivityRequirement,
+    PowerPinEndpointRequirement,
+    PowerSourceGroupRequirement,
+)
 
 CASES = (
     "connector-named-power-input-open-fault",
@@ -113,3 +130,135 @@ def verify_connector_named_power_input_cases(ctx: ConnectorReturnFixtureContext)
         or observed_divergent.nets.get("+5V") != ("J2.1",)
     ):
         raise ValueError("Connector divergent power-input alias fault lost native lint evidence")
+
+    _verify_power_contract_covers_mapped_supply_contacts(observed_control, observed_fault)
+
+
+def _verify_power_contract_covers_mapped_supply_contacts(
+    observed_control: NetlistContract, observed_fault: NetlistContract
+) -> None:
+    """Check source-mapped supply coverage on exact native fault/control netlists."""
+    interface_id = "synthetic-native-power-input"
+    catalog_path = "catalog/interfaces.json"
+    catalog_sha256 = "c" * 64
+    interface = InterfaceRecord(
+        id=interface_id,
+        revision="native-fixture-v1",
+        pins=(
+            InterfacePin(
+                number="1",
+                signal="BIAS_IN",
+                role="supply",
+                direction="input",
+                voltage_domain="synthetic-input",
+                mating="BIAS_IN",
+                orientation="straight",
+                mechanical_clearance="synthetic",
+            ),
+            InterfacePin(
+                number="2",
+                signal="SIGNAL",
+                role="signal",
+                direction="input",
+                voltage_domain="synthetic-signal",
+                mating="SIGNAL",
+                orientation="straight",
+                mechanical_clearance="synthetic",
+            ),
+        ),
+    )
+    reviews = tuple(
+        ConnectorInterfaceReview(
+            reference=reference,
+            disposition="interface",
+            basis="Synthetic native connector pinout",
+            interface_id=interface_id,
+            pin_map={"1": "1", "2": "2"},
+        )
+        for reference in ("J1", "J2")
+    )
+    inventory = ConnectorInventoryReview(basis="Both synthetic connector instances are reviewed")
+    inputs = BoundElectricalInputs(
+        entries=(
+            ElectricalInputDigest(
+                source_path=catalog_path,
+                source_sha256=catalog_sha256,
+                roles=("connector-interface-catalog",),
+            ),
+        )
+    )
+
+    def coverage(observed: NetlistContract):
+        return evaluate_connector_coverage(
+            observed,
+            (interface_id,),
+            reviews,
+            interfaces={interface_id: interface},
+            interface_catalog_path=catalog_path,
+            interface_catalog_sha256=catalog_sha256,
+            inventory_review=inventory,
+        )
+
+    requirement = PowerConnectivityAnalysis(
+        basis="Synthetic input connector supply requirement",
+        rails=(
+            PowerConnectivityRailRequirement(
+                id="input",
+                basis="Synthetic connector input rail",
+                net="+3V3",
+                source_groups=(
+                    PowerSourceGroupRequirement(
+                        id="source",
+                        basis="Synthetic fitted source connector",
+                        selection="all",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="source-connector",
+                                reference="J1",
+                                symbol="Lint:NamedPeerPowerInputA",
+                                footprint="Synthetic:Package",
+                                pins=("J1.1",),
+                            ),
+                        ),
+                    ),
+                ),
+                loads=(
+                    PowerLoadConnectivityRequirement(
+                        id="load",
+                        basis="Synthetic peer connector supply contact",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="load-connector",
+                                reference="J2",
+                                symbol="Lint:NamedPeerPowerInputB",
+                                footprint="Synthetic:Package",
+                                pins=("J2.1",),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+    control_check = power_connectivity_connector_coverage_check(
+        requirement, observed_control, coverage(observed_control), inputs
+    )
+    if (
+        any(
+            row.status != "PASS" for row in power_connectivity_checks(requirement, observed_control)
+        )
+        or control_check.status != "PASS"
+    ):
+        raise ValueError(
+            "Connected native connector supply control failed the authored power map: "
+            f"{control_check.detail}"
+        )
+
+    fault_check = power_connectivity_connector_coverage_check(
+        requirement, observed_fault, coverage(observed_fault), inputs
+    )
+    if fault_check.status != "NOT_CONFIGURED" or "J2.1" not in fault_check.detail:
+        raise ValueError(
+            "Native open connector supply fault did not remain an explicit coverage gap: "
+            f"{fault_check.detail}"
+        )

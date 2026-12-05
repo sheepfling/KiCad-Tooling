@@ -5,23 +5,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from kicad_tooling.hwrepo.connector_coverage_models import (
-    ConnectorInterfaceReview,
-    ConnectorInventoryReview,
-)
-from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
-from kicad_tooling.hwrepo.discovery import load_registry
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
-    InterfacePin,
-    InterfaceRecord,
-    InterfacesCatalog,
     NetlistContract,
     ProjectConfig,
-    ProjectManifest,
     ValidationSummary,
 )
 from kicad_tooling.validate import hashes
+from tests.connector_mapped_interface_support import install_synthetic_connector_interface_map
 
 
 def install_synthetic_connector_return_map(
@@ -33,55 +25,15 @@ def install_synthetic_connector_return_map(
     basis: str,
 ) -> str:
     """Install a complete, source-bound return-role map in a disposable checkout."""
-    registry = load_registry(root)
-    catalog_path = repo_path(root, registry.catalogs.interfaces)
-    catalog = read_model(catalog_path, InterfacesCatalog)
-    pin_numbers = sorted({number for numbers in connector_pins.values() for number in numbers})
-    interface = InterfaceRecord(
-        id=interface_id,
-        revision="fixture-v1",
-        pins=tuple(
-            InterfacePin(
-                number=number,
-                signal="GND",
-                role="return",
-                direction="passive",
-                voltage_domain="synthetic-return",
-                mating="GND",
-                orientation="straight",
-                mechanical_clearance="synthetic",
-            )
-            for number in pin_numbers
-        ),
-    )
-    write_model(
-        catalog_path,
-        catalog.model_copy(update={"interfaces": (*catalog.interfaces, interface)}),
-    )
-    manifest = read_model(manifest_path, ProjectManifest)
-    reviews = tuple(
-        ConnectorInterfaceReview(
-            reference=reference,
-            disposition="interface",
-            basis=basis,
-            interface_id=interface_id,
-            pin_map={number: number for number in numbers},
-        )
-        for reference, numbers in sorted(connector_pins.items())
-    )
-    write_model(
+    return install_synthetic_connector_interface_map(
+        root,
         manifest_path,
-        manifest.model_copy(
-            update={
-                "interfaces": (interface_id,),
-                "connector_reviews": reviews,
-                "connector_inventory_review": ConnectorInventoryReview(
-                    basis="Synthetic fixture connector inventory is complete"
-                ),
-            }
-        ),
+        connector_pins,
+        interface_id=interface_id,
+        basis=basis,
+        role="return",
+        revision="fixture-v1",
     )
-    return registry.catalogs.interfaces
 
 
 def install_synthetic_netlist_summary(observed: NetlistContract, summary_path: Path) -> None:

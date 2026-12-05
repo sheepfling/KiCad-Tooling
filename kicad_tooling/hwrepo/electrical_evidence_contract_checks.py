@@ -37,6 +37,9 @@ from .pcb_return_path_coverage import (
 )
 from .pcb_test_access_models import PcbAccessProbeRequestSet
 from .power_connectivity import power_connectivity_checks
+from .power_connectivity_coverage import (
+    source_bound_power_connectivity_connector_coverage_check,
+)
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -395,6 +398,15 @@ def retained_electrical_contract_checks(
     if isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis):
         assert netlist is not None
         checks.extend(power_connectivity_checks(power_connectivity, netlist))
+        checks.append(
+            source_bound_power_connectivity_connector_coverage_check(
+                root,
+                config,
+                power_connectivity,
+                netlist,
+                bind_electrical_inputs(root, config, contract, report.input_sha256),
+            )
+        )
     elif power_connectivity is not None:
         if not isinstance(power_connectivity, electrical_contracts.AnalysisNotApplicable):
             raise ValueError("Power connectivity requirements remain pending")  # noqa: TRY004 - incomplete policy

@@ -76,6 +76,9 @@ from .pcb_return_path_coverage import (
     source_bound_pcb_return_path_connector_coverage_check,
 )
 from .power_connectivity import power_connectivity_checks
+from .power_connectivity_coverage import (
+    source_bound_power_connectivity_connector_coverage_check,
+)
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
 from .selection import ProjectSelector, resolve_project_ids
@@ -622,8 +625,23 @@ def _analyze(
                             detail="No current source-bound netlist; inspect netlist-evidence.json.",
                         )
                     )
+                    checks.append(
+                        ElectricalCheck(
+                            id="power-connectivity/connector-coverage",
+                            status="NOT_RUN",
+                            detail=(
+                                "Current source-bound connector pinout evidence is unavailable; "
+                                "power endpoint coverage was not evaluated."
+                            ),
+                        )
+                    )
                 else:
                     checks.extend(power_connectivity_checks(power_connectivity, netlist))
+                    checks.append(
+                        source_bound_power_connectivity_connector_coverage_check(
+                            root, config, power_connectivity, netlist, inputs
+                        )
+                    )
             elif power_connectivity is not None:
                 checks.append(
                     ElectricalCheck(
