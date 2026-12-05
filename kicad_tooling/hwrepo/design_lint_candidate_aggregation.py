@@ -262,6 +262,7 @@ def scan_candidate_result(
             inputs.power,
             reviewed_connector_references=reviewed_connector_references,
             peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
+            connector_coverage=connector_coverage,
         )
     )
     component_peer_result = scan_component_peer_candidates(

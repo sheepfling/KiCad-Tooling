@@ -6462,6 +6462,52 @@
       ]
     },
     {
+      "rule_id": "power.connector_supply_coverage_unconfigured",
+      "title": "Mapped connector supplies have no power-coverage decision",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Current KiCad native XML pin inventory and net assignments joined to source-matched project interface coverage",
+      "predicate": "For each fitted connector reference with at least one current source-matched interface pin authored as role supply and without an explicit interface-map open-pin reason, emit one REVIEW candidate when the power-connectivity section is missing, pending, or absent from an authored electrical contract. Exclude DNP connector references. Include the exact connector reference and unresolved supply pin numbers, current assigned nets and authored voltage domains, interface-catalog path/digest, electrical-requirements path/digest or missing state, power-connectivity status, and current raw native-netlist digest. Suppress this configuration prompt for explicit power-connectivity not_applicable decisions and for any current configured power-connectivity map; the separate connector-coverage comparison checks whether that map covers the mapped supply contacts.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "limitations": [
+        "The prompt applies only to fitted connector pins with complete current source-matched interface coverage and an authored supply role that has no explicit open-pin reason. Missing, stale, incomplete, or unmapped interface coverage can hide contacts; those states remain under connector inventory and coverage rules.",
+        "REVIEW requests an authored power-connectivity decision. It does not infer source direction, require different connectors to share a net, identify off-board wiring, prove power capacity, or establish PCB continuity.",
+        "A configured power-connectivity section suppresses this configuration prompt even if connector endpoints are omitted; the connector supply coverage comparison reports those omissions separately. An explicit not_applicable decision and project rule overrides are authored dispositions, not proof of electrical safety."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_connector_supply_coverage_review.test_source_matched_supplies_prompt_per_connector_without_power_contract",
+        "tests.test_design_lint_mcp_parity_connector_supply_coverage.test_missing_connector_power_contract_matches_between_cli_and_mcp",
+        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_design_lint_connector_supply_coverage_review.test_authored_power_contract_and_not_applicable_state_suppress_prompt",
+        "tests.test_design_lint_connector_supply_coverage_review.test_stale_pin_mapping_is_excluded_and_valid_peer_stays_visible",
+        "tests.test_design_lint_mcp_parity_connector_supply_coverage.test_project_can_turn_off_connector_supply_configuration_prompt",
+        "tests.test_design_lint_connector_supply_coverage_review.test_fitted_filter_and_authored_open_pin_disposition_are_respected",
+        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_design_lint_connector_supply_coverage_review.test_candidate_order_is_stable_when_native_pin_inventory_is_reordered"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_power_connector_supply_coverage_review.py#connector_supply_coverage_configuration_candidates",
+        "kicad_tooling/hwrepo/design_lint_power_input_coverage_models.py#PowerInputCoverageConfiguration",
+        "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_pin_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result",
+        "kicad_tooling/ci_hosted_connector_named_power_input.py#_verify_power_contract_covers_mapped_supply_contacts"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_connector_supply_coverage_review.py#connector_supply_coverage_configuration_candidates"
+    },
+    {
       "rule_id": "signal.open_collector_input_without_visible_bias",
       "title": "Open-collector signal input has no visible pull-up",
       "status": "active",

@@ -62,6 +62,9 @@ from tests.design_lint_fixtures.catalog_reachability_pcb_dru_unknown_constraint 
 from tests.design_lint_fixtures.catalog_reachability_pcb_dru_unknown_disallow_object import (
     pcb_dru_unknown_disallow_object_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_power_connector_supply_coverage import (
+    power_connector_supply_coverage_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_power_input_coverage import (
     power_input_coverage_rule_ids,
 )
@@ -95,6 +98,7 @@ def source_bound_rule_ids() -> frozenset[str]:
         | schematic_erc_nonstring_severity_rule_ids()
         | schematic_source_integrity_rule_ids()
         | power_input_coverage_rule_ids()
+        | power_connector_supply_coverage_rule_ids()
         | supply_range_configuration_rule_ids()
         | pcb_source_integrity_rule_ids()
         | pcb_drc_duplicate_severity_key_rule_ids()

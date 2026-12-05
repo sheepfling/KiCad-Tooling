@@ -10,12 +10,13 @@ from .model_primitives import Digest, RepositoryPath, StrictModel
 
 
 class PowerInputCoverageConfiguration(StrictModel):
-    """Current electrical-contract state used by the coverage-configuration lint."""
+    """Current electrical-contract state for component and connector power coverage."""
 
     status: Literal["missing", "pending", "not_applicable", "unconfigured", "required"]
     electrical_requirements_path: RepositoryPath | None = None
     electrical_requirements_sha256: Digest | None = None
     native_netlist_sha256: Digest | None = None
+    power_connectivity_configured: bool = False
     coverage_mode: (
         Literal["component_power_input_coverage", "component_supply_pin_coverage"] | None
     ) = None
@@ -35,4 +36,14 @@ class PowerInputCoverageConfiguration(StrictModel):
             raise ValueError("A present electrical contract must be source-bound")
         if self.status in {"pending", "not_applicable"} and not self.reason:
             raise ValueError("Pending and not-applicable states need their authored reason")
+        if self.status == "required" and not self.power_connectivity_configured:
+            raise ValueError(
+                "Required component coverage needs a configured power-connectivity map"
+            )
+        if self.power_connectivity_configured and self.status in {
+            "missing",
+            "pending",
+            "not_applicable",
+        }:
+            raise ValueError("Unavailable power-connectivity states cannot be configured")
         return self

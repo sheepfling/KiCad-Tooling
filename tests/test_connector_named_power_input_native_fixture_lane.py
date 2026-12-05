@@ -27,7 +27,12 @@ from tests.synthetic_design_lint_project import (
     synthetic_design_lint_project,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+]
 
 
 def test_named_connector_power_input_alias_fixture_sources_match_reviewed_digests() -> None:
@@ -47,6 +52,7 @@ def test_named_connector_power_input_alias_fixture_sources_match_reviewed_digest
     } == expected
 
 
+@pytest.mark.design_lint_rule(rule_id="power.connector_supply_coverage_unconfigured")
 def test_named_connector_power_input_hosted_case_validator_accepts_all_four_cases() -> None:
     fault_case, control_case, all_open_case, divergent_case = CASES
     symbols = {
@@ -122,12 +128,14 @@ def test_named_connector_power_input_hosted_case_validator_accepts_all_four_case
             cases=CASES,
             reports=reports,
             observed_contracts=observed_contracts,
+            netlist_hashes={(fault_case, "first"): "a" * 64, (control_case, "first"): "b" * 64},
         )
     )
 
 
 @pytest.mark.native_kicad
 @pytest.mark.slow
+@pytest.mark.design_lint_rule(rule_id="power.connector_supply_coverage_unconfigured")
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
     reason="pinned native connector fixtures run in package acceptance",

@@ -18,11 +18,12 @@ def power_input_coverage_configuration_from_project(
     *,
     native_netlist_sha256: str | None,
 ) -> PowerInputCoverageConfiguration:
-    """Classify whether fitted IC inputs have an authored coverage decision."""
+    """Read whether the project has authored component or connector power coverage."""
     if config.electrical is None:
         return PowerInputCoverageConfiguration(
             status="missing",
             native_netlist_sha256=native_netlist_sha256,
+            power_connectivity_configured=False,
         )
 
     path = repo_path(root, config.electrical)
@@ -67,4 +68,8 @@ def power_input_coverage_configuration_from_project(
         native_netlist_sha256=native_netlist_sha256,
         coverage_mode=coverage_mode,
         reason=reason,
+        power_connectivity_configured=(
+            coverage is not None
+            and not isinstance(coverage, (AnalysisPending, AnalysisNotApplicable))
+        ),
     )

@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 425 rules are implemented with synthetic regression coverage.
+The following 426 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 425 active rules.
+The catalog currently contains 426 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -573,6 +573,7 @@ skipped under prerelease policy.
 - `power.component_supply_range_pin_coverage`
 - `power.component_supply_range_map_coverage`
 - `power.component_supply_range_map_unconfigured`
+- `power.connector_supply_coverage_unconfigured`
 - `power.ic_power_input_coverage_unconfigured`
 - `power.gpio_to_control_input_voltage_review`
 - `power.open_drain_control_input_pullup_voltage_review`
@@ -4960,7 +4961,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 425 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 426 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -34837,6 +34838,54 @@ acceptance threads while new lint features proceed:
   the tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
   check against the separate public project checkout. Package and preview jobs
   were skipped under prerelease policy.
+
+#### LINT-618 — Prompt when mapped connector supply coverage is unconfigured
+
+- **Status:** Implemented locally; exact-version Docker, full scoped CI, and
+  hosted acceptance are pending.
+- **Priority:** P0 power-contract coverage. LINT-612 detects omitted
+  source-matched connector supply endpoints after a power-connectivity contract
+  exists. This gate surfaces the preceding gap when a fitted, reviewed supply
+  contact has no power-connectivity decision at all.
+- **Predicate:** Emit one default-`REVIEW` prompt per fitted connector with a
+  current source-matched interface pin authored as `role: supply`, unless that
+  exact pin already has an authored open-pin reason. Missing, pending, or
+  unconfigured power-connectivity state prompts review. A current configured
+  map or explicit `not_applicable` state suppresses the setup prompt; DNP
+  connectors are excluded. Per-project rule overrides and fingerprint ignores
+  remain available.
+- **Evidence and boundary:** Findings retain exact connector reference, mapped
+  supply pins, assigned nets, authored voltage domains, connector-catalog
+  path/digest, electrical-requirements path/digest or missing state, power-map
+  state, and raw native-netlist digest. Only individually source-matched pin
+  evidence is used; stale pin mappings are dropped. The prompt does not infer
+  source/load direction, require separate supplies to share a net, identify
+  off-board wiring, establish power capacity, or prove PCB copper continuity.
+  LINT-612 remains responsible for endpoint completeness once a map exists.
+- **Fixtures:** Synthetic fault/control tests cover missing configuration,
+  stale peer-pin mapping, an authored open contact, a DNP connector, explicit
+  `not_applicable`, project `off`, deterministic ordering, and CLI/MCP parity.
+  The existing tooling-owned native connector power-input lane checks the
+  prompt against exact exported pins and raw netlist digests on KiCad 10.0.0
+  and 10.0.5. No cohort board, proprietary project source, or project
+  expectation is imported.
+- **Selection:** Run
+  `tests/test_design_lint_connector_supply_coverage_review.py` and
+  `tests/test_design_lint_mcp_parity_connector_supply_coverage.py` with
+  `design_lint and power_lint and interface_lint`. The native lane uses
+  `tests/test_connector_named_power_input_native_fixture_lane.py` and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local validation (2026-12-05):** The exact prerelease rule selection passed
+  522 tests with 10,923 deselected, including the pinned KiCad 10.0.0 and
+  10.0.5 Docker cases. Focused catalog/reachability, CLI/MCP, architecture, and
+  legacy IC-coverage tests passed. Linux and Windows Pyright, Ruff, Ruff format,
+  Rumdl, mdrepo, module-size architecture checks, wheel build, and sdist build
+  passed. The standard editable install could not fetch isolated build
+  dependencies because PyPI DNS was unavailable; the checkout was installed
+  with preinstalled build tools and `--no-build-isolation --no-deps`. A fresh
+  installed-wheel rehearsal against the external template remains for hosted
+  acceptance.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

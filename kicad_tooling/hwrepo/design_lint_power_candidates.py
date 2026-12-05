@@ -12,11 +12,15 @@ from .component_power_output_candidates import unconnected_power_output_candidat
 from .component_role_models import ComponentRoleMap
 from .component_roles import resolve_component_role_map
 from .component_supply_range_models import ComponentSupplyVoltageRangeMap
+from .connector_coverage_models import ConnectorCoverageReport
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
 from .design_lint_power_candidate_evidence import PowerCandidate
 from .design_lint_power_capacitor_hold_up import capacitor_hold_up_candidates
+from .design_lint_power_connector_supply_coverage_review import (
+    connector_supply_coverage_configuration_candidates,
+)
 from .design_lint_power_decoupling import ic_decoupling_candidates
 from .design_lint_power_ic_decoupling_map_coverage import (
     ic_decoupling_map_pin_coverage_candidates,
@@ -95,6 +99,7 @@ def scan_power_candidates(
     *,
     reviewed_connector_references: tuple[str, ...] = (),
     peer_unconnected_power_output_pins: frozenset[str] = frozenset(),
+    connector_coverage: ConnectorCoverageReport | None = None,
 ) -> tuple[Candidate, ...]:
     """Build power findings from the prepared power requirements as one group."""
     found: list[Candidate] = []
@@ -166,6 +171,13 @@ def scan_power_candidates(
         fitted_ic_power_input_coverage_configuration_candidates(
             observed,
             inputs.power_input_coverage_configuration,
+        )
+    )
+    found.extend(
+        connector_supply_coverage_configuration_candidates(
+            observed,
+            inputs.power_input_coverage_configuration,
+            connector_coverage,
         )
     )
     found.extend(

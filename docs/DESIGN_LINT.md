@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 425 active rules.
+The catalog currently contains 426 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -11246,6 +11246,41 @@ KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1 \
 The native lane uses tooling-owned synthetic schematics and digest-pinned KiCad
 10.0.0/10.0.5 images. It confirms the warning against exported native pin
 metadata; it does not validate any project-specific rail intent.
+
+### Review mapped connector supplies when power coverage is not configured
+
+`power.connector_supply_coverage_unconfigured` adds a default `review` prompt
+for each fitted connector with a current source-matched interface pin authored
+as `role: supply` and no explicit interface-map open-pin reason, when the
+electrical requirements have no current `power_connectivity` map or that
+decision is pending. DNP connectors are excluded. The interface catalog,
+mapped pin number, assigned native net, electrical-requirements source when
+present, and native-netlist digest stay in the finding evidence. Stale mapped
+pin evidence is not reused. A current power-connectivity map suppresses this
+setup prompt; LINT-612 then checks whether the configured map accounts for the
+mapped connector supply pins. Explicit `not_applicable` decisions and already
+documented open connector contacts also suppress this prompt.
+
+This asks reviewers to author the intended source/load relationship or an
+explicit open-pin reason. It does not infer which connector supplies power,
+require supplies to share a net, identify off-board wiring, or establish PCB
+continuity. `design_lint.rules` may change the prompt to `block` or `off`, and
+fingerprint ignores remain available.
+
+```sh
+python -I -m pytest \
+  tests/test_design_lint_connector_supply_coverage_review.py \
+  tests/test_design_lint_mcp_parity_connector_supply_coverage.py \
+  -m 'design_lint and power_lint and interface_lint'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+  python -I -m pytest tests/test_connector_named_power_input_native_fixture_lane.py \
+  -m 'design_lint and power_lint and interface_lint and native_kicad'
+```
+
+The native selection uses tooling-owned schematics on digest-pinned KiCad
+10.0.0 and 10.0.5. It demonstrates source-matched prompt behavior on exported
+connector pins; it does not infer whether those supplies should be common.
 
 ### Review when no IC supply-range map is configured
 

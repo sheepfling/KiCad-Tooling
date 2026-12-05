@@ -306,6 +306,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "power.enable_control_tied_to_return": {
             "tests.test_power_pin_net_role_native_fixture_lane.test_enable_control_return_fault_and_controls_export_repeatably",
         },
+        "power.connector_supply_coverage_unconfigured": {
+            "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable",
+        },
         "net.numbered_power_rails": {
             "tests.test_ci_hosted_connector_returns.test_power_pin_and_reviewed_role_cases",
         },

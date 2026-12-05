@@ -8,6 +8,10 @@ from .hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
+from .hwrepo.design_lint_power_connector_supply_coverage_review import (
+    connector_supply_coverage_configuration_candidates,
+)
+from .hwrepo.design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
 from .hwrepo.electrical_report_models import BoundElectricalInputs, ElectricalInputDigest
 from .hwrepo.models import InterfacePin, InterfaceRecord
 from .hwrepo.netlist_contract_models import NetlistContract
@@ -131,11 +135,18 @@ def verify_connector_named_power_input_cases(ctx: ConnectorReturnFixtureContext)
     ):
         raise ValueError("Connector divergent power-input alias fault lost native lint evidence")
 
-    _verify_power_contract_covers_mapped_supply_contacts(observed_control, observed_fault)
+    _verify_power_contract_covers_mapped_supply_contacts(
+        observed_control,
+        observed_fault,
+        native_netlist_hashes=ctx.netlist_hashes,
+    )
 
 
 def _verify_power_contract_covers_mapped_supply_contacts(
-    observed_control: NetlistContract, observed_fault: NetlistContract
+    observed_control: NetlistContract,
+    observed_fault: NetlistContract,
+    *,
+    native_netlist_hashes: dict[tuple[str, str], str],
 ) -> None:
     """Check source-mapped supply coverage on exact native fault/control netlists."""
     interface_id = "synthetic-native-power-input"
@@ -198,6 +209,32 @@ def _verify_power_contract_covers_mapped_supply_contacts(
             interface_catalog_sha256=catalog_sha256,
             inventory_review=inventory,
         )
+
+    for case, observed in (
+        ("connector-named-power-input-open-control", observed_control),
+        ("connector-named-power-input-open-fault", observed_fault),
+    ):
+        candidates = connector_supply_coverage_configuration_candidates(
+            observed,
+            PowerInputCoverageConfiguration(
+                status="missing",
+                native_netlist_sha256=native_netlist_hashes[case, "first"],
+            ),
+            coverage(observed),
+        )
+        if tuple(item.evidence["connector_reference"] for item in candidates) != (
+            ("J1",),
+            ("J2",),
+        ):
+            raise ValueError(
+                "Native source-matched connector supplies need separate coverage prompts "
+                f"when the power-connectivity contract is missing for {case}"
+            )
+        if any(
+            item.evidence["native_netlist_sha256"] != (native_netlist_hashes[case, "first"],)
+            for item in candidates
+        ):
+            raise ValueError("Native connector supply prompt lost its raw netlist digest")
 
     requirement = PowerConnectivityAnalysis(
         basis="Synthetic input connector supply requirement",

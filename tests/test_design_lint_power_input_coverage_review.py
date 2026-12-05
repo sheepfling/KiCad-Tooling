@@ -101,6 +101,10 @@ def test_pending_or_disabled_coverage_prompts_with_source_identity(
     assert configuration.electrical_requirements_path == ELECTRICAL_PATH
     assert configuration.electrical_requirements_sha256 is not None
     assert configuration.native_netlist_sha256 == NATIVE_NETLIST_SHA256
+    assert configuration.power_connectivity_configured is (
+        power_connectivity is not None
+        and not isinstance(power_connectivity, (AnalysisPending, AnalysisNotApplicable))
+    )
     assert configuration.reason == expected_reason
     candidates = fitted_ic_power_input_coverage_configuration_candidates(
         ic_supply_netlist(), configuration
