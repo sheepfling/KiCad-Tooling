@@ -35253,6 +35253,11 @@ acceptance threads while new lint features proceed:
   wheel, clean installation, external-template inventory/surface/verification,
   adapted-template checks, and external playtest passed. The receipt is under
   ignored `build/ci/run-kj6ypuoq/`.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc972` passed GitHub
+  Actions run `47528208104` (run 1439). The prerelease job passed the
+  tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
+  rehearsal against the separate public project checkout. Package and preview
+  jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
