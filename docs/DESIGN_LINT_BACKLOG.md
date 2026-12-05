@@ -35006,8 +35006,12 @@ acceptance threads while new lint features proceed:
   architecture profiles, Rumdl, mdrepo, module-size preflight, Linux and
   Windows Pyright, wheel/sdist/sdist-built wheel, and clean-environment install
   and CLI version checks passed. The receipt is under ignored
-  `build/ci/run-thpn2g1d/`. Installed-wheel checks against the separate public
-  project checkout remain part of hosted tag acceptance.
+  `build/ci/run-thpn2g1d/`.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc968` passed
+  GitHub Actions run `47510345781`. The prerelease job passed the tag-selected
+  lint and type checks, wheel/sdist builds, and installed-wheel check against
+  the separate public project checkout. Package and preview jobs were skipped
+  under prerelease policy.
 
 ## Completion and release gate
 
