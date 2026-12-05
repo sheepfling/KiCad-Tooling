@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 from pathlib import Path
 
 import pytest
 
 from kicad_tooling.ci_hosted import HostedLog, i2c_pullup_native_fixture_lane
 from kicad_tooling.hwrepo.electrical import selected_config
+from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.native_fixture_support import assert_native_fixture_mounts
-from tests.support import reference_root
+from tests.synthetic_design_lint_project import synthetic_design_lint_project
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -28,13 +28,8 @@ pytestmark = [
 )
 @pytest.mark.design_lint_rule(rule_id="bus.i2c_pullup_input_limit_coverage")
 @pytest.mark.design_lint_rule(rule_id="bus.i2c_low_equivalent_resistance")
+@pytest.mark.design_lint_rule(rule_id="bus.i2c_pullup_contract_coverage")
 def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Path) -> None:
-    root = tmp_path / "project"
-    shutil.copytree(
-        reference_root(),
-        root,
-        ignore=shutil.ignore_patterns(".git", "build", "__pycache__"),
-    )
     expected_toolchains = {
         "controller": (
             "10.0.0",
@@ -53,6 +48,13 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
     }
     normalized_hashes_by_version: dict[str, dict[str, str]] = {}
     for project, (version, image) in expected_toolchains.items():
+        root, _summary = synthetic_design_lint_project(
+            tmp_path / project,
+            DesignLintPolicy(),
+            project_id=project,
+            kicad_version=version,
+            image=image,
+        )
         config = selected_config(root, project)
         assert (config.kicad_version, config.image) == (version, image)
         log = HostedLog(root, f"native-i2c-pullup-{project}")
@@ -72,6 +74,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
             "i2c-pullup-fixture/low_resistance_control",
             "i2c-pullup-fixture/low_resistance_fault",
             "i2c-pullup-fixture/symbol-resistor",
+            "i2c-pullup-fixture/contract-coverage",
         }
         assert results["i2c-pullup-fixture/native-export"]["status"] == "PASS"
         control = results["i2c-pullup-fixture/control"]
@@ -79,12 +82,14 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
         symbol_resistor = results["i2c-pullup-fixture/symbol-resistor"]
         low_resistance_control = results["i2c-pullup-fixture/low_resistance_control"]
         low_resistance_fault = results["i2c-pullup-fixture/low_resistance_fault"]
+        contract_coverage = results["i2c-pullup-fixture/contract-coverage"]
         normalized_hashes_by_version[version] = {
             "control": control["normalized_netlist_sha256"],
             "fault": fault["normalized_netlist_sha256"],
             "low_resistance_control": low_resistance_control["normalized_netlist_sha256"],
             "low_resistance_fault": low_resistance_fault["normalized_netlist_sha256"],
             "symbol_resistor": symbol_resistor["normalized_netlist_sha256"],
+            "contract_coverage": contract_coverage["normalized_netlist_sha256"],
         }
         assert (control["sda"], control["scl"]) == ("PASS", "PASS")
         assert (fault["sda"], fault["scl"]) == ("FAIL", "PASS")
@@ -126,6 +131,17 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
         assert (
             symbol_resistor["normalized_netlist_sha256"]
             == symbol_resistor["repeat_normalized_netlist_sha256"]
+        )
+        assert contract_coverage["status"] == "PASS"
+        assert contract_coverage["unconfigured_findings"] == ("bus.i2c_pullup_contract_coverage")
+        assert contract_coverage["exact_bus_findings"] == "none"
+        assert (
+            contract_coverage["normalized_netlist_sha256"]
+            == contract_coverage["repeat_normalized_netlist_sha256"]
+        )
+        assert (
+            contract_coverage["normalized_netlist_sha256"]
+            == (low_resistance_control["normalized_netlist_sha256"])
         )
         assert low_resistance_control["equivalent_ohms"] == "1000Ω"
         assert low_resistance_control["rule_findings"] == "none"

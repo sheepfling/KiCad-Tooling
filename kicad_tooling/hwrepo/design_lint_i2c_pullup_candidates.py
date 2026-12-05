@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .design_lint_i2c_pullup_candidate_evidence import I2cPullupCandidate
 from .design_lint_types import Candidate
+from .i2c_pullup_contract_coverage import i2c_pullup_contract_coverage_candidates
 from .i2c_pullup_heuristics import (
     i2c_buses_with_low_equivalent_pullup_resistance,
     i2c_buses_with_multiple_pullup_rail_families,
@@ -89,4 +90,5 @@ def i2c_pullup_theme_candidates(
                 ),
             )
         )
+    found.extend(i2c_pullup_contract_coverage_candidates(observed, i2c_pullup_heuristic_coverage))
     return tuple(found)

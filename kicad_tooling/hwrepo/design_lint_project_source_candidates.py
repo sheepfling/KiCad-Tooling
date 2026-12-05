@@ -45,6 +45,11 @@ def collect_project_source_candidates(
     native_summary: Path,
 ) -> ProjectSourceCandidates:
     """Collect policy and source-bound schematic/PCB candidates in stable order."""
+    observed = coach.observed
+    netlist_sha256 = coach.netlist_sha256
+    if observed is None or netlist_sha256 is None:
+        raise ValueError("Project source candidate scans require an observed netlist and digest")
+
     pcb_dru_rule_candidates = collect_pcb_dru_candidates(
         root,
         config,
@@ -74,8 +79,8 @@ def collect_project_source_candidates(
             policy,
             coach.source_hashes,
             native_summary,
-            coach.observed.nets,
-            coach.netlist_sha256,
+            observed.nets,
+            netlist_sha256,
         ),
         *scan_unmapped_differential_pair_rules(
             root,
@@ -105,16 +110,16 @@ def collect_project_source_candidates(
     )
     pcb_source_candidates = (
         *power_pin_net_track_width_map_candidates(
-            coach.observed,
+            observed,
             coach.project_kind,
             policy.pcb_track_width_map,
-            coach.netlist_sha256,
+            netlist_sha256,
         ),
         *switching_regulator_loop_map_candidates(
-            coach.observed,
+            observed,
             coach.project_kind,
             policy.pcb_switching_loop_map,
-            coach.netlist_sha256,
+            netlist_sha256,
         ),
         *duplicate_pcb_object_uuid_candidates(root, config, coach.source_hashes),
         *pcb_footprint_path_trailing_separator_candidates(root, config, coach.source_hashes),
@@ -122,13 +127,13 @@ def collect_project_source_candidates(
             root,
             config,
             coach.source_hashes,
-            coach.observed,
+            observed,
         ),
         *duplicate_pad_net_conflict_candidates(
             root,
             config,
             coach.source_hashes,
-            coach.observed,
+            observed,
         ),
     )
     return ProjectSourceCandidates(

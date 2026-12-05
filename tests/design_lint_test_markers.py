@@ -126,6 +126,8 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_schematic_label_candidate_evidence.py",
                 "tests/test_schematic_text_candidate_evidence.py",
                 "tests/test_schematic_symbol_body_candidate_evidence.py",
+                "tests/test_i2c_pullup_contract_coverage.py",
+                "tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py",
             }
         ),
         "component_lint": COMPONENT_LINT_TEST_MODULES,

@@ -4,6 +4,27 @@ from __future__ import annotations
 
 INTERFACE_RULE_NODE_CASES = (
     (
+        "bus.i2c_pullup_contract_coverage",
+        (
+            "tests/test_i2c_pullup_contract_coverage.py::"
+            "test_visible_sda_scl_pullups_prompt_for_missing_exact_requirement"
+        ),
+    ),
+    (
+        "bus.i2c_pullup_contract_coverage",
+        (
+            "tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py::"
+            "test_unconfigured_pullup_contract_matches_between_cli_and_mcp"
+        ),
+    ),
+    (
+        "bus.i2c_pullup_contract_coverage",
+        (
+            "tests/test_i2c_pullup_native_fixture_lane.py::"
+            "test_native_array_channel_fault_and_control_on_supported_images"
+        ),
+    ),
+    (
         "bus.ethernet_tx_clock_outputs_share_net",
         (
             "tests/test_ethernet_tx_clock_output_sharing.py::"

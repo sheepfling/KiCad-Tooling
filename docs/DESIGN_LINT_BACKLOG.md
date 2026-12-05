@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 427 rules are implemented with synthetic regression coverage.
+The following 428 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 427 active rules.
+The catalog currently contains 428 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -34959,6 +34959,55 @@ acceptance threads while new lint features proceed:
   tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
   check against the separate public project checkout. Package and preview jobs
   were skipped under prerelease policy.
+
+#### LINT-620 — Prompt when visible I2C pull-ups lack exact bus requirements
+
+- **Status:** Implemented locally as the default-`REVIEW` rule
+  `bus.i2c_pullup_contract_coverage`.
+- **Priority:** P1 incremental requirement coverage for LINT-010. Existing
+  checks review missing local paths, unusually low equivalent resistance,
+  mixed rail families, and missing input-voltage limits. A visible plausible
+  resistor path without an authored bus range could otherwise leave its
+  intended rail and nominal resistance unchecked.
+- **Predicate:** For each recognized current U/IC SDA/SCL endpoint pair with
+  at least one visible fitted direct or unbranched pull-up path, emit one
+  candidate when `i2c_pullups` does not uniquely name the exact ordered
+  SDA/SCL net pair. An exact pair suppresses this coverage prompt even if its
+  separate topology or limit checks fail. An explicit `not_applicable`
+  disposition suppresses it; missing, pending, and mismatched coverage prompt
+  review.
+- **Evidence and boundary:** Findings carry ordered nets, endpoint pins,
+  visible resistor paths and rail assignments, electrical-contract path/digest
+  or missing state, and the native-netlist digest. REVIEW asks whether to
+  author expected per-line rail and resistance ranges or record an explicit
+  out-of-scope decision. It does not infer that pull-ups are required, verify
+  authored limits or cited datasheet facts, identify unmapped resistor arrays,
+  or prove voltage compatibility, copper, component behavior, or off-board
+  wiring.
+- **Fixtures:** Tooling-owned synthetic cases cover missing and pending
+  requirements, a mismatched bus pair, exact-pair and not-applicable controls,
+  DNP/no-visible-path exclusion, project `off` and `block` modes, deterministic
+  fingerprint ordering, and CLI/MCP parity. The existing synthetic native
+  `Device:R` fixture is checked with exact digest-pinned KiCad 10.0.0 and
+  10.0.5 Docker exports. No project or cohort source is copied.
+- **Selection:** Run
+  `tests/test_i2c_pullup_contract_coverage.py` and
+  `tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py` with
+  `design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_pullup_contract_coverage")`.
+  The native lane uses `tests/test_i2c_pullup_native_fixture_lane.py` and
+  `KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1`.
+- **Incremental-value claim:** This asks for the expected bus-level pull-up
+  rail and nominal resistance coverage. The existing input-limit prompt only
+  asks for voltage compatibility. Both remain REVIEW prompts and neither
+  establishes an electrical defect without a project-authored requirement.
+- **Verification state:** Local scoped prerelease acceptance passed on
+  2026-12-05: 522 tests passed and 10,941 were deselected, including the exact
+  KiCad 10.0.0 and 10.0.5 Docker fixtures. Ruff, Ruff format, both Alphus
+  architecture profiles, Rumdl, mdrepo, module-size preflight, Linux and
+  Windows Pyright, wheel/sdist/sdist-built wheel, and clean-environment install
+  and CLI version checks passed. The receipt is under ignored
+  `build/ci/run-thpn2g1d/`. Installed-wheel checks against the separate public
+  project checkout remain part of hosted tag acceptance.
 
 ## Completion and release gate
 

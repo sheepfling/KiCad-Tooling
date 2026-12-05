@@ -20,6 +20,7 @@ from .hwrepo.electrical import selected_config
 from .hwrepo.electrical_report_models import ElectricalCheck
 from .hwrepo.evidence import digest
 from .hwrepo.i2c_pullup_contract import i2c_pullup_checks
+from .hwrepo.i2c_pullup_contract_coverage import i2c_pullup_contract_coverage_candidates
 from .hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
 from .hwrepo.i2c_pullup_models import I2cPullupAnalysis
 from .hwrepo.models import DesignLintPolicy
@@ -417,6 +418,49 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         component_pins="1,2",
         pullup_path="X1=4700Ω to +3V3",
         repeatable="true",
+        command_receipt=(scratch / "native.command.json").relative_to(root).as_posix(),
+    )
+
+    contract_coverage_observed = observations[("low_resistance_control", "first")]
+    contract_coverage_netlist_sha256 = raw_hashes[("low_resistance_control", "first")]
+    missing_contract_coverage = i2c_pullup_heuristic_coverage(
+        contract_coverage_observed,
+        netlist_sha256=contract_coverage_netlist_sha256,
+        source_path=None,
+        source_sha256=None,
+        state="not_configured",
+    )
+    missing_contract_findings = i2c_pullup_contract_coverage_candidates(
+        contract_coverage_observed, missing_contract_coverage
+    )
+    exact_bus_spec = requirement.model_copy(update={"arrays": (), "series_paths": ()})
+    exact_contract_coverage = i2c_pullup_heuristic_coverage(
+        contract_coverage_observed,
+        netlist_sha256=contract_coverage_netlist_sha256,
+        source_path=contract_path,
+        source_sha256=contract_sha256,
+        state="required",
+        spec=exact_bus_spec,
+    )
+    exact_contract_findings = i2c_pullup_contract_coverage_candidates(
+        contract_coverage_observed, exact_contract_coverage
+    )
+    if len(missing_contract_findings) != 1 or exact_contract_findings:
+        raise ValueError("Native I2C pull-up did not distinguish missing from exact bus coverage")
+    log.event(
+        "i2c-pullup-fixture/contract-coverage",
+        "PASS",
+        project=project,
+        kicad_version=config.kicad_version,
+        image=pinned,
+        source_sha256=source_hashes["low_resistance_control"],
+        native_netlist_sha256=contract_coverage_netlist_sha256,
+        repeat_native_netlist_sha256=raw_hashes[("low_resistance_control", "repeat")],
+        normalized_netlist_sha256=normalized_hashes[("low_resistance_control", "first")],
+        repeat_normalized_netlist_sha256=normalized_hashes[("low_resistance_control", "repeat")],
+        unconfigured_findings=",".join(item.rule_id for item in missing_contract_findings),
+        exact_bus_findings=",".join(item.rule_id for item in exact_contract_findings) or "none",
+        electrical_requirements_sha256=contract_sha256,
         command_receipt=(scratch / "native.command.json").relative_to(root).as_posix(),
     )
 

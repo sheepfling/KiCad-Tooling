@@ -125,6 +125,7 @@ _SLOW_MODULES = frozenset(
         "tests/test_electrical_evidence.py",
         "tests/test_electrical_serial_peer_parity.py",
         "tests/test_electrical_i2c_parity.py",
+        "tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py",
         "tests/test_electrical_usb_c_parity.py",
         "tests/test_package_ci.py",
         "tests/test_design_lint_mcp_parity_usb_generic_connector_pair.py",

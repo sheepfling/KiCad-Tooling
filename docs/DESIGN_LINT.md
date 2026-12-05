@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 427 active rules.
+The catalog currently contains 428 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -9499,6 +9499,37 @@ See the [synthetic fixture README][i2c-device-r-fixture] for the source-bound
 native checks and evidence boundary.
 
 [i2c-device-r-fixture]: ../tests/fixtures/design_lint/i2c-device-r-symbol-native/README.md
+
+## Prompt when I2C pull-up requirements are missing
+
+`bus.i2c_pullup_contract_coverage` emits one default-REVIEW prompt when a
+recognized current SDA/SCL endpoint has a visible local resistor pull-up on at
+least one line but the electrical requirements do not name that exact ordered
+bus pair. The evidence includes the nets, endpoint pins, resistor path and
+rail, electrical-contract path and digest when present, and the raw native
+netlist digest. This asks the project owner to record the expected per-line
+rail and resistance range, or an explicit `not_applicable` decision when the
+topology is outside board-local pull-up review.
+
+An exact bus entry suppresses this coverage prompt even if its resistor path
+or limits fail; the existing I2C topology and input-voltage findings report
+those cases. This rule does not decide that pull-ups are required, validate
+electrical limits, discover unmapped resistor arrays, or prove PCB and
+off-board continuity. It remains configurable with the project's standard
+`review`, `block`, `off`, and exact-ignore controls.
+
+Run the source-bound synthetic, CLI/MCP, and pinned Docker cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_i2c_pullup_contract_coverage.py \
+  tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_pullup_contract_coverage")'
+
+KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_i2c_pullup_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_pullup_contract_coverage")'
+```
 
 When the review establishes an actual requirement, express it in the project's
 `i2c_pullups`, `can_termination`, grounding, or `pin_connectivity` electrical
