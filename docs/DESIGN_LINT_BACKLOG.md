@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 429 rules are implemented with synthetic regression coverage.
+The following 430 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 429 active rules.
+The catalog currently contains 430 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -594,6 +594,7 @@ skipped under prerelease policy.
 - `signal.open_emitter_input_without_visible_bias`
 - `bus.i2c_unconnected_pin`
 - `bus.i2c_missing_pullup`
+- `bus.i2c_pullup_contract_coverage`
 - `bus.i2c_pullup_input_limit_coverage`
 - `bus.i2c_low_equivalent_resistance`
 - `bus.i2c_multiple_pullup_rail_families`
@@ -643,6 +644,7 @@ skipped under prerelease policy.
 - `bus.spi_unconnected_data_pin`
 - `bus.spi_unconnected_clock_pin`
 - `bus.spi_active_low_chip_select_without_pullup`
+- `bus.spi_chip_select_pullup_contract_coverage`
 - `bus.spi_data_polarity_label_mismatch`
 - `bus.spi_clock_select_label_mismatch`
 - `bus.spi_signal_on_named_rail`
@@ -679,6 +681,7 @@ skipped under prerelease policy.
 - `bus.can_missing_termination`
 - `bus.can_excess_termination`
 - `bus.can_single_local_termination`
+- `bus.can_termination_contract_coverage`
 - `bus.can_peer_assignment_divergence`
 - `bus.can_peer_reference_review`
 - `bus.can_line_polarity_label_mismatch`
@@ -879,15 +882,26 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc967):** LINT-619
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc969):** LINT-621
+  prompts for exact source-authored CAN termination topology and endpoint
+  pin coverage when a conventional local terminator is visible. The scoped
+  gate passed 524 tests with 10,949 deselected, including KiCad 10.0.0/10.0.5
+  Docker fixtures, Linux and Windows Pyright, wheel/sdist builds, and the
+  installed-wheel check against a separate public project checkout. GitHub
+  Actions run `47514194497` passed; package and preview jobs were skipped under
+  prerelease policy. See the LINT-621 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc968):** LINT-620
+  prompts for an authored I2C pull-up rail and resistance range when visible
+  paths lack exact bus coverage. GitHub Actions run `47510345781` passed the
+  prerelease gate, including the installed-wheel check against a separate
+  public project checkout. Package and preview jobs were skipped under
+  prerelease policy. See the LINT-620 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc967):** LINT-619
   prompts for an authored PCB return-path decision when fitted, mapped
   connector return pins have native net assignments but no configured return
-  contract. The scoped gate passed 524 tests with 10,929 deselected, including
-  pinned KiCad 10.0.0/10.0.5/10.0.8 Docker fixtures, Linux and Windows
-  Pyright, wheel/sdist builds, and the installed-wheel check against a separate
-  public project checkout. GitHub Actions run `47505584729` (run 1434) passed;
-  package and preview jobs were skipped under prerelease policy. See the
-  LINT-619 record below for evidence and limits.
+  contract. GitHub Actions run `47505584729` passed the prerelease gate,
+  including the installed-wheel check against a separate public project
+  checkout. See the LINT-619 record below for evidence and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc966):** LINT-618
   prompts for source-backed connector-supply coverage when the project's power
   connectivity decision is missing or pending. GitHub Actions run
@@ -4977,7 +4991,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 427 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 430 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35065,8 +35079,65 @@ acceptance threads while new lint features proceed:
   Linux and Windows Pyright, wheel and sdist builds, and isolated wheel
   installation passed. External inventory, CLI/MCP surface parity, project
   verification, adapted-project checks, and playtest passed against the
-  separate public template checkout. Hosted Actions acceptance will run after
-  the prerelease tag is pushed.
+  separate public template checkout.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc969` passed GitHub
+  Actions run `47514194497` (run 1436). The prerelease job passed the
+  tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
+  check against the separate public project checkout. Package and preview jobs
+  were skipped under prerelease policy.
+
+#### LINT-622 — Prompt when visible SPI chip-select pull-ups lack exact path coverage
+
+- **Status:** Implemented as default-`REVIEW` rule
+  `bus.spi_chip_select_pullup_contract_coverage`.
+- **Priority:** P1 authored-requirement coverage. The existing SPI rule reviews
+  a missing visible pull-up and the exact array map checks resistor-network
+  channels. Neither requires a direct or series resistor path's exact endpoint
+  set, resistor chain, rail, and acceptable value range to be authored.
+- **Predicate:** For each fitted active-low input pin with one assigned
+  non-return net and at least one visible direct or unbranched 1 kΩ–100 kΩ
+  resistor path to a recognized positive rail, emit one candidate unless the
+  SPI contract names the exact complete endpoint-pin set, ordered resistor
+  references, rail net, and a resistance range containing the observed
+  nominal path value. Missing or pending coverage prompts; exact coverage and
+  explicit `not_applicable` suppress. Missing visible paths remain with the
+  existing SPI missing-pull-up rule. Mapped resistor arrays remain with the
+  existing exact array contract.
+- **Evidence and boundary:** Findings retain the signal net, observed active-
+  low input pins, each visible and uncovered resistor path, expected contract
+  rows, electrical-contract path/digest, and the raw native-netlist digest.
+  The 1 kΩ–100 kΩ pattern is only an applicability hint; it does not show that
+  a pull-up is required or correct. The authored basis/range are not
+  independently verified. The rule cannot establish reset behavior, firmware
+  state, resistor tolerance, logic thresholds, unfamiliar rail behavior,
+  active/off-board paths, or PCB copper continuity.
+- **Fixtures:** Synthetic fault/control tests cover missing and pending
+  contracts, exact path suppression, endpoint/path/rail/value drift,
+  explicit `not_applicable`, DNP/no-path exclusion, stable fingerprints, and
+  project `review`/`block`/`off` policy. A synthetic project verifies CLI/MCP
+  parity. The native fault/control lane repeats the tooling-owned flash fixture
+  using exact digest-pinned KiCad 10.0.0 and 10.0.5 Docker images. No
+  proprietary project or cohort source is copied.
+- **Selection:** Run
+  `tests/test_spi_chip_select_pullup_contract_coverage.py` and
+  `tests/test_design_lint_mcp_parity_spi_chip_select_pullup_coverage.py` with
+  the registered selector for
+  `bus.spi_chip_select_pullup_contract_coverage`. The tag scope also includes
+  rule-gate integrity checks.
+  The exact-native test is selected from
+  `tests/test_spi_chip_select_pullup_contract_coverage_native.py` with
+  `KICAD_RUN_NATIVE_SPI_CHIP_SELECT_PULLUP_CONTRACT_FIXTURES=1`.
+- **Incremental-value claim:** This does not claim an extra heuristic hit on
+  kicad-happy's SPI cohort examples: the existing local missing-path rule
+  already avoids the cohort's DNP and zero-ohm false negatives. LINT-622 adds
+  a distinct requirement-coverage check for visible discrete paths and detects
+  divergence from a project's own exact path/value expectation.
+- **Local scoped acceptance:** Docker-backed `scripts/ci.py` passed 529 selected
+  tests, with 10,961 deselected. The exact native lane passed on KiCad 10.0.0
+  and 10.0.5. Ruff, Alphus boundaries, Markdown/repository checks, module-size
+  checks, Pyright, Windows types, wheel/sdist builds, isolated installation,
+  and external-template inventory, surface, verification, adaptation, and
+  playtest also passed. Hosted tag acceptance is pending.
 
 ## Completion and release gate
 

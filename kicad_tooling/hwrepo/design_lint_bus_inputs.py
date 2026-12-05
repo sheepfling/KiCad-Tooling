@@ -12,6 +12,7 @@ from .design_lint_types import Candidate
 from .i2c_address_inputs import I2cAddressCandidateInput
 from .i2c_peer_reference_scan import I2cPeerReferenceScan
 from .i2c_pullup_inputs import I2cPullupSnifferInput
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .pcb_drc_models import PcbDifferentialPairRuleMap
 from .rs485_peer_reference_types import Rs485PeerReferenceScan
@@ -26,6 +27,7 @@ class BusCandidateInputs:
     observed: NetlistContract
     i2c_address: I2cAddressCandidateInput
     i2c_pullup: I2cPullupSnifferInput
+    netlist_sha256: Digest | None = None
     complementary_alias_resolution: ComplementaryPinFunctionAliasResolution | None = None
     i2c_peer_reference_scan: I2cPeerReferenceScan | None = None
     spi_roster: SpiRosterContext | None = None

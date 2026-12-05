@@ -417,6 +417,7 @@ def prepare_evaluation(
         ),
         bus=BusCandidateInputs(
             observed=coach.observed,
+            netlist_sha256=coach.netlist_sha256,
             i2c_address=I2cAddressCandidateInput.from_candidate_arguments(
                 coach.observed, policy.i2c_address_map, coverage.i2c_address
             ),

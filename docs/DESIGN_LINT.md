@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 429 active rules.
+The catalog currently contains 430 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -10090,6 +10090,70 @@ The source-hashed fixtures and provenance are recorded in the
 [SPI array fixture README](../tests/fixtures/design_lint/spi-bias-array-native/README.md)
 and run against the digest-pinned KiCad 10.0.0 and 10.0.5 images in package
 acceptance.
+
+### Require exact SPI chip-select pull-up paths
+
+`bus.spi_chip_select_pullup_contract_coverage` reviews a visible fitted direct
+or unbranched 1 kΩ–100 kΩ pull-up path when the project has not named its exact
+active-low endpoint pins, resistor chain, positive rail, and acceptable
+nominal resistance range. Add the optional `chip_select_pullups` field to the
+project-authored `spi` analysis:
+
+```json
+{
+  "chip_select_pullups": {
+    "mode": "required",
+    "requirements": [
+      {
+        "id": "flash-select-bias",
+        "bus_id": "main",
+        "signal_net": "SPI_CS_N",
+        "endpoint_pins": ["U2.1"],
+        "resistor_references": ["R12", "R13"],
+        "rail_net": "+3V3",
+        "minimum_resistance_ohms": 9000,
+        "maximum_resistance_ohms": 11000,
+        "basis": "Reviewed startup-state requirement and resistor range"
+      }
+    ]
+  }
+}
+```
+
+List every device select pin on that declared bus net. The resistor references
+are ordered from the signal net toward the rail. A finding appears when a
+visible path has an uncovered endpoint set, resistor chain, rail, or nominal
+value. An exact match suppresses only this coverage prompt; separate checks
+still own missing paths, array identity, logic levels, and other SPI topology.
+Pending coverage prompts for review, while explicit `not_applicable` suppresses
+the prompt. The default is `review`; projects can use their normal `block`,
+`off`, or exact-fingerprint ignore decision.
+
+This bounded path pattern does not imply that a pull-up is required or that its
+value is safe. The authored basis and range are project assertions. The lint
+does not inspect firmware/reset behavior, validate datasheet claims, measure
+resistor tolerance, identify unfamiliar rails, follow active or off-board
+paths, or prove PCB copper continuity. Mapped resistor arrays remain covered
+by the existing `chip_select_pullup_arrays` contract.
+
+Select the synthetic and CLI/MCP parity regressions with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_spi_chip_select_pullup_contract_coverage.py \
+  tests/test_design_lint_mcp_parity_spi_chip_select_pullup_coverage.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.spi_chip_select_pullup_contract_coverage")'
+```
+
+The native fault/control fixture reuses the tooling-owned synthetic flash
+schematic and checks exact KiCad 10.0.0 and 10.0.5 Docker images:
+
+```sh
+KICAD_RUN_NATIVE_SPI_CHIP_SELECT_PULLUP_CONTRACT_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
+  tests/test_spi_chip_select_pullup_contract_coverage_native.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.spi_chip_select_pullup_contract_coverage")'
+```
 
 ## Review unmapped SPI peers across voltage-named rails
 

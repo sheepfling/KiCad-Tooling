@@ -218,6 +218,7 @@ DesignLintRuleId = Literal[
     "bus.spi_unconnected_data_pin",
     "bus.spi_unconnected_clock_pin",
     "bus.spi_active_low_chip_select_without_pullup",
+    "bus.spi_chip_select_pullup_contract_coverage",
     "bus.spi_data_polarity_label_mismatch",
     "bus.spi_clock_select_label_mismatch",
     "bus.spi_signal_on_named_rail",

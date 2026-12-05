@@ -9,6 +9,9 @@ from .design_lint_spi_generic_connector_candidates import (
 )
 from .design_lint_spi_signal_candidates import spi_signal_candidates
 from .design_lint_types import Candidate
+from .spi_chip_select_pullup_coverage import (
+    spi_chip_select_pullup_contract_coverage_candidates,
+)
 
 
 def spi_protocol_bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
@@ -21,6 +24,11 @@ def spi_protocol_bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, 
             inputs.component_peer_findings,
         ),
         *spi_bias_candidates(observed, inputs.spi_roster),
+        *spi_chip_select_pullup_contract_coverage_candidates(
+            observed,
+            inputs.spi_roster,
+            inputs.netlist_sha256,
+        ),
         *generic_spi_connector_triad_review_candidates(
             observed,
             inputs.reviewed_connector_references,

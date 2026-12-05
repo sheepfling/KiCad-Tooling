@@ -52,6 +52,7 @@ PARITY_LINT_TEST_MODULES = frozenset(
         "tests/test_electrical_parity.py",
         "tests/test_electrical_i2c_parity.py",
         "tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py",
+        "tests/test_design_lint_mcp_parity_spi_chip_select_pullup_coverage.py",
         "tests/test_electrical_usb_c_parity.py",
         "tests/test_design_lint_mcp_parity_usb_reference.py",
         "tests/test_design_lint_mcp_parity_usb_series_resistor_values.py",

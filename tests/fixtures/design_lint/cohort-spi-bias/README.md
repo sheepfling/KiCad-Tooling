@@ -63,3 +63,11 @@ does not establish the host's reset-time drive state, so the schematic alone can
 whether the external resistor is required. The fixtures were accepted by the cohort parser but were
 not imported or checked by native KiCad; ERC, exported netlist, false-positive rate, and reviewer
 effort remain unmeasured.
+
+The fitted 10k schematic is also used as a tooling-owned native compatibility fixture for
+`bus.spi_chip_select_pullup_contract_coverage`. The test supplies an independently authored exact
+path expectation for the control and a 20 kΩ–30 kΩ expected range for the fault. It repeats native
+exports with digest-pinned KiCad 10.0.0 and 10.0.5 images, compares normalized netlist and finding
+semantics, and retains raw timestamped netlist hashes separately. This checks the source adapter
+and predicate on those exact exports; it does not establish product applicability or reviewer
+value.

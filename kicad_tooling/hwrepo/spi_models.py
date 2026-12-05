@@ -15,6 +15,10 @@ from .model_primitives import (
     Reference,
     StrictModel,
 )
+from .spi_chip_select_bias_models import (
+    SpiChipSelectPullupAnalysis,
+    SpiChipSelectPullupDisposition,
+)
 
 
 class SpiPinNetRequirement(StrictModel):
@@ -358,6 +362,7 @@ class SpiAnalysis(StrictModel):
     basis: NonEmptyText
     buses: Annotated[tuple[SpiBusRequirement, ...], Field(min_length=1)]
     chip_select_pullup_arrays: tuple[SpiBiasResistorArrayRequirement, ...] = ()
+    chip_select_pullups: SpiChipSelectPullupDisposition | None = None
 
     @model_validator(mode="after")
     def unique_bus_ids(self) -> SpiAnalysis:
@@ -391,5 +396,34 @@ class SpiAnalysis(StrictModel):
             ):
                 raise ValueError(
                     f"SPI bias-array {array.reference} signal nets must be declared chip-select nets"
+                )
+        return self
+
+    @model_validator(mode="after")
+    def chip_select_pullup_endpoints_match_bus(self) -> SpiAnalysis:
+        coverage = self.chip_select_pullups
+        if not isinstance(coverage, SpiChipSelectPullupAnalysis):
+            return self
+
+        buses = {bus.id.casefold(): bus for bus in self.buses}
+        for requirement in coverage.requirements:
+            bus = buses.get(requirement.bus_id.casefold())
+            if bus is None:
+                raise ValueError(f"SPI chip-select pull-up {requirement.id} names an unknown bus")
+            controller_nets = {item.net.casefold() for item in bus.controller.chip_selects}
+            device_pins = {
+                item.chip_select.pin.casefold(): item.chip_select.net.casefold()
+                for item in bus.devices
+            }
+            expected_pins = {
+                pin for pin, net in device_pins.items() if net == requirement.signal_net.casefold()
+            }
+            if requirement.signal_net.casefold() not in controller_nets:
+                raise ValueError(
+                    f"SPI chip-select pull-up {requirement.id} names an undeclared select net"
+                )
+            if {pin.casefold() for pin in requirement.endpoint_pins} != expected_pins:
+                raise ValueError(
+                    f"SPI chip-select pull-up {requirement.id} must list every exact device select pin"
                 )
         return self

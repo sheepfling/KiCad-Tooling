@@ -5,6 +5,10 @@ from __future__ import annotations
 from typing import Literal
 
 from kicad_tooling.hwrepo.models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.spi_chip_select_bias_models import (
+    SpiChipSelectPullupAnalysis,
+    SpiChipSelectPullupRequirement,
+)
 from kicad_tooling.hwrepo.spi_models import (
     SpiAnalysis,
     SpiBridgePathRequirement,
@@ -194,4 +198,60 @@ def spi_netlist(spec: SpiAnalysis, *, fault: str | None = None) -> NetlistContra
         component_pin_numbers={
             reference: tuple(sorted(numbers)) for reference, numbers in component_pins.items()
         },
+    )
+
+
+def spi_chip_select_pullup_analysis(
+    *,
+    endpoint_pin: str = "U2.1",
+    controller_reference: str = "U1",
+    signal_net: str = "SPI_CS_N",
+    resistor_references: tuple[str, ...] = ("R1",),
+    rail_net: str = "+3V3",
+    minimum_resistance_ohms: float = 9_000,
+    maximum_resistance_ohms: float = 11_000,
+) -> SpiAnalysis:
+    """Build an authored one-device SPI map with an exact pull-up path."""
+    device_reference = endpoint_pin.rsplit(".", 1)[0]
+    requirement = SpiChipSelectPullupRequirement(
+        id="flash-select-bias",
+        bus_id="flash-bus",
+        signal_net=signal_net,
+        endpoint_pins=(endpoint_pin,),
+        resistor_references=resistor_references,
+        rail_net=rail_net,
+        minimum_resistance_ohms=minimum_resistance_ohms,
+        maximum_resistance_ohms=maximum_resistance_ohms,
+        basis="Synthetic reviewed chip-select bias path",
+    )
+    controller = SpiControllerRequirement(
+        reference=controller_reference,
+        symbol="Synthetic:SpiController",
+        footprint="Package_QFP:LQFP-32",
+        sck=SpiPinNetRequirement(pin=f"{controller_reference}.2", net="SPI_SCK"),
+        mosi=SpiPinNetRequirement(pin=f"{controller_reference}.3", net="SPI_MOSI"),
+        miso=SpiPinNotPresent(mode="not_present", reason="Synthetic bus does not use MISO."),
+        chip_selects=(SpiPinNetRequirement(pin=f"{controller_reference}.4", net=signal_net),),
+    )
+    device = SpiDeviceRequirement(
+        id="flash",
+        reference=device_reference,
+        symbol="Synthetic:Flash",
+        footprint="Package_SO:SOIC-8",
+        sck=SpiPinNetRequirement(pin=f"{device_reference}.2", net="SPI_SCK"),
+        mosi=SpiPinNetRequirement(pin=f"{device_reference}.3", net="SPI_MOSI"),
+        miso=SpiPinNotPresent(mode="not_present", reason="Synthetic flash fixture omits MISO."),
+        chip_select=SpiPinNetRequirement(pin=endpoint_pin, net=signal_net),
+    )
+    return SpiAnalysis(
+        basis="Synthetic project-authored SPI membership and bias requirements",
+        buses=(
+            SpiBusRequirement(
+                id="flash-bus",
+                basis="Synthetic one-device flash bus",
+                controller=controller,
+                devices=(device,),
+            ),
+        ),
+        chip_select_pullups=SpiChipSelectPullupAnalysis(requirements=(requirement,)),
     )

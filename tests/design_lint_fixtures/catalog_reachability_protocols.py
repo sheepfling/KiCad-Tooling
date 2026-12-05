@@ -8,7 +8,9 @@ from kicad_tooling.hwrepo.bus_ethernet_signal_named_rail import (
 from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.rs485_peer_reference_scan import scan_rs485_peer_references
 from kicad_tooling.hwrepo.serial_participants import SerialPeerRosterContext
+from kicad_tooling.hwrepo.spi_participants import SpiRosterContext
 from kicad_tooling.hwrepo.usb_c_ports import UsbCPortRosterContext
+from tests.design_lint_fixtures.buses import spi_active_low_select_netlist
 from tests.design_lint_fixtures.can_line_named_rail import can_line_named_rail_netlist
 from tests.design_lint_fixtures.can_signal_named_rail import (
     can_connector_signal_on_named_rail_netlist,
@@ -135,6 +137,14 @@ def protocol_rule_ids() -> set[str]:
     )
     emitted.update(
         item.rule_id for item in candidates(spi_connector_signal_on_named_rail_netlist())
+    )
+    emitted.update(
+        item.rule_id
+        for item in candidates(
+            spi_active_low_select_netlist(resistor_values=("10k",)),
+            spi_roster=SpiRosterContext(state="not_configured"),
+            netlist_sha256="c" * 64,
+        )
     )
     emitted.update(
         item.rule_id for item in candidates(i2s_signal_named_rail_netlist(rail_pins={"1": "GND"}))

@@ -42,6 +42,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_design_lint_mcp_parity_can_termination_coverage.py": frozenset(
             {"interface_lint", "evidence_lint", "parity_lint", "slow"}
         ),
+        "test_spi_chip_select_pullup_contract_coverage_native.py": frozenset(
+            {"interface_lint", "evidence_lint", "native_kicad", "slow"}
+        ),
         "test_ethernet_data_label_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}
         ),

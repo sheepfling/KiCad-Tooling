@@ -24,15 +24,19 @@ class SpiChipSelectBiasGap:
     positive_rails: tuple[str, ...]
 
 
-def spi_active_low_chip_selects_without_pullups(
-    observed: NetlistContract,
-    analysis: SpiAnalysis | None = None,
-) -> tuple[SpiChipSelectBiasGap, ...]:
-    """Find assigned active-low SPI input pins without a visible local pull-up path."""
-    positive_rails = positive_power_nets(observed)
-    if not positive_rails:
-        return ()
+@dataclass(frozen=True, slots=True)
+class SpiActiveLowChipSelectInput:
+    """One assigned active-low input-pin group on an SPI select net."""
 
+    net: str
+    pins: tuple[str, ...]
+
+
+def active_low_spi_chip_select_inputs(
+    observed: NetlistContract,
+) -> tuple[SpiActiveLowChipSelectInput, ...]:
+    """Return assigned, fitted active-low SPI input pins grouped by exact net."""
+    positive_rails = positive_power_nets(observed)
     pin_nets: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
@@ -50,9 +54,28 @@ def spi_active_low_chip_selects_without_pullups(
         if len(assignments) != 1:
             continue
         net = next(iter(assignments))
-        if net in positive_rails or is_return_like_net_name(net):
+        if net.casefold() in {item.casefold() for item in positive_rails}:
+            continue
+        if is_return_like_net_name(net):
             continue
         chip_selects_by_net.setdefault(net, set()).add(pin)
+    return tuple(
+        SpiActiveLowChipSelectInput(
+            net=net,
+            pins=tuple(sorted(pins, key=lambda item: (item.casefold(), item))),
+        )
+        for net, pins in sorted(chip_selects_by_net.items(), key=lambda item: item[0].casefold())
+    )
+
+
+def spi_active_low_chip_selects_without_pullups(
+    observed: NetlistContract,
+    analysis: SpiAnalysis | None = None,
+) -> tuple[SpiChipSelectBiasGap, ...]:
+    """Find assigned active-low SPI input pins without a visible local pull-up path."""
+    positive_rails = positive_power_nets(observed)
+    if not positive_rails:
+        return ()
 
     visible_pullups = {net.casefold() for net in visible_resistor_pullups(observed)}
     if analysis is not None:
@@ -66,10 +89,10 @@ def spi_active_low_chip_selects_without_pullups(
         )
     return tuple(
         SpiChipSelectBiasGap(
-            net=net,
-            pins=tuple(sorted(pins)),
+            net=select.net,
+            pins=select.pins,
             positive_rails=tuple(sorted(positive_rails)),
         )
-        for net, pins in sorted(chip_selects_by_net.items())
-        if net.casefold() not in visible_pullups
+        for select in active_low_spi_chip_select_inputs(observed)
+        if select.net.casefold() not in visible_pullups
     )

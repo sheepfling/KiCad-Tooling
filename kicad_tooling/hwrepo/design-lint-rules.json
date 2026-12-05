@@ -7190,6 +7190,54 @@
       "implementation_owner": "kicad_tooling/hwrepo/spi_bias_heuristics.py#spi_active_low_chip_selects_without_pullups"
     },
     {
+      "rule_id": "bus.spi_chip_select_pullup_contract_coverage",
+      "title": "Visible SPI chip-select pull-up lacks exact path requirement",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, source-hashed SPI electrical contract, native fitted resistor identities, and deterministic resistor-path traversal",
+      "predicate": "For each fitted active-low SPI input pin with one assigned non-return net and a visible direct or unbranched 1 kΩ–100 kΩ path to a recognized positive rail, emit a REVIEW candidate unless the project-authored SPI chip_select_pullups requirement names the exact complete active-low endpoint-pin set, ordered resistor references, rail net, and a resistance range containing the observed nominal path resistance. Pending or absent requirements prompt review; explicit not_applicable suppresses the prompt. A visible resistor-array channel already covered by the exact existing SPI array map is outside this rule.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "The 1 kΩ–100 kΩ fitted-path scan is an applicability heuristic, not evidence that an external pull-up is required or that the range is electrically suitable.",
+        "Only bounded active-low pin-function aliases, exported input/input_low pin types, recognized positive rail names, and direct or unbranched conventional resistor paths are supported. Active circuits, jumpers, off-board paths, and unfamiliar rail names can be missed.",
+        "The authored range and its basis are project assertions. This finding compares nominal schematic values and does not validate datasheet facts, tolerance, logic thresholds, reset behavior, PCB copper, or physical continuity.",
+        "A missing visible path is handled by the separate bus.spi_active_low_chip_select_without_pullup rule. Mapped resistor-array channels remain under the existing exact array contract and are not duplicated here."
+      ],
+      "fault_fixtures": [
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_visible_chip_select_pullup_without_requirement_emits_review_evidence",
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_pin_path_rail_or_value_drift_prompts_for_review",
+        "tests.test_design_lint_mcp_parity_spi_chip_select_pullup_coverage.test_spi_chip_select_pullup_coverage_matches_between_cli_and_mcp",
+        "tests.test_spi_chip_select_pullup_contract_coverage_native.test_native_spi_chip_select_pullup_contract_fault_and_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_exact_pin_path_rail_and_resistance_requirement_suppresses_candidate",
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_pending_contract_prompts_but_explicit_not_applicable_suppresses",
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_missing_or_dnp_pullup_does_not_duplicate_existing_missing_path_prompt",
+        "tests.test_design_lint_mcp_parity_spi_chip_select_pullup_coverage.test_spi_chip_select_pullup_coverage_matches_between_cli_and_mcp",
+        "tests.test_spi_chip_select_pullup_contract_coverage_native.test_native_spi_chip_select_pullup_contract_fault_and_control_repeat"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SPI_CHIP_SELECT_PULLUP_CONTRACT_FIXTURES"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_spi_chip_select_pullup_contract_coverage.test_finding_fingerprint_is_stable_under_native_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/spi_chip_select_pullup_coverage.py#spi_chip_select_pullup_contract_coverage_candidates",
+        "kicad_tooling/hwrepo/spi_bias_heuristics.py#active_low_spi_chip_select_inputs",
+        "kicad_tooling/hwrepo/spi_chip_select_bias_models.py#SpiChipSelectPullupRequirement",
+        "kicad_tooling/hwrepo/resistor_paths.py#visible_resistor_pullups",
+        "kicad_tooling/ci_hosted_spi_chip_select_pullup_contract.py#spi_chip_select_pullup_contract_fixture_lane",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/spi_chip_select_pullup_coverage.py#spi_chip_select_pullup_contract_coverage_candidates"
+    },
+    {
       "rule_id": "bus.usb_c_unconnected_cc_pin",
       "title": "USB-C CC pin is unassigned",
       "status": "active",

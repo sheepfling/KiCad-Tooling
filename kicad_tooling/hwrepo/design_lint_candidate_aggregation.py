@@ -283,6 +283,7 @@ def scan_candidate_result(
     bus_result = scan_bus_candidates(
         replace(
             inputs.bus,
+            netlist_sha256=inputs.netlist_sha256,
             component_peer_findings=component_peer_findings,
             connector_coverage=inputs.connector.coverage,
             reviewed_connector_references=reviewed_connector_references,

@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo import (
     rs485_models,
     serial_logic_models,
     serial_peer_models,
+    spi_chip_select_bias_models,
     spi_models,
 )
 from kicad_tooling.hwrepo import models as shared_models
@@ -149,6 +150,13 @@ PROTOCOL_MODEL_TYPE_ALIASES = MappingProxyType(
 
 PROTOCOL_MODEL_OWNER_ONLY = MappingProxyType(
     {
+        "spi_chip_select_bias_models.py": (
+            spi_chip_select_bias_models,
+            (
+                "SpiChipSelectPullupRequirement",
+                "SpiChipSelectPullupAnalysis",
+            ),
+        ),
         "can_termination_models.py": (
             can_termination_models,
             (
