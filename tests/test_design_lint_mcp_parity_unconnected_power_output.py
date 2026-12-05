@@ -119,7 +119,11 @@ def test_generic_power_output_review_cli_mcp_parity(tmp_path: Path) -> None:
 
     for connected, expected_status, expected_rule_ids in (
         (False, "REVIEW", {"component.unconnected_power_output"}),
-        (True, "PASS", set()),
+        (
+            True,
+            "PASS",
+            {"pcb.power_pin_net_track_width_map_coverage"},
+        ),
     ):
         write_netlist(connected)
         process = run_design_lint_cli(tmp_path, root, native)
@@ -129,4 +133,7 @@ def test_generic_power_output_review_cli_mcp_parity(tmp_path: Path) -> None:
 
         assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
         assert cli.status == expected_status, (cli.issues, [item.rule_id for item in cli.findings])
-        assert {item.rule_id for item in cli.findings} == expected_rule_ids
+        findings = {item.rule_id: item for item in cli.findings}
+        assert set(findings) == expected_rule_ids
+        if connected:
+            assert findings["pcb.power_pin_net_track_width_map_coverage"].disposition == "RULE_OFF"

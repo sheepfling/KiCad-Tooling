@@ -130,8 +130,14 @@ def test_connector_peer_reports_remain_deterministic() -> None:
         "J1.3: project interface catalog role=return; native symbol function=GND",
         "J2.3: project interface catalog role=return; native symbol function=Pin_3",
     ]
-    assert reports["mapped_return_control"]["status"] == "PASS"
-    assert reports["mapped_return_control"]["findings"] == []
+    mapped_return_control = reports["mapped_return_control"]
+    assert mapped_return_control["status"] == "REVIEW"
+    assert {finding["rule_id"] for finding in mapped_return_control["findings"]} == {
+        "bus.usb_endpoint_path_coverage_incomplete"
+    }
+    assert "connector.repeated_pin_function" not in {
+        finding["rule_id"] for finding in mapped_return_control["findings"]
+    }, "the common-return control clears the connector return mismatch"
     mixed_return_fault = reports["two_usb_one_serial_return_fault"]
     mixed_return_control = reports["two_usb_one_serial_return_control"]
     mixed_return_ignored = reports["two_usb_one_serial_return_ignored"]

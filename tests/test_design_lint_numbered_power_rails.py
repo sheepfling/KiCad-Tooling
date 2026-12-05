@@ -11,6 +11,9 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
 )
 from tests.design_lint_fixtures import coach, three_port_power_pin_drift
+from tests.design_lint_fixtures.numbered_power_rails import (
+    negative_numbered_power_rail_cases,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -68,12 +71,7 @@ def test_numbered_positive_supply_rail_names_need_review() -> None:
 
 
 def test_numbered_negative_voltage_rail_names_need_review() -> None:
-    observed_rails = NetlistContract(
-        components={},
-        nets={"-5V_1": ("J1.3",), "-5.0V-2": ("J2.3",)},
-        component_symbols={"J1": "Synthetic:PowerPort", "J2": "Synthetic:PowerPort"},
-        pin_functions={"J1.3": "VEE", "J2.3": "VEE"},
-    )
+    observed_rails = negative_numbered_power_rail_cases()["negative-numbered-power-fault"]
     report = evaluate(
         "synthetic-numbered-negative-power", coach(observed_rails), DesignLintPolicy()
     )

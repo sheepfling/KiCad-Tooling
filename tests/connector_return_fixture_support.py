@@ -40,6 +40,9 @@ from tests.design_lint_fixtures.named_component_power_pins import (
     named_component_return_pin_cases,
     named_component_supply_pin_cases,
 )
+from tests.design_lint_fixtures.numbered_power_rails import (
+    negative_numbered_power_rail_cases,
+)
 from tests.design_lint_fixtures.repeated_signal_pin_functions import (
     repeated_signal_pin_component,
     repeated_signal_pin_with_unassigned_member,
@@ -60,6 +63,7 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
     observed.update(named_connector_peer_fixture_contracts())
     observed.update(named_connector_power_peer_cases())
     observed.update(connector_power_case_contracts())
+    observed.update(negative_numbered_power_rail_cases())
     observed.update(named_connector_power_pin_cases())
     observed.update(named_component_supply_pin_cases())
     observed.update(named_component_return_pin_cases())

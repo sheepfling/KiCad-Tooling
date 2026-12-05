@@ -28,6 +28,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.validate import hashes
+from tests.pcb_drc_parity_support import install_source_bound_drc_receipt
 
 _IMAGE = "registry.invalid/kicad:10.0.5@sha256:" + "a" * 64
 _PCB_RULE_REVIEW_BOARD = (
@@ -198,13 +199,14 @@ def synthetic_design_lint_project(
                 ),
                 "netlist": CheckEvidence(status="PASS", returncode=0),
             },
-            status="FAIL",
+            status="PASS",
             artifacts_sha256={
                 "netlist.xml": digest(netlist_path),
                 "netlist.command.json": digest(command_path),
             },
         ),
     )
+    install_source_bound_drc_receipt(root, summary_path, kicad_version=kicad_version)
     return root, summary_path
 
 

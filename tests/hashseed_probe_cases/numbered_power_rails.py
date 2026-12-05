@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 from kicad_tooling.hwrepo.design_lint import evaluate
-from kicad_tooling.hwrepo.models import DesignLintPolicy, NetlistContract
+from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures import coach
+from tests.design_lint_fixtures.numbered_power_rails import (
+    negative_numbered_power_rail_cases,
+)
 from tests.json_types import JsonObject
 
 
 def _report(*, common: bool) -> JsonObject:
-    nets = (
-        {"-5V_1": ("J1.3", "J2.3")}
+    observed = (
+        negative_numbered_power_rail_cases()["negative-numbered-power-control"]
         if common
-        else {
-            "-5V_1": ("J1.3",),
-            "-5V_2": ("J2.3",),
-        }
+        else negative_numbered_power_rail_cases()["negative-numbered-power-fault"]
     )
-    observed = NetlistContract(components={}, nets=nets)
     project_id = (
         "synthetic-negative-numbered-rail-control"
         if common

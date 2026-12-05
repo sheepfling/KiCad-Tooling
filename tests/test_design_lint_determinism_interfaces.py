@@ -126,12 +126,16 @@ def test_interface_reports_remain_deterministic() -> None:
     assert protection_coverage["netlist_sha256"] == protection_fault_case["netlist_sha256"]
     protection_fault_rule_ids = {finding["rule_id"] for finding in protection_fault["findings"]}
     assert protection_fault_rule_ids == {
+        "bus.usb_endpoint_path_coverage_incomplete",
         "protection.mapped_device_mismatch",
         "signal.named_pair_without_reviewed_requirement",
     }
     protection_control_rule_ids = {finding["rule_id"] for finding in protection_control["findings"]}
     assert protection_control["status"] == "REVIEW"
-    assert protection_control_rule_ids == {"signal.named_pair_without_reviewed_requirement"}
+    assert protection_control_rule_ids == {
+        "bus.usb_endpoint_path_coverage_incomplete",
+        "signal.named_pair_without_reviewed_requirement",
+    }
     assert protection_control["external_protection_coverage"]["status"] == "COMPLETE"
 
     serial_label_fault = reports["serial_label_unmapped"]

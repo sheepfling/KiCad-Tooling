@@ -34568,12 +34568,22 @@ acceptance threads while new lint features proceed:
   playtest). The exact component-rating Docker fixture passed on digest-pinned
   KiCad 10.0.0 and 10.0.5, including the omitted-endpoint fault and complete
   control.
-- **Broader area-run note:** An exploratory full `design_lint and power_lint`
-  selection was not clean: 1,111 passed, 31 failed, 129 skipped, and 1 errored.
-  The failures were in existing connector/MCP parity, regulator parity, and a
-  component fixture lane outside the LINT-613 selected paths. They remain
-  unresolved and are not represented as passing evidence for this gate. Local
-  `mdrepo` validation was skipped; the hosted run below passed `mdrepo`.
+- **Broader area-run diagnostic (2026-12-04):** An exploratory full
+  `design_lint and power_lint` selection reported 1,111 passed, 31 failed,
+  129 skipped, and 1 error. Its first rerun used the `KiCAD-Test` checkout
+  instead of the pinned public workflow template. The synthetic parity builder
+  also lacked its source-bound DRC receipt, and the connector-return fake-native
+  fixture registry had drifted from the numbered-negative-rail sources. After
+  correcting those test supports, a clean-template rerun passed 31 of the 32
+  previously failing/error node IDs. The remaining failures were stale exact
+  finding-set expectations: independent USB endpoint-coverage REVIEW findings
+  and a default-off PCB width-map candidate. The affected controls now assert
+  those separately from the connector/power-output predicates. A follow-up
+  focused selection passed 20 tests, and the two digest-pinned numbered-rail
+  native Docker cases passed. Together, all 32 previously failing/error node
+  IDs passed in the corrected rerun plus follow-up selection; the full
+  `design_lint and power_lint` selection was not rerun. Local `mdrepo`
+  validation was skipped; the hosted run below passed `mdrepo`.
 - **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc959` passed the
   `prerelease-lint-gate`: 12 tag-scoped tests, including the pinned native
   fault/control fixture, Linux/Windows Pyright, package builds and install,
