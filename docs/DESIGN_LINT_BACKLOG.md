@@ -882,7 +882,16 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc969):** LINT-621
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc970):** LINT-622
+  prompts for source-authored endpoint, resistor-chain, rail, and value-range
+  coverage when a visible SPI chip-select pull-up lacks an exact requirement.
+  The local scoped gate passed 529 tests with 10,961 deselected, including
+  digest-pinned KiCad 10.0.0/10.0.5 Docker fixtures, Linux and Windows
+  typechecks, package builds, and installed-wheel external-template checks.
+  GitHub Actions run `47519071601` (run 1437) passed hosted acceptance.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-622 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc969):** LINT-621
   prompts for exact source-authored CAN termination topology and endpoint
   pin coverage when a conventional local terminator is visible. The scoped
   gate passed 524 tests with 10,949 deselected, including KiCad 10.0.0/10.0.5
@@ -35088,7 +35097,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-622 — Prompt when visible SPI chip-select pull-ups lack exact path coverage
 
-- **Status:** Implemented as default-`REVIEW` rule
+- **Status:** Implemented and hosted-accepted as default-`REVIEW` rule
   `bus.spi_chip_select_pullup_contract_coverage`.
 - **Priority:** P1 authored-requirement coverage. The existing SPI rule reviews
   a missing visible pull-up and the exact array map checks resistor-network
@@ -35137,7 +35146,11 @@ acceptance threads while new lint features proceed:
   and 10.0.5. Ruff, Alphus boundaries, Markdown/repository checks, module-size
   checks, Pyright, Windows types, wheel/sdist builds, isolated installation,
   and external-template inventory, surface, verification, adaptation, and
-  playtest also passed. Hosted tag acceptance is pending.
+  playtest also passed.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc970` passed
+  GitHub Actions run `47519071601` (run 1437). The tag-selected prerelease
+  checks passed, including the separate public-template installed-wheel
+  acceptance. Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
