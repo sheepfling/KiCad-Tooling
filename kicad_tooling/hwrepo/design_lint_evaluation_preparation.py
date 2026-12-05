@@ -412,6 +412,7 @@ def prepare_evaluation(
             capacitor_hold_up_map=policy.capacitor_hold_up_map,
             led_current_map=policy.led_current_map,
             power_input_coverage_configuration=request.power_input_coverage_configuration,
+            supply_range_coverage_configuration=request.supply_range_coverage_configuration,
         ),
         bus=BusCandidateInputs(
             observed=coach.observed,

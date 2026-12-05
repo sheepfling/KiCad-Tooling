@@ -36,6 +36,9 @@ from .design_lint_power_supply_range import component_supply_voltage_range_candi
 from .design_lint_power_supply_range_coverage import (
     component_supply_range_pin_coverage_candidates,
 )
+from .design_lint_power_supply_range_coverage_review import (
+    supply_range_map_configuration_candidates,
+)
 from .design_lint_power_supply_range_map_coverage import (
     component_supply_range_map_coverage_candidates,
 )
@@ -163,6 +166,12 @@ def scan_power_candidates(
         fitted_ic_power_input_coverage_configuration_candidates(
             observed,
             inputs.power_input_coverage_configuration,
+        )
+    )
+    found.extend(
+        supply_range_map_configuration_candidates(
+            observed,
+            inputs.supply_range_coverage_configuration,
         )
     )
     found.extend(positive_supply_pins_on_negative_rails(observed))

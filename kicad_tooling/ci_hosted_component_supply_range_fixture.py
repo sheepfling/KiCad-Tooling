@@ -14,10 +14,15 @@ from .hwrepo.component_supply_range_models import (
     ComponentSupplyVoltageRangeMap,
     ComponentSupplyVoltageRangeRequirement,
 )
-from .hwrepo.contracts import read_kicad_erc_report
+from .hwrepo.contracts import read_kicad_erc_report, read_model, write_model
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_power_supply_range import component_supply_voltage_range_candidates
 from .hwrepo.design_lint_power_supply_range_coverage import (
     component_supply_range_pin_coverage_candidates,
+)
+from .hwrepo.design_lint_power_supply_range_coverage_context import supply_range_context_from_policy
+from .hwrepo.design_lint_power_supply_range_coverage_review import (
+    supply_range_map_configuration_candidates,
 )
 from .hwrepo.design_lint_power_supply_range_map_coverage import (
     component_supply_range_map_coverage_candidates,
@@ -288,6 +293,40 @@ def verify_component_supply_range_fixture(
             "Native IC power-connectivity endpoint coverage fault/control did not match"
         )
 
+    native_netlist_path = context.output / "supply-range.control.first.netlist.xml"
+    native_netlist_sha256 = digest(native_netlist_path)
+    policy_dir = context.output / "supply-range-coverage-policy"
+    policy_dir.mkdir(parents=True, exist_ok=True)
+    policy_candidates = {
+        "unconfigured": DesignLintPolicy(),
+        "configured": DesignLintPolicy(component_supply_voltage_range_map=full_project_map),
+    }
+    policy_reviews: dict[str, tuple[str, tuple[str, ...]]] = {}
+    for state, authored_policy in policy_candidates.items():
+        policy_path = policy_dir / f"{state}.json"
+        write_model(policy_path, authored_policy)
+        current_policy = read_model(policy_path, DesignLintPolicy)
+        policy_sha256 = digest(policy_path)
+        configuration = supply_range_context_from_policy(
+            current_policy,
+            policy_path.relative_to(context.root).as_posix(),
+            policy_sha256,
+            native_netlist_sha256,
+        )
+        candidates = supply_range_map_configuration_candidates(control, configuration)
+        expected_pins = {"U1": ("U1.1", "U1.2"), "U3": ("U3.1", "U3.2")}
+        found_pins = {
+            item.evidence["reference"][0]: item.evidence["native_power_input_pins"]
+            for item in candidates
+        }
+        if digest(policy_path) != policy_sha256:
+            raise ValueError("Native range-map policy changed while reading its coverage state")
+        if state == "unconfigured" and found_pins != expected_pins:
+            raise ValueError("Native unconfigured range-map prompt omitted fitted IC power inputs")
+        if state == "configured" and candidates:
+            raise ValueError("Native authored range-map control retained an unconfigured prompt")
+        policy_reviews[state] = (policy_sha256, tuple(sorted(found_pins)))
+
     verify_component_power_endpoint_coverage_fixture(context, control, log)
 
     log.event(
@@ -375,3 +414,19 @@ def verify_component_supply_range_fixture(
         finding_rule="none",
         repeatable="true",
     )
+    for state, (policy_sha256, references) in policy_reviews.items():
+        log.event(
+            f"component-supply-range-configuration-fixture/{state}",
+            "PASS",
+            project=context.project,
+            kicad_version=context.config.kicad_version,
+            finding_rule=(
+                "power.component_supply_range_map_unconfigured"
+                if state == "unconfigured"
+                else "none"
+            ),
+            references=",".join(references) or "none",
+            policy_sha256=policy_sha256,
+            native_netlist_sha256=native_netlist_sha256,
+            repeatable="true",
+        )

@@ -29,6 +29,7 @@ pytestmark = [
     reason="native component rating fixtures run in the digest-pinned package acceptance lane",
 )
 @pytest.mark.design_lint_rule(rule_id="power.ic_power_input_coverage_unconfigured")
+@pytest.mark.design_lint_rule(rule_id="power.component_supply_range_map_unconfigured")
 def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Path) -> None:
     repository = Path(__file__).resolve().parents[1]
     root = tmp_path / "reference"
@@ -190,6 +191,28 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         )
         assert (
             supply_range_results["component-supply-range-fixture/complete-project-map-control"][
+                "finding_rule"
+            ]
+            == "none"
+        )
+        range_configuration_results = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("component-supply-range-configuration-fixture/")
+        }
+        assert set(range_configuration_results) == {
+            "component-supply-range-configuration-fixture/unconfigured",
+            "component-supply-range-configuration-fixture/configured",
+        }
+        unconfigured_range = range_configuration_results[
+            "component-supply-range-configuration-fixture/unconfigured"
+        ]
+        assert unconfigured_range["finding_rule"] == "power.component_supply_range_map_unconfigured"
+        assert unconfigured_range["references"] == "U1,U3"
+        assert len(unconfigured_range["policy_sha256"]) == 64
+        assert len(unconfigured_range["native_netlist_sha256"]) == 64
+        assert (
+            range_configuration_results["component-supply-range-configuration-fixture/configured"][
                 "finding_rule"
             ]
             == "none"

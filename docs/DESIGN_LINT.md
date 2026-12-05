@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 424 active rules.
+The catalog currently contains 425 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -11246,6 +11246,39 @@ KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1 \
 The native lane uses tooling-owned synthetic schematics and digest-pinned KiCad
 10.0.0/10.0.5 images. It confirms the warning against exported native pin
 metadata; it does not validate any project-specific rail intent.
+
+### Review when no IC supply-range map is configured
+
+`power.component_supply_range_map_unconfigured` prompts when the current
+project policy has no `component_supply_voltage_range_map` and a fitted `U`/`IC`
+has native `power_in` pins or an incomplete native pin inventory. The finding
+includes the component, pins or inventory gaps, current policy path and digest,
+and native-netlist digest. This default-`REVIEW` prompt asks whether the project
+needs source-backed operating-range coverage; it does not choose voltage limits,
+infer a rail, or claim the pin is electrically wrong.
+
+Add a reviewed `component_supply_voltage_range_map` to state exact part and
+pin ranges with source conditions. A present map suppresses this
+configuration-only prompt. To review a partial map, enable the separate
+`power.component_supply_range_map_coverage` and
+`power.component_supply_range_pin_coverage` rules. Project policy can set this
+prompt to `off` or `block`, and exact findings can be ignored with a reason.
+Turning it off or ignoring it does not establish that a component's operating
+range is known.
+
+```sh
+python -I -m pytest \
+  tests/test_design_lint_supply_range_coverage_review.py \
+  tests/test_design_lint_mcp_parity_supply_range_map.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.component_supply_range_map_unconfigured")'
+
+python -I -m pytest tests/test_design_lint_architecture_supply_range_coverage.py \
+  -m 'architecture and power_lint'
+```
+
+The exact-version native regression extends the synthetic component-rating
+lane and runs with digest-pinned KiCad 10.0.0 and 10.0.5 using
+`KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1`.
 
 ### Require fitted IC power outputs to be accounted for
 

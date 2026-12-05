@@ -30,6 +30,7 @@ from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_power_input_coverage_context import (
     power_input_coverage_configuration_from_project,
 )
+from .design_lint_power_supply_range_coverage_context import supply_range_context_from_policy
 from .design_lint_project_contexts import (
     control_input_bias_coverage_from_project,
     i2c_pullup_coverage_from_project,
@@ -144,6 +145,9 @@ def inspect_design_lint_request(
             root,
             config,
             native_netlist_sha256=coach.netlist_sha256,
+        )
+        supply_range_coverage_configuration = supply_range_context_from_policy(
+            policy, policy_path.relative_to(root).as_posix(), policy_hash, coach.netlist_sha256
         )
         summary_path = (
             native_summary / "summary.json" if native_summary.is_dir() else native_summary
@@ -341,6 +345,7 @@ def inspect_design_lint_request(
                     connector_coverage=coverage,
                 ),
                 power_input_coverage_configuration=power_input_coverage_configuration,
+                supply_range_coverage_configuration=supply_range_coverage_configuration,
                 schematic_geometry=geometry_scan,
                 geometry_coverage=geometry_coverage,
                 external_protection_coverage=protection_coverage,

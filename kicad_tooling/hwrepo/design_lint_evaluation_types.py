@@ -37,6 +37,7 @@ from .design_lint_pcb_geometry_coverage_policy import (
 from .design_lint_peer_evaluation import PeerDesignLintEvidence, PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .design_lint_power_supply_range_coverage_models import SupplyRangeCoverageConfiguration
 from .design_lint_report_models import DesignLintReport
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .design_lint_rule_types import DesignLintRuleId
@@ -101,6 +102,7 @@ class DesignLintEvaluationRequest:
     policy: DesignLintPolicy
     component_map_coverage: ComponentMapCoverageInputs
     power_input_coverage_configuration: PowerInputCoverageConfiguration | None = None
+    supply_range_coverage_configuration: SupplyRangeCoverageConfiguration | None = None
     schematic_geometry: SchematicGeometryScan | None = None
     geometry_coverage: SchematicGeometryCoverage | None = None
     external_protection_coverage: ExternalProtectionCoverageReport | None = None

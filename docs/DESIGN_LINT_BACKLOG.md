@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 423 rules are implemented with synthetic regression coverage.
+The following 425 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 423 active rules.
+The catalog currently contains 425 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -572,6 +572,8 @@ skipped under prerelease policy.
 - `power.component_supply_voltage_outside_range`
 - `power.component_supply_range_pin_coverage`
 - `power.component_supply_range_map_coverage`
+- `power.component_supply_range_map_unconfigured`
+- `power.ic_power_input_coverage_unconfigured`
 - `power.gpio_to_control_input_voltage_review`
 - `power.open_drain_control_input_pullup_voltage_review`
 - `power.ic_decoupling_below_project_minimum`
@@ -875,14 +877,21 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc963):** LINT-615
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc964):** LINT-616
+  prompts for a project-authored decision when fitted IC power-input coverage
+  is missing or disabled. The exact-tag local selection passed 522 tests,
+  including the synthetic KiCad 10.0.0 and 10.0.5 Docker fixture. GitHub
+  Actions run `47494122056` passed the tag-selected lint and type checks,
+  wheel/sdist builds, and installed-wheel check against a separate public
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy. See the LINT-616 record below for evidence and limitations.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc963):** LINT-615
   requires every fitted IC `power_in` pin to have an authored load endpoint or
-  an explicit open-pin reason. The scoped hosted gate passed 52 tests, including
-  its enabled native fixture, Linux and Windows Pyright, wheel/sdist builds,
-  and installed-wheel checks against a separate public project checkout in
-  GitHub Actions run `47489856457`. Package and preview jobs were skipped under
-  prerelease policy. See the LINT-615 record below for the local Docker run and
-  synthetic evidence.
+  explicit open-pin reason. The scoped gate passed 52 tests, including its
+  enabled native fixture, Linux and Windows Pyright, wheel/sdist builds, and
+  installed-wheel checks against a separate public project checkout in GitHub
+  Actions run `47489856457`. Package and preview jobs were skipped under
+  prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
   matches native-verified combined RoundRect land rotations. The local
   tag-scoped Docker selection passed 377 tests, including 12 exact-version
@@ -4944,7 +4953,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 423 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 425 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -34767,6 +34776,56 @@ acceptance threads while new lint features proceed:
   wheel/sdist builds, and installed-wheel check against the separate public
   project checkout, passed. Package and preview jobs were skipped under
   prerelease policy.
+
+#### LINT-617 — Prompt when fitted IC supply-range coverage is unconfigured
+
+- **Status:** Implemented; synthetic source-binding and exact-version native
+  fault/control coverage pass locally. Hosted acceptance is pending.
+- **Priority:** P0 authored power-coverage visibility. LINT-616 asks for a
+  power-connectivity endpoint decision. This prompt covers a separate gap:
+  voltage-range checks and their map-coverage rules remain off when a project
+  has never authored a `component_supply_voltage_range_map`.
+- **Cohort cue:** kicad-happy's OV-001 operating-range review and the existing
+  LINT-392/LINT-394 map checks establish the bounded use case. No cohort code,
+  device facts, or project design data is imported.
+- **Predicate:** When the current source-matched design-lint policy has no
+  component supply-voltage-range map, emit one default-`REVIEW` candidate for
+  each fitted `U`/`IC` with native `power_in` pins or an incomplete pin
+  inventory. A current authored map suppresses this configuration prompt;
+  partial-map review remains with the separate opt-in component/map and
+  per-pin coverage rules. Project `off`/`block` overrides and exact-fingerprint
+  ignores apply.
+- **Evidence and boundary:** Each finding retains the reference, discovered
+  pins or inventory gaps, current checks-policy path/digest, and raw native
+  netlist digest. It asks whether source-backed operating-range coverage
+  applies. It does not infer a voltage, rail, shared ground, device function,
+  datasheet rating, electrical defect, or PCB continuity. Discovery is limited
+  to fitted `U`/`IC` references and KiCad's exported native pin inventory;
+  incorrect symbol types, custom reference conventions, and physical package
+  pins absent from the symbol can evade it. A present but incomplete map is
+  outside this prompt and requires the existing opt-in map-coverage rules.
+- **Fixtures:** Tooling-owned synthetic cases cover missing and present maps,
+  complete non-power inventories, incomplete native type data, stable
+  component/pin ordering, current policy and native-netlist digests, and CLI/MCP
+  parity. The existing component-rating Docker lane compares an unconfigured
+  policy fault with a complete authored-map control against the same native IC
+  netlist on digest-pinned KiCad 10.0.0 and 10.0.5. Generated policy receipts
+  stay under ignored `build/`; no project expectation or proprietary source is
+  changed.
+- **Selection:** Run `tests/test_design_lint_supply_range_coverage_review.py`
+  and `tests/test_design_lint_mcp_parity_supply_range_map.py` with
+  `design_lint and power_lint` and rule ID
+  `power.component_supply_range_map_unconfigured`. Run the separate focused
+  architecture module with `architecture and power_lint`. Native acceptance
+  uses `tests/test_component_rating_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1`.
+- **Local validation:** Rule-scoped `scripts/ci.py` passed in
+  `build/ci/run-5enq0jrg`: 518 passed and 10,914 deselected, including the
+  pinned KiCad 10.0.0/10.0.5 Docker lane. Ruff, Alphus architecture checks,
+  Markdown checks, module-size preflight, Linux and Windows Pyright,
+  wheel/sdist builds, installed-wheel checks, and external/adapted public
+  template playtests passed.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 
