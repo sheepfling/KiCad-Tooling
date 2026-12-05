@@ -34278,7 +34278,7 @@ acceptance threads while new lint features proceed:
 #### LINT-609 — Derive standard rectangle and oval aperture angles from pad-local rotation
 
 - **Status:** Implemented; synthetic and exact-version native fault/control
-  validation pass locally. Hosted acceptance is pending.
+  validation pass locally. Hosted acceptance passed for `v0.5.3rc954`.
 - **Gap:** Standard rectangles and ovals used an empirical whitelist of
   pad-local and combined footprint rotations. The digest-pinned native probe
   showed that ordinary arbitrary pad-local angles also have a deterministic
@@ -34314,7 +34314,9 @@ acceptance threads while new lint features proceed:
   passed 34 tests across KiCad 10.0.0 and 10.0.5. Linux and Windows Pyright
   each passed across 43 selected modules; changed-scope Ruff, formatting,
   mdrepo, and tag-scope preflight passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc954` passed GitHub Actions
+  run `47455062506`, including the installed-wheel check against a separate
+  project checkout.
 
 ## Completion and release gate
 
