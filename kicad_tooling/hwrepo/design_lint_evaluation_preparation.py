@@ -390,6 +390,7 @@ def prepare_evaluation(
             return_distribution=coverage.connector_return_distribution,
             stateful_contact_map=policy.connector_stateful_contact_map,
             power_output_review_enabled=connector_power_output_mode != "off",
+            pcb_return_path_coverage_configuration=(request.pcb_return_path_coverage_configuration),
         ),
         component=ComponentCandidateInputs(
             peer_pin_assignment_scans=peer_evidence.peer_pin_assignment_scans,

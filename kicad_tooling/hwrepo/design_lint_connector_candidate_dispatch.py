@@ -51,6 +51,8 @@ from .design_lint_connectors_supply_domains import (
     mapped_supply_domains_shared_net_candidates,
 )
 from .design_lint_return_domain_candidates import return_domain_candidates
+from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
+from .design_lint_returns_pcb_contract import connector_return_path_configuration_candidates
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 
@@ -62,6 +64,7 @@ def connector_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
+    pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None,
 ) -> tuple[Candidate, ...]:
     """Collect connector pin, return-domain, and mapped SPI return candidates."""
     return (
@@ -101,6 +104,11 @@ def connector_candidates(
             connector_coverage=connector_coverage,
             reviewed_connector_references=reviewed_connector_references,
         ),
+        *connector_return_path_configuration_candidates(
+            observed,
+            pcb_return_path_coverage_configuration,
+            connector_coverage,
+        ),
         *spi_connector_missing_return_candidates(
             observed,
             connector_coverage,
@@ -117,6 +125,7 @@ def scan_connector_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
+    pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None,
 ) -> ConnectorCandidateResult:
     """Return connector findings with the summary needed by peer-pin coverage."""
     found = connector_candidates(
@@ -125,5 +134,6 @@ def scan_connector_candidates(
         reviewed_connector_references=reviewed_connector_references,
         power_output_review_enabled=power_output_review_enabled,
         stateful_contact_map=stateful_contact_map,
+        pcb_return_path_coverage_configuration=pcb_return_path_coverage_configuration,
     )
     return ConnectorCandidateResult(found, ConnectorPeerPinFindingCounts.from_candidates(found))

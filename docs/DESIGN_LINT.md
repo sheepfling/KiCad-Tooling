@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 426 active rules.
+The catalog currently contains 427 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -11281,6 +11281,42 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
 The native selection uses tooling-owned schematics on digest-pinned KiCad
 10.0.0 and 10.0.5. It demonstrates source-matched prompt behavior on exported
 connector pins; it does not infer whether those supplies should be common.
+
+### Review mapped connector returns when PCB coverage is not configured
+
+`returns.pcb_contract_unconfigured` emits a default `review` prompt per fitted
+connector when a complete source-matched interface map identifies connected
+`role: return` pins but the electrical requirements are missing or
+`pcb_return_paths` is still pending. Each finding retains the exact mapped pin
+numbers, current native net assignments, connector-catalog identity, electrical
+requirements identity or missing state, and native-netlist digest. DNP
+connectors, stale mappings, ambiguous or open pins, and explicit interface-map
+open dispositions are excluded.
+
+This prompt asks the project to author the intended board return relationship:
+direct, bonded through specified components, or intentionally separate. It
+does not infer that similar connector returns must be common. A required return
+contract suppresses the setup prompt; LINT-611 checks its endpoint coverage and
+the native PCB check evaluates its declared copper topology. An explicit
+`not_applicable` decision suppresses the prompt as a project scope choice.
+
+```sh
+python -I -m pytest \
+  tests/test_design_lint_return_path_coverage_review.py \
+  tests/test_design_lint_mcp_parity_pcb_return_coverage.py \
+  -m 'design_lint and return_path_lint and design_lint_rule(rule_id="returns.pcb_contract_unconfigured")'
+
+KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 \
+  python -I -m pytest tests/test_native_db9_return_contracts.py \
+  -m 'design_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="returns.pcb_contract_unconfigured")'
+```
+
+The native regression uses the tooling-owned four-DB9 common-return fault and
+control schematics on digest-pinned KiCad 10.0.0, 10.0.5, and 10.0.8. Both
+topologies prompt while no PCB contract exists; this demonstrates coverage
+visibility rather than an assertion that the split fault is electrically
+wrong. Project overrides can set the prompt to `off` or `block`, and exact
+fingerprint ignores remain available.
 
 ### Review when no IC supply-range map is configured
 

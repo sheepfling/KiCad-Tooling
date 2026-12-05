@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .ci_hosted_connector_return_context import (
+    ConnectorReturnFixtureContext,
     ConnectorReturnLog,
     prepare_connector_return_fixture_context,
 )
@@ -160,7 +161,7 @@ def ret_return_label_fixture_lane(
 
 def db9_return_contract_fixture_lane(
     root: Path, *, project: str, image: str, log: ConnectorReturnLog
-) -> None:
+) -> ConnectorReturnFixtureContext:
     """Run only the synthetic DB9 common-versus-isolated return contract pair."""
     context = prepare_connector_return_fixture_context(
         root,
@@ -180,6 +181,7 @@ def db9_return_contract_fixture_lane(
     db9_control_nets = context.observed_contracts["four-db9-control", "first"].nets
     verify_db9_return_contracts(context, db9_control_nets)
     emit_connector_return_receipts(context, {})
+    return context
 
 
 def connector_no_return_fixture_lane(

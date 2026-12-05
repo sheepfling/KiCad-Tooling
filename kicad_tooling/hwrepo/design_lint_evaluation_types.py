@@ -39,6 +39,7 @@ from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
 from .design_lint_power_supply_range_coverage_models import SupplyRangeCoverageConfiguration
 from .design_lint_report_models import DesignLintReport
+from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
@@ -103,6 +104,7 @@ class DesignLintEvaluationRequest:
     component_map_coverage: ComponentMapCoverageInputs
     power_input_coverage_configuration: PowerInputCoverageConfiguration | None = None
     supply_range_coverage_configuration: SupplyRangeCoverageConfiguration | None = None
+    pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None
     schematic_geometry: SchematicGeometryScan | None = None
     geometry_coverage: SchematicGeometryCoverage | None = None
     external_protection_coverage: ExternalProtectionCoverageReport | None = None

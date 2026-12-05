@@ -12,9 +12,20 @@ from types import SimpleNamespace
 import pytest
 
 from kicad_tooling import ci_hosted_connector_return_context as connector_return_context
+from kicad_tooling.ci_hosted_connector_return_context import ConnectorReturnFixtureContext
 from kicad_tooling.ci_hosted_support import HostedLog
+from kicad_tooling.hwrepo.design_lint_return_path_coverage_context import (
+    pcb_return_path_coverage_configuration_from_project,
+)
+from kicad_tooling.hwrepo.design_lint_returns_pcb_contract import (
+    RULE_ID as PCB_RETURN_COVERAGE_RULE_ID,
+)
+from kicad_tooling.hwrepo.design_lint_returns_pcb_contract import (
+    connector_return_path_configuration_candidates,
+)
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import CommandEvidence, DesignLintPolicy, NetlistContract
+from tests.design_lint_fixtures.connector_coverage import db9_return_coverage
 from tests.design_lint_fixtures.connector_peer_pin_cases import peer_pin_case_contracts
 from tests.design_lint_fixtures.connector_return_cases import return_case_contracts
 from tests.native_fixture_support import assert_native_fixture_mounts
@@ -65,6 +76,33 @@ def _assert_db9_contract_results(results: Mapping[str, Mapping[str, str]], versi
             else "pin_connectivity_contract_sha256"
         )
         assert re.fullmatch(r"[0-9a-f]{64}", result[digest_key])
+
+
+def _assert_native_return_coverage_prompt(context: ConnectorReturnFixtureContext) -> None:
+    for case in ("four-db9-fault", "four-db9-control"):
+        observed = context.observed_contracts[case, "first"]
+        native_sha256 = context.netlist_hashes[case, "first"]
+        configuration = pcb_return_path_coverage_configuration_from_project(
+            context.root,
+            context.config,
+            native_netlist_sha256=native_sha256,
+        )
+        candidates = connector_return_path_configuration_candidates(
+            observed,
+            configuration,
+            db9_return_coverage(observed),
+        )
+        assert tuple(item.rule_id for item in candidates) == (PCB_RETURN_COVERAGE_RULE_ID,) * 4
+        assert (
+            tuple(item.evidence["native_netlist_sha256"] for item in candidates)
+            == ((native_sha256,),) * 4
+        )
+        assert tuple(item.evidence["mapped_return_pins"] for item in candidates) == (
+            ("J1.7", "J1.9"),
+            ("J2.7", "J2.9"),
+            ("J3.7", "J3.9"),
+            ("J4.7", "J4.9"),
+        )
 
 
 def test_combined_grounding_verifier_keeps_peer_power_and_stale_pin_cases() -> None:
@@ -130,6 +168,7 @@ def test_combined_grounding_verifier_keeps_peer_power_and_stale_pin_cases() -> N
     assert results["pin-connectivity-contract-stale-pin-reference"]["contract_status"] == "FAIL"
 
 
+@pytest.mark.design_lint_rule(rule_id=PCB_RETURN_COVERAGE_RULE_ID)
 def test_db9_return_lane_exports_only_fault_and_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -137,7 +176,7 @@ def test_db9_return_lane_exports_only_fault_and_control(
 
     root = tmp_path.resolve()
     image = PINNED_NATIVE_KICAD_IMAGES["10.0.0"]
-    config = SimpleNamespace(image=image, kicad_version="10.0.0")
+    config = SimpleNamespace(image=image, kicad_version="10.0.0", electrical=None)
     observed = return_case_contracts()
     cases = ("four-db9-fault", "four-db9-control")
 
@@ -178,7 +217,8 @@ def test_db9_return_lane_exports_only_fault_and_control(
     monkeypatch.setattr(connector_return_context, "read_netlist", fake_read_netlist)
 
     log = HostedLog(root, "db9-return-contract-unit")
-    db9_return_contract_fixture_lane(root, project="synthetic", image=image, log=log)
+    context = db9_return_contract_fixture_lane(root, project="synthetic", image=image, log=log)
+    _assert_native_return_coverage_prompt(context)
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     prefix = "connector-return-fixture/"
     results = {item["stage"]: item for item in events if item["stage"].startswith(prefix)}
@@ -204,6 +244,7 @@ def test_db9_return_lane_exports_only_fault_and_control(
 
 @pytest.mark.native_kicad
 @pytest.mark.slow
+@pytest.mark.design_lint_rule(rule_id=PCB_RETURN_COVERAGE_RULE_ID)
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES") != "1",
     reason="focused DB9 native fixtures run in the digest-pinned acceptance lane",
@@ -234,7 +275,8 @@ def test_native_db9_return_contracts_are_source_bound_and_repeatable(
     assert config.image == image
 
     log = HostedLog(root, f"native-db9-return-contracts-{project}")
-    db9_return_contract_fixture_lane(root, project=project, image=config.image, log=log)
+    context = db9_return_contract_fixture_lane(root, project=project, image=config.image, log=log)
+    _assert_native_return_coverage_prompt(context)
 
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     prefix = "connector-return-fixture/"

@@ -108,6 +108,7 @@ def candidates(
                 power_output_review_enabled=legacy.get(
                     "connector_power_output_review_enabled", True
                 ),
+                pcb_return_path_coverage_configuration=None,
             ),
             component=ComponentCandidateInputs(
                 peer_pin_assignment_scans=legacy.get("peer_pin_assignment_scans"),
@@ -234,6 +235,9 @@ def scan_candidate_result(
         reviewed_connector_references=reviewed_connector_references,
         power_output_review_enabled=connector_power_output_review_enabled,
         stateful_contact_map=connector_stateful_contact_map,
+        pcb_return_path_coverage_configuration=(
+            inputs.connector.pcb_return_path_coverage_configuration
+        ),
     )
     found.extend(connector_result.candidates)
     found.extend(return_distribution_candidates(connector_return_distribution))

@@ -43,7 +43,7 @@ def test_rule_owner_is_a_bounded_pcb_source_predicate() -> None:
 
 
 def test_project_inspection_dispatches_the_source_candidate_from_its_owner() -> None:
-    source = (ROOT / "kicad_tooling/hwrepo/design_lint_project_inspection.py").read_text(
+    source = (ROOT / "kicad_tooling/hwrepo/design_lint_project_source_candidates.py").read_text(
         encoding="utf-8"
     )
 

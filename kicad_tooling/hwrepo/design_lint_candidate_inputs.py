@@ -14,6 +14,7 @@ from .design_lint_control_inputs import ControlCandidateInputs
 from .design_lint_pcb_inputs import PcbCandidateInputs
 from .design_lint_peer_inputs import PeerCandidateInputs
 from .design_lint_power_inputs import PowerCandidateInputs
+from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
@@ -34,6 +35,7 @@ class ConnectorCandidateInputs:
     return_distribution: ConnectorReturnDistributionCoverageReport | None
     stateful_contact_map: ConnectorStatefulContactMap | None
     power_output_review_enabled: bool
+    pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None
 
 
 @dataclass(frozen=True, slots=True)

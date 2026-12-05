@@ -68,6 +68,9 @@ from tests.design_lint_fixtures.catalog_reachability_power_connector_supply_cove
 from tests.design_lint_fixtures.catalog_reachability_power_input_coverage import (
     power_input_coverage_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_return_path_coverage import (
+    return_path_configuration_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_supply_range_configuration import (
     supply_range_configuration_rule_ids,
 )
@@ -99,6 +102,7 @@ def source_bound_rule_ids() -> frozenset[str]:
         | schematic_source_integrity_rule_ids()
         | power_input_coverage_rule_ids()
         | power_connector_supply_coverage_rule_ids()
+        | return_path_configuration_rule_ids()
         | supply_range_configuration_rule_ids()
         | pcb_source_integrity_rule_ids()
         | pcb_drc_duplicate_severity_key_rule_ids()

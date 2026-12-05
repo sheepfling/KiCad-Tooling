@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 426 rules are implemented with synthetic regression coverage.
+The following 427 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 426 active rules.
+The catalog currently contains 427 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -574,6 +574,7 @@ skipped under prerelease policy.
 - `power.component_supply_range_map_coverage`
 - `power.component_supply_range_map_unconfigured`
 - `power.connector_supply_coverage_unconfigured`
+- `returns.pcb_contract_unconfigured`
 - `power.ic_power_input_coverage_unconfigured`
 - `power.gpio_to_control_input_voltage_review`
 - `power.open_drain_control_input_pullup_voltage_review`
@@ -878,13 +879,20 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc965):** LINT-617
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc966):** LINT-618
+  prompts for source-backed connector-supply coverage when the project's power
+  connectivity decision is missing or pending. The scoped gate passed 522
+  tests, including the pinned KiCad 10.0.0/10.0.5 Docker fixtures, Linux and
+  Windows Pyright, wheel/sdist builds, and the installed-wheel check against a
+  separate public project checkout. GitHub Actions run `47501500618` passed;
+  package and preview jobs were skipped under prerelease policy. See the
+  LINT-618 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc965):** LINT-617
   prompts for source-backed IC supply-range coverage when no map is configured.
-  The scoped gate passed 518 tests, including the pinned KiCad 10.0.0/10.0.5
-  Docker fixture, Linux and Windows Pyright, wheel/sdist builds, and the
-  installed-wheel check against a separate public project checkout. GitHub
-  Actions run `47497852008` passed; package and preview jobs were skipped under
-  prerelease policy. See the LINT-617 record below for evidence and limits.
+  GitHub Actions run `47497852008` passed the prerelease gate, including the
+  installed-wheel check against a separate public project checkout. Package
+  and preview jobs were skipped under prerelease policy. See the LINT-617
+  record below for evidence and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc964):** LINT-616
   prompts for a project-authored decision when fitted IC power-input coverage
   is missing or disabled. The exact-tag local selection passed 522 tests,
@@ -4961,7 +4969,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 426 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 427 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -34841,8 +34849,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-618 — Prompt when mapped connector supply coverage is unconfigured
 
-- **Status:** Implemented locally; exact-version Docker, full scoped CI, and
-  hosted acceptance are pending.
+- **Status:** Hosted-accepted default-`REVIEW` rule
+  `power.connector_supply_coverage_unconfigured`.
 - **Priority:** P0 power-contract coverage. LINT-612 detects omitted
   source-matched connector supply endpoints after a power-connectivity contract
   exists. This gate surfaces the preceding gap when a fitted, reviewed supply
@@ -34883,8 +34891,61 @@ acceptance threads while new lint features proceed:
   passed. The standard editable install could not fetch isolated build
   dependencies because PyPI DNS was unavailable; the checkout was installed
   with preinstalled build tools and `--no-build-isolation --no-deps`. A fresh
-  installed-wheel rehearsal against the external template remains for hosted
-  acceptance.
+  hosted installed-wheel rehearsal against the external template then passed.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc966` passed
+  GitHub Actions run `47501500618`. The prerelease job passed the tag-selected
+  lint and type checks, wheel/sdist builds, and installed-wheel check against
+  the separate public project checkout. Package and preview jobs were skipped
+  under prerelease policy.
+
+#### LINT-619 — Prompt when mapped connector return coverage is unconfigured
+
+- **Status:** Implemented locally as default-`REVIEW` rule
+  `returns.pcb_contract_unconfigured`; hosted acceptance is pending.
+- **Priority:** P0 return-contract coverage. LINT-611 checks return endpoints
+  after a PCB return-path contract exists. This rule asks for an authored
+  decision first when a fitted, reviewed connector has current source-matched
+  return pins with native net assignments but no configured PCB return-path
+  requirement.
+- **Predicate:** Emit one review prompt for each fitted connector containing
+  one or more current source-matched interface pins with `role: return` and
+  exactly one native net assignment when PCB return-path requirements are
+  missing or pending. An authored `required` contract or explicit
+  `not_applicable` disposition suppresses the prompt. DNP connectors, stale
+  connector maps, unmatched pins, open or ambiguous assignments, and
+  reasoned-open contacts are excluded. Project mode overrides and exact
+  finding ignores remain available.
+- **Evidence and boundary:** Findings include connector reference, exact pin
+  numbers and assigned nets, authored voltage domains, connector-catalog
+  path/digest, electrical-requirements path/digest or missing state, return
+  contract status, and native-netlist digest. The prompt asks whether the
+  return should be direct, bonded through specified parts, or intentionally
+  separate. It does not infer that separate grounds must be common, that a
+  particular return is safe, or that schematic net assignments prove PCB
+  copper continuity or off-board wiring.
+- **Fixtures:** Synthetic cases cover pending and missing requirements,
+  common and split DB9 assignments, authored required and not-applicable
+  controls, DNP, stale mapping, open and reasoned-open pins, deterministic
+  ordering, and CLI/MCP parity. Tooling-owned DB9 fault/control schematics are
+  hash-pinned and exercised with exact KiCad 10.0.0, 10.0.5, and 10.0.8
+  containers. No product board source, proprietary project, or project
+  expectation is stored.
+- **Selection:** Use
+  `tests/test_design_lint_return_path_coverage_review.py` and
+  `tests/test_design_lint_mcp_parity_pcb_return_coverage.py` with
+  `design_lint and return_path_lint` and rule ID
+  `returns.pcb_contract_unconfigured`. The exact-version lane is
+  `tests/test_native_db9_return_contracts.py` with
+  `KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1` and the same rule selector.
+- **Local validation (2026-12-05):** The scoped prerelease pipeline passed 524
+  tests with 10,929 deselected in 35.59 seconds, including exact DB9 Docker
+  exports on KiCad 10.0.0, 10.0.5, and 10.0.8. Ruff, Ruff format, both
+  Alphus architecture profiles, Rumdl, mdrepo, and module-size preflight
+  passed. Linux and Windows Pyright passed. Wheel, sdist, sdist-built wheel,
+  clean-environment installation, external template inventory/surface/verify,
+  adapted-template checks, and external playtest all passed. The complete
+  scoped receipt is retained under ignored
+  `build/ci/run-5cybt0tx/`.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate

@@ -19,10 +19,6 @@ from .design_lint_evaluation_types import DesignLintEvaluationRequest
 from .design_lint_evaluator import evaluate_request
 from .design_lint_inspection_models import DesignLintInspectionRequest
 from .design_lint_pcb_coverage_policy import PcbMappedCoverageInputs
-from .design_lint_pcb_dru_candidates import (
-    collect_pcb_dru_candidates,
-    collect_pcb_native_drc_candidates,
-)
 from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
 from .design_lint_pcb_geometry_scan import scan_pcb_geometry
 from .design_lint_peer_evaluation import PeerDesignLintScanInputs
@@ -42,9 +38,12 @@ from .design_lint_project_contexts import (
 from .design_lint_project_contexts import (
     digital_peer_voltage_context as build_digital_peer_voltage_context,
 )
+from .design_lint_project_source_candidates import collect_project_source_candidates
 from .design_lint_report_models import DesignLintReport
+from .design_lint_return_path_coverage_context import (
+    pcb_return_path_coverage_configuration_from_project,
+)
 from .design_lint_schematic_coverage import scan_schematic_geometry
-from .design_lint_schematic_source_candidates import collect_schematic_source_candidates
 from .design_lint_stm32_coverage import scan_stm32_pin_maps
 from .discovery import load_config
 from .evidence import digest
@@ -54,25 +53,12 @@ from .native_netlist_evidence import (
 )
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_toolchain
-from .pcb_differential_pair_unmapped_scan import scan_unmapped_differential_pair_rules
-from .pcb_drc_exact_net_scope_scan import scan_unmatched_exact_net_drc_scopes
 from .pcb_drc_exclusion_native import native_pcb_drc_report_matches
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageReport,
     PcbDifferentialPairRuleMap,
 )
 from .pcb_drc_source_scan import scan_source_bound_rule_map
-from .pcb_duplicate_pad_net_conflicts import duplicate_pad_net_conflict_candidates
-from .pcb_footprint_path_integrity import (
-    pcb_footprint_path_trailing_separator_candidates,
-)
-from .pcb_object_uuid_integrity import duplicate_pcb_object_uuid_candidates
-from .pcb_power_pin_track_width_coverage import power_pin_net_track_width_map_candidates
-from .pcb_signal_path_unmapped_rule_scan import scan_unmapped_signal_path_native_rules
-from .pcb_switching_loop_map_coverage import switching_regulator_loop_map_candidates
-from .pcb_track_angle import track_angle_rule_coverage_candidates
-from .pcb_track_width_rule_coverage import track_width_rule_scope_candidates
-from .pcb_unassigned_copper_pad import unassigned_copper_pad_candidates
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 from .selection import resolve_project
@@ -146,6 +132,13 @@ def inspect_design_lint_request(
             config,
             native_netlist_sha256=coach.netlist_sha256,
         )
+        pcb_return_path_coverage_configuration = (
+            pcb_return_path_coverage_configuration_from_project(
+                root,
+                config,
+                native_netlist_sha256=coach.netlist_sha256,
+            )
+        )
         supply_range_coverage_configuration = supply_range_context_from_policy(
             policy, policy_path.relative_to(root).as_posix(), policy_hash, coach.netlist_sha256
         )
@@ -155,95 +148,12 @@ def inspect_design_lint_request(
         validate_native_toolchain(read_model(summary_path, ValidationSummary), config)
         if hashes(root, config.source_roots) != coach.source_hashes:
             raise ValueError("Declared source changed while reading design-lint policy")
-        pcb_dru_rule_candidates = collect_pcb_dru_candidates(
+        source_candidates = collect_project_source_candidates(
             root,
             config,
             policy,
-            coach.source_hashes,
+            coach,
             native_summary,
-        )
-        pcb_dru_rule_candidates = (
-            *pcb_dru_rule_candidates,
-            *track_angle_rule_coverage_candidates(
-                root,
-                config,
-                policy,
-                coach.source_hashes,
-                native_summary,
-            ),
-            *track_width_rule_scope_candidates(
-                root,
-                config,
-                policy,
-                coach.source_hashes,
-                native_summary,
-            ),
-            *scan_unmapped_signal_path_native_rules(
-                root,
-                config,
-                policy,
-                coach.source_hashes,
-                native_summary,
-                coach.observed.nets,
-                coach.netlist_sha256,
-            ),
-            *scan_unmapped_differential_pair_rules(
-                root,
-                config,
-                policy,
-                coach.source_hashes,
-                native_summary,
-            ),
-            *scan_unmatched_exact_net_drc_scopes(
-                root,
-                config,
-                policy,
-                coach.source_hashes,
-                native_summary,
-            ),
-        )
-        pcb_native_drc_candidates = collect_pcb_native_drc_candidates(
-            root,
-            config,
-            coach.source_hashes,
-            native_summary,
-        )
-        schematic_source_candidates = collect_schematic_source_candidates(
-            root,
-            config,
-            coach.source_hashes,
-        )
-        pcb_source_candidates = (
-            *power_pin_net_track_width_map_candidates(
-                coach.observed,
-                coach.project_kind,
-                policy.pcb_track_width_map,
-                coach.netlist_sha256,
-            ),
-            *switching_regulator_loop_map_candidates(
-                coach.observed,
-                coach.project_kind,
-                policy.pcb_switching_loop_map,
-                coach.netlist_sha256,
-            ),
-            *duplicate_pcb_object_uuid_candidates(root, config, coach.source_hashes),
-            *pcb_footprint_path_trailing_separator_candidates(
-                root,
-                config,
-                coach.source_hashes,
-            ),
-            *unassigned_copper_pad_candidates(
-                root,
-                config,
-                coach.source_hashes,
-                coach.observed,
-            ),
-            *duplicate_pad_net_conflict_candidates(
-                root,
-                config,
-                coach.source_hashes,
-                coach.observed,
-            ),
         )
         spi_roster = spi_roster_context(root, config)
         serial_peer_roster = serial_peer_roster_context(root, config)
@@ -265,10 +175,6 @@ def inspect_design_lint_request(
             pcb_thermal_via_coverage,
             pcb_track_angle_geometry_candidates,
         ) = scan_pcb_geometry(root, config, coach, policy, native_summary)
-        pcb_source_candidates = (
-            *pcb_source_candidates,
-            *pcb_track_angle_geometry_candidates,
-        )
         pair_map: PcbDifferentialPairRuleMap | None = policy.pcb_differential_pair_rule_map
         pair_override = next(
             (
@@ -346,6 +252,7 @@ def inspect_design_lint_request(
                 ),
                 power_input_coverage_configuration=power_input_coverage_configuration,
                 supply_range_coverage_configuration=supply_range_coverage_configuration,
+                pcb_return_path_coverage_configuration=pcb_return_path_coverage_configuration,
                 schematic_geometry=geometry_scan,
                 geometry_coverage=geometry_coverage,
                 external_protection_coverage=protection_coverage,
@@ -375,10 +282,13 @@ def inspect_design_lint_request(
                     reference_plane=pcb_reference_plane_coverage,
                     protection_path=pcb_protection_path_coverage,
                 ),
-                pcb_dru_rule_candidates=pcb_dru_rule_candidates,
-                pcb_native_drc_candidates=pcb_native_drc_candidates,
-                schematic_source_candidates=schematic_source_candidates,
-                pcb_source_candidates=pcb_source_candidates,
+                pcb_dru_rule_candidates=source_candidates.pcb_dru_rule_candidates,
+                pcb_native_drc_candidates=source_candidates.pcb_native_drc_candidates,
+                schematic_source_candidates=source_candidates.schematic_source_candidates,
+                pcb_source_candidates=(
+                    *source_candidates.pcb_source_candidates,
+                    *pcb_track_angle_geometry_candidates,
+                ),
             )
         )
         connectivity_snapshot = capture_connectivity_snapshot(
@@ -411,6 +321,16 @@ def inspect_design_lint_request(
                     repo_path(root, power_input_coverage_configuration.electrical_requirements_path)
                 )
                 != power_input_coverage_configuration.electrical_requirements_sha256
+            )
+            or (
+                pcb_return_path_coverage_configuration.electrical_requirements_path is not None
+                and digest(
+                    repo_path(
+                        root,
+                        pcb_return_path_coverage_configuration.electrical_requirements_path,
+                    )
+                )
+                != pcb_return_path_coverage_configuration.electrical_requirements_sha256
             )
             or any(
                 digest(repo_path(root, source_path)) != source_sha256
@@ -458,7 +378,7 @@ def inspect_design_lint_request(
             raise ValueError("Native netlist evidence changed during design-lint inspection")
         exclusion_report_hashes = {
             report_hash
-            for candidate in pcb_native_drc_candidates
+            for candidate in source_candidates.pcb_native_drc_candidates
             if candidate.rule_id == "pcb.drc_exclusion_present"
             for report_hash in candidate.evidence.get("native_drc_report_sha256", ())
         }

@@ -301,6 +301,68 @@ def connector_return_role_reviews() -> tuple[ConnectorInterfaceReview, ...]:
     )
 
 
+def db9_return_interface() -> InterfaceRecord:
+    """Return the fixture's reviewed nine-pin DB9 interface definition."""
+    return InterfaceRecord(
+        id="synthetic-db9-returns",
+        revision="synthetic-1",
+        pins=tuple(
+            InterfacePin(
+                number=str(number),
+                signal="RETURN" if number in {7, 9} else f"SIGNAL{number}",
+                role="return" if number in {7, 9} else "signal",
+                direction="passive" if number in {7, 9} else "bidirectional",
+                voltage_domain="signal-return" if number in {7, 9} else "logic",
+                mating="RETURN" if number in {7, 9} else f"SIGNAL{number}",
+                orientation="straight",
+                mechanical_clearance="synthetic",
+            )
+            for number in range(1, 10)
+        ),
+    )
+
+
+def db9_return_reviews(
+    references: tuple[str, ...] = ("J1", "J2", "J3", "J4"),
+    *,
+    unconnected_pin_reasons: dict[str, dict[str, str]] | None = None,
+) -> tuple[ConnectorInterfaceReview, ...]:
+    """Return complete authored connector reviews for the synthetic DB9 set."""
+    interface_id = db9_return_interface().id
+    open_reasons = unconnected_pin_reasons or {}
+    return tuple(
+        ConnectorInterfaceReview(
+            reference=reference,
+            disposition="interface",
+            basis=f"Synthetic {reference} DB9 pinout is fully mapped",
+            interface_id=interface_id,
+            pin_map={str(number): str(number) for number in range(1, 10)},
+            unconnected_pin_reasons=open_reasons.get(reference, {}),
+        )
+        for reference in references
+    )
+
+
+def db9_return_coverage(
+    observed: NetlistContract,
+    *,
+    unconnected_pin_reasons: dict[str, dict[str, str]] | None = None,
+) -> ConnectorCoverageReport:
+    """Return complete reviewed coverage for the tooling-owned four-DB9 fixture."""
+    interface = db9_return_interface()
+    references = tuple(sorted(observed.component_symbols))
+    reviews = db9_return_reviews(references, unconnected_pin_reasons=unconnected_pin_reasons)
+    return evaluate(
+        observed,
+        (interface.id,),
+        reviews,
+        interfaces={interface.id: interface},
+        interface_catalog_path="catalog/interfaces.json",
+        interface_catalog_sha256="c" * 64,
+        inventory_review=inventory_review(),
+    )
+
+
 def connector_supply_role_netlist(
     *, common_supply: bool = False, open_supply: bool = False
 ) -> NetlistContract:

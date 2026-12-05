@@ -44,7 +44,7 @@ def test_rule_owner_is_a_bounded_pcb_predicate() -> None:
 def test_pcb_uuid_candidate_flow_stays_explicit_and_bounded() -> None:
     paths = (
         "kicad_tooling/hwrepo/pcb_object_uuid_integrity.py",
-        "kicad_tooling/hwrepo/design_lint_project_inspection.py",
+        "kicad_tooling/hwrepo/design_lint_project_source_candidates.py",
         "kicad_tooling/hwrepo/design_lint_evaluation_types.py",
         "kicad_tooling/hwrepo/design_lint_candidate_inputs.py",
         "kicad_tooling/hwrepo/design_lint_evaluation_preparation.py",
@@ -63,11 +63,11 @@ def test_pcb_uuid_candidate_flow_stays_explicit_and_bounded() -> None:
     input_source = (ROOT / paths[3]).read_text(encoding="utf-8")
     preparation_source = (ROOT / paths[4]).read_text(encoding="utf-8")
     aggregation_source = (ROOT / paths[5]).read_text(encoding="utf-8")
-    inspection_source = (ROOT / paths[1]).read_text(encoding="utf-8")
+    candidate_source = (ROOT / paths[1]).read_text(encoding="utf-8")
 
     assert not oversized
     assert "pcb_source_candidates" in request_source
     assert "pcb_source_candidates" in input_source
     assert "pcb_source_candidates=request.pcb_source_candidates" in preparation_source
     assert "found.extend(inputs.pcb_source_candidates)" in aggregation_source
-    assert "duplicate_pcb_object_uuid_candidates" in inspection_source
+    assert "duplicate_pcb_object_uuid_candidates" in candidate_source

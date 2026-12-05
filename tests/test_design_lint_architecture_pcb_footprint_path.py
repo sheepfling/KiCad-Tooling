@@ -46,7 +46,7 @@ def test_footprint_path_and_duplicate_uuid_checks_share_board_binding() -> None:
     uuid_owner = ROOT / "kicad_tooling/hwrepo/pcb_object_uuid_integrity.py"
     binding_owner = ROOT / "kicad_tooling/hwrepo/pcb_board_source_binding.py"
     identity_owner = ROOT / "kicad_tooling/hwrepo/pcb_source_identity.py"
-    inspection = ROOT / "kicad_tooling/hwrepo/design_lint_project_inspection.py"
+    inspection = ROOT / "kicad_tooling/hwrepo/design_lint_project_source_candidates.py"
     paths = (path_owner, uuid_owner, binding_owner, identity_owner)
     oversized = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in paths}
     path_source = path_owner.read_text(encoding="utf-8")

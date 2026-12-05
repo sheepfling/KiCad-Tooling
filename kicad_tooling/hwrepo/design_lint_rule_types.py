@@ -84,6 +84,7 @@ DesignLintRuleId = Literal[
     "power.ic_power_input_coverage_unconfigured",
     "power.connector_supply_coverage_unconfigured",
     "power.component_supply_range_map_unconfigured",
+    "returns.pcb_contract_unconfigured",
     "component.peer_power_pin_assignment_divergence",
     "component.peer_power_input_assignment_divergence",
     "component.peer_power_input_named_assignment_divergence",
