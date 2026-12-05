@@ -34591,6 +34591,17 @@ acceptance threads while new lint features proceed:
   and playtest. Hosted `mdrepo` also passed. GitHub Actions run
   [47480187497](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47480187497)
   completed successfully.
+- **Follow-up hosted regression (2026-12-04):** Correctly scoped tag
+  `v0.5.3rc961` passed GitHub Actions run
+  [47483132164](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47483132164).
+  The run selected seven test files and passed 22 tests, including the two
+  digest-pinned native connector-return cases. Ruff, formatting, both Alphus
+  profiles, Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright,
+  wheel/sdist builds, installed-wheel origin/version checks, and public
+  template verification/playtest all passed. The preceding `v0.5.3rc960`
+  tag stopped before test execution because its annotated message omitted the
+  required `Lint-Area` or `Lint-Rule` selector; `rc961` carries the corrected
+  scope and points to the same source commit.
 
 ## Completion and release gate
 
