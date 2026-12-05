@@ -7,15 +7,15 @@ import math
 import pytest
 from PIL import Image, ImageDraw
 
+from kicad_tooling.hwrepo.fabrication_aperture_areas import (
+    feature_area_mm2,
+    feature_bounds_mm,
+)
 from kicad_tooling.hwrepo.fabrication_artwork import GerberFeature, GerberLayer
 from kicad_tooling.hwrepo.fabrication_connectivity_raster import (
     _Canvas,
     _coordinates,
     _draw_feature,
-)
-from kicad_tooling.hwrepo.fabrication_paste_area_minimums import (
-    _feature_area_mm2,
-    _feature_bounds_mm,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
@@ -32,7 +32,7 @@ def _rotated_feature(angle: float = 45.0) -> GerberFeature:
 def test_rotated_roundrect_area_is_independent_of_orientation() -> None:
     feature = _rotated_feature()
 
-    area = _feature_area_mm2(feature)
+    area = feature_area_mm2(feature)
 
     assert area == pytest.approx(1.6 * 1.0 - (4 - math.pi) * 0.25**2)
 
@@ -42,7 +42,7 @@ def test_rotated_roundrect_bounds_cover_its_world_axis_aligned_extent() -> None:
     layer = GerberLayer(name="F.Paste", layer="F.Paste", features=(feature,))
     projected = (1.6 * math.cos(math.pi / 4) + 1.0 * math.sin(math.pi / 4)) / 2
 
-    bounds = _feature_bounds_mm(feature)
+    bounds = feature_bounds_mm(feature)
     coordinates = _coordinates((layer,), (), ())
 
     assert bounds == pytest.approx((-projected, -projected, projected, projected))

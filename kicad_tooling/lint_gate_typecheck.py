@@ -79,6 +79,8 @@ POWER_CONNECTIVITY_TYPECHECK_PATHS = (
     "kicad_tooling/hwrepo/native_evidence.py",
     "kicad_tooling/hwrepo/power_connectivity.py",
     "kicad_tooling/hwrepo/power_connectivity_coverage.py",
+    "kicad_tooling/hwrepo/power_connectivity_ic_coverage.py",
+    "kicad_tooling/hwrepo/power_connectivity_models.py",
     "kicad_tooling/package_assets.py",
 )
 

@@ -26,6 +26,59 @@ from .hwrepo.power_component_supply_range import RULE_ID
 from .hwrepo.power_component_supply_range_coverage import (
     component_supply_range_pin_coverage_issues,
 )
+from .hwrepo.power_connectivity_ic_coverage import power_connectivity_ic_supply_coverage_check
+from .hwrepo.power_connectivity_models import (
+    PowerConnectivityAnalysis,
+    PowerConnectivityRailRequirement,
+    PowerLoadConnectivityRequirement,
+    PowerPinEndpointRequirement,
+    PowerSourceGroupRequirement,
+)
+
+
+def _ic_supply_connectivity_requirement(
+    *, omit_pin: str | None = None
+) -> PowerConnectivityAnalysis:
+    """Return synthetic source/load coverage with an optional omitted endpoint."""
+
+    def endpoint(pin: str) -> PowerPinEndpointRequirement:
+        reference = pin.rsplit(".", 1)[0]
+        return PowerPinEndpointRequirement(
+            id=pin,
+            reference=reference,
+            symbol="Synthetic:SupplyRangeIC",
+            footprint="Synthetic:SOT23-3",
+            pins=(pin,),
+        )
+
+    source_pins = ("U1.1", "U3.1")
+    load_pins = tuple(pin for pin in ("U1.2", "U3.2") if pin != omit_pin)
+    return PowerConnectivityAnalysis(
+        basis="Synthetic native component supply fixture",
+        component_supply_pin_coverage="required",
+        rails=(
+            PowerConnectivityRailRequirement(
+                id="synthetic",
+                basis="Synthetic native fixture only",
+                net="3V3",
+                source_groups=(
+                    PowerSourceGroupRequirement(
+                        id="sources",
+                        basis="Synthetic native fixture only",
+                        selection="all",
+                        endpoints=tuple(map(endpoint, source_pins)),
+                    ),
+                ),
+                loads=(
+                    PowerLoadConnectivityRequirement(
+                        id="loads",
+                        basis="Synthetic native fixture only",
+                        endpoints=tuple(map(endpoint, load_pins)),
+                    ),
+                ),
+            ),
+        ),
+    )
 
 
 def verify_component_supply_range_fixture(
@@ -217,6 +270,21 @@ def verify_component_supply_range_fixture(
     ):
         raise ValueError("Native supply-range map-coverage fault/control did not match")
 
+    power_coverage_control = power_connectivity_ic_supply_coverage_check(
+        _ic_supply_connectivity_requirement(), fault, full_project_map
+    )
+    power_coverage_fault = power_connectivity_ic_supply_coverage_check(
+        _ic_supply_connectivity_requirement(omit_pin="U3.2"), fault, full_project_map
+    )
+    if (
+        power_coverage_control.status != "PASS"
+        or power_coverage_fault.status != "NOT_CONFIGURED"
+        or "U3.2" not in power_coverage_fault.detail
+    ):
+        raise ValueError(
+            "Native IC power-connectivity endpoint coverage fault/control did not match"
+        )
+
     log.event(
         "component-supply-range-fixture/native-export",
         "PASS",
@@ -264,6 +332,24 @@ def verify_component_supply_range_fixture(
         kicad_version=context.config.kicad_version,
         mapped_power_input_pins="U1.1,U1.2",
         finding_rule="none",
+        repeatable="true",
+    )
+    log.event(
+        "component-supply-connectivity-fixture/omitted-endpoint",
+        "PASS",
+        project=context.project,
+        kicad_version=context.config.kicad_version,
+        missing_endpoint="U3.2",
+        coverage_status=power_coverage_fault.status,
+        repeatable="true",
+    )
+    log.event(
+        "component-supply-connectivity-fixture/complete-endpoints",
+        "PASS",
+        project=context.project,
+        kicad_version=context.config.kicad_version,
+        mapped_power_in_pins="4",
+        coverage_status=power_coverage_control.status,
         repeatable="true",
     )
     log.event(

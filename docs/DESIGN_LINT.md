@@ -11113,6 +11113,57 @@ python -I -m pytest \
 The existing native connector power-input lane also runs a tooling-owned
 fault/control source through the digest-pinned KiCad 10.0.0 and 10.0.5 images.
 
+### Require mapped IC supply pins in the power contract
+
+Set `component_supply_pin_coverage` to `required` inside `power_connectivity`
+when the project has authored a complete `design_lint.component_supply_voltage_range_map`
+and wants every mapped IC supply input represented in the source/load contract:
+
+```json
+{
+  "power_connectivity": {
+    "component_supply_pin_coverage": "required",
+    "unconnected_component_supply_pin_reasons": {
+      "U3.7": "This reviewed IC supply option is intentionally unused"
+    }
+  }
+}
+```
+
+The range map lives in the project's `tests/contract.json` alongside its
+`design_lint` policy. With this option enabled, the check scans fitted `U` and
+`IC` references in KiCad's current netlist, verifies complete native pin-number
+and electrical-type inventories, and requires every connected `power_in` pin
+to have an exact source/load endpoint. Each pin must also match a current range
+map entry by component identity, pin number, and native pin function. An open
+`power_in` pin can be omitted from both maps only when its exact pin has a
+project-authored reason in `unconnected_component_supply_pin_reasons`; the
+check rejects a reason if the pin is assigned to a net or also appears in the
+power contract. Stale identities, incomplete pin metadata, missing range-map
+entries, and omitted endpoints produce `NOT_CONFIGURED`; the report does not
+label these coverage gaps as electrical defects. The default is `off`.
+
+The shared power-connectivity check still verifies the assigned net for each
+declared endpoint. The new check only closes omissions in the endpoint list; it
+does not infer source/load direction, recommend that pins share a rail, or
+validate the authored voltage range. Its candidate inventory relies on the
+native symbol's `power_in` type and the bounded `U`/`IC` reference convention.
+It cannot prove that the symbol contains every physical package pin or that
+the library assigned correct electrical types. The project manifest, checks,
+and electrical requirements are included in the electrical input binding, and
+retained evidence replay runs the same comparison against the current netlist.
+
+```sh
+python -I -m pytest \
+  tests/test_power_connectivity_ic_supply_coverage.py \
+  tests/test_electrical_power_connectivity_ic_coverage_parity.py \
+  tests/test_electrical_power_connectivity_coverage_evidence.py \
+  -m 'design_lint and power_lint'
+```
+
+The existing source-hashed component supply fixture also runs an omitted-pin
+fault and complete control through digest-pinned KiCad 10.0.0 and 10.0.5.
+
 ## Require a mapped series power path
 
 Use `design_lint.power_path_map` when a reviewed supply-tree requirement crosses

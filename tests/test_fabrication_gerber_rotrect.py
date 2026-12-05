@@ -8,6 +8,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
+from kicad_tooling.hwrepo.fabrication_aperture_areas import (
+    feature_area_mm2,
+    feature_bounds_mm,
+)
 from kicad_tooling.hwrepo.fabrication_artwork import (
     GerberFeature,
     GerberLayer,
@@ -18,10 +22,6 @@ from kicad_tooling.hwrepo.fabrication_connectivity_raster import (
     _Canvas,
     _coordinates,
     _draw_feature,
-)
-from kicad_tooling.hwrepo.fabrication_paste_area_minimums import (
-    _feature_area_mm2,
-    _feature_bounds_mm,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
@@ -104,8 +104,8 @@ def test_rotated_rectangle_geometry_is_shared_by_area_bounds_and_raster() -> Non
     image = Image.new("L", (canvas.width, canvas.height), 0)
     _draw_feature(ImageDraw.Draw(image), canvas, feature)
 
-    assert _feature_area_mm2(feature) == pytest.approx(1.6)
-    assert _feature_bounds_mm(feature) == pytest.approx((-extent, -extent, extent, extent))
+    assert feature_area_mm2(feature) == pytest.approx(1.6)
+    assert feature_bounds_mm(feature) == pytest.approx((-extent, -extent, extent, extent))
     assert min(x for x, _ in coordinates) == pytest.approx(-extent)
     assert max(x for x, _ in coordinates) == pytest.approx(extent)
     assert image.getpixel(canvas.point(0.4, 0.4)) == 255

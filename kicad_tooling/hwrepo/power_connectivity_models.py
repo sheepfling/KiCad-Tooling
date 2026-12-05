@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -92,6 +93,10 @@ class PowerConnectivityAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
     rails: Annotated[tuple[PowerConnectivityRailRequirement, ...], Field(min_length=1)]
+    component_supply_pin_coverage: Literal["off", "required"] = "off"
+    unconnected_component_supply_pin_reasons: Mapping[Reference, NonEmptyText] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def unique_rails_and_endpoint_pins(self) -> PowerConnectivityAnalysis:
@@ -115,4 +120,15 @@ class PowerConnectivityAnalysis(StrictModel):
         )
         if len(set(pins)) != len(pins):
             raise ValueError("A power endpoint pin cannot be assigned to multiple rails or roles")
+        if (
+            self.component_supply_pin_coverage == "off"
+            and self.unconnected_component_supply_pin_reasons
+        ):
+            raise ValueError(
+                "Unconnected component supply-pin reasons require component supply coverage"
+            )
+        if len({pin.casefold() for pin in self.unconnected_component_supply_pin_reasons}) != len(
+            self.unconnected_component_supply_pin_reasons
+        ):
+            raise ValueError("Unconnected component supply-pin reasons must be unique")
         return self

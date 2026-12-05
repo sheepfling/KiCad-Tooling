@@ -135,9 +135,11 @@ _LINT_AREA_MODULES = MappingProxyType(
             {
                 "tests/test_design_lint_control_input_arrays.py",
                 "tests/test_power_connectivity_connector_coverage.py",
+                "tests/test_power_connectivity_ic_supply_coverage.py",
                 "tests/test_lint_gate_power_scope.py",
                 "tests/test_electrical_power_connectivity_coverage_evidence.py",
                 "tests/test_electrical_power_connectivity_parity.py",
+                "tests/test_electrical_power_connectivity_ic_coverage_parity.py",
                 "tests/test_power_enable_control_to_return.py",
                 "tests/test_power_pin_net_role_native_fixture_lane.py",
                 "tests/test_design_lint_mcp_parity_power_pin_roles.py",

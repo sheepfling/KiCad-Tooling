@@ -40,6 +40,9 @@ from .power_connectivity import power_connectivity_checks
 from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
+from .power_connectivity_ic_coverage import (
+    source_bound_power_connectivity_ic_supply_coverage_check,
+)
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -401,6 +404,14 @@ def retained_electrical_contract_checks(
         checks.append(
             source_bound_power_connectivity_connector_coverage_check(
                 root,
+                config,
+                power_connectivity,
+                netlist,
+                bind_electrical_inputs(root, config, contract, report.input_sha256),
+            )
+        )
+        checks.append(
+            source_bound_power_connectivity_ic_supply_coverage_check(
                 config,
                 power_connectivity,
                 netlist,

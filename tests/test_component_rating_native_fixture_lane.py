@@ -154,6 +154,29 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             ]
             == "none"
         )
+        connectivity_results = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("component-supply-connectivity-fixture/")
+        }
+        assert set(connectivity_results) == {
+            "component-supply-connectivity-fixture/omitted-endpoint",
+            "component-supply-connectivity-fixture/complete-endpoints",
+        }
+        assert (
+            connectivity_results["component-supply-connectivity-fixture/omitted-endpoint"][
+                "coverage_status"
+            ]
+            == "NOT_CONFIGURED"
+        )
+        assert (
+            connectivity_results["component-supply-connectivity-fixture/complete-endpoints"][
+                "coverage_status"
+            ]
+            == "PASS"
+        )
+        assert all(item["kicad_version"] == version for item in connectivity_results.values())
+        assert all(item["repeatable"] == "true" for item in connectivity_results.values())
         results = {
             item["stage"]: item
             for item in events

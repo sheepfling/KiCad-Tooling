@@ -61,7 +61,7 @@ def supply_range_map_coverage_netlist() -> NetlistContract:
             },
             "nets": {
                 **observed.nets,
-                "3V3": ("U3.1",),
+                "3V3": tuple(sorted((*observed.nets.get("3V3", ()), "U3.1"))),
                 "GND": (*observed.nets["GND"], "U3.2"),
             },
             "component_symbols": {**observed.component_symbols, "U3": SUPPLY_SYMBOL},

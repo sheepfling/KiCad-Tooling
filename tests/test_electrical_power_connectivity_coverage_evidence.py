@@ -6,22 +6,27 @@ import subprocess
 
 import pytest
 
-from kicad_tooling.hwrepo.contracts import write_model
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.electrical_runner import analyze
 from kicad_tooling.hwrepo.evidence import source_state
-from kicad_tooling.hwrepo.models import ElectricalAnalysisContract
+from kicad_tooling.hwrepo.models import (
+    DesignLintPolicy,
+    ElectricalAnalysisContract,
+    ProjectTestContract,
+)
 from kicad_tooling.hwrepo.releasing import reference
 from tests.connector_mapped_interface_support import install_synthetic_connector_interface_map
 from tests.electrical_evidence_support import ElectricalEvidenceWorkspace
 from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
-from tests.electrical_power_connectivity_support import (
-    power_connectivity_netlist,
-    power_connectivity_requirement,
-)
 from tests.electrical_simulation_support import ISLAND, PROJECT
 from tests.pcb_return_path_coverage_support import install_synthetic_netlist_summary
+from tests.power_connectivity_ic_supply_support import (
+    ic_supply_connectivity_requirement,
+    ic_supply_netlist,
+    ic_supply_range_map,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -41,7 +46,7 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     manifest_path = workspace.root / ISLAND / "project.json"
     contract_path = workspace.root / ISLAND / "tests/electrical.json"
     updated_contract = workspace.contract.model_copy(
-        update={"power_connectivity": power_connectivity_requirement()}
+        update={"power_connectivity": ic_supply_connectivity_requirement()}
     )
     write_model(contract_path, updated_contract)
     interface_catalog_path = install_synthetic_connector_interface_map(
@@ -52,6 +57,19 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
         basis="Synthetic reviewed power-input connector map",
         role="supply",
     )
+    project_checks_path = workspace.root / ISLAND / "tests/contract.json"
+    project_checks = read_model(project_checks_path, ProjectTestContract)
+    policy = project_checks.design_lint or DesignLintPolicy()
+    write_model(
+        project_checks_path,
+        project_checks.model_copy(
+            update={
+                "design_lint": policy.model_copy(
+                    update={"component_supply_voltage_range_map": ic_supply_range_map()}
+                )
+            }
+        ),
+    )
     subprocess.run(
         (
             "git",
@@ -61,6 +79,7 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
             contract_path.relative_to(workspace.root).as_posix(),
             manifest_path.relative_to(workspace.root).as_posix(),
             interface_catalog_path,
+            project_checks_path.relative_to(workspace.root).as_posix(),
         ),
         check=True,
         capture_output=True,
@@ -83,7 +102,7 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     )
 
     native_summary = workspace.fixture.native / "summary.json"
-    install_synthetic_netlist_summary(power_connectivity_netlist(), native_summary)
+    install_synthetic_netlist_summary(ic_supply_netlist(), native_summary)
     workspace.source = source_state(workspace.root)
     workspace.native = reference(workspace.root, native_summary)
     workspace.output = workspace.root / "build/electrical/power-connectivity-coverage"
@@ -102,8 +121,10 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     retained = workspace.verify()
     checks = {item.id: item for item in retained.checks}
     assert checks["power-connectivity/connector-coverage"].status == "PASS"
+    assert checks["power-connectivity/component-supply-coverage"].status == "PASS"
 
     current_contract = ElectricalAnalysisContract.model_validate_json(
         contract_path.read_text(encoding="utf-8")
     )
     assert current_contract.power_connectivity is not None
+    assert current_contract.power_connectivity.component_supply_pin_coverage == "required"

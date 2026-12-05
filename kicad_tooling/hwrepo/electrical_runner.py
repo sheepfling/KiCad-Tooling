@@ -79,6 +79,9 @@ from .power_connectivity import power_connectivity_checks
 from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
+from .power_connectivity_ic_coverage import (
+    source_bound_power_connectivity_ic_supply_coverage_check,
+)
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
 from .selection import ProjectSelector, resolve_project_ids
@@ -635,11 +638,32 @@ def _analyze(
                             ),
                         )
                     )
+                    checks.append(
+                        ElectricalCheck(
+                            id="power-connectivity/component-supply-coverage",
+                            status=(
+                                "NOT_RUN"
+                                if power_connectivity.component_supply_pin_coverage == "required"
+                                else "NOT_APPLICABLE"
+                            ),
+                            detail=(
+                                "Current source-bound IC supply-pin evidence is unavailable; "
+                                "power endpoint coverage was not evaluated."
+                                if power_connectivity.component_supply_pin_coverage == "required"
+                                else "IC supply-pin coverage was not requested by the power-connectivity contract."
+                            ),
+                        )
+                    )
                 else:
                     checks.extend(power_connectivity_checks(power_connectivity, netlist))
                     checks.append(
                         source_bound_power_connectivity_connector_coverage_check(
                             root, config, power_connectivity, netlist, inputs
+                        )
+                    )
+                    checks.append(
+                        source_bound_power_connectivity_ic_supply_coverage_check(
+                            config, power_connectivity, netlist, inputs
                         )
                     )
             elif power_connectivity is not None:

@@ -34512,6 +34512,69 @@ acceptance threads while new lint features proceed:
   [47475411115](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47475411115)
   completed successfully.
 
+#### LINT-613 — Require mapped IC supply coverage in the power contract
+
+- **Status:** Implemented; focused synthetic, CLI/MCP, retained-evidence, and
+  exact-version Docker fault/control checks pass locally. Hosted acceptance is
+  pending.
+- **Priority:** P0 power-map coverage. `power_connectivity` checks every
+  source/load endpoint the project declared, so an omitted fitted IC supply
+  pin can remain outside an otherwise passing connectivity map.
+- **Gap:** LINT-612 closes this omission for reviewed connector supply contacts.
+  The adjacent gap is fitted `U`/`IC` power inputs already identified in the
+  project's exact `component_supply_voltage_range_map` but absent from the
+  source/load endpoint requirement.
+- **Predicate:** Opt in with
+  `power_connectivity.component_supply_pin_coverage = "required"`. Compare
+  the current native netlist against the project-authored supply-range map and
+  the complete native inventory for fitted U/IC components. Every connected
+  native `power_in` pin must have a current range-map entry and appear by exact
+  pin in a source or load endpoint. A deliberately open `power_in` pin may be
+  omitted only with an exact entry in
+  `unconnected_component_supply_pin_reasons`; it must still match the native
+  inventory and have no net assignment. Missing/stale maps, incomplete native
+  pin/type evidence, or omitted endpoints are `NOT_CONFIGURED` coverage
+  results, separate from the electrical connectivity results.
+- **Boundary:** The range-map source, voltage limits, and source/load direction
+  remain project-authored. This check does not infer shared rails, supply
+  direction, physical current, capacity, or PCB continuity. Discovery is
+  bounded to fitted references matching the U/IC convention and KiCad's
+  `power_in` type; native symbols may omit physical pins or carry incorrect
+  electrical types. It is opt-in and requires a complete authored range map.
+- **Evidence binding:** The project checks file and electrical requirements
+  are present in `BoundElectricalInputs`; report generation and retained
+  evidence replay use the same source-matched netlist comparison.
+- **Fixtures:** Synthetic tests cover a complete U1/U3 map, a missing U3.2
+  endpoint while the rest of the source/load map remains valid, a missing map
+  entry, a current explicit-open reason, a connected pin wrongly declared
+  open, stale component identity, and unknown native pin type. CLI/MCP parity
+  checks complete and omitted-endpoint results. The existing tooling-owned
+  component-supply native source adds a four-pin complete control and an
+  omitted-endpoint fault on digest-pinned KiCad 10.0.0 and 10.0.5. No external
+  or proprietary project source is used.
+- **Test selection:** Run
+  `tests/test_power_connectivity_ic_supply_coverage.py`,
+  `tests/test_electrical_power_connectivity_ic_coverage_parity.py`, and
+  `tests/test_electrical_power_connectivity_coverage_evidence.py` with
+  `design_lint and power_lint`. Exact native acceptance extends
+  `tests/test_component_rating_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES`.
+- **Local validation (2026-12-04):** The repository CI runner passed the 88
+  selected gate, parity, evidence, architecture, and focused fabrication tests;
+  Linux/Windows-targeted Pyright; Ruff and Ruff format; both Alphus profiles;
+  Rumdl; module-size preflight; wheel, sdist, and sdist-wheel builds; and an
+  installed-wheel rehearsal against the separate public template checkout
+  (origin/version, inventory, CLI/MCP surface, verify, relocated verify, and
+  playtest). The exact component-rating Docker fixture passed on digest-pinned
+  KiCad 10.0.0 and 10.0.5, including the omitted-endpoint fault and complete
+  control.
+- **Broader area-run note:** An exploratory full `design_lint and power_lint`
+  selection was not clean: 1,111 passed, 31 failed, 129 skipped, and 1 errored.
+  The failures were in existing connector/MCP parity, regulator parity, and a
+  component fixture lane outside the LINT-613 selected paths. They remain
+  unresolved and are not represented as passing evidence for this gate. Local
+  `mdrepo` validation was skipped; hosted acceptance remains pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
