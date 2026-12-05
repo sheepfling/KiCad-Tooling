@@ -34515,8 +34515,8 @@ acceptance threads while new lint features proceed:
 #### LINT-613 — Require mapped IC supply coverage in the power contract
 
 - **Status:** Implemented; focused synthetic, CLI/MCP, retained-evidence, and
-  exact-version Docker fault/control checks pass locally. Hosted acceptance is
-  pending.
+  exact-version Docker fault/control checks pass locally and in hosted
+  acceptance.
 - **Priority:** P0 power-map coverage. `power_connectivity` checks every
   source/load endpoint the project declared, so an omitted fitted IC supply
   pin can remain outside an otherwise passing connectivity map.
@@ -34573,7 +34573,14 @@ acceptance threads while new lint features proceed:
   The failures were in existing connector/MCP parity, regulator parity, and a
   component fixture lane outside the LINT-613 selected paths. They remain
   unresolved and are not represented as passing evidence for this gate. Local
-  `mdrepo` validation was skipped; hosted acceptance remains pending.
+  `mdrepo` validation was skipped; the hosted run below passed `mdrepo`.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc959` passed the
+  `prerelease-lint-gate`: 12 tag-scoped tests, including the pinned native
+  fault/control fixture, Linux/Windows Pyright, package builds and install,
+  external template inventory/surface/verification, relocated verification,
+  and playtest. Hosted `mdrepo` also passed. GitHub Actions run
+  [47480187497](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47480187497)
+  completed successfully.
 
 ## Completion and release gate
 
