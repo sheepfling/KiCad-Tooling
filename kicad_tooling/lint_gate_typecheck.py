@@ -16,6 +16,50 @@ RULE_GATE_TYPECHECK_PATHS = (
     "scripts/ci.py",
     "scripts/lint_gate_scope.py",
 )
+FABRICATION_TYPECHECK_PATHS = tuple(
+    sorted(
+        {
+            *RULE_GATE_TYPECHECK_PATHS,
+            "kicad_tooling/hwrepo/fabrication_artwork.py",
+            "kicad_tooling/hwrepo/fabrication_artwork_models.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_apertures.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_findings.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_land_findings.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_models.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_raster.py",
+            "kicad_tooling/hwrepo/fabrication_connectivity_resolution.py",
+            "kicad_tooling/hwrepo/fabrication_contact_aperture_geometry.py",
+            "kicad_tooling/hwrepo/fabrication_contact_chamfer.py",
+            "kicad_tooling/hwrepo/fabrication_contact_geometry.py",
+            "kicad_tooling/hwrepo/fabrication_contact_inventory.py",
+            "kicad_tooling/hwrepo/fabrication_contact_land.py",
+            "kicad_tooling/hwrepo/fabrication_contact_land_rotations.py",
+            "kicad_tooling/hwrepo/fabrication_contact_layers.py",
+            "kicad_tooling/hwrepo/fabrication_contact_mask.py",
+            "kicad_tooling/hwrepo/fabrication_contact_paste.py",
+            "kicad_tooling/hwrepo/fabrication_contact_source.py",
+            "kicad_tooling/hwrepo/fabrication_drill_binding.py",
+            "kicad_tooling/hwrepo/fabrication_drill_files.py",
+            "kicad_tooling/hwrepo/fabrication_excellon.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_codes.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_freepoly.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_horizoval.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_outline.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_parser.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_regions.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_rotrect.py",
+            "kicad_tooling/hwrepo/fabrication_gerber_roundrect.py",
+            "kicad_tooling/hwrepo/fabrication_ipc356.py",
+            "kicad_tooling/hwrepo/fabrication_oval_geometry.py",
+            "kicad_tooling/hwrepo/fabrication_pad_drill_binding.py",
+            "kicad_tooling/hwrepo/fabrication_paste_area_minimums.py",
+            "kicad_tooling/hwrepo/fabrication_rectangle_geometry.py",
+            "kicad_tooling/hwrepo/fabrication_via_binding.py",
+            "kicad_tooling/hwrepo/fabrication_via_drill_binding.py",
+        }
+    )
+)
 
 _AREA_THEMES: dict[str, frozenset[DesignLintTheme]] = {
     "component_lint": frozenset({"components"}),
@@ -80,9 +124,11 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
 
 
 def typecheck_paths_for_area(area: str) -> tuple[str, ...]:
-    """Return catalog-owned targets for a focused theme area, or full-scope fallback."""
+    """Return focused typecheck targets for a lint area, or the full-scope fallback."""
     if area == "ci_lint":
         return RULE_GATE_TYPECHECK_PATHS
+    if area == "fabrication_lint":
+        return FABRICATION_TYPECHECK_PATHS
     if area in _PACKAGE_WIDE_AREAS:
         return ()
 

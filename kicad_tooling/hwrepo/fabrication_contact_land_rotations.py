@@ -10,26 +10,6 @@ if TYPE_CHECKING:
 
 _SourceLandShape = Literal["circle", "oval", "rect", "roundrect"]
 
-_SUPPORTED_RECT_ROTATION_PAIRS = frozenset(
-    {
-        (0, 0),
-        (0, 45_000),
-        (0, 90_000),
-        (0, 135_000),
-        (90_000, 90_000),
-        (180_000, 0),
-        (45_000, 45_000),
-        (45_000, 90_000),
-        (45_000, 0),
-        (45_000, 135_000),
-        (135_000, 45_000),
-        (135_000, 0),
-        (135_000, 90_000),
-        (135_000, 135_000),
-    }
-)
-_SUPPORTED_OVAL_ROTATION_PAIRS = _SUPPORTED_RECT_ROTATION_PAIRS
-
 
 @dataclass(frozen=True, slots=True)
 class SourceLandApertureOrientation:
@@ -49,25 +29,12 @@ def source_land_aperture_orientation(
 
     size_x_nm, size_y_nm = pad.size_x_nm, pad.size_y_nm
     aperture_rotation_mdeg = 0
-    if shape == "roundrect":
+    if shape in {"roundrect", "rect", "oval"}:
         local_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
         if local_rotation_mdeg == 90_000:
             size_x_nm, size_y_nm = size_y_nm, size_x_nm
         else:
             aperture_rotation_mdeg = local_rotation_mdeg
-    elif shape in {"rect", "oval"}:
-        land_rotation_mdeg = pad.land_rotation_mdeg % 180_000
-        pad_rotation_mdeg = pad.pad_rotation_mdeg % 180_000
-        supported_pairs = (
-            _SUPPORTED_RECT_ROTATION_PAIRS if shape == "rect" else _SUPPORTED_OVAL_ROTATION_PAIRS
-        )
-        rotation_pair = (pad.pad_rotation_mdeg, pad.land_orientation_mdeg % 180_000)
-        if rotation_pair not in supported_pairs or land_rotation_mdeg != rotation_pair[1]:
-            return None
-        if land_rotation_mdeg == 90_000 and pad_rotation_mdeg not in {45_000, 135_000}:
-            size_x_nm, size_y_nm = size_y_nm, size_x_nm
-        if pad_rotation_mdeg in {45_000, 135_000}:
-            aperture_rotation_mdeg = pad_rotation_mdeg
     elif shape != "circle" and pad.land_rotation_mdeg not in {0, 90_000}:
         return None
     elif shape != "circle" and pad.land_rotation_mdeg == 90_000:

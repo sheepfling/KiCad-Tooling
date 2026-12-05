@@ -14,7 +14,12 @@ from tests.fabrication_connectivity_support import (
     write_synthetic_fabrication,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 @pytest.mark.parametrize(
@@ -55,7 +60,7 @@ def test_coordinate_outside_kicad_signed_range_is_unsupported(
     assert result.status == "UNSUPPORTED"
     assert "signed nanometer range" in result.unsupported_reasons[0]
     assert result.findings == ()
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
 
 
 @pytest.mark.parametrize(

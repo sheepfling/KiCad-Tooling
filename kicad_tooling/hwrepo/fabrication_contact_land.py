@@ -84,16 +84,11 @@ def source_land_assessment(
 ) -> SourceLandAssessment:
     """Separate supported flash checks from eligible contacts needing review.
 
-    Standard RoundRect apertures preserve the pad-local angle modulo 180
-    degrees; at 90 degrees KiCad swaps their dimensions instead of encoding an
-    angle. Exact native exports on KiCad 10.0.0 and 10.0.5 verify representative
-    arbitrary angles and the 90-degree boundary. RotRect and HorizOval remain
-    bounded to their explicitly supported combinations. For those rectangular
-    and oval rotations, the macro keeps source dimensions even when the combined
-    land orientation is a quarter turn. Exact native exports show that
-    footprint-only 45- and 135-degree placements leave standard rectangular
-    and oval apertures axis-aligned. Other rectangular and oval rotations remain
-    unreviewed.
+    Standard RoundRect, rectangle, and oval apertures preserve the pad-local
+    angle modulo 180 degrees; at exactly 90 degrees KiCad swaps their dimensions
+    instead of encoding an angle. Exact native exports on KiCad 10.0.0 and
+    10.0.5 verify representative arbitrary angles and the 90-degree boundary.
+    Footprint placement does not alter these standard aperture transforms.
     Surface-mount lands apply only to their outer copper layer; plated through
     pads and vias apply to the complete copper stack.
     """

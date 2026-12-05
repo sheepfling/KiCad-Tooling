@@ -13,7 +13,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import (
 )
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 def _phase_sensitive_gap(tmp_path: Path) -> tuple[Path, Path]:
@@ -57,7 +62,7 @@ def test_raster_phase_check_catches_a_coarse_grid_false_pass(tmp_path: Path) -> 
     assert checked.status == "REVIEW"
     assert checked.raster_phase_check == "checked"
     assert checked.schema_version == "11"
-    assert checked.analyzer_version == "70"
+    assert checked.analyzer_version == "71"
     assert {item.code for item in checked.findings} == {"RASTER_SENSITIVE"}
     assert {item.raster_phase for item in checked.findings} == {"x_half", "xy_half"}
     assert all(item.contacts == ("SIGNAL:J1-1", "SIGNAL:J1-2") for item in checked.findings)

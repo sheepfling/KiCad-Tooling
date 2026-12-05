@@ -111,7 +111,8 @@ Rule-scoped tags send each active rule's cataloged Python owner and
 implementation modules, plus the prerelease selector and runner modules, to
 both Linux and Windows Pyright stages. Theme-specific area tags derive the same
 targets from every active rule in that theme. The `ci_lint` area selects the
-gate-scope implementation modules directly. Non-Python fixture references are
+gate-scope implementation modules directly. `fabrication_lint` selects the
+fabrication artifact modules and shared gate code. Non-Python fixture references are
 excluded. Cross-cutting areas (`architecture`, `evidence_lint`, and
 `parity_lint`) and full acceptance events keep package-wide Pyright checks.
 
@@ -122,6 +123,35 @@ Test-Path: tests/test_pcb_dru_compilation.py
 Test-Path: tests/test_pcb_dru_compilation_architecture.py
 Test-Path: tests/test_validate_drc_rule_compilation.py
 Test-Path: tests/test_pcb_dru_compilation_native.py
+```
+
+Fabrication artifact work can select the narrower marker and matching module
+family:
+
+```text
+Lint-Area: fabrication_lint
+Native-Fixture: KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY
+Test-Path: tests/test_fabrication_connectivity.py
+Test-Path: tests/test_fabrication_excellon_coordinate_int_range.py
+Test-Path: tests/test_fabrication_excellon_coordinate_validation.py
+Test-Path: tests/test_fabrication_excellon_end_marker.py
+Test-Path: tests/test_fabrication_excellon_finite_tool_diameters.py
+Test-Path: tests/test_fabrication_excellon_tool_diameter_range.py
+Test-Path: tests/test_fabrication_excellon_tool_token_validation.py
+Test-Path: tests/test_fabrication_gerber_aperture_identity.py
+Test-Path: tests/test_fabrication_gerber_aperture_values.py
+Test-Path: tests/test_fabrication_gerber_command_validation.py
+Test-Path: tests/test_fabrication_gerber_coordinate_format.py
+Test-Path: tests/test_fabrication_gerber_end_marker.py
+Test-Path: tests/test_fabrication_gerber_region_closure.py
+Test-Path: tests/test_fabrication_ipc356_numeric_bounds.py
+Test-Path: tests/test_fabrication_lint_gate_scope.py
+Test-Path: tests/test_fabrication_raster_geometry_bounds.py
+Test-Path: tests/test_fabrication_raster_phase_stability.py
+Test-Path: tests/test_fabrication_raster_resolution_stability.py
+Test-Path: tests/test_fabrication_rect_oval_rotation_native.py
+Test-Path: tests/test_fabrication_rotated_rect_oval_land.py
+Test-Path: tests/test_fabrication_unbound_drill_hits.py
 ```
 
 An individual active rule can use the same gate:

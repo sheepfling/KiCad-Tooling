@@ -87,6 +87,7 @@ markers = [
   "interface_lint: USB, serial, SPI, I2C, Ethernet, and digital interface checks",
   "power_lint: power paths, sequencing, protection, and power component checks",
   "evidence_lint: source-bound evidence integrity and native export checks",
+  "fabrication_lint: Gerber, Excellon, IPC-D-356, and fabrication connectivity checks",
   "pcb_lint: PCB geometry, layout, and source-bound board checks",
   "pcb_reference_lint: PCB signal-to-reference-plane coverage checks",
   "return_path_lint: ground, return, reference-plane, and return-path checks",

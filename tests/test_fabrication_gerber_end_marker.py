@@ -14,7 +14,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_co
 from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConnectivitySettings
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 _VALID_GERBER = (
@@ -76,7 +81,7 @@ def test_missing_gerber_end_marker_blocks_source_bound_analysis(tmp_path: Path) 
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert "missing terminal M02" in result.unsupported_reasons[0]
     assert result.findings == ()

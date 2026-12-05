@@ -14,7 +14,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import (
 )
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 def _write_drills(
@@ -48,7 +53,7 @@ def test_unbound_plated_hit_is_stable_review_blockable_and_exactly_ignorable(
     repeated = analyze_fabrication_connectivity(board, fabrication, settings)
 
     assert result == repeated
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "REVIEW"
     assert not result.unsupported_reasons
     (finding,) = _unbound(result)

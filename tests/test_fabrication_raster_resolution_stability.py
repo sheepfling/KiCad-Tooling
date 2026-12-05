@@ -17,7 +17,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity_raster import RasterAnalysis,
 from kicad_tooling.hwrepo.fabrication_excellon import DrillHit
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 def _resolution_sensitive_gap(tmp_path: Path) -> tuple[Path, Path]:
@@ -75,7 +80,7 @@ def test_resolution_check_catches_topology_changes_and_is_repeatable(tmp_path: P
     assert result.status == "REVIEW"
     assert result.raster_resolution_check == "checked"
     assert result.schema_version == "11"
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert {item.code for item in result.findings} == {"RASTER_RESOLUTION_SENSITIVE"}
     assert {item.raster_density for item in result.findings} == {50, 100}
     assert all(item.contacts == ("SIGNAL:J1-1", "SIGNAL:J1-2") for item in result.findings)

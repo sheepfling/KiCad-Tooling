@@ -14,7 +14,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_co
 from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConnectivitySettings
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 _CLOSED_TRIANGLE = """G36*
 X1000000Y-1000000D02*
@@ -168,7 +173,7 @@ def test_open_region_blocks_source_bound_connectivity(tmp_path: Path) -> None:
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert "region contour" in result.unsupported_reasons[0]
     assert result.findings == ()
@@ -184,7 +189,7 @@ def test_self_intersecting_region_blocks_source_bound_connectivity(tmp_path: Pat
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert "self-intersects" in result.unsupported_reasons[0]
     assert result.findings == ()

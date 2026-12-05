@@ -14,7 +14,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity import analyze_fabrication_co
 from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConnectivitySettings
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 def _write_gerber(tmp_path: Path, *records: str) -> Path:
@@ -120,7 +125,7 @@ def test_reassigned_aperture_blocks_source_bound_connectivity(tmp_path: Path) ->
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert "aperture" in result.unsupported_reasons[0]
     assert result.findings == ()

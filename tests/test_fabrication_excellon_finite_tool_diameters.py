@@ -13,7 +13,12 @@ from tests.fabrication_connectivity_support import (
     write_synthetic_fabrication,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 @pytest.mark.parametrize(
@@ -37,7 +42,7 @@ def test_unrepresentable_excellon_tool_diameter_is_unsupported_not_crash(
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert reason in result.unsupported_reasons[0]
     assert result.findings == ()
@@ -53,7 +58,7 @@ def test_finite_unmatched_drill_diameter_remains_reviewable(tmp_path: Path) -> N
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "REVIEW"
     (finding,) = result.findings
     assert finding.code == "UNBOUND_DRILL_HIT"

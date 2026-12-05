@@ -42,6 +42,7 @@ LINT_AREAS = frozenset(
         "pcb_reference_lint",
         "return_path_lint",
         "parity_lint",
+        "fabrication_lint",
     }
 )
 _NATIVE_FIXTURE_PATTERN = re.compile(
@@ -276,9 +277,10 @@ def _collected_test_markers(
                     statement.body, class_markers, class_patterns, function_patterns
                 )
             )
-        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if pytest_name_matches(statement.name, function_patterns):
-                markers.append((*inherited, *statement.decorator_list))
+        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)) and pytest_name_matches(
+            statement.name, function_patterns
+        ):
+            markers.append((*inherited, *statement.decorator_list))
     return tuple(markers)
 
 

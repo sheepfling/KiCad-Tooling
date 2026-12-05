@@ -12,7 +12,12 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import FabricationConn
 from kicad_tooling.hwrepo.fabrication_excellon import parse_excellon
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 
 _VALID_EXCELLON = "M48\nMETRIC\nT1C0.300\n%\nT1\nX6.0Y-5.0\nM30\n"
@@ -44,7 +49,7 @@ def test_missing_end_marker_blocks_source_bound_drill_analysis(tmp_path: Path) -
         FabricationConnectivitySettings(),
     )
 
-    assert result.analyzer_version == "70"
+    assert result.analyzer_version == "71"
     assert result.status == "UNSUPPORTED"
     assert "missing terminal M30" in result.unsupported_reasons[0]
     assert result.findings == ()

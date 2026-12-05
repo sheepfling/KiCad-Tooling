@@ -34236,7 +34236,7 @@ acceptance threads while new lint features proceed:
 #### LINT-608 — Derive standard RoundRect aperture rotation from pad-local angle
 
 - **Status:** Implemented; focused synthetic and exact-version native validation
-  pass locally. Hosted acceptance is pending.
+  pass locally. Hosted acceptance passed for `v0.5.3rc953`.
 - **Gap:** The RoundRect source matcher accumulated exact pairs of pad-local
   and combined footprint angles. This left ordinary angles such as 17.6° or a
   52.5° footprint rotation unreviewed even when KiCad's exported aperture was
@@ -34272,6 +34272,48 @@ acceptance threads while new lint features proceed:
   across KiCad 10.0.0 and 10.0.5. The complete native RoundRect module passed
   90 tests. The architecture interface suite passed 25 tests; Ruff, formatting,
   Rumdl, targeted Pyright for the transform owner, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc953` passed GitHub Actions
+  run `47446410080`.
+
+#### LINT-609 — Derive standard rectangle and oval aperture angles from pad-local rotation
+
+- **Status:** Implemented; synthetic and exact-version native fault/control
+  validation pass locally. Hosted acceptance is pending.
+- **Gap:** Standard rectangles and ovals used an empirical whitelist of
+  pad-local and combined footprint rotations. The digest-pinned native probe
+  showed that ordinary arbitrary pad-local angles also have a deterministic
+  Gerber representation, while footprint-only rotation leaves the aperture
+  axis-aligned.
+- **Predicate:** For standard rectangle and oval pads with known dimensions,
+  reduce the pad-local angle modulo 180 degrees. At exactly 90 degrees, swap
+  the source dimensions and use a zero aperture angle; otherwise retain the
+  source dimensions and use the reduced angle. The combined footprint angle
+  does not alter the aperture transform.
+- **Boundary:** Custom padstacks, chamfered lands, unknown aperture macros, and
+  unsupported shapes remain unreviewed. Matching a native Gerber flash does
+  not prove copper continuity, solder-mask or paste coverage, fabrication
+  quality, or manufacturing approval.
+- **Fixtures:** Synthetic cases cover 0.001, 17.6, 89.999, 90, 90.001, and
+  359.999 degrees for both shapes, plus footprint-only and combined 52.5-degree
+  placements. Exact-version native cases verify repeated parsed Gerber output,
+  source-flash matches, and a missing-flash fault on KiCad 10.0.0 and 10.0.5.
+  All boards are tooling-owned synthetic copies of an existing fixture.
+- **Report compatibility:** Advance the fabrication-connectivity analyzer to
+  version 71 while retaining report schema 11 and compatibility with analyzer
+  versions 66–70; the typed summary round-trips versions 66–71.
+- **Selection:** The new `fabrication_lint` area selects only fabrication
+  artifact suites and typechecks the 37 fabrication modules plus shared gate
+  code. The explicit test paths include the analyzer-version compatibility
+  cases and the synthetic/native rotation suites; the other fabrication suites
+  remain outside this focused tag.
+  The native lane declares
+  `Native-Fixture: KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY` in the digest-pinned
+  Docker lane. No rule catalog entry or CLI/MCP operation changes.
+- **Local validation (2026-12-04):** Focused scope, marker, synthetic, and
+  analyzer-version selection passed 227 tests. The exact-version Docker matrix
+  passed 34 tests across KiCad 10.0.0 and 10.0.5. Linux and Windows Pyright
+  each passed across 43 selected modules; changed-scope Ruff, formatting,
+  mdrepo, and tag-scope preflight passed.
 - **Hosted acceptance:** Pending.
 
 ## Completion and release gate
