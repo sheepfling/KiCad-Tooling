@@ -34722,8 +34722,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-616 — Prompt for missing fitted-IC power-input coverage decisions
 
-- **Status:** Implemented locally; exact-version synthetic native acceptance
-  passed. Hosted prerelease acceptance is pending.
+- **Status:** Implemented; exact-version synthetic native and hosted prerelease
+  acceptance passed.
 - **Priority:** P0 power-contract coverage. LINT-615 catches omitted input
   endpoints after a project opts in; this prompt helps reviewers notice when
   fitted IC power-input coverage has never been enabled.
@@ -34761,7 +34761,12 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.0 and 10.0.5. The 11 focused lint tests, Linux and Windows
   Pyright, Ruff, Markdown, tag-scope preflight, and `git diff --check` passed.
   The full power-lint area suite was not run.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc964` passed
+  [GitHub Actions run 47494122056](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47494122056).
+  The scoped prerelease job, including the tag-selected lint tests, type checks,
+  wheel/sdist builds, and installed-wheel check against the separate public
+  project checkout, passed. Package and preview jobs were skipped under
+  prerelease policy.
 
 ## Completion and release gate
 
