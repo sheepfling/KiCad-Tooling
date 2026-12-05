@@ -27,6 +27,9 @@ from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
 from .design_lint_pcb_geometry_scan import scan_pcb_geometry
 from .design_lint_peer_evaluation import PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
+from .design_lint_power_input_coverage_context import (
+    power_input_coverage_configuration_from_project,
+)
 from .design_lint_project_contexts import (
     control_input_bias_coverage_from_project,
     i2c_pullup_coverage_from_project,
@@ -137,6 +140,11 @@ def inspect_design_lint_request(
             raise ValueError(
                 "Native netlist evidence changed while starting design-lint inspection"
             )
+        power_input_coverage_configuration = power_input_coverage_configuration_from_project(
+            root,
+            config,
+            native_netlist_sha256=coach.netlist_sha256,
+        )
         summary_path = (
             native_summary / "summary.json" if native_summary.is_dir() else native_summary
         )
@@ -332,6 +340,7 @@ def inspect_design_lint_request(
                 component_map_coverage=ComponentMapCoverageInputs(
                     connector_coverage=coverage,
                 ),
+                power_input_coverage_configuration=power_input_coverage_configuration,
                 schematic_geometry=geometry_scan,
                 geometry_coverage=geometry_coverage,
                 external_protection_coverage=protection_coverage,
@@ -390,6 +399,13 @@ def inspect_design_lint_request(
                 protection_coverage.electrical_contract_path is not None
                 and digest(repo_path(root, protection_coverage.electrical_contract_path))
                 != protection_coverage.electrical_contract_sha256
+            )
+            or (
+                power_input_coverage_configuration.electrical_requirements_path is not None
+                and digest(
+                    repo_path(root, power_input_coverage_configuration.electrical_requirements_path)
+                )
+                != power_input_coverage_configuration.electrical_requirements_sha256
             )
             or any(
                 digest(repo_path(root, source_path)) != source_sha256

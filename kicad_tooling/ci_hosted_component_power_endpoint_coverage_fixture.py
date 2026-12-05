@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
+from .hwrepo.design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .hwrepo.design_lint_power_input_coverage_review import (
+    fitted_ic_power_input_coverage_configuration_candidates,
+)
+from .hwrepo.evidence import digest
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.power_connectivity_ic_input_coverage import (
     power_connectivity_ic_input_coverage_check,
@@ -177,6 +182,23 @@ def verify_component_power_endpoint_coverage_fixture(
     ):
         raise ValueError("Native IC power-input endpoint coverage fault/control did not match")
 
+    native_netlist_path = context.output / "supply-range.control.first.netlist.xml"
+    unconfigured_review = fitted_ic_power_input_coverage_configuration_candidates(
+        observed,
+        PowerInputCoverageConfiguration(
+            status="missing",
+            native_netlist_sha256=digest(native_netlist_path),
+        ),
+    )
+    native_input_pins = {
+        item.evidence["reference"][0]: item.evidence["native_power_input_pins"]
+        for item in unconfigured_review
+    }
+    if native_input_pins != {"U1": ("U1.1", "U1.2"), "U3": ("U3.1", "U3.2")}:
+        raise ValueError(
+            "Native IC power-input inventory review did not identify the fitted inputs"
+        )
+
     version = context.config.kicad_version
     project = context.project
     log.event(
@@ -215,5 +237,15 @@ def verify_component_power_endpoint_coverage_fixture(
             sum(kind.casefold() == "power_in" for kind in observed.pin_electrical_types.values())
         ),
         coverage_status=input_control.status,
+        repeatable="true",
+    )
+    log.event(
+        "component-power-input-coverage-review-fixture/unconfigured-coverage-prompt",
+        "PASS",
+        project=project,
+        kicad_version=version,
+        finding_rule="power.ic_power_input_coverage_unconfigured",
+        fitted_ic_power_input_pins=repr(native_input_pins),
+        native_netlist_sha256=digest(native_netlist_path),
         repeatable="true",
     )

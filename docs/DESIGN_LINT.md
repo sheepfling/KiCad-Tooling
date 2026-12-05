@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 423 active rules.
+The catalog currently contains 424 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -11204,6 +11204,48 @@ KICAD_TEMPLATE_ROOT=/path/to/public-template python -I -m pytest \
   tests/test_electrical_power_connectivity_ic_input_coverage_parity.py \
   -m 'design_lint and power_lint'
 ```
+
+### Review missing IC power-input coverage decisions
+
+The project-authored coverage option above is opt-in. This default-`review`
+heuristic helps surface fitted ICs that have KiCad-native `power_in` pins when
+the electrical contract has no power-connectivity decision, leaves coverage
+disabled, or marks the review pending. It emits one candidate per fitted `U` or
+`IC` reference. An incomplete native pin inventory also prompts review because
+the tool cannot safely conclude that no power input exists. Complete inventories
+with no `power_in` pins stay quiet, and DNP parts are excluded.
+
+The finding includes the IC reference, discovered pins or inventory gaps, the
+electrical-requirements path and digest when present, and the native netlist
+digest. An explicitly `not_applicable` power-connectivity decision suppresses
+the prompt. Enabling either `component_power_input_coverage` or
+`component_supply_pin_coverage` also suppresses it; those authored modes then
+run their own endpoint checks and still report an incomplete map. Project
+`design_lint.rules` can promote this heuristic to `block` or turn it `off`, and
+an exact finding fingerprint can be ignored with a reason.
+
+This prompt asks for an authored coverage decision. It does not decide whether
+separate supplies or returns should be joined, infer pin function from names,
+require a rail, or prove PCB copper continuity. Its discovery is limited to
+fitted `U`/`IC` references and KiCad's current pin-number and electrical-type
+inventory; custom reference conventions, incorrect symbol types, or omitted
+physical package pins can evade it.
+
+```sh
+python -I -m pytest \
+  tests/test_design_lint_power_input_coverage_review.py \
+  tests/test_design_lint_mcp_parity_power_input_coverage.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.ic_power_input_coverage_unconfigured")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template \
+KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1 \
+  python -I -m pytest tests/test_component_rating_native_fixture_lane.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.ic_power_input_coverage_unconfigured")'
+```
+
+The native lane uses tooling-owned synthetic schematics and digest-pinned KiCad
+10.0.0/10.0.5 images. It confirms the warning against exported native pin
+metadata; it does not validate any project-specific rail intent.
 
 ### Require fitted IC power outputs to be accounted for
 

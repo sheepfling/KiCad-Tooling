@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .capacitor_hold_up_models import CapacitorHoldUpMap
 from .component_role_models import ComponentRoleMap
 from .component_supply_range_models import ComponentSupplyVoltageRangeMap
+from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
 from .ic_decoupling_models import IcDecouplingMap
 from .led_current_models import LedCurrentMap
 from .oscillator_output_path_models import OscillatorOutputPathMap
@@ -31,3 +32,4 @@ class PowerCandidateInputs:
     led_current_map: LedCurrentMap | None = None
     capacitor_hold_up_map: CapacitorHoldUpMap | None = None
     component_supply_voltage_range_map: ComponentSupplyVoltageRangeMap | None = None
+    power_input_coverage_configuration: PowerInputCoverageConfiguration | None = None

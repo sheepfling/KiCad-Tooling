@@ -34720,6 +34720,49 @@ acceptance threads while new lint features proceed:
   against the separate public project checkout passed. Package and preview jobs
   were skipped under prerelease policy.
 
+#### LINT-616 — Prompt for missing fitted-IC power-input coverage decisions
+
+- **Status:** Implemented locally; exact-version synthetic native acceptance
+  passed. Hosted prerelease acceptance is pending.
+- **Priority:** P0 power-contract coverage. LINT-615 catches omitted input
+  endpoints after a project opts in; this prompt helps reviewers notice when
+  fitted IC power-input coverage has never been enabled.
+- **Predicate:** Emit one default-`review` candidate for each fitted `U`/`IC`
+  with native `power_in` pins, or with an incomplete native pin inventory, when
+  the electrical requirements are missing, power-connectivity coverage is
+  pending/disabled, or the configured section leaves both input/supply coverage
+  modes off. Explicit `not_applicable` and either required coverage mode
+  suppress this configuration prompt. DNP components and complete inventories
+  without `power_in` pins stay quiet. Project rule overrides and exact
+  fingerprint ignores remain available.
+- **Evidence and boundary:** Findings retain IC reference, discovered power
+  inputs or inventory gaps, electrical-requirements path/digest when available,
+  and current native-netlist digest. This is a review prompt for authored
+  coverage, not a defect claim or instruction to share rails/returns. It does
+  not establish physical pin roles, voltage limits, board copper, or continuity.
+  Detection is bounded to fitted `U`/`IC` references and KiCad's exported pin
+  metadata; custom reference conventions, incorrect symbol electrical types,
+  and package pins absent from the symbol may evade it.
+- **Fixtures:** Synthetic cases cover missing, pending, disabled, required, and
+  explicitly not-applicable coverage states; DNP and no-input controls;
+  incomplete inventories; stable ordering; per-project `off`; and CLI/MCP
+  parity. The exact-version lane checks a tooling-owned synthetic native
+  schematic's real exported power-input pins and raw netlist digest on
+  KiCad 10.0.0 and 10.0.5. No proprietary board, project, or private fixture
+  is used.
+- **Test selection:** Select the focused cases with
+  `design_lint_rule(rule_id="power.ic_power_input_coverage_unconfigured")`.
+  The required native switch is
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES`; it runs the existing synthetic
+  component-rating fixture lane against the public template checkout.
+- **Local validation (2026-12-05):** The exact rule-scoped tag selection passed
+  522 tests, including the catalog/reachability integrity checks and the
+  Docker fixture lane. The native synthetic schematic passed on digest-pinned
+  KiCad 10.0.0 and 10.0.5. The 11 focused lint tests, Linux and Windows
+  Pyright, Ruff, Markdown, tag-scope preflight, and `git diff --check` passed.
+  The full power-lint area suite was not run.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
