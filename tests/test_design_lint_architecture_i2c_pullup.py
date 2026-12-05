@@ -46,15 +46,21 @@ def test_i2c_candidate_scan_delegates_wire_projection_to_the_theme_owner() -> No
 
 def test_i2c_pullup_requirement_coverage_has_a_focused_source_owner() -> None:
     owner = HWREPO / "i2c_pullup_contract_coverage.py"
+    array_owner = HWREPO / "i2c_pullup_array_coverage.py"
     connector_owner = HWREPO / "i2c_pullup_connector_coverage.py"
+    native_owner = HWREPO.parent / "ci_hosted_i2c_pullup_coverage.py"
     rule = next(
         item for item in rule_catalog().rules if item.rule_id == "bus.i2c_pullup_contract_coverage"
     )
     owner_tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
     imports = {node.module for node in owner_tree.body if isinstance(node, ast.ImportFrom)}
+    native_tree = ast.parse(native_owner.read_text(encoding="utf-8"), filename=native_owner.name)
+    native_functions = {node.name for node in native_tree.body if isinstance(node, ast.FunctionDef)}
 
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(array_owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(connector_owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(native_owner) < IMPLEMENTATION_MAX_LINES
     assert rule.theme == "interfaces"
     assert rule.implementation_owner == (
         "kicad_tooling/hwrepo/i2c_pullup_contract_coverage.py#"
@@ -65,7 +71,16 @@ def test_i2c_pullup_requirement_coverage_has_a_focused_source_owner() -> None:
         "kicad_tooling/hwrepo/i2c_pullup_connector_coverage.py#"
         "i2c_pullup_connector_coverage_entries"
     ) in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/i2c_pullup_array_coverage.py#i2c_pullup_array_hints"
+    ) in rule.implementation_refs
+    assert (
+        "kicad_tooling/ci_hosted_i2c_pullup_coverage.py#i2c_pullup_contract_coverage_fixture_lane"
+    ) in rule.implementation_refs
+    assert "i2c_pullup_contract_coverage_fixture_lane" in native_functions
+    assert "i2c_pullup_array_coverage" in imports
     assert "i2c_pullup_models" in imports
+    assert "i2c_addressing" in imports
     assert "resistor_paths" in imports
 
 

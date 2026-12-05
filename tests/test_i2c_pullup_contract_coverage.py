@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.i2c_pullup_contract_coverage import (
 )
 from kicad_tooling.hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
+from tests.design_lint_fixtures.i2c_arrays import array_netlist, array_requirement
 from tests.electrical_i2c_support import (
     i2c_connector_series_pullup_netlist,
     i2c_pullup_requirement,
@@ -100,6 +101,79 @@ def test_connector_only_visible_pullups_prompt_for_missing_exact_requirement() -
         "R12=4700Ω to +3V3",
     )
     assert findings[0].evidence["native_netlist_sha256"] == (NETLIST_SHA256,)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unmapped_resistor_array_on_i2c_and_positive_rail_requests_review() -> None:
+    observed = array_netlist()
+    coverage = _coverage(observed=observed)
+
+    findings = i2c_pullup_contract_coverage_candidates(observed, coverage)
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.evidence["visible_pullup_paths"] == ()
+    assert finding.evidence["endpoint_pins"] == ("U1.1", "U1.2")
+    array_bias = (
+        "RN1 (Synthetic:ResistorArray; 4x4.7k, 4700Ω per element): "
+        + "signals=I2C_SDA,I2C_SCL; rails=+3V3"
+    )
+    assert finding.evidence["possible_resistor_array_biases"] == (array_bias,)
+    assert finding.evidence["resistor_array_pin_assignments"] == (
+        "RN1.1=I2C_SDA",
+        "RN1.2=+3V3",
+        "RN1.3=I2C_SCL",
+        "RN1.4=+3V3",
+    )
+    assert "do not reveal the array's internal channel wiring" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_exact_array_requirement_resolves_array_coverage_only() -> None:
+    observed = array_netlist()
+    specification = array_requirement()
+    coverage = _coverage("required", specification, observed=observed)
+
+    assert coverage.voltage_entries[0].bus_id == "main"
+    assert not i2c_pullup_contract_coverage_candidates(observed, coverage)
+    assert {item.id: item.status for item in i2c_pullup_checks(specification, observed)} == {
+        "i2c-pullup/main/sda": "PASS",
+        "i2c-pullup/main/scl": "PASS",
+    }
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_array_hints_skip_dnp_ambiguous_incomplete_and_out_of_window_evidence() -> None:
+    observed = array_netlist()
+    candidates = (
+        observed.model_copy(update={"dnp_components": ("RN1",)}),
+        observed.model_copy(
+            update={
+                "component_pin_numbers": {
+                    reference: pins
+                    for reference, pins in observed.component_pin_numbers.items()
+                    if reference != "RN1"
+                }
+            }
+        ),
+        observed.model_copy(update={"nets": {**observed.nets, "OTHER": ("RN1.1",)}}),
+        observed.model_copy(
+            update={
+                "components": {
+                    "RN1": observed.components["RN1"].model_copy(update={"value": "4x101k"})
+                }
+            }
+        ),
+        observed.model_copy(
+            update={"component_symbols": {**observed.component_symbols, "RN1": "Device:R"}}
+        ),
+        observed.model_copy(
+            update={"nets": {"I2C_SDA": ("U1.1", "RN1.1"), "I2C_SCL": ("U1.2", "RN1.3")}}
+        ),
+    )
+
+    for candidate in candidates:
+        assert not i2c_pullup_contract_coverage_candidates(candidate, _coverage(observed=candidate))
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

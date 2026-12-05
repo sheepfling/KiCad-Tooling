@@ -35206,6 +35206,54 @@ acceptance threads while new lint features proceed:
   and installed-wheel check against the separate public project checkout.
   Package and preview jobs were skipped under prerelease policy.
 
+#### LINT-624 — Review likely unmapped I2C resistor arrays
+
+- **Status:** Implemented as a default-`REVIEW` extension to
+  `bus.i2c_pullup_contract_coverage`.
+- **Priority:** P1 requirement-coverage gap. Existing path discovery understands
+  fitted two-terminal resistors and series chains, while the I2C electrical
+  contract can already describe reviewed resistor-array channels. An
+  unconfigured array with pins on SDA/SCL and a recognized positive rail could
+  therefore lack the explicit coverage prompt that directs a reviewer to
+  record its channel map.
+- **Predicate:** For an open I2C pull-up coverage entry, recognize a fitted
+  array-shaped symbol with complete unique pin inventory and a conventional
+  1 kΩ–100 kΩ per-element value when native pins touch an observed I2C signal
+  and recognized positive rail. Ask for the exact bus, rail, channel, and
+  resistance coverage. A source-authored exact bus and array-channel map
+  resolves the prompt.
+- **Evidence and boundary:** Preserve the native netlist digest, ordered bus
+  nets, U/IC endpoint pins, array identity and value, every native array pin
+  assignment, project contract path and digest, and the two supported KiCad
+  versions. Native net assignments do not reveal internal array channel
+  wiring, so this remains review evidence. It does not infer a real pull-up
+  path, electrical compatibility, continuity, or board intent. DNP, ambiguous,
+  incomplete, and out-of-window evidence is ignored.
+- **Fixtures:** Tooling-owned synthetic cases cover an unmapped array prompt,
+  exact array-channel control, DNP, ambiguous pin, incomplete inventory,
+  resistance bounds, CLI/MCP parity, and native repeatability. The native lane
+  reuses the synthetic array schematic and exact requirement contract; it runs
+  through digest-pinned KiCad 10.0.0 and 10.0.5 Docker images with network
+  disabled. No cohort or customer project source is stored.
+- **Selection:** Run
+  `tests/test_i2c_pullup_contract_coverage.py`,
+  `tests/test_design_lint_mcp_parity_i2c_pullup_contract_coverage.py`, and
+  `tests/test_i2c_pullup_native_fixture_lane.py` under the
+  `bus.i2c_pullup_contract_coverage` selector. Set
+  `KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1` to enable the exact native
+  Docker lane.
+- **Incremental-value claim:** This adds requirement-coverage evidence for a
+  native resistor-array candidate that the existing direct/series-path
+  discovery does not recognize. It does not claim that every array is a
+  pull-up or that the review prompt proves an electrical defect.
+- **Local scoped acceptance (2026-12-05):** `scripts/ci.py` passed 531 selected
+  tests with 10,971 deselected, including native Docker exports from KiCad
+  10.0.0 and 10.0.5. Ruff, both Alphus architecture profiles, Rumdl, mdrepo,
+  module-size preflight, Linux and Windows Pyright, wheel/sdist/sdist-built
+  wheel, clean installation, external-template inventory/surface/verification,
+  adapted-template checks, and external playtest passed. The receipt is under
+  ignored `build/ci/run-kj6ypuoq/`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

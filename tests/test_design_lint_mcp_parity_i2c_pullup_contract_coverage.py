@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalA
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import DesignLintPolicy, ProjectTestContract
+from tests.design_lint_fixtures.i2c_arrays import array_netlist
 from tests.electrical_i2c_support import (
     i2c_connector_series_pullup_netlist,
     i2c_pullup_requirement,
@@ -89,6 +90,7 @@ def test_unconfigured_pullup_contract_matches_between_cli_and_mcp(tmp_path: Path
     endpoint_cases = (
         ("controller", i2c_series_pullup_netlist()),
         ("connector-only", i2c_connector_series_pullup_netlist()),
+        ("resistor-array", array_netlist()),
     )
     requirements = (
         (AnalysisPending(reason="Synthetic I2C pull-up review is pending"), True),

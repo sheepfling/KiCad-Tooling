@@ -75,6 +75,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
             "i2c-pullup-fixture/low_resistance_fault",
             "i2c-pullup-fixture/symbol-resistor",
             "i2c-pullup-fixture/contract-coverage",
+            "i2c-pullup-fixture/array-contract-coverage",
         }
         connector_results = {
             item["stage"]: item
@@ -106,6 +107,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
         low_resistance_control = results["i2c-pullup-fixture/low_resistance_control"]
         low_resistance_fault = results["i2c-pullup-fixture/low_resistance_fault"]
         contract_coverage = results["i2c-pullup-fixture/contract-coverage"]
+        array_contract_coverage = results["i2c-pullup-fixture/array-contract-coverage"]
         normalized_hashes_by_version[version] = {
             "control": control["normalized_netlist_sha256"],
             "fault": fault["normalized_netlist_sha256"],
@@ -113,6 +115,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
             "low_resistance_fault": low_resistance_fault["normalized_netlist_sha256"],
             "symbol_resistor": symbol_resistor["normalized_netlist_sha256"],
             "contract_coverage": contract_coverage["normalized_netlist_sha256"],
+            "array_contract_coverage": array_contract_coverage["normalized_netlist_sha256"],
         }
         assert (control["sda"], control["scl"]) == ("PASS", "PASS")
         assert (fault["sda"], fault["scl"]) == ("FAIL", "PASS")
@@ -162,6 +165,35 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
             contract_coverage["normalized_netlist_sha256"]
             == contract_coverage["repeat_normalized_netlist_sha256"]
         )
+        assert array_contract_coverage["status"] == "PASS"
+        assert array_contract_coverage["endpoint_pins"] == "U1.1,U1.2"
+        assert array_contract_coverage["possible_resistor_array_biases"] == (
+            "RN1 (Synthetic:ResistorArray; 4x4.7k, 4700Ω per element): "
+            "signals=I2C_SDA,I2C_SCL; rails=+3V3"
+        )
+        assert array_contract_coverage["resistor_array_pin_assignments"] == (
+            "RN1.1=I2C_SDA;RN1.2=+3V3;RN1.3=I2C_SCL;RN1.4=+3V3"
+        )
+        assert array_contract_coverage["unconfigured_findings"] == (
+            "bus.i2c_pullup_contract_coverage"
+        )
+        assert array_contract_coverage["exact_array_findings"] == "none"
+        assert array_contract_coverage["electrical_requirements_path"] == (
+            "projects/synthetic-i2c-array/electrical.json"
+        )
+        assert (
+            array_contract_coverage["electrical_requirements_sha256"] == control["contract_sha256"]
+        )
+        assert (
+            array_contract_coverage["normalized_netlist_sha256"]
+            == array_contract_coverage["repeat_normalized_netlist_sha256"]
+        )
+        assert array_contract_coverage["source_sha256"] == control["source_sha256"]
+        for result in (contract_coverage, array_contract_coverage):
+            assert result["status"] == "PASS"
+            assert result["kicad_version"] == version
+            assert result["repeat_native_netlist_sha256"]
+            assert_native_fixture_mounts(root, result["command_receipt"])
         assert (
             contract_coverage["normalized_netlist_sha256"]
             == (low_resistance_control["normalized_netlist_sha256"])

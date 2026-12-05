@@ -187,6 +187,14 @@ def test_native_array_lane_checks_contract_resolution_against_typed_exports(
     assert symbol_resistor_result["component_pins"] == "1,2"
     assert symbol_resistor_result["pullup_path"] == "X1=4700Ω to +3V3"
     assert symbol_resistor_result["repeatable"] == "true"
+    array_contract_coverage = results["i2c-pullup-fixture/array-contract-coverage"]
+    assert array_contract_coverage["unconfigured_findings"] == ("bus.i2c_pullup_contract_coverage")
+    assert array_contract_coverage["exact_array_findings"] == "none"
+    assert array_contract_coverage["endpoint_pins"] == "U1.1,U1.2"
+    assert array_contract_coverage["possible_resistor_array_biases"] == (
+        "RN1 (Synthetic:ResistorArray; 4x4.7k, 4700Ω per element): "
+        "signals=I2C_SDA,I2C_SCL; rails=+3V3"
+    )
     low_resistance_control = results["i2c-pullup-fixture/low_resistance_control"]
     low_resistance_fault = results["i2c-pullup-fixture/low_resistance_fault"]
     assert low_resistance_control["equivalent_ohms"] == "1000Ω"

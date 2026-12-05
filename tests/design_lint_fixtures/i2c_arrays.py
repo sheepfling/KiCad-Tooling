@@ -28,7 +28,12 @@ def array_netlist(
     sda_assignments = ("RN1.2", "RN1.1") if swapped_sda_channel else ("RN1.1", "RN1.2")
     return NetlistContract(
         components={
-            "RN1": ComponentContract(value="4x4.7k", footprint="Synthetic:RA4", part_id=part_id)
+            "U1": ComponentContract(
+                value="I2C Target",
+                footprint="Synthetic:QFN",
+                part_id="SYNTHETIC-I2C-TARGET",
+            ),
+            "RN1": ComponentContract(value="4x4.7k", footprint="Synthetic:RA4", part_id=part_id),
         },
         nets={
             "I2C_SDA": ("U1.1",) if wrong_sda_net else ("U1.1", sda_assignments[0]),

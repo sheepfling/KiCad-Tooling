@@ -6969,8 +6969,8 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
-      "evidence_adapter": "KiCad native XML netlist normalized to typed I2C endpoint and resistor-path evidence, joined to the source-bound electrical requirements state",
-      "predicate": "For each recognized current U/IC SDA/SCL endpoint pair or complete connector SDA/SCL pair with at least one visible fitted direct or unbranched resistor pull-up, emit one REVIEW candidate when the source-bound i2c_pullups requirements do not uniquely name the exact ordered SDA/SCL net pair. Connector evidence requires complete pin inventory, native SDA/SCL functions and types, and unique net assignments. Include the observed ordered nets, endpoint pins, visible pull-up paths and rails, electrical-requirements path/digest or missing state, and native-netlist digest. Deduplicate connector-only pairs against pairs already represented by U/IC coverage. Suppress the prompt when the exact bus pair is authored or the electrical contract explicitly marks I2C pull-up analysis not_applicable.",
+      "evidence_adapter": "KiCad native XML netlist normalized to typed I2C endpoint, resistor-path, and inventoried resistor-array pin evidence, joined to the source-bound electrical requirements state",
+      "predicate": "For each recognized current U/IC SDA/SCL endpoint pair or complete connector SDA/SCL pair with at least one visible fitted direct or unbranched resistor pull-up, emit one REVIEW candidate when the source-bound i2c_pullups requirements do not uniquely name the exact ordered SDA/SCL net pair. Also prompt for an open I2C pull-up coverage entry when a fitted, fully inventoried resistor array has a conventional per-element resistance value and native pins assigned to an I2C signal net and a recognized positive rail; this array evidence is only a candidate because native net assignments do not reveal internal array channels. Connector evidence requires complete pin inventory, native SDA/SCL functions and types, and unique net assignments. Include the observed ordered nets, endpoint pins, visible pull-up paths or array pins and rails, electrical-requirements path/digest or missing state, and native-netlist digest. Deduplicate connector-only pairs against pairs already represented by U/IC coverage. Suppress the prompt when the exact bus pair is authored or the electrical contract explicitly marks I2C pull-up analysis not_applicable.",
       "supported_kicad_versions": [
         "KiCad 10 native XML netlists; exact selected project toolchain is checked before export"
       ],
@@ -6978,13 +6978,14 @@
         "KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES"
       ],
       "limitations": [
-        "Only U/IC pairs recognized by the existing bounded I2C endpoint service and connector pairs recognized by the complete connector pin-function, type, inventory, and assignment checks are considered. Custom or incomplete pin metadata, hidden resistor arrays without an authored map, external pull-ups, and unsupported networks can remain outside this candidate set.",
-        "The prompt establishes missing exact bus-requirement coverage only. It does not declare a pull-up necessary, validate an authored resistance range, rail ceiling, device voltage limits, capacitance, resistor tolerance, component behavior, PCB routing, or off-board wiring.",
+        "Only U/IC pairs recognized by the existing bounded I2C endpoint service and connector pairs recognized by the complete connector pin-function, type, inventory, and assignment checks are considered. Array candidates require a complete unique native pin inventory, a recognized resistor-array symbol, a parseable 1 kΩ–100 kΩ per-element value, and pins assigned to the observed I2C signal and a recognized positive rail. Custom or incomplete pin metadata, other array value conventions, external pull-ups, and unsupported networks can remain outside this candidate set.",
+        "Array evidence does not establish channel topology, resistance paths, or that the array is functioning as a pull-up. The prompt establishes missing exact bus-requirement coverage only. It does not declare a pull-up necessary, validate an authored resistance range, rail ceiling, device voltage limits, capacitance, resistor tolerance, component behavior, PCB routing, or off-board wiring.",
         "An exact bus pair in the electrical contract suppresses this coverage prompt even when one of its authored component paths or limits fails; existing topology, input-limit, and electrical-contract findings own those failures. Explicit not_applicable and project rule overrides remain authored review decisions."
       ],
       "fault_fixtures": [
         "tests.test_i2c_pullup_contract_coverage.test_visible_sda_scl_pullups_prompt_for_missing_exact_requirement",
         "tests.test_i2c_pullup_contract_coverage.test_connector_only_visible_pullups_prompt_for_missing_exact_requirement",
+        "tests.test_i2c_pullup_contract_coverage.test_unmapped_resistor_array_on_i2c_and_positive_rail_requests_review",
         "tests.test_i2c_pullup_contract_coverage.test_requirement_for_a_different_bus_does_not_cover_observed_pair",
         "tests.test_design_lint_mcp_parity_i2c_pullup_contract_coverage.test_unconfigured_pullup_contract_matches_between_cli_and_mcp",
         "tests.test_i2c_pullup_native_fixture_lane.test_native_array_channel_fault_and_control_on_supported_images"
@@ -6992,6 +6993,8 @@
       "valid_control_fixtures": [
         "tests.test_i2c_pullup_contract_coverage.test_exact_ordered_bus_requirement_suppresses_only_coverage_prompt",
         "tests.test_i2c_pullup_contract_coverage.test_exact_connector_bus_requirement_suppresses_only_coverage_prompt",
+        "tests.test_i2c_pullup_contract_coverage.test_exact_array_requirement_resolves_array_coverage_only",
+        "tests.test_i2c_pullup_contract_coverage.test_array_hints_skip_dnp_ambiguous_incomplete_and_out_of_window_evidence",
         "tests.test_i2c_pullup_contract_coverage.test_controller_and_connector_on_one_pair_do_not_duplicate_prompt",
         "tests.test_i2c_pullup_contract_coverage.test_connector_without_complete_pin_metadata_is_not_inferred",
         "tests.test_i2c_pullup_contract_coverage.test_pending_contract_prompts_and_explicit_not_applicable_suppresses",
@@ -7005,12 +7008,15 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/i2c_pullup_contract_coverage.py#i2c_pullup_contract_coverage_candidates",
+        "kicad_tooling/hwrepo/i2c_addressing.py#unmapped_i2c_responders",
+        "kicad_tooling/hwrepo/i2c_pullup_array_coverage.py#i2c_pullup_array_hints",
         "kicad_tooling/hwrepo/i2c_pullup_connector_coverage.py#i2c_pullup_connector_coverage_entries",
         "kicad_tooling/hwrepo/i2c_pullup_heuristics.py#i2c_pullup_heuristic_coverage",
         "kicad_tooling/hwrepo/i2c_pullup_voltage_coverage.py#i2c_pullup_voltage_coverage",
         "kicad_tooling/hwrepo/resistor_paths.py#visible_resistor_pullups",
         "kicad_tooling/hwrepo/design_lint_i2c_pullup_candidates.py#i2c_pullup_theme_candidates",
-        "kicad_tooling/ci_hosted_i2c_pullup_connector_coverage.py#i2c_pullup_connector_coverage_fixture_lane"
+        "kicad_tooling/ci_hosted_i2c_pullup_connector_coverage.py#i2c_pullup_connector_coverage_fixture_lane",
+        "kicad_tooling/ci_hosted_i2c_pullup_coverage.py#i2c_pullup_contract_coverage_fixture_lane"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/i2c_pullup_contract_coverage.py#i2c_pullup_contract_coverage_candidates"
