@@ -34607,7 +34607,7 @@ acceptance threads while new lint features proceed:
 
 - **Status:** Implemented as opt-in power-connectivity coverage. Focused
   synthetic, CLI/MCP, retained-evidence, and exact-version Docker fault/control
-  checks pass locally; hosted prerelease acceptance is pending.
+  checks pass locally; hosted prerelease acceptance passed on `v0.5.3rc962`.
 - **Priority:** P0 source-map completeness. LINT-613 accounts for fitted IC
   `power_in` pins, but a connected regulator or other fitted IC `power_out`
   pin can be omitted from an otherwise complete power source/load contract.
@@ -34655,6 +34655,12 @@ acceptance threads while new lint features proceed:
   with system-site packages and an editable `--no-build-isolation --no-deps`
   install of this checkout. The full power-lint area suite and package
   rehearsal were not run.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc962` passed
+  [GitHub Actions run 47486813285](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47486813285).
+  The scoped job passed 35 tests, including the native fixture; Pyright,
+  Windows typing, wheel/sdist builds, and the installed-wheel checks against a
+  separate project checkout also passed. Package and preview jobs were skipped
+  under prerelease policy.
 
 ## Completion and release gate
 
