@@ -875,13 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc954):** LINT-609
-  derives arbitrary pad-local rectangle and oval land rotations from exact
-  source geometry. The scoped Docker selection passed 227 tests, including 34
-  exact native cases on KiCad 10.0.0 and 10.0.5. GitHub Actions run
-  `47455062506` passed the scoped evidence gate and installed-wheel check
-  against a separate project checkout. Package and preview jobs were skipped
-  under prerelease policy.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc956):** LINT-610
+  checks project-authored minimum solder-mask opening areas against exact
+  source-pad geometry. The scoped local selection passed 302 tests, including
+  exact native fabrication controls on KiCad 10.0.0 and 10.0.5; a final Docker
+  rerun passed both focused mask-area native cases after the Ruff correction.
+  GitHub Actions run `47461509644` passed the scoped evidence gate and
+  installed-wheel check against a separate project checkout. Package and
+  preview jobs were skipped under prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
   matches native-verified combined RoundRect land rotations. The local
   tag-scoped Docker selection passed 377 tests, including 12 exact-version
