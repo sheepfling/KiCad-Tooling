@@ -879,14 +879,22 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc966):** LINT-618
-  prompts for source-backed connector-supply coverage when the project's power
-  connectivity decision is missing or pending. The scoped gate passed 522
-  tests, including the pinned KiCad 10.0.0/10.0.5 Docker fixtures, Linux and
-  Windows Pyright, wheel/sdist builds, and the installed-wheel check against a
-  separate public project checkout. GitHub Actions run `47501500618` passed;
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc967):** LINT-619
+  prompts for an authored PCB return-path decision when fitted, mapped
+  connector return pins have native net assignments but no configured return
+  contract. The scoped gate passed 524 tests with 10,929 deselected, including
+  pinned KiCad 10.0.0/10.0.5/10.0.8 Docker fixtures, Linux and Windows
+  Pyright, wheel/sdist builds, and the installed-wheel check against a separate
+  public project checkout. GitHub Actions run `47505584729` (run 1434) passed;
   package and preview jobs were skipped under prerelease policy. See the
-  LINT-618 record below for evidence and limits.
+  LINT-619 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc966):** LINT-618
+  prompts for source-backed connector-supply coverage when the project's power
+  connectivity decision is missing or pending. GitHub Actions run
+  `47501500618` passed the prerelease gate, including the installed-wheel
+  check against a separate public project checkout. Package and preview jobs
+  were skipped under prerelease policy. See the LINT-618 record below for
+  evidence and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc965):** LINT-617
   prompts for source-backed IC supply-range coverage when no map is configured.
   GitHub Actions run `47497852008` passed the prerelease gate, including the
@@ -34900,8 +34908,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-619 — Prompt when mapped connector return coverage is unconfigured
 
-- **Status:** Implemented locally as default-`REVIEW` rule
-  `returns.pcb_contract_unconfigured`; hosted acceptance is pending.
+- **Status:** Hosted-accepted default-`REVIEW` rule
+  `returns.pcb_contract_unconfigured`.
 - **Priority:** P0 return-contract coverage. LINT-611 checks return endpoints
   after a PCB return-path contract exists. This rule asks for an authored
   decision first when a fitted, reviewed connector has current source-matched
@@ -34946,7 +34954,11 @@ acceptance threads while new lint features proceed:
   adapted-template checks, and external playtest all passed. The complete
   scoped receipt is retained under ignored
   `build/ci/run-5cybt0tx/`.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc967` passed
+  GitHub Actions run `47505584729` (run 1434). The prerelease job passed the
+  tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
+  check against the separate public project checkout. Package and preview jobs
+  were skipped under prerelease policy.
 
 ## Completion and release gate
 
