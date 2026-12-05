@@ -13,6 +13,7 @@ RasterCheckState = Literal["disabled", "checked", "unavailable"]
 RasterDensity = Literal[25, 50, 100]
 RasterComparisonDensity = Literal[50, 100]
 MaskApertureCoverage = Literal["disabled", "complete", "partial", "unavailable"]
+MaskAreaMinimumCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 PasteApertureCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 PasteAreaMinimumCoverage = Literal["disabled", "complete", "partial", "unavailable"]
 
@@ -33,6 +34,15 @@ class FabricationPasteApertureMinimum(StrictModel):
     minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
+class FabricationMaskApertureMinimum(StrictModel):
+    """Project-authored minimum mask-opening area for one exact source pad and layer."""
+
+    reference: NonEmptyText
+    pad: NonEmptyText
+    layer: Literal["F.Mask", "B.Mask"]
+    minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
 class FabricationConnectivitySettings(StrictModel):
     """Opt-in policy for comparing supported Gerber output with IPC-D-356."""
 
@@ -42,6 +52,7 @@ class FabricationConnectivitySettings(StrictModel):
     check_raster_resolution_stability: bool = False
     check_solder_mask_aperture_coverage: bool = False
     check_solder_paste_aperture_coverage: bool = False
+    mask_aperture_minimums: tuple[FabricationMaskApertureMinimum, ...] = ()
     paste_aperture_minimums: tuple[FabricationPasteApertureMinimum, ...] = ()
     ignores: tuple[FabricationConnectivityIgnore, ...] = ()
 
@@ -58,6 +69,14 @@ class FabricationConnectivitySettings(StrictModel):
             raise ValueError("paste aperture minimums must identify unique source pads and layers")
         if self.paste_aperture_minimums and not self.check_solder_paste_aperture_coverage:
             raise ValueError("paste aperture minimums require solder-paste aperture coverage")
+        mask_minimum_keys = tuple(
+            (item.reference.casefold(), item.pad.casefold(), item.layer.casefold())
+            for item in self.mask_aperture_minimums
+        )
+        if len(set(mask_minimum_keys)) != len(mask_minimum_keys):
+            raise ValueError("mask aperture minimums must identify unique source pads and layers")
+        if self.mask_aperture_minimums and not self.check_solder_mask_aperture_coverage:
+            raise ValueError("mask aperture minimums require solder-mask aperture coverage")
         return self
 
 
@@ -102,6 +121,17 @@ class FabricationConnectivityPasteAreaEvidence(StrictModel):
     minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
 
 
+class FabricationConnectivityMaskAreaEvidence(StrictModel):
+    """Measured Gerber opening area compared with a project-authored minimum."""
+
+    layer: Literal["F.Mask", "B.Mask"]
+    source_shape: NonEmptyText
+    source_area_mm2: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+    aperture_area_mm2: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    observed_area_ratio: Annotated[float, Field(ge=0, allow_inf_nan=False)]
+    minimum_area_ratio: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
 class FabricationConnectivityFinding(StrictModel):
     """A source- and artifact-local connectivity observation."""
 
@@ -114,6 +144,7 @@ class FabricationConnectivityFinding(StrictModel):
         "LAYER_COPPER_MISSING",
         "SOURCE_LAND_FLASH_MISSING",
         "SOURCE_MASK_APERTURE_MISSING",
+        "SOURCE_MASK_APERTURE_BELOW_MINIMUM_AREA",
         "SOURCE_PASTE_APERTURE_MISSING",
         "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA",
         "SOURCE_LAND_GEOMETRY_UNREVIEWED",
@@ -126,6 +157,7 @@ class FabricationConnectivityFinding(StrictModel):
     location_mm: tuple[float, float] | None = None
     drill_evidence: FabricationConnectivityDrillEvidence | None = None
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None
+    mask_area_evidence: FabricationConnectivityMaskAreaEvidence | None = None
     paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None
     raster_phase: Literal["x_half", "y_half", "xy_half"] | None = None
     raster_density: RasterComparisonDensity | None = None
@@ -156,6 +188,17 @@ class FabricationConnectivityFinding(StrictModel):
             >= self.paste_area_evidence.minimum_area_ratio
         ):
             raise ValueError("undersized paste-aperture evidence must be below its minimum")
+        if (self.code == "SOURCE_MASK_APERTURE_BELOW_MINIMUM_AREA") != (
+            self.mask_area_evidence is not None
+        ):
+            raise ValueError(
+                "undersized mask-aperture findings require exactly one area evidence record"
+            )
+        if self.mask_area_evidence is not None and (
+            self.mask_area_evidence.observed_area_ratio
+            >= self.mask_area_evidence.minimum_area_ratio
+        ):
+            raise ValueError("undersized mask-aperture evidence must be below its minimum")
         if (
             self.code
             in {
@@ -174,7 +217,7 @@ class FabricationConnectivityFinding(StrictModel):
 class FabricationConnectivitySummary(StrictModel):
     """Reproducible result whose input files are bound by SHA-256."""
 
-    schema_version: Literal["8", "9", "10", "11"] = "11"
+    schema_version: Literal["8", "9", "10", "11", "12"] = "12"
     analyzer_version: Literal[
         "43",
         "44",
@@ -203,7 +246,8 @@ class FabricationConnectivitySummary(StrictModel):
         "69",
         "70",
         "71",
-    ] = "71"
+        "72",
+    ] = "72"
     status: Literal["PASS", "REVIEW", "FAIL", "UNSUPPORTED"]
     board_sha256: Digest
     artifact_sha256: Mapping[RepositoryPath, Digest]
@@ -213,6 +257,10 @@ class FabricationConnectivitySummary(StrictModel):
     solder_mask_aperture_coverage: MaskApertureCoverage = "disabled"
     solder_mask_apertures_checked: Annotated[int, Field(ge=0)] = 0
     solder_mask_apertures_unreviewed: Annotated[int, Field(ge=0)] = 0
+    mask_aperture_minimum_coverage: MaskAreaMinimumCoverage = "disabled"
+    mask_aperture_minimums_declared: Annotated[int, Field(ge=0)] = 0
+    mask_aperture_minimums_checked: Annotated[int, Field(ge=0)] = 0
+    mask_aperture_minimums_unreviewed: Annotated[int, Field(ge=0)] = 0
     solder_paste_aperture_coverage: PasteApertureCoverage = "disabled"
     solder_paste_apertures_checked: Annotated[int, Field(ge=0)] = 0
     solder_paste_apertures_unreviewed: Annotated[int, Field(ge=0)] = 0
@@ -254,6 +302,28 @@ class FabricationConnectivitySummary(StrictModel):
             and not self.solder_mask_apertures_unreviewed
         ):
             raise ValueError("partial solder-mask coverage requires unreviewed pads")
+        if self.mask_aperture_minimum_coverage == "disabled" and (
+            self.mask_aperture_minimums_declared
+            or self.mask_aperture_minimums_checked
+            or self.mask_aperture_minimums_unreviewed
+        ):
+            raise ValueError("disabled mask-area checks cannot report requirement counts")
+        if self.mask_aperture_minimum_coverage == "complete" and (
+            self.mask_aperture_minimums_checked != self.mask_aperture_minimums_declared
+            or self.mask_aperture_minimums_unreviewed
+        ):
+            raise ValueError("complete mask-area coverage must check every declared minimum")
+        if self.mask_aperture_minimum_coverage == "partial" and (
+            not self.mask_aperture_minimums_unreviewed
+            or self.mask_aperture_minimums_checked + self.mask_aperture_minimums_unreviewed
+            != self.mask_aperture_minimums_declared
+        ):
+            raise ValueError("partial mask-area coverage must account for every minimum")
+        if self.mask_aperture_minimum_coverage == "unavailable" and (
+            self.mask_aperture_minimums_checked
+            or self.mask_aperture_minimums_unreviewed != self.mask_aperture_minimums_declared
+        ):
+            raise ValueError("unavailable mask-area coverage leaves every minimum unreviewed")
         if self.solder_paste_aperture_coverage == "disabled" and (
             self.solder_paste_apertures_checked or self.solder_paste_apertures_unreviewed
         ):

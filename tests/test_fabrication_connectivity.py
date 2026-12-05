@@ -220,7 +220,7 @@ def test_artifact_connectivity_reports_opens_shorts_and_intentional_isolation(
     assert {item.code for item in report.findings} == expected
     assert not report.unsupported_reasons, report.unsupported_reasons
     assert report.status == status
-    assert report.analyzer_version == "71"
+    assert report.analyzer_version == "72"
     assert report.board_sha256
     assert "fabrication/board.d356" in report.artifact_sha256
 
@@ -233,10 +233,10 @@ def test_artifact_connectivity_summary_preserves_previous_analyzer_versions(tmp_
         FabricationConnectivitySummary.model_validate(
             report.model_dump() | {"analyzer_version": version}
         ).analyzer_version
-        for version in ("66", "67", "68", "69", "70", "71")
+        for version in ("66", "67", "68", "69", "70", "71", "72")
     )
 
-    assert restored == ("66", "67", "68", "69", "70", "71")
+    assert restored == ("66", "67", "68", "69", "70", "71", "72")
 
 
 def test_configured_block_mode_and_exact_ignore_are_deterministic(tmp_path: Path) -> None:

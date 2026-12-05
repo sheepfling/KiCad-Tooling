@@ -332,13 +332,14 @@ class Rs485BusRequirement(StrictModel):
                 if up.rail_net in line_nets or down.rail_net in line_nets:
                     raise ValueError("RS-485 bias supply/reference nets must differ from pair nets")
                 bias_refs.extend((up.reference.casefold(), down.reference.casefold()))
-            elif isinstance(bias, Rs485InternalFailSafeRequirement):
-                if {item.casefold() for item in bias.transceiver_references} != (
-                    transceiver_references
-                ):
-                    raise ValueError(
-                        "Internal-failsafe declaration must name every local RS-485 transceiver"
-                    )
+            elif (
+                isinstance(bias, Rs485InternalFailSafeRequirement)
+                and {item.casefold() for item in bias.transceiver_references}
+                != transceiver_references
+            ):
+                raise ValueError(
+                    "Internal-failsafe declaration must name every local RS-485 transceiver"
+                )
         all_resistor_refs = [*termination_refs, *bias_refs]
         if len(set(all_resistor_refs)) != len(all_resistor_refs):
             raise ValueError("An RS-485 resistor cannot be reused across termination or bias roles")

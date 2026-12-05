@@ -27,7 +27,12 @@ from kicad_tooling.hwrepo.fabrication_paste_area_minimums import (
 from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
 from tests.fabrication_aperture_support import write_aperture_layer
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 _BOARD = Path(__file__).parent / (
     "fixtures/fabrication-connectivity/multilayer/four-layer-smd-paste-aperture.kicad_pcb"

@@ -146,6 +146,11 @@ Test-Path: tests/test_fabrication_gerber_end_marker.py
 Test-Path: tests/test_fabrication_gerber_region_closure.py
 Test-Path: tests/test_fabrication_ipc356_numeric_bounds.py
 Test-Path: tests/test_fabrication_lint_gate_scope.py
+Test-Path: tests/test_fabrication_mask_area_minimums.py
+Test-Path: tests/test_fabrication_mask_area_minimums_native.py
+Test-Path: tests/test_fabrication_mask_coverage.py
+Test-Path: tests/test_fabrication_paste_area_minimums.py
+Test-Path: tests/test_fabrication_paste_area_minimums_native.py
 Test-Path: tests/test_fabrication_raster_geometry_bounds.py
 Test-Path: tests/test_fabrication_raster_phase_stability.py
 Test-Path: tests/test_fabrication_raster_resolution_stability.py

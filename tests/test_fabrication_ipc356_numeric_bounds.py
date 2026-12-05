@@ -99,6 +99,6 @@ def test_normal_ipc_numeric_fields_remain_supported(tmp_path: Path) -> None:
 
     result = analyze_fabrication_connectivity(board, fabrication, FabricationConnectivitySettings())
 
-    assert result.analyzer_version == "71"
+    assert result.analyzer_version == "72"
     assert result.status == "PASS"
     assert result.unsupported_reasons == ()

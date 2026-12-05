@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.fabrication_connectivity_models import (
     FabricationConnectivitySettings,
     FabricationPasteApertureMinimum,
 )
+from tests.fabrication_aperture_support import shrink_native_circle_flash_aperture
 from tests.fabrication_connectivity_native_support import (
     export_fabrication_outputs,
     export_solder_paste_gerbers,
@@ -24,6 +25,7 @@ from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
     pytest.mark.pcb_lint,
     pytest.mark.native_kicad,
     pytest.mark.slow,
@@ -69,25 +71,6 @@ def _settings(
         paste_aperture_minimums=(minimum,),
         ignores=ignores,
     )
-
-
-def _shrink_flash_aperture(text: str, x_mm: int, y_mm: int) -> str:
-    """Shrink the selected circular aperture used by one exact native flash."""
-    command = f"X{x_mm * 1_000_000}Y{-y_mm * 1_000_000}D03*"
-    if text.count(command) != 1:
-        raise AssertionError(f"expected one native Gerber contact flash {command!r}")
-    prefix = text[: text.index(command)]
-    selections = re.findall(r"(?m)^D(\d+)\*$", prefix)
-    selected = next((int(code) for code in reversed(selections) if int(code) >= 10), None)
-    if selected is None:
-        raise AssertionError("native paste flash has no selected aperture")
-    definition = re.compile(rf"%ADD{selected}C,([0-9]+(?:\.[0-9]+)?)\*%")
-    matches = tuple(definition.finditer(text))
-    if len(matches) != 1 or float(matches[0].group(1)) != pytest.approx(1.2):
-        raise AssertionError("expected the source-sized 1.2 mm circular paste aperture")
-    match = matches[0]
-    replacement = match.group(0).replace(match.group(1), "0.3", 1)
-    return text[: match.start()] + replacement + text[match.end() :]
 
 
 def _shrink_freepoly_aperture(text: str, scale: float) -> str:
@@ -156,7 +139,7 @@ def test_native_centered_but_undersized_paste_opening_is_contract_review(
 
     paste_gerber = output_directory / "board-F_Paste.gbr"
     original = paste_gerber.read_text(encoding="utf-8")
-    shrunk = _shrink_flash_aperture(original, 9, 10)
+    shrunk = shrink_native_circle_flash_aperture(original, 9, 10, expected_diameter_mm=1.2)
     paste_gerber.write_text(shrunk, encoding="utf-8")
     report = analyze_fabrication_connectivity(board, output_directory, settings)
     repeated = analyze_fabrication_connectivity(board, output_directory, settings)

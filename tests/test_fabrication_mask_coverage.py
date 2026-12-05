@@ -28,7 +28,12 @@ from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
 from tests.fabrication_aperture_support import remove_aperture, write_aperture_layer
 from tests.fabrication_connectivity_support import write_synthetic_fabrication
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.fabrication_lint,
+    pytest.mark.pcb_lint,
+]
 
 _FIXTURES = Path(__file__).parent / "fixtures/fabrication-connectivity"
 _SMD_BOARD = _FIXTURES / "multilayer/four-layer-smd-land-flash.kicad_pcb"

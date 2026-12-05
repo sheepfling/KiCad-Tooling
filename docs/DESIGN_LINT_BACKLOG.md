@@ -875,13 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc944):** LINT-601
-  matches native pad-local 135° RoundRect lands without footprint rotation.
-  The local tag-scoped Docker selection passed 385 tests, including 14 exact
-  native cases on KiCad 10.0.0 and 10.0.5. GitHub Actions run 1411
-  (`47402927946`) passed the scoped evidence gate and installed-wheel
-  rehearsal against a separate project checkout. Package and preview jobs
-  were skipped under prerelease policy.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc954):** LINT-609
+  derives arbitrary pad-local rectangle and oval land rotations from exact
+  source geometry. The scoped Docker selection passed 227 tests, including 34
+  exact native cases on KiCad 10.0.0 and 10.0.5. GitHub Actions run
+  `47455062506` passed the scoped evidence gate and installed-wheel check
+  against a separate project checkout. Package and preview jobs were skipped
+  under prerelease policy.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
   matches native-verified combined RoundRect land rotations. The local
   tag-scoped Docker selection passed 377 tests, including 12 exact-version
@@ -34317,6 +34317,52 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc954` passed GitHub Actions
   run `47455062506`, including the installed-wheel check against a separate
   project checkout.
+
+#### LINT-610 — Check project-authored minimum solder-mask opening areas
+
+- **Status:** Implemented; local synthetic, exact-version native, and scoped
+  package acceptance passed. Hosted acceptance is pending.
+- **Gap:** Center coverage accepts any negative-polarity mask opening that
+  contains a source pad center. It can therefore miss a centered but
+  undersized opening when a project has an independent, reviewed minimum.
+- **Predicate:** For each explicit requirement, select one exact source
+  reference, pad, and `F.Mask` or `B.Mask` layer. Compare the measured area of
+  one centered Gerber flash or closed region with the project's positive
+  `minimum_area_ratio`, using nominal source-pad area as the denominator.
+  Emit `SOURCE_MASK_APERTURE_BELOW_MINIMUM_AREA` below the threshold; confirmed
+  zero-area output uses the same finding. The finding follows the existing
+  review/block and exact-fingerprint ignore policy. No universal mask ratio is
+  assumed or inferred.
+- **Boundary:** Supported single centered circular, rectangular, oval,
+  polygon, supported `FreePoly`, and closed-region openings are measured.
+  Custom padstacks, negative mask margins, mismatched or unknown source mask
+  assignments, unsupported shapes, multiple centered openings, and nearby
+  offset or segmented geometry remain unreviewed. Native compatibility is
+  checked on KiCad 10.0.0 and 10.0.5. Area comparison does not prove mask-web
+  spacing, solderability, manufacturing quality, or fabrication approval.
+- **Fixtures:** Tooling-owned synthetic tests cover below-threshold and exact
+  boundary areas, missing output, review/block/ignore decisions, duplicate
+  requirements, and unsupported geometry. Exact native exports from both
+  pinned versions provide a valid control and a one-aperture mutation fault.
+  No external or proprietary board source or fixture is used.
+- **Report compatibility:** Advance the fabrication-connectivity analyzer to
+  version 72 and report schema 12; retain analyzer compatibility with versions
+  66–71 and verify typed round-trips for versions 66–72.
+- **Selection:** The `fabrication_lint` gate explicitly selects 26 test modules
+  and typechecks 39 fabrication modules plus six shared gate modules. Its
+  native switch is
+  `KICAD_RUN_NATIVE_ARTIFACT_CONNECTIVITY` in the digest-pinned Docker lane.
+  No design-rule catalog entry or CLI/MCP operation changes in this gate.
+- **Local validation (2026-12-04):** The scoped runner passed 302 tests in
+  66.95 seconds, including exact mask and paste export cases on KiCad 10.0.0
+  and 10.0.5. Linux and Windows Pyright passed across all 45 selected modules.
+  Ruff, formatting, both Alphus profiles, Rumdl, mdrepo, module-size preflight,
+  wheel and source-distribution builds, installed-wheel origin/version checks,
+  and `git diff --check` passed. The installed wheel also passed inventory,
+  surface, verify, adapted-project, and playtest checks against the separate
+  public 0BSD training checkout at commit
+  `ed89536f0dbbcb013145af2994fef41b2250143e`.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

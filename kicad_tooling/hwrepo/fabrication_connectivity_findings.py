@@ -9,6 +9,7 @@ from .fabrication_connectivity_models import (
     FabricationConnectivityDrillEvidence,
     FabricationConnectivityFinding,
     FabricationConnectivityLandCoverageEvidence,
+    FabricationConnectivityMaskAreaEvidence,
     FabricationConnectivityPasteAreaEvidence,
 )
 
@@ -24,6 +25,7 @@ def finding_fingerprint(
     identity_location_mm: tuple[float, float] | None = None,
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None,
     paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None,
+    mask_area_evidence: FabricationConnectivityMaskAreaEvidence | None = None,
 ) -> str:
     """Hash stable source and artifact evidence fields for one finding."""
     payload: dict[str, object] = {"code": code, "net": net, "contacts": sorted(contacts)}
@@ -37,6 +39,8 @@ def finding_fingerprint(
         payload["land_coverage_evidence"] = land_coverage_evidence.model_dump(mode="json")
     if paste_area_evidence is not None:
         payload["paste_area_evidence"] = paste_area_evidence.model_dump(mode="json")
+    if mask_area_evidence is not None:
+        payload["mask_area_evidence"] = mask_area_evidence.model_dump(mode="json")
     if missing_layers:
         payload["missing_layers"] = sorted(missing_layers)
     if (
@@ -44,6 +48,7 @@ def finding_fingerprint(
         in {
             "SOURCE_LAND_FLASH_MISSING",
             "SOURCE_MASK_APERTURE_MISSING",
+            "SOURCE_MASK_APERTURE_BELOW_MINIMUM_AREA",
             "SOURCE_PASTE_APERTURE_MISSING",
             "SOURCE_PASTE_APERTURE_BELOW_MINIMUM_AREA",
             "SOURCE_LAND_GEOMETRY_UNREVIEWED",
@@ -71,6 +76,7 @@ def make_connectivity_finding(
     missing_layers: tuple[str, ...] = (),
     land_coverage_evidence: FabricationConnectivityLandCoverageEvidence | None = None,
     paste_area_evidence: FabricationConnectivityPasteAreaEvidence | None = None,
+    mask_area_evidence: FabricationConnectivityMaskAreaEvidence | None = None,
 ) -> FabricationConnectivityFinding:
     """Create one normalized typed observation using its canonical identity."""
     contacts = tuple(sorted(contact_labels))
@@ -87,12 +93,14 @@ def make_connectivity_finding(
             location,
             land_coverage_evidence,
             paste_area_evidence,
+            mask_area_evidence,
         ),
         net=net,
         contacts=contacts,
         location_mm=location,
         drill_evidence=drill_evidence,
         land_coverage_evidence=land_coverage_evidence,
+        mask_area_evidence=mask_area_evidence,
         paste_area_evidence=paste_area_evidence,
         raster_phase=raster_phase,  # type: ignore[arg-type]
         raster_density=raster_density,  # type: ignore[arg-type]

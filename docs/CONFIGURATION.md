@@ -390,6 +390,45 @@ fabrication constraints. Custom padstacks and unsupported source geometry
 remain unreviewed and make coverage partial or unavailable; the report does
 not count those pads as checked.
 
+When the project has a reviewed minimum mask-opening area for a specific pad,
+add an exact pad-and-layer requirement to `mask_aperture_minimums`:
+
+```json
+{
+  "release_exports": {
+    "gerber_layers": ["F.Cu", "B.Cu", "F.Mask", "B.Mask", "Edge.Cuts"],
+    "coordinate_origin": "absolute",
+    "supplier_formats": ["ipcd356"],
+    "fabrication_connectivity": {
+      "check_solder_mask_aperture_coverage": true,
+      "mask_aperture_minimums": [
+        {
+          "reference": "U1",
+          "pad": "17",
+          "layer": "F.Mask",
+          "minimum_area_ratio": 0.35
+        }
+      ]
+    }
+  }
+}
+```
+
+`minimum_area_ratio` is the minimum measured Gerber opening area divided by
+the nominal source pad area. Use a value reviewed for that project's assembly
+and fabrication requirements; the tool assumes no universal mask ratio. A
+smaller opening produces `SOURCE_MASK_APERTURE_BELOW_MINIMUM_AREA` and follows
+the configured `review` or `block` mode and exact-fingerprint ignore process.
+A confirmed absence near the pad has zero measured area and produces the same
+below-minimum finding. Nearby off-center, segmented, or ambiguous opening
+geometry remains unreviewed rather than receiving an area pass. Supported
+inputs are standard supported source pads with one centered circular,
+rectangular, oval, polygon, supported `FreePoly`, or closed filled-region
+opening. Custom padstacks, negative mask margins, mismatched source layers,
+unsupported shapes, and unknown aperture geometry remain unreviewed. This
+area comparison does not prove mask-web spacing, solderability, manufacturing
+quality, or fabrication approval.
+
 ### Review solder-paste aperture coverage
 
 Set `release_exports.fabrication_connectivity.check_solder_paste_aperture_coverage`

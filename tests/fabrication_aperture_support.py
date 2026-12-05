@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -47,3 +48,31 @@ def remove_aperture(path: Path, x_nm: int, y_nm: int) -> None:
     if text.count(command) != 1:
         raise AssertionError(f"expected one aperture command {command!r}")
     path.write_text(text.replace(command, "", 1), encoding="utf-8")
+
+
+def shrink_native_circle_flash_aperture(
+    text: str,
+    x_mm: float,
+    y_mm: float,
+    *,
+    expected_diameter_mm: float,
+    replacement_diameter_mm: float = 0.3,
+) -> str:
+    """Shrink one exact native Gerber circular flash aperture for a fault test."""
+    command = f"X{round(x_mm * 1_000_000)}Y{round(-y_mm * 1_000_000)}D03*"
+    if text.count(command) != 1:
+        raise AssertionError(f"expected one native Gerber contact flash {command!r}")
+    prefix = text[: text.index(command)]
+    selections = re.findall(r"(?m)^D(\d+)\*$", prefix)
+    selected = next((int(code) for code in reversed(selections) if int(code) >= 10), None)
+    if selected is None:
+        raise AssertionError("native Gerber flash has no selected aperture")
+    definition = re.compile(rf"%ADD{selected}C,([0-9]+(?:\.[0-9]+)?)\*%")
+    matches = tuple(definition.finditer(text))
+    if len(matches) != 1 or not math.isclose(
+        float(matches[0].group(1)), expected_diameter_mm, abs_tol=1e-9
+    ):
+        raise AssertionError("native Gerber flash does not use the expected circular aperture")
+    match = matches[0]
+    replacement = match.group(0).replace(match.group(1), f"{replacement_diameter_mm:.6f}", 1)
+    return text[: match.start()] + replacement + text[match.end() :]
