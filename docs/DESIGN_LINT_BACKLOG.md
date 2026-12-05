@@ -877,7 +877,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc964):** LINT-616
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc965):** LINT-617
+  prompts for source-backed IC supply-range coverage when no map is configured.
+  The scoped gate passed 518 tests, including the pinned KiCad 10.0.0/10.0.5
+  Docker fixture, Linux and Windows Pyright, wheel/sdist builds, and the
+  installed-wheel check against a separate public project checkout. GitHub
+  Actions run `47497852008` passed; package and preview jobs were skipped under
+  prerelease policy. See the LINT-617 record below for evidence and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc964):** LINT-616
   prompts for a project-authored decision when fitted IC power-input coverage
   is missing or disabled. The exact-tag local selection passed 522 tests,
   including the synthetic KiCad 10.0.0 and 10.0.5 Docker fixture. GitHub
@@ -34779,8 +34786,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-617 — Prompt when fitted IC supply-range coverage is unconfigured
 
-- **Status:** Implemented; synthetic source-binding and exact-version native
-  fault/control coverage pass locally. Hosted acceptance is pending.
+- **Status:** Hosted accepted; synthetic source-binding and exact-version
+  native fault/control coverage pass in local and hosted scoped acceptance.
 - **Priority:** P0 authored power-coverage visibility. LINT-616 asks for a
   power-connectivity endpoint decision. This prompt covers a separate gap:
   voltage-range checks and their map-coverage rules remain off when a project
@@ -34825,7 +34832,11 @@ acceptance threads while new lint features proceed:
   Markdown checks, module-size preflight, Linux and Windows Pyright,
   wheel/sdist builds, installed-wheel checks, and external/adapted public
   template playtests passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc965` passed
+  GitHub Actions run `47497852008` (run 1432). The scoped prerelease job passed
+  the tag-selected lint and type checks, wheel/sdist builds, and installed-wheel
+  check against the separate public project checkout. Package and preview jobs
+  were skipped under prerelease policy.
 
 ## Completion and release gate
 
