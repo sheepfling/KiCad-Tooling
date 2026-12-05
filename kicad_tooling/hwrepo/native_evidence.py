@@ -24,6 +24,9 @@ from .power_connectivity import power_connectivity_checks
 from .power_connectivity_coverage import (
     source_bound_power_connectivity_connector_coverage_check,
 )
+from .power_connectivity_ic_input_coverage import (
+    source_bound_power_connectivity_ic_input_coverage_check,
+)
 from .power_connectivity_ic_output_coverage import (
     source_bound_power_connectivity_ic_output_coverage_check,
 )
@@ -219,11 +222,25 @@ def verify_native(
                         "Retained netlist fails current connector power coverage: "
                         f"{coverage.detail}"
                     )
+                power_bound_inputs = bound_inputs(root, config, electrical)
+                input_coverage = source_bound_power_connectivity_ic_input_coverage_check(
+                    power_connectivity,
+                    netlist,
+                    power_bound_inputs,
+                )
                 output_coverage = source_bound_power_connectivity_ic_output_coverage_check(
                     power_connectivity,
                     netlist,
-                    bound_inputs(root, config, electrical),
+                    power_bound_inputs,
                 )
+                if (
+                    power_connectivity.component_power_input_coverage == "required"
+                    and input_coverage.status != "PASS"
+                ):
+                    raise ValueError(
+                        "Retained netlist fails current IC power-input coverage: "
+                        f"{input_coverage.detail}"
+                    )
                 if (
                     power_connectivity.component_power_output_coverage == "required"
                     and output_coverage.status != "PASS"

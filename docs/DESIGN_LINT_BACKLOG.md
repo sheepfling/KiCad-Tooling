@@ -875,14 +875,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc956):** LINT-610
-  checks project-authored minimum solder-mask opening areas against exact
-  source-pad geometry. The scoped local selection passed 302 tests, including
-  exact native fabrication controls on KiCad 10.0.0 and 10.0.5; a final Docker
-  rerun passed both focused mask-area native cases after the Ruff correction.
-  GitHub Actions run `47461509644` passed the scoped evidence gate and
-  installed-wheel check against a separate project checkout. Package and
-  preview jobs were skipped under prerelease policy.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc962):** LINT-614
+  requires an authored source disposition for every fitted IC pin KiCad types
+  as `power_out`. The scoped hosted job passed 35 tests, including the enabled
+  native fixture; Pyright, Windows typing, wheel/sdist builds, and installed-
+  wheel checks against a separate project checkout passed in GitHub Actions
+  run `47486813285`. Package and preview jobs were skipped under prerelease
+  policy. See the LINT-614 record below for local Docker and synthetic evidence.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
   matches native-verified combined RoundRect land rotations. The local
   tag-scoped Docker selection passed 377 tests, including 12 exact-version
@@ -34661,6 +34660,61 @@ acceptance threads while new lint features proceed:
   Windows typing, wheel/sdist builds, and the installed-wheel checks against a
   separate project checkout also passed. Package and preview jobs were skipped
   under prerelease policy.
+
+#### LINT-615 — Require fitted IC power inputs to be mapped or explicitly open
+
+- **Status:** Implemented as opt-in power-connectivity coverage. Focused
+  synthetic, CLI/MCP, retained-evidence, and exact-version native fault/control
+  checks pass locally; hosted prerelease acceptance is pending.
+- **Priority:** P0 power-map completeness. A project can declare a complete
+  source/load contract while omitting a fitted IC `power_in` endpoint if it has
+  not authored the separate component voltage-range map required by LINT-613.
+- **Predicate:** Opt in with
+  `power_connectivity.component_power_input_coverage = "required"`. Every
+  native `power_in` pin on a fitted U/IC reference must appear by exact pin as
+  a load endpoint and have one current net assignment. A deliberately open pin
+  must have an exact reason in `unconnected_component_supply_pin_reasons` and
+  must not appear in source or load endpoints. A native `power_in` cannot be
+  represented as a source endpoint. DNP components are excluded. Incomplete
+  pin/type inventories, missing endpoints, and stale open reasons are
+  `NOT_CONFIGURED`; missing source bindings are `NOT_RUN`.
+- **Boundary:** This checks completeness of the authored power endpoint map;
+  it does not require the voltage-range map, infer a valid source or rail, or
+  establish a pin's physical function, component rating, current capacity, or
+  PCB copper continuity. Native `power_in` types and U/IC reference matching
+  identify candidate pins but may be incomplete or wrong. The main
+  power-connectivity comparison separately checks the net assigned to each
+  declared endpoint.
+- **Cohort input:** LINT-031's kicad-happy PP-001 trial found that native ERC
+  already reports the simple undriven-input case, while the candidate's
+  inferred DC-path prompt did not prove source identity. This gate instead
+  detects omitted project endpoint coverage; it adopts no cohort code, path
+  threshold, or runtime dependency.
+- **Source binding:** The manifest, checks, electrical requirements, and
+  current native netlist must be source-bound. Analysis and retained evidence
+  replay call the same typed coverage service.
+- **Fixtures:** Synthetic cases cover full endpoint mapping without a voltage
+  range map, an omitted endpoint, a power input misclassified as a source, an
+  exact open-pin reason, an open pin without a reason, stale reasons, duplicate
+  net assignment, incomplete pin types, DNP exclusion, and connector scope.
+  CLI/MCP parity and retained-evidence replay cover the same service. A
+  tooling-owned KiCad schematic fault/control runs through digest-pinned
+  KiCad 10.0.0 and 10.0.5. No external or proprietary project source is used.
+- **Test selection:** Run
+  `tests/test_power_connectivity_ic_input_coverage.py`,
+  `tests/test_electrical_power_connectivity_ic_input_coverage_parity.py`, and
+  `tests/test_electrical_power_connectivity_coverage_evidence.py` with
+  `design_lint and power_lint`. Exact native acceptance extends
+  `tests/test_component_rating_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES`.
+- **Local validation (2026-12-05):** The focused power-connectivity, parity,
+  retained-evidence, and architecture selection passed 51 tests. The component
+  rating Docker lane passed the native complete/omitted IC input endpoint cases
+  on digest-pinned KiCad 10.0.0 and 10.0.5. Ruff check/format, Rumdl for the
+  changed Markdown, tag-scope preflight, and Linux/Windows Pyright for the
+  scoped power target set passed. The full power-lint area suite and local
+  package rehearsal were not run.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

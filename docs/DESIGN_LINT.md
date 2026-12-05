@@ -11164,6 +11164,47 @@ python -I -m pytest \
 The existing source-hashed component supply fixture also runs an omitted-pin
 fault and complete control through digest-pinned KiCad 10.0.0 and 10.0.5.
 
+### Require fitted IC power inputs to be accounted for
+
+Set `component_power_input_coverage` to `required` inside
+`power_connectivity` when the project wants every fitted U/IC pin that KiCad
+types as `power_in` accounted for by the source/load contract. Connected pins
+must appear as exact load endpoints. A deliberately open input must have an
+exact entry in `unconnected_component_supply_pin_reasons` and must not appear
+in any endpoint group:
+
+```json
+{
+  "power_connectivity": {
+    "component_power_input_coverage": "required",
+    "unconnected_component_supply_pin_reasons": {
+      "U8.4": "This reviewed supply option is intentionally unused"
+    }
+  }
+}
+```
+
+This coverage mode does not require a component voltage-range map. LINT-613's
+`component_supply_pin_coverage` remains available when the project also wants
+exact part identity, pin-function, and voltage-range requirements. Both modes
+use the current native pin inventory; DNP components are excluded. Incomplete
+or stale pin-type data and an omitted or misclassified endpoint produce
+`NOT_CONFIGURED`. Missing manifest, checks, or electrical-requirement source
+bindings produce `NOT_RUN`.
+
+The check treats native `power_in` as an inventory cue; it does not establish
+the physical device role, voltage range, valid source, current capacity, or PCB
+copper continuity. A coverage gap is not itself an electrical defect. The
+existing power-connectivity check validates the net for each endpoint the
+project declares.
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template python -I -m pytest \
+  tests/test_power_connectivity_ic_input_coverage.py \
+  tests/test_electrical_power_connectivity_ic_input_coverage_parity.py \
+  -m 'design_lint and power_lint'
+```
+
 ### Require fitted IC power outputs to be accounted for
 
 Set `component_power_output_coverage` to `required` inside

@@ -114,3 +114,19 @@ def test_ic_decoupling_models_have_a_bounded_theme_owner() -> None:
         model = getattr(ic_decoupling_models, name)
         assert model.__module__ == "kicad_tooling.hwrepo.ic_decoupling_models"
         assert not hasattr(shared_models, name)
+
+
+def test_ic_power_coverage_owners_stay_within_the_review_limit() -> None:
+    assert (
+        line_count(
+            REPO_ROOT / "kicad_tooling/ci_hosted_component_power_endpoint_coverage_fixture.py"
+        )
+        < IMPLEMENTATION_MAX_LINES
+    )
+    for filename in (
+        "power_connectivity_ic_coverage.py",
+        "power_connectivity_ic_input_coverage.py",
+        "power_connectivity_ic_output_coverage.py",
+        "power_connectivity_ic_inventory.py",
+    ):
+        assert line_count(HWREPO / filename) < IMPLEMENTATION_MAX_LINES

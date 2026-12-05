@@ -5,6 +5,9 @@ from __future__ import annotations
 from .component_supply_range_models import ComponentSupplyVoltageRangeMap
 from .electrical_report_models import BoundElectricalInputs, ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .power_connectivity_ic_input_coverage import (
+    source_bound_power_connectivity_ic_input_coverage_check,
+)
 from .power_connectivity_ic_inventory import fitted_integrated_circuit_pin_inventories
 from .power_connectivity_ic_output_coverage import (
     source_bound_power_connectivity_ic_output_coverage_check,
@@ -50,10 +53,13 @@ def source_bound_power_connectivity_ic_endpoint_coverage_checks(
     observed: NetlistContract,
     bound_inputs: BoundElectricalInputs,
 ) -> tuple[ElectricalCheck, ...]:
-    """Evaluate both source-mapped IC supply-input and power-output coverage checks."""
+    """Evaluate mapped supply, general power-input, and power-output coverage checks."""
     return (
         source_bound_power_connectivity_ic_supply_coverage_check(
             config, requirement, observed, bound_inputs
+        ),
+        source_bound_power_connectivity_ic_input_coverage_check(
+            requirement, observed, bound_inputs
         ),
         source_bound_power_connectivity_ic_output_coverage_check(
             requirement, observed, bound_inputs

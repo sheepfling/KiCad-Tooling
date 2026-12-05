@@ -123,6 +123,27 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
             ]["coverage_status"]
             == "PASS"
         )
+        input_coverage_results = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("component-power-input-connectivity-fixture/")
+        }
+        assert set(input_coverage_results) == {
+            "component-power-input-connectivity-fixture/omitted-endpoint",
+            "component-power-input-connectivity-fixture/complete-endpoints",
+        }
+        assert (
+            input_coverage_results["component-power-input-connectivity-fixture/omitted-endpoint"][
+                "coverage_status"
+            ]
+            == "NOT_CONFIGURED"
+        )
+        assert (
+            input_coverage_results["component-power-input-connectivity-fixture/complete-endpoints"][
+                "coverage_status"
+            ]
+            == "PASS"
+        )
         supply_range_native = supply_range_results["component-supply-range-fixture/native-export"]
         assert supply_range_native["status"] == "PASS"
         assert supply_range_native["kicad_version"] == version

@@ -189,3 +189,33 @@ def ic_power_output_connectivity_requirement(
             "rails": (rail,),
         }
     )
+
+
+def ic_power_input_connectivity_requirement(
+    *,
+    omit_input_pin: str | None = None,
+    unconnected_reasons: dict[str, str] | None = None,
+) -> PowerConnectivityAnalysis:
+    """Require every fitted IC power input to be mapped or explicitly open."""
+    requirement = ic_supply_connectivity_requirement()
+    rail = requirement.rails[0]
+    load = rail.loads[0]
+    if omit_input_pin is not None:
+        load = load.model_copy(
+            update={
+                "endpoints": tuple(
+                    endpoint
+                    for endpoint in load.endpoints
+                    if all(pin.casefold() != omit_input_pin.casefold() for pin in endpoint.pins)
+                )
+            }
+        )
+        rail = rail.model_copy(update={"loads": (load,)})
+    return requirement.model_copy(
+        update={
+            "component_supply_pin_coverage": "off",
+            "component_power_input_coverage": "required",
+            "unconnected_component_supply_pin_reasons": unconnected_reasons or {},
+            "rails": (rail,),
+        }
+    )

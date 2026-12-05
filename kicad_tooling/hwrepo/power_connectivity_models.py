@@ -94,6 +94,7 @@ class PowerConnectivityAnalysis(StrictModel):
     basis: NonEmptyText
     rails: Annotated[tuple[PowerConnectivityRailRequirement, ...], Field(min_length=1)]
     component_supply_pin_coverage: Literal["off", "required"] = "off"
+    component_power_input_coverage: Literal["off", "required"] = "off"
     unconnected_component_supply_pin_reasons: Mapping[Reference, NonEmptyText] = Field(
         default_factory=dict
     )
@@ -126,10 +127,11 @@ class PowerConnectivityAnalysis(StrictModel):
             raise ValueError("A power endpoint pin cannot be assigned to multiple rails or roles")
         if (
             self.component_supply_pin_coverage == "off"
+            and self.component_power_input_coverage == "off"
             and self.unconnected_component_supply_pin_reasons
         ):
             raise ValueError(
-                "Unconnected component supply-pin reasons require component supply coverage"
+                "Unconnected component supply-pin reasons require IC power-input or supply coverage"
             )
         if (
             self.component_power_output_coverage == "off"

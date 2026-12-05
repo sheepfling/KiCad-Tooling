@@ -48,7 +48,10 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     updated_contract = workspace.contract.model_copy(
         update={
             "power_connectivity": ic_supply_connectivity_requirement().model_copy(
-                update={"component_power_output_coverage": "required"}
+                update={
+                    "component_power_input_coverage": "required",
+                    "component_power_output_coverage": "required",
+                }
             )
         }
     )
@@ -126,6 +129,7 @@ def test_retained_electrical_and_native_evidence_replay_connector_supply_coverag
     checks = {item.id: item for item in retained.checks}
     assert checks["power-connectivity/connector-coverage"].status == "PASS"
     assert checks["power-connectivity/component-supply-coverage"].status == "PASS"
+    assert checks["power-connectivity/component-power-input-coverage"].status == "PASS"
     assert checks["power-connectivity/component-power-output-coverage"].status == "PASS"
 
     current_contract = ElectricalAnalysisContract.model_validate_json(

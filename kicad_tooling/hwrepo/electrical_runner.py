@@ -656,6 +656,22 @@ def _analyze(
                     )
                     checks.append(
                         ElectricalCheck(
+                            id="power-connectivity/component-power-input-coverage",
+                            status=(
+                                "NOT_RUN"
+                                if power_connectivity.component_power_input_coverage == "required"
+                                else "NOT_APPLICABLE"
+                            ),
+                            detail=(
+                                "Current source-bound IC power-input evidence is unavailable; "
+                                "power endpoint coverage was not evaluated."
+                                if power_connectivity.component_power_input_coverage == "required"
+                                else "IC power-input coverage was not requested by the power-connectivity contract."
+                            ),
+                        )
+                    )
+                    checks.append(
+                        ElectricalCheck(
                             id="power-connectivity/component-power-output-coverage",
                             status=(
                                 "NOT_RUN"
