@@ -875,13 +875,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc962):** LINT-614
-  requires an authored source disposition for every fitted IC pin KiCad types
-  as `power_out`. The scoped hosted job passed 35 tests, including the enabled
-  native fixture; Pyright, Windows typing, wheel/sdist builds, and installed-
-  wheel checks against a separate project checkout passed in GitHub Actions
-  run `47486813285`. Package and preview jobs were skipped under prerelease
-  policy. See the LINT-614 record below for local Docker and synthetic evidence.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc963):** LINT-615
+  requires every fitted IC `power_in` pin to have an authored load endpoint or
+  an explicit open-pin reason. The scoped hosted gate passed 52 tests, including
+  its enabled native fixture, Linux and Windows Pyright, wheel/sdist builds,
+  and installed-wheel checks against a separate public project checkout in
+  GitHub Actions run `47489856457`. Package and preview jobs were skipped under
+  prerelease policy. See the LINT-615 record below for the local Docker run and
+  synthetic evidence.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc943):** LINT-600
   matches native-verified combined RoundRect land rotations. The local
   tag-scoped Docker selection passed 377 tests, including 12 exact-version
@@ -34663,9 +34664,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-615 — Require fitted IC power inputs to be mapped or explicitly open
 
-- **Status:** Implemented as opt-in power-connectivity coverage. Focused
-  synthetic, CLI/MCP, retained-evidence, and exact-version native fault/control
-  checks pass locally; hosted prerelease acceptance is pending.
+- **Status:** Implemented as opt-in power-connectivity coverage and hosted-
+  accepted.
 - **Priority:** P0 power-map completeness. A project can declare a complete
   source/load contract while omitting a fitted IC `power_in` endpoint if it has
   not authored the separate component voltage-range map required by LINT-613.
@@ -34714,7 +34714,11 @@ acceptance threads while new lint features proceed:
   changed Markdown, tag-scope preflight, and Linux/Windows Pyright for the
   scoped power target set passed. The full power-lint area suite and local
   package rehearsal were not run.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance:** GitHub Actions run `47489856457` passed the scoped
+  prerelease gate with 52 tests, including the enabled native fixture. Linux
+  Pyright, Windows typing, wheel/sdist builds, and installed-wheel checks
+  against the separate public project checkout passed. Package and preview jobs
+  were skipped under prerelease policy.
 
 ## Completion and release gate
 
