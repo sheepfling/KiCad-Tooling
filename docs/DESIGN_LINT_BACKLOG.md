@@ -35201,7 +35201,10 @@ acceptance threads while new lint features proceed:
   external-template inventory/surface/verification, adapted-template checks,
   and external playtest passed. The complete receipt is under ignored
   `build/ci/run-7_omj__c/`.
-- **Hosted acceptance:** Pending the prerelease tag workflow.
+- **Hosted acceptance (2026-12-05):** Annotated tag `v0.5.3rc971` passed GitHub
+  Actions run `47523781868` (run 1438), including the tag-selected lint gate
+  and installed-wheel check against the separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
