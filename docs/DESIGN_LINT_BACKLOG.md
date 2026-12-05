@@ -34448,7 +34448,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-612 — Require connector supply coverage in the power contract
 
-- **Status:** Implemented; hosted acceptance pending.
+- **Status:** Accepted.
 - **Priority:** P0 power-map coverage. A valid subset of declared sources can
   pass while an independently mapped connector supply contact is absent from
   the project-authored source/load requirement.
@@ -34501,11 +34501,16 @@ acceptance threads while new lint features proceed:
   10.0.0 and 10.0.5. An offline installed-wheel rehearsal passed package
   origin/version checks, external inventory and CLI/MCP surface checks,
   controller verification, relocated-project verification, and playtest
-  against the separate public training checkout. The regular fresh resolver
-  install could not run locally because PyPI DNS was unavailable while
-  resolving pinned `pydantic==2.13.5`; the offline rehearsal used already
-  installed dependencies and `--no-deps`. The local CI run used
-  `--skip-mdrepo`; hosted acceptance remains pending.
+  against the separate public training checkout. The local fresh resolver
+  install could not run because PyPI DNS was unavailable while resolving
+  pinned `pydantic==2.13.5`; the offline rehearsal used already installed
+  dependencies and `--no-deps`. The local CI run used `--skip-mdrepo`.
+- **Hosted acceptance (2026-12-04):** Tag `v0.5.3rc958` passed the
+  `prerelease-lint-gate`, including tag-scope resolution, focused checks,
+  Linux/Windows Pyright, and the fresh installed-wheel rehearsal against the
+  separate public training checkout. GitHub Actions run
+  [47475411115](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47475411115)
+  completed successfully.
 
 ## Completion and release gate
 
