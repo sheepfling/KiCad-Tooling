@@ -892,7 +892,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc983):** LINT-633
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc984):** LINT-634
+  reviews assigned active connector contacts omitted from the project-authored
+  pinout. The local scoped gate passed 586 tests with 11,165 deselected,
+  including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub
+  Actions run `47715056798` passed tag-scope resolution, the scoped gate, and
+  the installed-wheel check against a separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-634 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc983):** LINT-633
   reviews assigned passive connector contacts omitted from the project-authored
   pinout. The local scoped gate passed 547 tests with 11,139 deselected,
   including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub
@@ -35798,7 +35806,7 @@ acceptance threads while new lint features proceed:
   passed: 586 tests, with 11,165 deselected; exact KiCad 10.0.0 and 10.0.5
   Docker fixtures, Ruff, Markdown, module-size, Pyright, Windows typing,
   wheel/sdist, installed-package, external-checkout, and relocated-template
-  gates all passed. Hosted tag acceptance is pending.
+  gates all passed. Hosted tag acceptance passed in Actions run 1451.
 - **Priority:** P1 connector pinout coverage. The recent connector pinout
   gates cover native power-input and power-output pins, passive supply and
   return functions, and other passive contacts. Peer assignment checks need
