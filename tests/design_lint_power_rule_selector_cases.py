@@ -4,6 +4,50 @@ from __future__ import annotations
 
 POWER_RULE_NODE_CASES = (
     (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_unconfigured_feedback_divider_prompts_for_project_decision",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_exact_feedback_map_suppresses_coverage_prompt",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_ambiguous_or_nonmatching_divider_shapes_stay_quiet",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_unmapped_fixed_output_device_without_fb_pin_is_not_inferred",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_compensation_capacitor_does_not_change_the_two_resistor_candidate",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_supported_exact_function_aliases_remain_reviewable",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_ambiguous_pin_assignments_and_types_stay_quiet",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_project_can_promote_disable_and_ignore_the_exact_candidate",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_coverage_review.py::test_fingerprint_binds_netlist_digest_and_native_pattern_order_is_stable",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_feedback_native_fixture.py::test_native_unconfigured_feedback_map_review_is_source_bound",
+    ),
+    (
+        "power.regulator_feedback_map_coverage_missing",
+        "tests/test_regulator_passive_map_coverage_parity.py::test_unconfigured_feedback_map_prompt_matches_cli_and_mcp",
+    ),
+    (
         "power.pin_function_net_role_conflict",
         "tests/test_power_pin_net_roles.py::test_positive_supply_pin_on_return_net",
     ),

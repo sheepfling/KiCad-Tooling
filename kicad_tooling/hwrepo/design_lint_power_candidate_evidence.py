@@ -14,6 +14,10 @@ from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
     NamedSupplyPinNegativeRailEvidence,
 )
+from .design_lint_power_regulator_feedback_coverage_evidence import (
+    RegulatorFeedbackCoverageFindingEvidence,
+    project_regulator_feedback_coverage_evidence,
+)
 from .design_lint_regulator_passive_candidate_evidence import (
     RegulatorPassiveMapCoverageFindingEvidence,
     RegulatorPassivePinRoleFindingEvidence,
@@ -50,6 +54,7 @@ PowerCandidateSource: TypeAlias = (
     | RegulatorPassiveTopologyFindingEvidence
     | RegulatorPassiveMapCoverageFindingEvidence
     | RegulatorPassivePinRoleFindingEvidence
+    | RegulatorFeedbackCoverageFindingEvidence
     | RegulatorSupportPinRoleFindingEvidence
     | RegulatorSupportPinNetFindingEvidence
     | RegulatorSupportPinNetCoverageFindingEvidence
@@ -336,6 +341,8 @@ def project_power_candidate_evidence(
                 "map_sha256": (source.map_sha256,),
             },
         )
+    if isinstance(source, RegulatorFeedbackCoverageFindingEvidence):
+        return project_regulator_feedback_coverage_evidence(source)
     if isinstance(source, IcDecouplingMapCoverageIssue):
         evidence = {
             "component": (source.reference,),

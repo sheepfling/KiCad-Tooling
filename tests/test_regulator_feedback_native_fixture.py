@@ -44,6 +44,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "split-feedback-fault": "U1: mapped feedback divider",
     }
 )
+FEEDBACK_MAP_COVERAGE_RULE_ID = "power.regulator_feedback_map_coverage_missing"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -158,3 +159,89 @@ def test_native_regulator_feedback_faults_and_control_are_source_bound(
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
         assert result["normalized_erc_sha256"] == result["repeat_normalized_erc_sha256"]
+
+
+@pytest.mark.design_lint_rule(rule_id=FEEDBACK_MAP_COVERAGE_RULE_ID)
+@pytest.mark.native_kicad
+@pytest.mark.slow
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES") != "1",
+    reason="native regulator-feedback fixtures run in the digest-pinned acceptance lane",
+)
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_unconfigured_feedback_map_review_is_source_bound(
+    tmp_path: Path,
+    version: str,
+) -> None:
+    fixture_root = Path(__file__).parent / "fixtures/design_lint"
+    fixtures = MappingProxyType(
+        {
+            "control": FIXTURES["control"],
+            "split-feedback": FIXTURES["split-feedback-fault"],
+        }
+    )
+    expected_hashes = MappingProxyType(
+        {
+            "control": EXPECTED_SOURCE_HASHES["control"],
+            "split-feedback": EXPECTED_SOURCE_HASHES["split-feedback-fault"],
+        }
+    )
+    expected = MappingProxyType(
+        {
+            "control": "U1: native feedback divider has no authored requirement",
+            "split-feedback": None,
+        }
+    )
+    for case, relative in fixtures.items():
+        assert (
+            hashlib.sha256((fixture_root / relative).read_bytes()).hexdigest()
+            == (expected_hashes[case])
+        )
+    policy = DesignLintPolicy()
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    root, _ = synthetic_design_lint_project(
+        tmp_path,
+        policy,
+        project_id="controller",
+        kicad_version=version,
+        image=image,
+    )
+    log = HostedLog(root, f"native-feedback-map-coverage-{version}")
+    reports = component_lint_fixture_lane(
+        root,
+        project="controller",
+        image=image,
+        log=log,
+        fixture_prefix="regulator-feedback-map-coverage-fixture",
+        project_id_prefix="synthetic-regulator-feedback-map-coverage",
+        rule_id=FEEDBACK_MAP_COVERAGE_RULE_ID,
+        fixtures=fixtures,
+        expected_subjects=expected,
+        policy=policy,
+    )
+    events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
+    native = next(
+        event
+        for event in events
+        if event["stage"] == "regulator-feedback-map-coverage-fixture/native-export"
+        and event["status"] == "PASS"
+    )
+
+    assert native["kicad_version"] == version
+    assert native["image"] == image
+    assert native["source_hashes"] == ",".join(
+        f"{case}:{expected_hashes[case]}" for case in fixtures
+    )
+    assert_native_fixture_mounts(root, native["command_receipt"])
+    assert reports["control"].netlist_sha256
+    assert (
+        next(
+            item
+            for item in reports["control"].findings
+            if item.rule_id == FEEDBACK_MAP_COVERAGE_RULE_ID
+        ).mode
+        == "review"
+    )
+    assert not any(
+        item.rule_id == FEEDBACK_MAP_COVERAGE_RULE_ID for item in reports["split-feedback"].findings
+    )

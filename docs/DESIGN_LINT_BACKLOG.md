@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 432 rules are implemented with synthetic regression coverage.
+The following 433 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 432 active rules.
+The catalog currently contains 433 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -741,6 +741,7 @@ skipped under prerelease policy.
 - `protection.channel_capacitance_budget_exceeded`
 - `oscillator.crystal_load_network_mismatch`
 - `power.regulator_feedback_mismatch`
+- `power.regulator_feedback_map_coverage_missing`
 - `power.regulator_required_passive_topology_mismatch`
 - `power.regulator_passive_topology_map_coverage_missing`
 - `power.regulator_pin_role_mismatch`
@@ -5009,7 +5010,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 432 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 433 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35376,6 +35377,67 @@ acceptance threads while new lint features proceed:
   (`47678943673`). The scoped lint gate, hosted separate-template installed
   wheel checks, and tag selector all passed; package and preview jobs were
   skipped under prerelease policy.
+
+#### LINT-627 — Review unconfigured native feedback-divider patterns
+
+- **Status:** Implemented as a default-`REVIEW` heuristic:
+  `power.regulator_feedback_map_coverage_missing`.
+- **Gap:** LINT-626 begins only after a project has authored a complete
+  adjustable-regulator feedback map. A clearly named native feedback pin and
+  two-resistor divider can otherwise remain outside that coverage path. The
+  topology cannot identify the device or state whether the requirement map is
+  applicable.
+- **Predicate:** Run only when current regulator feedback coverage is
+  `NOT_REQUESTED` and a native netlist digest is available. Require one fitted
+  component with one unambiguous `input` pin function exactly in `FB`, `FBK`,
+  `VFB`, `ADJ`, or `VADJ`, and one assigned `output`/`power_out` pin function
+  exactly in `OUT`, `OUTPUT`, or `VOUT`. Require exactly two fitted,
+  recognized, numeric direct resistors touching the feedback net: one connects
+  to the output pin's net; one connects to another net. Any other fitted
+  resistor with a standard `R` reference or exact `Device:R` symbol on the
+  feedback node that cannot be fully parsed suppresses the candidate. A
+  resistor array or nonstandard resistor identity may coexist with a detected
+  pattern and is not necessarily recognized. A missing map, visible function
+  text, and resistor values do not prove that the component is a regulator or
+  that this divider is electrically required.
+- **Evidence and policy:** The typed candidate binds the native netlist
+  digest, pin functions/types, assignments, resistor identities, and values.
+  It defaults to `review`; projects can select `block`, `off`, or ignore an
+  exact fingerprint with a reason. An authored feedback map suppresses this
+  prompt and activates its exact map checks. Native hash absence, stale or
+  incomplete coverage, ambiguous assignments, DNP devices, unsupported
+  resistor values, and unrecognized additional resistor branches are quiet.
+- **Fixtures:** Synthetic tests cover a detected pattern, supported exact pin
+  aliases, exact-map suppression, fixed-output/no-FB controls,
+  split/DNP/unsupported/extra-resistor and ambiguous-pin/type controls, map
+  modes, exact ignore, hash binding, and ordering stability. A
+  CLI/MCP parity test exercises the same project. The source-hashed native
+  control and split-feedback no-match schematic are exported with exact
+  KiCad 10.0.0 and 10.0.5 images. All fixture sources are tooling-owned and
+  synthetic.
+- **Incremental-value claim:** This prompt may make an unreviewed feedback-like
+  topology visible before project-specific coverage is authored. It adds
+  contract-coverage visibility, not a confirmed electrical-defect detector.
+  Device identification, false-positive rate, field precision, and reviewer
+  value remain unmeasured.
+- **Selection:** Run
+  `tests/test_regulator_feedback_coverage_review.py` and
+  `tests/test_regulator_passive_map_coverage_parity.py` under
+  `design_lint and power_lint and
+  design_lint_rule(rule_id="power.regulator_feedback_map_coverage_missing")`.
+  The native case is
+  `test_native_unconfigured_feedback_map_review_is_source_bound` in
+  `tests/test_regulator_feedback_native_fixture.py`, gated by
+  `KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES=1`.
+- **Local acceptance (2026-12-06):** `scripts/ci.py` passed 98 selected tests,
+  including the CLI/MCP parity test and the source-pinned Docker cases on
+  KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, Rumdl, mdrepo,
+  module-size preflight, Pyright, Windows Pyright, wheel/sdist/sdist-built
+  wheel, clean installation, installed-origin, and installed-version checks
+  passed. A separate tag-selection/native-gate preflight passed 421 tests.
+  The local runner did not use an external project checkout; hosted acceptance
+  remains pending.
+- **Hosted acceptance:** Pending the pushed prerelease tag.
 
 ## Completion and release gate
 

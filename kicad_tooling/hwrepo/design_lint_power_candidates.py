@@ -29,6 +29,9 @@ from .design_lint_power_input_coverage_review import (
     fitted_ic_power_input_coverage_configuration_candidates,
 )
 from .design_lint_power_inputs import PowerCandidateInputs
+from .design_lint_power_regulator_feedback_coverage_review import (
+    regulator_feedback_map_coverage_candidates,
+)
 from .design_lint_power_regulator_passive_coverage import (
     regulator_passive_map_coverage_candidates,
 )
@@ -114,6 +117,13 @@ def scan_power_candidates(
     ic_decoupling_map = inputs.ic_decoupling_map
     found.extend(
         regulator_required_passive_candidates(observed, inputs.regulator_passive_topology_map)
+    )
+    found.extend(
+        regulator_feedback_map_coverage_candidates(
+            observed,
+            inputs.regulator_feedback_coverage,
+            netlist_sha256,
+        )
     )
     found.extend(
         regulator_passive_map_coverage_candidates(

@@ -14330,6 +14330,56 @@
       ]
     },
     {
+      "rule_id": "power.regulator_feedback_map_coverage_missing",
+      "title": "Review a native feedback-divider pattern without an authored requirement",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Exact native pin-function, pin-type, net-assignment, fitted-resistor, and current netlist-digest evidence",
+      "predicate": "When regulator feedback coverage is NOT_REQUESTED, identify a fitted component with exactly one assigned input pin whose native function is FB, FBK, VFB, ADJ, or VADJ and exactly one assigned output or power_out pin whose native function is OUT, OUTPUT, or VOUT. Emit a REVIEW candidate only when exactly two fitted, recognized, numeric two-terminal resistors directly touch the feedback net, one connects to the output net, and the other connects to a distinct reference net. Any additional resistor using a standard R reference or exact Device:R symbol that is not fully recognized suppresses the candidate.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The prompt recognizes only exact native function aliases and input/output electrical types. It does not identify the device as a regulator or the pin as a required feedback pin; other aliases and pin types remain unclassified.",
+        "The shape requires two recognized fitted numeric direct resistors. DNP parts, resistor arrays, nonstandard resistor symbol identities, unsupported values, ambiguous pin assignments, extra recognized resistor branches, and indirect networks remain outside the predicate; an unrecognized array can coexist with another detected branch and still produce this review prompt.",
+        "Other components at the feedback node, resistor suitability, device identity, output target, reference voltage, tolerance, stability, compensation, startup, load response, ratings, PCB routing, and copper continuity are not verified. REVIEW requests a project-authored decision and does not assert a defect."
+      ],
+      "fault_fixtures": [
+        "tests.test_regulator_feedback_coverage_review.test_unconfigured_feedback_divider_prompts_for_project_decision",
+        "tests.test_regulator_feedback_coverage_review.test_supported_exact_function_aliases_remain_reviewable",
+        "tests.test_regulator_feedback_native_fixture.test_native_unconfigured_feedback_map_review_is_source_bound",
+        "tests.test_regulator_passive_map_coverage_parity.test_unconfigured_feedback_map_prompt_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_regulator_feedback_coverage_review.test_exact_feedback_map_suppresses_coverage_prompt",
+        "tests.test_regulator_feedback_coverage_review.test_ambiguous_or_nonmatching_divider_shapes_stay_quiet",
+        "tests.test_regulator_feedback_coverage_review.test_ambiguous_pin_assignments_and_types_stay_quiet",
+        "tests.test_regulator_feedback_coverage_review.test_unmapped_fixed_output_device_without_fb_pin_is_not_inferred",
+        "tests.test_regulator_feedback_native_fixture.test_native_unconfigured_feedback_map_review_is_source_bound"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_regulator_feedback_coverage_review.test_fingerprint_binds_netlist_digest_and_native_pattern_order_is_stable",
+        "tests.test_regulator_feedback_native_fixture.test_native_unconfigured_feedback_map_review_is_source_bound"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_coverage_review.py#regulator_feedback_map_coverage_candidates",
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_pattern.py#regulator_feedback_divider_patterns",
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_coverage_evidence.py#RegulatorFeedbackCoverageFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_coverage_evidence.py#project_regulator_feedback_coverage_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#PowerCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_coverage_review.py#regulator_feedback_map_coverage_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "interface.signal_divider_input_range_mismatch",
       "title": "Mapped signal divider differs from the authored receiver input range",
       "status": "active",

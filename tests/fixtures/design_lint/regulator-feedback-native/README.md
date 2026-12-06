@@ -18,3 +18,9 @@ membership, nominal resistance, calculated output interval, and zero ERC
 errors. These fixtures test the source-bound contract adapter; they do not
 validate a real regulator, datasheet, compensation network, stability, or PCB
 routing.
+
+The unconfigured feedback-map REVIEW heuristic also uses the control source as
+a candidate and the split-feedback source as a no-match control. It consumes
+the same native exports and reports the netlist digest with the matched pins,
+nets, and resistor values. This second use does not infer that either source
+contains a real regulator or an electrically required divider.

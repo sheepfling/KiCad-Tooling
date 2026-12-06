@@ -312,6 +312,7 @@ DesignLintRuleId = Literal[
     "oscillator.output_load_path_mismatch",
     "component.mapped_led_current_range_mismatch",
     "power.regulator_feedback_mismatch",
+    "power.regulator_feedback_map_coverage_missing",
     "power.regulator_required_passive_topology_mismatch",
     "power.regulator_passive_topology_map_coverage_missing",
     "power.regulator_pin_role_mismatch",

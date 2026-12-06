@@ -79,6 +79,46 @@ def test_each_power_source_loop_uses_the_typed_projection_adapter() -> None:
         ), source_name
 
 
+def test_regulator_feedback_coverage_heuristic_has_focused_typed_owners() -> None:
+    route = HWREPO / "design_lint_power_regulator_feedback_coverage_review.py"
+    pattern = HWREPO / "design_lint_power_regulator_feedback_pattern.py"
+    evidence = HWREPO / "design_lint_power_regulator_feedback_coverage_evidence.py"
+    owner = HWREPO / "design_lint_power_candidate_evidence.py"
+    rule = rule_catalog(rule_id="power.regulator_feedback_map_coverage_missing").rules[0]
+
+    assert all(
+        line_count(path) < IMPLEMENTATION_MAX_LINES for path in (route, pattern, evidence, owner)
+    )
+    assert rule.theme == "power"
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_coverage_review.py"
+        "#regulator_feedback_map_coverage_candidates"
+    )
+    assert rule.implementation_owner in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/design_lint_power_regulator_feedback_pattern.py"
+        "#regulator_feedback_divider_patterns"
+    ) in rule.implementation_refs
+
+    route_tree = ast.parse(route.read_text(encoding="utf-8"), filename=route.name)
+    route_function = next(
+        node
+        for node in route_tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "regulator_feedback_map_coverage_candidates"
+    )
+    calls = tuple(node for node in ast.walk(route_function) if isinstance(node, ast.Call))
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in calls
+    )
+    assert not any(isinstance(node, ast.keyword) and node.arg == "evidence" for node in calls)
+    pattern_source = pattern.read_text(encoding="utf-8")
+    assert "netlist_pin_net_index" in pattern_source
+    assert "direct_resistors" in pattern_source
+    assert "re.compile" not in pattern_source
+
+
 def test_power_pin_role_rules_use_bounded_source_evidence() -> None:
     source_owner = HWREPO / "design_lint_power_pin_role_evidence.py"
     source_tree = ast.parse(source_owner.read_text(encoding="utf-8"), filename=source_owner.name)

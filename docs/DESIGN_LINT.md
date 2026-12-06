@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 432 active rules.
+The catalog currently contains 433 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -5237,6 +5237,49 @@ findings, so this gate does not require the aggregate design-lint report to be
 PASS. The fixtures do not validate an actual regulator, datasheet, or analog
 performance. See the native fixture README and its case table:
 [README](../tests/fixtures/design_lint/regulator-feedback-native/README.md).
+
+## Review an unconfigured native feedback-divider pattern
+
+`power.regulator_feedback_map_coverage_missing` adds a default-`review`
+coverage prompt when the current policy has no `regulator_feedback_map` and the
+native netlist shows a narrow two-resistor feedback pattern. It requires one
+fitted component with exactly one assigned `FB`, `FBK`, `VFB`, `ADJ`, or `VADJ`
+input pin and one assigned `OUT`, `OUTPUT`, or `VOUT` output/power-output pin.
+Exactly two fitted, recognized, numeric resistors must touch the feedback net:
+one reaches the named output net and the other reaches a distinct reference
+net. An additional resistor using a standard `R` reference or the exact
+`Device:R` symbol suppresses the candidate if its direct path or value cannot
+be resolved.
+
+The finding is tied to the current native netlist digest and reports the pins,
+nets, resistor references, and values that matched. A project-authored
+`regulator_feedback_map` suppresses this coverage prompt; the mapped
+`power.regulator_feedback_mismatch` rule then checks the exact requirement.
+Project policy can promote the prompt to `block`, turn it `off`, or ignore the
+exact fingerprint with a reason.
+
+This pattern does not identify the component as a regulator or prove the pin
+must be feedback. It does not establish the output target, reference voltage,
+resistor suitability, analog performance, or PCB continuity. Alternate pin
+aliases/types, arrays, indirect networks, DNP/unknown-value branches, and
+ambiguous assignments are not classified. Resistor arrays and nonstandard
+resistor symbol identities may coexist with a detected two-resistor pattern
+and do not necessarily suppress this review. Additional non-resistor
+components on the feedback net also do not suppress it, so the pattern remains
+a prompt for independent project review.
+
+Run the focused synthetic/parity slice with:
+
+```sh
+python -I -m pytest tests/test_regulator_feedback_coverage_review.py \
+  tests/test_regulator_passive_map_coverage_parity.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.regulator_feedback_map_coverage_missing")'
+```
+
+The native cases reuse tooling-owned synthetic regulator sources and exact
+KiCad 10.0.0/10.0.5 images; set
+`KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES=1` to include them. They do not
+use external or private project sources.
 
 ## Review mapped regulator pin roles
 
