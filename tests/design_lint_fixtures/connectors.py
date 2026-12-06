@@ -178,6 +178,30 @@ def generic_connector_power_output_netlist(
     )
 
 
+def generic_connector_passive_supply_netlist(
+    *,
+    connected: bool = True,
+    function: str | None = "VBUS",
+    dnp_references: tuple[str, ...] = (),
+    references: tuple[str, ...] = ("J1", "J2"),
+) -> NetlistContract:
+    """Build connector contacts with passive pin types and supply-like functions."""
+    source = generic_connector_power_input_netlist(
+        connected=connected,
+        function=function,
+        electrical_type="passive",
+        dnp_references=dnp_references,
+        references=references,
+    )
+    return source.model_copy(
+        update={
+            "component_symbols": {
+                reference: "Synthetic:PassiveNamedSupplyPort" for reference in references
+            }
+        }
+    )
+
+
 def three_port_power_pin_drift(common: bool = False) -> NetlistContract:
     """Create sibling generic power contacts with a missing third assignment."""
     if common:

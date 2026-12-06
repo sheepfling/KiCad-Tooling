@@ -103,6 +103,7 @@ def source_bound_rule_ids() -> frozenset[str]:
                 "bus.can_termination_contract_coverage",
                 "connector.unreviewed_power_input_assignment",
                 "connector.unreviewed_power_output_assignment",
+                "connector.unreviewed_passive_supply_assignment",
             }
         )
         | schematic_erc_global_severity_rule_ids()

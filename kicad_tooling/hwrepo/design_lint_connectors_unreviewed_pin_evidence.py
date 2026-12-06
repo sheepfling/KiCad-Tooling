@@ -48,6 +48,7 @@ def current_unreviewed_assigned_connector_pins(
                 or pin_number.casefold() not in unaccounted
                 or pin.electrical_type is None
                 or not pin.nets
+                or observed.pin_functions.get(pin.component_pin) != pin.symbol_function
                 or observed.pin_electrical_types.get(pin.component_pin, "").strip().casefold()
                 != pin.electrical_type.strip().casefold()
                 or tuple(sorted(observed_nets_by_pin.get(native_pin, ()))) != pin.nets

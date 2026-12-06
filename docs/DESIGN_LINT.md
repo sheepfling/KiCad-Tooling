@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 436 active rules.
+The catalog currently contains 437 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -5880,6 +5880,51 @@ and 10.0.5:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_unconnected_power_output.py \
   -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_power_output_assignment")'
+```
+
+## Review passive named connector supplies omitted from the pinout
+
+`connector.unreviewed_passive_supply_assignment` emits a default `REVIEW`
+finding for an assigned, fitted, passive connector pin with an exact or
+unambiguous compound supply function recognized by
+`connector_power_function_key`, when the complete connector inventory has a
+review basis but the current connector review leaves that pin unaccounted.
+The native function, electrical type, pin number, and net membership must
+match the current connector-coverage evidence; the finding carries the raw
+netlist digest. `power_in` and `power_out` contacts remain with their specific
+coverage rules.
+
+This covers passive-typed connector contacts named `VBUS`, `VCC`, or another
+bounded supply alias. Qualifiers such as `VBUS_SENSE` do not qualify. The
+finding asks the project owner to record the pin's role or a reason it is
+outside the interface. A supply-like function does not establish voltage,
+direction, board role, required connection, or whether peers should share a
+net. Schematic assignment does not establish PCB continuity. Turning this
+prompt off does not complete connector coverage.
+
+Open contacts, DNP connectors, stale function/type/net evidence, complete
+interface or not-applicable dispositions, pins with another native electrical
+type, and connector candidates outside the scan are excluded. A complete but
+incorrect authored pinout remains outside this rule's detection.
+
+Run synthetic and CLI/MCP cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_unreviewed_passive_supply.py \
+  tests/test_design_lint_mcp_parity_unreviewed_passive_supply.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.unreviewed_passive_supply_assignment")'
+```
+
+The digest-pinned native lane exports a passive `VBUS` fault and a qualified
+`VBUS_SENSE` valid control twice on KiCad 10.0.0 and 10.0.5. The synthetic
+source hashes and fixture intent are recorded in the
+[fixture README](../tests/fixtures/design_lint/generic-connector-passive-supply/README.md):
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_unreviewed_passive_supply_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_passive_supply_assignment")'
 ```
 
 ## Review connector return-contact distribution

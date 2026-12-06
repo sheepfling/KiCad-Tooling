@@ -70,6 +70,7 @@ DesignLintRuleId = Literal[
     "connector.generic_peer_pin_all_open",
     "connector.unreviewed_power_input_assignment",
     "connector.unreviewed_power_output_assignment",
+    "connector.unreviewed_passive_supply_assignment",
     "component.repeated_supply_pin_function",
     "component.same_voltage_power_inputs_split",
     "component.repeated_return_pin_function",

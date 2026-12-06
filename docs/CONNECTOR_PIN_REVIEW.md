@@ -130,6 +130,15 @@ the same kind of coverage prompt from
 connector pin is a board source or establish a required shared net; the
 project-owned pinout still supplies that role decision.
 
+Some connector libraries type supply contacts as `passive` while naming the
+pin function `VBUS`, `VCC`, or another recognized supply alias. An assigned
+passive contact of this kind also receives a review prompt when it is absent
+from the current pinout, through
+`connector.unreviewed_passive_supply_assignment`. Qualified functions such as
+`VBUS_SENSE`, return contacts, open pins, and pins with directional power types
+are excluded. The name is only a clue: it does not establish voltage,
+direction, board role, or a required common connection.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

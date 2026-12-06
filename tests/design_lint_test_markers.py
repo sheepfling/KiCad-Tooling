@@ -6,6 +6,7 @@ from collections import defaultdict
 from types import MappingProxyType
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+from tests.design_lint_catalog_test_markers import CATALOG_LINT_TEST_MODULES
 from tests.design_lint_component_test_markers import COMPONENT_LINT_TEST_MODULES
 from tests.design_lint_connector_test_markers import CONNECTOR_LINT_TEST_MODULES
 from tests.design_lint_interface_test_markers import INTERFACE_LINT_TEST_MODULES
@@ -20,45 +21,7 @@ from tests.design_lint_return_path_test_markers import RETURN_PATH_LINT_TEST_MOD
 # it in the portable design_lint selection derived below.
 _LINT_AREA_MODULES = MappingProxyType(
     {
-        "catalog_lint": frozenset(
-            {
-                "tests/test_design_lint_backlog.py",
-                "tests/test_design_lint_catalog_documentation.py",
-                "tests/test_design_lint_catalog.py",
-                "tests/test_design_lint_default_mode_policy.py",
-                "tests/test_design_lint_catalog_fixtures.py",
-                "tests/test_design_lint_catalog_reachability.py",
-                "tests/test_lint_tag_selection_catalog.py",
-                "tests/test_design_lint_architecture_catalog.py",
-                "tests/test_design_lint_field_maturity.py",
-                "tests/test_design_lint_field_evidence_sources.py",
-                "tests/test_design_lint_fixture_reachability.py",
-                "tests/test_design_lint_architecture_theme_suites.py",
-                "tests/test_design_lint_architecture_pcb_mechanical_edge.py",
-                "tests/test_design_lint_architecture_pcb_differential_pair_unmapped.py",
-                "tests/test_design_lint_architecture_pcb_drc_exact_net_scope.py",
-                "tests/test_design_lint_architecture_pcb_drc_exact_netclass_scope.py",
-                "tests/test_design_lint_architecture_pcb_drc_exact_reference_scope.py",
-                "tests/test_design_lint_architecture_pcb_drc_exact_reference_pad_scope.py",
-                "tests/test_design_lint_native_gate_architecture.py",
-                "tests/test_design_lint_native_fixture_inventory_architecture.py",
-                "tests/test_design_lint_architecture_pytest_markers.py",
-                "tests/test_design_lint_architecture_pytest_collection.py",
-                "tests/test_design_lint_architecture_rule_selectors.py",
-                "tests/test_design_lint_architecture_component_supply_voltage_range.py",
-                "tests/test_design_lint_architecture_ic_decoupling_map_coverage.py",
-                "tests/test_design_lint_architecture_power_input_coverage.py",
-                "tests/test_design_lint_power_native_gate_architecture.py",
-                "tests/test_design_lint_architecture_pcb_dru_rule_selectors.py",
-                "tests/test_design_lint_architecture_pcb_dru_unknown_disallow_object.py",
-                "tests/test_design_lint_architecture_pcb_dru_empty_disallow.py",
-                "tests/test_design_lint_architecture_pcb_source_integrity.py",
-                "tests/test_design_lint_architecture_serial_endpoint_role_collision.py",
-                "tests/test_design_lint_architecture_named_rail_protocols.py",
-                "tests/test_design_lint_architecture_signal_divider.py",
-                "tests/test_design_lint_jtag_tdo_output_sharing_architecture.py",
-            }
-        ),
+        "catalog_lint": CATALOG_LINT_TEST_MODULES,
         "schematic_lint": frozenset(
             {
                 "tests/test_schematic_conflicting_placed_reference.py",
@@ -152,6 +115,10 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_connector_unconnected_power_output.py",
                 "tests/test_connector_unreviewed_power_output.py",
                 "tests/test_design_lint_mcp_parity_unreviewed_power_output.py",
+                "tests/test_connector_unreviewed_passive_supply.py",
+                "tests/test_connector_unreviewed_passive_supply_native.py",
+                "tests/test_design_lint_mcp_parity_unreviewed_passive_supply.py",
+                "tests/test_design_lint_architecture_connector_unreviewed_passive_supply.py",
                 "tests/test_design_lint_connector_power_pins.py",
                 "tests/test_design_lint_connector_named_power_input_peers.py",
                 "tests/test_design_lint_connector_named_power_input_divergence.py",
@@ -273,6 +240,10 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_native_netlist_dnp_field_collision.py",
                 "tests/test_schematic_reserved_dnp_property_native.py",
                 "tests/test_connector_fixture_lane_evidence.py",
+                "tests/test_connector_unreviewed_passive_supply.py",
+                "tests/test_connector_unreviewed_passive_supply_native.py",
+                "tests/test_design_lint_mcp_parity_unreviewed_passive_supply.py",
+                "tests/test_design_lint_architecture_connector_unreviewed_passive_supply.py",
                 "tests/test_ethernet_data_labels.py",
                 "tests/test_ethernet_management_labels.py",
                 "tests/test_design_lint_architecture_ethernet.py",

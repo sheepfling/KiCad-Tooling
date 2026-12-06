@@ -50,6 +50,9 @@ from .design_lint_connectors_supply_domains import (
     mapped_same_domain_supply_split_net_candidates,
     mapped_supply_domains_shared_net_candidates,
 )
+from .design_lint_connectors_unreviewed_passive_supply import (
+    unreviewed_passive_supply_candidates,
+)
 from .design_lint_connectors_unreviewed_power_input import (
     unreviewed_connected_power_input_candidates,
 )
@@ -88,6 +91,11 @@ def connector_candidates(
             netlist_sha256,
         ),
         *unreviewed_connected_power_output_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256,
+        ),
+        *unreviewed_passive_supply_candidates(
             observed,
             connector_coverage,
             netlist_sha256,

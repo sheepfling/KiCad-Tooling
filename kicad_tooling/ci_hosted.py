@@ -40,6 +40,9 @@ from .ci_hosted_connector_power_input_lane import connector_unconnected_power_in
 from .ci_hosted_connector_power_output import connector_unconnected_power_output_fixture_lane
 from .ci_hosted_connector_return_lane import connector_return_lint_fixture_lane
 from .ci_hosted_connector_return_signal_net import connector_return_signal_net_fixture_lane
+from .ci_hosted_connector_unreviewed_passive_supply import (
+    connector_unreviewed_passive_supply_fixture_lane,
+)
 from .ci_hosted_control_inputs import native_control_input_demo_lane
 from .ci_hosted_digital_peer_lane import digital_peer_fixture_lane as _digital_peer_fixture_lane
 from .ci_hosted_electrical_lane import electrical_lane, project_simulator
@@ -154,6 +157,7 @@ __all__ = (
     "connector_return_signal_net_fixture_lane",
     "connector_unconnected_power_input_fixture_lane",
     "connector_unconnected_power_output_fixture_lane",
+    "connector_unreviewed_passive_supply_fixture_lane",
     "digital_peer_fixture_lane",
     "electrical_lane",
     "empty_netlist_evidence_fixture_lane",

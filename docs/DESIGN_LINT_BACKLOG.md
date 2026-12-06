@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 434 rules are implemented with synthetic regression coverage.
+The following 437 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 434 active rules.
+The catalog currently contains 437 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -546,6 +546,9 @@ skipped under prerelease policy.
 - `connector.mapped_interface_power_contact_unassigned`
 - `connector.unconnected_power_input`
 - `connector.unconnected_power_output`
+- `connector.unreviewed_power_input_assignment`
+- `connector.unreviewed_power_output_assignment`
+- `connector.unreviewed_passive_supply_assignment`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -576,6 +579,7 @@ skipped under prerelease policy.
 - `power.connector_supply_coverage_unconfigured`
 - `returns.pcb_contract_unconfigured`
 - `power.ic_power_input_coverage_unconfigured`
+- `power.ic_power_output_coverage_unconfigured`
 - `power.gpio_to_control_input_voltage_review`
 - `power.open_drain_control_input_pullup_voltage_review`
 - `power.ic_decoupling_below_project_minimum`
@@ -885,7 +889,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc977):** LINT-627
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc980):** LINT-630
+  reviews assigned native connector power-output pins missing from the
+  project-authored pinout. The local scoped gate passed 534 tests with 11,069
+  deselected, including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures.
+  GitHub Actions run `47697517894` passed tag-scope resolution, the scoped gate,
+  and the installed-wheel check against a separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-630 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc977):** LINT-627
   adds a default-review prompt when a native feedback-divider pattern is present
   but no project-authored feedback requirement exists. The local scoped gate
   passed 98 tests, including CLI/MCP parity and digest-pinned KiCad 10.0.0 and
@@ -5018,7 +5030,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 433 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 437 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35614,6 +35626,63 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance:** GitHub Actions run `47697517894` passed for tag
   `v0.5.3rc980`, including tag-scope resolution, the scoped lint gate, and the
   installed-wheel check against the separate public template project.
+
+#### LINT-631 — Review assigned passive connector supply contacts missing from pinout coverage
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `connector.unreviewed_passive_supply_assignment`; local acceptance passed,
+  hosted acceptance pending.
+- **Priority:** P1 connector pinout coverage. LINT-629 and LINT-630 use native
+  `power_in` and `power_out` types. Some connector libraries instead mark a
+  supply contact `passive` while retaining a named function such as `VBUS`.
+  Open-pin checks and mapped-supply rules do not require that an assigned,
+  unreviewed contact receive a pinout decision.
+- **Predicate:** Only after complete connector-inventory review, prompt for
+  each fitted, assigned, unaccounted pin whose current native electrical type
+  is `passive` and whose exact function resolves through
+  `connector_power_function_key`. Require current agreement for symbol
+  function, electrical type, pin number, and net membership with connector
+  coverage evidence. The input/output assignment rules own their respective
+  native pin types.
+- **Evidence and boundary:** Bind the candidate to the connector pin, exact
+  native function and type, recognized supply category, assigned net,
+  connector-coverage state and review basis, interface-catalog identity when
+  available, and raw native-netlist digest. Exact and unambiguous compound
+  supply names are only clues; qualifiers such as sense, detect, enable,
+  switching, monitoring, feedback, status, negative polarity, or multiple
+  supply categories suppress this predicate. Function text does not establish
+  voltage, direction, board role, required connection, external wiring, or PCB
+  continuity. DNP, open, stale, already accounted, non-passive, and out-of-scan
+  contacts are excluded. A complete but incorrect authored pinout remains
+  outside the rule's detection.
+- **Incremental-value claim:** A passive `VBUS` contact with a current net
+  assignment is outside the native-direction-specific LINT-629/630 predicates
+  and unconnected-pin checks. The synthetic case asks for its missing pinout
+  decision; a `VBUS_SENSE` contact, return, unrelated signal, explicit
+  not-applicable disposition, and complete/stale-evidence controls remain
+  quiet. This adds coverage visibility, not an assertion of a power defect or
+  measured field precision.
+- **Fixtures:** Tooling-owned synthetic cases cover exact and compound supply
+  aliases, qualified sense names, returns and signals, power-in/out ownership,
+  open and DNP pins, missing inventory review, explicit not-applicable
+  decisions, stale function/type/net evidence, stable ordering, CLI/MCP parity,
+  project rule-off, and digest-pinned native fault/control exports. No cohort
+  or proprietary project source is stored.
+- **Selection:** Run `tests/test_connector_unreviewed_passive_supply.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_passive_supply.py` under
+  `design_lint and connector_lint` with rule ID
+  `connector.unreviewed_passive_supply_assignment`. The native case is
+  `tests/test_connector_unreviewed_passive_supply_native.py` gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local acceptance (2026-12-06):** Scoped `scripts/ci.py` passed with 537
+  selected tests and 11,090 deselected, including digest-pinned native Docker
+  fault/control exports on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles,
+  Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist/
+  sdist-wheel builds, clean installed-wheel origin/version checks, and external
+  and adapted public-template inventory, surface, verification, and playtest
+  passed against template commit `5ca79bedf665a9b6577d96b1d47f13ccd518c968`.
+  Receipt: `build/ci/run-qnbnexvj`.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 
