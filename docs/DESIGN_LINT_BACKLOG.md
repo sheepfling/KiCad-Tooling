@@ -884,7 +884,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc975):** LINT-625
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc976):** LINT-626
+  prompts for an authored regulator passive-topology decision after complete,
+  source-bound feedback coverage exists. The local scoped gate passed 524
+  tests, skipped 2, and deselected 11,009; the Docker fault/control fixtures
+  passed on KiCad 10.0.0 and 10.0.5. GitHub Actions run 1443
+  (`47678943673`) passed, including its installed-wheel check against a
+  separate public project checkout. Package and preview jobs were skipped
+  under prerelease policy. See the LINT-626 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc975):** LINT-625
   adds an opt-in review for simple series high-capacitance chains with a cell
   lacking a visible direct shunt. The hosted scoped gate passed 536 selected
   tests with 10,989 deselected, digest-pinned KiCad 10.0.0/10.0.5 Docker
@@ -35364,7 +35372,10 @@ acceptance threads while new lint features proceed:
   fault/control lane passed both KiCad versions (2 cases). The local runner did
   not target the external template checkout; that check is part of the hosted
   prerelease lane.
-- **Hosted acceptance:** Pending `v0.5.3rc976`.
+- **Hosted acceptance:** Tag `v0.5.3rc976` passed GitHub Actions run 1443
+  (`47678943673`). The scoped lint gate, hosted separate-template installed
+  wheel checks, and tag selector all passed; package and preview jobs were
+  skipped under prerelease policy.
 
 ## Completion and release gate
 
