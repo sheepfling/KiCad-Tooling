@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 439 active rules.
+The catalog currently contains 440 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -6010,6 +6010,48 @@ contact control twice on KiCad 10.0.0 and 10.0.5:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_unreviewed_passive_contact_native.py \
   -m 'design_lint and connector_lint and evidence_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_passive_contact_assignment")'
+```
+
+## Review other assigned active connector contacts omitted from the pinout
+
+`connector.unreviewed_active_contact_assignment` emits a default `REVIEW`
+finding for a fitted, assigned connector pin left outside the project-authored
+pinout when its native electrical type is `input`, `output`, `bidirectional`,
+`tri_state`, `open_collector`, or `open_emitter` and its function is meaningful
+and non-generic. Recognized supply and return functions remain with their
+specific checks. The current function, electrical type, pin number, assigned
+net, inventory-review basis, and raw netlist digest must match.
+
+Connector peer checks need comparable connector instances. This prompt also
+helps review a single connector whose active contacts are absent from the
+authored pinout. It is a review-aid increment: the broad connector coverage
+report already lists unaccounted pins and keeps coverage at `REVIEW`. Symbol
+function and electrical type do not establish protocol, direction at the board
+boundary, required net relationships, off-board wiring, or PCB continuity.
+Generic and numeric-only functions, passive or power pins, open contacts, DNP
+connectors, stale evidence, unsupported electrical types, and connectors
+outside the candidate scan are excluded. Turning this rule off does not
+complete connector coverage.
+
+Run the synthetic and CLI/MCP cases with:
+
+```sh
+.venv/bin/python -I -m pytest \\
+  tests/test_connector_unreviewed_active_contact.py \\
+  tests/test_design_lint_mcp_parity_unreviewed_active_contact.py \\
+  -m 'design_lint and connector_lint and evidence_lint and design_lint_rule(rule_id="connector.unreviewed_active_contact_assignment")'
+```
+
+The native fault and control schematics are synthetic, digest-pinned fixtures;
+their source record is in the
+[fixture README](../tests/fixtures/design_lint/active-connector-contact-native/README.md).
+The exact-version cases export one assigned `UART_RX` fault and one open
+contact control on KiCad 10.0.0 and 10.0.5:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \\
+  tests/test_connector_unreviewed_active_contact_native.py \\
+  -m 'design_lint and connector_lint and evidence_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_active_contact_assignment")'
 ```
 
 ## Review connector return-contact distribution

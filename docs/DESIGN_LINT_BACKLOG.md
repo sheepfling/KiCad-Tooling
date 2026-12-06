@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 439 rules are implemented with synthetic regression coverage.
+The following 440 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 439 active rules.
+The catalog currently contains 440 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -551,6 +551,7 @@ skipped under prerelease policy.
 - `connector.unreviewed_passive_supply_assignment`
 - `connector.unreviewed_passive_return_assignment`
 - `connector.unreviewed_passive_contact_assignment`
+- `connector.unreviewed_active_contact_assignment`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -891,7 +892,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc981):** LINT-631
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc983):** LINT-633
+  reviews assigned passive connector contacts omitted from the project-authored
+  pinout. The local scoped gate passed 547 tests with 11,139 deselected,
+  including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub
+  Actions run `47712454860` passed tag-scope resolution, the scoped gate, and
+  the installed-wheel check against a separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-633 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc981):** LINT-631
   reviews assigned passive connector supply contacts missing from the
   project-authored pinout. The local scoped gate passed 537 tests with 11,090
   deselected, including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures.
@@ -5032,7 +5041,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 439 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 440 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35779,6 +35788,52 @@ acceptance threads while new lint features proceed:
   `design_lint`, `connector_lint`, and `evidence_lint`, selecting rule ID
   `connector.unreviewed_passive_contact_assignment`. The native test is
   `tests/test_connector_unreviewed_passive_contact_native.py`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
+  10.0.5 images.
+
+#### LINT-634 — Review other assigned active connector contacts omitted from pinout coverage
+
+- **Status:** Implemented locally as the default-`REVIEW` rule
+  `connector.unreviewed_active_contact_assignment`. Scoped local acceptance
+  passed: 586 tests, with 11,165 deselected; exact KiCad 10.0.0 and 10.0.5
+  Docker fixtures, Ruff, Markdown, module-size, Pyright, Windows typing,
+  wheel/sdist, installed-package, external-checkout, and relocated-template
+  gates all passed. Hosted tag acceptance is pending.
+- **Priority:** P1 connector pinout coverage. The recent connector pinout
+  gates cover native power-input and power-output pins, passive supply and
+  return functions, and other passive contacts. Peer assignment checks need
+  comparable connector instances, so an assigned active signal pin on a
+  singleton or unmatched interface can remain outside their comparisons.
+- **Predicate:** With a complete connector-inventory review, prompt for each
+  fitted, assigned, unaccounted connector pin with one of the explicitly
+  supported active signal electrical types (`input`, `output`, `bidirectional`,
+  `tri_state`, `open_collector`, `open_emitter`) and a meaningful non-generic
+  function. Exclude recognized supply and return functions. Require exact
+  current agreement for function, electrical type, pin number, and assigned
+  net with connector-coverage evidence; bind the finding to the raw netlist
+  digest.
+- **Evidence and boundary:** This is a review-aid increment because broad
+  connector coverage already lists all unaccounted pins and retains `REVIEW`.
+  It gives the active pin its own stable, policy-addressable prompt. Native
+  function and electrical type do not establish protocol, direction at the
+  board boundary, required net relationships, off-board wiring, or PCB
+  continuity. Passive and power pins remain with their existing checks.
+  Generic/numeric-only functions, open, DNP, stale, unsupported, and
+  out-of-scan contacts are excluded. A current but wrong authored pinout can
+  suppress the prompt; turning the rule off does not complete coverage.
+- **Fixtures:** Synthetic fault/control cases cover active pin types,
+  UART/I2C/differential labels, exact supply and return exclusions, generic and
+  numeric-only functions, open/DNP contacts, explicit not-applicable
+  disposition, missing review basis/digest, stale source evidence, stable
+  ordering, one-connector isolation from peer heuristics, CLI/MCP parity,
+  rule-off behavior, and native exports on KiCad 10.0.0 and 10.0.5. The native
+  schematics are tooling-owned synthetic files; no cohort or proprietary
+  project source is stored.
+- **Selection:** Run `tests/test_connector_unreviewed_active_contact.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_active_contact.py` under
+  `design_lint`, `connector_lint`, and `evidence_lint`, selecting rule ID
+  `connector.unreviewed_active_contact_assignment`. The native test is
+  `tests/test_connector_unreviewed_active_contact_native.py`, gated by
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
   10.0.5 images.
 

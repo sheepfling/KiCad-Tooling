@@ -16,8 +16,8 @@ from kicad_tooling.hwrepo.design_lint_connectors_unreviewed_passive_contact impo
     unreviewed_passive_contact_candidates,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
-from tests.design_lint_fixtures.connector_unreviewed_passive_contact import (
-    passive_contact_connector_netlist,
+from tests.design_lint_fixtures.connector_unreviewed_pinout import (
+    unreviewed_connector_pinout_netlist,
 )
 
 pytestmark = [
@@ -55,7 +55,7 @@ def _candidates(
 
 
 def test_assigned_named_passive_contact_gets_individual_pinout_review() -> None:
-    observed = passive_contact_connector_netlist()
+    observed = unreviewed_connector_pinout_netlist()
     coverage = _coverage(observed)
 
     findings = unreviewed_passive_contact_candidates(observed, coverage, NETLIST_SHA256)
@@ -87,7 +87,7 @@ def test_assigned_named_passive_contact_gets_individual_pinout_review() -> None:
 
 @pytest.mark.parametrize("function", ("UART_RX", "SDA", "SCL", "D+", "D-", "SHIELD_GND"))
 def test_named_non_power_non_return_passive_contacts_are_reviewed(function: str) -> None:
-    observed = passive_contact_connector_netlist(function=function)
+    observed = unreviewed_connector_pinout_netlist(function=function)
 
     findings = _candidates(observed)
 
@@ -96,7 +96,7 @@ def test_named_non_power_non_return_passive_contacts_are_reviewed(function: str)
 
 
 def test_qualified_supply_like_name_gets_a_neutral_contact_prompt() -> None:
-    findings = _candidates(passive_contact_connector_netlist(function="VBUS_SENSE"))
+    findings = _candidates(unreviewed_connector_pinout_netlist(function="VBUS_SENSE"))
 
     assert len(findings) == 1
     assert findings[0].evidence["native_symbol_function"] == ("VBUS_SENSE",)
@@ -117,7 +117,7 @@ def test_qualified_supply_like_name_gets_a_neutral_contact_prompt() -> None:
     ),
 )
 def test_power_and_return_function_categories_stay_with_their_rules(function: str) -> None:
-    assert _candidates(passive_contact_connector_netlist(function=function)) == ()
+    assert _candidates(unreviewed_connector_pinout_netlist(function=function)) == ()
 
 
 @pytest.mark.parametrize(
@@ -136,7 +136,7 @@ def test_generic_nonpassive_open_and_dnp_contacts_are_controls(
     connected: bool,
     dnp: bool,
 ) -> None:
-    observed = passive_contact_connector_netlist(
+    observed = unreviewed_connector_pinout_netlist(
         function=function,
         electrical_type=electrical_type,
         connected=connected,
@@ -147,14 +147,14 @@ def test_generic_nonpassive_open_and_dnp_contacts_are_controls(
 
 
 def test_inventory_basis_and_netlist_digest_are_required() -> None:
-    observed = passive_contact_connector_netlist()
+    observed = unreviewed_connector_pinout_netlist()
 
     assert _candidates(observed, inventory_reviewed=False) == ()
     assert _candidates(observed, netlist_sha256=None) == ()
 
 
 def test_explicit_not_applicable_connector_review_suppresses_prompt() -> None:
-    observed = passive_contact_connector_netlist()
+    observed = unreviewed_connector_pinout_netlist()
     reviews = (
         ConnectorInterfaceReview(
             reference="J1",
@@ -167,7 +167,7 @@ def test_explicit_not_applicable_connector_review_suppresses_prompt() -> None:
 
 
 def test_stale_function_type_or_net_evidence_cannot_create_candidate() -> None:
-    observed = passive_contact_connector_netlist()
+    observed = unreviewed_connector_pinout_netlist()
     coverage = _coverage(observed)
     entry = coverage.entries[0]
     pin = entry.unreviewed_component_pin_evidence[0]
@@ -190,7 +190,7 @@ def test_stale_function_type_or_net_evidence_cannot_create_candidate() -> None:
 
 
 def test_candidate_order_is_stable_under_native_mapping_reordering() -> None:
-    observed = passive_contact_connector_netlist(function="UART_RX")
+    observed = unreviewed_connector_pinout_netlist(function="UART_RX")
     reordered = observed.model_copy(
         update={
             "components": dict(reversed(tuple(observed.components.items()))),

@@ -37,7 +37,7 @@ TEST_MODULES = (
     "test_connector_unreviewed_passive_contact_native.py",
     "test_design_lint_mcp_parity_unreviewed_passive_contact.py",
     "test_design_lint_architecture_connector_unreviewed_passive_contact.py",
-    "design_lint_fixtures/connector_unreviewed_passive_contact.py",
+    "design_lint_fixtures/connector_unreviewed_pinout.py",
 )
 
 

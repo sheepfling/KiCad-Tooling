@@ -270,6 +270,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.unreviewed_passive_contact_assignment": {
             "tests.test_connector_unreviewed_passive_contact_native.test_native_passive_contact_fault_and_open_control_are_source_bound",
         },
+        "connector.unreviewed_active_contact_assignment": {
+            "tests.test_connector_unreviewed_active_contact_native.test_native_active_contact_fault_and_open_control_are_source_bound",
+        },
         "component.unconnected_power_input": {
             "tests.test_component_power_input_native_fixture_lane.test_native_generic_component_power_input_cases_are_focused_and_repeatable",
         },

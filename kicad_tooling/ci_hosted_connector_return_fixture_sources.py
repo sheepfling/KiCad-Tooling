@@ -304,6 +304,9 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "passive-contact-fault": fixture_root / "passive-connector-contact-native/fault.kicad_sch",
         "passive-contact-open-control": fixture_root
         / "passive-connector-contact-native/open-control.kicad_sch",
+        "active-contact-fault": fixture_root / "active-connector-contact-native/fault.kicad_sch",
+        "active-contact-open-control": fixture_root
+        / "active-connector-contact-native/open-control.kicad_sch",
         "numeric-peer-open-fault": fixture_root
         / "connector-numeric-peer-open-native/fault.kicad_sch",
         "numeric-peer-open-control": fixture_root
@@ -478,6 +481,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "stateful-contact-control": "0d44469c1e8d5284289688e7f95154a600b43393cff13c7c2bf8ff9b129ac652",
         "passive-contact-fault": "c8d82a49f02aa57ada32916aba2a1a52a941b96471be8931a5a52da27ba0ac89",
         "passive-contact-open-control": "6c4b78a3913e4e922bac47c529d1ab2dd0b83f67170cb416bfbb213fa5c3e7b2",
+        "active-contact-fault": "f296059a0455e271a486d5a4a4689dfc3cb728bccb7dc5506d3ff759cc52b362",
+        "active-contact-open-control": "d67d5248eeb06ca87809d55371d5a5f77c12d47b46badb51ded6af46e4d2f711",
         "numeric-peer-open-fault": "fecaec12fc64b0cbc9bbe8c90a0a604868782128b2ae206b71f52ad3e8d3496d",
         "numeric-peer-open-control": "9db45f6376dc7c10e7dea042a3912ab4afca4ae3e7554b10a6ab847dd96701eb",
         "numeric-peer-open-no-connect-ambiguity": "2abc2eb0203e003e91fb42e1be6a9975a53d1387fc26752ed16c232ac4757847",

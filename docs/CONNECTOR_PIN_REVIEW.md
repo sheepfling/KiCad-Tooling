@@ -160,6 +160,13 @@ Generic and numeric-only functions, open contacts, directional types, stale
 evidence, DNP connectors, and incomplete inventory reviews remain outside this
 rule. Turning it off does not complete connector coverage.
 
+Assigned active signal contacts with meaningful functions receive a similar
+`connector.unreviewed_active_contact_assignment` prompt for native input,
+output, bidirectional, tri-state, open-collector, and open-emitter types. It
+helps review singleton connectors that peer-comparison checks cannot compare.
+The symbol does not establish protocol, board-boundary direction, required net
+relationships, or PCB continuity.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

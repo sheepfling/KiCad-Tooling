@@ -13,8 +13,8 @@ from tests.connector_unreviewed_power_parity_support import (
     inspect_design_lint_mcp,
     install_connector_inventory_review,
 )
-from tests.design_lint_fixtures.connector_unreviewed_passive_contact import (
-    passive_contact_connector_netlist,
+from tests.design_lint_fixtures.connector_unreviewed_pinout import (
+    unreviewed_connector_pinout_netlist,
 )
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.mcp_parity_support import parity_design_lint_policy, semantic_design_lint_report
@@ -42,7 +42,7 @@ IMPLEMENTATION_OWNER = (
 def _project(tmp_path: Path, policy: DesignLintPolicy):
     root, native = synthetic_design_lint_project(tmp_path, parity_design_lint_policy(policy))
     install_connector_inventory_review(root)
-    install_synthetic_netlist(native, contract_netlist_xml(passive_contact_connector_netlist()))
+    install_synthetic_netlist(native, contract_netlist_xml(unreviewed_connector_pinout_netlist()))
     return root, native
 
 
