@@ -35501,7 +35501,8 @@ acceptance threads while new lint features proceed:
   installed-wheel origin/version checks, and external/adapted public-template
   inventory, surfaces, verification, and playtest passed. Receipt:
   `build/ci/run-qrri95g8`.
-- **Hosted acceptance:** Pending the tagged prerelease gate.
+- **Hosted acceptance:** GitHub Actions run `47689142704` passed for tag
+  `v0.5.3rc978`, including tag-scope resolution and the scoped package gate.
 
 ## Completion and release gate
 
