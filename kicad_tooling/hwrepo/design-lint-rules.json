@@ -5632,12 +5632,61 @@
         "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#current_unreviewed_assigned_connector_pins",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#unreviewed_connector_pin_candidate_evidence",
         "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_power_input.py#unreviewed_connected_power_input_candidates",
         "kicad_tooling/hwrepo/design_lint_connector_candidate_dispatch.py#connector_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidates"
       ],
       "theme": "connectors",
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_power_input.py#unreviewed_connected_power_input_candidates"
+    },
+    {
+      "rule_id": "connector.unreviewed_power_output_assignment",
+      "title": "Assigned native connector power-output pin is not in the reviewed pinout",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist and the current project connector coverage report",
+      "predicate": "When the project has reviewed the complete connector inventory, emit one REVIEW candidate for each fitted connector pin that remains unaccounted for in its current interface or not-applicable review, has native electrical type power_out, and has an exact current net assignment. Require the native pin type, pin number, and net membership to match the coverage evidence and bind the finding to the raw netlist digest.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "A native power_out type does not establish that the connector contact is a board power source or identify its project-level role.",
+        "This is a pinout-coverage prompt. It does not require different connectors or pins to share a net, establish external wiring, or prove PCB copper continuity.",
+        "Only current unaccounted pins on connector candidates with a complete inventory-review basis are in scope. DNP connectors, explicit not-applicable or unlisted dispositions, open pins, stale entries, missing native pin types, and connectors outside the candidate scan are excluded.",
+        "A current complete connector review suppresses this prompt even if its authored role is wrong; separate source-matched role and electrical-contract checks must evaluate that decision. Turning this rule off does not make incomplete connector coverage complete."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_unreviewed_power_output.test_assigned_unreviewed_power_output_contacts_have_source_bound_review",
+        "tests.test_design_lint_mcp_parity_unreviewed_power_output.test_unreviewed_assigned_power_output_review_matches_between_cli_and_mcp",
+        "tests.test_connector_unconnected_power_output.test_generic_connector_power_output_fault_and_control_on_pinned_native_versions"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_unreviewed_power_output.test_open_other_typed_dnp_and_unreviewed_scope_contacts_are_controls",
+        "tests.test_connector_unreviewed_power_output.test_explicit_connector_not_applicable_review_suppresses_the_prompt",
+        "tests.test_connector_unreviewed_power_output.test_stale_connector_pin_evidence_cannot_emit_a_finding",
+        "tests.test_design_lint_mcp_parity_unreviewed_power_output.test_project_can_turn_off_output_prompt_without_losing_connector_coverage_gap",
+        "tests.test_connector_unconnected_power_output.test_generic_connector_power_output_fault_and_control_on_pinned_native_versions"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_connector_unreviewed_power_output.test_findings_are_stable_under_net_and_pin_mapping_order",
+        "tests.test_connector_unconnected_power_output.test_generic_connector_power_output_fault_and_control_on_pinned_native_versions"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#current_unreviewed_assigned_connector_pins",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#unreviewed_connector_pin_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_power_output.py#unreviewed_connected_power_output_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_candidate_dispatch.py#connector_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_power_output.py#unreviewed_connected_power_output_candidates"
     },
     {
       "rule_id": "component.unconnected_power_input",

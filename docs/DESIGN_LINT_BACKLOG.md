@@ -35560,6 +35560,59 @@ acceptance threads while new lint features proceed:
   `v0.5.3rc979`, including tag-scope resolution, the scoped lint gate, and the
   installed-wheel check against the separate public template project.
 
+#### LINT-630 — Review assigned native connector power-output pins missing from pinout coverage
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `connector.unreviewed_power_output_assignment`; local acceptance passed,
+  hosted acceptance pending.
+- **Priority:** P0 connector pinout coverage. The existing unconnected generic
+  power-output rule catches open pins, and LINT-612 covers connector contacts
+  already mapped as supplies. A connected native `power_out` pin outside a
+  reviewed connector map has no project-authored role for those checks to use.
+- **Predicate:** Only after the project records a complete connector-inventory
+  review, emit one finding for each fitted, current, unaccounted connector pin
+  with native electrical type `power_out` and a current net assignment. Require
+  exact agreement between the native pin type, pin number, and net membership
+  in current connector-coverage evidence before candidate construction.
+  Exclude DNP connectors, open pins, explicit interface/not-applicable
+  dispositions, and projects without a reviewed connector inventory.
+- **Evidence and boundary:** Bind the finding to the exact connector pin,
+  native function/type, assigned net, connector-coverage status, inventory
+  review basis, interface-catalog identity when available, and raw native
+  netlist digest. The prompt asks the project owner to author the connector
+  role or a reasoned unlisted disposition. Native `power_out` does not prove
+  that the pin is a board source or establish which connector contacts should
+  share a net. It does not prove external wiring or PCB copper continuity.
+  Incorrect symbol metadata, connector candidates outside the inventory scan,
+  and complete but incorrect project pinouts can evade the check.
+- **Incremental-value claim:** The synthetic assigned-control case reaches a
+  connected, unaccounted `power_out` pin that the existing open-pin rule does
+  not report; exact connector map checks have no authored role to compare.
+  This adds pinout-coverage visibility and remains a review prompt, not a
+  confirmed defect detector. No field precision or reviewer-time value is
+  claimed. Turning it off does not complete connector coverage.
+- **Fixtures:** Tooling-owned synthetic cases cover assigned and open pins,
+  `power_in` and passive-type controls, DNP, absent inventory review, explicit
+  not-applicable dispositions, stale type/net evidence, stable evidence order,
+  CLI/MCP parity, project rule-off, and digest-pinned KiCad 10.0.0/10.0.5
+  exports. Native exports reuse the existing synthetic generic connector
+  power-output fixture; no product or cohort project source is stored.
+- **Selection:** Run
+  `tests/test_connector_unreviewed_power_output.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_power_output.py` under
+  `design_lint and connector_lint` with rule ID
+  `connector.unreviewed_power_output_assignment`. The native case is
+  `tests/test_connector_unconnected_power_output.py` gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local acceptance (2026-12-06):** Scoped `scripts/ci.py` passed with 534
+  selected tests and 11,069 deselected, including digest-pinned native Docker
+  exports on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, Rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist/sdist-wheel
+  builds, installed-wheel origin/version checks, and external/adapted public
+  template inventory, surface, verification, and playtest passed. Receipt:
+  `build/ci/run-ev0iy6cq`.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

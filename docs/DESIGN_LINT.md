@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 435 active rules.
+The catalog currently contains 436 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -5835,6 +5835,51 @@ not-applicable dispositions on KiCad 10.0.0 and 10.0.5:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_unconnected_power_input_native_fixture_lane.py \
   -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_power_input_assignment")'
+```
+
+## Review assigned connector power-output pins omitted from the pinout
+
+`connector.unreviewed_power_output_assignment` emits a default `REVIEW`
+finding for each fitted connector pin that remains unaccounted for after a
+complete connector-inventory review, has native electrical type `power_out`,
+and has a current net assignment. The pin type, exact net membership, and
+coverage evidence must match the current native netlist; the finding carries
+the raw netlist digest.
+
+The existing `connector.unconnected_power_output` rule reviews open generic
+power-output contacts. Mapped-supply checks require a project-authored role.
+This check covers the assigned contact that remains outside the reviewed
+pinout. It asks the project owner to record the contact's interface role or
+why it is outside the interface. `power_out` does not establish that the
+connector contact is a board power source or that a peer contact must share
+its net. Schematic assignment does not establish PCB continuity. Connector
+coverage remains `REVIEW` even when this specific prompt is turned off.
+
+The check requires an inventory-review basis and excludes open pins, DNP
+connectors, explicit interface or not-applicable dispositions, stale coverage
+evidence, and connectors outside the candidate scan. Incorrect native symbol
+metadata and complete but incorrect project pinouts remain outside its
+detection.
+
+Run synthetic and CLI/MCP cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_unreviewed_power_output.py \
+  tests/test_design_lint_mcp_parity_unreviewed_power_output.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.unreviewed_power_output_assignment")'
+```
+
+The digest-pinned native case reuses the tooling-owned generic power-output
+connector fixture, verifying that the assigned control prompts for coverage
+while the open fault remains with the existing open-pin rule. It also checks
+that explicit not-applicable dispositions suppress the prompt on KiCad 10.0.0
+and 10.0.5:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_unconnected_power_output.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_power_output_assignment")'
 ```
 
 ## Review connector return-contact distribution

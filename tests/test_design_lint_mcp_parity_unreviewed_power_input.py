@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import asyncio
-import json
 from pathlib import Path
 
 import pytest
-from mcp import Client
 
-from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.evidence import digest
-from kicad_tooling.hwrepo.mcp_server import create_server
-from kicad_tooling.hwrepo.models import (
-    ConnectorInventoryReview,
-    ProjectManifest,
+from tests.connector_unreviewed_power_parity_support import (
+    inspect_design_lint_mcp,
+    install_connector_inventory_review,
 )
 from tests.design_lint_fixtures.connector_unreviewed_power_input import (
     connected_power_input_connector,
@@ -46,38 +41,6 @@ IMPLEMENTATION_OWNER = (
 )
 
 
-def _install_inventory_review(root: Path) -> None:
-    manifest_path = root / "projects/controller/project.json"
-    manifest = read_model(manifest_path, ProjectManifest)
-    write_model(
-        manifest_path,
-        manifest.model_copy(
-            update={
-                "connector_inventory_review": ConnectorInventoryReview(
-                    basis="Synthetic review checked the complete connector inventory"
-                )
-            }
-        ),
-    )
-
-
-def _inspect_mcp(root: Path, native: Path) -> DesignLintReport:
-    async def inspect() -> DesignLintReport:
-        async with Client(create_server(root), mode="legacy") as client:
-            result = await client.call_tool(
-                "inspect_design_lint",
-                {
-                    "project_id": "controller",
-                    "native_summary": native.relative_to(root).as_posix(),
-                },
-            )
-            assert not result.is_error, result.content
-            assert result.structured_content is not None
-            return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
-
-    return asyncio.run(inspect())
-
-
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_unreviewed_assigned_power_input_review_matches_between_cli_and_mcp(
     tmp_path: Path,
@@ -85,14 +48,14 @@ def test_unreviewed_assigned_power_input_review_matches_between_cli_and_mcp(
     root, native = synthetic_design_lint_project(
         tmp_path, parity_design_lint_policy(DesignLintPolicy())
     )
-    _install_inventory_review(root)
+    install_connector_inventory_review(root)
     observed = connected_power_input_connector()
     install_synthetic_netlist(native, contract_netlist_xml(observed))
 
     process = run_design_lint_cli(tmp_path, root, native)
     assert process.returncode in {0, 1}, process.stderr + process.stdout
     cli = DesignLintReport.model_validate_json(process.stdout)
-    mcp = _inspect_mcp(root, native)
+    mcp = inspect_design_lint_mcp(root, native)
 
     assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
     assert cli.status == "REVIEW"
@@ -126,7 +89,7 @@ def test_project_can_turn_off_unreviewed_power_input_prompt_without_losing_cover
         )
     )
     root, native = synthetic_design_lint_project(tmp_path, policy)
-    _install_inventory_review(root)
+    install_connector_inventory_review(root)
     install_synthetic_netlist(native, contract_netlist_xml(connected_power_input_connector()))
 
     process = run_design_lint_cli(tmp_path, root, native)

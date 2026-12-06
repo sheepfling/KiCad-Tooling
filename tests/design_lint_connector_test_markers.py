@@ -5,6 +5,9 @@ from __future__ import annotations
 CONNECTOR_LINT_TEST_MODULES = frozenset(
     {
         "tests/test_connector_unconnected_power_output.py",
+        "tests/test_connector_unreviewed_power_output.py",
+        "tests/test_design_lint_architecture_connector_unreviewed_power_output.py",
+        "tests/test_design_lint_mcp_parity_unreviewed_power_output.py",
         "tests/test_connector_unconnected_pin_candidate_evidence.py",
         "tests/test_design_lint_architecture_connector_unconnected_pin_candidate_evidence.py",
         "tests/test_connector_peer_candidate_evidence.py",

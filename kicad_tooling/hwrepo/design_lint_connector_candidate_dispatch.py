@@ -53,6 +53,9 @@ from .design_lint_connectors_supply_domains import (
 from .design_lint_connectors_unreviewed_power_input import (
     unreviewed_connected_power_input_candidates,
 )
+from .design_lint_connectors_unreviewed_power_output import (
+    unreviewed_connected_power_output_candidates,
+)
 from .design_lint_return_domain_candidates import return_domain_candidates
 from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
 from .design_lint_returns_pcb_contract import connector_return_path_configuration_candidates
@@ -80,6 +83,11 @@ def connector_candidates(
             power_output_review_enabled=power_output_review_enabled,
         ),
         *unreviewed_connected_power_input_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256,
+        ),
+        *unreviewed_connected_power_output_candidates(
             observed,
             connector_coverage,
             netlist_sha256,

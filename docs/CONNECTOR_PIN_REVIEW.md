@@ -124,6 +124,12 @@ interface map or document why it is outside the interface. This is a coverage
 prompt: KiCad's electrical type does not identify a supply, return, or required
 peer connection. Turning the rule off does not complete connector coverage.
 
+An assigned native `power_out` pin left outside the reviewed pinout receives
+the same kind of coverage prompt from
+`connector.unreviewed_power_output_assignment`. The type does not prove the
+connector pin is a board source or establish a required shared net; the
+project-owned pinout still supplies that role decision.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

@@ -261,6 +261,8 @@ def test_generic_connector_power_output_fault_and_control_on_pinned_native_versi
             "connector-power-output-fixture/native-export",
             "connector-power-output-fixture/fault",
             "connector-power-output-fixture/control",
+            "connector-power-output-fixture/fault-unreviewed-power-coverage",
+            "connector-power-output-fixture/control-unreviewed-power-coverage",
         }
         exported = results["connector-power-output-fixture/native-export"]
         assert exported["status"] == "PASS"
@@ -277,3 +279,16 @@ def test_generic_connector_power_output_fault_and_control_on_pinned_native_versi
             assert result["finding_count"] == finding_count
             assert result["repeatable"] == "true"
             assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+        unreviewed_fault = results["connector-power-output-fixture/fault-unreviewed-power-coverage"]
+        assert unreviewed_fault["status"] == "PASS"
+        assert unreviewed_fault["reviewed_contact_subjects"] == "none"
+        unreviewed_control = results[
+            "connector-power-output-fixture/control-unreviewed-power-coverage"
+        ]
+        assert unreviewed_control["status"] == "PASS"
+        assert unreviewed_control["kicad_version"] == version
+        assert len(unreviewed_control["native_netlist_sha256"]) == 64
+        assert unreviewed_control["reviewed_contact_subjects"].split(";") == [
+            "J1.1: assigned native power-output contact is not in connector review",
+            "J2.1: assigned native power-output contact is not in connector review",
+        ]

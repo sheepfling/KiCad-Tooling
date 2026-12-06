@@ -18,6 +18,7 @@ OWNER = (
 )
 MODULES = (
     "design_lint_connectors_unreviewed_power_input.py",
+    "design_lint_connectors_unreviewed_pin_evidence.py",
     "design_lint_connector_candidate_dispatch.py",
     "design_lint_candidate_aggregation.py",
 )
@@ -30,6 +31,10 @@ def test_catalog_names_the_connector_power_input_review_owner() -> None:
     assert rule.default_mode == "review"
     assert rule.implementation_owner == OWNER
     assert OWNER in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#"
+        "current_unreviewed_assigned_connector_pins"
+    ) in rule.implementation_refs
     assert rule.required_native_fixtures == ("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",)
 
 

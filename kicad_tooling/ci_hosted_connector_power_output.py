@@ -9,6 +9,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_connector_unreviewed_power_output import (
+    check_unreviewed_power_output_assignments,
+)
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
@@ -121,6 +124,7 @@ def connector_unconnected_power_output_fixture_lane(
     raw_hashes: dict[tuple[str, str], str] = {}
     for case, filename in cases.items():
         case_reports: dict[str, tuple[str, int]] = {}
+        unreviewed_power_reports: dict[str, tuple[str, ...]] = {}
         for run in ("first", "repeat"):
             netlist_path = output / f"{case}.{run}.netlist.xml"
             if not netlist_path.is_file():
@@ -129,6 +133,28 @@ def connector_unconnected_power_output_fixture_lane(
                 )
             observed = read_netlist(netlist_path)
             raw_hashes[(case, run)] = digest(netlist_path)
+            unreviewed_candidates = check_unreviewed_power_output_assignments(
+                observed,
+                raw_hashes[(case, run)],
+            )
+            expected_unreviewed_subjects = (
+                (
+                    "J1.1: assigned native power-output contact is not in connector review",
+                    "J2.1: assigned native power-output contact is not in connector review",
+                )
+                if case == "control"
+                else ()
+            )
+            if (
+                tuple(item.subject for item in unreviewed_candidates)
+                != expected_unreviewed_subjects
+            ):
+                raise ValueError(
+                    f"Native {case} expected assigned power-output coverage "
+                    f"{expected_unreviewed_subjects}; observed "
+                    f"{tuple(item.subject for item in unreviewed_candidates)}"
+                )
+            unreviewed_power_reports[run] = tuple(item.subject for item in unreviewed_candidates)
             expected_assignments = (
                 {"J1.1": (), "J1.2": ("GND",), "J2.1": (), "J2.2": ("GND",)}
                 if case == "fault"
@@ -197,6 +223,10 @@ def connector_unconnected_power_output_fixture_lane(
         repeatable = normalized_hashes[(case, "first")] == normalized_hashes[(case, "repeat")]
         if not repeatable:
             raise ValueError(f"Native {case} netlist differs after normalized repeat export")
+        if unreviewed_power_reports["first"] != unreviewed_power_reports["repeat"]:
+            raise ValueError(
+                f"Native {case} power-output coverage findings differ on repeat export"
+            )
         if digest(fixture_root / filename) != source_hashes[case]:
             raise ValueError(f"Synthetic {case} source changed during the native export")
         log.event(
@@ -215,4 +245,15 @@ def connector_unconnected_power_output_fixture_lane(
             repeatable=str(repeatable).lower(),
             repeatability_basis="normalized_netlist_contract",
             command_receipt=(scratch / "native.command.json").relative_to(root).as_posix(),
+        )
+        log.event(
+            f"{lane_name}/{case}-unreviewed-power-coverage",
+            "PASS",
+            project=project,
+            kicad_version=config.kicad_version,
+            image=pinned,
+            native_netlist_sha256=raw_hashes[(case, "first")],
+            reviewed_contact_subjects=";".join(unreviewed_power_reports["first"]) or "none",
+            repeatable="true",
+            valid_control="explicit-not-applicable-connector-dispositions",
         )
