@@ -147,6 +147,19 @@ require separate returns to be joined; a reviewed interface can preserve
 distinct return domains. Shield and chassis functions stay separate, and
 schematic assignment does not prove PCB continuity.
 
+Other assigned, named passive contacts left outside the approved pinout receive
+`connector.unreviewed_passive_contact_assignment` when a complete connector
+inventory review exists. This catches contacts such as `UART_TX`, `SDA`, or
+`D+` that are not classified by the bounded supply or return rules. The
+connector coverage report already lists unaccounted pins and keeps the project
+at `REVIEW`; this rule adds a focused, individually overridable pin finding.
+Qualified names such as `VBUS_SENSE` can receive this neutral contact prompt
+because the supply check does not classify them as a supply. Function text
+does not identify the contact's role or say whether it should share a net.
+Generic and numeric-only functions, open contacts, directional types, stale
+evidence, DNP connectors, and incomplete inventory reviews remain outside this
+rule. Turning it off does not complete connector coverage.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

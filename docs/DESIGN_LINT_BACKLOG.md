@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 438 rules are implemented with synthetic regression coverage.
+The following 439 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 438 active rules.
+The catalog currently contains 439 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -550,6 +550,7 @@ skipped under prerelease policy.
 - `connector.unreviewed_power_output_assignment`
 - `connector.unreviewed_passive_supply_assignment`
 - `connector.unreviewed_passive_return_assignment`
+- `connector.unreviewed_passive_contact_assignment`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -5031,7 +5032,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 438 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 439 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35735,6 +35736,51 @@ acceptance threads while new lint features proceed:
   exports; both Pyright targets, package/source builds, clean wheel install, and
   external plus relocated-template rehearsals passed. Hosted tag acceptance
   passed in Actions run 1449.
+
+#### LINT-633 — Review other assigned passive connector contacts omitted from pinout coverage
+
+- **Status:** Implemented locally as the default-`REVIEW` rule
+  `connector.unreviewed_passive_contact_assignment`. Scoped local acceptance
+  passed: 547 tests, with 11,139 deselected; exact KiCad 10.0.0 and 10.0.5
+  Docker fixtures, Ruff, Markdown, module-size, Pyright, Windows typing,
+  wheel/sdist, installed-package, external-checkout, and relocated-template
+  gates all passed. Hosted tag acceptance is pending.
+- **Priority:** P1 connector pinout coverage. LINT-629 through LINT-632 own
+  assigned connector power-input, power-output, named-supply, and return
+  contacts. This catch-all covers other assigned, named passive contacts such
+  as UART and I2C contacts that remain outside a complete project-authored
+  connector review.
+- **Predicate:** With a complete connector-inventory review, prompt for each
+  fitted, assigned, unaccounted passive connector pin with a meaningful,
+  non-generic native function that is not an exact or unambiguous supply
+  category and is not a recognized return. Require exact current agreement for
+  function, electrical type, pin number, and assigned nets with connector
+  coverage evidence; bind the finding to the raw native-netlist digest.
+- **Evidence and boundary:** The broad connector coverage report already lists
+  unaccounted pins and keeps the project at `REVIEW`. This rule adds a stable,
+  individually policy-addressable pinout prompt; it is a measured review-aid
+  increment, not independent electrical-defect detection. Function text does
+  not classify signal, supply, return, shield, or chassis role or state whether
+  pins should be connected. Qualified names such as `VBUS_SENSE` can receive a
+  neutral contact prompt because they do not have an unambiguous supply
+  category. Generic/numeric-only, open, DNP, stale, non-passive, and
+  out-of-scan contacts are excluded. Turning the rule off does not complete
+  coverage. Schematic assignments do not prove PCB continuity.
+- **Fixtures:** Synthetic cases cover UART, SDA/SCL, differential data labels,
+  a qualified supply-like function, exact supply and return controls, generic
+  and numeric-only functions, open/DNP/directional contacts, explicit
+  not-applicable disposition, missing review basis/digest, stale source
+  evidence, stable ordering, one-connector isolation from peer heuristics,
+  CLI/MCP parity, rule-off behavior, and exact-version native export. The
+  native fault/control schematics are tooling-owned synthetic files; no cohort
+  or proprietary project source is stored.
+- **Selection:** Run `tests/test_connector_unreviewed_passive_contact.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_passive_contact.py` under
+  `design_lint`, `connector_lint`, and `evidence_lint`, selecting rule ID
+  `connector.unreviewed_passive_contact_assignment`. The native test is
+  `tests/test_connector_unreviewed_passive_contact_native.py`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
+  10.0.5 images.
 
 ## Completion and release gate
 
