@@ -275,3 +275,46 @@ def test_authored_power_map_rules_use_bounded_source_evidence() -> None:
             ),
         }[rule_id]
         assert expected_validation_owner in rule.implementation_refs
+
+
+def test_series_storage_balance_candidate_has_a_small_typed_power_owner() -> None:
+    source_owner = HWREPO / "power_series_capacitor_balance.py"
+    candidate_owner = HWREPO / "design_lint_power_series_storage.py"
+    source_tree = ast.parse(source_owner.read_text(encoding="utf-8"), filename=source_owner.name)
+    candidate_tree = ast.parse(
+        candidate_owner.read_text(encoding="utf-8"), filename=candidate_owner.name
+    )
+    candidate_function = next(
+        node
+        for node in candidate_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "series_capacitor_balance_candidates"
+    )
+    candidate_calls = [node for node in ast.walk(candidate_function) if isinstance(node, ast.Call)]
+    rule = rule_catalog(rule_id="power.series_capacitor_balance_review").rules[0]
+
+    assert line_count(source_owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(candidate_owner) < IMPLEMENTATION_MAX_LINES
+    assert {node.name for node in source_tree.body if isinstance(node, ast.ClassDef)} >= {
+        "SeriesCapacitorCell",
+        "SeriesCapacitorBalanceReview",
+    }
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == "series_capacitor_balance_reviews"
+        for node in source_tree.body
+    )
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in candidate_calls
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in candidate_calls
+    )
+    assert rule.theme == "power"
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/design_lint_power_series_storage.py#"
+        "series_capacitor_balance_candidates"
+    )
+    assert (
+        "kicad_tooling/hwrepo/power_series_capacitor_balance.py#series_capacitor_balance_reviews"
+        in rule.implementation_refs
+    )

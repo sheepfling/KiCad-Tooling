@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 430 active rules.
+The catalog currently contains 431 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -12307,11 +12307,63 @@ operating bounds with project-reviewed values. If the check is promoted to
 `block`, the project owner must first approve how nominal capacitance, load
 current, voltage window, and the omitted electrical effects apply to that design.
 
-The project authors every operating assumption independently; the checker does not infer storage
-intent from a reference designator, symbol, or net name. See the
-See the LINT-308 and LINT-309 records in the
-[design lint backlog](DESIGN_LINT_BACKLOG.md), plus the
+The project authors every operating assumption independently; the checker does
+not infer storage intent from a reference designator, symbol, or net name. See
+the LINT-308 and LINT-309 records in the [design lint backlog](DESIGN_LINT_BACKLOG.md), plus the
 [synthetic native fixtures](../tests/fixtures/design_lint/capacitor-hold-up-native/README.md).
+
+## Review high-capacitance series chains without visible cell shunts
+
+`power.series_capacitor_balance_review` is an opt-in screening heuristic for
+simple series chains of recognized, fitted two-pin capacitor symbols with
+explicit values of at least 100 mF. It reports a chain when at least one cell
+has no recognized fitted resistor directly spanning its terminal nets. The
+100 mF cutoff only bounds this review prompt; it does not classify EDLC parts
+or state that balancing is required. The rule defaults to `off`; enable it in
+the project's `tests/contract.json` after reviewing the candidate pattern:
+
+```json
+{
+  "design_lint": {
+    "schema_version": "1",
+    "rules": [
+      {
+        "rule_id": "power.series_capacitor_balance_review",
+        "mode": "review",
+        "reason": "Review large series-capacitor strings for the approved balance design"
+      }
+    ]
+  }
+}
+```
+
+Simple unbranched paths of two or more cells are in scope. Unknown or smaller
+values, incomplete or ambiguous pin assignments, DNP cells, parallel cells,
+branched topologies, and custom unrecognized capacitor symbols stay quiet.
+Active or module-integrated balancing can be valid; document and review that
+strategy before recording an exact-finding ignore. A visible resistor is only
+topology evidence: the rule does not assess resistor sizing, voltage sharing,
+charge current, inrush, hold-up, lifetime, placement, copper continuity, or
+manufacturing readiness. It does not infer an electrical requirement from
+reference text or connectivity.
+
+The synthetic fault and passive-control schematics are source-hashed and
+exported twice on digest-pinned KiCad 10.0.0 and 10.0.5 images. The CLI/MCP
+parity fixture runs both adapters against the same synthetic source-bound
+netlist:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_series_storage_balance.py \
+  tests/test_series_storage_balance_parity.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.series_capacitor_balance_review")'
+
+KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES=1 \
+  .venv/bin/python -I -m pytest tests/test_series_storage_balance_native_fixture.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.series_capacitor_balance_review")'
+```
+
+See the [LINT-625 record][lint625-record] and the
+[source-hashed synthetic fixtures][series-storage-fixtures].
 
 ## Review unscoped exposed-pad pin functions
 
@@ -12435,6 +12487,8 @@ Review the actual board and assembly requirements before approving a build.
 [duplicate-pad-conflict-fixture]: ../tests/fixtures/design_lint/pcb-duplicate-pad-net-conflict/README.md
 [lint448-track-angle]: DESIGN_LINT_BACKLOG.md#lint-448--review-project-authored-per-net-track-angle-drc-coverage
 [track-angle-fixture]: ../tests/fixtures/design_lint/pcb-track-angle/README.md
+[lint625-record]: DESIGN_LINT_BACKLOG.md#lint-625--review-high-capacitance-series-cell-balance-coverage
+[series-storage-fixtures]: ../tests/fixtures/design_lint/series-storage-balance-native/README.md
 
 [serial-connector-rail-fixture]:
   ../tests/fixtures/design_lint/serial-connector-signal-named-rail-native/README.md

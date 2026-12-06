@@ -33,6 +33,7 @@ from .power_decoupling import PowerRailCapacitorGap
 from .power_ic_decoupling_map_coverage import IcDecouplingMapCoverageIssue
 from .power_pin_paths import PowerInputSourcePathGap
 from .power_rail_models import NumberedPowerRailGroup
+from .power_series_capacitor_balance import SeriesCapacitorBalanceReview
 
 PowerCandidateSource: TypeAlias = (
     SplitPowerInputDomains
@@ -54,6 +55,7 @@ PowerCandidateSource: TypeAlias = (
     | ComponentSupplyRangePinCoverageIssue
     | ComponentSupplyRangeMapCoverageIssue
     | IcDecouplingMapCoverageIssue
+    | SeriesCapacitorBalanceReview
 )
 
 _SAME_VOLTAGE_POWER_INPUTS: DesignLintRuleId = "component.same_voltage_power_inputs_split"
@@ -75,6 +77,7 @@ _REGULATOR_SUPPORT_PIN_NET_MISMATCH: DesignLintRuleId = "power.regulator_support
 _REGULATOR_SUPPORT_PIN_NET_COVERAGE_MISSING: DesignLintRuleId = (
     "power.regulator_support_pin_net_map_coverage_missing"
 )
+_SERIES_CAPACITOR_BALANCE_REVIEW: DesignLintRuleId = "power.series_capacitor_balance_review"
 
 
 def _string_tuples(values: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
@@ -196,6 +199,22 @@ def project_power_candidate_evidence(
         return CandidateEvidenceProjection(
             rule_id=_REGULATOR_PASSIVE_TOPOLOGY_MISMATCH,
             evidence=evidence,
+        )
+    if isinstance(source, SeriesCapacitorBalanceReview):
+        return CandidateEvidenceProjection(
+            rule_id=_SERIES_CAPACITOR_BALANCE_REVIEW,
+            evidence={
+                "series_cells": tuple(
+                    f"{cell.reference}={cell.capacitance_pf}pF" for cell in source.cells
+                ),
+                "series_nets": source.stack_nets,
+                "cells_without_visible_shunts": source.cells_without_visible_shunts,
+                "visible_shunts_by_cell": tuple(
+                    f"{reference}={','.join(resistors) if resistors else '<none>'}"
+                    for reference, resistors in source.shunts_by_cell
+                ),
+                "minimum_capacitance_pf": ("100000000000",),
+            },
         )
     if isinstance(source, RegulatorPassivePinRoleFindingEvidence):
         requirement = source.requirement

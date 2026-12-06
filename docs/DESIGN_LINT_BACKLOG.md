@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 430 rules are implemented with synthetic regression coverage.
+The following 431 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 430 active rules.
+The catalog currently contains 431 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -746,6 +746,7 @@ skipped under prerelease policy.
 - `power.regulator_support_pin_role_mismatch`
 - `power.regulator_support_pin_net_mismatch`
 - `power.regulator_support_pin_net_map_coverage_missing`
+- `power.series_capacitor_balance_review`
 - `power.capacitor_hold_up_below_project_minimum`
 - `interface.signal_divider_input_range_mismatch`
 - `filter.rc_corner_mismatch`
@@ -20291,7 +20292,7 @@ design.
 | Wireless module antenna and RF feed review           | Covered by implemented opt-in LINT-097                                                                                                                                                                                                  | No extra check from KO-001 review; keep its project map and synthetic fault/control suite. Reconsider only if a runtime trial shows a distinct, bounded gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Defer if exact module identity, vendor-backed geometry, or module-versus-external-antenna distinction is unavailable.                                                                                                                                                                                                                                                                                                                                                                                    |
 | Critical signal routes near the board edge           | LINT-095 now binds exact source and PCB endpoints, copper connectivity, authored length/skew limits, and an optional authored net-wide minimum edge clearance to active native DRC rules.                                               | The LINT-095 extension in v0.5.3rc302-304 requires an exact mapped net and project-authored minimum, then verifies the exact A.NetName edge_clearance rule. Synthetic near-edge fault and interior control pass native DRC on KiCad 10.0.0/10.0.5. This improves requirement-to-rule coverage; KiCad DRC remains the geometry detector. NR-001 source review found fixed 1 mm/2 mm bands and segment-midpoint sampling, with endpoint/short-excursion misses and unsupported outline types. No cohort implementation or runtime was adopted or benchmarked.                                                                                                                                                            | Do not infer criticality from net names or choose universal edge distances. Treat the native fault/control as synthetic evidence only. Reopen a cohort runtime trial only if it demonstrates clearer review evidence or distinct detection beyond the source-bound native DRC lane without flagging valid controls.                                                                                                                                                                                      |
 | Transformer-isolated converter feedback topology     | LINT-036 regulator feedback, LINT-034 interface/protection contracts, LINT-270 exact regulator/passive pin-to-net maps, LINT-338 regulator pin roles, and LINT-339 active support pin roles                                             | LINT-338 checks mapped regulator pin metadata. LINT-339 adds a separately authored map for exact active support identities, complete pin inventories, and expected native function/type metadata. Synthetic same-pin role faults and exact KiCad 10.0.0/10.0.5 export fixtures provide deterministic REVIEW evidence for optocoupler-like and secondary-reference-like symbols. These checks do not recognize a topology or validate isolation.                                                                                                                                                                                                                                                                        | Continue to defer automatic topology recognition. Do not infer isolation, compensation, stability, device roles, or acceptable topology from names, copied reference designs, or undocumented assumptions. Broader topology claims require separately authored connectivity and physical evidence.                                                                                                                                                                                                       |
-| Supercapacitor and energy-storage operating envelope | LINT-064 voltage ratings, LINT-071 power ratings, and power-path maps                                                                                                                                                                   | LINT-308 adds the exact project-authored single-capacitor nominal hold-up screen; LINT-309 extends it to explicitly mapped parallel members. Synthetic KiCad 10.0.0/10.0.5 native fixtures cover single-part and two-member fault/control cases; the estimate remains REVIEW unless a project promotes it.                                                                                                                                                                                                                                                                                                                                                                                                             | Safe charge current, inrush, lifetime, voltage rating, or real hold-up would be inferred from nominal schematic capacitance without part-specific ratings, state assumptions, tolerance/derating, and a reviewed load model. Unlisted bank members are outside the map.                                                                                                                                                                                                                                  |
+| Supercapacitor and energy-storage operating envelope | LINT-064 voltage ratings, LINT-071 power ratings, and power-path maps | LINT-308 adds the exact project-authored single-capacitor nominal hold-up screen; LINT-309 extends it to mapped parallel members. LINT-625 adds an opt-in REVIEW screen for simple series chains with a cell lacking a visible direct resistor. Synthetic KiCad 10.0.0/10.0.5 fault/control fixtures cover both checks; neither derives electrical adequacy from topology. | Safe charge current, inrush, lifetime, voltage sharing, ratings, or real hold-up require part-specific requirements, assumptions, and a reviewed model. Active balancing and non-chain topologies are outside the heuristic. |
 | Regulator-required passive topology                  | LINT-046 reviews capacitor presence; LINT-136 checks an authored decoupling minimum; LINT-036 checks adjustable feedback; LINT-055 recognizes a narrow bootstrap topology; mapped series paths already have exact component/pin checks. | LINT-270 now compares a project-authored exact regulator and required-passive map against native-netlist component identity, complete pin inventory, DNP state, and pin-to-net assignments. A synthetic missing-compensation-capacitor case is quiet under LINT-036 but reported by the new rule. The external [kicad-happy datasheet-verification notes](https://github.com/aklofas/kicad-happy/blob/main/CHANGELOG.md) motivated the gap; no cohort runtime or reviewer-value trial is claimed. The local gate has synthetic fault/control coverage, an explicitly authored alternate-population control, exact-version KiCad 10.0.0/10.0.5 source-hashed native exports, and tooling-owned CLI/MCP parity coverage. | Do not import extracted facts as requirements or infer passives from regulator names, reference circuits, or pin labels. The authored basis is not independently verified. Keep the rule at REVIEW until part-specific evidence is reviewed; do not claim electrical adequacy, placement, or copper continuity. An explicitly approved alternate topology now has synthetic and exact-version native control coverage; independent source review remains necessary before any project relies on the map. |
 | PWM LED driver-to-load topology                      | LINT-048 direct LED assignment and LINT-063 output-driven LED path review                                                                                                                                                               | The explicit power map now covers two synthetic channels: both exact A-to-K paths suppress their prompts, while a partial map leaves the unmatched channel reviewable. One- and two-channel native source fixtures are registered for KiCad 10.0.0/10.0.5.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The proposal merely rediscovers a directly driven LED, assumes PWM means a missing resistor, or needs current/brightness limits that the project has not supplied. The mapped role does not establish current regulation or adequacy.                                                                                                                                                                                                                                                                    |
 | Audio jack switch-contact state                      | Implemented by LINT-178 using project-authored exact connector identity and contact-state maps                                                                                                                                          | Keep the synthetic fault/control and exact-version native gate; add mapped variants only when a distinct stateful-contact failure has source-backed pin identity and a valid control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Defer any broader discovery rule if exact part identity, source-backed contact states, or a useful deterministic failure cannot be supplied without guessing from symbol or reference names.                                                                                                                                                                                                                                                                                                             |
@@ -35253,6 +35254,55 @@ acceptance threads while new lint features proceed:
   wheel, clean installation, external-template inventory/surface/verification,
   adapted-template checks, and external playtest passed. The receipt is under
   ignored `build/ci/run-kj6ypuoq/`.
+
+#### LINT-625 — Review high-capacitance series-cell balance coverage
+
+- **Status:** Active deterministic heuristic, default `off`.
+- **Problem:** Existing power checks compare authored ratings, requirements,
+  and paths, but do not screen simple series chains of large capacitors for a
+  cell without a visible balance-related shunt. A netlist alone cannot
+  establish that balancing is required or identify the approved strategy.
+- **Check:** For fitted, recognized two-pin capacitor symbols with explicit
+  values of at least 100 mF and one unambiguous net assignment per pin, build
+  connected cell graphs. Review simple unbranched paths with at least two
+  cells when any cell lacks a fitted recognized resistor directly across its
+  terminals. Report the cells, ordered stack nets, and visible shunts as
+  source-bound evidence. This is a bounded topology prompt, not a requirement
+  comparison.
+- **Policy and limits:** The 100 mF threshold is a screening heuristic, not an
+  EDLC classifier or universal storage boundary. The rule defaults to `off`
+  and supports project `review`, `block`, `off`, and exact-fingerprint ignores.
+  Active or module-integrated balancing can be valid and is not recognized.
+  Unknown/smaller values, DNP parts, incomplete or ambiguous pin inventories,
+  parallel cells, branched/cyclic graphs, and custom unrecognized capacitor
+  symbols stay outside the predicate. A direct resistor is presence evidence
+  only; the check does not evaluate its value or suitability, voltage sharing,
+  charge current, inrush, hold-up, energy, life, PCB placement, copper
+  continuity, or manufacturing readiness. It does not infer requirements from
+  names or topology.
+- **Fixtures:** Tooling-owned synthetic typed-netlist cases cover an unshunted
+  chain, complete direct-shunt control, partial or DNP shunt, values below and
+  exactly at the inclusive threshold, parallel/branched/cyclic cells,
+  open/incomplete/DNP cells, an unrecognized symbol, policy and exact-ignore
+  behavior, and deterministic ordering. The source-hashed native pair covers
+  an unshunted fault and fully shunted control. Exports repeat to identical
+  normalized netlist and ERC hashes on digest-pinned KiCad 10.0.0 and 10.0.5
+  images. CLI and MCP semantics are compared on the same synthetic source-bound
+  netlist.
+- **Incremental-value claim:** This adds an opt-in review category where no
+  project-authored cell-balance map exists; it does not claim a confirmed
+  electrical defect. Panasonic's EDLC guidance and the KYOCERA AVX application
+  paper motivate review while recognizing different methods; neither source
+  establishes a universal rule for arbitrary capacitor chains. Reviewer value
+  and field precision remain unmeasured.
+- **Local scoped acceptance (2026-12-06):** 55 focused power, parser, typed
+  evidence, architecture, and catalog tests passed; CLI/MCP parity passed 1
+  case; the exact-version Docker lane passed both KiCad versions (2 cases).
+  Ruff and `git diff --check` passed for the changed slice. No project or
+  proprietary project source was used.
+- **Selection:** The prerelease tag selects
+  `power.series_capacitor_balance_review` and declares
+  `KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES`.
 
 ## Completion and release gate
 

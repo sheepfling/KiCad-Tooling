@@ -6508,6 +6508,55 @@
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_connector_supply_coverage_review.py#connector_supply_coverage_configuration_candidates"
     },
     {
+      "rule_id": "power.series_capacitor_balance_review",
+      "title": "Review high-capacitance series chains without visible cell shunts",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "evidence_adapter": "Exact two-pin capacitor symbol/value/net topology and native resistor net assignments from the source-bound netlist contract",
+      "predicate": "For recognized capacitor symbols with complete native two-pin inventories, explicit capacitance values of at least 100 mF, and one unambiguous net per pin, identify simple series chains of two or more cells. Emit one REVIEW candidate for a chain when at least one cell lacks a fitted, recognized direct resistor between its two terminal nets.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before native fixture export"
+      ],
+      "limitations": [
+        "The 100 mF threshold is a screening heuristic, not a universal energy-storage boundary or an EDLC classifier. Values below the threshold, unknown values, custom capacitor symbols, incomplete pins, ambiguous assignments, branched networks, and non-chain topologies are outside the predicate.",
+        "A resistor across a cell is only visible passive-path evidence; the check does not determine resistor suitability, capacitor voltage sharing, charge current, inrush, hold-up, energy, life, PCB placement, copper continuity, or manufacturing readiness.",
+        "Active or module-integrated balancing can be valid and is not recognized by this rule. Projects can leave it off or record an exact finding ignore after independent review. The rule does not infer that every high-capacitance series chain requires balancing."
+      ],
+      "fault_fixtures": [
+        "tests.test_series_storage_balance.test_unshunted_large_capacitor_series_chain_is_reviewed_when_enabled",
+        "tests.test_series_storage_balance.test_partial_shunt_reports_only_cell_without_visible_resistor",
+        "tests.test_series_storage_balance_parity.test_series_storage_review_matches_cli_and_mcp",
+        "tests.test_series_storage_balance_native_fixture.test_native_series_storage_fault_and_passive_control_are_source_bound"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_series_storage_balance.test_visible_direct_shunts_on_each_cell_are_a_quiet_control",
+        "tests.test_series_storage_balance.test_rule_is_off_by_default_and_exact_ignore_can_record_active_strategy",
+        "tests.test_series_storage_balance.test_unsupported_or_nonseries_cases_stay_quiet",
+        "tests.test_series_storage_balance_native_fixture.test_native_series_storage_fault_and_passive_control_are_source_bound"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_series_storage_balance.test_candidate_order_does_not_depend_on_native_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_power_series_storage.py#series_capacitor_balance_candidates",
+        "kicad_tooling/hwrepo/power_series_capacitor_balance.py#series_capacitor_balance_reviews",
+        "kicad_tooling/hwrepo/power_series_capacitor_balance.py#SeriesCapacitorBalanceReview",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#PowerCandidate",
+        "kicad_tooling/hwrepo/capacitance_values.py#parse_capacitance_pf",
+        "kicad_tooling/hwrepo/resistor_paths.py#direct_resistors",
+        "kicad_tooling/hwrepo/capacitor_symbols.py#is_capacitor_symbol",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_series_storage.py#series_capacitor_balance_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "signal.open_collector_input_without_visible_bias",
       "title": "Open-collector signal input has no visible pull-up",
       "status": "active",
@@ -6739,7 +6788,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "A component with distinct assigned SDA and SCL nets has either line without a visible 1 kΩ through 100 kΩ path to a named positive rail. A path is one conventional R-designated fitted resistor, an exact native Device:R symbol with complete two-pin inventory (including a non-R reference), or an unbranched series chain of supported fitted resistors, with each resistor and the total nominal resistance in range; every intermediate net must contain exactly the two recognized resistor pins.",
+      "predicate": "A component with distinct assigned SDA and SCL nets has either line without a visible 1 k\u03a9 through 100 k\u03a9 path to a named positive rail. A path is one conventional R-designated fitted resistor, an exact native Device:R symbol with complete two-pin inventory (including a non-R reference), or an unbranched series chain of supported fitted resistors, with each resistor and the total nominal resistance in range; every intermediate net must contain exactly the two recognized resistor pins.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -6837,12 +6886,12 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For a recognized assigned SDA/SCL bus, fitted R-designated resistors and exact native Device:R symbols with complete two-pin inventories under non-R references, each from 1 kΩ through 100 kΩ, are grouped into direct or unbranched series paths with total nominal resistance in the same range. Paths to one named positive rail are combined in parallel; a line is reported when its nominal equivalent resistance is below 1 kΩ.",
+      "predicate": "For a recognized assigned SDA/SCL bus, fitted R-designated resistors and exact native Device:R symbols with complete two-pin inventories under non-R references, each from 1 k\u03a9 through 100 k\u03a9, are grouped into direct or unbranched series paths with total nominal resistance in the same range. Paths to one named positive rail are combined in parallel; a line is reported when its nominal equivalent resistance is below 1 k\u03a9.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "The 1 kΩ boundary is a broad review threshold, not a universal electrical requirement; project-specific requirements and rule modes remain authoritative.",
+        "The 1 k\u03a9 boundary is a broad review threshold, not a universal electrical requirement; project-specific requirements and rule modes remain authoritative.",
         "Non-R references require the exact native Device:R symbol ID and complete pin-number inventory 1 and 2. Custom resistor symbols and other resistor identities are unsupported. Only directly connected or unbranched series paths of discrete resistors are recognized; arrays, branched paths, multiple pull-up rails, internal pull-ups, and remote pull-ups are not calculated.",
         "This heuristic uses nominal resistance only and does not establish resistor tolerance, sink-current margin, bus voltage compatibility, capacitance, rise time, or timing. A separate project-authored electrical-window check can optionally apply a maximum per-resistor tolerance bound, but does not verify its cited source or scope."
       ],
@@ -6881,14 +6930,14 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For an assigned SDA/SCL pair recognized from one fitted component's native pin functions, collect fitted R-designated direct or unbranched resistor paths and exact native Device:R symbols with complete two-pin inventories under non-R references, between 1 kΩ and 100 kΩ, to recognized positive rails. Emit one review candidate when the combined SDA/SCL paths use more than one distinct normalized positive-rail family.",
+      "predicate": "For an assigned SDA/SCL pair recognized from one fitted component's native pin functions, collect fitted R-designated direct or unbranched resistor paths and exact native Device:R symbols with complete two-pin inventories under non-R references, between 1 k\u03a9 and 100 k\u03a9, to recognized positive rails. Emit one review candidate when the combined SDA/SCL paths use more than one distinct normalized positive-rail family.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "Rail families come from a narrow net-name or pin-function allowlist. Custom positive rail names without a recognized power-pin function are not included.",
         "Different families are a review cue, not proof of incompatible voltages. The check does not resolve rail values, device input limits, level shifting, rail sequencing, external pull-ups, resistor arrays, or active pull-up circuits.",
-        "Non-R references require the exact native Device:R symbol ID and complete pin-number inventory 1 and 2; custom resistor symbols and other identities are unsupported. Only fitted resistor paths with each resistor and total path in the 1 kΩ–100 kΩ detection range are followed; this is not a universal I2C resistor requirement."
+        "Non-R references require the exact native Device:R symbol ID and complete pin-number inventory 1 and 2; custom resistor symbols and other identities are unsupported. Only fitted resistor paths with each resistor and total path in the 1 k\u03a9\u2013100 k\u03a9 detection range are followed; this is not a universal I2C resistor requirement."
       ],
       "fault_fixtures": [
         "tests.test_design_lint_i2c_pullup_rail_families.test_i2c_pullups_to_distinct_rail_families_request_review",
@@ -6917,14 +6966,14 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted U/IC with recognized, uniquely assigned native SDA/SCL pin functions on a distinct net pair, inspect each line with a recognized fitted direct or unbranched 1 kΩ–100 kΩ resistor path to a named positive rail, or with a source-matched project-authored resistor-array channel in that range. Emit a REVIEW candidate when no unique exact ordered bus requirement supplies an I2cPullupVoltageCompatibilityRequirement covering every recognized fitted U/IC endpoint pin on that line, or when its source-bound pull-up or voltage-compatibility check does not pass.",
+      "predicate": "For each fitted U/IC with recognized, uniquely assigned native SDA/SCL pin functions on a distinct net pair, inspect each line with a recognized fitted direct or unbranched 1 k\u03a9\u2013100 k\u03a9 resistor path to a named positive rail, or with a source-matched project-authored resistor-array channel in that range. Emit a REVIEW candidate when no unique exact ordered bus requirement supplies an I2cPullupVoltageCompatibilityRequirement covering every recognized fitted U/IC endpoint pin on that line, or when its source-bound pull-up or voltage-compatibility check does not pass.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "This is a contract-coverage prompt, not a voltage calculation or safety verdict. It does not infer rail voltage, input tolerance, level shifting, pin direction, or electrical compatibility from names.",
         "Only fitted U/IC endpoints with recognized SDA/SCL native function aliases and uniquely assigned nets are included. Connectors and off-board peers are not endpoint evidence; DNP, incomplete, ambiguous, and unsupported multi-segment endpoints are skipped.",
-        "Discrete visible pull-ups are limited to recognized R-designated resistors or exact Device:R symbols in direct or unbranched paths from 1 kΩ through 100 kΩ. A resistor array counts only when an exact project-authored channel map matches native component identity, complete pin inventory, fitted state, and signal/rail pin assignments; unmapped, stale, DNP, or ambiguous arrays are not discovered. Active, internal, and off-board pull-ups are not discovered.",
+        "Discrete visible pull-ups are limited to recognized R-designated resistors or exact Device:R symbols in direct or unbranched paths from 1 k\u03a9 through 100 k\u03a9. A resistor array counts only when an exact project-authored channel map matches native component identity, complete pin inventory, fitted state, and signal/rail pin assignments; unmapped, stale, DNP, or ambiguous arrays are not discovered. Active, internal, and off-board pull-ups are not discovered.",
         "A complete input-limit map establishes only authored coverage. The separate electrical contract check evaluates its mapped maximum limits; neither check validates the cited datasheet or proves PCB connectivity."
       ],
       "fault_fixtures": [
@@ -6978,7 +7027,7 @@
         "KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES"
       ],
       "limitations": [
-        "Only U/IC pairs recognized by the existing bounded I2C endpoint service and connector pairs recognized by the complete connector pin-function, type, inventory, and assignment checks are considered. Array candidates require a complete unique native pin inventory, a recognized resistor-array symbol, a parseable 1 kΩ–100 kΩ per-element value, and pins assigned to the observed I2C signal and a recognized positive rail. Custom or incomplete pin metadata, other array value conventions, external pull-ups, and unsupported networks can remain outside this candidate set.",
+        "Only U/IC pairs recognized by the existing bounded I2C endpoint service and connector pairs recognized by the complete connector pin-function, type, inventory, and assignment checks are considered. Array candidates require a complete unique native pin inventory, a recognized resistor-array symbol, a parseable 1 k\u03a9\u2013100 k\u03a9 per-element value, and pins assigned to the observed I2C signal and a recognized positive rail. Custom or incomplete pin metadata, other array value conventions, external pull-ups, and unsupported networks can remain outside this candidate set.",
         "Array evidence does not establish channel topology, resistance paths, or that the array is functioning as a pull-up. The prompt establishes missing exact bus-requirement coverage only. It does not declare a pull-up necessary, validate an authored resistance range, rail ceiling, device voltage limits, capacitance, resistor tolerance, component behavior, PCB routing, or off-board wiring.",
         "An exact bus pair in the electrical contract suppresses this coverage prompt even when one of its authored component paths or limits fails; existing topology, input-limit, and electrical-contract findings own those failures. Explicit not_applicable and project rule overrides remain authored review decisions."
       ],
@@ -7157,15 +7206,15 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "A non-DNP pin with an explicitly active-low chip-select function and native input/input_low electrical type has one assigned non-return net, while no fitted conventional resistor path from that net to a recognized positive rail has a per-resistor and total nominal value between 1 kΩ and 100 kΩ. Direct and unbranched two-terminal resistor chains are recognized. A resistor-array channel counts only when a project-authored SPI contract maps its exact signal/rail pins and nets, component symbol, footprint, value, optional PART_ID, complete pin inventory, and reviewed nominal channel resistance, and all native identity and net checks pass.",
+      "predicate": "A non-DNP pin with an explicitly active-low chip-select function and native input/input_low electrical type has one assigned non-return net, while no fitted conventional resistor path from that net to a recognized positive rail has a per-resistor and total nominal value between 1 k\u03a9 and 100 k\u03a9. Direct and unbranched two-terminal resistor chains are recognized. A resistor-array channel counts only when a project-authored SPI contract maps its exact signal/rail pins and nets, component symbol, footprint, value, optional PART_ID, complete pin inventory, and reviewed nominal channel resistance, and all native identity and net checks pass.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "The rule recognizes only the bounded active-low function aliases documented in DESIGN_LINT.md and exported native input/input_low pin types.",
         "A missing visible path can be valid when the device has an internal bias, the controller guarantees the idle state, or bias is supplied off-board; no firmware or runtime state is inspected.",
-        "Direct and unbranched conventional two-terminal resistor chains are traced without a project map. A resistor array counts only through an exact project-authored SPI map; stale identity, DNP state, wrong or unconnected pin nets, incomplete pin inventory, or a channel outside the 1 kΩ–100 kΩ review band keeps the prompt open. The nominal channel resistance is an authored assumption, not a native measurement. Jumpers, active bias circuits, off-board bias, and uncommon positive-rail names remain outside the predicate.",
-        "The 1 kΩ–100 kΩ interval is a broad review-detection window, not a recommended value or proof of valid logic thresholds, reset sequencing, device selection, or signal integrity."
+        "Direct and unbranched conventional two-terminal resistor chains are traced without a project map. A resistor array counts only through an exact project-authored SPI map; stale identity, DNP state, wrong or unconnected pin nets, incomplete pin inventory, or a channel outside the 1 k\u03a9\u2013100 k\u03a9 review band keeps the prompt open. The nominal channel resistance is an authored assumption, not a native measurement. Jumpers, active bias circuits, off-board bias, and uncommon positive-rail names remain outside the predicate.",
+        "The 1 k\u03a9\u2013100 k\u03a9 interval is a broad review-detection window, not a recommended value or proof of valid logic thresholds, reset sequencing, device selection, or signal integrity."
       ],
       "fault_fixtures": [
         "tests.test_design_lint_spi.test_spi_active_low_select_bias_hint_is_review_only_and_configurable",
@@ -7209,12 +7258,12 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, source-hashed SPI electrical contract, native fitted resistor identities, and deterministic resistor-path traversal",
-      "predicate": "For each fitted active-low SPI input pin with one assigned non-return net and a visible direct or unbranched 1 kΩ–100 kΩ path to a recognized positive rail, emit a REVIEW candidate unless the project-authored SPI chip_select_pullups requirement names the exact complete active-low endpoint-pin set, ordered resistor references, rail net, and a resistance range containing the observed nominal path resistance. Pending or absent requirements prompt review; explicit not_applicable suppresses the prompt. A visible resistor-array channel already covered by the exact existing SPI array map is outside this rule.",
+      "predicate": "For each fitted active-low SPI input pin with one assigned non-return net and a visible direct or unbranched 1 k\u03a9\u2013100 k\u03a9 path to a recognized positive rail, emit a REVIEW candidate unless the project-authored SPI chip_select_pullups requirement names the exact complete active-low endpoint-pin set, ordered resistor references, rail net, and a resistance range containing the observed nominal path resistance. Pending or absent requirements prompt review; explicit not_applicable suppresses the prompt. A visible resistor-array channel already covered by the exact existing SPI array map is outside this rule.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "The 1 kΩ–100 kΩ fitted-path scan is an applicability heuristic, not evidence that an external pull-up is required or that the range is electrically suitable.",
+        "The 1 k\u03a9\u2013100 k\u03a9 fitted-path scan is an applicability heuristic, not evidence that an external pull-up is required or that the range is electrically suitable.",
         "Only bounded active-low pin-function aliases, exported input/input_low pin types, recognized positive rail names, and direct or unbranched conventional resistor paths are supported. Active circuits, jumpers, off-board paths, and unfamiliar rail names can be missed.",
         "The authored range and its basis are project assertions. This finding compares nominal schematic values and does not validate datasheet facts, tolerance, logic thresholds, reset behavior, PCB copper, or physical continuity.",
         "A missing visible path is handled by the separate bus.spi_active_low_chip_select_without_pullup rule. Mapped resistor-array channels remain under the existing exact array contract and are not duplicated here."
@@ -8220,7 +8269,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "A component exposing distinct assigned CANH and CANL nets has no fitted direct two-terminal resistor from 108 Ω through 132 Ω across those nets.",
+      "predicate": "A component exposing distinct assigned CANH and CANL nets has no fitted direct two-terminal resistor from 108 \u03a9 through 132 \u03a9 across those nets.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -8258,7 +8307,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For a fitted component exposing uniquely assigned CANH and CANL pins on distinct native nets, emit a review candidate when more than two fitted direct two-terminal resistors from 108 Ω through 132 Ω span that exact net pair.",
+      "predicate": "For a fitted component exposing uniquely assigned CANH and CANL pins on distinct native nets, emit a review candidate when more than two fitted direct two-terminal resistors from 108 \u03a9 through 132 \u03a9 span that exact net pair.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; native fixture acceptance is pinned to 10.0.0 and 10.0.5"
       ],
@@ -8301,7 +8350,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For one recognized CANH/CANL native net pair with at least two fitted endpoint components and exactly one fitted direct two-terminal resistor from 108 Ω through 132 Ω, emit a REVIEW candidate with the endpoint references and resistor identity.",
+      "predicate": "For one recognized CANH/CANL native net pair with at least two fitted endpoint components and exactly one fitted direct two-terminal resistor from 108 \u03a9 through 132 \u03a9, emit a REVIEW candidate with the endpoint references and resistor identity.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; native fixture acceptance is pinned to 10.0.0 and 10.0.5"
       ],
@@ -8345,7 +8394,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each recognized fitted CANH/CANL endpoint pair with at least one fitted direct 108 Ω through 132 Ω resistor across the exact native net pair, emit a REVIEW candidate unless project-authored electrical requirements uniquely declare the ordered nets and all assigned endpoint pins.",
+      "predicate": "For each recognized fitted CANH/CANL endpoint pair with at least one fitted direct 108 \u03a9 through 132 \u03a9 resistor across the exact native net pair, emit a REVIEW candidate unless project-authored electrical requirements uniquely declare the ordered nets and all assigned endpoint pins.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; native fixture acceptance is pinned to 10.0.0 and 10.0.5"
       ],
@@ -8518,7 +8567,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted pin with a bounded native TD+/TD−, TDP/TDN, RD+/RD−, or RDP/RDN function and exactly one assigned net, compare its Ethernet TX/RX direction and polarity with a bounded TX/RX plus polarity net-name alias, optionally prefixed by Ethernet, ETH, or MDI. Emit one REVIEW candidate when the recognized roles conflict.",
+      "predicate": "For each fitted pin with a bounded native TD+/TD\u2212, TDP/TDN, RD+/RD\u2212, or RDP/RDN function and exactly one assigned net, compare its Ethernet TX/RX direction and polarity with a bounded TX/RX plus polarity net-name alias, optionally prefixed by Ethernet, ETH, or MDI. Emit one REVIEW candidate when the recognized roles conflict.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned synthetic fixture lanes"
       ],
@@ -9051,7 +9100,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, retaining complete connector and IC pin inventories, native Ethernet pin functions, and exact net membership",
-      "predicate": "For each fitted U/IC endpoint with a complete unique native pin inventory and exactly one uniquely assigned bounded Ethernet TD+/TD− or RD+/RD− function pair on distinct nets, emit a REVIEW prompt when a fully inventoried connector candidate has generic Pin_N contacts on both exact pair nets. A source-matched connector pin map that covers both exact pair roles and current nets, or a reviewed NOT_APPLICABLE connector disposition, suppresses the prompt.",
+      "predicate": "For each fitted U/IC endpoint with a complete unique native pin inventory and exactly one uniquely assigned bounded Ethernet TD+/TD\u2212 or RD+/RD\u2212 function pair on distinct nets, emit a REVIEW prompt when a fully inventoried connector candidate has generic Pin_N contacts on both exact pair nets. A source-matched connector pin map that covers both exact pair roles and current nets, or a reviewed NOT_APPLICABLE connector disposition, suppresses the prompt.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture exports; the selected project exact version is checked before export"
       ],
@@ -10452,7 +10501,7 @@
         "KiCad 10 CLI profile; the selected project exact catalogued version is checked before export"
       ],
       "limitations": [
-        "Only bounded MOSI, SDI, COPI, MISO, SDO, and CIPO aliases on fitted U/IC references are recognized. These are bus data-role names and do not prove the IC’s configured direction. Connector references, DNP parts, open or multiply assigned pins, duplicate roles, cross-channel pairs, missing pin inventory, and inconsistent inventory are skipped.",
+        "Only bounded MOSI, SDI, COPI, MISO, SDO, and CIPO aliases on fitted U/IC references are recognized. These are bus data-role names and do not prove the IC\u2019s configured direction. Connector references, DNP parts, open or multiply assigned pins, duplicate roles, cross-channel pairs, missing pin inventory, and inconsistent inventory are skipped.",
         "A shared input/output net can be intentional for loopback, single-wire operation, or part-specific behavior. This rule defaults to off and asks for review; pin-function names do not prove protocol participation, device mode, required topology, or that the pins must be separate.",
         "Missing electrical-type metadata is recorded as unknown; only two explicit native output types suppress this candidate because ERC can report that conflict.",
         "The finding concerns native schematic net assignments only. It does not prove PCB copper continuity, off-board wiring, firmware state, or electrical suitability."
@@ -13374,8 +13423,8 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
-      "evidence_adapter": "KiCad native XML netlist normalized by kicad_tooling.validate.read_netlist, including complete native pin inventories, supported USB 2.0 D+/D− or bounded USB SuperSpeed pin functions, exact native net membership for direct SuperSpeed pairs, direct or one-fitted-Device:R-per-line USB 2.0 paths, exact map-backed inline-component paths, explicit bounded return-like reference-pin functions, passive/power-input or narrowly accepted unspecified electrical types, and unique net assignments",
-      "predicate": "For a fitted numeric or reviewed connector candidate and a fitted U/IC PHY, recognize supported USB 2.0 D+ and D− paths plus bounded direct USB SuperSpeed complementary pairs. USB 2.0 paths retain the existing direct, one-fitted-resistor, exact-mapped-inline, and exact-mapped-protection-shunt rules. For SuperSpeed, require complete native pin inventories and function/type metadata, exactly one positive and one negative pin per endpoint family, connector TX to PHY RX or connector RX to PHY TX, matching positive and negative nets, and exactly the two endpoint pins on each net. Both endpoint reference pins must have explicit bounded return-like functions and either passive/power_in electrical types or an unspecified type paired with that explicit return-like function, assigned to one unique net per endpoint. The USB peer-reference disposition predicate emits a default REVIEW prompt when those reference nets differ and no exact authored map covers the path; common reference is quiet. USB 2.0 maps suppress only when their exact data topology and reference policy match. A superspeed_interfaces map suppresses only when one exact direct SuperSpeed path, both endpoint identities, all mapped data/reference pins and nets, and the reviewed reference policy match. A stale map is reported by bus.usb_data_path_mismatch.",
+      "evidence_adapter": "KiCad native XML netlist normalized by kicad_tooling.validate.read_netlist, including complete native pin inventories, supported USB 2.0 D+/D\u2212 or bounded USB SuperSpeed pin functions, exact native net membership for direct SuperSpeed pairs, direct or one-fitted-Device:R-per-line USB 2.0 paths, exact map-backed inline-component paths, explicit bounded return-like reference-pin functions, passive/power-input or narrowly accepted unspecified electrical types, and unique net assignments",
+      "predicate": "For a fitted numeric or reviewed connector candidate and a fitted U/IC PHY, recognize supported USB 2.0 D+ and D\u2212 paths plus bounded direct USB SuperSpeed complementary pairs. USB 2.0 paths retain the existing direct, one-fitted-resistor, exact-mapped-inline, and exact-mapped-protection-shunt rules. For SuperSpeed, require complete native pin inventories and function/type metadata, exactly one positive and one negative pin per endpoint family, connector TX to PHY RX or connector RX to PHY TX, matching positive and negative nets, and exactly the two endpoint pins on each net. Both endpoint reference pins must have explicit bounded return-like functions and either passive/power_in electrical types or an unspecified type paired with that explicit return-like function, assigned to one unique net per endpoint. The USB peer-reference disposition predicate emits a default REVIEW prompt when those reference nets differ and no exact authored map covers the path; common reference is quiet. USB 2.0 maps suppress only when their exact data topology and reference policy match. A superspeed_interfaces map suppresses only when one exact direct SuperSpeed path, both endpoint identities, all mapped data/reference pins and nets, and the reviewed reference policy match. A stale map is reported by bus.usb_data_path_mismatch.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
