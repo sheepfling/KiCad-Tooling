@@ -94,6 +94,7 @@ from tests.design_lint_fixtures.component_catalog_reachability import (
     reachable_component_rule_ids,
 )
 from tests.design_lint_fixtures.pcb_switching_regulator_loop_map import regulator_netlist
+from tests.design_lint_fixtures.series_storage_balance import series_capacitor_netlist
 from tests.design_lint_fixtures.unconnected_protocol_reachability import (
     unconnected_protocol_candidate_rule_ids,
 )
@@ -186,6 +187,7 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
         component_pins,
         _tests_design_lint_fixtures.unconnected_component_power_pins(),
         _tests_design_lint_fixtures.ic_power_decoupling_fixture(),
+        series_capacitor_netlist(),
         _tests_design_lint_fixtures.led_rail_bridge_netlist(),
         _tests_test_led_output_heuristics.output_led_netlist(),
         _tests_design_lint_fixtures.repeated_component_supply_pins(),
