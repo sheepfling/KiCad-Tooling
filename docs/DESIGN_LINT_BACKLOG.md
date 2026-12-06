@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 437 rules are implemented with synthetic regression coverage.
+The following 438 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 437 active rules.
+The catalog currently contains 438 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -549,6 +549,7 @@ skipped under prerelease policy.
 - `connector.unreviewed_power_input_assignment`
 - `connector.unreviewed_power_output_assignment`
 - `connector.unreviewed_passive_supply_assignment`
+- `connector.unreviewed_passive_return_assignment`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -5030,7 +5031,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 437 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 438 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35685,6 +35686,55 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance (2026-12-06):** GitHub Actions run `47701839315` passed
   for tag `v0.5.3rc981`, including tag-scope resolution, the scoped lint gate,
   and installed-wheel checks against the separate public template project.
+
+#### LINT-632 — Review assigned passive connector return contacts missing from pinout coverage
+
+- **Status:** Implemented locally as the default-`REVIEW` rule
+  `connector.unreviewed_passive_return_assignment`.
+- **Priority:** P1 connector pinout coverage. LINT-629 through LINT-631
+  prompt for assigned power input, power output, and passive named-supply
+  contacts omitted from an approved connector review. Passive return-like
+  functions such as `GND`, `AGND`, `0V`, or `VSS` also need an explicit pinout
+  role when a project has reviewed the full connector inventory.
+- **Predicate:** With a complete connector-inventory review, prompt for each
+  fitted, assigned, unaccounted passive connector pin whose exact current
+  function matches the shared `is_return_function` recognizer. Require exact
+  current function, electrical type, pin number, and net membership evidence;
+  bind the candidate to the raw native-netlist digest. Native `power_in` and
+  `power_out` types remain with their specific rules.
+- **Evidence and boundary:** The prompt asks for a return-pin role or an
+  explicit disposition outside the interface. It does not infer signal ground,
+  chassis, shield, voltage, a shared domain, or required board-ground
+  connectivity from function text. An authored interface can preserve
+  intentionally separate return domains. Shield, chassis, earth, and
+  shield-qualified return functions remain distinct. Native net assignments
+  do not establish PCB copper continuity. DNP, open, stale, already-accounted,
+  non-passive, and out-of-scan contacts are excluded. A complete but incorrect
+  authored pinout remains outside the rule's detection.
+- **Incremental-value claim:** The existing name-group heuristic only emits a
+  numbered-return prompt for recognized indexed label families. This rule
+  names an assigned passive return-like connector pin that is missing from an
+  otherwise reviewed inventory even when its net has no numbered sibling.
+  This adds pinout-coverage visibility; it does not claim the connector returns
+  are electrically wrong or should be common.
+- **Fixtures:** Synthetic tests cover GND/AGND/0V/VSS/RTN aliases on distinct
+  unnumbered return nets, with no numbered-return finding, separate assignments,
+  current source evidence, shield/supply/signal/directional/open/
+  DNP controls, explicit not-applicable decisions, an authored per-port return
+  map that keeps domains distinct, ordering stability, CLI/MCP parity, and
+  rule-off behavior. The native fault/control reuses the source-hashed four-port
+  DB9 PWM schematics; no product or cohort project source is stored.
+- **Selection:** Run `tests/test_connector_unreviewed_passive_return.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_passive_return.py` under
+  `design_lint`, `connector_lint`, `return_path_lint`, and rule ID
+  `connector.unreviewed_passive_return_assignment`. The native case is
+  `tests/test_numbered_return_native_fixture_lane.py` gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local acceptance:** Scoped rule acceptance passed: 540 tests passed with
+  11,113 deselected, including KiCad 10.0.0 and 10.0.5 Docker fault/control
+  exports; both Pyright targets, package/source builds, clean wheel install, and
+  external plus relocated-template rehearsals passed. Hosted tag acceptance is
+  pending.
 
 ## Completion and release gate
 

@@ -139,6 +139,14 @@ from the current pinout, through
 are excluded. The name is only a clue: it does not establish voltage,
 direction, board role, or a required common connection.
 
+An assigned passive contact whose native function is return-like but remains
+outside the authored pinout receives a separate prompt from
+`connector.unreviewed_passive_return_assignment`. It asks for a pinout role
+or an explicit reason that the pin is outside the interface. It does not
+require separate returns to be joined; a reviewed interface can preserve
+distinct return domains. Shield and chassis functions stay separate, and
+schematic assignment does not prove PCB continuity.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

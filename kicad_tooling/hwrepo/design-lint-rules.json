@@ -5737,6 +5737,54 @@
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_passive_supply.py#unreviewed_passive_supply_candidates"
     },
     {
+      "rule_id": "connector.unreviewed_passive_return_assignment",
+      "title": "Assigned passive connector return pin is not in the reviewed pinout",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist and the current project connector coverage report",
+      "predicate": "When the project has reviewed the complete connector inventory, emit one REVIEW candidate for each fitted, assigned passive connector pin left unaccounted for in its current interface or not-applicable review when its exact native function is recognized as return-like by is_return_function. Require exact current agreement for symbol function, electrical type, pin number, and net membership in connector-coverage evidence, and bind the finding to the raw netlist digest. Power_in and power_out contacts remain owned by their specific rules.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Only passive pins with return-like functions recognized by the bounded connector identity helper are candidates. Generic functions and unrecognized return aliases are outside this predicate; shield, chassis, earth, and shield-qualified return functions remain distinct roles.",
+        "Function text does not establish whether a contact is signal ground, chassis, shield, or another domain, and it does not say that separate returns should be joined. The prompt requests a pinout decision; it does not prove external wiring, PCB copper continuity, or electrical intent.",
+        "Only current unaccounted pins on connector candidates with a complete inventory-review basis are in scope. DNP connectors, explicit not-applicable or unlisted dispositions, open pins, stale evidence, non-passive pins, and connectors outside the candidate scan are excluded.",
+        "A current complete connector review suppresses the prompt even when its authored role is wrong; separate source-matched role and grounding-contract checks evaluate that decision. Turning this rule off does not make incomplete connector coverage complete."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_unreviewed_passive_return.test_assigned_passive_returns_prompt_for_pinout_review_without_joining_domains",
+        "tests.test_design_lint_mcp_parity_unreviewed_passive_return.test_unreviewed_passive_return_prompt_matches_between_cli_and_mcp",
+        "tests.test_numbered_return_native_fixture_lane.test_native_numbered_pwm_return_fault_and_control_are_focused_and_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_unreviewed_passive_return.test_open_shield_supply_signal_directional_and_dnp_cases_stay_quiet",
+        "tests.test_connector_unreviewed_passive_return.test_explicit_not_applicable_disposition_accounts_for_connector",
+        "tests.test_connector_unreviewed_passive_return.test_authored_return_pin_maps_can_preserve_separate_domains",
+        "tests.test_design_lint_mcp_parity_unreviewed_passive_return.test_rule_off_does_not_complete_connector_inventory_coverage",
+        "tests.test_numbered_return_native_fixture_lane.test_native_numbered_pwm_return_fault_and_control_are_focused_and_repeatable"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_connector_unreviewed_passive_return.test_candidate_order_does_not_depend_on_netlist_mapping_order",
+        "tests.test_numbered_return_native_fixture_lane.test_native_numbered_pwm_return_fault_and_control_are_focused_and_repeatable"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_passive_return.py#unreviewed_passive_return_candidates",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#current_unreviewed_assigned_connector_pins",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#unreviewed_connector_pin_candidate_evidence",
+        "kicad_tooling/hwrepo/connector_identity.py#is_return_function",
+        "kicad_tooling/hwrepo/design_lint_connector_candidate_dispatch.py#connector_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_passive_return.py#unreviewed_passive_return_candidates"
+    },
+    {
       "rule_id": "component.unconnected_power_input",
       "title": "Generic non-connector power-input pin is unassigned",
       "status": "active",

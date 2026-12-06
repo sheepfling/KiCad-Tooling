@@ -264,6 +264,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.unreviewed_passive_supply_assignment": {
             "tests.test_connector_unreviewed_passive_supply_native.test_passive_named_supply_fault_and_control_export_on_pinned_native_versions",
         },
+        "connector.unreviewed_passive_return_assignment": {
+            "tests.test_numbered_return_native_fixture_lane.test_native_numbered_pwm_return_fault_and_control_are_focused_and_repeatable",
+        },
         "component.unconnected_power_input": {
             "tests.test_component_power_input_native_fixture_lane.test_native_generic_component_power_input_cases_are_focused_and_repeatable",
         },

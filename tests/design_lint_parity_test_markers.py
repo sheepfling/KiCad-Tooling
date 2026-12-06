@@ -31,6 +31,7 @@ PARITY_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_unconnected_power_output.py",
         "tests/test_design_lint_mcp_parity_unreviewed_power_output.py",
         "tests/test_design_lint_mcp_parity_unreviewed_passive_supply.py",
+        "tests/test_design_lint_mcp_parity_unreviewed_passive_return.py",
         "tests/test_design_lint_mcp_parity_ethernet_management_same_net.py",
         "tests/test_design_lint_i2c_parity.py",
         "tests/test_design_lint_serial_parity.py",

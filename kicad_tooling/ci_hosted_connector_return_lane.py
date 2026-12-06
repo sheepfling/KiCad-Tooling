@@ -121,7 +121,7 @@ def connector_return_lint_fixture_lane(
 
 def numbered_pwm_return_fixture_lane(
     root: Path, *, project: str, image: str, log: ConnectorReturnLog
-) -> None:
+) -> ConnectorReturnFixtureContext:
     """Run only the native numbered 0V PWM return fault/control cases."""
     context = prepare_connector_return_fixture_context(
         root,
@@ -132,6 +132,7 @@ def numbered_pwm_return_fixture_lane(
     )
     verify_numbered_pwm_return_cases(context)
     emit_connector_return_receipts(context, {})
+    return context
 
 
 def ret_return_label_fixture_lane(

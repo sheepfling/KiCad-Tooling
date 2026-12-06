@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 437 active rules.
+The catalog currently contains 438 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -5925,6 +5925,46 @@ source hashes and fixture intent are recorded in the
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_unreviewed_passive_supply_native.py \
   -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_passive_supply_assignment")'
+```
+
+## Review passive connector returns omitted from the pinout
+
+`connector.unreviewed_passive_return_assignment` emits a default `REVIEW`
+finding for an assigned, fitted, passive connector pin whose native function
+is recognized as return-like by `is_return_function`, when a complete
+connector-inventory review exists but the current interface or
+not-applicable decision leaves that pin unaccounted. The finding binds the
+exact function, electrical type, pin number, net membership, connector
+coverage basis, and raw netlist digest.
+
+The prompt asks the project owner to record the connector pin's role or a
+reason it is outside the interface. It does not identify the role as signal
+ground versus chassis or shield, and it does not infer that different return
+nets should be joined. A project-authored interface may explicitly keep return
+domains separate. Native schematic assignment does not prove PCB continuity.
+Shield, chassis, earth, shield-qualified return functions, open contacts,
+DNP connectors, stale evidence, non-passive pins, and pins already covered by
+an authored disposition stay outside this predicate. Turning the prompt off
+does not complete connector coverage.
+
+Run the synthetic and CLI/MCP cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_unreviewed_passive_return.py \
+  tests/test_design_lint_mcp_parity_unreviewed_passive_return.py \
+  -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.unreviewed_passive_return_assignment")'
+```
+
+The digest-pinned native case reuses the synthetic four-port DB9 PWM
+fault/control schematics and KiCad 10.0.0/10.0.5 exports. The fault reports
+the eight omitted passive return contacts; the authored pinout control is
+quiet while retaining explicit per-port return domains:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_numbered_return_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_passive_return_assignment")'
 ```
 
 ## Review connector return-contact distribution
