@@ -35563,8 +35563,8 @@ acceptance threads while new lint features proceed:
 #### LINT-630 — Review assigned native connector power-output pins missing from pinout coverage
 
 - **Status:** Implemented as the default-`REVIEW` rule
-  `connector.unreviewed_power_output_assignment`; local acceptance passed,
-  hosted acceptance pending.
+  `connector.unreviewed_power_output_assignment`; local and hosted acceptance
+  passed.
 - **Priority:** P0 connector pinout coverage. The existing unconnected generic
   power-output rule catches open pins, and LINT-612 covers connector contacts
   already mapped as supplies. A connected native `power_out` pin outside a
@@ -35611,7 +35611,9 @@ acceptance threads while new lint features proceed:
   builds, installed-wheel origin/version checks, and external/adapted public
   template inventory, surface, verification, and playtest passed. Receipt:
   `build/ci/run-ev0iy6cq`.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance:** GitHub Actions run `47697517894` passed for tag
+  `v0.5.3rc980`, including tag-scope resolution, the scoped lint gate, and the
+  installed-wheel check against the separate public template project.
 
 ## Completion and release gate
 
