@@ -35733,8 +35733,8 @@ acceptance threads while new lint features proceed:
 - **Local acceptance:** Scoped rule acceptance passed: 540 tests passed with
   11,113 deselected, including KiCad 10.0.0 and 10.0.5 Docker fault/control
   exports; both Pyright targets, package/source builds, clean wheel install, and
-  external plus relocated-template rehearsals passed. Hosted tag acceptance is
-  pending.
+  external plus relocated-template rehearsals passed. Hosted tag acceptance
+  passed in Actions run 1449.
 
 ## Completion and release gate
 
