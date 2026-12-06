@@ -885,7 +885,15 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc976):** LINT-626
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc977):** LINT-627
+  adds a default-review prompt when a native feedback-divider pattern is present
+  but no project-authored feedback requirement exists. The local scoped gate
+  passed 98 tests, including CLI/MCP parity and digest-pinned KiCad 10.0.0 and
+  10.0.5 Docker cases. GitHub Actions run 1444 (`47684802812`) passed 538
+  selected tests with 11,019 deselected and checked the installed wheel against
+  a separate public project checkout. Package and preview jobs were skipped
+  under prerelease policy. See the LINT-627 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc976):** LINT-626
   prompts for an authored regulator passive-topology decision after complete,
   source-bound feedback coverage exists. The local scoped gate passed 524
   tests, skipped 2, and deselected 11,009; the Docker fault/control fixtures
@@ -35437,7 +35445,11 @@ acceptance threads while new lint features proceed:
   passed. A separate tag-selection/native-gate preflight passed 421 tests.
   The local runner did not use an external project checkout; hosted acceptance
   remains pending.
-- **Hosted acceptance:** Pending the pushed prerelease tag.
+- **Hosted acceptance:** Tag `v0.5.3rc977` passed GitHub Actions run 1444
+  (`47684802812`). The scoped lint gate ran 538 selected tests with 11,019
+  deselected, and the installed-wheel check against a separate public project
+  checkout passed; package and preview jobs were skipped under prerelease
+  policy.
 
 ## Completion and release gate
 
