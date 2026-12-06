@@ -240,6 +240,7 @@ def scan_candidate_result(
         pcb_return_path_coverage_configuration=(
             inputs.connector.pcb_return_path_coverage_configuration
         ),
+        netlist_sha256=inputs.netlist_sha256,
     )
     found.extend(connector_result.candidates)
     found.extend(return_distribution_candidates(connector_return_distribution))

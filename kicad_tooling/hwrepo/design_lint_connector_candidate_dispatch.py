@@ -50,10 +50,14 @@ from .design_lint_connectors_supply_domains import (
     mapped_same_domain_supply_split_net_candidates,
     mapped_supply_domains_shared_net_candidates,
 )
+from .design_lint_connectors_unreviewed_power_input import (
+    unreviewed_connected_power_input_candidates,
+)
 from .design_lint_return_domain_candidates import return_domain_candidates
 from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
 from .design_lint_returns_pcb_contract import connector_return_path_configuration_candidates
 from .design_lint_types import Candidate
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
@@ -65,6 +69,7 @@ def connector_candidates(
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
     pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Collect connector pin, return-domain, and mapped SPI return candidates."""
     return (
@@ -73,6 +78,11 @@ def connector_candidates(
             connector_coverage=connector_coverage,
             reviewed_connector_references=reviewed_connector_references,
             power_output_review_enabled=power_output_review_enabled,
+        ),
+        *unreviewed_connected_power_input_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256,
         ),
         *mapped_supply_domains_shared_net_candidates(observed, connector_coverage),
         *mapped_return_domains_shared_net_candidates(observed, connector_coverage),
@@ -126,6 +136,7 @@ def scan_connector_candidates(
     power_output_review_enabled: bool = True,
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
     pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None,
+    netlist_sha256: Digest | None = None,
 ) -> ConnectorCandidateResult:
     """Return connector findings with the summary needed by peer-pin coverage."""
     found = connector_candidates(
@@ -135,5 +146,6 @@ def scan_connector_candidates(
         power_output_review_enabled=power_output_review_enabled,
         stateful_contact_map=stateful_contact_map,
         pcb_return_path_coverage_configuration=pcb_return_path_coverage_configuration,
+        netlist_sha256=netlist_sha256,
     )
     return ConnectorCandidateResult(found, ConnectorPeerPinFindingCounts.from_candidates(found))

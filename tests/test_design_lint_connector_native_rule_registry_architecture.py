@@ -255,6 +255,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.unconnected_power_input": {
             "tests.test_connector_unconnected_power_input_native_fixture_lane.test_generic_connector_power_input_fault_and_control_are_focused_and_repeatable",
         },
+        "connector.unreviewed_power_input_assignment": {
+            "tests.test_connector_unconnected_power_input_native_fixture_lane.test_generic_connector_power_input_fault_and_control_are_focused_and_repeatable",
+        },
         "component.unconnected_power_input": {
             "tests.test_component_power_input_native_fixture_lane.test_native_generic_component_power_input_cases_are_focused_and_repeatable",
         },

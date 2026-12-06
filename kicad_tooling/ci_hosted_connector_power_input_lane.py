@@ -10,6 +10,7 @@ from .ci_hosted_connector_return_context import (
 )
 from .ci_hosted_connector_return_power import verify_generic_connector_power_input
 from .ci_hosted_connector_return_receipts import emit_connector_return_receipts
+from .ci_hosted_connector_unreviewed_power_input import verify_unreviewed_connected_power_input
 
 
 def connector_unconnected_power_input_fixture_lane(
@@ -28,4 +29,5 @@ def connector_unconnected_power_input_fixture_lane(
         stage_prefix="connector-power-input-fixture",
     )
     verify_generic_connector_power_input(context)
+    verify_unreviewed_connected_power_input(context)
     emit_connector_return_receipts(context, {})

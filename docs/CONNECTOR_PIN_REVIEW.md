@@ -117,6 +117,13 @@ makes an open ground-looking contact visible for review without asserting that
 it must be connected. Use the electrical contract's `pin_connectivity` and
 `grounding` sections for required common nets, isolated domains, and grounds.
 
+When the inventory review is present, a connected, unaccounted connector pin
+with native electrical type `power_in` also gets the
+`connector.unreviewed_power_input_assignment` finding. Add it to the approved
+interface map or document why it is outside the interface. This is a coverage
+prompt: KiCad's electrical type does not identify a supply, return, or required
+peer connection. Turning the rule off does not complete connector coverage.
+
 ## Scope comparisons between similar connector instances
 
 Some boards use the same generic connector symbol for separate interfaces,

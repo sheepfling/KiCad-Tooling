@@ -35504,6 +35504,60 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance:** GitHub Actions run `47689142704` passed for tag
   `v0.5.3rc978`, including tag-scope resolution and the scoped package gate.
 
+#### LINT-629 — Review assigned native connector power-input pins missing from pinout coverage
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `connector.unreviewed_power_input_assignment`; local acceptance passed, hosted
+  acceptance pending.
+- **Priority:** P0 connector pinout coverage. The existing unconnected generic
+  power-input rule catches an open contact, and LINT-618/612 cover connector
+  contacts already mapped as supplies. A connected native `power_in` pin that
+  remains outside the reviewed connector map has neither a project-authored
+  role nor a source/load endpoint for those checks to compare.
+- **Predicate:** Only after the project records a complete connector-inventory
+  review, emit one finding for each fitted, current, unaccounted connector pin
+  with native electrical type `power_in` and a current net assignment. Verify
+  the exact pin number, native type, and net membership against the active
+  netlist before candidate construction. DNP connectors, open pins, explicit
+  interface/not-applicable dispositions, and unreviewed project scope are
+  excluded.
+- **Evidence and boundary:** Findings retain the exact connector pin, native
+  function/type, assigned net, connector-coverage status, inventory-review
+  basis, interface-catalog identity when available, and raw native-netlist
+  digest. The finding asks the owner to add an interface-map role or an
+  explicit unlisted/not-applicable disposition. It does not determine whether
+  the contact is positive power, return, or another role; require peer pins to
+  share a net; infer power direction; or prove external wiring or PCB copper
+  continuity. Incorrect symbol metadata, connector candidates outside the
+  inventory scan, and fully reviewed but incorrect maps can evade it.
+- **Incremental-value claim:** Synthetic fault/control cases and the exact
+  native fixture show that the new rule identifies a connected `power_in`
+  contact omitted from pinout coverage, while an open contact remains with the
+  existing unconnected-pin rule and an explicit not-applicable disposition
+  suppresses the new finding. It adds a specific selectable/overridable
+  finding to the existing general coverage report; no field precision or
+  reviewer-time value is claimed. Turning the rule off does not make connector
+  coverage complete.
+- **Fixtures:** Tooling-owned synthetic cases cover assigned/open contacts,
+  passive-type contacts, DNP, missing inventory review, explicit disposition,
+  stable evidence order, project rule-off, CLI/MCP parity, and digest-pinned
+  KiCad 10.0.0/10.0.5 exports. No product or cohort board source is stored.
+- **Selection:** Run
+  `tests/test_connector_unreviewed_power_input.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_power_input.py` under
+  `design_lint and connector_lint` with rule ID
+  `connector.unreviewed_power_input_assignment`. The native lane is
+  `tests/test_connector_unconnected_power_input_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local acceptance (2026-12-06):** Scoped `scripts/ci.py` passed with 533
+  selected tests and 11,052 deselected, including the digest-pinned native Docker
+  cases on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, Rumdl, mdrepo,
+  module-size preflight, Linux and Windows Pyright, wheel/sdist/sdist-wheel
+  builds, installed-wheel origin/version checks, and external/adapted public
+  template inventory, surface, verification, and playtest passed. Receipt:
+  `build/ci/run-4yyxl_v6`.
+- **Hosted acceptance:** Pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

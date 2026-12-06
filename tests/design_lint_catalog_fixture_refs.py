@@ -1,9 +1,8 @@
 """Supplemental parity fixture references for lint catalog rules."""
 
-from __future__ import annotations
-
 from types import MappingProxyType
 
+import tests.design_lint_unreviewed_power_input_fixture_refs as connector_power_input_refs
 from tests.design_lint_connector_return_parity_fixtures import (
     CONNECTOR_RETURN_PARITY_FIXTURES,
 )
@@ -64,6 +63,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
         **ETHERNET_CONNECTOR_PARITY_FIXTURES,
         **SWD_GENERIC_CONNECTOR_PARITY_FIXTURES,
         **SWD_SIGNAL_SAME_NET_PARITY_FIXTURES,
+        **connector_power_input_refs.CONNECTOR_UNREVIEWED_POWER_INPUT_PARITY_FIXTURES,
         **NAMED_RAIL_PARITY_FIXTURES,
         **PCB_NETCLASS_PARITY_FIXTURES,
         **PCB_REFERENCE_PARITY_FIXTURES,

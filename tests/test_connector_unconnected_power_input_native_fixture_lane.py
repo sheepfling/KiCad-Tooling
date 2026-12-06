@@ -24,6 +24,7 @@ pytestmark = [
 ]
 
 RULE_ID = "connector.unconnected_power_input"
+UNREVIEWED_POWER_INPUT_RULE_ID = "connector.unreviewed_power_input_assignment"
 
 
 @pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
@@ -32,6 +33,7 @@ RULE_ID = "connector.unconnected_power_input"
     reason="pinned connector native fixtures run in package acceptance",
 )
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.design_lint_rule(rule_id=UNREVIEWED_POWER_INPUT_RULE_ID)
 def test_generic_connector_power_input_fault_and_control_are_focused_and_repeatable(
     tmp_path: Path,
     version: str,
@@ -65,6 +67,7 @@ def test_generic_connector_power_input_fault_and_control_are_focused_and_repeata
         "connector-power-input-fixture/native-export",
         "connector-power-input-fixture/unconnected-generic-power-input-fault",
         "connector-power-input-fixture/unconnected-generic-power-input-control",
+        "connector-power-input-fixture/assigned-power-input-pinout-review",
     }
     native_export = results["connector-power-input-fixture/native-export"]
     assert native_export["status"] == "PASS"
@@ -88,3 +91,12 @@ def test_generic_connector_power_input_fault_and_control_are_focused_and_repeata
     assert control["findings"] == "none"
     assert control["repeatable"] == "true"
     assert control["normalized_netlist_sha256"] == control["repeat_normalized_netlist_sha256"]
+
+    pinout_review = results["connector-power-input-fixture/assigned-power-input-pinout-review"]
+    assert pinout_review["status"] == "PASS"
+    assert pinout_review["kicad_version"] == version
+    assert len(pinout_review["native_netlist_sha256"]) == 64
+    assert pinout_review["reviewed_contact_subjects"].split(";") == [
+        "J1.1: assigned native power-input contact is not in connector review",
+        "J2.1: assigned native power-input contact is not in connector review",
+    ]
