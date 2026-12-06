@@ -124,6 +124,10 @@ def test_power_pin_role_rules_use_bounded_source_evidence() -> None:
             rule.implementation_refs
         )
         assert (
+            "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence"
+            in rule.implementation_refs
+        )
+        assert (
             f"kicad_tooling/hwrepo/design_lint_power_pin_role_evidence.py#{evidence_name}"
             in rule.implementation_refs
         )
@@ -199,6 +203,11 @@ def test_authored_power_map_rules_use_bounded_source_evidence() -> None:
             "power.regulator_required_passive_topology_mismatch",
             "kicad_tooling/hwrepo/design_lint_regulator_passive_candidate_evidence.py#RegulatorPassiveTopologyFindingEvidence",
         ),
+        "design_lint_power_regulator_passive_coverage.py": (
+            "regulator_passive_map_coverage_candidates",
+            "power.regulator_passive_topology_map_coverage_missing",
+            "kicad_tooling/hwrepo/design_lint_regulator_passive_candidate_evidence.py#RegulatorPassiveMapCoverageFindingEvidence",
+        ),
         "design_lint_power_regulator_pin_roles.py": (
             "regulator_pin_role_candidates",
             "power.regulator_pin_role_mismatch",
@@ -260,6 +269,9 @@ def test_authored_power_map_rules_use_bounded_source_evidence() -> None:
             ),
             "power.regulator_required_passive_topology_mismatch": (
                 "kicad_tooling/hwrepo/regulator_passive_checks.py#regulator_passive_topology_issues"
+            ),
+            "power.regulator_passive_topology_map_coverage_missing": (
+                "kicad_tooling/hwrepo/design_lint_regulator_passive_candidate_evidence.py#RegulatorPassiveMapCoverageFindingEvidence"
             ),
             "power.regulator_pin_role_mismatch": (
                 "kicad_tooling/hwrepo/regulator_passive_checks.py#regulator_passive_pin_role_issues"

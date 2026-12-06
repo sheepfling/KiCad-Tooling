@@ -13978,6 +13978,53 @@
       ]
     },
     {
+      "rule_id": "power.regulator_passive_topology_map_coverage_missing",
+      "title": "Mapped regulator lacks a required-passive topology decision",
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_regulator_passive_coverage.py#regulator_passive_map_coverage_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "A complete project-authored adjustable-regulator feedback coverage entry bound to the current native netlist, compared with the exact regulator references in the required-passive topology map",
+      "predicate": "For each complete source-bound regulator feedback coverage entry, emit a configurable REVIEW candidate when the current project has no required-passive topology entry for that exact regulator reference. Suppress the prompt when an exact topology map entry is present. Ignore blocked, stale, incomplete, and out-of-range feedback evidence.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the feedback coverage input must bind the current native netlist digest"
+      ],
+      "limitations": [
+        "The rule does not infer that discrete passives are required, identify a regulator from its name, or verify the authored feedback map against a datasheet.",
+        "A missing map can be intentional for integrated or application-independent regulators. Record an exact project decision through the rule policy or add an authored topology map when appropriate.",
+        "A present map only suppresses the coverage prompt; the separate regulator-passive mismatch rule checks its exact topology against native assignments. Neither rule establishes electrical adequacy, stability, placement, copper continuity, or manufacturing readiness."
+      ],
+      "fault_fixtures": [
+        "tests.test_regulator_passive_map_coverage.test_complete_feedback_map_without_passive_decision_is_reviewed",
+        "tests.test_regulator_passive_map_coverage.test_project_can_promote_or_disable_the_coverage_prompt",
+        "tests.test_regulator_passive_map_coverage.test_exact_ignore_only_applies_to_the_current_feedback_and_netlist_evidence",
+        "tests.test_regulator_passive_map_coverage_parity.test_feedback_passive_coverage_prompt_matches_cli_and_mcp",
+        "tests.test_regulator_required_passives_native_fixture.test_native_regulator_passive_coverage_fault_and_control_are_source_bound"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_regulator_passive_map_coverage.test_exact_passive_topology_map_covers_feedback_requirement",
+        "tests.test_regulator_passive_map_coverage.test_incomplete_feedback_evidence_does_not_trigger_coverage_prompt",
+        "tests.test_regulator_required_passives_native_fixture.test_native_regulator_passive_coverage_fault_and_control_are_source_bound"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_regulator_passive_map_coverage.test_candidate_fingerprint_binds_feedback_and_native_source",
+        "tests.test_regulator_passive_map_coverage.test_exact_ignore_only_applies_to_the_current_feedback_and_netlist_evidence"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_power_regulator_passive_coverage.py#regulator_passive_map_coverage_candidates",
+        "kicad_tooling/hwrepo/design_lint_regulator_passive_candidate_evidence.py#RegulatorPassiveMapCoverageFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#PowerCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_inputs.py#PowerCandidateInputs",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "power.regulator_pin_role_mismatch",
       "title": "Mapped regulator pin roles differ from authored native metadata",
       "status": "active",

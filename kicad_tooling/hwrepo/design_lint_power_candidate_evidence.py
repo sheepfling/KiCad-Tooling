@@ -15,6 +15,7 @@ from .design_lint_power_pin_role_evidence import (
     NamedSupplyPinNegativeRailEvidence,
 )
 from .design_lint_regulator_passive_candidate_evidence import (
+    RegulatorPassiveMapCoverageFindingEvidence,
     RegulatorPassivePinRoleFindingEvidence,
     RegulatorPassiveTopologyFindingEvidence,
 )
@@ -47,6 +48,7 @@ PowerCandidateSource: TypeAlias = (
     | EnableControlReturnEvidence
     | IcDecouplingFindingEvidence
     | RegulatorPassiveTopologyFindingEvidence
+    | RegulatorPassiveMapCoverageFindingEvidence
     | RegulatorPassivePinRoleFindingEvidence
     | RegulatorSupportPinRoleFindingEvidence
     | RegulatorSupportPinNetFindingEvidence
@@ -70,6 +72,9 @@ _ENABLE_CONTROL_TIED_TO_RETURN: DesignLintRuleId = "power.enable_control_tied_to
 _IC_DECOUPLING_BELOW_MINIMUM: DesignLintRuleId = "power.ic_decoupling_below_project_minimum"
 _REGULATOR_PASSIVE_TOPOLOGY_MISMATCH: DesignLintRuleId = (
     "power.regulator_required_passive_topology_mismatch"
+)
+_REGULATOR_PASSIVE_MAP_COVERAGE_MISSING: DesignLintRuleId = (
+    "power.regulator_passive_topology_map_coverage_missing"
 )
 _REGULATOR_PIN_ROLE_MISMATCH: DesignLintRuleId = "power.regulator_pin_role_mismatch"
 _REGULATOR_SUPPORT_PIN_ROLE_MISMATCH: DesignLintRuleId = "power.regulator_support_pin_role_mismatch"
@@ -199,6 +204,19 @@ def project_power_candidate_evidence(
         return CandidateEvidenceProjection(
             rule_id=_REGULATOR_PASSIVE_TOPOLOGY_MISMATCH,
             evidence=evidence,
+        )
+    if isinstance(source, RegulatorPassiveMapCoverageFindingEvidence):
+        entry = source.entry
+        return CandidateEvidenceProjection(
+            rule_id=_REGULATOR_PASSIVE_MAP_COVERAGE_MISSING,
+            evidence={
+                "regulator": (source.regulator_reference,),
+                "feedback_requirement_id": (entry.id,),
+                "feedback_requirement_sha256": (source.feedback_requirement_sha256,),
+                "feedback_map_status": (source.coverage.status,),
+                "native_netlist_sha256": (source.native_netlist_sha256,),
+                "passive_topology_map_sha256": (source.passive_map_sha256,),
+            },
         )
     if isinstance(source, SeriesCapacitorBalanceReview):
         return CandidateEvidenceProjection(

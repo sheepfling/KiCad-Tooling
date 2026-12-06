@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 431 active rules.
+The catalog currently contains 432 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -12233,6 +12233,45 @@ partial population remains reviewable. See the
 [LINT-270 backlog record](DESIGN_LINT_BACKLOG.md#lint-270--review-mapped-regulator-required-passive-topology-mismatches)
 and the
 [synthetic native fixtures](../tests/fixtures/design_lint/regulator-required-passive-native/README.md).
+
+## Review missing regulator passive-map coverage
+
+`power.regulator_passive_topology_map_coverage_missing` runs only when a
+project has a complete, source-bound adjustable-regulator feedback entry. If
+the same regulator reference has no entry in
+`regulator_passive_topology_map`, it asks the reviewer to check whether the
+application needs an authored discrete-passive topology decision. The rule
+does not infer that any passive is required. Adding an exact topology entry
+clears this coverage prompt; the separate
+`power.regulator_required_passive_topology_mismatch` rule then compares that
+map with the native netlist. If no discrete-passive map applies, a project may
+turn the rule off or ignore the exact finding with a reason.
+
+Blocked, stale, incomplete, and out-of-range feedback evidence does not create
+this prompt. Findings retain the feedback-requirement digest and current native
+netlist digest so an ignore expires when the mapped requirement or source
+changes. This review does not verify the feedback or passive basis against a
+datasheet, establish regulator stability, or prove placement or PCB copper.
+
+The focused synthetic and CLI/MCP regressions are:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_regulator_passive_map_coverage.py \
+  tests/test_regulator_passive_map_coverage_parity.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.regulator_passive_topology_map_coverage_missing")'
+```
+
+The exact KiCad 10.0.0/10.0.5 native fault/control lane reuses the synthetic
+regulator fixture and the
+`KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1` switch:
+
+```sh
+KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
+  tests/test_regulator_required_passives_native_fixture.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.regulator_passive_topology_map_coverage_missing")'
+```
 
 ## Review a mapped capacitor hold-up estimate
 

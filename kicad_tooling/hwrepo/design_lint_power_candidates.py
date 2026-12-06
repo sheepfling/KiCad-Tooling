@@ -29,6 +29,9 @@ from .design_lint_power_input_coverage_review import (
     fitted_ic_power_input_coverage_configuration_candidates,
 )
 from .design_lint_power_inputs import PowerCandidateInputs
+from .design_lint_power_regulator_passive_coverage import (
+    regulator_passive_map_coverage_candidates,
+)
 from .design_lint_power_regulator_passives import regulator_required_passive_candidates
 from .design_lint_power_regulator_pin_roles import regulator_pin_role_candidates
 from .design_lint_power_regulator_support_net_coverage import (
@@ -49,6 +52,7 @@ from .design_lint_power_supply_range_map_coverage import (
 )
 from .design_lint_types import Candidate
 from .ic_decoupling_models import IcDecouplingMap
+from .model_primitives import Digest
 from .net_dc_reference import connector_capacitor_only_nets
 from .netlist_contract_models import NetlistContract
 from .power_decoupling import ic_power_rails_without_fitted_capacitors
@@ -101,6 +105,7 @@ def scan_power_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     peer_unconnected_power_output_pins: frozenset[str] = frozenset(),
     connector_coverage: ConnectorCoverageReport | None = None,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Build power findings from the prepared power requirements as one group."""
     found: list[Candidate] = []
@@ -109,6 +114,13 @@ def scan_power_candidates(
     ic_decoupling_map = inputs.ic_decoupling_map
     found.extend(
         regulator_required_passive_candidates(observed, inputs.regulator_passive_topology_map)
+    )
+    found.extend(
+        regulator_passive_map_coverage_candidates(
+            inputs.regulator_feedback_coverage,
+            inputs.regulator_passive_topology_map,
+            netlist_sha256,
+        )
     )
     found.extend(series_capacitor_balance_candidates(observed))
     found.extend(regulator_pin_role_candidates(observed, inputs.regulator_passive_topology_map))

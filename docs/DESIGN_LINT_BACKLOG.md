@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 431 rules are implemented with synthetic regression coverage.
+The following 432 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 431 active rules.
+The catalog currently contains 432 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -742,6 +742,7 @@ skipped under prerelease policy.
 - `oscillator.crystal_load_network_mismatch`
 - `power.regulator_feedback_mismatch`
 - `power.regulator_required_passive_topology_mismatch`
+- `power.regulator_passive_topology_map_coverage_missing`
 - `power.regulator_pin_role_mismatch`
 - `power.regulator_support_pin_role_mismatch`
 - `power.regulator_support_pin_net_mismatch`
@@ -883,15 +884,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc970):** LINT-622
-  prompts for source-authored endpoint, resistor-chain, rail, and value-range
-  coverage when a visible SPI chip-select pull-up lacks an exact requirement.
-  The local scoped gate passed 529 tests with 10,961 deselected, including
-  digest-pinned KiCad 10.0.0/10.0.5 Docker fixtures, Linux and Windows
-  typechecks, package builds, and installed-wheel external-template checks.
-  GitHub Actions run `47519071601` (run 1437) passed hosted acceptance.
-  Package and preview jobs were skipped under prerelease policy. See the
-  LINT-622 record below for evidence and limits.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc975):** LINT-625
+  adds an opt-in review for simple series high-capacitance chains with a cell
+  lacking a visible direct shunt. The hosted scoped gate passed 536 selected
+  tests with 10,989 deselected, digest-pinned KiCad 10.0.0/10.0.5 Docker
+  fixtures, Linux and Windows typechecks, package builds, and installed-wheel
+  checks against a separate public project checkout. GitHub Actions run 1442
+  (`47671976664`) passed. Package and preview jobs were skipped under
+  prerelease policy. See the LINT-625 record below for evidence and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc969):** LINT-621
   prompts for exact source-authored CAN termination topology and endpoint
   pin coverage when a conventional local terminator is visible. The scoped
@@ -5001,7 +5001,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 430 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 432 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35300,9 +35300,71 @@ acceptance threads while new lint features proceed:
   case; the exact-version Docker lane passed both KiCad versions (2 cases).
   Ruff and `git diff --check` passed for the changed slice. No project or
   proprietary project source was used.
+- **Hosted acceptance:** Tag `v0.5.3rc975` passed GitHub Actions run 1442
+  (`47671976664`); the prerelease workflow's package and preview jobs were
+  skipped.
 - **Selection:** The prerelease tag selects
   `power.series_capacitor_balance_review` and declares
   `KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES`.
+
+#### LINT-626 — Prompt for missing regulator passive-topology coverage
+
+- **Status:** Implemented as default-`REVIEW`
+  `power.regulator_passive_topology_map_coverage_missing`.
+- **Gap:** LINT-270 compares a project-authored exact regulator/passive map,
+  but a project with a complete adjustable-regulator feedback requirement and
+  no passive-topology decision otherwise has no application-passive coverage
+  prompt. The netlist cannot establish that external compensation or support
+  passives are required.
+- **Predicate:** For each complete feedback-coverage entry bound to the
+  current native-netlist digest, emit one candidate when the exact regulator
+  reference has no entry in `regulator_passive_topology_map`. A matching map
+  entry suppresses only this coverage prompt; LINT-270 retains responsibility
+  for comparing its topology. Blocked, stale, incomplete, or out-of-range
+  feedback entries are skipped.
+- **Evidence and policy:** Findings include the regulator reference, feedback
+  requirement ID and normalized digest, current native-netlist digest, and the
+  state/digest of the passive map. Project policy can select `review`, `block`,
+  or `off`, and exact-fingerprint ignores bind the feedback and netlist
+  evidence. The prompt does not infer that any passive is needed. A project
+  with no applicable discrete-passive map may turn the rule off or record an
+  exact reasoned ignore.
+- **Fixtures:** Synthetic coverage-fault, exact-map control, incomplete
+  feedback control, ordering/fingerprint mutation, mode/ignore, and CLI/MCP
+  parity cases. The digest-pinned native pair reuses tooling-owned mapped
+  regulator source fixtures: the missing-map case prompts, and the exact-map
+  case stays quiet on KiCad 10.0.0 and 10.0.5. No customer or private project
+  source was copied.
+- **Incremental-value claim:** This identifies a missing authored-review
+  decision after a project has already mapped an exact adjustable feedback
+  topology. It adds contract-coverage visibility; it does not detect or prove
+  an electrical defect, and field precision and reviewer value remain
+  unmeasured.
+- **Selection:** Run
+  `tests/test_regulator_passive_map_coverage.py` and
+  `tests/test_regulator_passive_map_coverage_parity.py` with
+  this selector:
+
+  ```text
+  design_lint and power_lint and
+  design_lint_rule(
+      rule_id="power.regulator_passive_topology_map_coverage_missing"
+  )
+  ```
+
+  The native case is
+  `test_native_regulator_passive_coverage_fault_and_control_are_source_bound`
+  in `tests/test_regulator_required_passives_native_fixture.py`, under the
+  same rule selector and
+  `KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES=1`.
+- **Local acceptance (2026-12-06):** The scoped `scripts/ci.py` gate passed
+  524 tests, skipped 2, and deselected 11,009; Ruff, Alphus, rumdl, mdrepo,
+  module-size preflight, Linux and Windows Pyright, wheel/sdist builds, and
+  installed-wheel import/version smoke checks passed. The digest-pinned Docker
+  fault/control lane passed both KiCad versions (2 cases). The local runner did
+  not target the external template checkout; that check is part of the hosted
+  prerelease lane.
+- **Hosted acceptance:** Pending `v0.5.3rc976`.
 
 ## Completion and release gate
 

@@ -18,6 +18,7 @@ from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
 )
+from tests.test_regulator_feedback import regulator_feedback_map
 from tests.test_regulator_required_passives import RULE_ID, topology_map
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.power_lint]
@@ -46,6 +47,7 @@ EXPECTED_SUBJECTS = MappingProxyType(
         "wrong-net": "U1: required passive topology differs",
     }
 )
+COVERAGE_RULE_ID = "power.regulator_passive_topology_map_coverage_missing"
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -118,3 +120,81 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
         finding = next(item for item in reports[case].findings if item.rule_id == RULE_ID)
         assert finding.mode == "review"
         assert reports[case].netlist_sha256
+
+
+@pytest.mark.design_lint_rule(rule_id=COVERAGE_RULE_ID)
+@pytest.mark.native_kicad
+@pytest.mark.slow
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES") != "1",
+    reason="native regulator passive fixtures run in the digest-pinned acceptance lane",
+)
+@pytest.mark.parametrize("version", ("10.0.0", "10.0.5"))
+def test_native_regulator_passive_coverage_fault_and_control_are_source_bound(
+    tmp_path: Path,
+    version: str,
+) -> None:
+    fixture_root = Path(__file__).parent / "fixtures/design_lint"
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    cases = (
+        (
+            "fault",
+            "missing-passive",
+            "regulator-required-passive-native/missing-passive.kicad_sch",
+            DesignLintPolicy(regulator_feedback_map=regulator_feedback_map()),
+            "U1: regulator passive-map coverage is missing",
+        ),
+        (
+            "control",
+            "control",
+            "regulator-required-passive-native/control.kicad_sch",
+            DesignLintPolicy(
+                regulator_feedback_map=regulator_feedback_map(),
+                regulator_passive_topology_map=topology_map(),
+            ),
+            None,
+        ),
+    )
+    for case_name, fixture_name, relative, policy, expected in cases:
+        fixture = fixture_root / relative
+        assert (
+            hashlib.sha256(fixture.read_bytes()).hexdigest() == EXPECTED_SOURCE_HASHES[fixture_name]
+        )
+        root, _ = synthetic_design_lint_project(
+            tmp_path / case_name,
+            policy,
+            project_id="controller",
+            kicad_version=version,
+            image=image,
+        )
+        log = HostedLog(root, f"native-regulator-passive-coverage-{case_name}-{version}")
+        reports = component_lint_fixture_lane(
+            root,
+            project="controller",
+            image=image,
+            log=log,
+            fixture_prefix=f"regulator-passive-map-coverage-{case_name}",
+            project_id_prefix=f"synthetic-regulator-passive-coverage-{case_name}",
+            rule_id=COVERAGE_RULE_ID,
+            fixtures={fixture_name: relative},
+            expected_subjects={fixture_name: expected},
+            policy=policy,
+        )
+        native = next(
+            event
+            for event in (
+                json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines()
+            )
+            if event["stage"] == f"regulator-passive-map-coverage-{case_name}/native-export"
+            and event["status"] == "PASS"
+        )
+        assert native["kicad_version"] == version
+        assert native["image"] == image
+        assert native["source_hashes"] == f"{fixture_name}:{EXPECTED_SOURCE_HASHES[fixture_name]}"
+        assert_native_fixture_mounts(root, native["command_receipt"])
+        target_findings = [
+            item.rule_id
+            for item in reports[fixture_name].findings
+            if item.rule_id == COVERAGE_RULE_ID
+        ]
+        assert bool(target_findings) is (expected is not None)

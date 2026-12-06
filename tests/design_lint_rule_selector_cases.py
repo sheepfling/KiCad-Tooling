@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.design_lint_power_rule_selector_cases import POWER_RULE_NODE_CASES
+
 RULE_NODE_CASES = (
     (
         "connector.reviewed_peer_power_input_split",
@@ -42,54 +44,6 @@ RULE_NODE_CASES = (
     (
         "component.same_voltage_power_inputs_split",
         "tests/test_design_lint_mcp_parity_same_voltage_power_input.py::test_same_voltage_power_input_review_matches_between_cli_and_mcp",
-    ),
-    (
-        "power.pin_function_net_role_conflict",
-        "tests/test_power_pin_net_roles.py::test_positive_supply_pin_on_return_net",
-    ),
-    (
-        "power.regulator_required_passive_topology_mismatch",
-        "tests/test_regulator_required_passives.py::test_missing_required_compensation_passive_is_reviewed",
-    ),
-    (
-        "power.regulator_pin_role_mismatch",
-        "tests/test_regulator_passive_pin_roles.py::test_same_pin_and_net_with_a_different_function_is_reviewed",
-    ),
-    (
-        "power.regulator_support_pin_role_mismatch",
-        "tests/test_regulator_support_pin_roles.py::test_mapped_active_support_mismatches_are_reviewed",
-    ),
-    (
-        "power.regulator_support_pin_net_mismatch",
-        "tests/test_regulator_support_pin_net_map.py::test_pin_net_change_is_reviewed_while_role_metadata_stays_valid",
-    ),
-    (
-        "power.regulator_support_pin_net_mismatch",
-        "tests/test_regulator_support_pin_net_native_fixture.py::test_native_active_support_pin_net_faults_and_control_are_source_bound",
-    ),
-    (
-        "power.regulator_support_pin_net_map_coverage_missing",
-        "tests/test_regulator_support_pin_net_coverage.py::test_absent_pin_net_map_reviews_each_source_matched_role_component",
-    ),
-    (
-        "power.regulator_support_pin_net_map_coverage_missing",
-        "tests/test_regulator_required_passives_parity.py::test_active_support_role_map_without_pin_net_map_matches_cli_and_mcp",
-    ),
-    (
-        "power.regulator_support_pin_net_map_coverage_missing",
-        "tests/test_regulator_support_pin_net_coverage_native_fixture.py::test_native_active_support_pin_net_coverage_is_source_bound",
-    ),
-    (
-        "power.named_supply_pin_on_negative_rail",
-        "tests/test_power_negative_rail.py::test_named_supply_pin_on_negative_rail_is_reviewed",
-    ),
-    (
-        "power.enable_control_tied_to_return",
-        "tests/test_power_enable_control_to_return.py::test_exact_enable_input_on_return_label_requests_review",
-    ),
-    (
-        "power.mapped_sequence_dependency_mismatch",
-        "tests/test_power_sequence_native_fixture_lane.py::test_control_fault_and_cycle_repeat_on_pinned_kicad_versions",
     ),
     (
         "net.connector_capacitor_only_no_dc_anchor",
@@ -493,3 +447,5 @@ RULE_NODE_CASES = (
         "tests/test_design_lint_determinism_mapped_interface_other_unassigned.py::test_other_contact_fault_and_control_reports_are_deterministic",
     ),
 )
+
+RULE_NODE_CASES = (*RULE_NODE_CASES, *POWER_RULE_NODE_CASES)

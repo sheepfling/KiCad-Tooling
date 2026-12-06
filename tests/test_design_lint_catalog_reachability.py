@@ -397,6 +397,11 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
         _tests_test_regulator_feedback.regulator_feedback_map(),
     )
     emitted.update(item.rule_id for item in feedback_result.findings)
+    feedback_passive_coverage = _tests_test_regulator_feedback.report(
+        _tests_test_regulator_feedback.regulator_netlist(),
+        _tests_test_regulator_feedback.regulator_feedback_map(),
+    )
+    emitted.update(item.rule_id for item in feedback_passive_coverage.findings)
     emitted.update(regulator_support_rule_ids())
     rc_filter_result = evaluate(
         "synthetic-rc-filter",

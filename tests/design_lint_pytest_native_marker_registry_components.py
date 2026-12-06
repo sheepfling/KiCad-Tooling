@@ -13,6 +13,7 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_electrical_power_connectivity.py": frozenset({"power_lint"}),
         "test_regulator_feedback.py": frozenset({"power_lint"}),
         "test_regulator_required_passives.py": frozenset({"power_lint"}),
+        "test_regulator_passive_map_coverage.py": frozenset({"power_lint"}),
         "test_regulator_passive_pin_roles.py": frozenset({"power_lint"}),
         "test_regulator_support_pin_roles.py": frozenset({"power_lint"}),
         "test_regulator_support_pin_net_map.py": frozenset({"power_lint"}),
@@ -24,6 +25,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
             {"native_kicad", "power_lint", "slow"}
         ),
         "test_regulator_required_passives_parity.py": frozenset(
+            {"parity_lint", "power_lint", "slow"}
+        ),
+        "test_regulator_passive_map_coverage_parity.py": frozenset(
             {"parity_lint", "power_lint", "slow"}
         ),
         "test_regulator_required_passives_native_fixture.py": frozenset(

@@ -213,7 +213,7 @@ def component_lint_fixture_lane(
                     status="READY_FOR_REVIEW",
                     project_id=project_id,
                     observed=observed,
-                    netlist_sha256=digest(netlist_path),
+                    netlist_sha256=hashes[(case, run, "netlist")],
                 ),
                 selected_policy,
             )

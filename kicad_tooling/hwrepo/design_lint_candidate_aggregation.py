@@ -130,6 +130,7 @@ def candidates(
                 component_supply_voltage_range_map=legacy.get("component_supply_voltage_range_map"),
                 regulator_support_pin_role_map=legacy.get("regulator_support_pin_role_map"),
                 regulator_support_pin_net_map=legacy.get("regulator_support_pin_net_map"),
+                regulator_feedback_coverage=legacy.get("regulator_feedback_coverage"),
             ),
             bus=BusCandidateInputs(
                 observed=observed,
@@ -268,6 +269,7 @@ def scan_candidate_result(
             reviewed_connector_references=reviewed_connector_references,
             peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
             connector_coverage=connector_coverage,
+            netlist_sha256=inputs.netlist_sha256,
         )
     )
     component_peer_result = scan_component_peer_candidates(
