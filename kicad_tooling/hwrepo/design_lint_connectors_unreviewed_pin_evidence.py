@@ -20,6 +20,24 @@ def current_unreviewed_assigned_connector_pins(
     coverage: ConnectorCoverageReport | None,
 ) -> tuple[tuple[ConnectorCoverageEntry, ConnectorUnreviewedPinEvidence], ...]:
     """Return assigned, unaccounted pins whose coverage matches the current netlist."""
+    return _current_unreviewed_connector_pins(observed, coverage, assigned=True)
+
+
+def current_unreviewed_open_connector_pins(
+    observed: NetlistContract,
+    coverage: ConnectorCoverageReport | None,
+) -> tuple[tuple[ConnectorCoverageEntry, ConnectorUnreviewedPinEvidence], ...]:
+    """Return open, unaccounted pins whose coverage matches the current netlist."""
+    return _current_unreviewed_connector_pins(observed, coverage, assigned=False)
+
+
+def _current_unreviewed_connector_pins(
+    observed: NetlistContract,
+    coverage: ConnectorCoverageReport | None,
+    *,
+    assigned: bool,
+) -> tuple[tuple[ConnectorCoverageEntry, ConnectorUnreviewedPinEvidence], ...]:
+    """Match unaccounted pin evidence to the current native symbol and net inventory."""
     if coverage is None or coverage.inventory_review_basis is None:
         return ()
 
@@ -47,7 +65,7 @@ def current_unreviewed_assigned_connector_pins(
                 or reference.casefold() != entry.reference.casefold()
                 or pin_number.casefold() not in unaccounted
                 or pin.electrical_type is None
-                or not pin.nets
+                or bool(pin.nets) != assigned
                 or observed.pin_functions.get(pin.component_pin) != pin.symbol_function
                 or observed.pin_electrical_types.get(pin.component_pin, "").strip().casefold()
                 != pin.electrical_type.strip().casefold()

@@ -74,6 +74,7 @@ DesignLintRuleId = Literal[
     "connector.unreviewed_passive_return_assignment",
     "connector.unreviewed_passive_contact_assignment",
     "connector.unreviewed_active_contact_assignment",
+    "connector.unreviewed_open_active_contact",
     "component.repeated_supply_pin_function",
     "component.same_voltage_power_inputs_split",
     "component.repeated_return_pin_function",
