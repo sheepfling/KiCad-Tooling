@@ -35744,7 +35744,7 @@ acceptance threads while new lint features proceed:
   passed: 547 tests, with 11,139 deselected; exact KiCad 10.0.0 and 10.0.5
   Docker fixtures, Ruff, Markdown, module-size, Pyright, Windows typing,
   wheel/sdist, installed-package, external-checkout, and relocated-template
-  gates all passed. Hosted tag acceptance is pending.
+  gates all passed. Hosted tag acceptance passed in Actions run 1450.
 - **Priority:** P1 connector pinout coverage. LINT-629 through LINT-632 own
   assigned connector power-input, power-output, named-supply, and return
   contacts. This catch-all covers other assigned, named passive contacts such
