@@ -889,14 +889,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc980):** LINT-630
-  reviews assigned native connector power-output pins missing from the
-  project-authored pinout. The local scoped gate passed 534 tests with 11,069
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc981):** LINT-631
+  reviews assigned passive connector supply contacts missing from the
+  project-authored pinout. The local scoped gate passed 537 tests with 11,090
   deselected, including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures.
-  GitHub Actions run `47697517894` passed tag-scope resolution, the scoped gate,
+  GitHub Actions run `47701839315` passed tag-scope resolution, the scoped gate,
   and the installed-wheel check against a separate public project checkout.
   Package and preview jobs were skipped under prerelease policy. See the
-  LINT-630 record below for scope and limits.
+  LINT-631 record below for scope and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc977):** LINT-627
   adds a default-review prompt when a native feedback-divider pattern is present
   but no project-authored feedback requirement exists. The local scoped gate
@@ -35630,8 +35630,8 @@ acceptance threads while new lint features proceed:
 #### LINT-631 — Review assigned passive connector supply contacts missing from pinout coverage
 
 - **Status:** Implemented as the default-`REVIEW` rule
-  `connector.unreviewed_passive_supply_assignment`; local acceptance passed,
-  hosted acceptance pending.
+  `connector.unreviewed_passive_supply_assignment`; local and hosted acceptance
+  passed.
 - **Priority:** P1 connector pinout coverage. LINT-629 and LINT-630 use native
   `power_in` and `power_out` types. Some connector libraries instead mark a
   supply contact `passive` while retaining a named function such as `VBUS`.
@@ -35682,7 +35682,9 @@ acceptance threads while new lint features proceed:
   and adapted public-template inventory, surface, verification, and playtest
   passed against template commit `5ca79bedf665a9b6577d96b1d47f13ccd518c968`.
   Receipt: `build/ci/run-qnbnexvj`.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-06):** GitHub Actions run `47701839315` passed
+  for tag `v0.5.3rc981`, including tag-scope resolution, the scoped lint gate,
+  and installed-wheel checks against the separate public template project.
 
 ## Completion and release gate
 
