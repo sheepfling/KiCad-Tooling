@@ -37,7 +37,7 @@ from .design_lint_pcb_geometry_coverage_policy import (
 )
 from .design_lint_peer_evaluation import PeerDesignLintEvidence, PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
-from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .design_lint_power_connectivity_coverage_models import PowerConnectivityCoverageConfiguration
 from .design_lint_power_supply_range_coverage_models import SupplyRangeCoverageConfiguration
 from .design_lint_report_models import DesignLintReport
 from .design_lint_return_path_coverage_models import PcbReturnPathCoverageConfiguration
@@ -103,7 +103,7 @@ class DesignLintEvaluationRequest:
     coach: ContractCoachReport
     policy: DesignLintPolicy
     component_map_coverage: ComponentMapCoverageInputs
-    power_input_coverage_configuration: PowerInputCoverageConfiguration | None = None
+    power_connectivity_coverage_configuration: PowerConnectivityCoverageConfiguration | None = None
     supply_range_coverage_configuration: SupplyRangeCoverageConfiguration | None = None
     pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None
     schematic_geometry: SchematicGeometryScan | None = None

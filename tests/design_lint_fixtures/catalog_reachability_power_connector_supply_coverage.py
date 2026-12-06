@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
+from kicad_tooling.hwrepo.design_lint_power_connectivity_coverage_models import (
+    PowerConnectivityCoverageConfiguration,
+)
 from kicad_tooling.hwrepo.design_lint_power_connector_supply_coverage_review import (
     connector_supply_coverage_configuration_candidates,
-)
-from kicad_tooling.hwrepo.design_lint_power_input_coverage_models import (
-    PowerInputCoverageConfiguration,
 )
 from tests.design_lint_fixtures.connector_coverage import (
     connector_supply_role_catalog,
@@ -31,7 +31,7 @@ def power_connector_supply_coverage_rule_ids() -> frozenset[str]:
     )
     candidates = connector_supply_coverage_configuration_candidates(
         observed,
-        PowerInputCoverageConfiguration(
+        PowerConnectivityCoverageConfiguration(
             status="missing",
             native_netlist_sha256="a" * 64,
         ),

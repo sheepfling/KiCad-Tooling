@@ -23,8 +23,8 @@ OWNER = (
 )
 MODULES = (
     "design_lint_power_connector_supply_coverage_review.py",
-    "design_lint_power_input_coverage_models.py",
-    "design_lint_power_input_coverage_context.py",
+    "design_lint_power_connectivity_coverage_models.py",
+    "design_lint_power_connectivity_coverage_context.py",
     "design_lint_power_candidates.py",
     "design_lint_candidate_aggregation.py",
 )

@@ -29,6 +29,9 @@ from .design_lint_power_input_coverage_review import (
     fitted_ic_power_input_coverage_configuration_candidates,
 )
 from .design_lint_power_inputs import PowerCandidateInputs
+from .design_lint_power_output_coverage_review import (
+    fitted_ic_power_output_coverage_configuration_candidates,
+)
 from .design_lint_power_regulator_feedback_coverage_review import (
     regulator_feedback_map_coverage_candidates,
 )
@@ -194,13 +197,19 @@ def scan_power_candidates(
     found.extend(
         fitted_ic_power_input_coverage_configuration_candidates(
             observed,
-            inputs.power_input_coverage_configuration,
+            inputs.power_connectivity_coverage_configuration,
+        )
+    )
+    found.extend(
+        fitted_ic_power_output_coverage_configuration_candidates(
+            observed,
+            inputs.power_connectivity_coverage_configuration,
         )
     )
     found.extend(
         connector_supply_coverage_configuration_candidates(
             observed,
-            inputs.power_input_coverage_configuration,
+            inputs.power_connectivity_coverage_configuration,
             connector_coverage,
         )
     )

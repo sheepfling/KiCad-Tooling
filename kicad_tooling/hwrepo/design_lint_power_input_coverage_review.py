@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .design_lint_power_connectivity_coverage_models import PowerConnectivityCoverageConfiguration
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
@@ -13,7 +13,7 @@ RULE_ID: DesignLintRuleId = "power.ic_power_input_coverage_unconfigured"
 
 def fitted_ic_power_input_coverage_configuration_candidates(
     observed: NetlistContract,
-    configuration: PowerInputCoverageConfiguration | None,
+    configuration: PowerConnectivityCoverageConfiguration | None,
 ) -> tuple[Candidate, ...]:
     """Prompt for an authored coverage decision without asserting rail intent."""
     if configuration is None or configuration.status in {"required", "not_applicable"}:
@@ -40,7 +40,7 @@ def fitted_ic_power_input_coverage_configuration_candidates(
             "native_power_input_pins": power_inputs or ("unavailable",),
             "native_pin_inventory_issues": inventory.issues or ("none",),
             "coverage_configuration_status": (configuration.status,),
-            "coverage_mode": (configuration.coverage_mode or "none",),
+            "coverage_mode": (configuration.input_coverage_mode or "none",),
             "electrical_requirements_path": (
                 configuration.electrical_requirements_path or "not-configured",
             ),

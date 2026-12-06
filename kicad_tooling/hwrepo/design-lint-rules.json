@@ -6498,7 +6498,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/design_lint_power_connector_supply_coverage_review.py#connector_supply_coverage_configuration_candidates",
-        "kicad_tooling/hwrepo/design_lint_power_input_coverage_models.py#PowerInputCoverageConfiguration",
+        "kicad_tooling/hwrepo/design_lint_power_connectivity_coverage_models.py#PowerConnectivityCoverageConfiguration",
         "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_pin_evidence",
         "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result",
@@ -18561,8 +18561,8 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/design_lint_power_input_coverage_review.py#fitted_ic_power_input_coverage_configuration_candidates",
-        "kicad_tooling/hwrepo/design_lint_power_input_coverage_models.py#PowerInputCoverageConfiguration",
-        "kicad_tooling/hwrepo/design_lint_power_input_coverage_context.py#power_input_coverage_configuration_from_project",
+        "kicad_tooling/hwrepo/design_lint_power_connectivity_coverage_models.py#PowerConnectivityCoverageConfiguration",
+        "kicad_tooling/hwrepo/design_lint_power_connectivity_coverage_context.py#power_connectivity_coverage_configuration_from_project",
         "kicad_tooling/hwrepo/power_connectivity_ic_inventory.py#fitted_integrated_circuit_pin_inventories",
         "kicad_tooling/hwrepo/design_lint_power_inputs.py#PowerCandidateInputs",
         "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates",
@@ -18573,6 +18573,59 @@
       ],
       "theme": "power",
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_input_coverage_review.py#fitted_ic_power_input_coverage_configuration_candidates"
+    },
+    {
+      "rule_id": "power.ic_power_output_coverage_unconfigured",
+      "title": "Fitted IC power outputs have no authored source disposition",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Current KiCad native XML pin inventory bound to the electrical-requirements source digest",
+      "predicate": "For each fitted U/IC reference, inspect the current native pin-number and pin-type inventory. When at least one native power_out pin exists or the native inventory is incomplete, emit a REVIEW candidate unless the current electrical contract marks power_connectivity as not applicable or enables component_power_output_coverage. Include the exact IC reference, discovered pins, inventory issues, electrical-contract path/digest or missing state, and native-netlist digest in the finding evidence. This prompts for an authored source or non-source disposition; it does not infer that an output is a board rail or must be connected.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES"
+      ],
+      "limitations": [
+        "Discovery is limited to fitted U/IC references and exported native power_out pin types. Custom reference conventions, missing or incorrect symbol pin metadata, and physical package pins absent from the symbol can evade the prompt.",
+        "The REVIEW reports missing authored source disposition, not an electrical defect. A project can disable or ignore it, or explicitly mark power connectivity not applicable; doing so does not prove that a pin is or is not a board supply source.",
+        "Enabling component_power_output_coverage suppresses this configuration prompt even when the source map is incomplete; LINT-614 then reports its own non-passing result. This rule does not inspect PCB copper, source direction, voltage, current capacity, or continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_power_output_coverage_review.test_missing_contract_prompts_for_each_fitted_ic_power_output",
+        "tests.test_design_lint_power_output_coverage_review.test_pending_or_unconfigured_output_coverage_keeps_source_identity",
+        "tests.test_design_lint_power_output_coverage_review.test_no_power_outputs_is_quiet_but_incomplete_inventory_stays_visible",
+        "tests.test_design_lint_power_output_coverage_review.test_input_coverage_does_not_claim_output_source_dispositions",
+        "tests.test_design_lint_mcp_parity_power_output_coverage.test_power_output_coverage_configuration_review_matches_between_cli_and_mcp",
+        "tests.test_component_rating_native_fixture_lane.test_component_and_connector_rating_controls_export_repeatably"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_design_lint_power_output_coverage_review.test_output_coverage_requirement_suppresses_configuration_prompt",
+        "tests.test_design_lint_power_output_coverage_review.test_not_applicable_and_dnp_controls_are_quiet_for_their_scope",
+        "tests.test_design_lint_power_output_coverage_review.test_no_power_outputs_is_quiet_but_incomplete_inventory_stays_visible",
+        "tests.test_design_lint_mcp_parity_power_output_coverage.test_project_can_turn_off_the_output_coverage_prompt"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_design_lint_power_output_coverage_review.test_findings_are_stable_under_component_and_pin_ordering",
+        "tests.test_component_rating_native_fixture_lane.test_component_and_connector_rating_controls_export_repeatably"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_power_output_coverage_review.py#fitted_ic_power_output_coverage_configuration_candidates",
+        "kicad_tooling/hwrepo/design_lint_power_connectivity_coverage_models.py#PowerConnectivityCoverageConfiguration",
+        "kicad_tooling/hwrepo/design_lint_power_connectivity_coverage_context.py#power_connectivity_coverage_configuration_from_project",
+        "kicad_tooling/hwrepo/power_connectivity_ic_inventory.py#fitted_integrated_circuit_pin_inventories",
+        "kicad_tooling/hwrepo/design_lint_power_inputs.py#PowerCandidateInputs",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#power_candidates",
+        "kicad_tooling/hwrepo/design_lint_evaluation_types.py#DesignLintEvaluationRequest",
+        "kicad_tooling/hwrepo/design_lint_evaluation_preparation.py#prepare_evaluation",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request",
+        "kicad_tooling/ci_hosted_component_power_endpoint_coverage_fixture.py#verify_component_power_endpoint_coverage_fixture"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_power_output_coverage_review.py#fitted_ic_power_output_coverage_configuration_candidates"
     },
     {
       "rule_id": "power.ic_rail_without_fitted_capacitor",

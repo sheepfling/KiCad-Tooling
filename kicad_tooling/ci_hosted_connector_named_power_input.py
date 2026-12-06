@@ -8,10 +8,12 @@ from .hwrepo.connector_coverage_models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
 )
+from .hwrepo.design_lint_power_connectivity_coverage_models import (
+    PowerConnectivityCoverageConfiguration,
+)
 from .hwrepo.design_lint_power_connector_supply_coverage_review import (
     connector_supply_coverage_configuration_candidates,
 )
-from .hwrepo.design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
 from .hwrepo.electrical_report_models import BoundElectricalInputs, ElectricalInputDigest
 from .hwrepo.models import InterfacePin, InterfaceRecord
 from .hwrepo.netlist_contract_models import NetlistContract
@@ -216,7 +218,7 @@ def _verify_power_contract_covers_mapped_supply_contacts(
     ):
         candidates = connector_supply_coverage_configuration_candidates(
             observed,
-            PowerInputCoverageConfiguration(
+            PowerConnectivityCoverageConfiguration(
                 status="missing",
                 native_netlist_sha256=native_netlist_hashes[case, "first"],
             ),

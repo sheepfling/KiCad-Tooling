@@ -6,11 +6,11 @@ import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from kicad_tooling.hwrepo.connector_coverage_models import ConnectorCoverageReport
+from kicad_tooling.hwrepo.design_lint_power_connectivity_coverage_models import (
+    PowerConnectivityCoverageConfiguration,
+)
 from kicad_tooling.hwrepo.design_lint_power_connector_supply_coverage_review import (
     connector_supply_coverage_configuration_candidates,
-)
-from kicad_tooling.hwrepo.design_lint_power_input_coverage_models import (
-    PowerInputCoverageConfiguration,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.design_lint_fixtures.connector_coverage import (
@@ -61,8 +61,8 @@ def _coverage_with_open_serial_supply(observed: NetlistContract) -> ConnectorCov
     )
 
 
-def _missing_configuration() -> PowerInputCoverageConfiguration:
-    return PowerInputCoverageConfiguration(
+def _missing_configuration() -> PowerConnectivityCoverageConfiguration:
+    return PowerConnectivityCoverageConfiguration(
         status="missing",
         native_netlist_sha256=NATIVE_NETLIST_SHA256,
     )
@@ -143,14 +143,14 @@ def test_fitted_filter_and_authored_open_pin_disposition_are_respected() -> None
 def test_authored_power_contract_and_not_applicable_state_suppress_prompt() -> None:
     observed = connector_supply_role_netlist()
     coverage = _coverage(observed)
-    configured = PowerInputCoverageConfiguration(
+    configured = PowerConnectivityCoverageConfiguration(
         status="unconfigured",
         electrical_requirements_path="projects/controller/tests/electrical.json",
         electrical_requirements_sha256="c" * 64,
         native_netlist_sha256=NATIVE_NETLIST_SHA256,
         power_connectivity_configured=True,
     )
-    not_applicable = PowerInputCoverageConfiguration(
+    not_applicable = PowerConnectivityCoverageConfiguration(
         status="not_applicable",
         electrical_requirements_path="projects/controller/tests/electrical.json",
         electrical_requirements_sha256="c" * 64,

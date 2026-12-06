@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from .ci_hosted_component_rating_context import ComponentRatingFixtureContext
 from .ci_hosted_support import HostedLog
-from .hwrepo.design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .hwrepo.design_lint_power_connectivity_coverage_models import (
+    PowerConnectivityCoverageConfiguration,
+)
 from .hwrepo.design_lint_power_input_coverage_review import (
     fitted_ic_power_input_coverage_configuration_candidates,
+)
+from .hwrepo.design_lint_power_output_coverage_review import (
+    fitted_ic_power_output_coverage_configuration_candidates,
 )
 from .hwrepo.evidence import digest
 from .hwrepo.netlist_contract_models import NetlistContract
@@ -185,7 +190,7 @@ def verify_component_power_endpoint_coverage_fixture(
     native_netlist_path = context.output / "supply-range.control.first.netlist.xml"
     unconfigured_review = fitted_ic_power_input_coverage_configuration_candidates(
         observed,
-        PowerInputCoverageConfiguration(
+        PowerConnectivityCoverageConfiguration(
             status="missing",
             native_netlist_sha256=digest(native_netlist_path),
         ),
@@ -198,6 +203,21 @@ def verify_component_power_endpoint_coverage_fixture(
         raise ValueError(
             "Native IC power-input inventory review did not identify the fitted inputs"
         )
+    output_coverage_review = fitted_ic_power_output_coverage_configuration_candidates(
+        observed,
+        PowerConnectivityCoverageConfiguration(
+            status="missing",
+            native_netlist_sha256=digest(native_netlist_path),
+        ),
+    )
+    native_output_pins = {
+        item.evidence["reference"][0]: item.evidence["native_power_output_pins"]
+        for item in output_coverage_review
+    }
+    if not native_output_pins or any(
+        pins == ("unavailable",) for pins in native_output_pins.values()
+    ):
+        raise ValueError("Native IC power-output inventory review found no exact output pins")
 
     version = context.config.kicad_version
     project = context.project
@@ -246,6 +266,16 @@ def verify_component_power_endpoint_coverage_fixture(
         kicad_version=version,
         finding_rule="power.ic_power_input_coverage_unconfigured",
         fitted_ic_power_input_pins=repr(native_input_pins),
+        native_netlist_sha256=digest(native_netlist_path),
+        repeatable="true",
+    )
+    log.event(
+        "component-power-output-coverage-review-fixture/unconfigured-coverage-prompt",
+        "PASS",
+        project=project,
+        kicad_version=version,
+        finding_rule="power.ic_power_output_coverage_unconfigured",
+        fitted_ic_power_output_pins=repr(native_output_pins),
         native_netlist_sha256=digest(native_netlist_path),
         repeatable="true",
     )

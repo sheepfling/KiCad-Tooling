@@ -23,8 +23,8 @@ from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
 from .design_lint_pcb_geometry_scan import scan_pcb_geometry
 from .design_lint_peer_evaluation import PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
-from .design_lint_power_input_coverage_context import (
-    power_input_coverage_configuration_from_project,
+from .design_lint_power_connectivity_coverage_context import (
+    power_connectivity_coverage_configuration_from_project,
 )
 from .design_lint_power_supply_range_coverage_context import supply_range_context_from_policy
 from .design_lint_project_contexts import (
@@ -128,10 +128,12 @@ def inspect_design_lint_request(
             raise ValueError(
                 "Native netlist evidence changed while starting design-lint inspection"
             )
-        power_input_coverage_configuration = power_input_coverage_configuration_from_project(
-            root,
-            config,
-            native_netlist_sha256=coach.netlist_sha256,
+        power_connectivity_coverage_configuration = (
+            power_connectivity_coverage_configuration_from_project(
+                root,
+                config,
+                native_netlist_sha256=coach.netlist_sha256,
+            )
         )
         pcb_return_path_coverage_configuration = (
             pcb_return_path_coverage_configuration_from_project(
@@ -256,7 +258,7 @@ def inspect_design_lint_request(
                 component_map_coverage=ComponentMapCoverageInputs(
                     connector_coverage=coverage,
                 ),
-                power_input_coverage_configuration=power_input_coverage_configuration,
+                power_connectivity_coverage_configuration=power_connectivity_coverage_configuration,
                 supply_range_coverage_configuration=supply_range_coverage_configuration,
                 pcb_return_path_coverage_configuration=pcb_return_path_coverage_configuration,
                 schematic_geometry=geometry_scan,
@@ -323,11 +325,13 @@ def inspect_design_lint_request(
                 != protection_coverage.electrical_contract_sha256
             )
             or (
-                power_input_coverage_configuration.electrical_requirements_path is not None
+                power_connectivity_coverage_configuration.electrical_requirements_path is not None
                 and digest(
-                    repo_path(root, power_input_coverage_configuration.electrical_requirements_path)
+                    repo_path(
+                        root, power_connectivity_coverage_configuration.electrical_requirements_path
+                    )
                 )
-                != power_input_coverage_configuration.electrical_requirements_sha256
+                != power_connectivity_coverage_configuration.electrical_requirements_sha256
             )
             or (
                 pcb_return_path_coverage_configuration.electrical_requirements_path is not None

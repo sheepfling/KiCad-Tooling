@@ -37,6 +37,9 @@ from tests.design_lint_pcb_signal_path_unmapped_rule_selector_cases import (
 from tests.design_lint_power_input_coverage_selector_cases import (
     POWER_INPUT_COVERAGE_RULE_NODE_CASES,
 )
+from tests.design_lint_power_output_coverage_selector_cases import (
+    POWER_OUTPUT_COVERAGE_RULE_NODE_CASES,
+)
 from tests.design_lint_power_supply_range_selector_cases import POWER_SUPPLY_RANGE_RULE_NODE_CASES
 from tests.design_lint_rule_selector_cases import RULE_NODE_CASES as NON_PCB_RULE_NODE_CASES
 from tests.design_lint_rule_selector_support import collect_rule_nodes
@@ -57,6 +60,7 @@ RULE_NODE_CASES = (
     *CONNECTOR_RULE_NODE_CASES,
     *POWER_SUPPLY_RANGE_RULE_NODE_CASES,
     *POWER_INPUT_COVERAGE_RULE_NODE_CASES,
+    *POWER_OUTPUT_COVERAGE_RULE_NODE_CASES,
     *IC_DECOUPLING_MAP_COVERAGE_RULE_NODE_CASES,
 )
 

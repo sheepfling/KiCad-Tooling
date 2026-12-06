@@ -7,19 +7,18 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
-from kicad_tooling.hwrepo.contracts import write_model
-from kicad_tooling.hwrepo.design_lint_power_input_coverage_context import (
-    power_input_coverage_configuration_from_project,
-)
-from kicad_tooling.hwrepo.design_lint_power_input_coverage_models import (
-    PowerInputCoverageConfiguration,
+from kicad_tooling.hwrepo.design_lint_power_connectivity_coverage_models import (
+    PowerConnectivityCoverageConfiguration,
 )
 from kicad_tooling.hwrepo.design_lint_power_input_coverage_review import (
     fitted_ic_power_input_coverage_configuration_candidates,
 )
-from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
-from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
+from tests.power_connectivity_coverage_configuration_support import (
+    ELECTRICAL_PATH,
+    NATIVE_NETLIST_SHA256,
+    power_connectivity_coverage_configuration_from_contract,
+)
 from tests.power_connectivity_ic_supply_support import (
     ic_power_input_connectivity_requirement,
     ic_supply_connectivity_requirement,
@@ -29,14 +28,12 @@ from tests.power_connectivity_ic_supply_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
 
 RULE_ID = "power.ic_power_input_coverage_unconfigured"
-ELECTRICAL_PATH = "projects/controller/tests/electrical.json"
-NATIVE_NETLIST_SHA256 = "a" * 64
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_missing_contract_prompts_for_each_fitted_ic_power_input() -> None:
     observed = ic_supply_netlist()
-    configuration = PowerInputCoverageConfiguration(
+    configuration = PowerConnectivityCoverageConfiguration(
         status="missing", native_netlist_sha256=NATIVE_NETLIST_SHA256
     )
 
@@ -95,7 +92,9 @@ def test_pending_or_disabled_coverage_prompts_with_source_identity(
     expected_status: str,
     expected_reason: str | None,
 ) -> None:
-    configuration = _configuration_from_contract(tmp_path, power_connectivity)
+    configuration = power_connectivity_coverage_configuration_from_contract(
+        tmp_path, power_connectivity
+    )
 
     assert configuration.status == expected_status
     assert configuration.electrical_requirements_path == ELECTRICAL_PATH
@@ -130,9 +129,11 @@ def test_required_input_or_supply_coverage_suppresses_configuration_prompt(
         ic_power_input_connectivity_requirement(),
         ic_supply_connectivity_requirement(),
     ):
-        configuration = _configuration_from_contract(tmp_path, requirement)
+        configuration = power_connectivity_coverage_configuration_from_contract(
+            tmp_path, requirement
+        )
         assert configuration.status == "required"
-        assert configuration.coverage_mode in {
+        assert configuration.input_coverage_mode in {
             "component_power_input_coverage",
             "component_supply_pin_coverage",
         }
@@ -143,7 +144,7 @@ def test_required_input_or_supply_coverage_suppresses_configuration_prompt(
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_explicit_not_applicable_and_dnp_controls_are_quiet(tmp_path: Path) -> None:
-    not_applicable = _configuration_from_contract(
+    not_applicable = power_connectivity_coverage_configuration_from_contract(
         tmp_path,
         AnalysisNotApplicable(
             reason="Synthetic board has no IC power-input coverage scope",
@@ -155,7 +156,7 @@ def test_explicit_not_applicable_and_dnp_controls_are_quiet(tmp_path: Path) -> N
     )
 
     dnp_observed = ic_supply_netlist().model_copy(update={"dnp_components": ("U40",)})
-    missing = PowerInputCoverageConfiguration(
+    missing = PowerConnectivityCoverageConfiguration(
         status="missing", native_netlist_sha256=NATIVE_NETLIST_SHA256
     )
     candidates = fitted_ic_power_input_coverage_configuration_candidates(dnp_observed, missing)
@@ -173,7 +174,7 @@ def test_no_ic_power_inputs_means_no_configuration_prompt() -> None:
             }
         }
     )
-    missing = PowerInputCoverageConfiguration(
+    missing = PowerConnectivityCoverageConfiguration(
         status="missing", native_netlist_sha256=NATIVE_NETLIST_SHA256
     )
 
@@ -188,7 +189,7 @@ def test_incomplete_native_inventory_prompts_for_review() -> None:
             "pin_electrical_types": {},
         }
     )
-    missing = PowerInputCoverageConfiguration(
+    missing = PowerConnectivityCoverageConfiguration(
         status="missing", native_netlist_sha256=NATIVE_NETLIST_SHA256
     )
 
@@ -211,7 +212,7 @@ def test_findings_are_stable_under_component_and_pin_ordering() -> None:
             "pin_electrical_types": dict(reversed(tuple(observed.pin_electrical_types.items()))),
         }
     )
-    configuration = PowerInputCoverageConfiguration(
+    configuration = PowerConnectivityCoverageConfiguration(
         status="missing", native_netlist_sha256=NATIVE_NETLIST_SHA256
     )
 
@@ -221,32 +222,3 @@ def test_findings_are_stable_under_component_and_pin_ordering() -> None:
     )
 
     assert actual == expected
-
-
-def _configuration_from_contract(
-    root: Path,
-    power_connectivity: (
-        PowerConnectivityAnalysis | AnalysisPending | AnalysisNotApplicable | None
-    ),
-) -> PowerInputCoverageConfiguration:
-    requirements_path = root / ELECTRICAL_PATH
-    requirements_path.parent.mkdir(parents=True, exist_ok=True)
-    contract = ElectricalAnalysisContract(
-        project_id="controller",
-        ngspice_version="synthetic-not-run",
-        grounding=AnalysisPending(reason="Synthetic grounding review is pending"),
-        power=AnalysisPending(reason="Synthetic power analysis is pending"),
-        high_frequency=AnalysisPending(reason="Synthetic high-frequency analysis is pending"),
-        power_connectivity=power_connectivity,
-    )
-    write_model(requirements_path, contract)
-    config = ProjectConfig.model_construct(
-        project_id="controller",
-        kind=ProjectKind.PCB,
-        electrical=ELECTRICAL_PATH,
-    )
-    return power_input_coverage_configuration_from_project(
-        root,
-        config,
-        native_netlist_sha256=NATIVE_NETLIST_SHA256,
-    )

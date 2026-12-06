@@ -29,6 +29,7 @@ pytestmark = [
     reason="native component rating fixtures run in the digest-pinned package acceptance lane",
 )
 @pytest.mark.design_lint_rule(rule_id="power.ic_power_input_coverage_unconfigured")
+@pytest.mark.design_lint_rule(rule_id="power.ic_power_output_coverage_unconfigured")
 @pytest.mark.design_lint_rule(rule_id="power.component_supply_range_map_unconfigured")
 def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Path) -> None:
     repository = Path(__file__).resolve().parents[1]
@@ -164,6 +165,21 @@ def test_component_and_connector_rating_controls_export_repeatably(tmp_path: Pat
         )
         assert review["kicad_version"] == version
         assert len(review["native_netlist_sha256"]) == 64
+        output_configuration_review = {
+            item["stage"]: item
+            for item in events
+            if item.get("stage", "").startswith("component-power-output-coverage-review-fixture/")
+        }
+        assert set(output_configuration_review) == {
+            "component-power-output-coverage-review-fixture/unconfigured-coverage-prompt"
+        }
+        output_review = output_configuration_review[
+            "component-power-output-coverage-review-fixture/unconfigured-coverage-prompt"
+        ]
+        assert output_review["finding_rule"] == "power.ic_power_output_coverage_unconfigured"
+        assert output_review["fitted_ic_power_output_pins"] == "{'U2': ('U2.1',)}"
+        assert output_review["kicad_version"] == version
+        assert len(output_review["native_netlist_sha256"]) == 64
         supply_range_native = supply_range_results["component-supply-range-fixture/native-export"]
         assert supply_range_native["status"] == "PASS"
         assert supply_range_native["kicad_version"] == version

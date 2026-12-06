@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 433 active rules.
+The catalog currently contains 434 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -11420,6 +11420,46 @@ KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1 \
 The native lane uses tooling-owned synthetic schematics and digest-pinned KiCad
 10.0.0/10.0.5 images. It confirms the warning against exported native pin
 metadata; it does not validate any project-specific rail intent.
+
+### Review missing IC power-output source dispositions
+
+This default-`review` heuristic prompts when fitted `U` or `IC` components
+expose native `power_out` pins but the electrical contract has not enabled
+`component_power_output_coverage`. An incomplete pin inventory also prompts,
+since the tool cannot safely conclude there are no such outputs. DNP parts and
+complete inventories with no `power_out` pins stay quiet.
+
+The finding names the exact reference and discovered pins and binds the current
+electrical-requirements path/digest and native netlist digest. Explicit
+`not_applicable` and enabled output coverage suppress this configuration
+prompt. Enabling input or supply-pin coverage alone does not decide whether
+power outputs are sources; the output-coverage decision remains separate.
+When enabled, LINT-614 checks that each fitted output has a source endpoint or
+an explicit non-source reason.
+
+This asks the project owner to classify each output. It does not infer that a
+pin is a board rail or must be connected, and it does not prove source
+direction, voltage/current capability, PCB copper continuity, or physical
+behavior. The scan is limited to fitted `U`/`IC` references and native pin
+metadata; custom reference conventions, incorrect symbol pin types, and
+package pins absent from the symbol can evade it. Project rule overrides and
+exact finding ignores remain available.
+
+```sh
+python -I -m pytest \
+  tests/test_design_lint_power_output_coverage_review.py \
+  tests/test_design_lint_mcp_parity_power_output_coverage.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.ic_power_output_coverage_unconfigured")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template \
+KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1 \
+  python -I -m pytest tests/test_component_rating_native_fixture_lane.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.ic_power_output_coverage_unconfigured")'
+```
+
+The exact-version native lane reuses tooling-owned synthetic schematics on
+digest-pinned KiCad 10.0.0 and 10.0.5 images. It validates the exported pin
+types, not project-specific source intent.
 
 ### Review mapped connector supplies when power coverage is not configured
 

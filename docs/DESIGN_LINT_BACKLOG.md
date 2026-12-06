@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 433 rules are implemented with synthetic regression coverage.
+The following 434 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 433 active rules.
+The catalog currently contains 434 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -35450,6 +35450,58 @@ acceptance threads while new lint features proceed:
   deselected, and the installed-wheel check against a separate public project
   checkout passed; package and preview jobs were skipped under prerelease
   policy.
+
+#### LINT-628 — Prompt for missing fitted-IC power-output source dispositions
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `power.ic_power_output_coverage_unconfigured`.
+- **Gap:** LINT-614 checks fitted IC `power_out` endpoints after the project
+  enables `component_power_output_coverage`, but does not prompt when that mode
+  remains off. LINT-616 separately prompts for `power_in` coverage; an input
+  coverage decision does not decide which outputs are actual board sources.
+- **Predicate:** For each fitted `U`/`IC`, inspect the current native pin-number
+  and type inventory. Emit a candidate if any pin is typed `power_out` or the
+  inventory is incomplete, unless the current power-connectivity decision is
+  explicitly `not_applicable` or `component_power_output_coverage` is
+  `required`. Missing, pending, and otherwise unconfigured coverage remain
+  reviewable. Input or supply-pin coverage alone does not suppress the prompt.
+- **Evidence and boundary:** The candidate records the reference, exact native
+  output pins or inventory gaps, current electrical-requirements path/digest
+  when present, input-coverage mode, output-coverage mode, and native-netlist
+  digest. It asks the project owner to classify each output as a source
+  endpoint or an explicitly non-source pin. It does not infer that any pin is
+  a board rail, should be connected, or has particular voltage/current
+  capability. Custom reference conventions, incorrect symbol metadata, and
+  package pins absent from the symbol can evade discovery. Enabling output
+  coverage suppresses this prompt even when the map is incomplete; LINT-614
+  then reports the incomplete authored coverage.
+- **Incremental-value claim:** The fault/control pair where IC input coverage
+  is enabled but output coverage remains off proves that the new prompt covers
+  a distinct project decision from LINT-616 and does not duplicate LINT-614's
+  opt-in endpoint check. It adds source-disposition coverage visibility; no
+  field precision or reviewer-time measurement is claimed.
+- **Fixtures:** Synthetic cases cover missing, pending, disabled, required,
+  input-covered/output-unconfigured, explicit not-applicable, DNP, no-output,
+  incomplete-inventory, and ordering controls; CLI/MCP parity; per-project
+  `off`; and a source-bound native export. The existing tooling-owned native
+  schematic confirms exact output pin metadata on digest-pinned KiCad 10.0.0
+  and 10.0.5. No project or cohort board source is stored.
+- **Selection:** Run
+  `tests/test_design_lint_power_output_coverage_review.py` and
+  `tests/test_design_lint_mcp_parity_power_output_coverage.py` under
+  `design_lint and power_lint and
+  design_lint_rule(rule_id="power.ic_power_output_coverage_unconfigured")`.
+  The exact native case runs through
+  `tests/test_component_rating_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_COMPONENT_RATING_FIXTURES=1`.
+- **Local acceptance:** The scoped package gate passed with 529 selected tests
+  and 11,039 deselected, including the source-bound synthetic Docker lane on
+  digest-pinned KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, Rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
+  installed-wheel origin/version checks, and external/adapted public-template
+  inventory, surfaces, verification, and playtest passed. Receipt:
+  `build/ci/run-qrri95g8`.
+- **Hosted acceptance:** Pending the tagged prerelease gate.
 
 ## Completion and release gate
 

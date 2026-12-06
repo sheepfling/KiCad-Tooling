@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
-from .design_lint_power_input_coverage_models import PowerInputCoverageConfiguration
+from .design_lint_power_connectivity_coverage_models import PowerConnectivityCoverageConfiguration
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
@@ -14,7 +14,7 @@ RULE_ID: DesignLintRuleId = "power.connector_supply_coverage_unconfigured"
 
 def connector_supply_coverage_configuration_candidates(
     observed: NetlistContract,
-    configuration: PowerInputCoverageConfiguration | None,
+    configuration: PowerConnectivityCoverageConfiguration | None,
     connector_coverage: ConnectorCoverageReport | None,
 ) -> tuple[Candidate, ...]:
     """Prompt for an authored power map when reviewed connector supplies exist."""
