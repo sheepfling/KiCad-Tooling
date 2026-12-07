@@ -52,7 +52,11 @@ USB_C_SBU_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = "bus.usb_c_sbu_signal_on
 
 
 def _current_pin_function(source: NamedRailPinSource) -> str:
-    if not named_rail_pin_evidence_matches_source(source.observed, source.evidence):
+    if not named_rail_pin_evidence_matches_source(
+        source.observed,
+        source.evidence,
+        source.schematic_power_symbols,
+    ):
         raise ValueError("Named-rail source pin must match its current native netlist")
     return source.evidence.function
 
@@ -354,6 +358,20 @@ def project_named_rail_signal_evidence(
     """Project a protocol-specific source into its established report schema."""
     source.__post_init__()
     evidence = _common_evidence(source)
+    pin_source = source.pin
+    if (
+        pin_source.evidence.net_name.casefold() == "com"
+        and pin_source.schematic_power_symbols is not None
+        and pin_source.schematic_power_symbols.contains("COM")
+    ):
+        evidence.update(
+            {
+                "contextual_power_symbol_name": ("COM",),
+                "schematic_power_symbol_source_tree_sha256": (
+                    pin_source.schematic_power_symbols.source_tree_sha256,
+                ),
+            }
+        )
     if isinstance(source, CanSignalNamedRailEvidence):
         rule_id = CAN_SIGNAL_NAMED_RAIL_RULE_ID
         evidence.update(

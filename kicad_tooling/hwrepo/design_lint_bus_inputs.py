@@ -16,6 +16,7 @@ from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .pcb_drc_models import PcbDifferentialPairRuleMap
 from .rs485_peer_reference_types import Rs485PeerReferenceScan
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 from .spi_participants import SpiRosterContext
 from .spi_peer_reference_scan import SpiPeerReferenceScan
 
@@ -39,8 +40,14 @@ class BusCandidateInputs:
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None = None
     reviewed_connector_references: tuple[str, ...] = ()
     connector_coverage: ConnectorCoverageReport | None = None
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None
 
     def __post_init__(self) -> None:
+        if self.schematic_power_symbols is not None and (
+            self.netlist_sha256 is None
+            or self.schematic_power_symbols.netlist_sha256 != self.netlist_sha256
+        ):
+            raise ValueError("Power-symbol context must bind the current native netlist")
         for observed in (self.i2c_address.observed, self.i2c_pullup.observed):
             if observed is not self.observed and observed != self.observed:
                 raise ValueError("Bus candidate inputs must share one observed native netlist")

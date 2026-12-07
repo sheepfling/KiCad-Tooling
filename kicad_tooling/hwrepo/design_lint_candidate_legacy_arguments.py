@@ -46,6 +46,7 @@ from .regulator_feedback_models import RegulatorFeedbackCoverageReport
 from .regulator_support_models import RegulatorSupportPinNetMap, RegulatorSupportPinRoleMap
 from .rs485_peer_reference_types import Rs485PeerReferenceScan
 from .schematic_geometry import SchematicGeometryScan
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 from .serial_participants import SerialPeerRosterContext
 from .serial_peer_reference_types import SerialPeerReferenceScan
 from .signal_divider_models import SignalDividerCoverageReport
@@ -61,6 +62,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     """Keyword-only compatibility inputs grouped into the typed scanner request."""
 
     schematic_geometry: SchematicGeometryScan | None
+    schematic_power_symbols: SchematicPowerSymbolNames | None
     i2c_address_coverage: I2cAddressCoverageReport | None
     external_protection_coverage: ExternalProtectionCoverageReport | None
     crystal_network_coverage: CrystalNetworkCoverageReport | None

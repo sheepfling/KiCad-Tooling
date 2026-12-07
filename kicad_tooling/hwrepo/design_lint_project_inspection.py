@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 from typing import Literal
 
+from .bus_signal_pairs import usb_signal_family_and_side
 from .contract_coach import inspect_summary as inspect_contract_summary
 from .contract_coach_models import ContractCoachReport
 from .contracts import read_model, repo_path
@@ -62,6 +63,8 @@ from .pcb_drc_models import (
 from .pcb_drc_source_scan import scan_source_bound_rule_map
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
+from .schematic_power_symbols import schematic_power_symbol_names
+from .schematic_source_tree import verified_schematic_sources
 from .selection import resolve_project
 
 
@@ -242,6 +245,24 @@ def inspect_design_lint_request(
             config,
             coach.netlist_sha256,
         )
+        schematic_power_symbols = None
+        if "COM" in coach.observed.nets and any(
+            usb_signal_family_and_side(function) is not None
+            for function in coach.observed.pin_functions.values()
+        ):
+            schematic_relative = Path(config.project).with_suffix(".kicad_sch").as_posix()
+            schematic_path = repo_path(root, schematic_relative)
+            project_directory = schematic_path.parent.relative_to(root).as_posix()
+            source_tree = verified_schematic_sources(
+                root,
+                schematic_path.relative_to(root).as_posix(),
+                project_directory,
+                coach.source_hashes,
+            )
+            schematic_power_symbols = schematic_power_symbol_names(
+                source_tree,
+                netlist_sha256=coach.netlist_sha256,
+            )
         protection_coverage = external_protection_coverage_from_project(
             root,
             config,
@@ -263,6 +284,7 @@ def inspect_design_lint_request(
                 pcb_return_path_coverage_configuration=pcb_return_path_coverage_configuration,
                 schematic_geometry=geometry_scan,
                 geometry_coverage=geometry_coverage,
+                schematic_power_symbols=schematic_power_symbols,
                 external_protection_coverage=protection_coverage,
                 pcb_decoupling_coverage=pcb_decoupling_coverage,
                 pcb_component_inventory_coverage=pcb_component_inventory_coverage,

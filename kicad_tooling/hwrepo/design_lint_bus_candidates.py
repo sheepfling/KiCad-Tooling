@@ -137,7 +137,11 @@ def bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
         *jtag_tdo_outputs_share_net_candidates(observed),
         *jtag_tdi_tdo_same_net_candidates(observed),
         *jtag_tck_tms_same_net_candidates(observed),
-        *bus_named_rail_candidates(observed),
+        *bus_named_rail_candidates(
+            observed,
+            inputs.schematic_power_symbols,
+            inputs.netlist_sha256,
+        ),
         *complementary_signal_candidates(observed, inputs.complementary_alias_resolution),
         *usb_data_polarity_label_candidates(observed),
         *usb_c_superspeed_lane_label_mismatch_candidates(observed),

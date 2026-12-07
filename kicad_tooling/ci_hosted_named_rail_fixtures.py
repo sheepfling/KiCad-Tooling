@@ -8,7 +8,7 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
@@ -17,9 +17,15 @@ from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from .hwrepo.design_lint_evaluator import evaluate_request
 from .hwrepo.evidence import digest
 from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
+
+EvaluationRequestFactory = Callable[
+    [str, ContractCoachReport, Path, Path], DesignLintEvaluationRequest
+]
 
 
 def named_rail_fixture_lane(
@@ -37,6 +43,7 @@ def named_rail_fixture_lane(
     expected_subjects: Mapping[str, tuple[str, ...]],
     expected_pin_functions: Mapping[str, str] | None = None,
     expected_unconnected_pins: Mapping[str, tuple[str, ...]] | None = None,
+    evaluation_request_factory: EvaluationRequestFactory | None = None,
     stage_prefix_override: str | None = None,
 ) -> None:
     """Export and relint exact fault/control schematics on one pinned KiCad image."""
@@ -168,16 +175,22 @@ def named_rail_fixture_lane(
                     f"Native ERC reported errors for {protocol} {feature} named-rail {case}"
                 )
             project_id = f"synthetic-{protocol}-{feature}-named-rail-{case}"
-            report = evaluate(
-                project_id,
-                ContractCoachReport(
-                    status="READY_FOR_REVIEW",
-                    project_id=project_id,
-                    observed=observed,
-                    netlist_sha256=digest(netlist_path),
-                ),
-                DesignLintPolicy(),
+            coach = ContractCoachReport(
+                status="READY_FOR_REVIEW",
+                project_id=project_id,
+                observed=observed,
+                netlist_sha256=digest(netlist_path),
             )
+            if evaluation_request_factory is None:
+                report = evaluate(project_id, coach, DesignLintPolicy())
+            else:
+                request = evaluation_request_factory(project_id, coach, source, netlist_path)
+                if request.project_id != project_id or request.coach != coach:
+                    raise ValueError(
+                        "Native named-rail evaluation request must retain its current project "
+                        "and netlist evidence"
+                    )
+                report = evaluate_request(request)
             findings[(case, run)] = tuple(
                 item.subject for item in report.findings if item.rule_id == rule_id
             )

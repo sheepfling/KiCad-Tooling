@@ -434,6 +434,7 @@ def prepare_evaluation(
             rs485_peer_reference_scan=peer_evidence.rs485_peer_reference_scan,
             pcb_differential_pair_rule_map=policy.pcb_differential_pair_rule_map,
             reviewed_connector_references=peer_evidence.reviewed_connector_references,
+            schematic_power_symbols=request.schematic_power_symbols,
         ),
         peer=PeerCandidateInputs(
             digital_voltage_context=request.peer_scan_inputs.digital_peer_voltage_context,

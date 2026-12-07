@@ -2994,6 +2994,17 @@ electrically common. Signal-like labels such as `V24.RX`,
 The synthetic source hashes and fixture limits are recorded in the
 [fixture notes](../tests/fixtures/design_lint/usb-signal-named-rail/README.md).
 
+For USB data pins only, the exact net name `COM` is also a return-name clue
+when a hash-verified schematic tree contains a placed global power symbol
+whose exact `Value` is `COM`. The context is bound to the current native
+netlist digest. Bare `COM`, case variants, and near names stay quiet. This
+remains default `review`; a power-symbol name does not establish a grounding
+requirement or electrical continuity. If required schematic context cannot be
+verified, project inspection is blocked instead of reporting a clean result.
+Fault/control fixture hashes and native
+version boundaries are recorded in the
+[COM fixture note](../tests/fixtures/design_lint/usb-com-global-power-label/README.md).
+
 ```sh
 .venv/bin/python -I -m pytest tests/test_usb_signal_named_rail.py \
   -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
@@ -3001,6 +3012,14 @@ The synthetic source hashes and fixture limits are recorded in the
 KICAD_RUN_NATIVE_USB_SIGNAL_NAMED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_usb_signal_named_rail_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
+
+KICAD_RUN_NATIVE_USB_COM_GLOBAL_POWER_SYMBOL_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_usb_com_global_power_symbol_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
+
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest \
+  tests/test_design_lint_mcp_parity_usb_signal_named_rail.py::test_usb_com_global_power_symbol_cli_mcp_parity \
+  -m 'design_lint and interface_lint and parity_lint'
 ```
 
 ### USB-C CC pins assigned directly to named rails

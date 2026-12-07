@@ -26,9 +26,19 @@ NAMED_RAIL_PARITY_FIXTURES = MappingProxyType(
         ),
         "bus.usb_signal_on_named_rail": MappingProxyType(
             {
-                "fault_fixtures": _refs(
+                "fault_fixtures": (
+                    *_refs(
+                        "tests.test_design_lint_mcp_parity_usb_signal_named_rail",
+                        "test_usb_signal_named_rail_cli_mcp_parity",
+                    ),
+                    *_refs(
+                        "tests.test_design_lint_mcp_parity_usb_signal_named_rail",
+                        "test_usb_com_global_power_symbol_cli_mcp_parity",
+                    ),
+                ),
+                "valid_control_fixtures": _refs(
                     "tests.test_design_lint_mcp_parity_usb_signal_named_rail",
-                    "test_usb_signal_named_rail_cli_mcp_parity",
+                    "test_usb_com_global_power_symbol_cli_mcp_parity",
                 ),
             }
         ),

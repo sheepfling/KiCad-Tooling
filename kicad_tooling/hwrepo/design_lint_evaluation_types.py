@@ -87,6 +87,7 @@ from .regulator_feedback_models import RegulatorFeedbackCoverageReport
 from .rs485_peer_reference_models import Rs485PeerReferenceCoverageReport
 from .schematic_geometry import SchematicGeometryScan
 from .schematic_geometry_models import SchematicGeometryCoverage
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 from .serial_peer_reference_models import SerialPeerReferenceCoverageReport
 from .signal_divider_models import SignalDividerCoverageReport
 from .spi_participants import SpiRosterContext
@@ -109,6 +110,7 @@ class DesignLintEvaluationRequest:
     pcb_return_path_coverage_configuration: PcbReturnPathCoverageConfiguration | None = None
     schematic_geometry: SchematicGeometryScan | None = None
     geometry_coverage: SchematicGeometryCoverage | None = None
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None
     external_protection_coverage: ExternalProtectionCoverageReport | None = None
     pcb_decoupling_coverage: PcbDecouplingCoverageReport | None = None
     pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None = None

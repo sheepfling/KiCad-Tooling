@@ -10,6 +10,7 @@ from .component_references import is_integrated_circuit_reference
 from .connector_identity import connector_candidate_references
 from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,15 +33,19 @@ class NamedRailPinSource:
 
     observed: NetlistContract
     evidence: NamedRailPinEvidence
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None
 
     def __post_init__(self) -> None:
-        if not named_rail_pin_evidence_matches_source(self.observed, self.evidence):
+        if not named_rail_pin_evidence_matches_source(
+            self.observed, self.evidence, self.schematic_power_symbols
+        ):
             raise ValueError("Named-rail pin evidence must match its current native netlist")
 
 
 def named_rail_pin_evidence_matches_source(
     observed: NetlistContract,
     evidence: NamedRailPinEvidence,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
 ) -> bool:
     """Check one extracted rail pin against the current fitted native source."""
     reference, separator, number = evidence.pin.rpartition(".")
@@ -93,10 +98,14 @@ def named_rail_pin_evidence_matches_source(
         for net, pins in observed.nets.items()
         if any(pin.casefold() == evidence.pin.casefold() for pin in pins)
     }
+    power_symbol_names = (
+        schematic_power_symbols.names if schematic_power_symbols is not None else ()
+    )
     return (
         len(assigned_nets) == 1
         and evidence.net_name in assigned_nets
-        and named_rail_role_clue(evidence.net_name) == evidence.rail_role
+        and named_rail_role_clue(evidence.net_name, global_power_symbol_names=power_symbol_names)
+        == evidence.rail_role
     )
 
 
@@ -105,6 +114,7 @@ def _assigned_named_rail_pins(
     *,
     eligible_references: frozenset[str],
     reference_kind: Literal["ic", "connector"],
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
 ) -> tuple[NamedRailPinEvidence, ...]:
     nets_by_pin: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
@@ -143,7 +153,10 @@ def _assigned_named_rail_pins(
         if len(assigned_nets) != 1:
             continue
         net_name = next(iter(assigned_nets))
-        rail_role = named_rail_role_clue(net_name)
+        power_symbol_names = (
+            schematic_power_symbols.names if schematic_power_symbols is not None else ()
+        )
+        rail_role = named_rail_role_clue(net_name, global_power_symbol_names=power_symbol_names)
         if rail_role is None:
             continue
 
@@ -163,7 +176,11 @@ def _assigned_named_rail_pins(
     return tuple(sorted(evidence, key=lambda item: (item.pin.casefold(), item.pin)))
 
 
-def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPinEvidence, ...]:
+def assigned_named_rail_ic_pins(
+    observed: NetlistContract,
+    *,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
+) -> tuple[NamedRailPinEvidence, ...]:
     """Collect fitted IC pins with exactly one native assignment to a named rail."""
     references = frozenset(
         reference.casefold()
@@ -174,11 +191,14 @@ def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPin
         observed,
         eligible_references=references,
         reference_kind="ic",
+        schematic_power_symbols=schematic_power_symbols,
     )
 
 
 def assigned_named_rail_connector_pins(
     observed: NetlistContract,
+    *,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
 ) -> tuple[NamedRailPinEvidence, ...]:
     """Collect fitted connector pins with one assignment to a named rail."""
     references = frozenset(
@@ -188,4 +208,5 @@ def assigned_named_rail_connector_pins(
         observed,
         eligible_references=references,
         reference_kind="connector",
+        schematic_power_symbols=schematic_power_symbols,
     )

@@ -8276,32 +8276,40 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted IC or recognized connector candidate pin with a bounded USB 2.0 D+/D- or USB SuperSpeed TX/RX function and exactly one native net assignment, emit a REVIEW candidate when the net label is recognized as supply-like or return-like.",
+      "predicate": "For each fitted IC or recognized connector candidate pin with a bounded USB 2.0 D+/D- or USB SuperSpeed TX/RX function and exactly one native net assignment, emit a REVIEW candidate when the net label is recognized as supply-like or return-like. Treat the exact net name COM as return-like only when a hash-verified schematic source tree contains a placed global power symbol whose exact Value is COM; bind this context to the current native netlist digest.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned synthetic fixture lanes"
       ],
       "limitations": [
-        "Recognition is limited to USB 2.0 and SuperSpeed pin aliases accepted by usb_data_function_identity and usb_superspeed_function_identity, plus bounded supply/return labels accepted by named_rail_role_clue. Other names remain unclassified.",
+        "Recognition is limited to USB 2.0 and SuperSpeed pin aliases accepted by usb_data_function_identity and usb_superspeed_function_identity, plus bounded supply/return labels accepted by named_rail_role_clue. COM requires the exact global power-symbol context described in the predicate; a bare COM label is ambiguous. If required source context cannot be verified, project inspection is BLOCKED instead of treating the missing context as a clean result. Other names remain unclassified.",
         "Function and label names are review clues, not a required USB connection or defect verdict. Intentional direct rail assignments remain project decisions; names do not establish electrical potential, device mode, signal integrity, USB topology, routed copper, or physical continuity.",
         "DNP, open, multiply assigned, and incomplete-inventory pins are skipped. Connector pins are considered only when connector_candidate_references recognizes the reference; unmatched generic pin functions remain outside scope. The exact-native fault/control lane exercises unnumbered USB 2.0 D+/D- aliases on both the connector and IC; numbered-port and SuperSpeed aliases have synthetic controls."
       ],
       "fault_fixtures": [
         "tests.test_usb_signal_named_rail.test_supported_usb_data_functions_on_named_rails_request_review",
         "tests.test_usb_signal_named_rail.test_supported_usb_connector_data_functions_on_named_rails_request_review",
-        "tests.test_usb_signal_named_rail_native_fixture_lane.test_native_usb_signal_named_rail_fault_and_control_repeat"
+        "tests.test_usb_signal_named_rail.test_com_needs_an_exact_global_power_symbol_source_context",
+        "tests.test_design_lint_mcp_parity_usb_signal_named_rail.test_usb_signal_named_rail_cli_mcp_parity",
+        "tests.test_design_lint_mcp_parity_usb_signal_named_rail.test_usb_com_global_power_symbol_cli_mcp_parity",
+        "tests.test_usb_signal_named_rail_native_fixture_lane.test_native_usb_signal_named_rail_fault_and_control_repeat",
+        "tests.test_usb_com_global_power_symbol_native_fixture_lane.test_native_usb_com_global_power_symbol_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_usb_signal_named_rail.test_power_control_and_unrecognized_functions_are_quiet",
         "tests.test_usb_signal_named_rail.test_neutral_net_labels_do_not_request_review",
         "tests.test_usb_signal_named_rail.test_dnp_open_ambiguous_duplicate_connector_and_incomplete_cases_are_skipped",
-        "tests.test_usb_signal_named_rail_native_fixture_lane.test_native_usb_signal_named_rail_fault_and_control_repeat"
+        "tests.test_usb_signal_named_rail.test_com_case_variants_and_near_names_remain_unclassified",
+        "tests.test_design_lint_mcp_parity_usb_signal_named_rail.test_usb_com_global_power_symbol_cli_mcp_parity",
+        "tests.test_usb_signal_named_rail_native_fixture_lane.test_native_usb_signal_named_rail_fault_and_control_repeat",
+        "tests.test_usb_com_global_power_symbol_native_fixture_lane.test_native_usb_com_global_power_symbol_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_signal_named_rail.test_assignment_order_is_stable_and_neutral_repair_clears_review",
         "tests.test_design_lint_determinism_usb_signal_named_rail.test_usb_signal_named_rail_reports_are_hashseed_deterministic"
       ],
       "required_native_fixtures": [
-        "KICAD_RUN_NATIVE_USB_SIGNAL_NAMED_RAIL_FIXTURES"
+        "KICAD_RUN_NATIVE_USB_SIGNAL_NAMED_RAIL_FIXTURES",
+        "KICAD_RUN_NATIVE_USB_COM_GLOBAL_POWER_SYMBOL_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/bus_usb_signal_named_rail.py#usb_signal_on_named_rail_candidates",
@@ -8314,7 +8322,9 @@
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_signal_family_and_side",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_data_function_identity",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_superspeed_function_identity",
-        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
+        "kicad_tooling/hwrepo/schematic_power_symbols.py#schematic_power_symbol_names",
+        "kicad_tooling/hwrepo/schematic_power_symbol_models.py#SchematicPowerSymbolNames"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/bus_usb_signal_named_rail.py#usb_signal_on_named_rail_candidates"

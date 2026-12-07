@@ -2916,6 +2916,25 @@ it does not claim field validation or effectiveness against private boards.
   reviewer-time savings are unmeasured. No external source or project fixture
   was copied.
 
+## Source screen: kicad-happy v3.0.2 contextual COM clue
+
+- **Source:** Read-only review of the public
+  [kicad-happy v3.0.2 release][happy-v302-release].
+- **Documented behavior:** The release describes `COM` as context-dependent in
+  its ground-name recognition; it is not treated as a universal ground label.
+- **Local comparison:** USB data pins assigned to exact net `COM` previously
+  produced no named-rail prompt. The local rule now asks for REVIEW only when a
+  hash-verified schematic source tree contains a placed global power symbol
+  with exact value `COM`. A bare signal label, local symbol, case variant, or
+  near name stays quiet. Context includes both schematic source hashes and the
+  current native netlist digest.
+- **Disposition and limits:** Adopt the narrow contextual clue, not an external
+  analyzer or its code. Native synthetic fault/control exports on KiCad 10.0.0
+  and 10.0.5 check assignments and ERC errors. The name does not prove that
+  `COM` is board ground, electrically common with another return, or connected
+  through PCB copper. False-positive precision and reviewer-time savings are
+  unmeasured; no external source code or board fixture was copied.
+
 ## Source links
 
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

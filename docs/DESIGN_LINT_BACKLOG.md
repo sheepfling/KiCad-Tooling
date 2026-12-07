@@ -36254,6 +36254,42 @@ acceptance threads while new lint features proceed:
   source artifact changed. The updated assertions verify target-rule
   disposition while retaining independent review findings.
 
+#### LINT-647 — Add source-context review for USB data on `COM`
+
+- **Status:** Implemented as an extension of `bus.usb_signal_on_named_rail`.
+  Exact `COM` is return-like only when a verified schematic source tree has a
+  placed global power symbol with exact value `COM`. The context is bound to
+  the current native netlist digest and its tree digest is included in finding
+  evidence. The rule remains default REVIEW and follows project policy and
+  exact-fingerprint ignores.
+- **Reason:** The kicad-happy v3.0.2 release treats `COM` as ground only when a
+  power symbol names it, while leaving other `COM` signals as signals. The
+  local USB named-rail rule previously left every `COM` assignment quiet. This
+  adopts the contextual idea in independent local logic; no analyzer code,
+  vendor board, or proprietary project fixture was imported.
+- **Coverage:** Tooling-authored fault/control schematics cover placed global
+  `COM` versus bare `COM`; unit controls cover local/unplaced symbols, case
+  variants, and near names. CLI/MCP parity checks finding subjects and the
+  schematic tree digest. Native exports verify both assignments and ERC errors
+  on KiCad 10.0.0 and 10.0.5. If source context cannot be verified, inspection
+  blocks rather than treating the missing context as a clean result. Fixture
+  hashes and limits are recorded in
+  `tests/fixtures/design_lint/usb-com-global-power-label/README.md`.
+- **Verification:** Docker Python 3.11 focused tooling runner passed 143
+  selected tests in 56.28 seconds. It included repeatable fault/control exports
+  on both exact KiCad versions, the synthetic source tests, CLI/MCP parity,
+  catalog reachability and marker architecture checks. Ruff format/check,
+  Alphus module-role and shared-utility profiles, rumdl, mdrepo, module-size
+  preflight, and Linux/Windows Pyright passed. Wheel and sdist builds passed;
+  the installed wheel passed inventory, CLI/MCP surface, portable verification,
+  adapted-project verification, and playtest against a writable isolated copy
+  of the public template. No full `design_lint and interface_lint` area suite
+  or real-board reviewer-effort measurement was run.
+- **Boundary:** A global power-symbol name is a review clue. It does not prove
+  that `COM` is board ground, that two return nets are common, or that copper
+  provides continuity. Real-board precision and reviewer time remain
+  unmeasured.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

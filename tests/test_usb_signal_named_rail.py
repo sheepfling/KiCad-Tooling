@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
+from kicad_tooling.hwrepo.bus_usb_signal_named_rail import usb_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
@@ -12,6 +15,8 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.schematic_geometry_source import source_tree_sha256
+from kicad_tooling.hwrepo.schematic_power_symbol_models import SchematicPowerSymbolNames
 from tests.design_lint_fixtures.usb_signal_named_rail import usb_signal_on_named_rail_netlist
 
 RULE_ID = "bus.usb_signal_on_named_rail"
@@ -105,6 +110,54 @@ def test_neutral_net_labels_do_not_request_review() -> None:
     report = _report(usb_signal_on_named_rail_netlist(rail_name="USB_D+"))
 
     assert not any(item.rule_id == RULE_ID for item in report.findings)
+
+
+def _com_power_symbol_context(netlist_sha256: str) -> SchematicPowerSymbolNames:
+    source_path = "projects/synthetic/controller.kicad_sch"
+    source_sha256 = hashlib.sha256(b"synthetic placed global COM power symbol").hexdigest()
+    source_hashes = {source_path: source_sha256}
+    return SchematicPowerSymbolNames(
+        source_tree_sha256=source_tree_sha256(source_hashes),
+        source_hashes=source_hashes,
+        netlist_sha256=netlist_sha256,
+        names=("COM",),
+    )
+
+
+def test_com_needs_an_exact_global_power_symbol_source_context() -> None:
+    observed = usb_signal_on_named_rail_netlist(rail_name="COM")
+    assert not usb_signal_on_named_rail_candidates(observed)
+    with pytest.raises(ValueError, match="current native netlist"):
+        usb_signal_on_named_rail_candidates(
+            observed,
+            _com_power_symbol_context("b" * 64),
+            netlist_sha256="a" * 64,
+        )
+
+    candidates = usb_signal_on_named_rail_candidates(
+        observed,
+        _com_power_symbol_context("a" * 64),
+        netlist_sha256="a" * 64,
+    )
+
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.subject == "U1.1: USB_DP on return-like net COM"
+    assert candidate.evidence["contextual_power_symbol_name"] == ("COM",)
+    assert candidate.evidence["schematic_power_symbol_source_tree_sha256"] == (
+        _com_power_symbol_context("a" * 64).source_tree_sha256,
+    )
+
+
+def test_com_case_variants_and_near_names_remain_unclassified() -> None:
+    context = _com_power_symbol_context("a" * 64)
+
+    for name in ("com", "COM1", "USB_COM"):
+        assert not usb_signal_on_named_rail_candidates(
+            usb_signal_on_named_rail_netlist(rail_name=name),
+            context,
+            netlist_sha256="a" * 64,
+        )
 
 
 @pytest.mark.parametrize(
