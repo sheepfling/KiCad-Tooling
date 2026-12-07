@@ -413,7 +413,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 442 rules are implemented with synthetic regression coverage.
+The following 443 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
 The catalog currently contains 443 active rules.
@@ -5052,7 +5052,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 442 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 443 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35955,7 +35955,9 @@ acceptance threads while new lint features proceed:
   Windows Pyright, wheel and sdist builds, installed-wheel origin/version
   checks, and inventory, surface, verification, and playtest checks against a
   separate public project checkout passed. Receipt:
-  `build/ci/run-ll_l_ict`. Hosted acceptance is pending tag publication.
+  `build/ci/run-ll_l_ict`. Hosted acceptance also passed in GitHub Actions run
+  47724133360 (#1455); package and preview jobs were skipped under prerelease
+  policy.
 - **Priority:** P2 connector pinout review. LINT-635 and LINT-636 give
   individually addressable prompts for open active and passive contacts. The
   remaining meaningful named pins can use KiCad's `free` or `unspecified`
