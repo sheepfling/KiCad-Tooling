@@ -41,7 +41,14 @@ def test_rule_owns_synthetic_native_parity_and_metamorphic_cases() -> None:
         in rule.implementation_refs
     )
 
-    selection = collect_rule_nodes(RULE_ID)
+    selection = collect_rule_nodes(
+        RULE_ID,
+        test_paths=(
+            "tests/test_jtag_data_same_net.py",
+            "tests/test_design_lint_mcp_parity_jtag_data_same_net.py",
+            "tests/test_jtag_data_same_net_native_fixture_lane.py",
+        ),
+    )
     assert selection.returncode == 0, selection.stdout + selection.stderr
     assert (
         "tests/test_jtag_data_same_net.py::"

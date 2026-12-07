@@ -36115,6 +36115,25 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES` and
   `KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES`.
 
+#### LINT-641 — Bound catalog rule-selector collection
+
+- **Status:** Implemented in the shared pytest selector support. Rule ownership
+  tests can restrict nested collection to the synthetic, parity, and native
+  fixture modules registered for that rule.
+- **Reason:** The `v0.5.3rc997` catalog gate passed 774 tests but timed out
+  while one JTAG rule-ownership test collected the entire repository a second
+  time. Collection now inspects only the three modules that provide the JTAG
+  rule's checked regressions.
+- **Verification:** In the Python 3.11 validation container, the focused JTAG
+  ownership test passed (2 tests), then the full `design_lint and
+  catalog_lint` slice passed 775 tests with 11,151 deselected in 88.20
+  seconds. Ruff check and format check passed for both changed test modules.
+  These tests verify selector reachability and runtime; they do not run the
+  native JTAG fixtures or add electrical detection.
+- **Boundary:** This is a catalog-gate efficiency fix, not a rule or evidence
+  change. The failed `v0.5.3rc997` hosted run remains immutable; the corrected
+  selector must be published under a new tag.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
