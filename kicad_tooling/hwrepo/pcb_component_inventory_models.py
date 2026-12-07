@@ -37,7 +37,23 @@ class PcbComponentInventorySourceReceipt(StrictModel):
     board_sha256: Digest | None = None
     snapshot_sha256: Digest | None = None
     snapshot_schema: (
-        Literal["12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"]
+        Literal[
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+        ]
         | None
     ) = None
     kicad_version: NonEmptyText | None = None
@@ -189,7 +205,23 @@ class PcbComponentInventoryCoverageReport(StrictModel):
     snapshot_path: RepositoryPath | None = None
     snapshot_sha256: Digest | None = None
     snapshot_schema: (
-        Literal["12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"]
+        Literal[
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+        ]
         | None
     ) = None
     kicad_version: NonEmptyText | None = None
@@ -257,6 +289,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
             "23",
             "24",
             "25",
+            "26",
         }:
             raise ValueError("Complete PCB value comparison requires snapshot schema 13 or later")
         if self.value_comparison_status == "BLOCKED" and self.value_comparison_issue is None:
@@ -295,6 +328,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
                 "23",
                 "24",
                 "25",
+                "26",
             }
         ):
             raise ValueError("Complete board-only coverage needs complete source-bound inventory")
@@ -319,6 +353,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
                 "23",
                 "24",
                 "25",
+                "26",
             }
         ):
             raise ValueError("Complete required-fitted coverage needs complete native inventory")
@@ -341,6 +376,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
                 "23",
                 "24",
                 "25",
+                "26",
             }
         ):
             raise ValueError("Complete board-only requirement coverage needs native inventory")

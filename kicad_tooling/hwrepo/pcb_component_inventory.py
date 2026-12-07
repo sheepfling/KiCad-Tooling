@@ -60,6 +60,7 @@ def compare_fitted_schematic_pcb_inventory(
         "23",
         "24",
         "25",
+        "26",
     }:
         raise ValueError(
             "PCB component inventory requires native footprint snapshot schema 12 or later"
@@ -256,6 +257,7 @@ def evaluate_native_component_inventory_coverage(
         "23",
         "24",
         "25",
+        "26",
     }:
         issue = "PCB component inventory needs native footprint snapshot schema 12 or later"
     else:
@@ -359,6 +361,7 @@ def evaluate_native_component_inventory_coverage(
                     "23",
                     "24",
                     "25",
+                    "26",
                 }:
                     if variant_coverage.status == "BLOCKED":
                         value_comparison_issue = (
@@ -447,6 +450,7 @@ def evaluate_native_component_inventory_coverage(
         "23",
         "24",
         "25",
+        "26",
     }:
         raise ValueError(
             "PCB component inventory requires native footprint snapshot schema 12 or later"
@@ -461,7 +465,21 @@ def evaluate_native_component_inventory_coverage(
         snapshot_sha256=snapshot_sha256,
         snapshot_schema=cast(
             Literal[
-                "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "17",
+                "18",
+                "19",
+                "20",
+                "21",
+                "22",
+                "23",
+                "24",
+                "25",
+                "26",
             ],
             snapshot.schema_version,
         ),

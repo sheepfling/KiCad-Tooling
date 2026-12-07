@@ -101,6 +101,7 @@ def evaluate_pcb_fiducials(
         "23",
         "24",
         "25",
+        "26",
     }:
         return PcbFiducialCoverageReport(
             status="BLOCKED",

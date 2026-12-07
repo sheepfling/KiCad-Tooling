@@ -36627,6 +36627,53 @@ acceptance threads while new lint features proceed:
   selection passed 7 tests. Scoped Pyright reported zero errors; the native
   fault/control passed on both pinned Docker lanes.
 
+#### LINT-656 — Match authored board-only NPTH obround slot geometry
+
+- **Status:** Complete; focused host, catalog, architecture, and exact-version
+  Docker verification passed.
+- **Gap:** LINT-655 matched circular NPTH centers and drill diameters. KiCad's
+  native drill inventory already distinguished oval drills but did not retain
+  their effective slot axis, so a required mechanical slot could be rotated
+  while reference, footprint, center, and nominal drill dimensions stayed the
+  same.
+- **Contract:** Map schema 3 accepts obround requirements with two absolute
+  board-coordinate centerline endpoints, an inclusive per-axis endpoint
+  tolerance, a drill width, and an inclusive width tolerance, all in integer
+  nanometers. Endpoint order is ignored. Schema 1 and schema 2 remain valid;
+  schema 2 remains circular-only.
+- **Evidence:** Native PCB schema 26 records effective obround centerline
+  endpoints from KiCad's `GetEffectiveHoleShape()` alongside drill dimensions.
+  The check requires schema 26 for authored obrounds and keeps accepting schema
+  25+ for circular-only maps. Snapshot schema 25 remains readable. Missing
+  centerline evidence blocks rather than silently weakening the comparison.
+  All matched and unexpected NPTH pads remain bound to the mapped reference,
+  board snapshot, probe, KiCad version, and image.
+- **Deterministic comparison:** Each requirement matches one non-plated pad
+  hole by shape, centerline endpoints, and width. Reversed endpoints are
+  equivalent. Ambiguous candidates, missing slots, geometry mismatches, and
+  every unmatched non-plated hole are returned with native IDs and expected or
+  observed geometry.
+- **Fixtures:** The synthetic obround control and fault use identical board
+  center, reference, footprint, and 4 mm by 2 mm drill; only the fault rotates
+  the slot axis by 90 degrees. The existing circular diameter fault/control
+  remain in the same native lane. Unit cases cover reversed endpoints,
+  inclusive tolerances, missing schema-26 evidence, cross-shape extra NPTHs,
+  ambiguous tolerance envelopes, canonical map hashing, and CLI/MCP evidence
+  parity. No customer or cohort board source is stored.
+- **Boundary:** These requirements verify authored board-only drill geometry.
+  They do not establish edge clearance, mechanical purpose, fabrication
+  tolerances, assembly suitability, or manufacturing approval.
+- **Verification:** The focused host behavior slice passed 170 tests; rule
+  catalog and architecture checks passed 22 tests; Ruff and Linux/Windows
+  Pyright passed for changed Python modules. The digest-pinned native fault/control
+  lane passed on KiCad 10.0.0 and 10.0.5 Docker images with
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1` (2 tests). The CLI/MCP parity regression is
+  included in the host slice.
+- **Selection:** Use the `design_lint_rule(rule_id="pcb.required_board_only_reference")`
+  selector for host, parity, catalog, and native regressions. The native lane
+  runs on the digest-pinned KiCad 10.0.0 and 10.0.5 Docker images with
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

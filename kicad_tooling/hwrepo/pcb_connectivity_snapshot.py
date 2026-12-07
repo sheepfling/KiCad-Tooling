@@ -81,6 +81,7 @@ class PcbConnectivitySnapshot(StrictModel):
         "23",
         "24",
         "25",
+        "26",
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText

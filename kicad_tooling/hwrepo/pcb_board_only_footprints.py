@@ -27,6 +27,7 @@ def board_only_pcb_footprints(
         "23",
         "24",
         "25",
+        "26",
     }:
         raise ValueError("Board-only PCB footprint review requires snapshot schema 12, 13, or 14")
 

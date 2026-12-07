@@ -86,7 +86,7 @@ def capture_verified_pcb_snapshot(
         raise ValueError(f"Native {purpose} returned no connectivity snapshot")
     if (
         not snapshot.schema_version.isdecimal()
-        or not 10 <= int(snapshot.schema_version) <= 25
+        or not 10 <= int(snapshot.schema_version) <= 26
         or snapshot.board_sha256 != expected_board_sha256
         or snapshot.kicad_version != context.config.kicad_version
         or snapshot.image != context.config.image

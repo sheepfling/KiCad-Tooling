@@ -446,7 +446,7 @@ def main(
     via_pad_overlaps = native_via_pad_overlap_observations(pad_geometry, via_objects)
 
     output: NativeProbeSnapshot = {
-        "schema_version": "25" if include_drill_holes else "24",
+        "schema_version": "26" if include_drill_holes else "24",
         "board_sha256": sha256(board_path),
         "kicad_version": native_pcbnew.GetBuildVersion(),
         "zones_refilled": zones_refilled,

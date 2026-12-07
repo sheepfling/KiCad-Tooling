@@ -9072,9 +9072,26 @@ can also require one or more circular NPTH geometries for a reference. Hole
 centers use absolute board coordinates in integer nanometers; center and drill
 tolerances are explicit and inclusive; the position tolerance is applied
 independently to the X and Y coordinate differences. Ambiguous matches, missing
-required holes, and unmatched NPTH holes are reported. Oval holes and slots are
-outside this predicate. The project owner must supply the requirement from an
-approved drawing or other independent source.
+required holes, and unmatched NPTH holes are reported. Version 3 also accepts
+obround NPTH slots. Author the two absolute centerline endpoints, centerline
+tolerance, drill width, and width tolerance in integer nanometers. Endpoint
+order is immaterial; their coordinates define the slot's position and axis.
+Obround checks require native PCB snapshot schema 26, which retains the
+effective centerline from KiCad's native drill geometry. Schemas 1 and 2 remain
+valid; circular checks continue to accept native schema 25 or later. The project
+owner must supply each requirement from an approved drawing or other independent
+source.
+
+```json
+{
+  "id": "mount-slot-1",
+  "shape": "obround",
+  "centerline_endpoints_nm": [[39000000, 30000000], [41000000, 30000000]],
+  "centerline_tolerance_nm": 50000,
+  "drill_width_nm": 2000000,
+  "drill_width_tolerance_nm": 25000
+}
+```
 
 The map activates the rule in `block` mode. A project may select `review` or
 `off`; explicitly enabling the rule without a map blocks coverage. Findings

@@ -39,6 +39,12 @@ def validate_drill_hole_evidence(
 
     if schema_version >= 25 and any("non_plated" not in item.model_fields_set for item in holes):
         raise ValueError("Native PCB schema v25+ requires explicit pad plating evidence")
+    if schema_version >= 26 and any(
+        item.shape == "oval" and item.centerline_endpoints_nm is None for item in holes
+    ):
+        raise ValueError("Native PCB schema v26+ requires explicit obround centerline evidence")
+    if schema_version < 26 and any(item.centerline_endpoints_nm is not None for item in holes):
+        raise ValueError("Native obround centerline evidence requires PCB schema v26+")
 
     holes_by_id = {item.id.casefold(): item for item in holes}
     if len(holes_by_id) != len(holes):

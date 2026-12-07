@@ -60,9 +60,17 @@ def test_native_board_only_hole_geometry_fault_and_control_are_source_bound(
     assert result["fault_violations"] == "required_hole_geometry_mismatch"
     assert result["control_reference"] == "H1"
     assert result["control_mismatches"] == ""
-    assert result["native_inventory"] == "circular-npth-center-and-drill"
+    assert result["obround_fault_reference"] == "H1"
+    assert result["obround_fault_violations"] == "required_hole_geometry_mismatch"
+    assert result["obround_control_reference"] == "H1"
+    assert result["obround_control_mismatches"] == ""
+    assert result["native_inventory"] == "circular-and-obround-npth-center-drill-and-axis"
     assert result["repeated_evidence"] == "stable"
     for case in ("fault", "control"):
+        for key in (f"{case}_board_sha256", f"{case}_snapshot_sha256"):
+            value = result[key]
+            assert isinstance(value, str) and len(value) == 64
+    for case in ("obround_fault", "obround_control"):
         for key in (f"{case}_board_sha256", f"{case}_snapshot_sha256"):
             value = result[key]
             assert isinstance(value, str) and len(value) == 64

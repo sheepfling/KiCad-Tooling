@@ -107,8 +107,8 @@ def test_component_inventory_findings_match_cli_and_mcp(
         ),
     )
     required_board_only_map = PcbRequiredBoardOnlyReferenceMap(
-        schema_version="2",
-        basis="synthetic parity mounting-hole contract",
+        schema_version="3",
+        basis="synthetic parity mounting-slot contract",
         requirements=(
             PcbRequiredBoardOnlyReference(
                 reference="H_MOUNT1",
@@ -116,11 +116,15 @@ def test_component_inventory_findings_match_cli_and_mcp(
                 basis="must be present on the PCB and absent from the schematic",
                 holes=(
                     PcbRequiredBoardOnlyHoleGeometry(
-                        id="mount-1",
-                        center_nm=(40_000_000, 30_000_000),
-                        position_tolerance_nm=50_000,
-                        drill_diameter_nm=3_200_000,
-                        drill_tolerance_nm=25_000,
+                        id="mount-slot-1",
+                        shape="obround",
+                        centerline_endpoints_nm=(
+                            (39_000_000, 30_000_000),
+                            (41_000_000, 30_000_000),
+                        ),
+                        centerline_tolerance_nm=50_000,
+                        drill_width_nm=2_000_000,
+                        drill_width_tolerance_nm=25_000,
                     ),
                 ),
             ),
@@ -309,13 +313,22 @@ def test_component_inventory_findings_match_cli_and_mcp(
                             ),
                             hole_mismatches=(
                                 PcbRequiredBoardOnlyHoleMismatch(
-                                    requirement_id="mount-1",
+                                    requirement_id="mount-slot-1",
                                     violation="geometry_mismatch",
+                                    expected_shape="obround",
+                                    observed_shape="oval",
                                     native_hole_ids=("pad:synthetic",),
-                                    expected_center_nm=(40_000_000, 30_000_000),
-                                    observed_center_nm=(40_200_000, 30_000_000),
-                                    expected_drill_diameter_nm=3_200_000,
-                                    observed_drill_size_nm=(3_200_000, 3_200_000),
+                                    observed_center_nm=(40_000_000, 30_000_000),
+                                    observed_drill_size_nm=(4_000_000, 2_000_000),
+                                    expected_centerline_endpoints_nm=(
+                                        (39_000_000, 30_000_000),
+                                        (41_000_000, 30_000_000),
+                                    ),
+                                    observed_centerline_endpoints_nm=(
+                                        (40_000_000, 31_000_000),
+                                        (40_000_000, 29_000_000),
+                                    ),
+                                    expected_drill_width_nm=2_000_000,
                                 ),
                             ),
                         ),
@@ -447,12 +460,21 @@ def test_component_inventory_findings_match_cli_and_mcp(
     )
     (hole_mismatch,) = required_board_only_finding.evidence["hole_mismatches"]
     assert json.loads(hole_mismatch) == {
-        "requirement_id": "mount-1",
+        "requirement_id": "mount-slot-1",
         "violation": "geometry_mismatch",
+        "expected_shape": "obround",
+        "observed_shape": "oval",
         "native_hole_ids": ["pad:synthetic"],
-        "expected_center_nm": [40_000_000, 30_000_000],
-        "observed_center_nm": [40_200_000, 30_000_000],
-        "expected_drill_diameter_nm": 3_200_000,
-        "observed_drill_size_nm": [3_200_000, 3_200_000],
+        "observed_center_nm": [40_000_000, 30_000_000],
+        "observed_drill_size_nm": [4_000_000, 2_000_000],
+        "expected_centerline_endpoints_nm": [
+            [39_000_000, 30_000_000],
+            [41_000_000, 30_000_000],
+        ],
+        "observed_centerline_endpoints_nm": [
+            [40_000_000, 31_000_000],
+            [40_000_000, 29_000_000],
+        ],
+        "expected_drill_width_nm": 2_000_000,
     }
     assert required_board_only_finding.evidence["board_sha256"] == ("b" * 64,)

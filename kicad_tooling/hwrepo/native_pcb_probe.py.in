@@ -134,6 +134,12 @@ class NativeShape(Protocol):
     def GetClearance(self, other: NativePolygonSet) -> int: ...
 
 
+class NativeSegmentShape(NativeShape, Protocol):
+    def GetStart(self) -> NativePoint: ...
+
+    def GetEnd(self) -> NativePoint: ...
+
+
 class NativeTrack(Protocol):
     m_Uuid: NativeUuid
 

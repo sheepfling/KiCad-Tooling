@@ -14,7 +14,7 @@ from .pcb_required_board_only_reference_models import (
     PcbRequiredBoardOnlyReferenceViolation,
 )
 
-SUPPORTED_SNAPSHOT_SCHEMAS = frozenset(str(version) for version in range(12, 26))
+SUPPORTED_SNAPSHOT_SCHEMAS = frozenset(str(version) for version in range(12, 27))
 
 
 def compare_required_board_only_references(
@@ -79,21 +79,33 @@ def required_board_only_reference_map_sha256(
     )
     canonical_requirements: list[dict[str, object]] = []
     for item in requirements_by_reference:
+        hole_records: list[dict[str, object]] = []
+        for hole in sorted(item.holes, key=lambda hole: hole.id.casefold()):
+            record: dict[str, object] = {
+                "id": hole.id,
+                "center_nm": hole.center_nm,
+                "position_tolerance_nm": hole.position_tolerance_nm,
+                "drill_diameter_nm": hole.drill_diameter_nm,
+                "drill_tolerance_nm": hole.drill_tolerance_nm,
+            }
+            if hole.shape == "obround":
+                assert hole.centerline_endpoints_nm is not None
+                record.update(
+                    {
+                        "shape": "obround",
+                        "centerline_endpoints_nm": tuple(sorted(hole.centerline_endpoints_nm)),
+                        "centerline_tolerance_nm": hole.centerline_tolerance_nm,
+                        "drill_width_nm": hole.drill_width_nm,
+                        "drill_width_tolerance_nm": hole.drill_width_tolerance_nm,
+                    }
+                )
+            hole_records.append(record)
         canonical_requirements.append(
             {
                 "reference": item.reference,
                 "footprint": item.footprint,
                 "basis": item.basis,
-                "holes": [
-                    {
-                        "id": hole.id,
-                        "center_nm": hole.center_nm,
-                        "position_tolerance_nm": hole.position_tolerance_nm,
-                        "drill_diameter_nm": hole.drill_diameter_nm,
-                        "drill_tolerance_nm": hole.drill_tolerance_nm,
-                    }
-                    for hole in sorted(item.holes, key=lambda hole: hole.id.casefold())
-                ],
+                "holes": hole_records,
             }
         )
     payload = {

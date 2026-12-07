@@ -66,6 +66,7 @@ def compare_schematic_pcb_population(
         "23",
         "24",
         "25",
+        "26",
     }:
         raise ValueError(
             "PCB population comparison requires native footprint snapshot schema 12, 13, or 14"

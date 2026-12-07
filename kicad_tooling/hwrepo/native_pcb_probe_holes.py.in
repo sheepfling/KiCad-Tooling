@@ -1,5 +1,7 @@
 """Capture native PCB drill-hole identities and distance geometry."""
 
+from typing import cast
+
 
 def drill_hole_inventory(
     pad_geometry: list[tuple[str, bool, NativePad]],
@@ -94,6 +96,17 @@ def drill_hole_inventory(
             non_plated=pad.GetAttribute() == native_pcbnew.PAD_ATTRIB_NPTH,
         )
         shape_name = drill_shapes.get(pad.GetDrillShape(), "other")
+        if shape_name == "oval" and width_nm == height_nm:
+            shape_name = "circle"
+        hole_shape = pad.GetEffectiveHoleShape()
+        centerline_endpoints: list[list[int]] | None = None
+        if shape_name == "oval":
+            if hole_shape is None or hole_shape.IsNull():
+                raise ValueError(f"KiCad returned no effective obround shape for {reference}")
+            segment = cast(NativeSegmentShape, hole_shape)
+            start = segment.GetStart()
+            end = segment.GetEnd()
+            centerline_endpoints = [[int(start.x), int(start.y)], [int(end.x), int(end.y)]]
         pad_reference_value = reference or None
         row: DrillHoleObservation = {
             "id": f"pad:{pad_uuid}",
@@ -107,9 +120,11 @@ def drill_hole_inventory(
             "non_plated": pad.GetAttribute() == native_pcbnew.PAD_ATTRIB_NPTH,
             "surfaces": list(surface_sides),
         }
+        if centerline_endpoints is not None:
+            row["centerline_endpoints_nm"] = centerline_endpoints
         if pad_reference_value is not None:
             row["pad"] = pad_reference_value
-        add(row, pad_reference_value, surface_sides, pad.GetEffectiveHoleShape())
+        add(row, pad_reference_value, surface_sides, hole_shape)
 
     for identity, _net, via in via_geometry:
         drill_nm = int(via.GetDrillValue())

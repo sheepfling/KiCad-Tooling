@@ -46,7 +46,7 @@ def project_required_board_only_reference_evidence(
             ),
             "board_footprint": (() if item.board_footprint is None else (item.board_footprint,)),
             "hole_mismatches": tuple(
-                mismatch.model_dump_json() for mismatch in item.hole_mismatches
+                mismatch.model_dump_json(exclude_none=True) for mismatch in item.hole_mismatches
             ),
             "requirement_map_sha256": (coverage.map_sha256 or "unavailable",),
             "netlist_sha256": (receipt.netlist_sha256 or "unavailable",),

@@ -17,51 +17,109 @@ from .model_primitives import (
 
 
 class PcbRequiredBoardOnlyHoleGeometry(StrictModel):
-    """One explicitly required circular NPTH center and finished drill diameter."""
+    """One explicitly required circular NPTH or obround slot geometry."""
 
     id: Identifier
-    center_nm: tuple[int, int]
+    shape: Literal["circle", "obround"] = "circle"
+    center_nm: tuple[int, int] | None = None
     position_tolerance_nm: NonNegativeCount = 0
-    drill_diameter_nm: PositiveCount
+    drill_diameter_nm: PositiveCount | None = None
     drill_tolerance_nm: NonNegativeCount = 0
+    centerline_endpoints_nm: tuple[tuple[int, int], tuple[int, int]] | None = None
+    centerline_tolerance_nm: NonNegativeCount = 0
+    drill_width_nm: PositiveCount | None = None
+    drill_width_tolerance_nm: NonNegativeCount = 0
+
+    @model_validator(mode="after")
+    def complete_geometry(self) -> PcbRequiredBoardOnlyHoleGeometry:
+        if self.shape == "circle":
+            if self.center_nm is None or self.drill_diameter_nm is None:
+                raise ValueError("Circular board-only holes need a center and drill diameter")
+            if (
+                self.centerline_endpoints_nm is not None
+                or self.centerline_tolerance_nm
+                or self.drill_width_nm is not None
+                or self.drill_width_tolerance_nm
+            ):
+                raise ValueError("Circular board-only holes cannot declare slot geometry")
+            return self
+        if (
+            self.centerline_endpoints_nm is None
+            or self.centerline_endpoints_nm[0] == self.centerline_endpoints_nm[1]
+            or self.drill_width_nm is None
+        ):
+            raise ValueError(
+                "Obround board-only holes need distinct centerline endpoints and width"
+            )
+        if (
+            self.center_nm is not None
+            or self.position_tolerance_nm
+            or self.drill_diameter_nm is not None
+            or self.drill_tolerance_nm
+        ):
+            raise ValueError("Obround board-only holes cannot declare circular geometry")
+        return self
 
 
 class PcbRequiredBoardOnlyHoleMismatch(StrictModel):
-    """One authored circular NPTH expectation that fails native PCB evidence."""
+    """One authored NPTH expectation that fails native PCB evidence."""
 
     requirement_id: Identifier
     violation: Literal["missing", "geometry_mismatch", "ambiguous_match", "unexpected"]
+    expected_shape: Literal["circle", "obround"] | None = None
+    observed_shape: Literal["circle", "oval", "other"] | None = None
     native_hole_ids: tuple[NonEmptyText, ...] = ()
     expected_center_nm: tuple[int, int] | None = None
     observed_center_nm: tuple[int, int] | None = None
     expected_drill_diameter_nm: PositiveCount | None = None
     observed_drill_size_nm: tuple[PositiveCount, PositiveCount] | None = None
+    expected_centerline_endpoints_nm: tuple[tuple[int, int], tuple[int, int]] | None = None
+    observed_centerline_endpoints_nm: tuple[tuple[int, int], tuple[int, int]] | None = None
+    expected_drill_width_nm: PositiveCount | None = None
 
     @model_validator(mode="after")
     def complete_geometry_evidence(self) -> PcbRequiredBoardOnlyHoleMismatch:
         if self.violation == "unexpected":
             if (
-                self.expected_center_nm is not None
+                self.expected_shape is not None
+                or self.expected_center_nm is not None
                 or self.expected_drill_diameter_nm is not None
+                or self.expected_centerline_endpoints_nm is not None
+                or self.expected_drill_width_nm is not None
                 or not self.native_hole_ids
                 or self.observed_center_nm is None
                 or self.observed_drill_size_nm is None
+                or self.observed_shape is None
             ):
                 raise ValueError(
                     "Unexpected-hole evidence needs native geometry and no expectation"
                 )
-        elif self.expected_center_nm is None or self.expected_drill_diameter_nm is None:
-            raise ValueError("Expected-hole mismatch needs authored geometry")
+        elif self.expected_shape == "circle":
+            if self.expected_center_nm is None or self.expected_drill_diameter_nm is None:
+                raise ValueError("Circular-hole mismatch needs authored geometry")
+        elif self.expected_shape == "obround":
+            if (
+                self.expected_centerline_endpoints_nm is None
+                or self.expected_drill_width_nm is None
+            ):
+                raise ValueError("Obround mismatch needs authored slot geometry")
+        else:
+            raise ValueError("Expected-hole mismatch needs an authored shape")
         if self.violation == "ambiguous_match" and len(self.native_hole_ids) < 2:
             raise ValueError("Ambiguous-hole evidence needs multiple native candidates")
         if self.violation == "missing" and (
-            self.native_hole_ids or self.observed_center_nm is not None
+            self.native_hole_ids
+            or self.observed_center_nm is not None
+            or self.observed_drill_size_nm is not None
+            or self.observed_shape is not None
+            or self.observed_centerline_endpoints_nm is not None
         ):
             raise ValueError("Missing-hole evidence cannot contain an observed candidate")
         if self.violation == "geometry_mismatch" and (
             len(self.native_hole_ids) != 1
             or self.observed_center_nm is None
             or self.observed_drill_size_nm is None
+            or self.observed_shape is None
         ):
             raise ValueError("Geometry-mismatch evidence needs one complete native observation")
         return self
@@ -82,26 +140,61 @@ class PcbRequiredBoardOnlyReference(StrictModel):
             raise ValueError("Board-only hole IDs must be unique case-insensitively")
         for index, first in enumerate(self.holes):
             for second in self.holes[index + 1 :]:
-                position_overlap = all(
-                    abs(first.center_nm[axis] - second.center_nm[axis])
-                    <= first.position_tolerance_nm + second.position_tolerance_nm
-                    for axis in (0, 1)
-                )
-                drill_overlap = (
-                    abs(first.drill_diameter_nm - second.drill_diameter_nm)
-                    <= first.drill_tolerance_nm + second.drill_tolerance_nm
-                )
-                if position_overlap and drill_overlap:
+                if _hole_tolerance_envelopes_overlap(first, second):
                     raise ValueError(
                         "Board-only hole tolerance envelopes must not overlap ambiguously"
                     )
         return self
 
 
+def _hole_tolerance_envelopes_overlap(
+    first: PcbRequiredBoardOnlyHoleGeometry,
+    second: PcbRequiredBoardOnlyHoleGeometry,
+) -> bool:
+    if first.shape != second.shape:
+        return False
+    if first.shape == "circle":
+        assert first.center_nm is not None and second.center_nm is not None
+        assert first.drill_diameter_nm is not None and second.drill_diameter_nm is not None
+        position_overlap = all(
+            abs(first.center_nm[axis] - second.center_nm[axis])
+            <= first.position_tolerance_nm + second.position_tolerance_nm
+            for axis in (0, 1)
+        )
+        drill_overlap = (
+            abs(first.drill_diameter_nm - second.drill_diameter_nm)
+            <= first.drill_tolerance_nm + second.drill_tolerance_nm
+        )
+        return position_overlap and drill_overlap
+
+    assert first.centerline_endpoints_nm is not None
+    assert second.centerline_endpoints_nm is not None
+    assert first.drill_width_nm is not None and second.drill_width_nm is not None
+    first_endpoints = first.centerline_endpoints_nm
+    second_endpoints = second.centerline_endpoints_nm
+    assert first_endpoints is not None and second_endpoints is not None
+    endpoint_tolerance = first.centerline_tolerance_nm + second.centerline_tolerance_nm
+
+    def endpoints_overlap(first_index: int, second_index: int) -> bool:
+        return all(
+            abs(first_endpoints[first_index][axis] - second_endpoints[second_index][axis])
+            <= endpoint_tolerance
+            for axis in (0, 1)
+        )
+
+    same_order = endpoints_overlap(0, 0) and endpoints_overlap(1, 1)
+    reversed_order = endpoints_overlap(0, 1) and endpoints_overlap(1, 0)
+    width_overlap = (
+        abs(first.drill_width_nm - second.drill_width_nm)
+        <= first.drill_width_tolerance_nm + second.drill_width_tolerance_nm
+    )
+    return (same_order or reversed_order) and width_overlap
+
+
 class PcbRequiredBoardOnlyReferenceMap(StrictModel):
     """Reviewed base-assembly requirements for explicit board-only references."""
 
-    schema_version: Literal["1", "2"] = "1"
+    schema_version: Literal["1", "2", "3"] = "1"
     basis: NonEmptyText
     requirements: Annotated[tuple[PcbRequiredBoardOnlyReference, ...], Field(min_length=1)]
 
@@ -110,11 +203,15 @@ class PcbRequiredBoardOnlyReferenceMap(StrictModel):
         references = tuple(item.reference.casefold() for item in self.requirements)
         if len(set(references)) != len(references):
             raise ValueError("Required board-only references must be unique case-insensitively")
-        has_hole_geometry = any(item.holes for item in self.requirements)
+        holes = tuple(hole for item in self.requirements for hole in item.holes)
+        has_hole_geometry = bool(holes)
+        has_obround_geometry = any(item.shape == "obround" for item in holes)
         if self.schema_version == "1" and has_hole_geometry:
             raise ValueError("Board-only hole geometry requires map schema version 2")
-        if self.schema_version == "2" and not has_hole_geometry:
-            raise ValueError("Board-only map schema version 2 needs hole geometry requirements")
+        if self.schema_version == "2" and (not has_hole_geometry or has_obround_geometry):
+            raise ValueError("Board-only map schema version 2 supports circular hole geometry")
+        if self.schema_version == "3" and not has_obround_geometry:
+            raise ValueError("Board-only map schema version 3 needs obround geometry requirements")
         return self
 
 

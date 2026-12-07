@@ -73,6 +73,7 @@ def capture_pcb_geometry_source(
             "23",
             "24",
             "25",
+            "26",
         }
         or snapshot.board_sha256 != board_hash
         or snapshot.kicad_version != config.kicad_version

@@ -35,6 +35,7 @@ class PcbDrillHoleObservation(StrictModel):
     position_nm: tuple[int, int]
     drill_size_nm: tuple[PositiveCount, PositiveCount]
     shape: Literal["circle", "oval", "other"]
+    centerline_endpoints_nm: tuple[tuple[int, int], tuple[int, int]] | None = None
     non_plated: bool = False
     surfaces: tuple[Literal["front", "back"], ...]
 
@@ -67,4 +68,14 @@ class PcbDrillHoleObservation(StrictModel):
         width_nm, height_nm = self.drill_size_nm
         if self.shape == "circle" and width_nm != height_nm:
             raise ValueError("Native circular drill-hole dimensions must be equal")
+        if self.shape == "oval":
+            if width_nm == height_nm:
+                raise ValueError("Native oval drill-hole dimensions must have unequal axes")
+            if (
+                self.centerline_endpoints_nm is not None
+                and self.centerline_endpoints_nm[0] == self.centerline_endpoints_nm[1]
+            ):
+                raise ValueError("Native oval drill-hole centerline endpoints must be distinct")
+        elif self.centerline_endpoints_nm is not None:
+            raise ValueError("Only native oval drill holes can have centerline endpoints")
         return self
