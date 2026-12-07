@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 440 rules are implemented with synthetic regression coverage.
+The following 442 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 441 active rules.
+The catalog currently contains 442 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -552,6 +552,8 @@ skipped under prerelease policy.
 - `connector.unreviewed_passive_return_assignment`
 - `connector.unreviewed_passive_contact_assignment`
 - `connector.unreviewed_active_contact_assignment`
+- `connector.unreviewed_open_active_contact`
+- `connector.unreviewed_open_passive_contact`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -5049,7 +5051,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 440 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 442 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -35854,8 +35856,9 @@ acceptance threads while new lint features proceed:
   module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
   installed-wheel origin/version checks, and external/adapted public-template
   inventory, surface, verification, and playtest gates passed. The neighboring
-  LINT-633/634 suites also passed 82 focused regression tests. Hosted tag
-  acceptance is pending.
+  LINT-633/634 suites also passed 82 focused regression tests. Hosted lint-gate
+  acceptance passed in GitHub Actions run 47718230115 (#1452); package and
+  preview jobs were skipped under prerelease policy.
 - **Priority:** P1 connector pinout coverage. LINT-634 prompts for named active
   contacts that have a net assignment but remain outside the connector pinout.
   A meaningful active contact can also be left open, including on a singleton
@@ -35891,6 +35894,52 @@ acceptance threads while new lint features proceed:
   under `design_lint`, `connector_lint`, and `evidence_lint`, selecting
   `connector.unreviewed_open_active_contact`. The native test is
   `tests/test_connector_unreviewed_open_active_contact_native.py`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
+  10.0.5 images.
+
+#### LINT-636 — Review open passive connector contacts omitted from pinout coverage
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `connector.unreviewed_open_passive_contact`. Scoped package acceptance passed
+  with 559 tests and 11,288 deselected. The exact native pair passed twice on
+  digest-pinned KiCad 10.0.0 and 10.0.5 images. Ruff, both Alphus profiles,
+  Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist
+  builds, installed-wheel origin/version checks, and external/adapted
+  public-template inventory, surface, verification, and playtest gates passed.
+  Hosted tag acceptance is pending.
+- **Priority:** P1 connector pinout coverage. LINT-635 prompts for open named
+  active contacts outside an authored pinout. A similar singleton can contain
+  a named passive contact whose passive electrical type does not reveal its
+  role or whether it needs a connection. Broad coverage already retains
+  `REVIEW`, but this pin did not have an individually selectable rule.
+- **Predicate:** With a complete connector-inventory review, prompt for each
+  fitted, open, unaccounted connector pin with a meaningful non-generic native
+  function and native electrical type `passive`, excluding recognized supply
+  and return functions. Match native function, electrical type, pin inventory,
+  and absence of a net assignment to current connector-coverage evidence; bind
+  the candidate to the raw native-netlist digest.
+- **Evidence and boundary:** This is an individually named, policy-addressable
+  review prompt, not independent electrical-defect detection. The passive
+  electrical type and function text do not establish whether the contact is a
+  signal, supply, return, shield, chassis, or unused contact, nor whether it
+  must connect to another pin. Native open-pin evidence cannot distinguish an
+  intentional no-connect from a forgotten assignment or prove PCB continuity.
+  A complete current pinout with a reasoned intentional-open disposition
+  suppresses the prompt.
+- **Fixtures:** Synthetic cases cover named passive functions, supply/return
+  and generic/numeric-only controls, active and power exclusions, DNP,
+  connected control, a reasoned intentional-open disposition, missing
+  inventory review or native digest, stale function evidence, stable ordering,
+  and CLI/MCP policy parity. The exact native lane reuses tooling-owned
+  passive-contact schematics: the open source is this rule's fault and the
+  assigned source is its control, each exported twice with KiCad 10.0.0 and
+  10.0.5 Docker images. No proprietary project source or project-specific
+  expectation is stored.
+- **Selection:** Run `tests/test_connector_unreviewed_open_passive_contact.py`
+  and `tests/test_design_lint_mcp_parity_unreviewed_open_passive_contact.py`
+  under `design_lint`, `connector_lint`, and `evidence_lint`, selecting
+  `connector.unreviewed_open_passive_contact`. The native test is
+  `tests/test_connector_unreviewed_open_passive_contact_native.py`, gated by
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
   10.0.5 images.
 

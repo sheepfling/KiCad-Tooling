@@ -5945,6 +5945,60 @@
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_open_active_contact.py#unreviewed_open_active_contact_candidates"
     },
     {
+      "rule_id": "connector.unreviewed_open_passive_contact",
+      "title": "Open passive connector contact is not in the reviewed pinout",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist and the current project connector coverage report",
+      "predicate": "When the project has reviewed the complete connector inventory, emit one REVIEW candidate for each fitted, open connector pin left unaccounted for in its current interface or not-applicable review when the native electrical type is passive and its native function is meaningful and non-generic, excluding recognized supply and return functions. Require exact current agreement for symbol function, electrical type, and pin inventory in connector-coverage evidence, confirm no net assignment in the native netlist, and bind the finding to the raw netlist digest.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "The broad connector coverage report already lists unaccounted pins and keeps coverage at REVIEW. This rule adds an individually named, policy-addressable pinout prompt; it is not independent electrical-defect detection.",
+        "An open native-netlist pin may be an intentional no-connect or an omitted connection. Native function and passive electrical type do not establish the contact role, whether it must connect to another pin, board-boundary direction, off-board wiring, or PCB continuity.",
+        "Only current unaccounted pins with passive electrical type, a meaningful non-generic function, no assigned net, and a complete connector-inventory review basis are in scope. Supply and return functions, generic or numeric-only functions, active and power pins, DNP connectors, explicit pin dispositions, stale evidence, and connectors outside the candidate scan are excluded.",
+        "A current complete authored pinout with a reasoned intentional-open disposition suppresses this prompt even if the pinout is wrong; independent pinout requirements and schematic/PCB connectivity checks must verify those decisions. Turning this rule off does not complete connector coverage."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_unreviewed_open_passive_contact.test_open_named_passive_contact_gets_source_bound_pinout_review",
+        "tests.test_design_lint_mcp_parity_unreviewed_open_passive_contact.test_unreviewed_open_passive_contact_matches_between_cli_and_mcp",
+        "tests.test_connector_unreviewed_open_passive_contact_native.test_native_open_passive_contact_fault_and_assigned_control_are_source_bound"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_unreviewed_open_passive_contact.test_supply_and_return_names_remain_with_specific_checks",
+        "tests.test_connector_unreviewed_open_passive_contact.test_generic_out_of_scope_and_dnp_pins_are_controls",
+        "tests.test_connector_unreviewed_open_passive_contact.test_connected_passive_contact_is_a_control",
+        "tests.test_connector_unreviewed_open_passive_contact.test_complete_pinout_with_reasoned_open_contact_suppresses_prompt",
+        "tests.test_connector_unreviewed_open_passive_contact.test_current_inventory_basis_and_native_digest_are_required",
+        "tests.test_connector_unreviewed_open_passive_contact.test_stale_pin_function_evidence_cannot_create_candidate",
+        "tests.test_design_lint_mcp_parity_unreviewed_open_passive_contact.test_rule_policy_is_applied_identically_on_both_surfaces",
+        "tests.test_connector_unreviewed_open_passive_contact_native.test_native_open_passive_contact_fault_and_assigned_control_are_source_bound"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_connector_unreviewed_open_passive_contact.test_named_open_passive_signal_contacts_are_reviewed",
+        "tests.test_connector_unreviewed_open_passive_contact.test_candidate_order_is_stable_under_native_mapping_reordering"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_open_passive_contact.py#unreviewed_open_passive_contact_candidates",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#current_unreviewed_open_connector_pins",
+        "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_pin_evidence.py#unreviewed_connector_pin_candidate_evidence",
+        "kicad_tooling/hwrepo/connector_identity.py#connector_power_function_key",
+        "kicad_tooling/hwrepo/connector_identity.py#is_return_function",
+        "kicad_tooling/hwrepo/connector_identity.py#has_meaningful_pin_function",
+        "kicad_tooling/hwrepo/connector_identity.py#pin_function_is_generic",
+        "kicad_tooling/hwrepo/design_lint_connector_candidate_dispatch.py#connector_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_connectors_unreviewed_open_passive_contact.py#unreviewed_open_passive_contact_candidates"
+    },
+    {
       "rule_id": "component.unconnected_power_input",
       "title": "Generic non-connector power-input pin is unassigned",
       "status": "active",

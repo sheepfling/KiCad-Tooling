@@ -15,6 +15,7 @@ import tests.design_lint_fixtures as _tests_design_lint_fixtures
 import tests.design_lint_fixtures.catalog_reachability_connector_domains as _connector_domains_reachability
 import tests.design_lint_fixtures.catalog_reachability_signal_pairs as _signal_pair_reachability
 import tests.design_lint_fixtures.catalog_reachability_unreviewed_open_active_contact as _open_active_contact_reachability
+import tests.design_lint_fixtures.catalog_reachability_unreviewed_open_passive_contact as _open_passive_contact_reachability
 import tests.design_lint_fixtures.component_peer_pin_all_open as _component_peer_pin_all_open
 import tests.design_lint_fixtures.component_return_domains as _component_return_domains
 import tests.design_lint_fixtures.connector_named_power_aliases as _connector_named_power_aliases
@@ -233,6 +234,7 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
     )
     emitted = {item.rule_id for source in cases for item in candidates(source)}
     emitted.update(_open_active_contact_reachability.unreviewed_open_active_contact_rule_ids())
+    emitted.update(_open_passive_contact_reachability.unreviewed_open_passive_contact_rule_ids())
     emitted.update(_signal_pair_reachability.signal_pair_same_net_rule_ids())
     emitted.update(mapped_contact_sharing_rule_ids())
     emitted.update(_connector_domains_reachability.mapped_connector_domain_rule_ids())

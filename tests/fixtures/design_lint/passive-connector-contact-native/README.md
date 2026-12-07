@@ -13,3 +13,9 @@ required net or prove board-level continuity. The schematics contain no
 product-project source or project-specific requirements.
 
 Source SHA-256 values are checked in the native fixture registry.
+
+For `connector.unreviewed_open_passive_contact`, the pair is reused with the
+roles reversed: the open source is the review fault, and the assigned source
+is the valid control. The underlying schematic files remain the same synthetic
+fixtures; no proprietary project source or project-authored expectation is
+added.

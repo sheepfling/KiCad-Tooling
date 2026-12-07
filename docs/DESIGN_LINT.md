@@ -1104,7 +1104,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 441 active rules.
+The catalog currently contains 442 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -6085,6 +6085,37 @@ control. Both export twice on KiCad 10.0.0 and 10.0.5:
 
 ```sh
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest tests/test_connector_unreviewed_open_active_contact_native.py -m 'design_lint and connector_lint and evidence_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_open_active_contact")'
+```
+
+## Review open passive connector contacts omitted from the pinout
+
+`connector.unreviewed_open_passive_contact` emits a default `REVIEW` finding
+for a fitted, open connector pin left outside the project-authored pinout when
+its native electrical type is `passive` and its function is meaningful and
+non-generic. Recognized supply and return functions remain with their specific
+checks. The current function, electrical type, pin inventory, complete-inventory
+review basis, absence of a net assignment, and raw netlist digest must match.
+
+Passive is a broad KiCad electrical type and does not identify a contact role.
+An open pin may be an intentional no-connect or a forgotten assignment. This
+rule adds an individually named, policy-addressable pinout question while broad
+connector coverage already keeps the report at `REVIEW`. It does not establish
+that the contact must connect to another pin, infer its protocol or boundary
+direction, or prove off-board wiring or PCB continuity. A complete authored
+pinout with a reasoned intentional-open disposition suppresses the prompt.
+
+Run the synthetic and CLI/MCP cases with:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_connector_unreviewed_open_passive_contact.py tests/test_design_lint_mcp_parity_unreviewed_open_passive_contact.py -m 'design_lint and connector_lint and evidence_lint and design_lint_rule(rule_id="connector.unreviewed_open_passive_contact")'
+```
+
+The exact-version native lane reuses the tooling-owned passive-contact pair:
+the open source is the fault for this rule, and the assigned source is its
+control. Both export twice on KiCad 10.0.0 and 10.0.5:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest tests/test_connector_unreviewed_open_passive_contact_native.py -m 'design_lint and connector_lint and evidence_lint and native_kicad and design_lint_rule(rule_id="connector.unreviewed_open_passive_contact")'
 ```
 
 ## Review connector return-contact distribution
