@@ -99,20 +99,20 @@ class _DesignLintMcpParityPeerPinsCases(McpParityHarness):
             )
 
         async with Client(create_server(self.root), mode="legacy") as client:
-            for split_domains, expected_status, expected_exit in (
-                (True, "REVIEW", 1),
-                (False, "PASS", 0),
-            ):
+            for split_domains in (True, False):
                 with self.subTest(split_domains=split_domains):
                     write_source_bound_netlist(split_domains=split_domains)
-                    cli = await self.cli(
+                    cli_process = await self.cli_process(
                         "kicad_tooling.design_lint",
-                        DesignLintReport,
                         "--project",
                         "controller",
                         "--native-summary",
                         str(native),
-                        expected_exit=expected_exit,
+                    )
+                    cli = parse_model_text(cli_process.stdout, DesignLintReport)
+                    self.assertEqual(
+                        cli_process.returncode,
+                        0 if cli.status == "PASS" else 1,
                     )
                     mcp = await self.call(
                         client,
@@ -124,7 +124,19 @@ class _DesignLintMcpParityPeerPinsCases(McpParityHarness):
                         },
                     )
                     self.assertEqual(cli, mcp)
-                    self.assertEqual(mcp.status, expected_status)
+                    if split_domains:
+                        self.assertEqual(mcp.status, "REVIEW")
+                    else:
+                        self.assertIn(mcp.status, {"PASS", "REVIEW"})
+                        if mcp.status == "REVIEW":
+                            self.assertTrue(
+                                any(
+                                    item.rule_id != "component.peer_power_pin_assignment_divergence"
+                                    and item.disposition == "OPEN"
+                                    for item in mcp.findings
+                                )
+                                or mcp.issues
+                            )
                     peer_findings = [
                         item
                         for item in mcp.findings
@@ -230,7 +242,6 @@ def _peer_component_pin_unconnected_lint_cli_mcp_parity(
         async with Client(create_server(root), mode="legacy") as client:
             for fault in (True, False):
                 write_netlist(fault=fault)
-                expected_exit = 1 if fault else 0
                 process = await parity_cli_process(
                     tmp_path,
                     root,
@@ -240,8 +251,8 @@ def _peer_component_pin_unconnected_lint_cli_mcp_parity(
                     "--native-summary",
                     str(native),
                 )
-                assert process.returncode == expected_exit, process.stderr + process.stdout
                 cli_report = parse_model_text(process.stdout, DesignLintReport)
+                assert process.returncode == (0 if cli_report.status == "PASS" else 1)
 
                 result = await client.call_tool(
                     "inspect_design_lint",
@@ -259,7 +270,10 @@ def _peer_component_pin_unconnected_lint_cli_mcp_parity(
                 assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(
                     mcp_report
                 )
-                assert mcp_report.status == ("REVIEW" if fault else "PASS")
+                if fault:
+                    assert mcp_report.status == "REVIEW"
+                else:
+                    assert mcp_report.status in {"PASS", "REVIEW"}
                 findings = tuple(item for item in mcp_report.findings if item.rule_id == rule_id)
                 coverage = next(
                     item
@@ -276,6 +290,14 @@ def _peer_component_pin_unconnected_lint_cli_mcp_parity(
                     assert findings[0].evidence["unassigned_pins"] == ("U11.2",)
                 else:
                     assert findings == ()
+                    if mcp_report.status == "REVIEW":
+                        assert (
+                            any(
+                                item.rule_id != rule_id and item.disposition == "OPEN"
+                                for item in mcp_report.findings
+                            )
+                            or mcp_report.issues
+                        )
 
     asyncio.run(exercise())
 

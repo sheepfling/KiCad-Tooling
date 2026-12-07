@@ -158,6 +158,14 @@ def test_mapped_interface_signal_review_cli_mcp_parity(tmp_path: Path) -> None:
         assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
         return cli_report
 
+    def assert_return_contract_review(report: DesignLintReport, target_rule_id: str) -> None:
+        assert report.status == "REVIEW"
+        assert target_rule_id not in {item.rule_id for item in report.findings}
+        assert any(
+            item.rule_id == "returns.pcb_contract_unconfigured" and item.disposition == "OPEN"
+            for item in report.findings
+        )
+
     fault_netlist = (fixture_root / "fault-netlist.xml").read_text(encoding="utf-8")
     install_synthetic_netlist(native, fault_netlist)
     fault = compare()
@@ -177,10 +185,7 @@ def test_mapped_interface_signal_review_cli_mcp_parity(tmp_path: Path) -> None:
     control = compare()
     assert control.connector_coverage is not None
     assert control.connector_coverage.status == "COMPLETE"
-    assert control.status == "PASS", [
-        (item.rule_id, item.subject, item.disposition) for item in control.findings
-    ]
-    assert RULE_ID not in {item.rule_id for item in control.findings}
+    assert_return_contract_review(control, RULE_ID)
 
     _install_reviewed_interface(root, island, target_signal="PWM_SYNC")
     named_fault_netlist = fault_netlist.replace('name="2"', 'name="PWM_SYNC"')
@@ -232,7 +237,4 @@ def test_mapped_interface_signal_review_cli_mcp_parity(tmp_path: Path) -> None:
     shield_control_netlist = control_netlist.replace("UART_RX", "CHASSIS")
     install_synthetic_netlist(native, shield_control_netlist)
     shield_control = compare()
-    assert shield_control.status == "PASS", [
-        (item.rule_id, item.subject, item.disposition) for item in shield_control.findings
-    ]
-    assert SHIELD_RULE_ID not in {item.rule_id for item in shield_control.findings}
+    assert_return_contract_review(shield_control, SHIELD_RULE_ID)

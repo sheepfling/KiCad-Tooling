@@ -81,6 +81,7 @@ def test_spi_protocol_coordinator_preserves_peer_review_before_bias() -> None:
     assert names == [
         "spi_peer_reference_candidates",
         "spi_bias_candidates",
+        "spi_chip_select_pullup_contract_coverage_candidates",
         "generic_spi_connector_triad_review_candidates",
         "spi_signal_candidates",
     ]

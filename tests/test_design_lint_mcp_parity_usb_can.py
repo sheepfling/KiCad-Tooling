@@ -139,9 +139,14 @@ class _DesignLintMcpParityCanCases(McpParityHarness):
         self.assertEqual(mcp.status, "REVIEW")
         self.assertEqual(
             {item.rule_id for item in mcp.findings if item.disposition != "RULE_OFF"},
-            {"bus.can_peer_assignment_divergence"},
+            {
+                "bus.can_peer_assignment_divergence",
+                "bus.can_termination_contract_coverage",
+            },
         )
-        finding = mcp.findings[0]
+        finding = next(
+            item for item in mcp.findings if item.rule_id == "bus.can_peer_assignment_divergence"
+        )
         self.assertEqual(finding.evidence["shared_net"], ("NET_A",))
         self.assertEqual(finding.evidence["complementary_nets"], ("NET_B", "NET_C"))
 

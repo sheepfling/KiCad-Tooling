@@ -142,7 +142,15 @@ def test_named_complementary_nets_prompt_for_reviewed_pair_requirements() -> Non
             )
         ),
     )
-    assert disabled.status == "PASS"
+    assert disabled.status == "REVIEW"
+    assert (
+        any(
+            item.rule_id != "signal.named_pair_without_reviewed_requirement"
+            and item.disposition == "OPEN"
+            for item in disabled.findings
+        )
+        or disabled.issues
+    )
     off_finding = next(
         item
         for item in disabled.findings
@@ -163,7 +171,15 @@ def test_named_complementary_nets_prompt_for_reviewed_pair_requirements() -> Non
             )
         ),
     )
-    assert ignored.status == "PASS"
+    assert ignored.status == "REVIEW"
+    assert (
+        any(
+            item.rule_id != "signal.named_pair_without_reviewed_requirement"
+            and item.disposition == "OPEN"
+            for item in ignored.findings
+        )
+        or ignored.issues
+    )
     ignored_finding = next(
         item
         for item in ignored.findings

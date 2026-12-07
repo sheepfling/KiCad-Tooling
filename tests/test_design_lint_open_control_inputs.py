@@ -50,7 +50,7 @@ def test_unconnected_reset_enable_and_boot_inputs_are_review_candidates() -> Non
         DesignLintPolicy(),
     )
     assert connected.status == "PASS"
-    assert not connected.findings
+    assert all(item.disposition == "RULE_OFF" for item in connected.findings)
 
     dnp = evaluate(
         "synthetic-control-inputs",
@@ -58,7 +58,7 @@ def test_unconnected_reset_enable_and_boot_inputs_are_review_candidates() -> Non
         DesignLintPolicy(),
     )
     assert dnp.status == "PASS"
-    assert not dnp.findings
+    assert all(item.disposition == "RULE_OFF" for item in dnp.findings)
 
     blocked = evaluate(
         "synthetic-control-inputs",
@@ -90,4 +90,12 @@ def test_unconnected_reset_enable_and_boot_inputs_are_review_candidates() -> Non
         ),
     )
     assert ignored.status == "PASS"
-    assert all(item.disposition == "IGNORED" for item in ignored.findings)
+    ignored_target = [
+        item for item in ignored.findings if item.rule_id == "control.unconnected_control_input"
+    ]
+    assert len(ignored_target) == len(findings)
+    assert all(item.disposition == "IGNORED" for item in ignored_target)
+    assert all(
+        item.rule_id == "control.unconnected_control_input" or item.disposition == "RULE_OFF"
+        for item in ignored.findings
+    )

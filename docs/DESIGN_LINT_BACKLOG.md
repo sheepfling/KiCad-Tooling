@@ -36257,8 +36257,13 @@ acceptance threads while new lint features proceed:
 - **Verification:** Docker Python 3.11: the 12 exact interface, scanner-parity,
   and CLI/MCP cases passed; 70 PCB tests exercising the compatibility keyword
   passed. Ruff and scoped Pyright passed with 0 errors and warnings. The broad
-  `design_lint and interface_lint` selection was not rerun to completion after
-  these repairs; no area-wide pass is claimed.
+  host Python 3.11 `design_lint and interface_lint` selection completed after
+  correcting seven stale whole-report expectations: 2,856 passed, 350 skipped,
+  8 subtests passed, and 8,766 deselected in 590.14 seconds. The skips are
+  native-fixture guarded cases; no native fixture switch was enabled. The
+  updated cases preserve independent return-path and CAN termination findings,
+  retain explicit `RULE_OFF`/`IGNORED` dispositions, and include the current SPI
+  coordinator stage.
 - **Boundary:** No electrical predicate, default mode, CLI/MCP operation, or
   source artifact changed. The updated assertions verify target-rule
   disposition while retaining independent review findings.
@@ -36292,8 +36297,9 @@ acceptance threads while new lint features proceed:
   preflight, and Linux/Windows Pyright passed. Wheel and sdist builds passed;
   the installed wheel passed inventory, CLI/MCP surface, portable verification,
   adapted-project verification, and playtest against a writable isolated copy
-  of the public template. No full `design_lint and interface_lint` area suite
-  or real-board reviewer-effort measurement was run.
+  of the public template. The full `design_lint and interface_lint` marker
+  slice passed after the regression updates recorded under LINT-646. Real-board
+  reviewer-effort measurement was not run.
 - **Boundary:** A global power-symbol name is a review clue. It does not prove
   that `COM` is board ground, that two return nets are common, or that copper
   provides continuity. Real-board precision and reviewer time remain
@@ -36329,10 +36335,11 @@ acceptance threads while new lint features proceed:
   deselected, and GitHub Actions run `47816735769` passed the scoped lint gate,
   type checks, and installed-wheel rehearsal against a separate public project
   checkout. Follow-up tag `v0.5.3rc1009` also passed its hosted prerelease lint
-  gate as run `47817835263`. Full-repository Ruff formatting and lint checks
-  passed. The package and preview jobs were skipped under prerelease policy. Catalog
-  reachability support was split so each Python module stays below 500 lines;
-  no size exception was added.
+  gate as run `47817835263`, and `v0.5.3rc1010` passed as run `47819533384`.
+  Full-repository Ruff formatting and lint checks passed. The package and
+  preview jobs were skipped under prerelease policy. Catalog reachability
+  support was split so each Python module stays below 500 lines; no size
+  exception was added.
 - **Additional Docker verification (2026-12-07):** The focused fault/control
   selector passed 10 tests, including native runs on the digest-pinned KiCad
   10.0.0 and 10.0.5 images.
