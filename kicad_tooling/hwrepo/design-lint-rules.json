@@ -10699,6 +10699,7 @@
         "kicad_tooling/hwrepo/schematic_power_symbols.py#schematic_power_symbol_names",
         "kicad_tooling/hwrepo/schematic_power_symbol_models.py#SchematicPowerSymbolNames",
         "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request",
         "kicad_tooling/ci_hosted_can_com_power_symbol.py#can_com_global_power_symbol_fixture_lane"
       ],
       "theme": "interfaces",
@@ -10891,26 +10892,32 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "metamorphic_status": "covered",
-      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted U/IC or bounded connector pin with a bounded SPI clock, chip-select, or data-role function from spi_signal_role_and_channel, require the pin number in the native pin inventory and exactly one net assignment. Emit REVIEW when the assigned net label matches the bounded supply-like or return-like vocabulary.",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist; an exact COM return-name clue additionally requires a placed global COM power symbol from the current source-hashed schematic tree bound to the same native netlist digest",
+      "predicate": "For each fitted U/IC or bounded connector pin with a bounded SPI clock, chip-select, or data-role function from spi_signal_role_and_channel, require the pin number in the native pin inventory and exactly one net assignment. Emit REVIEW when the assigned net label matches the bounded supply-like or return-like vocabulary. The exact COM label is return-like only when a placed global power symbol with exact value COM is present in the verified schematic tree bound to this same native netlist digest; a bare COM label remains unclassified.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture exports; the selected project version is checked before export"
       ],
       "limitations": [
         "The native SPI pin function and rail-like label are review clues, not proof of an electrical defect, required endpoint, or net potential. Intentional rail straps, including inactive chip-select straps, remain valid project decisions.",
         "Only fitted U/IC or bounded connector references, exact function aliases accepted by spi_signal_role_and_channel, native pin-number inventories, and one unambiguous assignment are considered. Vendor-specific aliases, DNP, open, multiply assigned, and pins absent from the inventory are skipped.",
-        "This schematic-netlist prompt does not establish SPI topology, protocol use, PCB copper continuity, external wiring, or physical connectivity."
+        "This schematic-netlist prompt does not establish SPI topology, protocol use, PCB copper continuity, external wiring, or physical connectivity.",
+        "COM is a contextual name clue only: the placed global symbol must come from the current source-hashed schematic tree and match the current netlist digest. A local COM label, an unplaced symbol definition, case or whitespace variants, and names such as COM1 remain unclassified. A global COM name does not prove board ground, net potential, required connectivity, or copper continuity."
       ],
       "fault_fixtures": [
         "tests.test_spi_signal_named_rail.test_spi_pin_assigned_to_named_rail_requests_review_with_exact_evidence",
         "tests.test_spi_signal_named_rail.test_spi_connector_pin_assigned_to_named_rail_requests_review_with_exact_evidence",
-        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_signal_named_rail_fault_and_control_repeat"
+        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_signal_named_rail_fault_and_control_repeat",
+        "tests.test_spi_signal_named_rail.test_exact_global_com_context_reviews_spi_signal_and_rejects_stale_context",
+        "tests.test_design_lint_mcp_parity_spi.test_spi_com_power_symbol_cli_mcp_parity",
+        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_com_global_power_symbol_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_spi_signal_named_rail.test_neutral_labels_and_unsupported_spi_functions_are_quiet",
         "tests.test_spi_signal_named_rail.test_dnp_open_ambiguous_and_duplicate_pin_metadata_are_skipped",
         "tests.test_spi_signal_named_rail.test_chip_select_rail_strap_can_be_disabled_or_ignored_exactly",
-        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_signal_named_rail_fault_and_control_repeat"
+        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_signal_named_rail_fault_and_control_repeat",
+        "tests.test_spi_signal_named_rail.test_exact_global_com_context_reviews_spi_signal_and_rejects_stale_context",
+        "tests.test_spi_signal_named_rail_native_fixture_lane.test_native_spi_com_global_power_symbol_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
         "tests.test_spi_signal_named_rail.test_mapping_order_is_stable_and_repaired_assignment_clears_review",
@@ -10927,7 +10934,15 @@
         "kicad_tooling/hwrepo/connector_identity.py#connector_candidate_references",
         "kicad_tooling/hwrepo/named_rail_pin_evidence.py#named_rail_pin_evidence_matches_source",
         "kicad_tooling/hwrepo/spi_participants.py#spi_signal_role_and_channel",
-        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
+        "kicad_tooling/hwrepo/design_lint_spi_signal_candidates.py#spi_signal_candidates",
+        "kicad_tooling/hwrepo/design_lint_spi_bus_candidates.py#spi_protocol_bus_candidates",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request",
+        "kicad_tooling/hwrepo/schematic_power_symbols.py#schematic_power_symbol_names",
+        "kicad_tooling/hwrepo/schematic_power_symbol_models.py#SchematicPowerSymbolNames",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request",
+        "kicad_tooling/ci_hosted_spi_com_power_symbol.py#spi_com_global_power_symbol_fixture_lane"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/spi_signal_named_rail.py#spi_signal_on_named_rail_candidates"
@@ -13137,6 +13152,7 @@
         "kicad_tooling/hwrepo/schematic_power_symbols.py#schematic_power_symbol_names",
         "kicad_tooling/hwrepo/schematic_power_symbol_models.py#SchematicPowerSymbolNames",
         "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request",
         "kicad_tooling/ci_hosted_i2c_com_power_symbol.py#i2c_com_global_power_symbol_fixture_lane"
       ],
       "theme": "interfaces",

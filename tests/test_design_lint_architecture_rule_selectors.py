@@ -44,6 +44,9 @@ from tests.design_lint_power_output_coverage_selector_cases import (
     POWER_OUTPUT_COVERAGE_RULE_NODE_CASES,
 )
 from tests.design_lint_power_supply_range_selector_cases import POWER_SUPPLY_RANGE_RULE_NODE_CASES
+from tests.design_lint_protocol_com_context_selector_cases import (
+    PROTOCOL_COM_CONTEXT_RULE_NODE_CASES,
+)
 from tests.design_lint_rule_selector_cases import RULE_NODE_CASES as NON_PCB_RULE_NODE_CASES
 from tests.design_lint_rule_selector_support import (
     collect_rule_nodes,
@@ -53,6 +56,7 @@ from tests.design_lint_rule_selector_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 RULE_NODE_CASES = (
     *NON_PCB_RULE_NODE_CASES,
+    *PROTOCOL_COM_CONTEXT_RULE_NODE_CASES,
     *INTERFACE_RULE_NODE_CASES,
     *NUMBERED_RETURN_RULE_NODE_CASES,
     *PCB_RULE_NODE_CASES,

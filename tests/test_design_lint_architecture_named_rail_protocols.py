@@ -53,6 +53,21 @@ I2C_PROJECT_INSPECTION = (
 I2C_GLOBAL_POWER_SYMBOL_LANE = (
     "kicad_tooling/ci_hosted_i2c_com_power_symbol.py#i2c_com_global_power_symbol_fixture_lane"
 )
+POWER_SYMBOL_EVALUATION_REQUEST = (
+    "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request"
+)
+SPI_SIGNAL_CANDIDATES = (
+    "kicad_tooling/hwrepo/design_lint_spi_signal_candidates.py#spi_signal_candidates"
+)
+SPI_BUS_CANDIDATES = (
+    "kicad_tooling/hwrepo/design_lint_spi_bus_candidates.py#spi_protocol_bus_candidates"
+)
+SPI_PROJECT_INSPECTION = (
+    "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+)
+SPI_GLOBAL_POWER_SYMBOL_LANE = (
+    "kicad_tooling/ci_hosted_spi_com_power_symbol.py#spi_com_global_power_symbol_fixture_lane"
+)
 TYPED_LINE_RULES = frozenset({"bus.can_line_on_named_rail", "bus.rs485_line_on_named_rail"})
 TYPED_LINE_OWNER = (
     "kicad_tooling/hwrepo/design_lint_named_rail_line_candidate_evidence.py#NamedRailLineCandidate"
@@ -184,10 +199,24 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
         I2C_GLOBAL_POWER_SYMBOL_LANE in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
     )
     assert (
+        POWER_SYMBOL_EVALUATION_REQUEST
+        in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
+    )
+    assert (
         CONNECTOR_CANDIDATE_REFERENCES
         in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
     )
     assert CONNECTOR_PIN_EVIDENCE in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    assert SPI_SIGNAL_CANDIDATES in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    assert SPI_BUS_CANDIDATES in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    assert SPI_PROJECT_INSPECTION in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    assert (
+        SPI_GLOBAL_POWER_SYMBOL_LANE in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    )
+    assert (
+        POWER_SYMBOL_EVALUATION_REQUEST
+        in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    )
     assert (
         CONNECTOR_CANDIDATE_REFERENCES
         in catalog["bus.spi_signal_on_named_rail"].implementation_refs
@@ -200,6 +229,10 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     assert CAN_MODULE_DATA_ROLE in catalog["bus.can_signal_on_named_rail"].implementation_refs
     assert CAN_MODULE_IDENTITY in catalog["bus.can_signal_on_named_rail"].implementation_refs
     assert CAN_CONTEXTUAL_COM_SIGNAL in catalog["bus.can_signal_on_named_rail"].implementation_refs
+    assert (
+        POWER_SYMBOL_EVALUATION_REQUEST
+        in catalog["bus.can_signal_on_named_rail"].implementation_refs
+    )
     assert (
         CONNECTOR_PIN_EVIDENCE
         in catalog["bus.ethernet_management_signal_on_named_rail"].implementation_refs

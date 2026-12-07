@@ -73,6 +73,7 @@ from .serial_participants import (
     serial_function_role_and_channel,
     serial_modem_control_role_and_channel,
 )
+from .spi_participants import spi_signal_role_and_channel
 
 
 def inspect_design_lint_summary(
@@ -256,6 +257,7 @@ def inspect_design_lint_request(
         has_contextual_com_signal = any(
             usb_signal_family_and_side(function) is not None
             or i2c_signal_role(function) is not None
+            or spi_signal_role_and_channel(function) is not None
             or serial_function_role_and_channel(function) is not None
             or serial_flow_control_role_and_channel(function) is not None
             or serial_modem_control_role_and_channel(function) is not None

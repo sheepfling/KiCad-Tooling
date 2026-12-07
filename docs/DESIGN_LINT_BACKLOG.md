@@ -36754,6 +36754,49 @@ acceptance threads while new lint features proceed:
 
   The rule-scoped local gate passed; hosted acceptance will be recorded after the annotated tag run.
 
+#### LINT-657 — Carry source-bound COM context into SPI named-rail review
+
+- **Status:** Extended `bus.spi_signal_on_named_rail` so an exact `COM` net
+  produces its existing REVIEW candidate only when the current schematic tree
+  contains a placed global power symbol with exact value `COM`, bound to the
+  current native netlist digest. A bare local `COM` label remains quiet.
+- **Gap closed:** The named-rail classifier already recognizes exact global
+  `COM` context, but project inspection did not pass the typed context to SPI
+  signal analysis. The existing bounded SPI role parser now participates in
+  source-context discovery, and the candidate service carries the matching
+  source and netlist digests through evaluation.
+- **Predicate boundary:** This is a deterministic name-based review clue. It
+  does not establish board ground, electrical potential, required SPI
+  connectivity, a defect, PCB copper, or physical continuity. The rule remains
+  configurable and default REVIEW.
+- **Fixtures:** Source-hashed tooling schematics keep the SPI1_SCK-to-COM
+  assignment constant and vary only whether the global COM symbol is placed.
+  Synthetic tests cover a bare-label control, stale-netlist rejection, and
+  finding evidence. Digest-pinned KiCad 10.0.0 and 10.0.5 lanes check repeated
+  exports, unchanged net assignments, and zero active ERC errors. CLI/MCP
+  parity checks project inspection against the separate public template.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_spi_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_spi.py::test_spi_com_power_symbol_cli_mcp_parity \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.spi_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_SPI_SIGNAL_NAMED_RAIL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_spi_signal_named_rail_native_fixture_lane.py \
+    -k spi_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.spi_signal_on_named_rail")'
+  ```
+
+- **Verification:** Focused architecture/catalog/selector/parity suite passed
+  (`95 passed`); rule-scoped CI passed (`20 passed, 12,002 deselected`) with
+  both native KiCad 10.0.0 and 10.0.5 fixtures enabled. Ruff, rumdl, mdrepo,
+  module-size preflight, Pyright, Windows Pyright, wheel/sdist builds, installed
+  origin/version checks, external template verification, and template playtest
+  passed. The hosted result will be added after the annotated tag run.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

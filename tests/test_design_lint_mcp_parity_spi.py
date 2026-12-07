@@ -9,6 +9,7 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
+    pytest.mark.interface_lint,
 ]
 
 from mcp import Client
@@ -24,7 +25,9 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
     ValidationSummary,
 )
+from tests.contextual_com_parity_support import source_bound_com_named_rail_cli_mcp_parity
 from tests.design_lint_fixtures import header_only_spi_uart_netlist
+from tests.design_lint_fixtures.spi_signal_named_rail import spi_signal_on_named_rail_netlist
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.mcp_parity_support import (
     McpParityHarness,
@@ -33,6 +36,23 @@ from tests.mcp_parity_support import (
 
 
 class _DesignLintMcpParitySpiCases(McpParityHarness):
+    async def _case_spi_com_power_symbol_cli_mcp_parity(self) -> None:
+        report = await source_bound_com_named_rail_cli_mcp_parity(
+            self,
+            rule_id="bus.spi_signal_on_named_rail",
+            observed=spi_signal_on_named_rail_netlist(rail_name="COM", pin="U1.1"),
+            fixture_directory="spi-com-global-power-symbol",
+            reason="Exercise synthetic SPI SCK on a net with a global COM power symbol.",
+        )
+        findings = tuple(
+            item for item in report.findings if item.rule_id == "bus.spi_signal_on_named_rail"
+        )
+        self.assertEqual(
+            tuple(item.subject for item in findings),
+            ("U1.1: SPI1_SCK on return-like net COM",),
+        )
+        self.assertEqual(findings[0].evidence["contextual_power_symbol_name"], ("COM",))
+
     async def _case_test_spi_peer_voltage_lint_cli_mcp_parity(self) -> None:
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
@@ -200,4 +220,12 @@ def test_header_only_spi_uart_voltage_boundary_cli_mcp_parity() -> None:
     run_mcp_parity(
         _DesignLintMcpParitySpiCases,
         "_case_test_header_only_spi_uart_voltage_boundary_cli_mcp_parity",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.spi_signal_on_named_rail")
+def test_spi_com_power_symbol_cli_mcp_parity() -> None:
+    run_mcp_parity(
+        _DesignLintMcpParitySpiCases,
+        "_case_spi_com_power_symbol_cli_mcp_parity",
     )

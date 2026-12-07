@@ -8,12 +8,10 @@ from types import MappingProxyType
 
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_named_rail_fixtures import named_rail_fixture_lane
-from .ci_hosted_power_symbol_context import source_bound_power_symbol_context
+from .ci_hosted_power_symbol_context import source_bound_power_symbol_evaluation_request
 from .ci_hosted_support import HostedLog
 from .hwrepo.contract_coach_models import ContractCoachReport
-from .hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
 from .hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
-from .hwrepo.design_lint_policy_models import DesignLintPolicy
 
 I2C_COM_GLOBAL_POWER_SYMBOL_TOOLCHAINS = KICAD_10_NATIVE_TOOLCHAINS
 
@@ -59,21 +57,11 @@ def _contextual_request(
     netlist_path: Path,
 ) -> DesignLintEvaluationRequest:
     """Bind placed global power-symbol names to this native I2C netlist."""
-    if coach.netlist_sha256 is None:
-        raise ValueError("Contextual I2C COM fixture requires the current netlist digest")
-    source_path = f"tests/fixtures/design_lint/i2c-com-global-power-symbol/{source.name}"
-    context = source_bound_power_symbol_context(
-        source=source,
-        source_path=source_path,
-        project_directory="tests/fixtures/design_lint/i2c-com-global-power-symbol",
-        netlist_path=netlist_path,
-        netlist_sha256=coach.netlist_sha256,
+    return source_bound_power_symbol_evaluation_request(
+        project_id,
+        coach,
+        source,
+        netlist_path,
+        fixture_directory="i2c-com-global-power-symbol",
         expected_source_sha256=_SOURCE_HASHES[source.stem],
-    )
-    return DesignLintEvaluationRequest(
-        project_id=project_id,
-        coach=coach,
-        policy=DesignLintPolicy(),
-        component_map_coverage=ComponentMapCoverageInputs(),
-        schematic_power_symbols=context,
     )

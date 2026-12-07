@@ -34,5 +34,9 @@ def spi_protocol_bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, 
             inputs.reviewed_connector_references,
             inputs.connector_coverage,
         ),
-        *spi_signal_candidates(observed),
+        *spi_signal_candidates(
+            observed,
+            inputs.schematic_power_symbols,
+            netlist_sha256=inputs.netlist_sha256,
+        ),
     )

@@ -2981,6 +2981,12 @@ potential, PCB copper, or physical continuity. The tooling-authored IC and
 connector fault and control export twice with clean ERC on digest-pinned KiCad
 10.0.0 and 10.0.5 images; see the
 [fixture note](../tests/fixtures/design_lint/spi-signal-named-rail/README.md).
+An exact `COM` label is return-like only when project inspection finds a
+placed global power symbol with exact value `COM` in the current source-hashed
+schematic tree and binds it to the current native netlist digest. A bare local
+`COM` label remains unclassified. This does not establish board ground, net
+potential, required SPI connectivity, PCB copper, or physical continuity; see
+the [COM-context fixture note](../tests/fixtures/design_lint/spi-com-global-power-symbol/README.md).
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_spi_signal_named_rail.py \
@@ -2989,6 +2995,10 @@ connector fault and control export twice with clean ERC on digest-pinned KiCad
 KICAD_RUN_NATIVE_SPI_SIGNAL_NAMED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_spi_signal_named_rail_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.spi_signal_on_named_rail")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template .venv/bin/python -I -m pytest \
+  tests/test_design_lint_mcp_parity_spi.py::test_spi_com_power_symbol_cli_mcp_parity \
+  -m 'design_lint and interface_lint and parity_lint and design_lint_rule(rule_id="bus.spi_signal_on_named_rail")'
 ```
 
 ### USB data pins assigned directly to named rails
