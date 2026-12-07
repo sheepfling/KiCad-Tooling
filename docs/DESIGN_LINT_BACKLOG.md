@@ -898,14 +898,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1008):** LINT-648
-  requires an exact project-authored board-only PCB reference map. The local
-  rule-scoped selection passed 12 tests with 11,960 deselected, including
-  digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub Actions run
-  `47816735769` passed the scoped gate, type checks, and installed-wheel check
-  against a separate public project checkout. Package and preview jobs were
-  skipped under prerelease policy. See the LINT-648 record below for scope and
-  limits.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1013):** LINT-650
+  adds an opt-in, source-bound review for native via-drill overlap with fitted
+  SMD-pad copper. Digest-pinned Docker fault/control fixtures pass on KiCad
+  10.0.0 and 10.0.5. GitHub Actions run `47846088396` passed the focused lint
+  gate and installed-wheel rehearsal against the pinned public template.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-650 record below for scope and limits.
 - **Latest hosted-accepted selector-only checkpoint (v0.5.3rc998):** LINT-641
   bounds nested JTAG rule-fixture collection after the first catalog selector
   run timed out. GitHub Actions run `47753292101` passed 775 catalog tests,
@@ -36413,7 +36412,16 @@ acceptance threads while new lint features proceed:
   finding on repeated capture, and the clear control stays quiet. Pure tests
   cover opt-in policy, schema-23 compatibility, schema-24 inventory
   completeness, unsupported-version reporting, source evidence, output order,
-  and CLI/MCP parity. No external project source was stored.
+  and CLI/MCP parity. The local scoped runner passed through wheel/sdist builds
+  and both type checks, but its isolated install could not resolve dependencies
+  because the shell had no PyPI DNS. Hosted acceptance completed the installed-
+  wheel rehearsal against the pinned public template. No external project
+  source was stored.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1013`, commit
+  `b324cdcd0938f5cfd7c789fdc6ad97bc8e880152`, passed GitHub Actions run
+  `47846088396`. The focused native, lint, type-check, wheel-build, and
+  installed-wheel/template stages passed. Package publication and preview jobs
+  were skipped under prerelease policy.
 - **Selection:** Run
 
   ```sh

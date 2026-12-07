@@ -2978,6 +2978,9 @@ it does not claim field validation or effectiveness against private boards.
   solderability, fabrication capability, or defect status. No upstream board
   fixture or implementation code was stored; reviewer precision remains
   unmeasured.
+- **Hosted validation:** Annotated tag `v0.5.3rc1013` passed GitHub Actions run
+  `47846088396`, including the digest-pinned native fault/control lane and an
+  installed-wheel rehearsal against the pinned public template.
 
 ## Source links
 
