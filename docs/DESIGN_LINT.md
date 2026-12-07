@@ -4901,7 +4901,13 @@ aliases, SWD and SPI controls, DNP/incomplete/ambiguous/open cases, policy,
 repair, stable ordering, CLI/MCP parity, and three-process hash-seed report
 stability. The tooling-owned fault/control schematics are exported twice and
 checked with digest-pinned KiCad 10.0.0 and 10.0.5 Docker images; see the
-[fixture record](../tests/fixtures/design_lint/jtag-signal-named-rail/README.md).
+[base fixture record](../tests/fixtures/design_lint/jtag-signal-named-rail/README.md)
+and the
+[source-bound COM fixture record](../tests/fixtures/design_lint/jtag-com-global-power-symbol/README.md).
+An exact `COM` assignment requests REVIEW only when a placed global power symbol with exact value
+`COM` appears in the source-hashed schematic tree bound to the current native netlist digest. A bare
+local `COM` label remains quiet. This name clue does not establish ground, potential, required JTAG
+connectivity, or a PCB return path.
 
 ```sh
 .venv/bin/python -I -m pytest -q tests/test_jtag_signal_named_rail.py \

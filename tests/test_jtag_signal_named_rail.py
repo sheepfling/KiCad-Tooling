@@ -5,12 +5,17 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.jtag_signal_inventory import JtagEndpointInventory
+from kicad_tooling.hwrepo.jtag_signal_named_rail import jtag_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride, NetlistContract
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.jtag_signal_named_rail import jtag_signal_named_rail_netlist
+from tests.schematic_power_symbol_fixture import fixture_power_symbol_context
 
 RULE_ID = "bus.jtag_signal_on_named_rail"
 
@@ -170,3 +175,45 @@ def test_mapping_order_is_stable_and_repair_clears_findings() -> None:
         item.model_dump() for item in _findings(reordered)
     )
     assert not _findings(jtag_signal_named_rail_netlist())
+
+
+def test_exact_global_com_context_reviews_jtag_signal_and_rejects_stale_context() -> None:
+    observed = jtag_signal_named_rail_netlist(rail_pins={"1": "COM"})
+    netlist_sha256 = "a" * 64
+    fault_context = fixture_power_symbol_context(
+        "jtag-com-global-power-symbol",
+        "fault.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+    control_context = fixture_power_symbol_context(
+        "jtag-com-global-power-symbol",
+        "control.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+
+    assert not _findings(observed)
+    with pytest.raises(ValueError, match="current native netlist"):
+        jtag_signal_on_named_rail_candidates(
+            observed,
+            fault_context,
+            netlist_sha256="b" * 64,
+        )
+
+    reports = tuple(
+        evaluate_request(
+            DesignLintEvaluationRequest(
+                project_id="synthetic-jtag-com-power-symbol",
+                coach=coach(observed, netlist_sha256=netlist_sha256),
+                policy=DesignLintPolicy(),
+                component_map_coverage=ComponentMapCoverageInputs(),
+                schematic_power_symbols=context,
+            )
+        )
+        for context in (fault_context, control_context)
+    )
+    fault_findings = tuple(item for item in reports[0].findings if item.rule_id == RULE_ID)
+    assert tuple(item.subject for item in fault_findings) == (
+        "U1.1: JTAG_TCK on return-like net COM",
+    )
+    assert fault_findings[0].evidence["contextual_power_symbol_name"] == ("COM",)
+    assert not any(item.rule_id == RULE_ID for item in reports[1].findings)

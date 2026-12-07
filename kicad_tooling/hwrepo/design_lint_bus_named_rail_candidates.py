@@ -35,6 +35,10 @@ def bus_named_rail_candidates(
         *usb_c_cc_signal_on_named_rail_candidates(observed),
         *usb_c_sbu_signal_on_named_rail_candidates(observed),
         *i2s_signal_on_named_rail_candidates(observed),
-        *jtag_signal_on_named_rail_candidates(observed),
+        *jtag_signal_on_named_rail_candidates(
+            observed,
+            schematic_power_symbols,
+            netlist_sha256=netlist_sha256,
+        ),
         *swd_signal_on_named_rail_candidates(observed),
     )

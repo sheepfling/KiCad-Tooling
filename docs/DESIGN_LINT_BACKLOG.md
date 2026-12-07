@@ -36839,6 +36839,54 @@ acceptance threads while new lint features proceed:
   installed origin/version checks, external template verification, and
   template playtest passed. Hosted acceptance will be recorded after the tag
   run.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1021`, commit
+  `b7515ffa552b457174b294056c62428839a957fc`, passed GitHub Actions run 1488.
+  Tag-scope resolution, the focused lint gate, and installed-wheel rehearsal
+  against the pinned public template passed. Package and preview jobs were
+  skipped under prerelease policy.
+
+#### LINT-659 — Carry source-bound COM context into JTAG named-rail review
+
+- **Status:** Extended `bus.jtag_signal_on_named_rail` so exact `COM` produces
+  the existing REVIEW candidate only when the current source-hashed schematic
+  tree contains a placed global power symbol with exact value `COM`, bound to
+  the current native netlist digest. A bare local `COM` label stays quiet.
+- **Gap closed:** JTAG already had complete native pin-role evidence, but the
+  candidate adapter did not receive typed global-power-symbol context and
+  project inspection did not request that context for recognized JTAG roles.
+  The JTAG candidate service and project inspection now use the shared
+  source-bound context path.
+- **Predicate boundary:** This deterministic name clue does not establish
+  board ground, net potential, required JTAG connectivity, PCB copper,
+  physical continuity, or a defect. The rule remains configurable and default
+  REVIEW.
+- **Fixtures:** Synthetic typed tests hold the `JTAG_TCK` to `COM` assignment
+  constant and distinguish a placed global power symbol from a bare local
+  label. CLI/MCP parity exercises the same source-bound report. Digest-pinned
+  native fixtures require stable net assignments, zero active ERC errors, and
+  REVIEW only for the global-symbol fault on KiCad 10.0.0 and 10.0.5.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_jtag_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_jtag_signal_named_rail.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.jtag_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_JTAG_SIGNAL_NAMED_RAIL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_jtag_signal_named_rail_native_fixture_lane.py \
+    -k jtag_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.jtag_signal_on_named_rail")'
+  ```
+
+- **Local verification:** The rule-scoped CI run passed 20 tests with 12,012
+  deselected, including CLI/MCP parity and the source-bound fault/control
+  fixtures on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
+  installed-package checks, and external public-template verification and
+  playtest passed. Receipt: `build/ci/run-4ntti3kz`.
+- **Hosted acceptance:** Pending the annotated tag run.
 
 ## Completion and release gate
 

@@ -51,6 +51,7 @@ from .design_lint_schematic_coverage import scan_schematic_geometry
 from .design_lint_stm32_coverage import scan_stm32_pin_maps
 from .discovery import load_config
 from .evidence import digest
+from .jtag_signal_inventory import jtag_signal_roles
 from .native_netlist_evidence import (
     capture_native_netlist_evidence,
     native_netlist_evidence_matches,
@@ -259,6 +260,7 @@ def inspect_design_lint_request(
             or i2c_signal_role(function) is not None
             or i3c_signal_identity(function) is not None
             or spi_signal_role_and_channel(function) is not None
+            or bool(jtag_signal_roles(function))
             or serial_function_role_and_channel(function) is not None
             or serial_flow_control_role_and_channel(function) is not None
             or serial_modem_control_role_and_channel(function) is not None

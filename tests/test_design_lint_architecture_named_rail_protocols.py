@@ -62,6 +62,9 @@ I3C_PROJECT_INSPECTION = (
 I3C_GLOBAL_POWER_SYMBOL_LANE = (
     "kicad_tooling/ci_hosted_i3c_com_power_symbol.py#i3c_com_global_power_symbol_fixture_lane"
 )
+JTAG_GLOBAL_POWER_SYMBOL_LANE = (
+    "kicad_tooling/ci_hosted_jtag_com_power_symbol.py#jtag_com_global_power_symbol_fixture_lane"
+)
 POWER_SYMBOL_CONTEXT = (
     "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context"
 )
@@ -228,6 +231,27 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     assert (
         POWER_SYMBOL_EVALUATION_REQUEST
         in catalog["bus.spi_signal_on_named_rail"].implementation_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/jtag_signal_named_rail.py#jtag_signal_on_named_rail_candidates"
+        in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/design_lint_bus_named_rail_candidates.py#bus_named_rail_candidates"
+        in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+        in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
+    )
+    assert (
+        JTAG_GLOBAL_POWER_SYMBOL_LANE
+        in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
+    )
+    assert POWER_SYMBOL_CONTEXT in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
+    assert (
+        POWER_SYMBOL_EVALUATION_REQUEST
+        in catalog["bus.jtag_signal_on_named_rail"].implementation_refs
     )
     assert (
         CONNECTOR_CANDIDATE_REFERENCES
