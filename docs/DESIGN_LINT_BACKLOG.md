@@ -898,7 +898,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1016):** LINT-653
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1017):** LINT-654
+  carries source-bound global `COM` context into serial named-rail review.
+  GitHub Actions run `47877950995` passed tag-scope resolution, the focused
+  lint gate, and the installed-wheel rehearsal against the pinned public
+  template. Package and preview jobs were skipped under prerelease policy. See
+  the LINT-654 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1016):** LINT-653
   extends exact signed and motor supply-name clues. GitHub Actions run
   `47867110839` passed tag-scope resolution, the focused lint gate, and the
   installed-wheel rehearsal against the pinned public template. Package and
@@ -36625,7 +36631,12 @@ acceptance threads while new lint features proceed:
   Catalog, fixture-marker, native-gate, and selector integrity passed 24 tests.
   The shared context refactor also passed the existing USB COM native lane on
   both versions and both USB parity cases. Receipt:
-  `build/ci/run-et27sh_p`. Hosted tag acceptance is pending.
+  `build/ci/run-et27sh_p`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1017`, commit
+  `47cc842b973de44b6a1af7fa170e9d677aa54bdc`, passed GitHub Actions run
+  `47877950995`. Tag-scope resolution, the focused lint gate, and installed-
+  wheel rehearsal against the pinned public template passed. Package and
+  preview jobs were skipped under prerelease policy.
 - **Selection:** Run
 
   ```sh
