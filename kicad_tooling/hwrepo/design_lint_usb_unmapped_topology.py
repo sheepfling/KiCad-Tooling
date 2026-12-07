@@ -45,22 +45,37 @@ def usb_unmapped_multi_pin_topology_candidates(
         topology_text = (
             "unmapped USB multi-pin data attachment"
             if path.topology == "shared_data_net_attachment"
+            else "unmapped USB mixed multi-pin topology"
+            if path.topology == "mixed_endpoint_nets"
             else "unmapped USB multi-pin topology"
         )
-        topology_message = (
-            "Native pin assignments place one fitted multi-pin component on both shared USB 2.0 "
-            "D+/D- nets, but no exact current USB data-path map covers it. Review the exact "
-            "part pinout and map the part where appropriate, or document why this attachment "
-            "remains outside coverage. This prompt does not identify the component's function, "
-            "assert a data path, or establish a defect."
-            if path.topology == "shared_data_net_attachment"
-            else "Native pin assignments place one multi-pin component on connector-side and "
-            "PHY-side USB 2.0 D+/D- nets, but do not establish a data path. Review the exact "
-            "part pinout and provide a project-authored USB data-path map for this "
-            "connector/PHY port group, or document why this topology remains outside coverage. "
-            "This prompt does not assert component conduction, a confirmed path, a defect, or a "
-            "required common reference."
-        )
+        if path.topology == "shared_data_net_attachment":
+            topology_message = (
+                "Native pin assignments place one fitted multi-pin component on both shared "
+                "USB 2.0 D+/D- nets, but no exact current USB data-path map covers it. Review "
+                "the exact part pinout and map the part where appropriate, or document why "
+                "this attachment remains outside coverage. This prompt does not identify the "
+                "component's function, assert a data path, or establish a defect."
+            )
+        elif path.topology == "mixed_endpoint_nets":
+            topology_message = (
+                "Native pin assignments place one multi-pin component on three distinct "
+                "USB 2.0 endpoint nets: one data line is shared directly and the other has "
+                "connector-side and PHY-side nets. These assignments do not establish a data "
+                "path. Review the exact part pinout and provide a project-authored USB data-path "
+                "map for this connector/PHY port group, or document why this topology remains "
+                "outside coverage. This prompt does not assert component conduction, a confirmed "
+                "path, a defect, or a required common reference."
+            )
+        else:
+            topology_message = (
+                "Native pin assignments place one multi-pin component on connector-side and "
+                "PHY-side USB 2.0 D+/D- nets, but do not establish a data path. Review the "
+                "exact part pinout and provide a project-authored USB data-path map for this "
+                "connector/PHY port group, or document why this topology remains outside "
+                "coverage. This prompt does not assert component conduction, a confirmed path, "
+                "a defect, or a required common reference."
+            )
         candidates.append(
             UsbUnmappedMultiPinTopologyCandidate.from_source_evidence(
                 UsbUnmappedMultiPinTopologyFindingEvidence(path=path, data_path=source),

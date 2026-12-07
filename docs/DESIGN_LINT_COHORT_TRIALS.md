@@ -70,7 +70,7 @@ for dispositions and timing; leave unmeasured values unstated.
 
 ## LINT-031 — Candidate analyzer trial and incremental-value register
 
-- **Status:** Partial v32; includes the LINT-448 and LINT-449 track-angle source screen and
+- **Status:** Partial v33; includes the LINT-448 and LINT-449 track-angle source screen and
   read-only synthetic comparisons across seven cohort
   repositories, a first-party public-template applicability replay,
   kicad_skills schematic-rule trials, a ThomsonLint board-export trial, and
@@ -2981,6 +2981,28 @@ it does not claim field validation or effectiveness against private boards.
 - **Hosted validation:** Annotated tag `v0.5.3rc1013` passed GitHub Actions run
   `47846088396`, including the digest-pinned native fault/control lane and an
   installed-wheel rehearsal against the pinned public template.
+
+### Tooling follow-up: mixed USB multi-pin endpoint nets
+
+- **Cohort context:** The public USB hub applicability screens in this register
+  recorded multi-pin protection arrays outside the direct and one-resistor USB
+  peer-path analyzer. LINT-276 already adds a REVIEW cue for an array attached
+  to both fully split endpoint lines or to both shared direct lines.
+- **Local gap:** A three-net arrangement with one direct shared line and one
+  split line was explicitly outside LINT-276. The new case extends only that
+  unsupported-topology coverage prompt; it does not interpret the component's
+  function or conduction.
+- **Evidence:** Tooling-owned synthetic source connects U2 to one shared D+
+  net and the connector/PHY sides of separate D− nets. Native exports were
+  repeated on digest-pinned KiCad 10.0.0 and 10.0.5 images; the same source
+  contract produced the same REVIEW finding on each version. A direct USB pair
+  without a multi-pin attachment stayed quiet. Typed controls also test the
+  mirrored D−-shared case, exact map behavior, single-line non-applicability,
+  and stable fingerprints. CLI and MCP report values match for the mixed case.
+- **Disposition and limits:** Retain as a configurable REVIEW prompt for
+  missing path coverage. It does not assert that the component carries USB
+  traffic or that the design is defective. No cohort code or project source
+  was copied; field precision and reviewer effort remain unmeasured.
 
 ## Source links
 

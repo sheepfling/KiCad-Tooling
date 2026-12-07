@@ -72,9 +72,18 @@ def unsupported_usb_multi_pin_path_candidates(
         and endpoint_nets[2] == endpoint_nets[3]
         and endpoint_nets[0] != endpoint_nets[2]
     )
-    if not (split_endpoint_nets or shared_data_net_attachment):
+    mixed_endpoint_nets = (endpoint_nets[0] == endpoint_nets[1]) != (
+        endpoint_nets[2] == endpoint_nets[3]
+    ) and len(set(endpoint_nets)) == 3
+    if not (split_endpoint_nets or shared_data_net_attachment or mixed_endpoint_nets):
         return ()
-    topology = "split_endpoint_nets" if split_endpoint_nets else "shared_data_net_attachment"
+    topology = (
+        "split_endpoint_nets"
+        if split_endpoint_nets
+        else "shared_data_net_attachment"
+        if shared_data_net_attachment
+        else "mixed_endpoint_nets"
+    )
 
     pin_owner: dict[str, tuple[str, str]] = {}
     component_pin_counts: dict[str, int] = {}
@@ -131,8 +140,20 @@ def unsupported_usb_multi_pin_path_candidates(
             continue
         if any(pin_net_counts.get(pin.casefold()) != 1 for group in assigned_pins for pin in group):
             continue
-        candidate_pin_groups = (
-            (assigned_pins[0], assigned_pins[2]) if shared_data_net_attachment else assigned_pins
+        candidate_pin_groups = tuple(
+            group
+            for index, group in enumerate(assigned_pins)
+            if not (
+                shared_data_net_attachment
+                and index in (1, 3)
+                or mixed_endpoint_nets
+                and (
+                    endpoint_nets[0] == endpoint_nets[1]
+                    and index == 1
+                    or endpoint_nets[2] == endpoint_nets[3]
+                    and index == 3
+                )
+            )
         )
         flattened_pins = tuple(pin.casefold() for group in candidate_pin_groups for pin in group)
         if len(set(flattened_pins)) != len(flattened_pins):

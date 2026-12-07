@@ -4109,6 +4109,16 @@ copper. Without this explicit map, the
 USB peer heuristic asks for review when the two endpoints use distinct
 reference nets. `bus.usb_data_path_mismatch` reports a stale mapped pin or net.
 
+`bus.usb_unmapped_multi_pin_topology` also asks for a project-authored path map
+when one fully inventoried multi-pin component has uniquely assigned pins on
+all observed data-side nets, including the mixed case where D+ or D− is shared
+directly while the other line has separate connector-side and PHY-side nets.
+This is a coverage clue only: the shared net may be a direct bypass, and the
+native assignments do not prove that the component passes data. DNP,
+single-line, incomplete, ambiguous, and identity-incomplete cases remain
+outside its predicate. See the [mixed-topology synthetic fixture record] for
+the exact native version boundary and fault/control sources.
+
 `bus.usb_endpoint_path_coverage_incomplete` adds a separate coverage prompt
 when the USB analyzer recognizes an active connector group but cannot include
 one or more recognized groups in a supported connector-to-PHY path, an exact
@@ -4135,6 +4145,7 @@ copper. See the [data-path fixture README] and the
 
 [data-path fixture README]: ../tests/fixtures/design_lint/usb-data-path-native/README.md
 [peer-reference fixture README]: ../tests/fixtures/design_lint/usb-peer-reference-native/README.md
+[mixed-topology synthetic fixture record]: ../tests/fixtures/design_lint/usb-mixed-multi-pin-topology-native/README.md
 
 ## Review generic connector contacts on a CAN transceiver pair
 

@@ -63,7 +63,9 @@ class _UsbProtectionShuntParity(McpParityHarness):
         contract = read_model(contract_path, ProjectTestContract)
         path_map = protection_shunt_map()
 
-        def write_netlist(*, common_reference: bool, wrong_shunt_pin: bool = False) -> None:
+        def write_netlist(
+            *, common_reference: bool, wrong_shunt_pin: bool = False, mixed_topology: bool = False
+        ) -> None:
             shutil.copyfile(fixture, netlist)
             tree = ET.parse(netlist)
             root = tree.getroot()
@@ -97,18 +99,27 @@ class _UsbProtectionShuntParity(McpParityHarness):
             if common_reference:
                 ground_pins.append(("J1", "4"))
             add_net("USB_DP", tuple(positive_pins))
-            add_net("USB_DM", (("J1", "2"), ("U1", "2"), ("U6", "3")))
+            if mixed_topology:
+                add_net("USB_DM_PORT", (("J1", "2"), ("U6", "3")))
+                add_net("USB_DM_PHY", (("U1", "2"), ("U6", "6")))
+            else:
+                add_net("USB_DM", (("J1", "2"), ("U1", "2"), ("U6", "3")))
             add_net("BOARD_GND", tuple(ground_pins))
             if not common_reference:
                 add_net("USB_GND", (("J1", "4"),))
-            add_net("unconnected-(U6-Pad6)", (("U6", "6"),))
+            if not mixed_topology:
+                add_net("unconnected-(U6-Pad6)", (("U6", "6"),))
             tree.write(netlist, encoding="utf-8", xml_declaration=True)
             self.rehash_native_netlist(native)
 
         async with Client(create_server(self.root), mode="legacy") as client:
 
             async def compare(
-                *, common_reference: bool, wrong_shunt_pin: bool = False, mapped: bool = True
+                *,
+                common_reference: bool,
+                wrong_shunt_pin: bool = False,
+                mapped: bool = True,
+                mixed_topology: bool = False,
             ) -> DesignLintReport:
                 write_model(
                     contract_path,
@@ -123,6 +134,7 @@ class _UsbProtectionShuntParity(McpParityHarness):
                 write_netlist(
                     common_reference=common_reference,
                     wrong_shunt_pin=wrong_shunt_pin,
+                    mixed_topology=mixed_topology,
                 )
                 process = await self.cli_process(
                     "kicad_tooling.design_lint",
@@ -188,6 +200,21 @@ class _UsbProtectionShuntParity(McpParityHarness):
             self.assertEqual(
                 topology_findings[0].evidence["USB_topology_kind"],
                 ("shared_data_net_attachment",),
+            )
+            mixed = await compare(
+                common_reference=False,
+                mapped=False,
+                mixed_topology=True,
+            )
+            mixed_findings = tuple(
+                item
+                for item in mixed.findings
+                if item.rule_id == "bus.usb_unmapped_multi_pin_topology"
+            )
+            self.assertEqual(len(mixed_findings), 1, mixed.findings)
+            self.assertEqual(
+                mixed_findings[0].evidence["USB_topology_kind"],
+                ("mixed_endpoint_nets",),
             )
 
     async def _case_test_series_resistor_shunt_map_parity(self) -> None:

@@ -36485,6 +36485,52 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.repeated_pin_function")'
   ```
 
+#### LINT-652 — Review mixed direct and split USB multi-pin topologies
+
+- **Status:** Extended `bus.usb_unmapped_multi_pin_topology` with a default
+  REVIEW candidate for one fitted multi-pin component attached to exactly three
+  distinct USB endpoint nets: one D+/D− line is shared directly and the other
+  line has connector-side and PHY-side nets.
+- **Cohort input:** The public multiport USB hub screen under LINT-031 exposed
+  multi-pin ESD devices outside the direct/series path analyzer. LINT-276
+  already prompts for fully split and fully shared topologies; its explicit
+  mixed direct/split limit left this bounded source-coverage case quiet. This
+  extension uses no cohort board or implementation code.
+- **Evidence and policy:** Findings retain the exact endpoint net names,
+  component identity, and native pin assignments. DNP, ambiguous pins,
+  incomplete identity, missing endpoint nets, and single-line attachments stay
+  outside the predicate. A current project-authored endpoint map delegates
+  topology mismatch to `bus.usb_data_path_mismatch`; the rule remains
+  configurable as REVIEW, block, or off with exact fingerprint ignores.
+- **Fixtures:** Tooling-owned typed fault/control tests cover either polarity of the direct line,
+  exact evidence, map suppression, policy, single-line non-applicability, and netlist-order
+  stability. The source-hashed native fault and existing synthetic direct control are repeated with
+  digest-pinned KiCad 10.0.0 and 10.0.5. CLI/MCP parity covers the mixed fault through the shared
+  typed service. See the
+  [fixture record](../tests/fixtures/design_lint/usb-mixed-multi-pin-topology-native/README.md).
+- **Verification:** The rule-scoped CI run passed 30 selected tests with 9
+  deselected, including both native Docker versions and CLI/MCP parity. Ruff,
+  both Alphus profiles, rumdl, mdrepo, module-size checks, Linux/Windows
+  Pyright, wheel/sdist builds, isolated wheel installation, and the external
+  public-template inventory/surface/verification/playtest rehearsal passed.
+  Catalog, backlog, architecture, and selector integrity passed 101 tests.
+  Final focused receipt after evidence projection controls: `build/ci/run-dqn01wpv`.
+- **Boundary:** The pattern indicates missing path review coverage. It does
+  not show that the multi-pin part conducts data, identify a protection
+  function, prove a fault, determine whether the shared line is intended, or
+  require a common reference. Public-project precision and reviewer time remain
+  unmeasured.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_usb_unmapped_multi_pin_topology.py \
+    tests/test_usb_mixed_multi_pin_topology.py \
+    tests/test_usb_mixed_multi_pin_topology_native.py \
+    tests/test_design_lint_mcp_parity_usb_protection_shunts.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_unmapped_multi_pin_topology")'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

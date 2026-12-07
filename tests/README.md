@@ -829,6 +829,22 @@ Run its synthetic selector with:
 The native lane uses the same digest-pinned Docker export as the USB data-path
 acceptance above.
 
+The unmapped multi-pin topology prompt also covers a mixed case with one
+directly shared data line and one split line. Its synthetic fault/control
+pair, exact-version Docker exports, and limits are in the
+[mixed USB topology fixture record](fixtures/design_lint/usb-mixed-multi-pin-topology-native/README.md).
+Run the focused typed and native checks with:
+
+```sh
+KICAD_RUN_NATIVE_USB_DATA_PATH_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+  tests/test_usb_mixed_multi_pin_topology.py \
+  tests/test_usb_mixed_multi_pin_topology_native.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_unmapped_multi_pin_topology")'
+```
+
+The existing CLI/MCP parity lane now includes this mixed assignment through
+the shared design-lint service.
+
 The mapped USB scan also reviews a fully observed D+/D− pair when exactly one
 line has a fitted `Device:R` series component and the other is direct. This is
 a configurable REVIEW prompt; it does not establish that either topology is

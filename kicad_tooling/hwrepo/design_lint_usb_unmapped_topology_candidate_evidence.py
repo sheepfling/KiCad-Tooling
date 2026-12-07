@@ -53,7 +53,7 @@ def project_usb_unmapped_multi_pin_topology_evidence(
                 f"{_pin_members(path.negative_connector_component_pins)}"
             ),
         )
-    else:
+    elif path.topology == "split_endpoint_nets":
         evidence["USB_D+_connector_side"] = (
             (
                 f"{path.positive_connector_net}: "
@@ -72,6 +72,27 @@ def project_usb_unmapped_multi_pin_topology_evidence(
         evidence["USB_D-_PHY_side"] = (
             f"{path.negative_phy_net}: {_pin_members(path.negative_phy_component_pins)}",
         )
+    else:
+        if path.positive_connector_net.casefold() == path.positive_phy_net.casefold():
+            evidence["USB_D+_shared_net"] = (
+                f"{path.positive_connector_net}: {_pin_members(path.positive_connector_component_pins)}",
+            )
+            evidence["USB_D-_connector_side"] = (
+                f"{path.negative_connector_net}: {_pin_members(path.negative_connector_component_pins)}",
+            )
+            evidence["USB_D-_PHY_side"] = (
+                f"{path.negative_phy_net}: {_pin_members(path.negative_phy_component_pins)}",
+            )
+        else:
+            evidence["USB_D+_connector_side"] = (
+                f"{path.positive_connector_net}: {_pin_members(path.positive_connector_component_pins)}",
+            )
+            evidence["USB_D+_PHY_side"] = (
+                f"{path.positive_phy_net}: {_pin_members(path.positive_phy_component_pins)}",
+            )
+            evidence["USB_D-_shared_net"] = (
+                f"{path.negative_connector_net}: {_pin_members(path.negative_connector_component_pins)}",
+            )
     evidence["USB_topology_kind"] = (path.topology,)
     if path.port_group is not None:
         evidence["USB_port_group"] = (path.port_group,)
