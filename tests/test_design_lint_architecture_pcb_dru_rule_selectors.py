@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.design_lint_rule_selector_support import collect_rule_nodes
+from tests.design_lint_rule_selector_support import collect_rule_nodes, module_paths_for_nodes
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -227,7 +227,11 @@ RULE_NODE_CASES = (
 
 def test_custom_drc_selector_collects_only_registered_rule_tests() -> None:
     rule_ids = tuple(sorted({rule_id for rule_id, _ in RULE_NODE_CASES}))
-    result = collect_rule_nodes(rule_ids)
+    test_paths = module_paths_for_nodes(
+        (node_id for _, node_id in RULE_NODE_CASES),
+        include=("tests/test_power_paths.py",),
+    )
+    result = collect_rule_nodes(rule_ids, test_paths=test_paths)
 
     assert result.returncode == 0, result.stdout + result.stderr
     for _, expected_node in RULE_NODE_CASES:

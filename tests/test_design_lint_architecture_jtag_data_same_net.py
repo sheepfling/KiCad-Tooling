@@ -7,13 +7,27 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import rule_catalog
-from tests.design_lint_rule_selector_support import collect_rule_nodes
+from tests.design_lint_rule_selector_support import collect_rule_nodes, module_paths_for_nodes
 
 RULE_ID = "bus.jtag_tdi_tdo_same_net"
 OWNER = "kicad_tooling/hwrepo/jtag_data_same_net.py#jtag_tdi_tdo_same_net_candidates"
 NATIVE_TEST = (
     "tests.test_jtag_data_same_net_native_fixture_lane."
     "test_native_jtag_data_same_net_fault_and_control_repeat"
+)
+SELECTED_NODES = (
+    (
+        "tests/test_jtag_data_same_net.py::"
+        "test_mapping_order_preserves_fingerprint_and_separation_repairs_candidate"
+    ),
+    (
+        "tests/test_design_lint_mcp_parity_jtag_data_same_net.py::"
+        "test_jtag_data_same_net_cli_mcp_parity"
+    ),
+    (
+        "tests/test_jtag_data_same_net_native_fixture_lane.py::"
+        "test_native_jtag_data_same_net_fault_and_control_repeat"
+    ),
 )
 REPOSITORY = Path(__file__).parents[1]
 
@@ -43,21 +57,10 @@ def test_rule_owns_synthetic_native_parity_and_metamorphic_cases() -> None:
 
     selection = collect_rule_nodes(
         RULE_ID,
-        test_paths=(
-            "tests/test_jtag_data_same_net.py",
-            "tests/test_design_lint_mcp_parity_jtag_data_same_net.py",
-            "tests/test_jtag_data_same_net_native_fixture_lane.py",
-        ),
+        test_paths=module_paths_for_nodes(SELECTED_NODES),
     )
     assert selection.returncode == 0, selection.stdout + selection.stderr
-    assert (
-        "tests/test_jtag_data_same_net.py::"
-        "test_mapping_order_preserves_fingerprint_and_separation_repairs_candidate"
-    ) in selection.stdout
-    assert (
-        "tests/test_design_lint_mcp_parity_jtag_data_same_net.py::"
-        "test_jtag_data_same_net_cli_mcp_parity"
-    ) in selection.stdout
+    assert all(node_id in selection.stdout for node_id in SELECTED_NODES)
     assert NATIVE_TEST.rsplit(".", 1)[-1] in selection.stdout
 
 

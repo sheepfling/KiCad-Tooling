@@ -904,6 +904,13 @@ standalone parity work when it closes a demonstrated feature regression.
   the installed-wheel check against a separate public project checkout.
   Package and preview jobs were skipped under prerelease policy. See the
   LINT-634 record below for scope and limits.
+- **Latest hosted-accepted selector-gate checkpoint (v0.5.3rc998):** LINT-641
+  bounds nested JTAG rule-fixture collection after the first catalog selector
+  run timed out. GitHub Actions run `47753292101` passed 775 catalog tests,
+  Linux and Windows type checks, wheel/sdist builds, and installed-wheel checks
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy. The gate improves test selection only; it
+  adds no electrical detection.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc983):** LINT-633
   reviews assigned passive connector contacts omitted from the project-authored
   pinout. The local scoped gate passed 547 tests with 11,139 deselected,
@@ -36131,8 +36138,31 @@ acceptance threads while new lint features proceed:
   These tests verify selector reachability and runtime; they do not run the
   native JTAG fixtures or add electrical detection.
 - **Boundary:** This is a catalog-gate efficiency fix, not a rule or evidence
-  change. The failed `v0.5.3rc997` hosted run remains immutable; the corrected
-  selector must be published under a new tag.
+  change. The failed `v0.5.3rc997` hosted run remains immutable; corrected
+  selector was published as `v0.5.3rc998`, whose GitHub Actions run
+  `47753292101` passed catalog tests, type checks, package builds, and the
+  external installed-wheel rehearsal. Package and preview jobs were skipped
+  under prerelease policy.
+
+#### LINT-642 — Bound nested collection for custom DRC selector cases
+
+- **Status:** Implemented for the custom DRC source-rule selector matrix. It
+  derives its nested pytest paths from the expected catalogued node IDs and
+  includes an explicit negative-control module.
+- **Reason:** Hosted catalog acceptance run `47753292101` selected 775 tests.
+  The custom DRC matrix spent 24.20 seconds collecting the full test tree.
+  In a same-container comparison, the focused matrix fell from 12.67 seconds
+  to 3.16 seconds (75% faster) while retaining all expected nodes and the
+  negative control. A broader representative-rule matrix was measured too;
+  narrowing it was slower, so that scope change was removed.
+- **Verification:** In the Python 3.11 validation container, the focused DRC
+  and JTAG selector checks passed (2 tests, 5.00 seconds); the full
+  `design_lint and catalog_lint` slice passed 775 tests with 11,151 deselected
+  in 85.54 seconds. Ruff, format, and backlog Markdown checks passed.
+- **Boundary:** Only selector collection changes. The broad marker-collection
+  test remains broad because it checks that every power-lint module collects
+  without the external template. No lint predicate or electrical finding
+  changes.
 
 ## Completion and release gate
 

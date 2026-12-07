@@ -5,7 +5,15 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
+
+
+def module_paths_for_nodes(
+    node_ids: Iterable[str], *, include: Iterable[str] = ()
+) -> tuple[str, ...]:
+    """Return the minimal sorted pytest modules that contain the given node IDs."""
+    return tuple(sorted({node_id.split("::", 1)[0] for node_id in node_ids} | set(include)))
 
 
 def collect_rule_nodes(
