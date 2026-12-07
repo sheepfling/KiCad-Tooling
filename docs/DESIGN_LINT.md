@@ -3294,6 +3294,13 @@ Intentional rail straps remain possible, so the rule reports a configurable
 review clue; it does not claim a fault or require a connection. Indexed/vendor
 aliases, DNP pins, open or multiply assigned pins, and incomplete inventories
 remain outside the predicate.
+The exact label `COM` is return-like only when project inspection finds a
+placed global power symbol with exact value `COM` in the current source-hashed
+schematic tree and binds it to the current native netlist digest. A bare local
+`COM` label remains unclassified. This name clue does not establish board
+ground, net potential, required I2C connectivity, PCB copper, or physical
+continuity; see the
+[COM-context fixture record](../tests/fixtures/design_lint/i2c-com-global-power-symbol/README.md).
 
 The connector signal fault/control source hashes and native-fixture boundary are recorded in the
 [I2C connector named-rail fixture notes](../tests/fixtures/design_lint/i2c-connector-signal-named-rail-native/README.md).
@@ -3305,6 +3312,10 @@ python -I -m pytest tests/test_i2c_signal_named_rail.py \
 KICAD_RUN_NATIVE_I2C_SIGNAL_LABEL_FIXTURES=1 python -I -m pytest \
   tests/test_i2c_signal_label_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template python -I -m pytest \
+  tests/test_design_lint_mcp_parity_i2c.py::test_i2c_com_power_symbol_cli_mcp_parity \
+  -m 'design_lint and interface_lint and parity_lint and design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")'
 ```
 
 ### I2C SDA/SCL same-net review

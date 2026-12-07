@@ -39,6 +39,8 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
+from tests.contextual_com_parity_support import source_bound_com_named_rail_cli_mcp_parity
+from tests.design_lint_fixtures.i2c_signal_named_rail import i2c_signal_on_named_rail_netlist
 from tests.i2c_peer_reference_support import i2c_peer_netlist
 from tests.mcp_parity_support import (
     McpParityHarness,
@@ -47,6 +49,22 @@ from tests.mcp_parity_support import (
 
 
 class _DesignLintMcpParityI2CCases(McpParityHarness):
+    async def _case_i2c_com_power_symbol_cli_mcp_parity(self) -> None:
+        report = await source_bound_com_named_rail_cli_mcp_parity(
+            self,
+            rule_id="bus.i2c_signal_on_named_rail",
+            observed=i2c_signal_on_named_rail_netlist(rail_name="COM"),
+            fixture_directory="i2c-com-global-power-symbol",
+            reason="Exercise synthetic I2C SDA on a net with a global COM power symbol.",
+        )
+        findings = tuple(
+            item for item in report.findings if item.rule_id == "bus.i2c_signal_on_named_rail"
+        )
+        self.assertEqual(
+            tuple(item.subject for item in findings), ("U1.1: SDA on return-like net COM",)
+        )
+        self.assertEqual(findings[0].evidence["contextual_power_symbol_name"], ("COM",))
+
     async def _case_test_i2c_peer_reference_review_cli_mcp_parity(
         self, reference_nets: dict[str, str], expected_review: bool
     ) -> None:
@@ -375,6 +393,14 @@ def test_i2c_mapped_array_hint_resolution_cli_mcp_parity() -> None:
 
 def test_i2c_address_map_parity() -> None:
     run_mcp_parity(_DesignLintMcpParityI2CCases, "_case_test_i2c_address_map_parity")
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")
+def test_i2c_com_power_symbol_cli_mcp_parity() -> None:
+    run_mcp_parity(
+        _DesignLintMcpParityI2CCases,
+        "_case_i2c_com_power_symbol_cli_mcp_parity",
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id="bus.i2c_peer_reference_review")

@@ -36702,6 +36702,52 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.can_signal_on_named_rail")'
   ```
 
+#### LINT-656 — Carry source-bound COM context into I2C named-rail review
+
+- **Status:** Extended `bus.i2c_signal_on_named_rail` so an exact `COM` net
+  produces its existing REVIEW candidate only when the current schematic tree
+  contains a placed global power symbol with exact value `COM`, bound to the
+  current native netlist digest. A bare local `COM` label remains quiet.
+- **Gap closed:** The shared named-rail classifier already recognizes exact
+  global `COM` context, but project inspection supplied it only for USB, serial,
+  and CAN. I2C SDA/SCL signals now receive the same typed context through the
+  two-wire candidate service.
+- **Predicate boundary:** This is a deterministic name-based review clue. It
+  does not establish board ground, electrical potential, required I2C
+  connectivity, a defect, PCB copper, or physical continuity. The rule remains
+  configurable and default REVIEW.
+- **Fixtures:** Source-hashed tooling schematics keep the I2C_SCL-to-COM
+  assignment constant and vary only whether the global COM symbol is placed.
+  Synthetic tests cover a bare-label control, stale-netlist rejection, and
+  finding evidence. Digest-pinned KiCad 10.0.0 and 10.0.5 lanes check repeated
+  exports, unchanged net assignments, and zero active ERC errors. CLI/MCP
+  parity checks project inspection against the separate public template.
+- **Local verification:** The rule-scoped CI runner completed with 17 selected
+  tests and 12,000 deselected. All four Docker-backed native cases passed: the
+  COM-context fault/control lane and the existing I2C signal lane on KiCad
+  10.0.0 and 10.0.5. I2C CLI/MCP parity passed against the separate public
+  template. Ruff, both Alphus architecture checks, Markdown checks, module-size
+  preflight, Pyright, Windows type checks, wheel/sdist builds, installed-package
+  checks, external-project verification, and template playtest passed. A
+  separate 103-test catalog, selector, marker, architecture, unit, and CAN/I2C
+  parity run also passed. Receipt: `build/ci/run-hbmxzdvv`.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_i2c_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_i2c.py::test_i2c_com_power_symbol_cli_mcp_parity \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_I2C_SIGNAL_LABEL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_i2c_signal_label_native_fixture_lane.py \
+    -k i2c_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")'
+  ```
+
+  The rule-scoped local gate passed; hosted acceptance will be recorded after the annotated tag run.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

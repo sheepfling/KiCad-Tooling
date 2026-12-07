@@ -83,7 +83,11 @@ def bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
         *i2s_clock_data_same_net_candidates(observed),
         *i2s_data_output_sharing_candidates(observed),
         *i2s_clock_frame_same_net_candidates(observed),
-        *two_wire_signal_candidates(observed),
+        *two_wire_signal_candidates(
+            observed,
+            inputs.schematic_power_symbols,
+            netlist_sha256=inputs.netlist_sha256,
+        ),
         *serial_protocol_bus_candidates(inputs),
         *spi_protocol_bus_candidates(inputs),
         *unconnected_interface_candidates(observed),

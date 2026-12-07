@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from .bus_signal_pairs import usb_signal_family_and_side
+from .bus_signal_roles import i2c_signal_role
 from .can_signal_functions import has_contextual_can_com_signal
 from .contract_coach import inspect_summary as inspect_contract_summary
 from .contract_coach_models import ContractCoachReport
@@ -254,6 +255,7 @@ def inspect_design_lint_request(
         schematic_power_symbols = None
         has_contextual_com_signal = any(
             usb_signal_family_and_side(function) is not None
+            or i2c_signal_role(function) is not None
             or serial_function_role_and_channel(function) is not None
             or serial_flow_control_role_and_channel(function) is not None
             or serial_modem_control_role_and_channel(function) is not None

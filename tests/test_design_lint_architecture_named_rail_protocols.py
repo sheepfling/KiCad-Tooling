@@ -44,6 +44,15 @@ CAN_MODULE_IDENTITY = "kicad_tooling/hwrepo/can_signal_functions.py#explicit_can
 CAN_CONTEXTUAL_COM_SIGNAL = (
     "kicad_tooling/hwrepo/can_signal_functions.py#has_contextual_can_com_signal"
 )
+I2C_TWO_WIRE_CANDIDATES = (
+    "kicad_tooling/hwrepo/design_lint_two_wire_signal_candidates.py#two_wire_signal_candidates"
+)
+I2C_PROJECT_INSPECTION = (
+    "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+)
+I2C_GLOBAL_POWER_SYMBOL_LANE = (
+    "kicad_tooling/ci_hosted_i2c_com_power_symbol.py#i2c_com_global_power_symbol_fixture_lane"
+)
 TYPED_LINE_RULES = frozenset({"bus.can_line_on_named_rail", "bus.rs485_line_on_named_rail"})
 TYPED_LINE_OWNER = (
     "kicad_tooling/hwrepo/design_lint_named_rail_line_candidate_evidence.py#NamedRailLineCandidate"
@@ -169,6 +178,11 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     assert CONNECTOR_CANDIDATE_REFERENCES in swd_refs
 
     assert CONNECTOR_PIN_EVIDENCE in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
+    assert I2C_TWO_WIRE_CANDIDATES in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
+    assert I2C_PROJECT_INSPECTION in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
+    assert (
+        I2C_GLOBAL_POWER_SYMBOL_LANE in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
+    )
     assert (
         CONNECTOR_CANDIDATE_REFERENCES
         in catalog["bus.i2c_signal_on_named_rail"].implementation_refs

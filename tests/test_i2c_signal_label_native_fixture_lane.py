@@ -9,6 +9,10 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.ci_hosted_i2c_com_power_symbol import (
+    I2C_COM_GLOBAL_POWER_SYMBOL_TOOLCHAINS,
+    i2c_com_global_power_symbol_fixture_lane,
+)
 from kicad_tooling.ci_hosted_i2c_signal_label import (
     I2C_NATIVE_TOOLCHAINS,
     i2c_signal_label_fixture_lane,
@@ -80,6 +84,53 @@ def test_native_i2c_signal_label_fault_and_control_repeat(
         assert result["status"] == "PASS"
         assert result["kicad_version"] == version
         assert result["image"] == image
+        assert result["repeatable"] == "true"
+        assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+        assert re.fullmatch(r"[0-9a-f]{64}", result["source_sha256"])
+        assert re.fullmatch(r"[0-9a-f]{64}", result["normalized_netlist_sha256"])
+
+
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_I2C_SIGNAL_LABEL_FIXTURES") != "1",
+    reason="native I2C signal fixtures run in the digest-pinned acceptance lane",
+)
+@pytest.mark.parametrize(
+    ("version", "image"),
+    tuple(
+        pytest.param(version, image, id=f"kicad-{version}")
+        for version, image in I2C_COM_GLOBAL_POWER_SYMBOL_TOOLCHAINS
+    ),
+)
+@pytest.mark.design_lint_rule(rule_id="bus.i2c_signal_on_named_rail")
+def test_native_i2c_com_global_power_symbol_fault_and_control_repeat(
+    tmp_path: Path, version: str, image: str
+) -> None:
+    log = HostedLog(tmp_path, f"native-i2c-com-global-power-symbol-{version}")
+    i2c_com_global_power_symbol_fixture_lane(tmp_path, version=version, image=image, log=log)
+    results = {
+        item["stage"]: item
+        for item in (
+            json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines()
+        )
+        if item.get("stage", "").startswith("i2c-com-global-power-symbol-fixture/")
+    }
+
+    assert set(results) == {
+        "i2c-com-global-power-symbol-fixture/native-export",
+        "i2c-com-global-power-symbol-fixture/control",
+        "i2c-com-global-power-symbol-fixture/fault",
+    }
+    fault = results["i2c-com-global-power-symbol-fixture/fault"]
+    control = results["i2c-com-global-power-symbol-fixture/control"]
+    assert fault["subjects"] == "U1.1: I2C_SCL on return-like net COM"
+    assert control["subjects"] == "none"
+    native_export = results["i2c-com-global-power-symbol-fixture/native-export"]
+    assert_native_fixture_mounts(tmp_path, native_export["command_receipt"])
+    for result in (fault, control):
+        assert result["status"] == "PASS"
+        assert result["kicad_version"] == version
+        assert result["image"] == image
+        assert result["erc_errors"] == "none"
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
         assert re.fullmatch(r"[0-9a-f]{64}", result["source_sha256"])

@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.i2c_signal_named_rail import i2c_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -17,6 +21,7 @@ from tests.design_lint_fixtures.i2c_signal_named_rail import (
     i2c_connector_signal_on_named_rail_netlist,
     i2c_signal_on_named_rail_netlist,
 )
+from tests.schematic_power_symbol_fixture import fixture_power_symbol_context
 
 RULE_ID = "bus.i2c_signal_on_named_rail"
 
@@ -202,3 +207,43 @@ def test_mapping_order_is_stable_and_repairing_assignment_clears_review() -> Non
         for item in (item for item in _report(reordered).findings if item.rule_id == RULE_ID)
     )
     assert not any(item.rule_id == RULE_ID for item in _report(corrected).findings)
+
+
+def test_exact_global_com_context_reviews_i2c_signal_and_rejects_stale_context() -> None:
+    observed = i2c_signal_on_named_rail_netlist(rail_name="COM")
+    netlist_sha256 = "a" * 64
+    fault_context = fixture_power_symbol_context(
+        "i2c-com-global-power-symbol",
+        "fault.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+    control_context = fixture_power_symbol_context(
+        "i2c-com-global-power-symbol",
+        "control.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+
+    assert not any(item.rule_id == RULE_ID for item in _report(observed).findings)
+    with pytest.raises(ValueError, match="current native netlist"):
+        i2c_signal_on_named_rail_candidates(
+            observed,
+            fault_context,
+            netlist_sha256="b" * 64,
+        )
+
+    reports = tuple(
+        evaluate_request(
+            DesignLintEvaluationRequest(
+                project_id="synthetic-i2c-com-power-symbol",
+                coach=coach(observed, netlist_sha256=netlist_sha256),
+                policy=DesignLintPolicy(),
+                component_map_coverage=ComponentMapCoverageInputs(),
+                schematic_power_symbols=context,
+            )
+        )
+        for context in (fault_context, control_context)
+    )
+    fault_findings = tuple(item for item in reports[0].findings if item.rule_id == RULE_ID)
+    assert tuple(item.subject for item in fault_findings) == ("U1.1: SDA on return-like net COM",)
+    assert fault_findings[0].evidence["contextual_power_symbol_name"] == ("COM",)
+    assert not any(item.rule_id == RULE_ID for item in reports[1].findings)
