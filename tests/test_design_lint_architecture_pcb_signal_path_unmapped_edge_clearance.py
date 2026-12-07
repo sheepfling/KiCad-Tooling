@@ -42,7 +42,7 @@ def test_unmapped_edge_clearance_rule_has_focused_owner_and_shared_source_scan()
         "scan_unmapped_signal_path_native_rules"
     ) in rule["implementation_refs"]
 
-    inspection = ast.parse((HWREPO / "design_lint_project_inspection.py").read_text())
+    inspection = ast.parse((HWREPO / "design_lint_project_source_candidates.py").read_text())
     scanner_imported = any(
         node.module == "pcb_signal_path_unmapped_rule_scan"
         and any(alias.name == "scan_unmapped_signal_path_native_rules" for alias in node.names)

@@ -22,8 +22,17 @@ _RULE_GATE_COLLECTION_MODULES = (
     "tests/test_lint_gate_scope.py",
     "tests/test_design_lint_architecture_pytest_markers.py",
     "tests/test_design_lint_i2c_missing_pullups.py",
-    "tests/test_design_lint_backlog.py",
-    "tests/test_power_paths.py",
+    "tests/test_lint_tag_selection_catalog.py",
+)
+_CATALOG_GATE_COLLECTION_MODULES = (
+    "tests/test_design_lint_architecture.py",
+    "tests/test_design_lint_architecture_catalog.py",
+    "tests/test_design_lint_architecture_pytest_markers.py",
+    "tests/test_design_lint_catalog_reachability.py",
+    "tests/test_design_lint_fixture_reachability.py",
+    "tests/test_ci_lint_prerelease_workflow.py",
+    "tests/test_lint_gate_scope.py",
+    "tests/test_lint_tag_selection_catalog.py",
 )
 
 
@@ -47,11 +56,11 @@ def test_selector_architecture_suites_are_in_the_catalog_gate() -> None:
         assert "catalog_lint" in design_lint_markers_for_path(module)
 
 
-@pytest.mark.rule_gate_integrity
-def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
+@pytest.mark.catalog_lint
+def test_rule_gate_stays_focused_and_catalog_gate_keeps_global_integrity() -> None:
     environment = os.environ.copy()
     environment.pop("KICAD_TEMPLATE_ROOT", None)
-    result = subprocess.run(
+    rule_gate = subprocess.run(
         (
             sys.executable,
             "-I",
@@ -59,7 +68,7 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
             "pytest",
             "-q",
             "-m",
-            'design_lint and (design_lint_rule(rule_id="bus.i2c_missing_pullup") or rule_gate_integrity)',
+            'design_lint and design_lint_rule(rule_id="bus.i2c_missing_pullup")',
             "--collect-only",
             *_RULE_GATE_COLLECTION_MODULES,
         ),
@@ -71,41 +80,54 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
         check=False,
     )
 
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert (
-        "tests/test_design_lint_architecture.py::test_each_active_rule_declares_a_source_owner_function"
-        in result.stdout
-    )
-    assert (
-        "tests/test_design_lint_architecture_catalog.py::test_active_rule_fixture_modules_have_design_lint_and_theme_markers"
-        in result.stdout
-    )
-    assert (
-        "tests/test_design_lint_fixture_reachability.py::test_active_rule_fixture_references_resolve_to_pytest_discoverable_tests"
-        in result.stdout
-    )
-    assert (
-        "tests/test_design_lint_fixture_reachability.py::test_fixture_targets_follow_pytest_collection_names_and_class_controls"
-        in result.stdout
-    )
-    assert (
-        "tests/test_ci_lint_prerelease_workflow.py::"
-        "test_full_acceptance_enables_every_active_rule_native_fixture" in result.stdout
-    )
-    assert (
-        "tests/test_lint_gate_scope.py::"
-        "test_configured_native_fixtures_only_uses_full_acceptance_job" in result.stdout
-    )
-    assert (
-        "tests/test_design_lint_architecture_pytest_markers.py::test_active_catalog_fixture_references_receive_their_rule_marker"
-        in result.stdout
-    )
+    assert rule_gate.returncode == 0, rule_gate.stdout + rule_gate.stderr
     assert (
         "tests/test_design_lint_i2c_missing_pullups.py::test_connecting_one_line_leaves_only_the_other_pullup_missing"
-        in result.stdout
+        in rule_gate.stdout
     )
-    assert "tests/test_design_lint_backlog.py::" not in result.stdout
-    assert "tests/test_power_paths.py::" not in result.stdout
+    assert (
+        "tests/test_lint_tag_selection_catalog.py::"
+        "test_lint_tag_selects_rule_and_all_its_configured_native_fixtures[bus.i2c_missing_pullup]"
+        in rule_gate.stdout
+    )
+    for global_integrity_test in (
+        "test_each_active_rule_declares_a_source_owner_function",
+        "test_active_rule_fixture_modules_have_design_lint_and_theme_markers",
+        "test_active_rule_fixture_references_resolve_to_pytest_discoverable_tests",
+        "test_every_active_rule_is_reachable_from_synthetic_cases",
+        "test_full_acceptance_enables_every_active_rule_native_fixture",
+    ):
+        assert global_integrity_test not in rule_gate.stdout
+
+    catalog_gate = subprocess.run(
+        (
+            sys.executable,
+            "-I",
+            "-m",
+            "pytest",
+            "-q",
+            "-m",
+            "design_lint and catalog_lint",
+            "--collect-only",
+            *_CATALOG_GATE_COLLECTION_MODULES,
+        ),
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert catalog_gate.returncode == 0, catalog_gate.stdout + catalog_gate.stderr
+    for global_integrity_test in (
+        "test_each_active_rule_declares_a_source_owner_function",
+        "test_active_rule_fixture_modules_have_design_lint_and_theme_markers",
+        "test_active_rule_fixture_references_resolve_to_pytest_discoverable_tests",
+        "test_every_active_rule_is_reachable_from_synthetic_cases",
+        "test_full_acceptance_enables_every_active_rule_native_fixture",
+        "test_lint_tag_selects_rule_and_all_its_configured_native_fixtures[bus.i2c_missing_pullup]",
+    ):
+        assert global_integrity_test in catalog_gate.stdout
 
 
 def test_native_connector_acceptance_uses_version_parameterized_pytest() -> None:

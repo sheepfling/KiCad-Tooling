@@ -20,9 +20,18 @@ _NATIVE_FIXTURE = "KICAD_RUN_NATIVE_I2C_ADDRESS_MAP_FIXTURES"
 @pytest.mark.parametrize(
     "rule_id",
     (
-        "bus.i2c_address_collision",
-        "bus.i2c_address_mismatch",
-        "bus.i2c_unmapped_responder",
+        pytest.param(
+            "bus.i2c_address_collision",
+            marks=pytest.mark.design_lint_rule(rule_id="bus.i2c_address_collision"),
+        ),
+        pytest.param(
+            "bus.i2c_address_mismatch",
+            marks=pytest.mark.design_lint_rule(rule_id="bus.i2c_address_mismatch"),
+        ),
+        pytest.param(
+            "bus.i2c_unmapped_responder",
+            marks=pytest.mark.design_lint_rule(rule_id="bus.i2c_unmapped_responder"),
+        ),
     ),
 )
 def test_i2c_address_map_rules_select_their_shared_native_fixture(rule_id: str) -> None:
@@ -45,6 +54,4 @@ def test_i2c_address_map_rules_select_their_shared_native_fixture(rule_id: str) 
 
     assert scope.rule_id == rule_id
     assert scope.native_fixtures == (_NATIVE_FIXTURE,)
-    assert scope.pytest_markexpr == (
-        f'design_lint and (design_lint_rule(rule_id="{rule_id}") or rule_gate_integrity)'
-    )
+    assert scope.pytest_markexpr == f'design_lint and design_lint_rule(rule_id="{rule_id}")'

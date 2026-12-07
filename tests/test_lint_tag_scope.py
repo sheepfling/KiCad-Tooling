@@ -54,8 +54,7 @@ def test_lint_tag_selects_bjt_base_drive_and_its_native_fixture_switch() -> None
     assert scope.rule_id == "component.bjt_base_direct_drive"
     assert scope.native_fixtures == ("KICAD_RUN_NATIVE_COMPONENT_BASE_DRIVE_FIXTURES",)
     assert scope.pytest_markexpr == (
-        'design_lint and (design_lint_rule(rule_id="component.bjt_base_direct_drive") '
-        "or rule_gate_integrity)"
+        'design_lint and design_lint_rule(rule_id="component.bjt_base_direct_drive")'
     )
 
 
@@ -173,9 +172,7 @@ def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_file
         capture_output=True,
     )
     rule_scope = read_tag_scope("v0.5.0rc2", repository)
-    expected_rule_markexpr = (
-        f'design_lint and (design_lint_rule(rule_id="{rule_id}") or rule_gate_integrity)'
-    )
+    expected_rule_markexpr = f'design_lint and design_lint_rule(rule_id="{rule_id}")'
     assert rule_scope.pytest_markexpr == expected_rule_markexpr
     assert rule_scope.native_fixtures == ("KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES",)
     expected_typecheck_paths = typecheck_paths_for_rule(rule_id)
@@ -230,7 +227,7 @@ def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_file
     )
     serial_scope = read_tag_scope("v0.5.0rc4", repository)
     assert serial_scope.pytest_markexpr == (
-        f'design_lint and (design_lint_rule(rule_id="{serial_rule_id}") or rule_gate_integrity)'
+        f'design_lint and design_lint_rule(rule_id="{serial_rule_id}")'
     )
     assert serial_scope.native_fixtures == ("KICAD_RUN_NATIVE_DIGITAL_PEER_FIXTURES",)
 

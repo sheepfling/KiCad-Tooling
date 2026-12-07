@@ -45,7 +45,7 @@ def test_track_angle_service_owns_the_rule_predicate_and_integration() -> None:
     service = ast.parse((HWREPO / "pcb_track_angle.py").read_text(encoding="utf-8"))
     functions = {node.name for node in service.body if isinstance(node, ast.FunctionDef)}
     inspection = ast.parse(
-        (HWREPO / "design_lint_project_inspection.py").read_text(encoding="utf-8")
+        (HWREPO / "design_lint_project_source_candidates.py").read_text(encoding="utf-8")
     )
     imports = {
         alias.name

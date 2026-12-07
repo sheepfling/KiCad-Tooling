@@ -48,7 +48,7 @@ def test_unmapped_pair_rule_uses_focused_predicate_and_source_scan() -> None:
         "implementation_refs"
     ]
 
-    inspection = ast.parse((HWREPO / "design_lint_project_inspection.py").read_text())
+    inspection = ast.parse((HWREPO / "design_lint_project_source_candidates.py").read_text())
     assert any(
         node.module == "pcb_differential_pair_unmapped_scan"
         and any(alias.name == "scan_unmapped_differential_pair_rules" for alias in node.names)

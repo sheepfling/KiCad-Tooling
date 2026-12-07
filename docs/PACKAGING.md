@@ -88,10 +88,11 @@ portable preview orchestration. Use an annotated tag with exactly one `Lint-Area
 `Lint-Area` when a change spans rules within a theme. A rule selector must name
 an active rule in the packaged catalog;
 its catalogued fault, valid-control, metamorphic, parity, and native regressions are
-selected together with the focused catalog and architecture checks for active rule
-owners, fixture/theme marker completeness, and catalog-to-test selector coverage.
-The cross-rule integrity slice is small and separate from the broader `catalog_lint`
-area. Unrelated design-lint test modules remain excluded. Each optional
+selected together with that rule's selector and native-fixture check. Cross-rule
+source-owner, fixture reachability, theme-marker completeness, and catalog-wide
+selector integrity run in the separate `Lint-Area: catalog_lint` and full
+package-acceptance gates; they are not repeated for every single-rule tag. Unrelated
+design-lint test modules remain excluded. Each optional
 `Native-Fixture` line must name a switch already covered by the full acceptance job:
 
 ```text

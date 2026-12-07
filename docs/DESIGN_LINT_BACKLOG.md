@@ -559,6 +559,7 @@ skipped under prerelease policy.
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
 - `component.unconnected_return_pin`
+- `component.unreviewed_open_named_active_pin`
 - `component.mosfet_gate_without_peer`
 - `component.mosfet_gate_without_visible_source_bias`
 - `component.mosfet_gate_direct_drive`
@@ -5052,7 +5053,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 443 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 444 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36058,6 +36059,32 @@ acceptance threads while new lint features proceed:
   `component.unreviewed_open_named_active_pin`. The native test is
   `tests/test_component_unreviewed_open_active_pin_native.py`, gated by
   `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
+
+#### LINT-639 — Keep single-rule acceptance scoped to its registered regressions
+
+- **Status:** Implemented. A `Lint-Rule` tag now selects only tests marked for
+  that active rule. It retains one rule-specific tag/fixture assertion that
+  checks every required native fixture switch together. Cross-rule owner,
+  fixture-reachability, theme-marker, and catalog-selector checks stay in the
+  catalog-lint and full package-acceptance gates.
+- **Reason:** Before this split, the LINT-638 rule tag collected 530 tests,
+  including hundreds of shared cross-rule checks. The active rule's own
+  synthetic fault/control, CLI/MCP parity, native fixture, and tag-scope tests
+  need to run on each focused rule tag; unrelated catalog invariants do not
+  need to be repeated for every rule.
+- **Verification:** On the same checkout, the LINT-638 selector now collects
+  23 tests instead of 530 (95.7% fewer). Its local CI unit stage passed all 23
+  in 12.62 seconds, including digest-pinned KiCad 10.0.0 and 10.0.5 Docker
+  fault/control runs; 11,902 unrelated tests were deselected. Linux and Windows
+  Pyright, static checks, wheel/sdist builds, and installed-wheel origin/version
+  checks also passed in `build/ci/run-p26lctip`. The full catalog-lint slice
+  passed 775 tests in 74.33 seconds after exposing and repairing stale PCB
+  dispatcher assertions and the missing LINT-638 backlog/type-policy entries.
+  This measures test selection and catalog maintenance; it does not measure
+  electrical detection or reviewer effort.
+- **Boundary:** Per-rule tags do not re-run cross-rule catalog invariants.
+  Use `Lint-Area: catalog_lint` to validate those invariants independently;
+  full package acceptance continues to run the complete suite.
 
 ## Completion and release gate
 

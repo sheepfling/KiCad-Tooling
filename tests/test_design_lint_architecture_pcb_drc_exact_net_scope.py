@@ -57,7 +57,7 @@ def test_exact_net_scope_uses_shared_inventory_parser_and_focused_scan() -> None
         in rule["implementation_refs"]
     )
 
-    inspection = ast.parse((HWREPO / "design_lint_project_inspection.py").read_text())
+    inspection = ast.parse((HWREPO / "design_lint_project_source_candidates.py").read_text())
     assert any(
         node.module == "pcb_drc_exact_net_scope_scan"
         and any(alias.name == "scan_unmatched_exact_net_drc_scopes" for alias in node.names)

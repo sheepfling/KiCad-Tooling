@@ -472,7 +472,7 @@ def test_message_file_preflight_validates_rule_scope_without_writing_github_outp
     assert main(["--message-file", str(message)]) == 0
 
     assert capsys.readouterr().out.splitlines() == [
-        'markexpr=design_lint and (design_lint_rule(rule_id="bus.rs485_data_direction_label_mismatch") or rule_gate_integrity)',
+        'markexpr=design_lint and design_lint_rule(rule_id="bus.rs485_data_direction_label_mismatch")',
         "typecheckpaths="
         + ",".join(
             sorted(set(typecheck_paths_for_rule("bus.rs485_data_direction_label_mismatch")))

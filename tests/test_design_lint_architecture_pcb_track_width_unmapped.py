@@ -49,7 +49,7 @@ def test_track_width_scope_predicate_and_scanner_own_the_catalog_rule() -> None:
     predicate = ast.parse((HWREPO / "pcb_track_width_unmapped.py").read_text(encoding="utf-8"))
     scanner = ast.parse((HWREPO / "pcb_track_width_rule_coverage.py").read_text(encoding="utf-8"))
     inspection = ast.parse(
-        (HWREPO / "design_lint_project_inspection.py").read_text(encoding="utf-8")
+        (HWREPO / "design_lint_project_source_candidates.py").read_text(encoding="utf-8")
     )
     predicate_names = {node.name for node in predicate.body if isinstance(node, ast.FunctionDef)}
     scanner_names = {node.name for node in scanner.body if isinstance(node, ast.FunctionDef)}
