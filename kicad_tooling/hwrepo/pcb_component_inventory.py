@@ -59,9 +59,10 @@ def compare_fitted_schematic_pcb_inventory(
         "22",
         "23",
         "24",
+        "25",
     }:
         raise ValueError(
-            "PCB component inventory requires native footprint snapshot schema 12 through 17"
+            "PCB component inventory requires native footprint snapshot schema 12 or later"
         )
 
     schematic_references: dict[str, str] = {}
@@ -254,8 +255,9 @@ def evaluate_native_component_inventory_coverage(
         "22",
         "23",
         "24",
+        "25",
     }:
-        issue = "PCB component inventory needs native footprint snapshot schema 12 through 17"
+        issue = "PCB component inventory needs native footprint snapshot schema 12 or later"
     else:
         try:
             comparison = compare_fitted_schematic_pcb_inventory(netlist, snapshot)
@@ -356,6 +358,7 @@ def evaluate_native_component_inventory_coverage(
                     "22",
                     "23",
                     "24",
+                    "25",
                 }:
                     if variant_coverage.status == "BLOCKED":
                         value_comparison_issue = (
@@ -443,9 +446,10 @@ def evaluate_native_component_inventory_coverage(
         "22",
         "23",
         "24",
+        "25",
     }:
         raise ValueError(
-            "PCB component inventory requires native footprint snapshot schema 12 through 17"
+            "PCB component inventory requires native footprint snapshot schema 12 or later"
         )
     return PcbComponentInventoryCoverageReport(
         status="COMPLETE",
@@ -456,7 +460,9 @@ def evaluate_native_component_inventory_coverage(
         snapshot_path=snapshot_path,
         snapshot_sha256=snapshot_sha256,
         snapshot_schema=cast(
-            Literal["12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"],
+            Literal[
+                "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"
+            ],
             snapshot.schema_version,
         ),
         kicad_version=snapshot.kicad_version,

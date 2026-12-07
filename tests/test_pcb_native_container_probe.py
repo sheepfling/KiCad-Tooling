@@ -46,7 +46,9 @@ def test_geometry_probe_uses_current_pinned_container_without_nested_docker(
     def run_probe(_root: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence:
         assert timeout == 600
         calls.append(argv)
-        (output / "snapshot.json").write_text(observed.model_dump_json(), encoding="utf-8")
+        (output / "snapshot.json").write_text(
+            observed.model_dump_json(exclude_unset=True), encoding="utf-8"
+        )
         return CommandEvidence(argv=argv, started_utc="synthetic fixture", returncode=0)
 
     monkeypatch.setenv(NATIVE_CONTAINER_IMAGE_ENV, config.image)
@@ -132,6 +134,8 @@ def test_in_container_probe_binds_optional_access_and_touch_requests(
                         side="front",
                         target_net="SIGNAL",
                         target_exposed=True,
+                        target_aperture_shape="circle",
+                        target_aperture_diameter_nm=1_200_000,
                         obstacle=None,
                         obstacle_net=None,
                         distance_nm=None,
@@ -156,7 +160,9 @@ def test_in_container_probe_binds_optional_access_and_touch_requests(
                 ),
             }
         )
-        (output / "snapshot.json").write_text(observed.model_dump_json(), encoding="utf-8")
+        (output / "snapshot.json").write_text(
+            observed.model_dump_json(exclude_unset=True), encoding="utf-8"
+        )
         return CommandEvidence(argv=argv, started_utc="synthetic fixture", returncode=0)
 
     monkeypatch.setenv(NATIVE_CONTAINER_IMAGE_ENV, config.image)

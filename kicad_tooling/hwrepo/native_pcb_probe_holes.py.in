@@ -104,6 +104,7 @@ def drill_hole_inventory(
             "position_nm": [int(pad.GetPosition().x), int(pad.GetPosition().y)],
             "drill_size_nm": [width_nm, height_nm],
             "shape": shape_name,
+            "non_plated": pad.GetAttribute() == native_pcbnew.PAD_ATTRIB_NPTH,
             "surfaces": list(surface_sides),
         }
         if pad_reference_value is not None:
@@ -128,6 +129,7 @@ def drill_hole_inventory(
             "position_nm": [int(position.x), int(position.y)],
             "drill_size_nm": [drill_nm, drill_nm],
             "shape": "circle",
+            "non_plated": False,
             "surfaces": list(surface_sides),
         }
         add(row, None, surface_sides, via.GetEffectiveHoleShape())

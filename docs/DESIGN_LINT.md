@@ -9044,13 +9044,22 @@ without guessing from reference prefixes or footprint names:
 {
   "design_lint": {
     "pcb_required_board_only_reference_map": {
-      "schema_version": "1",
+      "schema_version": "2",
       "basis": "Reviewed mechanical drawing and base-board assembly requirements",
       "requirements": [
         {
           "reference": "H1",
           "footprint": "MountingHole:NPTH_3.2mm",
-          "basis": "Required base-board mounting point"
+          "basis": "Required base-board mounting point",
+          "holes": [
+            {
+              "id": "mount-1",
+              "center_nm": [40000000, 30000000],
+              "position_tolerance_nm": 50000,
+              "drill_diameter_nm": 3200000,
+              "drill_tolerance_nm": 25000
+            }
+          ]
         }
       ]
     }
@@ -9058,12 +9067,20 @@ without guessing from reference prefixes or footprint names:
 }
 ```
 
+Schema version 1 requires exact reference and footprint identity. Version 2
+can also require one or more circular NPTH geometries for a reference. Hole
+centers use absolute board coordinates in integer nanometers; center and drill
+tolerances are explicit and inclusive; the position tolerance is applied
+independently to the X and Y coordinate differences. Ambiguous matches, missing
+required holes, and unmatched NPTH holes are reported. Oval holes and slots are
+outside this predicate. The project owner must supply the requirement from an
+approved drawing or other independent source.
+
 The map activates the rule in `block` mode. A project may select `review` or
 `off`; explicitly enabling the rule without a map blocks coverage. Findings
 bind the canonical map, schematic netlist, board, native snapshot, KiCad
-version, image, and probe digests. The check verifies exact reference and
-footprint identity only. It does not verify hole dimensions, mechanical
-purpose, position, edge clearance, fabrication, or assembly suitability.
+version, image, and probe digests. The check does not establish mechanical
+purpose, edge clearance, fabrication, or assembly suitability.
 
 ## Review schematic and PCB component-value differences
 

@@ -45,6 +45,15 @@ def required_board_only_reference_report_lines(
             + ", ".join(item.violations)
             + f" (expected {item.expected_footprint})"
         )
+        for hole in item.hole_mismatches:
+            lines.append(
+                f"    hole {hole.requirement_id}: {hole.violation}"
+                + (
+                    " (native IDs: " + ", ".join(hole.native_hole_ids) + ")"
+                    if hole.native_hole_ids
+                    else ""
+                )
+            )
     if coverage.issue is not None:
         lines.append(f"  Coverage issue: {coverage.issue}")
     return lines

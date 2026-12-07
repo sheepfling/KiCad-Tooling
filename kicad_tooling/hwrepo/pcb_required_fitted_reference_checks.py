@@ -44,6 +44,7 @@ def compare_required_fitted_references(
         "22",
         "23",
         "24",
+        "25",
     }:
         raise ValueError("Required fitted PCB references need snapshot schema 12, 13, or 14")
 

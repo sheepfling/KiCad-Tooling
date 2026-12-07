@@ -40,12 +40,19 @@ def pcb_required_board_only_reference_candidates(
     return tuple(
         PcbRequiredBoardOnlyReferenceCandidate.from_source_evidence(
             PcbRequiredBoardOnlyReferenceEvidence(item, coverage, receipt),
-            subject=f"{item.reference}: required board-only PCB reference does not match source",
+            subject=(f"{item.reference}: required board-only PCB reference does not match source"),
             message=(
                 "The project explicitly requires this exact reference and footprint on the PCB, "
                 "with no same-reference schematic component. Review the listed differences, "
-                "then correct the source or the independently approved requirement. This check "
-                "does not infer mechanical intent from reference prefixes or footprint names."
+                "then correct the source or the independently approved requirement. "
+                + (
+                    "The authored circular NPTH centers and drill diameters are also compared "
+                    "against native drill inventory. "
+                    if item.hole_mismatches
+                    else ""
+                )
+                + "This check does not infer mechanical intent from reference prefixes or "
+                "footprint names."
             ),
         )
         for item in coverage.mismatches

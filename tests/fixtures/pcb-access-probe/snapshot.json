@@ -1116,7 +1116,8 @@
       "surfaces": [
         "front",
         "back"
-      ]
+      ],
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1136,7 +1137,8 @@
       "surfaces": [
         "front",
         "back"
-      ]
+      ],
+      "non_plated": true
     },
     {
       "drill_size_nm": [
@@ -1156,7 +1158,8 @@
       "surfaces": [
         "front",
         "back"
-      ]
+      ],
+      "non_plated": true
     },
     {
       "drill_size_nm": [
@@ -1177,7 +1180,8 @@
       "surfaces": [
         "front",
         "back"
-      ]
+      ],
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1198,7 +1202,8 @@
       "surfaces": [
         "front",
         "back"
-      ]
+      ],
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1215,7 +1220,8 @@
       "surfaces": [
         "front"
       ],
-      "via_id": "267dc1f48164d8e20b3c631c8e00e8737bf1dfaf47eaa4c4a66d3fbf8b75c4ef"
+      "via_id": "267dc1f48164d8e20b3c631c8e00e8737bf1dfaf47eaa4c4a66d3fbf8b75c4ef",
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1232,7 +1238,8 @@
       "surfaces": [
         "front"
       ],
-      "via_id": "2fa9da97f11b9e3e2ff4558cf5ef83c7f2ce3ce42145671fa83558f166436801"
+      "via_id": "2fa9da97f11b9e3e2ff4558cf5ef83c7f2ce3ce42145671fa83558f166436801",
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1249,7 +1256,8 @@
       "surfaces": [
         "front"
       ],
-      "via_id": "465c8ccd0ea9f72bee8b98c444058f2aadf7f83605a407b48b46faa50ee24dd3"
+      "via_id": "465c8ccd0ea9f72bee8b98c444058f2aadf7f83605a407b48b46faa50ee24dd3",
+      "non_plated": false
     },
     {
       "drill_size_nm": [
@@ -1266,7 +1274,8 @@
       "surfaces": [
         "back"
       ],
-      "via_id": "e0ca6df862bb100a6e377a5c94daa80c2dab1c5dcde2fce6c6e0700e33b962e2"
+      "via_id": "e0ca6df862bb100a6e377a5c94daa80c2dab1c5dcde2fce6c6e0700e33b962e2",
+      "non_plated": false
     }
   ],
   "edge_cuts": [
@@ -2885,7 +2894,7 @@
   ],
   "probe_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "rule_areas": [],
-  "schema_version": "23",
+  "schema_version": "25",
   "touch_pad_clearance_observations": [],
   "touch_pad_clearance_requests_sha256": null,
   "tracks": [
@@ -3836,5 +3845,6 @@
       "uuid": "00000000-0000-0000-0000-000000000057"
     }
   ],
-  "zones_refilled": true
+  "zones_refilled": true,
+  "via_pad_overlaps": []
 }

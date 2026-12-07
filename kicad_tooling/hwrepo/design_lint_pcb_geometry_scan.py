@@ -161,6 +161,13 @@ def scan_pcb_geometry(
             coach,
             output,
             touch_pad_clearance_requests=touch_requests,
+            include_drill_hole_inventory=(
+                policy.pcb_required_board_only_reference_map is not None
+                and scan_modes.inventory_modes.required_board_only_reference != "off"
+                and any(
+                    item.holes for item in policy.pcb_required_board_only_reference_map.requirements
+                )
+            ),
         )
         board_hash = evidence.board_sha256
         if scan_modes.inventory_required:

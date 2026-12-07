@@ -83,6 +83,7 @@ class DrillHoleObservation(TypedDict):
     position_nm: list[int]
     drill_size_nm: list[int]
     shape: Literal["circle", "oval", "other"]
+    non_plated: bool
     surfaces: list[Literal["front", "back"]]
 
 
@@ -207,7 +208,7 @@ class TrackObservation(TypedDict):
 
 
 class NativeProbeSnapshot(TypedDict):
-    schema_version: Literal["24"]
+    schema_version: Literal["24", "25"]
     board_sha256: str
     kicad_version: str
     zones_refilled: bool

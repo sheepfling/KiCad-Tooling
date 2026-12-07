@@ -28,6 +28,7 @@ def capture_pcb_geometry_source(
     output: Path,
     *,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    include_drill_hole_inventory: bool = False,
 ) -> PcbGeometrySourceEvidence:
     """Capture exact native board geometry and bind it to the authored source/toolchain."""
     if config.kind is not ProjectKind.PCB:
@@ -44,6 +45,7 @@ def capture_pcb_geometry_source(
         config,
         output,
         touch_pad_clearance_requests=touch_pad_clearance_requests,
+        include_drill_hole_inventory=include_drill_hole_inventory,
     )
     command = capture.command
     snapshot = capture.snapshot
@@ -70,6 +72,7 @@ def capture_pcb_geometry_source(
             "22",
             "23",
             "24",
+            "25",
         }
         or snapshot.board_sha256 != board_hash
         or snapshot.kicad_version != config.kicad_version
@@ -80,6 +83,7 @@ def capture_pcb_geometry_source(
             command,
             config,
             touch_pad_clearance_probes=touch_pad_clearance_requests is not None,
+            drill_hole_inventory=include_drill_hole_inventory,
         )
     ):
         raise ValueError(

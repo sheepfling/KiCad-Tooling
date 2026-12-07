@@ -7,13 +7,14 @@ import json
 
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_required_board_only_hole_checks import compare_required_board_only_hole_geometry
 from .pcb_required_board_only_reference_models import (
     PcbRequiredBoardOnlyReferenceMap,
     PcbRequiredBoardOnlyReferenceMismatch,
     PcbRequiredBoardOnlyReferenceViolation,
 )
 
-SUPPORTED_SNAPSHOT_SCHEMAS = frozenset(str(version) for version in range(12, 24))
+SUPPORTED_SNAPSHOT_SCHEMAS = frozenset(str(version) for version in range(12, 26))
 
 
 def compare_required_board_only_references(
@@ -51,6 +52,9 @@ def compare_required_board_only_references(
             violations.append("board_reference_missing")
         elif board_footprint.casefold() != requirement.footprint.casefold():
             violations.append("board_footprint_mismatch")
+        hole_mismatches = compare_required_board_only_hole_geometry(requirement, snapshot)
+        if hole_mismatches:
+            violations.append("required_hole_geometry_mismatch")
         if violations:
             mismatches.append(
                 PcbRequiredBoardOnlyReferenceMismatch(
@@ -60,6 +64,7 @@ def compare_required_board_only_references(
                     schematic_footprint=schematic_footprint,
                     board_footprint=board_footprint,
                     violations=tuple(violations),
+                    hole_mismatches=hole_mismatches,
                 )
             )
     return tuple(sorted(mismatches, key=lambda item: item.reference.casefold()))
@@ -69,15 +74,32 @@ def required_board_only_reference_map_sha256(
     requirements: PcbRequiredBoardOnlyReferenceMap,
 ) -> str:
     """Hash a map independent of requirement ordering for stable review evidence."""
+    requirements_by_reference = sorted(
+        requirements.requirements, key=lambda item: item.reference.casefold()
+    )
+    canonical_requirements: list[dict[str, object]] = []
+    for item in requirements_by_reference:
+        canonical_requirements.append(
+            {
+                "reference": item.reference,
+                "footprint": item.footprint,
+                "basis": item.basis,
+                "holes": [
+                    {
+                        "id": hole.id,
+                        "center_nm": hole.center_nm,
+                        "position_tolerance_nm": hole.position_tolerance_nm,
+                        "drill_diameter_nm": hole.drill_diameter_nm,
+                        "drill_tolerance_nm": hole.drill_tolerance_nm,
+                    }
+                    for hole in sorted(item.holes, key=lambda hole: hole.id.casefold())
+                ],
+            }
+        )
     payload = {
         "schema_version": requirements.schema_version,
         "basis": requirements.basis,
-        "requirements": [
-            item.model_dump(mode="json")
-            for item in sorted(
-                requirements.requirements, key=lambda item: item.reference.casefold()
-            )
-        ],
+        "requirements": canonical_requirements,
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()

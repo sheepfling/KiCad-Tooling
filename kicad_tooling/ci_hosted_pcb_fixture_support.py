@@ -61,6 +61,7 @@ def capture_verified_pcb_snapshot(
     expected_board_sha256: str,
     purpose: str,
     require_outer_copper: bool = False,
+    include_drill_hole_inventory: bool = False,
 ) -> PcbConnectivitySnapshot:
     """Capture native geometry and bind it to the exact board, tool, and probe."""
     from .hwrepo.pcb_return_path_capture import (
@@ -69,16 +70,23 @@ def capture_verified_pcb_snapshot(
         native_pcb_command_matches,
     )
 
-    command, snapshot = capture_native_pcb_connectivity(context.root, config, receipt)
+    command, snapshot = capture_native_pcb_connectivity(
+        context.root,
+        config,
+        receipt,
+        include_drill_hole_inventory=include_drill_hole_inventory,
+    )
     if command.returncode != 0 or command.error is not None:
         raise ValueError(f"Native {purpose} command failed: {command.stderr or command.error}")
-    if not native_pcb_command_matches(command, config):
+    if not native_pcb_command_matches(
+        command, config, drill_hole_inventory=include_drill_hole_inventory
+    ):
         raise ValueError(f"Native {purpose} did not use the pinned read-only probe command")
     if snapshot is None:
         raise ValueError(f"Native {purpose} returned no connectivity snapshot")
     if (
         not snapshot.schema_version.isdecimal()
-        or not 10 <= int(snapshot.schema_version) <= 24
+        or not 10 <= int(snapshot.schema_version) <= 25
         or snapshot.board_sha256 != expected_board_sha256
         or snapshot.kicad_version != context.config.kicad_version
         or snapshot.image != context.config.image

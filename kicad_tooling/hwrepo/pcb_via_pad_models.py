@@ -33,10 +33,17 @@ class PcbViaPadOverlapObservation(StrictModel):
 
 
 class _ViaPadSnapshot(Protocol):
-    schema_version: str
-    via_pad_overlaps: Sequence[PcbViaPadOverlapObservation]
-    copper_layers: Sequence[str]
-    model_fields_set: AbstractSet[str]
+    @property
+    def schema_version(self) -> str: ...
+
+    @property
+    def via_pad_overlaps(self) -> Sequence[PcbViaPadOverlapObservation]: ...
+
+    @property
+    def copper_layers(self) -> Sequence[str]: ...
+
+    @property
+    def model_fields_set(self) -> AbstractSet[str]: ...
 
 
 def validate_via_pad_overlap_snapshot(

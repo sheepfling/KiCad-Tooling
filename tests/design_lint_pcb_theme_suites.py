@@ -54,6 +54,8 @@ PCB_THEME_SUITES = (
     "test_ci_hosted_pcb_fixture_schedule.py",
     "test_pcb_required_board_only_reference.py",
     "test_pcb_required_board_only_reference_native_fixture_lane.py",
+    "test_pcb_required_board_only_hole_geometry.py",
+    "test_pcb_required_board_only_hole_geometry_native_fixture_lane.py",
     "test_pcb_component_inventory_mcp_parity.py",
     "test_pcb_component_inventory_native_fixture_lane.py",
     "test_pcb_reference_plane_native_fixture_lane.py",

@@ -16,6 +16,7 @@ def test_requirement_models_and_predicate_have_focused_pcb_owners() -> None:
     paths = (
         HWREPO / "pcb_required_board_only_reference_models.py",
         HWREPO / "pcb_required_board_only_reference_checks.py",
+        HWREPO / "pcb_required_board_only_hole_checks.py",
         HWREPO / "design_lint_pcb_required_board_only_candidate_evidence.py",
         HWREPO / "design_lint_pcb_required_board_only_reference_candidates.py",
         HWREPO / "design_lint_pcb_required_board_only_reference_report.py",
@@ -25,6 +26,13 @@ def test_requirement_models_and_predicate_have_focused_pcb_owners() -> None:
     assert pcb_required_board_only_reference_models.PcbRequiredBoardOnlyReferenceMap.__module__.endswith(
         "pcb_required_board_only_reference_models"
     )
+    rule = next(
+        item for item in rule_catalog().rules if item.rule_id == "pcb.required_board_only_reference"
+    )
+    assert (
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_checks.py#"
+        "compare_required_board_only_hole_geometry"
+    ) in rule.implementation_refs
 
 
 def test_catalog_points_to_deterministic_rule_owner() -> None:

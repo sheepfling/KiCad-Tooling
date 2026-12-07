@@ -36592,6 +36592,40 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
   ```
 
+#### LINT-655 — Check authored board-only NPTH position and drill geometry
+
+- **Status:** Implemented; focused host, compatibility, catalog, architecture,
+  and digest-pinned native verification passed on 2026-12-07.
+- **Rule:** `pcb.required_board_only_reference`, default `block` when a map is
+  configured. Map schema 2 adds explicit circular NPTH requirements while
+  preserving schema 1 reference-and-footprint contracts.
+- **Predicate:** For the exact mapped board-only reference, compare every
+  authored absolute board-coordinate center and circular drill diameter against
+  native schema 25 evidence using project-authored inclusive tolerances. The
+  native observation must identify a non-plated pad. Multiple candidate holes,
+  missing expected holes, and unmatched NPTH holes are reported; reference
+  prefixes and footprint labels do not create requirements.
+- **Source binding:** The map digest, source schematic netlist, PCB, retained
+  snapshot, exact KiCad version/image, and probe digest remain in the existing
+  rule evidence. The native command records the explicit `--drill-holes` request
+  and schema 25 records plating status.
+- **Fixtures:** Small tooling-owned boards keep the same reference and footprint
+  and shift the hole center by 0.2 mm in the fault. Unit tests also cover tolerance
+  boundaries, plated-hole rejection, ambiguous native matches, unavailable
+  schema evidence, and stable map hashing. Fixtures are synthetic and contain
+  no external project data.
+- **Boundary:** Only circular NPTH center and drill diameter are checked. Oval
+  slot orientation, edge clearance, mechanical purpose, fabrication, assembly
+  suitability, and approval are outside this check.
+- **Selection:** Run the focused host and MCP parity modules with
+  `design_lint_rule(rule_id="pcb.required_board_only_reference")`. Native
+  acceptance runs the new source-hashed fault/control on digest-pinned KiCad
+  10.0.0 and 10.0.5 using `KICAD_RUN_NATIVE_PCB_FIXTURES=1`.
+- **Verification:** On 2026-12-07, the selected rule slice passed 17 tests, the
+  selected PCB compatibility slice passed 14 tests, and catalog/architecture
+  selection passed 7 tests. Scoped Pyright reported zero errors; the native
+  fault/control passed on both pinned Docker lanes.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

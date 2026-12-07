@@ -26,6 +26,8 @@ def validate_drill_hole_evidence(
     inventory_present: bool,
 ) -> None:
     """Require source identities for every measured outer-surface drill opening."""
+    if schema_version >= 25 and not inventory_present:
+        raise ValueError("Native PCB schema v25+ requires explicit drill-hole inventory")
     if schema_version < 22 or (schema_version >= 23 and not inventory_present):
         if holes or any(
             getattr(item, field) is not None for item in observations for field in _HOLE_FIELDS
@@ -34,6 +36,9 @@ def validate_drill_hole_evidence(
         return
     if not inventory_present:
         raise ValueError("Native PCB schema v22+ requires explicit drill-hole inventory")
+
+    if schema_version >= 25 and any("non_plated" not in item.model_fields_set for item in holes):
+        raise ValueError("Native PCB schema v25+ requires explicit pad plating evidence")
 
     holes_by_id = {item.id.casefold(): item for item in holes}
     if len(holes_by_id) != len(holes):

@@ -35,6 +35,7 @@ class PcbDrillHoleObservation(StrictModel):
     position_nm: tuple[int, int]
     drill_size_nm: tuple[PositiveCount, PositiveCount]
     shape: Literal["circle", "oval", "other"]
+    non_plated: bool = False
     surfaces: tuple[Literal["front", "back"], ...]
 
     @model_validator(mode="after")
@@ -61,6 +62,8 @@ class PcbDrillHoleObservation(StrictModel):
             raise ValueError("Native via drill hole needs only its canonical via identity")
         elif self.id != f"via:{self.via_id}":
             raise ValueError("Native via drill-hole ID must match its canonical via identity")
+        if self.kind == "via" and self.non_plated:
+            raise ValueError("Native via drill holes cannot be classified as non-plated pads")
         width_nm, height_nm = self.drill_size_nm
         if self.shape == "circle" and width_nm != height_nm:
             raise ValueError("Native circular drill-hole dimensions must be equal")

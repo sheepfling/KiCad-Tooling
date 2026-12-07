@@ -10,7 +10,7 @@ from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
 
 _SUPPORTED_SNAPSHOT_SCHEMAS = frozenset(
-    {"12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"}
+    {"12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25"}
 )
 
 
@@ -25,7 +25,9 @@ def compare_schematic_pcb_pad_nets(
     establish physical copper continuity.
     """
     if snapshot.schema_version not in _SUPPORTED_SNAPSHOT_SCHEMAS:
-        raise ValueError("PCB pad net comparison requires native snapshot schema 12 through 17")
+        raise ValueError(
+            "PCB pad net comparison requires native footprint snapshot schema 12 or later"
+        )
 
     components: dict[str, tuple[str, str]] = {}
     for reference, component in netlist.components.items():

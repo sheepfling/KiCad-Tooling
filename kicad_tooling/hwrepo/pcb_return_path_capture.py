@@ -60,6 +60,7 @@ def capture_native_pcb_connectivity_result(
     output: Path,
     access_probe_requests: PcbAccessProbeRequestSet | None = None,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    include_drill_hole_inventory: bool = False,
 ) -> NativePcbConnectivityCapture:
     """Run the read-only KiCad 10 pcbnew probe in the project's digest-pinned image."""
     if not config.kicad_version.startswith("10."):
@@ -109,6 +110,8 @@ def capture_native_pcb_connectivity_result(
             probe_arguments = (work_path(request_path),)
         else:
             probe_arguments = ()
+        if include_drill_hole_inventory:
+            probe_arguments = (*probe_arguments, "--drill-holes")
         argv = (
             "/usr/bin/env",
             f"{NATIVE_CONTAINER_IMAGE_ENV}={image}",
@@ -130,6 +133,8 @@ def capture_native_pcb_connectivity_result(
             probe_arguments = ("/output/access-probe-requests.json",)
         else:
             probe_arguments = ()
+        if include_drill_hole_inventory:
+            probe_arguments = (*probe_arguments, "--drill-holes")
         user: tuple[str, ...] = ()
         if sys.platform != "win32":
             user = ("--user", f"{os.getuid()}:{os.getgid()}")
@@ -195,6 +200,7 @@ def capture_native_pcb_connectivity(
     output: Path,
     access_probe_requests: PcbAccessProbeRequestSet | None = None,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    include_drill_hole_inventory: bool = False,
 ) -> tuple[CommandEvidence, PcbConnectivitySnapshot | None]:
     """Compatibility adapter returning the original native command/snapshot pair."""
     result = capture_native_pcb_connectivity_result(
@@ -203,6 +209,7 @@ def capture_native_pcb_connectivity(
         output,
         access_probe_requests=access_probe_requests,
         touch_pad_clearance_requests=touch_pad_clearance_requests,
+        include_drill_hole_inventory=include_drill_hole_inventory,
     )
     return result.command, result.snapshot
 
@@ -217,6 +224,7 @@ def native_pcb_command_matches(
     *,
     access_probes: bool = False,
     touch_pad_clearance_probes: bool = False,
+    drill_hole_inventory: bool = False,
 ) -> bool:
     """Reject retained snapshots detached from the read-only pinned probe invocation."""
     try:
@@ -256,6 +264,8 @@ def native_pcb_command_matches(
             )
         elif access_probes:
             expected_tail.append(str(probe_path.parent / "access-probe-requests.json"))
+        if drill_hole_inventory:
+            expected_tail.append("--drill-holes")
         return len(argv) == 6 + len(expected_tail) and list(argv[6:]) == expected_tail
     if argv[0] != "docker":
         return False
@@ -303,6 +313,8 @@ def native_pcb_command_matches(
         )
     else:
         expected_tail = (board_argument, "/output/snapshot.json")
+    if drill_hole_inventory:
+        expected_tail = (*expected_tail, "--drill-holes")
     if argv[-len(expected_tail) :] != expected_tail:
         return False
     mounts = tuple(argv[index + 1] for index, item in enumerate(argv[:-1]) if item == "-v")
