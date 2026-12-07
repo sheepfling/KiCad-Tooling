@@ -36629,9 +36629,9 @@ acceptance threads while new lint features proceed:
 
 #### LINT-656 — Match authored board-only NPTH obround slot geometry
 
-- **Status:** Implemented; focused host, catalog, architecture, and exact-version
-  Docker checks pass. The complete scoped local gate passed after fixing the
-  module-size regression; the corrective hosted run is pending.
+- **Status:** Complete; focused host, catalog, architecture, and exact-version
+  Docker checks pass. The tag-equivalent local gate and corrective hosted gate
+  both passed.
 - **Gap:** LINT-655 matched circular NPTH centers and drill diameters. KiCad's
   native drill inventory already distinguished oval drills but did not retain
   their effective slot axis, so a required mechanical slot could be rotated
@@ -36670,16 +36670,19 @@ acceptance threads while new lint features proceed:
   lane passed on KiCad 10.0.0 and 10.0.5 Docker images with
   `KICAD_RUN_NATIVE_PCB_FIXTURES=1` (2 tests). The CLI/MCP parity regression is
   included in the host slice.
-- **Hosted attempt:** Tag `v0.5.3rc1027` passed dependency installation, tag-scope
+- **Hosted gate:** Tag `v0.5.3rc1027` passed dependency installation, tag-scope
   resolution, Ruff, Alphus, Rumdl, and MdRepo. Its scoped job stopped at the
   module-size preflight because adding schema 26 made
   `pcb_component_inventory.py` 502 lines. Consolidating the schema aliases and
   supported-version sets in its model owner returned that service to 426 lines.
-  The complete tag-equivalent local CI gate then passed: module-size preflight;
-  28 focused tests; Linux and Windows type checks; wheel, sdist, and sdist-wheel
-  builds; isolated wheel installation; external project inventory, surface, and
-  verify checks; and the external project playtest. Tag `v0.5.3rc1028` is the
-  corrective hosted run.
+  Tag `v0.5.3rc1028` then passed GitHub Actions run 1494, including tag-scope
+  resolution, the scoped lint gate, and installed-wheel checks against a separate
+  project checkout.
+- **Full local gate:** After the size fix, the complete tag-equivalent local CI
+  passed module-size preflight; 28 focused tests; Linux and Windows type checks;
+  wheel, sdist, and sdist-wheel builds; isolated wheel installation; external
+  project inventory, surface, and verify checks; and the external project
+  playtest.
 - **Selection:** Use the `design_lint_rule(rule_id="pcb.required_board_only_reference")`
   selector for host, parity, catalog, and native regressions. The native lane
   runs on the digest-pinned KiCad 10.0.0 and 10.0.5 Docker images with
