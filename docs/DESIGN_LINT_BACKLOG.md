@@ -36003,8 +36003,8 @@ acceptance threads while new lint features proceed:
   mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
   installed-wheel origin/version checks, and inventory, surface, verification,
   adapted-template, and playtest checks against the separate public project
-  checkout passed. Receipt: `build/ci/run-n1v6fssv`. Hosted acceptance is
-  pending.
+  checkout passed. Receipt: `build/ci/run-n1v6fssv`. Hosted acceptance passed
+  in GitHub Actions run `47729794061`.
 - **Priority:** P2 component pin review. Existing active pin checks compare
   repeated instances or recognize selected buses, controls, and power roles.
   A meaningful open active pin on a singleton native IC symbol can remain
