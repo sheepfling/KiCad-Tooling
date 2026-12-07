@@ -52,6 +52,7 @@ class LegacyPcbCandidateArguments(TypedDict, total=False):
     pcb_dru_rule_candidates: tuple[Candidate, ...]
     pcb_native_drc_candidates: tuple[Candidate, ...]
     pcb_thermal_via_coverage: PcbThermalViaCoverageReport | None
+    pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None
 
 
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage

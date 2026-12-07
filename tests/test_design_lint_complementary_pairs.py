@@ -105,8 +105,17 @@ def test_complementary_pair_assignments_are_reviewed_without_inferred_requiremen
             )
         ),
     )
-    assert reviewed_unused.status == "PASS"
-    assert reviewed_unused.findings[0].disposition == "IGNORED"
+    pair_finding = next(
+        item
+        for item in reviewed_unused.findings
+        if item.rule_id == "bus.complementary_pair_assignment"
+    )
+    assert reviewed_unused.status == "REVIEW"
+    assert pair_finding.disposition == "IGNORED"
+    assert any(
+        item.rule_id == "bus.usb_endpoint_path_coverage_incomplete" and item.disposition == "OPEN"
+        for item in reviewed_unused.findings
+    )
 
 
 @pytest.mark.parametrize(

@@ -32,7 +32,6 @@ from .digital_peer_voltage_types import DigitalPeerVoltageLintContext
 from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
-from .pcb_component_inventory_models import PcbComponentInventoryCoverageReport
 from .pcb_decoupling_models import PcbDecouplingCoverageReport
 from .pcb_drc_models import (
     PcbDifferentialPairRuleCoverageReport,
@@ -94,7 +93,6 @@ def evaluate(
     pcb_keepout_coverage: PcbKeepoutCoverageReport | None = None,
     pcb_rf_module_antenna_coverage: PcbRfModuleAntennaCoverageReport | None = None,
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport | None = None,
-    pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None = None,
     **pcb_candidates: Unpack[LegacyPcbCandidateArguments],
 ) -> DesignLintReport:
     """Apply project policy to findings while preserving the established call shape."""
@@ -140,7 +138,7 @@ def evaluate(
             reference_plane=pcb_reference_plane_coverage,
             protection_path=pcb_protection_path_coverage,
         ),
-        pcb_component_inventory_coverage=pcb_component_inventory_coverage,
+        pcb_component_inventory_coverage=pcb_candidates.get("pcb_component_inventory_coverage"),
         pcb_dru_rule_candidates=pcb_candidates.get("pcb_dru_rule_candidates", ()),
         pcb_native_drc_candidates=pcb_candidates.get("pcb_native_drc_candidates", ()),
     )

@@ -97,7 +97,12 @@ class TestDesignLintControlInput:
             ),
         )
         assert ignored.status == "PASS"
-        assert all(item.disposition == "IGNORED" for item in ignored.findings)
+        ignored_control_findings = tuple(
+            item for item in ignored.findings if item.rule_id == rule_id
+        )
+        unrelated_findings = tuple(item for item in ignored.findings if item.rule_id != rule_id)
+        assert all(item.disposition == "IGNORED" for item in ignored_control_findings)
+        assert all(item.disposition == "RULE_OFF" for item in unrelated_findings)
 
     def test_connected_control_bias_prompt_checks_assignments_and_valid_controls(self) -> None:
         rule_id = "control.connected_control_input_without_visible_bias"

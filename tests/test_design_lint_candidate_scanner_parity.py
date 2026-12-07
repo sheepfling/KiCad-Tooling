@@ -152,6 +152,7 @@ def _legacy_scan(inputs: DesignLintCandidateInputs) -> tuple[Candidate, ...]:
         ic_decoupling_map=inputs.power.ic_decoupling_map,
         oscillator_output_path_map=inputs.power.oscillator_output_path_map,
         connector_stateful_contact_map=inputs.connector.stateful_contact_map,
+        netlist_sha256=inputs.netlist_sha256,
     )
     all_items = tuple(
         sorted(

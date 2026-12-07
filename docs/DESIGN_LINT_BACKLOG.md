@@ -36233,6 +36233,27 @@ acceptance threads while new lint features proceed:
   grounds, validate any USB electrical design, or claim a defect in a user
   board. Real-board precision and reviewer-time gain remain unmeasured.
 
+#### LINT-646 — Keep interface regression policy scoped and source-bound
+
+- **Status:** Regression contracts now preserve independent open findings when
+  one rule is ignored or disabled. The legacy scanner parity helper carries the
+  exact netlist digest, and the evaluator compatibility wrapper stays within its
+  public signature limit while retaining the component-inventory keyword.
+- **Reason:** The focused interface marker exposed assertions that expected an
+  entire report to become `PASS` after one rule was disabled, despite separate
+  CAN termination or USB endpoint-coverage prompts remaining open. A scanner
+  parity helper also dropped the source digest and therefore omitted valid
+  source-bound findings. Those test failures did not indicate that the AVSS or
+  DVSS clue changed their predicates.
+- **Verification:** Docker Python 3.11: the 12 exact interface, scanner-parity,
+  and CLI/MCP cases passed; 70 PCB tests exercising the compatibility keyword
+  passed. Ruff and scoped Pyright passed with 0 errors and warnings. The broad
+  `design_lint and interface_lint` selection was not rerun to completion after
+  these repairs; no area-wide pass is claimed.
+- **Boundary:** No electrical predicate, default mode, CLI/MCP operation, or
+  source artifact changed. The updated assertions verify target-rule
+  disposition while retaining independent review findings.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

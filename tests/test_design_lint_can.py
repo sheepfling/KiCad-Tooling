@@ -171,7 +171,16 @@ def test_can_peer_pair_divergence_is_a_configurable_review_hint() -> None:
                 )
             ),
         )
-        assert (report.status) == (expected_status)
+        target = next(item for item in report.findings if item.rule_id == rule_id)
+        if mode == "off":
+            assert report.status == "REVIEW"
+            assert target.disposition == "RULE_OFF"
+            assert any(
+                item.rule_id == "bus.can_single_local_termination" and item.disposition == "OPEN"
+                for item in report.findings
+            )
+        else:
+            assert report.status == expected_status
 
     ignored = evaluate(
         "synthetic-can-peers",
@@ -186,9 +195,13 @@ def test_can_peer_pair_divergence_is_a_configurable_review_hint() -> None:
             )
         ),
     )
-    assert (ignored.status) == ("PASS")
+    assert ignored.status == "REVIEW"
     assert (next(item for item in ignored.findings if item.rule_id == rule_id).disposition) == (
         "IGNORED"
+    )
+    assert any(
+        item.rule_id == "bus.can_single_local_termination" and item.disposition == "OPEN"
+        for item in ignored.findings
     )
 
     same_bus = evaluate("synthetic-can-peers", coach(can_peer_netlist()), DesignLintPolicy())

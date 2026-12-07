@@ -31,4 +31,7 @@ def test_control_input_fault_and_valid_control_reports_are_deterministic() -> No
     assert len(findings) == 9
     assert [item["subject"] for item in findings] == sorted(item["subject"] for item in findings)
     assert control["status"] == "PASS"
-    assert control["findings"] == []
+    control_rule_findings = [
+        item for item in control["findings"] if item["rule_id"].startswith("control.")
+    ]
+    assert control_rule_findings == []
