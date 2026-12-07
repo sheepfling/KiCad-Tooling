@@ -34188,7 +34188,7 @@ acceptance threads while new lint features proceed:
 
 #### LINT-603 — Match symmetry-equivalent RoundRect angles in diagonal footprints
 
-- **Status:** Implemented; local acceptance passed. Hosted acceptance is pending.
+- **Status:** Implemented and hosted-accepted.
 - **Gap:** LINT-602 covers local 225° and 315° RoundRect lands only when the
   footprint is unrotated. KiCad retains those symmetric land shapes under the
   already-tested 45°, 90°, and 135° footprint rotations, but the matcher did
@@ -34229,7 +34229,12 @@ acceptance threads while new lint features proceed:
   `5ca79bedf665a9b6577d96b1d47f13ccd518c968` outside this repository; its
   inventory, surface, adapted-project, and playtest checks passed. The
   30-path tag-scope preflight and `git diff --check` passed.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-04):** Annotated tag `v0.5.3rc946`, commit
+  `380596285dc173301e219a255e82dbba57e5bb2d`, passed GitHub Actions run
+  [47411330066](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47411330066).
+  Tag-scope resolution and the focused lint gate, including the exact-version
+  native lane and installed-wheel rehearsal against a separate project checkout,
+  passed. Package and preview jobs were skipped under prerelease policy.
 
 #### LINT-604 — Match pad-local 270° RoundRect lands
 
