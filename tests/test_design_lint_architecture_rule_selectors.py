@@ -135,20 +135,7 @@ def test_rule_selector_filters_parametrized_peer_identity_cases() -> None:
 
 
 def test_alternate_reference_plane_selector_stays_with_its_fault_control_and_parity_cases() -> None:
-    result = collect_rule_nodes("pcb.alternate_reference_plane_run")
-    assert result.returncode == 0, result.stdout + result.stderr
-    selected = {
-        line
-        for line in result.stdout.splitlines()
-        if line.startswith(
-            (
-                "tests/test_pcb_alternate_reference_plane_run.py::",
-                "tests/test_pcb_reference_plane_native_fixture_lane.py::",
-                "tests/test_design_lint_mcp_parity_pcb_alternate_reference_plane.py::",
-            )
-        )
-    }
-    assert selected == {
+    expected = {
         "tests/test_pcb_alternate_reference_plane_run.py::test_authored_alternate_net_threshold_emits_exact_review_candidate",
         "tests/test_pcb_alternate_reference_plane_run.py::test_disjoint_alternate_plane_intervals_are_localized_separately",
         "tests/test_pcb_alternate_reference_plane_run.py::test_legacy_coverage_reports_keep_aggregate_findings_without_coordinates",
@@ -158,17 +145,30 @@ def test_alternate_reference_plane_selector_stays_with_its_fault_control_and_par
         "tests/test_pcb_reference_plane_native_fixture_lane.py::test_native_alternate_reference_net_fault_control_repeats[raspberry-pi-status-led-10.0.5]",
         "tests/test_design_lint_mcp_parity_pcb_alternate_reference_plane.py::test_alternate_reference_plane_rule_matches_cli_and_mcp",
     }
+    result = collect_rule_nodes(
+        "pcb.alternate_reference_plane_run",
+        test_paths=module_paths_for_nodes(expected),
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    selected = {line for line in result.stdout.splitlines() if line.startswith("tests/")}
+    assert selected == expected
 
 
 def test_serial_reference_rule_selects_its_exact_native_regressions() -> None:
     rule_id = "bus.serial_peer_reference_review"
-    result = collect_rule_nodes(rule_id)
+    expected = {
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_peer_voltage_fault_and_controls_by_native_version[controller-10.0.0]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_peer_voltage_fault_and_controls_by_native_version[raspberry-pi-status-led-10.0.5]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_connector_and_optical_isolation_boundaries_by_native_version[controller-10.0.0]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_connector_and_optical_isolation_boundaries_by_native_version[raspberry-pi-status-led-10.0.5]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_label_alias_fault_and_control_by_native_version[controller-10.0.0]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_label_alias_fault_and_control_by_native_version[raspberry-pi-status-led-10.0.5]",
+        "tests/test_ci_hosted_digital_peer_serial.py::test_serial_peer_normalized_netlists_match_across_native_versions",
+    }
+    result = collect_rule_nodes(
+        rule_id,
+        test_paths=module_paths_for_nodes(expected),
+    )
     assert result.returncode == 0, result.stdout + result.stderr
-    for function in (
-        "test_serial_peer_voltage_fault_and_controls_by_native_version",
-        "test_serial_connector_and_optical_isolation_boundaries_by_native_version",
-        "test_serial_label_alias_fault_and_control_by_native_version",
-        "test_serial_peer_normalized_netlists_match_across_native_versions",
-    ):
-        assert f"tests/test_ci_hosted_digital_peer_serial.py::{function}" in result.stdout
-    assert "tests/test_power_paths.py::" not in result.stdout
+    selected = {line for line in result.stdout.splitlines() if line.startswith("tests/")}
+    assert selected == expected

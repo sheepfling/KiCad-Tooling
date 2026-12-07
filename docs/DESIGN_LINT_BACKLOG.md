@@ -36182,6 +36182,26 @@ acceptance threads while new lint features proceed:
   predicate, CLI/MCP behavior, native fixture, or electrical finding. The
   full-repository marker and catalog integrity checks remain in the gate.
 
+#### LINT-644 — Scope alternate-plane and serial-reference selector regressions
+
+- **Status:** Implemented for the alternate-reference-plane fault/control and
+  parity selector and the serial-reference native-fixture selector. Each nested
+  collection uses the expected node IDs to limit discovery to its owning test
+  modules. The serial selector retains exact KiCad 10.0.0 and 10.0.5 parameter
+  IDs.
+- **Reason:** These two selector tests previously collected the whole test tree
+  while asserting only a known set of fixture nodes. Their same-container
+  Docker baseline was 7.82 seconds together; module-scoped collection passed
+  the exact-node assertions in 2.61 seconds, about 67% faster.
+- **Verification:** The focused selectors passed (2 tests, 2.61 seconds). The
+  full Docker `design_lint and catalog_lint` slice passed 775 tests with 11,151
+  deselected in 66.90 seconds. Ruff, format, repository Markdown, and mdrepo
+  checks passed.
+- **Boundary:** This is selector and test-runtime work only. It does not change
+  any lint predicate, native fixture behavior, CLI/MCP result, or electrical
+  finding. The global marker, catalog-integrity, fixture-reachability, and
+  power-module collection checks remain broad.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
