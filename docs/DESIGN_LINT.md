@@ -310,6 +310,30 @@ useful for that project. The
 [native fixture note](../tests/fixtures/design_lint/mosfet-gate-native/README.md)
 documents the tooling-owned direct-drive and series-resistor cases.
 
+## Review open named active pins on singleton IC symbols
+
+`component.unreviewed_open_named_active_pin` emits a per-pin prompt when a fitted `U` or `IC`
+reference has a meaningful native pin function, an active electrical type, a native pin-number
+inventory that records the pin, no net assignment, and a native symbol identity that occurs once
+among fitted non-connectors. Repeated native symbols remain with peer-pin checks. Recognized
+supply, return, and shield functions, generic pin labels, connectors, DNP components, and missing
+native netlist digests are excluded. The rule is `off` by default because intentional no-connects
+are common; a project can select `review`, `block`, or `off`, and can ignore an exact finding with
+a reason. An exported
+netlist does not distinguish a KiCad no-connect marker from an omitted connection, infer that a pin
+must be wired, establish protocol or interface direction, or prove PCB continuity. The native
+adapter is tested on exact KiCad 10.0.0 and 10.0.5 images. See the
+[source-hashed synthetic fault/control](../tests/fixtures/design_lint/component-open-active-pin-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest tests/test_component_unreviewed_open_named_active_pin.py \
+  tests/test_design_lint_mcp_parity_unreviewed_open_active_component_pin.py \
+  -m 'design_lint and component_lint and design_lint_rule(rule_id="component.unreviewed_open_named_active_pin")'
+```
+
+Set `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1` to include the exact-version native
+fault/control lane in `tests/test_component_unreviewed_open_active_pin_native.py`.
+
 ## Review a two-pin LED whose terminals share one net
 
 `component.two_pin_led_same_net` reviews an exact fitted `Device:LED`, or a
@@ -1104,7 +1128,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 443 active rules.
+The catalog currently contains 444 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same

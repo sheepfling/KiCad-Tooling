@@ -6216,6 +6216,53 @@
       ]
     },
     {
+      "rule_id": "component.unreviewed_open_named_active_pin",
+      "title": "Open named active pin on a singleton IC lacks review",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, with exact component pin inventory and raw netlist SHA-256",
+      "predicate": "When enabled, emit a REVIEW candidate for each fitted U- or IC-reference component pin whose exact native symbol occurs once among fitted non-connectors, whose native pin-number inventory records the pin, whose native function is meaningful and non-generic, whose electrical type is input, output, bidirectional, tri_state, open_collector, or open_emitter, and which has no exported net assignment. Exclude recognized supply, return, shield, connector, DNP, missing-digest, and repeated-native-symbol cases.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "This is an opt-in review prompt for singleton native symbols. A no-connect marker and an omitted connection are indistinguishable in the normalized netlist; the rule does not establish that the pin must be wired.",
+        "Native function and electrical-type metadata do not establish the pin's board role, interface direction, required net, protocol, or PCB copper continuity.",
+        "The reference prefix must be U or IC, the pin must have non-generic native function text and one of the listed active types, and the exact symbol must occur once. Custom reference conventions, generic pins, repeated symbols, a missing inventory or candidate-pin inventory entry, and unsupported KiCad versions remain outside scope.",
+        "A project can enable review, block, disable, or exact-fingerprint-ignore this rule. A default-off result is not evidence that open pins have been reviewed or are correct."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_unreviewed_open_named_active_pin.test_named_open_active_pin_gets_source_bound_review_evidence",
+        "tests.test_design_lint_mcp_parity_unreviewed_open_active_component_pin.test_open_active_component_pin_has_cli_mcp_parity",
+        "tests.test_component_unreviewed_open_active_pin_native.test_native_fault_and_control_repeat_on_exact_kicad_versions"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_unreviewed_open_named_active_pin.test_out_of_scope_or_incomplete_source_cases_are_quiet",
+        "tests.test_design_lint_mcp_parity_unreviewed_open_active_component_pin.test_open_active_component_pin_has_cli_mcp_parity",
+        "tests.test_component_unreviewed_open_active_pin_native.test_native_fault_and_control_repeat_on_exact_kicad_versions"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_component_unreviewed_open_named_active_pin.test_candidates_are_stable_under_native_mapping_reordering",
+        "tests.test_component_unreviewed_open_named_active_pin.test_named_open_active_pin_gets_source_bound_review_evidence"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_components_unreviewed_open_active_pin.py#unreviewed_open_named_active_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_candidates.py#scan_component_candidates",
+        "kicad_tooling/hwrepo/connector_identity.py#connector_candidate_references",
+        "kicad_tooling/hwrepo/connector_identity.py#power_function_key",
+        "kicad_tooling/hwrepo/connector_identity.py#is_return_function",
+        "kicad_tooling/hwrepo/connector_identity.py#is_shield_function"
+      ],
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_components_unreviewed_open_active_pin.py#unreviewed_open_named_active_pin_candidates"
+    },
+    {
       "rule_id": "component.mosfet_gate_without_peer",
       "title": "Supported MOSFET gate has no visible peer connection",
       "status": "active",

@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 443 rules are implemented with synthetic regression coverage.
+The following 444 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 443 active rules.
+The catalog currently contains 444 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -35993,6 +35993,55 @@ acceptance threads while new lint features proceed:
   `tests/test_connector_unreviewed_open_untyped_contact_native.py`, gated by
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
   10.0.5 images.
+
+#### LINT-638 — Review open named active pins on singleton IC symbols
+
+- **Status:** Implemented as the default-`OFF` rule
+  `component.unreviewed_open_named_active_pin`. Scoped local acceptance passed
+  with 551 tests and 11,345 deselected, including pinned KiCad 10.0.0 and
+  10.0.5 Docker fault/control exports. Ruff, both Alphus profiles, Rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
+  installed-wheel origin/version checks, and inventory, surface, verification,
+  adapted-template, and playtest checks against the separate public project
+  checkout passed. Receipt: `build/ci/run-n1v6fssv`. Hosted acceptance is
+  pending.
+- **Priority:** P2 component pin review. Existing active pin checks compare
+  repeated instances or recognize selected buses, controls, and power roles.
+  A meaningful open active pin on a singleton native IC symbol can remain
+  outside those comparisons. This adds an opt-in review clue for that bounded
+  case.
+- **Predicate:** When enabled, inspect fitted `U`/`IC` references whose exact
+  native symbol occurs once among fitted non-connectors. Prompt for an open
+  pin only when the native pin-number inventory records it, its
+  function is meaningful and non-generic, its electrical type is `input`,
+  `output`, `bidirectional`, `tri_state`, `open_collector`, or
+  `open_emitter`, and the raw native-netlist digest is available. Exclude
+  recognized supply, return, shield, connector, DNP, incomplete-inventory,
+  missing-digest, and repeated-symbol cases.
+- **Policy and boundary:** The rule defaults to `off` because intentional
+  no-connects are common. Projects can explicitly select `review`, `block`, or
+  `off` and exact-fingerprint ignores. A native netlist cannot distinguish a
+  no-connect marker from an omitted connection or establish that a pin must be
+  wired. Function/type metadata does not establish protocol, board boundary
+  direction, required net, PCB copper, or physical continuity. Reference
+  prefixes other than `U` and `IC`, generic pin names, repeated symbols, and
+  unsupported native types are outside the predicate.
+- **Fixtures:** Synthetic typed-netlist cases cover open/assigned pins, DNP,
+  connector and non-IC references, repeated symbols, generic or numeric-only
+  functions, supply/return/shield exclusions, unsupported electrical types,
+  a missing candidate-pin inventory entry or digest, deterministic ordering, default-off and
+  configured review/block/ignore policy, and CLI/MCP parity. The
+  [source-hashed native fixtures](../tests/fixtures/design_lint/component-open-active-pin-native/README.md)
+  remove only U1.2's UART receive connection in the fault case and assign it in
+  the control. The exact-native lane pins KiCad 10.0.0 and 10.0.5. These are
+  synthetic controls; reviewer precision and field value remain unmeasured.
+- **Selection:** Run
+  `tests/test_component_unreviewed_open_named_active_pin.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_open_active_component_pin.py`
+  with `design_lint and component_lint and evidence_lint`, selecting
+  `component.unreviewed_open_named_active_pin`. The native test is
+  `tests/test_component_unreviewed_open_active_pin_native.py`, gated by
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
 
 ## Completion and release gate
 

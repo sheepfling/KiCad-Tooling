@@ -39,6 +39,9 @@ from .design_lint_component_transformers import (
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
+from .design_lint_components_unreviewed_open_active_pin import (
+    unreviewed_open_named_active_pin_candidates,
+)
 from .design_lint_led_candidate_evidence import LedTopologyCandidate
 from .design_lint_led_current_candidates import led_current_range_candidates
 from .design_lint_two_pin_candidate_evidence import (
@@ -286,6 +289,13 @@ def scan_component_candidates(
                 description="return",
             )
         )
+    found.extend(
+        unreviewed_open_named_active_pin_candidates(
+            observed,
+            inputs.netlist_sha256,
+            reviewed_connector_references,
+        )
+    )
     found.extend(oscillator_output_path_candidates(observed, oscillator_output_path_map))
     found.extend(led_current_range_candidates(observed, led_current_map, inputs.netlist_sha256))
     return ComponentCandidateScanResult(tuple(found))

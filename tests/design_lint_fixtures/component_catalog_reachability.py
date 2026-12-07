@@ -8,6 +8,7 @@ from typing import cast
 from kicad_tooling.hwrepo.design_lint_component_candidates import component_candidates
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests import component_peer_pin_support as peer_pin
+from tests import test_component_unreviewed_open_named_active_pin as open_active_component_pin
 from tests import test_transformer_winding_same_net as transformer_windings
 from tests import test_two_pin_batteries as batteries
 from tests import test_two_pin_buzzers as buzzers
@@ -67,6 +68,13 @@ def reachable_component_rule_ids() -> set[str]:
             led_netlist,
             led_current_map=led_current_map(),
             netlist_sha256=led_digest,
+        )
+    )
+    emitted.update(
+        item.rule_id
+        for item in component_candidates(
+            open_active_component_pin._netlist(),
+            netlist_sha256="c" * 64,
         )
     )
     return emitted
