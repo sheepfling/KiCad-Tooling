@@ -897,7 +897,22 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc984):** LINT-634
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1008):** LINT-648
+  requires an exact project-authored board-only PCB reference map. The local
+  rule-scoped selection passed 12 tests with 11,960 deselected, including
+  digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub Actions run
+  `47816735769` passed the scoped gate, type checks, and installed-wheel check
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy. See the LINT-648 record below for scope and
+  limits.
+- **Latest hosted-accepted selector-only checkpoint (v0.5.3rc998):** LINT-641
+  bounds nested JTAG rule-fixture collection after the first catalog selector
+  run timed out. GitHub Actions run `47753292101` passed 775 catalog tests,
+  Linux and Windows type checks, wheel/sdist builds, and installed-wheel checks
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy. The gate improves test selection only; it
+  adds no electrical detection.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc984):** LINT-634
   reviews assigned active connector contacts omitted from the project-authored
   pinout. The local scoped gate passed 586 tests with 11,165 deselected,
   including digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures. GitHub
@@ -905,13 +920,6 @@ standalone parity work when it closes a demonstrated feature regression.
   the installed-wheel check against a separate public project checkout.
   Package and preview jobs were skipped under prerelease policy. See the
   LINT-634 record below for scope and limits.
-- **Latest hosted-accepted selector-gate checkpoint (v0.5.3rc998):** LINT-641
-  bounds nested JTAG rule-fixture collection after the first catalog selector
-  run timed out. GitHub Actions run `47753292101` passed 775 catalog tests,
-  Linux and Windows type checks, wheel/sdist builds, and installed-wheel checks
-  against a separate public project checkout. Package and preview jobs were
-  skipped under prerelease policy. The gate improves test selection only; it
-  adds no electrical detection.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc983):** LINT-633
   reviews assigned passive connector contacts omitted from the project-authored
   pinout. The local scoped gate passed 547 tests with 11,139 deselected,
@@ -36317,6 +36325,13 @@ acceptance threads while new lint features proceed:
   schema, deterministic ordering, review/block/off, and exact ignores. The
   digest-pinned Docker lane passed on KiCad 10.0.0 and 10.0.5 using only the
   tooling-owned synthetic fixture files.
+- **Verification:** The exact local rule selector passed 12 tests with 11,960
+  deselected, and GitHub Actions run `47816735769` passed the scoped lint gate,
+  type checks, and installed-wheel rehearsal against a separate public project
+  checkout. Full-repository Ruff formatting and lint checks passed. The
+  package and preview jobs were skipped under prerelease policy. Catalog
+  reachability support was split so each Python module stays below 500 lines;
+  no size exception was added.
 - **Boundary:** A pass establishes only that the exact mapped footprint is
   present on the board and the same reference is absent from the schematic. It
   does not establish that the reference is a mounting hole, check dimensions,
