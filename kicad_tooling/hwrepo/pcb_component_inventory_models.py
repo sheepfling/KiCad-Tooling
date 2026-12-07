@@ -13,6 +13,12 @@ from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
 from .pcb_required_board_only_reference_models import PcbRequiredBoardOnlyReferenceCoverage
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceCoverage
 
+PcbComponentInventorySnapshotSchema = Literal[
+    "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26"
+]
+SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS = frozenset(str(version) for version in range(12, 27))
+SUPPORTED_PCB_COMPONENT_VALUE_SCHEMAS = frozenset(str(version) for version in range(13, 27))
+
 
 class PcbMissingFootprintPlacement(StrictModel):
     """A fitted schematic reference with an assigned footprint absent from the PCB."""
@@ -36,26 +42,7 @@ class PcbComponentInventorySourceReceipt(StrictModel):
     board_path: RepositoryPath | None = None
     board_sha256: Digest | None = None
     snapshot_sha256: Digest | None = None
-    snapshot_schema: (
-        Literal[
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20",
-            "21",
-            "22",
-            "23",
-            "24",
-            "25",
-            "26",
-        ]
-        | None
-    ) = None
+    snapshot_schema: PcbComponentInventorySnapshotSchema | None = None
     kicad_version: NonEmptyText | None = None
     image: NonEmptyText | None = None
     probe_sha256: Digest | None = None
@@ -204,26 +191,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
     board_sha256: Digest | None = None
     snapshot_path: RepositoryPath | None = None
     snapshot_sha256: Digest | None = None
-    snapshot_schema: (
-        Literal[
-            "12",
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20",
-            "21",
-            "22",
-            "23",
-            "24",
-            "25",
-            "26",
-        ]
-        | None
-    ) = None
+    snapshot_schema: PcbComponentInventorySnapshotSchema | None = None
     kicad_version: NonEmptyText | None = None
     image: NonEmptyText | None = None
     probe_sha256: Digest | None = None
@@ -275,22 +243,10 @@ class PcbComponentInventoryCoverageReport(StrictModel):
         ]
         if len(value_references) != len(set(value_references)):
             raise ValueError("PCB value mismatch references must be unique")
-        if self.value_comparison_status == "COMPLETE" and self.snapshot_schema not in {
-            "13",
-            "14",
-            "15",
-            "16",
-            "17",
-            "18",
-            "19",
-            "20",
-            "21",
-            "22",
-            "23",
-            "24",
-            "25",
-            "26",
-        }:
+        if (
+            self.value_comparison_status == "COMPLETE"
+            and self.snapshot_schema not in SUPPORTED_PCB_COMPONENT_VALUE_SCHEMAS
+        ):
             raise ValueError("Complete PCB value comparison requires snapshot schema 13 or later")
         if self.value_comparison_status == "BLOCKED" and self.value_comparison_issue is None:
             raise ValueError("Blocked PCB value comparison must explain the evidence gap")
@@ -312,24 +268,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
             raise ValueError("Only complete PCB pad net comparison can report mismatch rows")
         if self.board_only_footprint_coverage.status == "COMPLETE" and (
             self.status != "COMPLETE"
-            or self.snapshot_schema
-            not in {
-                "12",
-                "13",
-                "14",
-                "15",
-                "16",
-                "17",
-                "18",
-                "19",
-                "20",
-                "21",
-                "22",
-                "23",
-                "24",
-                "25",
-                "26",
-            }
+            or self.snapshot_schema not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS
         ):
             raise ValueError("Complete board-only coverage needs complete source-bound inventory")
         if self.board_only_footprint_coverage.status == "BLOCKED" and self.status != "BLOCKED":
@@ -337,47 +276,13 @@ class PcbComponentInventoryCoverageReport(StrictModel):
         required_fitted = self.required_fitted_reference_coverage
         if required_fitted.status == "COMPLETE" and (
             self.status != "COMPLETE"
-            or self.snapshot_schema
-            not in {
-                "12",
-                "13",
-                "14",
-                "15",
-                "16",
-                "17",
-                "18",
-                "19",
-                "20",
-                "21",
-                "22",
-                "23",
-                "24",
-                "25",
-                "26",
-            }
+            or self.snapshot_schema not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS
         ):
             raise ValueError("Complete required-fitted coverage needs complete native inventory")
         required_board_only = self.required_board_only_reference_coverage
         if required_board_only.status == "COMPLETE" and (
             self.status != "COMPLETE"
-            or self.snapshot_schema
-            not in {
-                "12",
-                "13",
-                "14",
-                "15",
-                "16",
-                "17",
-                "18",
-                "19",
-                "20",
-                "21",
-                "22",
-                "23",
-                "24",
-                "25",
-                "26",
-            }
+            or self.snapshot_schema not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS
         ):
             raise ValueError("Complete board-only requirement coverage needs native inventory")
         if self.status == "COMPLETE":

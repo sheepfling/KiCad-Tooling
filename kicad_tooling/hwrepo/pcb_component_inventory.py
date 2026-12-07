@@ -9,8 +9,11 @@ from .netlist_contract_models import NetlistContract
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprintCoverage
 from .pcb_board_only_footprints import board_only_pcb_footprints
 from .pcb_component_inventory_models import (
+    SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS,
+    SUPPORTED_PCB_COMPONENT_VALUE_SCHEMAS,
     PcbComponentInventoryComparison,
     PcbComponentInventoryCoverageReport,
+    PcbComponentInventorySnapshotSchema,
     PcbComponentValueMismatch,
     PcbFootprintIdentityMismatch,
     PcbMissingFootprintPlacement,
@@ -45,23 +48,7 @@ def compare_fitted_schematic_pcb_inventory(
     snapshot: PcbConnectivitySnapshot,
 ) -> PcbComponentInventoryComparison:
     """Compare fitted schematic footprint assignments with native PCB placements."""
-    if snapshot.schema_version not in {
-        "12",
-        "13",
-        "14",
-        "15",
-        "16",
-        "17",
-        "18",
-        "19",
-        "20",
-        "21",
-        "22",
-        "23",
-        "24",
-        "25",
-        "26",
-    }:
+    if snapshot.schema_version not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS:
         raise ValueError(
             "PCB component inventory requires native footprint snapshot schema 12 or later"
         )
@@ -242,23 +229,7 @@ def evaluate_native_component_inventory_coverage(
         issue = "Source-bound native schematic netlist is unavailable"
     elif netlist_sha256 is None:
         issue = "Source-bound native schematic netlist digest is unavailable"
-    elif snapshot.schema_version not in {
-        "12",
-        "13",
-        "14",
-        "15",
-        "16",
-        "17",
-        "18",
-        "19",
-        "20",
-        "21",
-        "22",
-        "23",
-        "24",
-        "25",
-        "26",
-    }:
+    elif snapshot.schema_version not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS:
         issue = "PCB component inventory needs native footprint snapshot schema 12 or later"
     else:
         try:
@@ -347,22 +318,7 @@ def evaluate_native_component_inventory_coverage(
                 ),
             )
             if value_mode != "off":
-                if snapshot.schema_version in {
-                    "13",
-                    "14",
-                    "15",
-                    "16",
-                    "17",
-                    "18",
-                    "19",
-                    "20",
-                    "21",
-                    "22",
-                    "23",
-                    "24",
-                    "25",
-                    "26",
-                }:
+                if snapshot.schema_version in SUPPORTED_PCB_COMPONENT_VALUE_SCHEMAS:
                     if variant_coverage.status == "BLOCKED":
                         value_comparison_issue = (
                             "Named-variant value evidence is unavailable: "
@@ -435,23 +391,7 @@ def evaluate_native_component_inventory_coverage(
             issue=issue,
         )
 
-    if snapshot.schema_version not in {
-        "12",
-        "13",
-        "14",
-        "15",
-        "16",
-        "17",
-        "18",
-        "19",
-        "20",
-        "21",
-        "22",
-        "23",
-        "24",
-        "25",
-        "26",
-    }:
+    if snapshot.schema_version not in SUPPORTED_PCB_COMPONENT_INVENTORY_SCHEMAS:
         raise ValueError(
             "PCB component inventory requires native footprint snapshot schema 12 or later"
         )
@@ -464,23 +404,7 @@ def evaluate_native_component_inventory_coverage(
         snapshot_path=snapshot_path,
         snapshot_sha256=snapshot_sha256,
         snapshot_schema=cast(
-            Literal[
-                "12",
-                "13",
-                "14",
-                "15",
-                "16",
-                "17",
-                "18",
-                "19",
-                "20",
-                "21",
-                "22",
-                "23",
-                "24",
-                "25",
-                "26",
-            ],
+            PcbComponentInventorySnapshotSchema,
             snapshot.schema_version,
         ),
         kicad_version=snapshot.kicad_version,
