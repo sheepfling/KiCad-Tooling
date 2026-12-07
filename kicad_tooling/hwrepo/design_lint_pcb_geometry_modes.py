@@ -58,6 +58,7 @@ def resolve_pcb_geometry_scan_modes(
         "pcb.schematic_pcb_pad_net_mismatch": inventory.pad_net,
         "pcb.board_only_footprint": inventory.board_only,
         "pcb.required_fitted_reference": inventory.required_fitted_reference,
+        "pcb.required_board_only_reference": inventory.required_board_only_reference,
     }
     configured = {
         "decoupling": policy.pcb_decoupling_map,

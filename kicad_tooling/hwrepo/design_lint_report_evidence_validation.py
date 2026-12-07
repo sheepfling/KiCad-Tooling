@@ -8,6 +8,9 @@ from .crystal_network_models import CrystalNetworkCoverageReport
 from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_finding_models import DesignLintFinding
 from .design_lint_mapped_topology_models import DesignLintMappedCheckRun
+from .design_lint_pcb_required_board_only_reference_report import (
+    validate_required_board_only_reference_findings,
+)
 from .design_lint_pcb_required_fitted_reference_report import (
     validate_required_fitted_reference_findings,
 )
@@ -188,6 +191,7 @@ def validate_source_bound_evidence(
             raise ValueError("PCB fiducial findings must match source-bound coverage rows")
     if findings_complete:
         validate_required_fitted_reference_findings(inventory, findings)
+        validate_required_board_only_reference_findings(inventory, findings)
     _validate_component_coverage_netlist_hash(
         "Control-input bias",
         control_input_bias_coverage.status,

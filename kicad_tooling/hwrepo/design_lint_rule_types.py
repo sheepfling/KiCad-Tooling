@@ -368,6 +368,7 @@ DesignLintRuleId = Literal[
     "pcb.schematic_component_inventory",
     "pcb.board_only_footprint",
     "pcb.required_fitted_reference",
+    "pcb.required_board_only_reference",
     "pcb.schematic_pcb_dnp_mismatch",
     "pcb.schematic_pcb_value_mismatch",
     "pcb.schematic_pcb_pad_net_mismatch",

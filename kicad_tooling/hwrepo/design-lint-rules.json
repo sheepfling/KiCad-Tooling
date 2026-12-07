@@ -18158,13 +18158,13 @@
         "tests.test_pcb_board_only_footprints.test_extra_board_reference_is_reported_without_classifying_its_intent",
         "tests.test_pcb_board_only_footprints.test_missing_or_unsupported_native_evidence_blocks_board_only_coverage",
         "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
-        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+        "tests.test_pcb_required_board_only_reference_native_fixture_lane.test_native_required_board_only_reference_fault_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_board_only_footprints.test_matching_board_references_are_a_quiet_control",
         "tests.test_pcb_board_only_footprints.test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore",
         "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
-        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+        "tests.test_pcb_required_board_only_reference_native_fixture_lane.test_native_required_board_only_reference_fault_and_control_are_source_bound"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
@@ -18243,6 +18243,55 @@
       ],
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_required_fitted_reference_checks.py#compare_required_fitted_references"
+    },
+    {
+      "rule_id": "pcb.required_board_only_reference",
+      "title": "Project-required board-only PCB reference is missing or inconsistent",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "block",
+      "evidence_adapter": "Project-authored exact board-only reference and footprint map compared with a source-bound native schematic netlist and KiCad PCB footprint snapshot schema 12 or later",
+      "predicate": "For each explicitly mapped reference, require one native PCB footprint with the exact case-insensitive reference and exact case-insensitive footprint identifier, and require that reference to be absent from the source-bound schematic netlist. Report missing board references, footprint identity mismatches, and references that also appear in the schematic. Never infer requirements from reference prefixes, footprint names, or peer boards.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native pcbnew API; exact project version and digest-pinned image are checked"
+      ],
+      "limitations": [
+        "The project owner must provide an independently reviewed exact reference, footprint identity, and requirement basis. Without a map, the rule is not requested; explicitly enabling the rule without a map blocks coverage.",
+        "This check establishes only exact source placement and schematic absence. It does not infer that a reference is a mounting hole, validate mechanical purpose or dimensions, measure edge clearance, or approve fabrication or assembly.",
+        "The check requires a source-bound schematic netlist and native PCB footprint inventory snapshot schema 12 or later. Missing, stale, duplicate, or unsupported evidence blocks coverage and never produces a clean result."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_required_board_only_reference.test_missing_exact_reference_is_reported_even_when_peer_footprint_exists",
+        "tests.test_pcb_required_board_only_reference.test_authored_board_only_role_and_exact_identity_are_checked",
+        "tests.test_pcb_required_board_only_reference.test_rule_without_map_blocks_and_project_modes_are_explicit",
+        "tests.test_pcb_required_board_only_reference.test_unsupported_native_snapshot_blocks_the_requirement_check",
+        "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
+        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_required_board_only_reference.test_present_exact_reference_and_identity_are_a_quiet_control",
+        "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
+        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_pcb_required_board_only_reference.test_requirement_hash_and_mismatches_ignore_input_order"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_models.py#PcbRequiredBoardOnlyReferenceMap",
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_checks.py#compare_required_board_only_references",
+        "kicad_tooling/hwrepo/pcb_component_inventory.py#evaluate_native_component_inventory_coverage",
+        "kicad_tooling/hwrepo/design_lint_pcb_component_inventory_scan.py#resolve_pcb_component_inventory_modes",
+        "kicad_tooling/hwrepo/design_lint_pcb_component_inventory_scan.py#scan_pcb_component_inventory",
+        "kicad_tooling/hwrepo/design_lint_pcb_required_board_only_reference_candidates.py#pcb_required_board_only_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_required_board_only_reference_report.py#required_board_only_reference_report_lines",
+        "kicad_tooling/ci_hosted_pcb_required_board_only_reference_fixture.py#pcb_required_board_only_reference_fixture_lane"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_required_board_only_reference_checks.py#compare_required_board_only_references"
     },
     {
       "rule_id": "pcb.fiducial_count",

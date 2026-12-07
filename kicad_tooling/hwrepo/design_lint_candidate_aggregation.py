@@ -43,6 +43,9 @@ from .design_lint_pcb_fiducial_candidates import pcb_fiducial_candidates
 from .design_lint_pcb_inputs import PcbCandidateInputs
 from .design_lint_pcb_measurement_candidates import scan_pcb_measurement_candidates
 from .design_lint_pcb_pad_net_candidates import pcb_pad_net_candidates
+from .design_lint_pcb_required_board_only_reference_candidates import (
+    pcb_required_board_only_reference_candidates,
+)
 from .design_lint_pcb_required_fitted_reference_candidates import (
     pcb_required_fitted_reference_candidates,
 )
@@ -250,6 +253,7 @@ def scan_candidate_result(
     found.extend(pcb_fiducial_candidates(pcb_component_inventory_coverage))
     found.extend(pcb_board_only_footprint_candidates(pcb_component_inventory_coverage))
     found.extend(pcb_required_fitted_reference_candidates(pcb_component_inventory_coverage))
+    found.extend(pcb_required_board_only_reference_candidates(pcb_component_inventory_coverage))
     found.extend(pcb_pad_net_candidates(pcb_component_inventory_coverage))
     control_result = scan_control_candidates(inputs.control)
     found.extend(control_result.candidates)

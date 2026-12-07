@@ -40,6 +40,12 @@ from kicad_tooling.hwrepo.pcb_decoupling_models import PcbDecouplingCoverageRepo
 from kicad_tooling.hwrepo.pcb_drc_models import PcbSignalPathRuleCoverageReport
 from kicad_tooling.hwrepo.pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
 from kicad_tooling.hwrepo.pcb_reference_plane_models import PcbReferencePlaneCoverageReport
+from kicad_tooling.hwrepo.pcb_required_board_only_reference_models import (
+    PcbRequiredBoardOnlyReference,
+    PcbRequiredBoardOnlyReferenceCoverage,
+    PcbRequiredBoardOnlyReferenceMap,
+    PcbRequiredBoardOnlyReferenceMismatch,
+)
 from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceCoverage,
@@ -60,6 +66,7 @@ from tests.synthetic_design_lint_project import synthetic_design_lint_project
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.parity_lint]
 BOARD_ONLY_RULE = "pcb.board_only_footprint"
 REQUIRED_FITTED_RULE = "pcb.required_fitted_reference"
+REQUIRED_BOARD_ONLY_RULE = "pcb.required_board_only_reference"
 VALUE_MISMATCH_RULE = "pcb.schematic_pcb_value_mismatch"
 VALUE_MISMATCH_OWNER = "kicad_tooling/hwrepo/pcb_component_values.py#compare_schematic_pcb_values"
 VARIANT = "Synthetic Assembly A"
@@ -68,6 +75,7 @@ SYNTHETIC_IMAGE = "registry.invalid/kicad:10.0.5@sha256:" + "a" * 64
 
 @pytest.mark.design_lint_rule(rule_id=BOARD_ONLY_RULE)
 @pytest.mark.design_lint_rule(rule_id=REQUIRED_FITTED_RULE)
+@pytest.mark.design_lint_rule(rule_id=REQUIRED_BOARD_ONLY_RULE)
 @pytest.mark.design_lint_rule(rule_id=VALUE_MISMATCH_RULE)
 def test_component_inventory_findings_match_cli_and_mcp(
     tmp_path: Path,
@@ -96,6 +104,16 @@ def test_component_inventory_findings_match_cli_and_mcp(
             ),
         ),
     )
+    required_board_only_map = PcbRequiredBoardOnlyReferenceMap(
+        basis="synthetic parity mounting-hole contract",
+        requirements=(
+            PcbRequiredBoardOnlyReference(
+                reference="H_MOUNT1",
+                footprint="MountingHole:NPTH",
+                basis="must be present on the PCB and absent from the schematic",
+            ),
+        ),
+    )
     root, native = synthetic_design_lint_project(
         tmp_path,
         DesignLintPolicy(
@@ -110,8 +128,14 @@ def test_component_inventory_findings_match_cli_and_mcp(
                     mode="review",
                     reason="exercise required fitted-reference parity",
                 ),
+                DesignLintRuleOverride(
+                    rule_id=REQUIRED_BOARD_ONLY_RULE,
+                    mode="review",
+                    reason="exercise board-only reference parity",
+                ),
             ),
             pcb_required_fitted_reference_map=required_map,
+            pcb_required_board_only_reference_map=required_board_only_map,
         ),
     )
 
@@ -256,6 +280,21 @@ def test_component_inventory_findings_match_cli_and_mcp(
                         ),
                     ),
                 ),
+                required_board_only_reference_coverage=PcbRequiredBoardOnlyReferenceCoverage(
+                    status="COMPLETE",
+                    mode="review",
+                    map_sha256="9" * 64,
+                    requirement_count=1,
+                    mismatches=(
+                        PcbRequiredBoardOnlyReferenceMismatch(
+                            reference="H_MOUNT1",
+                            basis="must be present on the PCB and absent from the schematic",
+                            expected_footprint="MountingHole:NPTH",
+                            board_footprint="MountingHole:NPTH-3.2mm",
+                            violations=("board_footprint_mismatch",),
+                        ),
+                    ),
+                ),
             ),
             PcbThermalViaCoverageReport(),
             (),
@@ -370,3 +409,11 @@ def test_component_inventory_findings_match_cli_and_mcp(
         f"{VARIANT}:board_fitted=build/design-lint/variant/fitted.csv@" + "a" * 64,
         f"{VARIANT}:board_fitted_command=build/design-lint/variant/fitted.command.json@" + "f" * 64,
     )
+    (required_board_only_finding,) = tuple(
+        item for item in mcp_report.findings if item.rule_id == REQUIRED_BOARD_ONLY_RULE
+    )
+    assert required_board_only_finding.subject == (
+        "H_MOUNT1: required board-only PCB reference does not match source"
+    )
+    assert required_board_only_finding.evidence["violations"] == ("board_footprint_mismatch",)
+    assert required_board_only_finding.evidence["board_sha256"] == ("b" * 64,)

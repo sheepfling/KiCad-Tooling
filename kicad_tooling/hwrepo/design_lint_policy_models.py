@@ -26,6 +26,7 @@ from .pcb_keepout_models import PcbKeepoutMap
 from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceMap
 from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
+from .pcb_required_board_only_reference_models import PcbRequiredBoardOnlyReferenceMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
 from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
 from .pcb_signal_path_rule_models import PcbSignalPathRuleMap
@@ -89,6 +90,7 @@ class DesignLintPolicy(StrictModel):
     pcb_thermal_via_map: PcbThermalViaMap | None = None
     pcb_fiducial_map: PcbFiducialMap | None = None
     pcb_required_fitted_reference_map: PcbRequiredFittedReferenceMap | None = None
+    pcb_required_board_only_reference_map: PcbRequiredBoardOnlyReferenceMap | None = None
 
     @model_validator(mode="after")
     def unique_decisions(self) -> DesignLintPolicy:

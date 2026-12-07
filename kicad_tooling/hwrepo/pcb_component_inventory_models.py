@@ -10,6 +10,7 @@ from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, 
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprintCoverage
 from .pcb_fiducial_models import PcbFiducialCoverageReport
 from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
+from .pcb_required_board_only_reference_models import PcbRequiredBoardOnlyReferenceCoverage
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceCoverage
 
 
@@ -214,6 +215,9 @@ class PcbComponentInventoryCoverageReport(StrictModel):
     required_fitted_reference_coverage: PcbRequiredFittedReferenceCoverage = Field(
         default_factory=PcbRequiredFittedReferenceCoverage
     )
+    required_board_only_reference_coverage: PcbRequiredBoardOnlyReferenceCoverage = Field(
+        default_factory=PcbRequiredBoardOnlyReferenceCoverage
+    )
     fiducial_coverage: PcbFiducialCoverageReport = Field(default_factory=PcbFiducialCoverageReport)
     issue: NonEmptyText | None = None
 
@@ -284,6 +288,13 @@ class PcbComponentInventoryCoverageReport(StrictModel):
             not in {"12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"}
         ):
             raise ValueError("Complete required-fitted coverage needs complete native inventory")
+        required_board_only = self.required_board_only_reference_coverage
+        if required_board_only.status == "COMPLETE" and (
+            self.status != "COMPLETE"
+            or self.snapshot_schema
+            not in {"12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"}
+        ):
+            raise ValueError("Complete board-only requirement coverage needs native inventory")
         if self.status == "COMPLETE":
             if any(
                 value is None
@@ -314,6 +325,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
             or self.value_comparison_status == "COMPLETE"
             or self.pad_net_comparison_status == "COMPLETE"
             or self.board_only_footprint_coverage.status == "COMPLETE"
+            or required_board_only.status == "COMPLETE"
         ):
             raise ValueError("Only complete PCB component inventory can report comparison findings")
         return self

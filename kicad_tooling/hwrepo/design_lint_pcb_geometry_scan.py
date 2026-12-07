@@ -173,6 +173,10 @@ def scan_pcb_geometry(
                 required_fitted_reference_mode=(
                     scan_modes.inventory_modes.required_fitted_reference
                 ),
+                required_board_only_reference_map=policy.pcb_required_board_only_reference_map,
+                required_board_only_reference_mode=(
+                    scan_modes.inventory_modes.required_board_only_reference
+                ),
             )
         fiducial_coverage = (
             evaluate_pcb_fiducials(

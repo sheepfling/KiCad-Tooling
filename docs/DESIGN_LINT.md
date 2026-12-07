@@ -1133,7 +1133,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 444 active rules.
+The catalog currently contains 445 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -3493,11 +3493,11 @@ Each netlist rule defaults to `review`. Schematic geometry rules default to
 `block`. A project can set `block` to make an open finding a policy failure or
 `off` to disable a rule across that project; both require a reason, and the
 report still shows findings under `RULE_OFF`.
-In the shipped catalog, `pcb.required_fitted_reference` is the only rule that
-defaults to `block`; it compares a project-authored population requirement
-against source-bound native evidence. Heuristic rules default to `review` or
-`off`; a project may promote a reviewed heuristic to `block` under its own
-policy.
+In the shipped catalog, `pcb.required_fitted_reference` and
+`pcb.required_board_only_reference` default to `block` because each requires an
+explicit project-authored identity contract and compares it with source-bound
+native evidence. Heuristic rules default to `review` or `off`; a project may
+promote a reviewed heuristic to `block` under its own policy.
 An exact ignore suppresses only one observed finding and remains visible with
 its reason. Prefer exact ignores when only one pattern is intentional. A `PASS`
 means all current lint findings were reviewed or disabled according to this
@@ -9021,6 +9021,36 @@ all/fitted export digests. The rule does not validate requirements against an
 external BOM or approval record, infer variants omitted from the map, or
 establish physical population. Exact ignores follow the standard fingerprint
 lifecycle.
+
+`pcb.required_board_only_reference` checks an independently authored list of
+exact references that must be on the base PCB and absent from the schematic.
+It can require mounting holes or other intentional board-only footprints
+without guessing from reference prefixes or footprint names:
+
+```json
+{
+  "design_lint": {
+    "pcb_required_board_only_reference_map": {
+      "schema_version": "1",
+      "basis": "Reviewed mechanical drawing and base-board assembly requirements",
+      "requirements": [
+        {
+          "reference": "H1",
+          "footprint": "MountingHole:NPTH_3.2mm",
+          "basis": "Required base-board mounting point"
+        }
+      ]
+    }
+  }
+}
+```
+
+The map activates the rule in `block` mode. A project may select `review` or
+`off`; explicitly enabling the rule without a map blocks coverage. Findings
+bind the canonical map, schematic netlist, board, native snapshot, KiCad
+version, image, and probe digests. The check verifies exact reference and
+footprint identity only. It does not verify hole dimensions, mechanical
+purpose, position, edge clearance, fabrication, or assembly suitability.
 
 ## Review schematic and PCB component-value differences
 

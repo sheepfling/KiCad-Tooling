@@ -21,6 +21,14 @@ from .pcb_component_values import compare_schematic_pcb_values
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_comparison import compare_schematic_pcb_pad_nets
 from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
+from .pcb_required_board_only_reference_checks import (
+    compare_required_board_only_references,
+    required_board_only_reference_map_sha256,
+)
+from .pcb_required_board_only_reference_models import (
+    PcbRequiredBoardOnlyReferenceCoverage,
+    PcbRequiredBoardOnlyReferenceMap,
+)
 from .pcb_required_fitted_reference_checks import (
     compare_required_fitted_references,
     required_fitted_reference_map_sha256,
@@ -124,6 +132,8 @@ def evaluate_native_component_inventory_coverage(
     board_only_mode: Literal["review", "block", "off"] = "off",
     required_fitted_reference_map: PcbRequiredFittedReferenceMap | None = None,
     required_fitted_reference_mode: Literal["review", "block", "off"] = "off",
+    required_board_only_reference_map: PcbRequiredBoardOnlyReferenceMap | None = None,
+    required_board_only_reference_mode: Literal["review", "block", "off"] = "off",
     variant_population: PcbVariantPopulationCapture | None = None,
 ) -> PcbComponentInventoryCoverageReport:
     """Build complete inventory coverage or retain the precise comparison gap."""
@@ -135,6 +145,7 @@ def evaluate_native_component_inventory_coverage(
             pad_net_mode,
             board_only_mode,
             required_fitted_reference_mode,
+            required_board_only_reference_mode,
         )
     ):
         return PcbComponentInventoryCoverageReport(status="DISABLED", mode=mode)
@@ -156,6 +167,7 @@ def evaluate_native_component_inventory_coverage(
                     pad_net_mode,
                     board_only_mode,
                     required_fitted_reference_mode,
+                    required_board_only_reference_mode,
                 )
                 if value != "off"
             ),
@@ -200,6 +212,25 @@ def evaluate_native_component_inventory_coverage(
             issue=(
                 "The enabled rule has no project-authored fitted-reference map"
                 if required_fitted_reference_map is None
+                else "Source-bound PCB inventory evidence is unavailable"
+            ),
+        )
+    )
+    board_only_map_sha256 = (
+        None
+        if required_board_only_reference_map is None
+        else required_board_only_reference_map_sha256(required_board_only_reference_map)
+    )
+    required_board_only_coverage = (
+        PcbRequiredBoardOnlyReferenceCoverage()
+        if required_board_only_reference_mode == "off"
+        else PcbRequiredBoardOnlyReferenceCoverage(
+            status="BLOCKED",
+            mode=required_board_only_reference_mode,
+            map_sha256=board_only_map_sha256,
+            issue=(
+                "The enabled rule has no project-authored board-only reference map"
+                if required_board_only_reference_map is None
                 else "Source-bound PCB inventory evidence is unavailable"
             ),
         )
@@ -270,6 +301,34 @@ def evaluate_native_component_inventory_coverage(
                             status="BLOCKED",
                             mode=required_fitted_reference_mode,
                             map_sha256=required_map_sha256,
+                            issue=str(exc),
+                        )
+            if required_board_only_reference_mode != "off":
+                if required_board_only_reference_map is None:
+                    required_board_only_coverage = PcbRequiredBoardOnlyReferenceCoverage(
+                        status="BLOCKED",
+                        mode=required_board_only_reference_mode,
+                        issue="The enabled rule has no project-authored board-only reference map",
+                    )
+                else:
+                    try:
+                        mismatches = compare_required_board_only_references(
+                            required_board_only_reference_map,
+                            netlist,
+                            snapshot,
+                        )
+                        required_board_only_coverage = PcbRequiredBoardOnlyReferenceCoverage(
+                            status="COMPLETE",
+                            mode=required_board_only_reference_mode,
+                            map_sha256=board_only_map_sha256,
+                            requirement_count=len(required_board_only_reference_map.requirements),
+                            mismatches=mismatches,
+                        )
+                    except ValueError as exc:
+                        required_board_only_coverage = PcbRequiredBoardOnlyReferenceCoverage(
+                            status="BLOCKED",
+                            mode=required_board_only_reference_mode,
+                            map_sha256=board_only_map_sha256,
                             issue=str(exc),
                         )
             population_mismatches = compare_schematic_pcb_population(
@@ -362,6 +421,7 @@ def evaluate_native_component_inventory_coverage(
             pad_net_comparison_issue=pad_net_comparison_issue,
             board_only_footprint_coverage=board_only_coverage,
             required_fitted_reference_coverage=required_fitted_coverage,
+            required_board_only_reference_coverage=required_board_only_coverage,
             variant_population=variant_coverage,
             issue=issue,
         )
@@ -410,4 +470,5 @@ def evaluate_native_component_inventory_coverage(
         pad_net_comparison_issue=pad_net_comparison_issue,
         board_only_footprint_coverage=board_only_coverage,
         required_fitted_reference_coverage=required_fitted_coverage,
+        required_board_only_reference_coverage=required_board_only_coverage,
     )

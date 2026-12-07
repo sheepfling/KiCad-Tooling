@@ -13,6 +13,11 @@ They do not model a real package or assert pad-geometry equivalence.
   control board while leaving the source schematic with U1 only. The native
   rule reports J2 for review but does not claim that it is an error; mechanical,
   fabrication, and other intentional board-only items need project review.
+  LINT-648 also uses the two J2 board variants as a source-bound contract test:
+  the project-authored map requires J2 on the PCB with the exact synthetic
+  footprint ID and absent from the schematic. The control board satisfies that
+  requirement; the original U1-only board reports the missing J2. This does not
+  claim the synthetic J2 is a mounting hole or inspect mechanical geometry.
 - `population-schematic-dnp.kicad_sch` marks U1 DNP; `population-board-dnp.kicad_pcb`
   marks the placed U1 footprint DNP. The native acceptance lane compares both
   mismatch directions and the matching fitted and DNP controls. It checks only

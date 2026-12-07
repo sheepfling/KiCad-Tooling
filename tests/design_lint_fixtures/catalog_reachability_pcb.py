@@ -22,6 +22,10 @@ from kicad_tooling.hwrepo.pcb_component_inventory_models import (
     PcbPopulationMismatch,
 )
 from kicad_tooling.hwrepo.pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
+from kicad_tooling.hwrepo.pcb_required_board_only_reference_models import (
+    PcbRequiredBoardOnlyReferenceCoverage,
+    PcbRequiredBoardOnlyReferenceMismatch,
+)
 from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
     PcbRequiredFittedReferenceCoverage,
     PcbRequiredFittedReferenceMismatch,
@@ -158,6 +162,21 @@ def pcb_rule_ids() -> set[str]:
                     schematic_dnp=True,
                     board_dnp=True,
                     violations=("schematic_component_dnp", "board_footprint_dnp"),
+                ),
+            ),
+        ),
+        required_board_only_reference_coverage=PcbRequiredBoardOnlyReferenceCoverage(
+            status="COMPLETE",
+            mode="block",
+            map_sha256="a" * 64,
+            requirement_count=1,
+            mismatches=(
+                PcbRequiredBoardOnlyReferenceMismatch(
+                    reference="H1",
+                    basis="synthetic mechanical reference requirement",
+                    expected_footprint="MountingHole:NPTH_3.2mm",
+                    board_footprint=None,
+                    violations=("board_reference_missing",),
                 ),
             ),
         ),

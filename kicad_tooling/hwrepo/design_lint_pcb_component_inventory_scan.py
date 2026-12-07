@@ -11,6 +11,7 @@ from .design_lint_policy_models import DesignLintPolicy
 from .discovery import ProjectConfig
 from .pcb_component_inventory import evaluate_native_component_inventory_coverage
 from .pcb_component_inventory_models import PcbComponentInventoryCoverageReport
+from .pcb_required_board_only_reference_models import PcbRequiredBoardOnlyReferenceMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
 from .pcb_variant_population_capture import capture_variant_population
 
@@ -25,6 +26,7 @@ class PcbComponentInventoryRuleModes:
     pad_net: PcbRuleMode
     board_only: PcbRuleMode
     required_fitted_reference: PcbRuleMode
+    required_board_only_reference: PcbRuleMode
 
     @property
     def scan_mode(self) -> PcbRuleMode:
@@ -47,6 +49,7 @@ class PcbComponentInventoryRuleModes:
             self.pad_net,
             self.board_only,
             self.required_fitted_reference,
+            self.required_board_only_reference,
         )
 
 
@@ -64,6 +67,10 @@ def resolve_pcb_component_inventory_modes(
     required_override = overrides.get("pcb.required_fitted_reference")
     required_default: PcbRuleMode = "off" if required_map is None else "block"
     required_mode = required_default if required_override is None else required_override.mode
+    board_only_map = policy.pcb_required_board_only_reference_map
+    board_only_override = overrides.get("pcb.required_board_only_reference")
+    board_only_default: PcbRuleMode = "off" if board_only_map is None else "block"
+    board_only_mode = board_only_default if board_only_override is None else board_only_override.mode
     return PcbComponentInventoryRuleModes(
         inventory=selected("pcb.schematic_component_inventory", "review"),
         population=selected("pcb.schematic_pcb_dnp_mismatch", "review"),
@@ -71,6 +78,7 @@ def resolve_pcb_component_inventory_modes(
         pad_net=selected("pcb.schematic_pcb_pad_net_mismatch", "review"),
         board_only=selected("pcb.board_only_footprint", "off"),
         required_fitted_reference=required_mode,
+        required_board_only_reference=board_only_mode,
     )
 
 
@@ -88,6 +96,8 @@ def scan_pcb_component_inventory(
     board_only_mode: PcbRuleMode = "off",
     required_fitted_reference_map: PcbRequiredFittedReferenceMap | None = None,
     required_fitted_reference_mode: PcbRuleMode = "off",
+    required_board_only_reference_map: PcbRequiredBoardOnlyReferenceMap | None = None,
+    required_board_only_reference_mode: PcbRuleMode = "off",
 ) -> PcbComponentInventoryCoverageReport:
     """Compare inventory evidence and capture named variants when enabled."""
     variant_population = (
@@ -118,5 +128,7 @@ def scan_pcb_component_inventory(
         board_only_mode=board_only_mode,
         required_fitted_reference_map=required_fitted_reference_map,
         required_fitted_reference_mode=required_fitted_reference_mode,
+        required_board_only_reference_map=required_board_only_reference_map,
+        required_board_only_reference_mode=required_board_only_reference_mode,
         variant_population=variant_population,
     )

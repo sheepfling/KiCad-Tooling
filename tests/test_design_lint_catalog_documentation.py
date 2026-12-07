@@ -30,6 +30,7 @@ def test_documented_current_catalog_totals_match_packaged_catalog() -> None:
     )
     assert (
         f"Of the {active_count} active rules, {mode_counts['review']} default to `review`, "
-        f"{mode_counts['off']} to `off`, and\n`pcb.required_fitted_reference` to `block`."
+        f"{mode_counts['off']} to `off`, and\n`pcb.required_fitted_reference` and\n"
+        "`pcb.required_board_only_reference` to `block`."
         in cohort_trials
     )

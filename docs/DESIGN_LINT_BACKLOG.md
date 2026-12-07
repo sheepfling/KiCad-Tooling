@@ -416,7 +416,7 @@ intended requirement.
 The following 444 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 444 active rules.
+The catalog currently contains 445 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -838,6 +838,7 @@ skipped under prerelease policy.
 - `pcb.duplicate_pad_net_conflict`
 - `pcb.board_only_footprint`
 - `pcb.required_fitted_reference`
+- `pcb.required_board_only_reference`
 - `pcb.touch_pad_reference_clearance`
 - `pcb.fiducial_count`
 - `connector.return_distribution`
@@ -36289,6 +36290,43 @@ acceptance threads while new lint features proceed:
   that `COM` is board ground, that two return nets are common, or that copper
   provides continuity. Real-board precision and reviewer time remain
   unmeasured.
+
+#### LINT-648 — Require exact project-authored board-only PCB references
+
+- **Status:** Implemented as `pcb.required_board_only_reference`. A configured
+  map defaults to `block`; project policy can select `review` or `off`.
+- **Gap:** `pcb.board_only_footprint` can flag an extra footprint that exists
+  only on the board, but it cannot know that a particular hole or other
+  board-only reference was intended and is missing. `pcb.fiducial_count` checks
+  an authored footprint count, not an exact required reference. No universal
+  reference-prefix or footprint-name heuristic safely fills that gap.
+- **Contract and predicate:** Each requirement names an exact case-insensitive
+  reference, exact footprint identifier, and independent basis. Compare the
+  requirement with source-bound native board placements and require the same
+  reference to be absent from the native schematic netlist. Report missing
+  references, mismatched footprint identities, and schematic references. Peer
+  boards and reference prefixes never create requirements.
+- **Evidence and policy:** Findings bind the canonical map digest, native
+  netlist and board digests, snapshot digest and schema, KiCad version, pinned
+  image, and probe digest. Enabling the rule without a map or usable native
+  evidence blocks coverage; exact fingerprint ignores use the normal policy
+  lifecycle.
+- **Fixtures:** Synthetic fault and control cases cover an absent required
+  reference even when a same-footprint peer exists, exact identity, a matching
+  board-only reference, schematic presence, missing maps, unsupported native
+  schema, deterministic ordering, review/block/off, and exact ignores. The
+  digest-pinned Docker lane passed on KiCad 10.0.0 and 10.0.5 using only the
+  tooling-owned synthetic fixture files.
+- **Boundary:** A pass establishes only that the exact mapped footprint is
+  present on the board and the same reference is absent from the schematic. It
+  does not establish that the reference is a mounting hole, check dimensions,
+  position or edge clearance, or approve fabrication or assembly.
+- **Selection:** Run
+  `tests/test_pcb_required_board_only_reference.py` and
+  `tests/test_pcb_required_board_only_reference_native_fixture_lane.py` with
+  `design_lint_rule(rule_id="pcb.required_board_only_reference")`. Native
+  cases use `KICAD_RUN_NATIVE_PCB_FIXTURES=1` and the separate public template
+  checkout as an ephemeral test root.
 
 ## Completion and release gate
 
