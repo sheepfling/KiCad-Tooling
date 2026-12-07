@@ -36731,6 +36731,12 @@ acceptance threads while new lint features proceed:
   checks, external-project verification, and template playtest passed. A
   separate 103-test catalog, selector, marker, architecture, unit, and CAN/I2C
   parity run also passed. Receipt: `build/ci/run-hbmxzdvv`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1019`, commit
+  `bc0fc2096a5e307bf9bf3a9671f38c31848c495b`, passed
+  [GitHub Actions run 1486](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47888367552).
+  Tag-scope resolution, the focused lint gate, and installed-wheel rehearsal
+  against the pinned public template passed. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Run
 
   ```sh
