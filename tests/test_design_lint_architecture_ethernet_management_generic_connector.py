@@ -10,7 +10,12 @@ import pytest
 from kicad_tooling.hwrepo.design_lint import rule_catalog
 from tests.design_lint_rule_selector_support import collect_rule_nodes
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.architecture]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.catalog_lint,
+    pytest.mark.architecture,
+]
 
 RULE_ID = "bus.ethernet_management_generic_connector_pair_review"
 OWNER = (
@@ -23,6 +28,11 @@ MODULES = (
     "design_lint_ethernet_management_generic_connector_candidate_evidence.py",
     "design_lint_ethernet_management_generic_connector_candidates.py",
     "design_lint_bus_candidates.py",
+)
+RULE_TEST_PATHS = (
+    "tests/test_ethernet_management_generic_connector_pair_review.py",
+    "tests/test_design_lint_mcp_parity_ethernet_management_generic_connector.py",
+    "tests/test_ethernet_management_generic_connector_native_fixture_lane.py",
 )
 
 
@@ -56,9 +66,14 @@ def test_ethernet_management_generic_connector_modules_stay_below_review_limit()
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_rule_selector_collects_focused_fault_parity_and_native_cases() -> None:
-    result = collect_rule_nodes(RULE_ID)
+    result = collect_rule_nodes(RULE_ID, test_paths=RULE_TEST_PATHS)
 
     assert result.returncode == 0, result.stdout + result.stderr
+    collected_nodes = {
+        line for line in result.stdout.splitlines() if line.startswith("tests/") and "::" in line
+    }
+    assert collected_nodes
+    assert {node.split("::", 1)[0] for node in collected_nodes} == set(RULE_TEST_PATHS)
     assert (
         "tests/test_ethernet_management_generic_connector_pair_review.py::test_generic_contacts_on_exact_mdc_mdio_nets_emit_review"
         in result.stdout

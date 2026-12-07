@@ -413,7 +413,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 444 rules are implemented with synthetic regression coverage.
+The following 445 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
 The catalog currently contains 445 active rules.
@@ -5069,7 +5069,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 444 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 445 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36355,6 +36355,34 @@ acceptance threads while new lint features proceed:
   checkout as an ephemeral test root. The catalog points to this rule's own
   native fault/control lane; it does not collect the unrelated component-
   inventory lane, whose external template fixture has a separate digest.
+
+#### LINT-649 — Keep the catalog gate complete and its rule selector bounded
+
+- **Status:** The Ethernet management peer-selector regression now passes only
+  its fault/control, CLI/MCP parity, and native fixture modules to the shared
+  `collect_rule_nodes` helper. The suite also carries `catalog_lint` so this
+  collection boundary runs in the focused catalog gate.
+- **Reason:** GitHub Actions run `47824808405` passed lint, formatting, module
+  boundaries, Markdown, and repository-link checks, then failed after 31m43s
+  because a nested full-tree pytest collection for
+  `bus.ethernet_management_generic_connector_pair_review` exceeded its 30-second
+  limit. A local catalog run also exposed stale expectations left by LINT-648:
+  the implemented-rule baseline still said 444, and blocking-policy assertions
+  allowed only `pcb.required_fitted_reference` even though the new exact
+  project-authored board-only reference rule also defaults to `block`.
+- **Correction:** Synchronize the active-rule and metamorphic-coverage counts,
+  preserve both project-authored exact-reference blockers in policy tests, and
+  assert that the nested selector collects only the three registered modules.
+- **Boundary:** No lint predicate, finding, policy default, native evidence,
+  CLI/MCP behavior, or project contract changes. This gate repairs catalog
+  maintenance and bounded test selection only.
+- **Verification:** The focused catalog/policy/backlog/selector set passed 20
+  tests in 1.90 seconds; the nested rule selector took 1.41 seconds. The full
+  host `design_lint and catalog_lint` slice passed 780 tests with 11,192
+  deselected in 59.46 seconds. Ruff check and format, the backlog Markdown
+  check, and `git diff --check` passed. These synthetic/catalog checks do not
+  run native KiCad fixtures; LINT-648's earlier digest-pinned Docker run is
+  recorded above.
 
 ## Completion and release gate
 

@@ -123,6 +123,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.wire_through_symbol_body",
             "pcb.board_only_footprint",
             "pcb.required_fitted_reference",
+            "pcb.required_board_only_reference",
             "pcb.track_angle_geometry_review",
             "pcb.unmapped_acute_track_corner_review",
             "pcb.switching_regulator_loop_map_coverage",
@@ -182,17 +183,32 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
     assert all(item.maturity == "synthetic_validated" for item in catalog.rules)
 
 
-def test_default_block_requires_project_authored_population_evidence() -> None:
+def test_default_block_rules_require_project_authored_exact_requirements() -> None:
     catalog = rule_catalog()
     blocking_rules = {item.rule_id: item for item in catalog.rules if item.default_mode == "block"}
 
-    assert set(blocking_rules) == {"pcb.required_fitted_reference"}
-    requirement = blocking_rules["pcb.required_fitted_reference"]
-    assert "project-authored required fitted-reference map" in requirement.predicate
-    assert "do not infer requirements from similar components" in requirement.predicate
-    assert requirement.fault_fixtures
-    assert requirement.valid_control_fixtures
-    assert requirement.maturity == "synthetic_validated"
+    assert set(blocking_rules) == {
+        "pcb.required_fitted_reference",
+        "pcb.required_board_only_reference",
+    }
+    fitted_reference = blocking_rules["pcb.required_fitted_reference"]
+    assert "project-authored required fitted-reference map" in fitted_reference.predicate
+    assert "do not infer requirements from similar components" in fitted_reference.predicate
+
+    board_only_reference = blocking_rules["pcb.required_board_only_reference"]
+    assert (
+        "project-authored exact board-only reference"
+        in board_only_reference.evidence_adapter.casefold()
+    )
+    assert (
+        "never infer requirements from reference prefixes"
+        in board_only_reference.predicate.casefold()
+    )
+
+    for requirement in blocking_rules.values():
+        assert requirement.fault_fixtures
+        assert requirement.valid_control_fixtures
+        assert requirement.maturity == "synthetic_validated"
 
 
 def test_catalog_digest_binds_the_shipped_metadata_bytes() -> None:
@@ -324,7 +340,8 @@ def test_documented_catalog_counts_match_the_active_catalog() -> None:
     assert (
         f"Of the {active_count} active rules, {mode_counts['review']} default to `review`, "
         f"{mode_counts['off']} to `off`, and\n"
-        f"`pcb.required_fitted_reference` to `block`."
+        f"`pcb.required_fitted_reference` and\n"
+        f"`pcb.required_board_only_reference` to `block`."
     ) in cohort_trials
 
 
