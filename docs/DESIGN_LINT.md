@@ -5048,6 +5048,12 @@ parity, and three-process hash-seed stability. The tooling-owned fault/control
 schematics are exported twice with digest-pinned KiCad 10.0.0 and 10.0.5 Docker
 images; see the
 [fixture record](../tests/fixtures/design_lint/swd-signal-named-rail/README.md).
+For exact `COM`, the rule also requires a placed global power symbol with exact
+value `COM` in the source-hashed schematic tree bound to the current native
+netlist digest. Bare local `COM` stays quiet. This name cue does not establish
+board ground, electrical potential, a required SWD relationship, or PCB
+continuity; see the
+[source-bound COM fixtures](../tests/fixtures/design_lint/swd-com-global-power-symbol/README.md).
 
 ```sh
 .venv/bin/python -I -m pytest -q tests/test_swd_signal_named_rail.py \

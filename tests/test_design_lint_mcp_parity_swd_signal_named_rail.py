@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
+from tests.contextual_com_parity_support import source_bound_com_named_rail_cli_mcp_parity
 from tests.design_lint_fixtures.swd_signal_named_rail import swd_signal_named_rail_netlist
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 from tests.pcb_drc_parity_support import install_source_bound_drc_receipt
@@ -96,6 +97,24 @@ class _SwdSignalNamedRailParity(McpParityHarness):
             "U1.4: nRESET on supply-like net +5V",
         )
 
+    async def _case_swd_com_power_symbol_cli_mcp_parity(self) -> None:
+        report = await source_bound_com_named_rail_cli_mcp_parity(
+            self,
+            rule_id=RULE_ID,
+            observed=swd_signal_named_rail_netlist(rail_pins={"1": "COM"}),
+            fixture_directory="swd-com-global-power-symbol",
+            reason="Exercise source-bound global COM context for SWD review.",
+        )
+        findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
+
+        assert tuple(item.subject for item in findings) == (
+            "U1.1: SYS_JTMS-SWDIO on return-like net COM",
+        )
+
 
 def test_swd_signal_named_rail_cli_mcp_parity() -> None:
     run_mcp_parity(_SwdSignalNamedRailParity, "_case_swd_signal_named_rail_cli_mcp_parity")
+
+
+def test_swd_com_power_symbol_cli_mcp_parity() -> None:
+    run_mcp_parity(_SwdSignalNamedRailParity, "_case_swd_com_power_symbol_cli_mcp_parity")

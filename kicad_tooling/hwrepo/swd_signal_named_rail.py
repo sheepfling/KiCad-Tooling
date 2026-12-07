@@ -7,12 +7,14 @@ from .design_lint_named_rail_candidate_evidence import (
     SwdSignalNamedRailEvidence,
 )
 from .design_lint_rule_types import DesignLintRuleId
+from .model_primitives import Digest
 from .named_rail_pin_evidence import (
     NamedRailPinSource,
     assigned_named_rail_connector_pins,
     assigned_named_rail_ic_pins,
 )
 from .netlist_contract_models import NetlistContract
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 from .swd_endpoint_inventory import SwdEndpointInventory
 
 RULE_ID: DesignLintRuleId = "bus.swd_signal_on_named_rail"
@@ -20,10 +22,22 @@ RULE_ID: DesignLintRuleId = "bus.swd_signal_on_named_rail"
 
 def swd_signal_on_named_rail_candidates(
     observed: NetlistContract,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[NamedRailSignalCandidate, ...]:
     """Review complete SWD endpoints whose SWDIO/SWCLK pin uses a named rail."""
+    if schematic_power_symbols is not None and (
+        netlist_sha256 is None or schematic_power_symbols.netlist_sha256 != netlist_sha256
+    ):
+        raise ValueError("Power-symbol context must match the current native netlist")
     inventory = SwdEndpointInventory.from_netlist(observed)
-    pins = (*assigned_named_rail_ic_pins(observed), *assigned_named_rail_connector_pins(observed))
+    pins = (
+        *assigned_named_rail_ic_pins(observed, schematic_power_symbols=schematic_power_symbols),
+        *assigned_named_rail_connector_pins(
+            observed, schematic_power_symbols=schematic_power_symbols
+        ),
+    )
     roles_by_pin = {
         item.pin.casefold(): item
         for reference in sorted({pin.reference for pin in pins}, key=str.casefold)
@@ -35,7 +49,11 @@ def swd_signal_on_named_rail_candidates(
         if identity is None:
             continue
         source = SwdSignalNamedRailEvidence(
-            pin=NamedRailPinSource(observed=observed, evidence=pin),
+            pin=NamedRailPinSource(
+                observed=observed,
+                evidence=pin,
+                schematic_power_symbols=schematic_power_symbols,
+            ),
             role=identity.role,
             identity_basis=identity.identity_basis,
         )

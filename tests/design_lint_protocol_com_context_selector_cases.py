@@ -28,6 +28,18 @@ PROTOCOL_COM_CONTEXT_RULE_NODE_CASES = (
         "tests/test_jtag_signal_named_rail_native_fixture_lane.py::test_native_jtag_com_global_power_symbol_fault_and_control_repeat",
     ),
     (
+        "bus.swd_signal_on_named_rail",
+        "tests/test_swd_signal_named_rail.py::test_exact_global_com_context_reviews_swd_signal_and_rejects_stale_context",
+    ),
+    (
+        "bus.swd_signal_on_named_rail",
+        "tests/test_design_lint_mcp_parity_swd_signal_named_rail.py::test_swd_com_power_symbol_cli_mcp_parity",
+    ),
+    (
+        "bus.swd_signal_on_named_rail",
+        "tests/test_swd_signal_named_rail_native_fixture_lane.py::test_native_swd_com_global_power_symbol_fault_and_control_repeat",
+    ),
+    (
         "bus.i2c_signal_on_named_rail",
         "tests/test_i2c_signal_named_rail.py::test_exact_global_com_context_reviews_i2c_signal_and_rejects_stale_context",
     ),

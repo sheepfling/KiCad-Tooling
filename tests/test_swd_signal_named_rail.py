@@ -5,6 +5,9 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -16,6 +19,7 @@ from kicad_tooling.hwrepo.models import ComponentContract, ContractCoachReport, 
 from kicad_tooling.hwrepo.swd_endpoint_inventory import SwdEndpointInventory, swd_function_role
 from kicad_tooling.hwrepo.swd_signal_named_rail import swd_signal_on_named_rail_candidates
 from tests.design_lint_fixtures.swd_signal_named_rail import swd_signal_named_rail_netlist
+from tests.schematic_power_symbol_fixture import fixture_power_symbol_context
 
 RULE_ID = "bus.swd_signal_on_named_rail"
 
@@ -337,3 +341,51 @@ def test_reordered_mappings_keep_fingerprint_and_evidence_stable() -> None:
     assert tuple((item.fingerprint, item.evidence) for item in _findings(_report(source))) == tuple(
         (item.fingerprint, item.evidence) for item in _findings(_report(reordered))
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_exact_global_com_context_reviews_swd_signal_and_rejects_stale_context() -> None:
+    observed = swd_signal_named_rail_netlist(rail_pins={"1": "COM"})
+    netlist_sha256 = "c" * 64
+    fault_context = fixture_power_symbol_context(
+        "swd-com-global-power-symbol",
+        "fault.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+    control_context = fixture_power_symbol_context(
+        "swd-com-global-power-symbol",
+        "control.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+
+    assert not _findings(_report(observed))
+    with pytest.raises(ValueError, match="current native netlist"):
+        swd_signal_on_named_rail_candidates(
+            observed,
+            fault_context,
+            netlist_sha256="d" * 64,
+        )
+
+    reports = tuple(
+        evaluate_request(
+            DesignLintEvaluationRequest(
+                project_id="synthetic-swd-com-power-symbol",
+                coach=ContractCoachReport(
+                    status="READY_FOR_REVIEW",
+                    project_id="synthetic-swd-com-power-symbol",
+                    observed=observed,
+                    netlist_sha256=netlist_sha256,
+                ),
+                policy=DesignLintPolicy(),
+                component_map_coverage=ComponentMapCoverageInputs(),
+                schematic_power_symbols=context,
+            )
+        )
+        for context in (fault_context, control_context)
+    )
+    fault_findings = tuple(item for item in reports[0].findings if item.rule_id == RULE_ID)
+    assert tuple(item.subject for item in fault_findings) == (
+        "U1.1: SYS_JTMS-SWDIO on return-like net COM",
+    )
+    assert fault_findings[0].evidence["contextual_power_symbol_name"] == ("COM",)
+    assert not any(item.rule_id == RULE_ID for item in reports[1].findings)

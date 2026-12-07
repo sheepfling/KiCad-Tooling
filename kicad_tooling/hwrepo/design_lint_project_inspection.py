@@ -75,6 +75,7 @@ from .serial_participants import (
     serial_modem_control_role_and_channel,
 )
 from .spi_participants import spi_signal_role_and_channel
+from .swd_endpoint_inventory import swd_function_role
 
 
 def inspect_design_lint_summary(
@@ -261,6 +262,7 @@ def inspect_design_lint_request(
             or i3c_signal_identity(function) is not None
             or spi_signal_role_and_channel(function) is not None
             or bool(jtag_signal_roles(function))
+            or swd_function_role(function) is not None
             or serial_function_role_and_channel(function) is not None
             or serial_flow_control_role_and_channel(function) is not None
             or serial_modem_control_role_and_channel(function) is not None

@@ -40,5 +40,9 @@ def bus_named_rail_candidates(
             schematic_power_symbols,
             netlist_sha256=netlist_sha256,
         ),
-        *swd_signal_on_named_rail_candidates(observed),
+        *swd_signal_on_named_rail_candidates(
+            observed,
+            schematic_power_symbols,
+            netlist_sha256=netlist_sha256,
+        ),
     )

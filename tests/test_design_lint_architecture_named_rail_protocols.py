@@ -65,6 +65,9 @@ I3C_GLOBAL_POWER_SYMBOL_LANE = (
 JTAG_GLOBAL_POWER_SYMBOL_LANE = (
     "kicad_tooling/ci_hosted_jtag_com_power_symbol.py#jtag_com_global_power_symbol_fixture_lane"
 )
+SWD_GLOBAL_POWER_SYMBOL_LANE = (
+    "kicad_tooling/ci_hosted_swd_com_power_symbol.py#swd_com_global_power_symbol_fixture_lane"
+)
 POWER_SYMBOL_CONTEXT = (
     "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context"
 )
@@ -206,6 +209,21 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     assert "kicad_tooling/hwrepo/swd_endpoint_inventory.py#swd_function_role" in swd_refs
     assert CONNECTOR_PIN_EVIDENCE in swd_refs
     assert CONNECTOR_CANDIDATE_REFERENCES in swd_refs
+    assert (
+        "kicad_tooling/hwrepo/swd_signal_named_rail.py#swd_signal_on_named_rail_candidates"
+        in swd_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/design_lint_bus_named_rail_candidates.py#bus_named_rail_candidates"
+        in swd_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+        in swd_refs
+    )
+    assert SWD_GLOBAL_POWER_SYMBOL_LANE in swd_refs
+    assert POWER_SYMBOL_CONTEXT in swd_refs
+    assert POWER_SYMBOL_EVALUATION_REQUEST in swd_refs
 
     assert CONNECTOR_PIN_EVIDENCE in catalog["bus.i2c_signal_on_named_rail"].implementation_refs
     assert I2C_TWO_WIRE_CANDIDATES in catalog["bus.i2c_signal_on_named_rail"].implementation_refs

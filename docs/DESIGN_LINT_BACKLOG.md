@@ -36886,6 +36886,51 @@ acceptance threads while new lint features proceed:
   mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
   installed-package checks, and external public-template verification and
   playtest passed. Receipt: `build/ci/run-4ntti3kz`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1022`, commit
+  `6f1fe75ce79a55595069a87cf0dc4468893bc6b5`, passed GitHub Actions run 1489.
+  Tag-scope resolution, the focused lint gate, and installed-wheel rehearsal
+  against the pinned public template passed. Package and preview jobs were
+  skipped under prerelease policy.
+
+#### LINT-660 — Carry source-bound COM context into SWD named-rail review
+
+- **Status:** Extended `bus.swd_signal_on_named_rail` so exact `COM` produces
+  its existing REVIEW candidate only when the current source-hashed schematic
+  tree contains a placed global power symbol with exact value `COM`, bound to
+  the current native netlist digest. A bare local `COM` label remains quiet.
+- **Gap closed:** SWD had its own complete pin-role inventory, but its named-
+  rail adapter did not receive the shared power-symbol context and project
+  inspection did not use SWD role metadata to request it. Both now carry the
+  same typed, digest-bound context path used by the other debug interfaces.
+- **Predicate boundary:** This deterministic name clue does not establish
+  board ground, net potential, required SWD connectivity, PCB copper, physical
+  continuity, or a defect. The configurable rule remains default REVIEW.
+- **Fixtures:** Synthetic typed tests hold the `SYS_JTMS-SWDIO` to `COM`
+  assignment constant and vary whether the exact global power symbol is
+  placed. CLI/MCP parity uses the same source-bound report. Digest-pinned
+  native fixtures check stable assignments, zero active ERC errors, and
+  REVIEW only for the global-symbol fault on KiCad 10.0.0 and 10.0.5.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_swd_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_swd_signal_named_rail.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.swd_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_SWD_SIGNAL_NAMED_RAIL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_swd_signal_named_rail_native_fixture_lane.py \
+    -k swd_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.swd_signal_on_named_rail")'
+  ```
+
+- **Local verification:** The rule-scoped CI run passed 18 tests with 12,019
+  deselected, including CLI/MCP parity and the source-bound fault/control
+  fixtures on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
+  installed-package checks, and external public-template verification and
+  playtest passed. Receipt: `build/ci/run-a16g0zbc`.
 - **Hosted acceptance:** Pending the annotated tag run.
 
 ## Completion and release gate
