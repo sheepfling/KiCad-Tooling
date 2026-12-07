@@ -898,7 +898,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1015):** LINT-652
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1016):** LINT-653
+  extends exact signed and motor supply-name clues. GitHub Actions run
+  `47867110839` passed tag-scope resolution, the focused lint gate, and the
+  installed-wheel rehearsal against the pinned public template. Package and
+  preview jobs were skipped under prerelease policy. See the LINT-653 record
+  below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1015):** LINT-652
   reviews mixed direct and split USB multi-pin topologies. GitHub Actions run
   `47859933433` passed tag-scope resolution, the focused lint gate, and the
   installed-wheel rehearsal against the pinned public template. Package and
@@ -36568,6 +36574,11 @@ acceptance threads while new lint features proceed:
   Linux/Windows Pyright, wheel/sdist builds, installed-origin/version checks,
   and the external public-template inventory/surface/verification/playtest
   rehearsal passed. Receipt: `build/ci/run-op3cxfja`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1016`, commit
+  `b82745f46700f7f01a956bbec5c26300f9475b1c`, passed GitHub Actions run
+  `47867110839`. Tag-scope resolution, the focused lint gate, and installed-
+  wheel rehearsal against the pinned public template passed. Package and
+  preview jobs were skipped under prerelease policy.
 - **Boundary:** A rail-like name does not establish electrical potential,
   connector purpose, or a defect. This cue cannot infer component function,
   connectivity intent, or PCB copper continuity.
