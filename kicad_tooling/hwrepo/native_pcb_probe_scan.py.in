@@ -440,13 +440,16 @@ def main(
         board,
     )
 
+    via_pad_overlaps = native_via_pad_overlap_observations(pad_geometry, via_objects)
+
     output: NativeProbeSnapshot = {
-        "schema_version": "23",
+        "schema_version": "24",
         "board_sha256": sha256(board_path),
         "kicad_version": native_pcbnew.GetBuildVersion(),
         "zones_refilled": zones_refilled,
         "pads": sorted(pad_rows.values(), key=lambda row: row["pad"].casefold()),
         "vias": sorted(via_rows.values(), key=lambda row: row["id"]),
+        "via_pad_overlaps": via_pad_overlaps,
         "net_ties": sorted(ties, key=lambda row: row["reference"].casefold()),
         "zones": sorted(
             zone_rows.values(),

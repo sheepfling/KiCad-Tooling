@@ -27,6 +27,7 @@ def compare_schematic_pcb_values(
         "21",
         "22",
         "23",
+        "24",
     }:
         raise ValueError(
             "PCB component value comparison requires native snapshot schema 13 or later"

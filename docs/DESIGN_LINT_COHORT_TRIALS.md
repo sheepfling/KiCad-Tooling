@@ -2900,10 +2900,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 445 active rules. Each entry has a deterministic predicate, evidence
+contains 446 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 445 active rules, 378 default to `review`, 65 to `off`, and
+Of the 446 active rules, 378 default to `review`, 66 to `off`, and
 `pcb.required_fitted_reference` and
 `pcb.required_board_only_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
@@ -2960,7 +2960,28 @@ it does not claim field validation or effectiveness against private boards.
   through PCB copper. False-positive precision and reviewer-time savings are
   unmeasured; no external source code or board fixture was copied.
 
+## Source screen: ThomsonLint via and SMD-pad overlap
+
+- **Source:** Read-only inspection of ThomsonLint's KiCad exporter change at
+  [commit `8567afa30aa1212a5362d0d1ac306cf860645558`][thomson-via-pad-commit].
+- **Documented signal:** The exporter identifies a via drill overlapping pad
+  copper and presents it for reviewer attention. This is a useful geometric
+  cue; assembly intent and via filling/capping are separate facts.
+- **Local delta:** The tooling now measures KiCad's native effective drill and
+  SMD-pad copper shapes in a source-bound snapshot. It is deterministic,
+  defaults off, and emits REVIEW when enabled. The new schema 24 inventory is
+  explicit while old schema 23 receipts remain readable. Synthetic fault and
+  clear-control boards passed twice on digest-pinned KiCad 10.0.0 and 10.0.5.
+- **Disposition and limits:** Adopt the small geometry heuristic, not the
+  upstream exporter or code. Exact native shapes avoid a copied parser or a
+  custom pad-shape approximation. The rule does not infer via fill/cap,
+  solderability, fabrication capability, or defect status. No upstream board
+  fixture or implementation code was stored; reviewer precision remains
+  unmeasured.
+
 ## Source links
+
+[thomson-via-pad-commit]: https://github.com/holla2040/ThomsonLint/commit/8567afa30aa1212a5362d0d1ac306cf860645558
 
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
 [antmicro-orin-revision]: https://github.com/antmicro/jetson-orin-baseboard/commit/34f0e7f

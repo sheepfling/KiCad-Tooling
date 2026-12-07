@@ -27,6 +27,7 @@ from .pcb_connectivity_observations import (
 from .pcb_connectivity_probe_validation import validate_access_probe_relationships
 from .pcb_connectivity_surface_validation import validate_outer_copper_surface_evidence
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceObservation
+from .pcb_via_pad_models import PcbViaPadOverlapObservation, validate_via_pad_overlap_snapshot
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +79,7 @@ class PcbConnectivitySnapshot(StrictModel):
         "21",
         "22",
         "23",
+        "24",
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText
@@ -88,6 +90,7 @@ class PcbConnectivitySnapshot(StrictModel):
     net_ties: tuple[PcbNetTieObservation, ...]
     zones: tuple[PcbZoneObservation, ...]
     vias: tuple[PcbViaObservation, ...] = ()
+    via_pad_overlaps: tuple[PcbViaPadOverlapObservation, ...] = ()
     access_probe_observations: tuple[PcbAccessProbeObservation, ...] = ()
     access_probe_requests_sha256: Digest | None = None
     tracks: tuple[PcbTrackObservation, ...] = ()
@@ -117,6 +120,7 @@ class PcbConnectivitySnapshot(StrictModel):
         index = _build_connectivity_index(self)
         _validate_pad_relationships(self, index)
         _validate_via_relationships(self, index)
+        validate_via_pad_overlap_snapshot(self, index.pads_by_reference, index.vias_by_id)
         _validate_zone_relationships(self, index, schema_version)
         _validate_snapshot_inventory_contract(self, schema_version)
         _validate_track_relationships(self, index, schema_version)

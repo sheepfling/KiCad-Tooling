@@ -101,6 +101,7 @@ def _route_edge_coverage(
         "21",
         "22",
         "23",
+        "24",
     }:
         zone = zones.get((zone_uuid, plane_layer.casefold()))
         island = (

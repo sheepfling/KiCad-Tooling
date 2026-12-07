@@ -413,10 +413,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 445 rules are implemented with synthetic regression coverage.
+The following 446 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 445 active rules.
+The catalog currently contains 446 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -867,6 +867,7 @@ skipped under prerelease policy.
 - `bus.usb_c_generic_connector_cc_pair_review`
 - `pcb.explicit_thermal_pad_scope_unreviewed`
 - `pcb.thermal_via_coverage`
+- `pcb.via_pad_overlap_review`
 - `pcb.differential_pair_route_skew`
 - `pcb.differential_pair_route_layer_mismatch`
 - `pcb.differential_pair_reference_via_stitching`
@@ -5069,7 +5070,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 445 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 446 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36384,6 +36385,51 @@ acceptance threads while new lint features proceed:
   run native KiCad fixtures; LINT-648's earlier digest-pinned Docker run is
   recorded above.
 
+#### LINT-650 — Review native via-drill overlap with fitted SMD pad copper
+
+- **Status:** Added an opt-in deterministic PCB heuristic that measures the
+  exact native via-hole and effective outer-layer SMD copper shapes. It emits a
+  source-bound REVIEW finding for each collision. The rule defaults to `off`;
+  projects can enable it and use the existing rule override to select `review`,
+  `block`, or `off`.
+- **Cohort input:** ThomsonLint's read-only KiCad exporter update at
+  [commit `8567afa30aa1212a5362d0d1ac306cf860645558`][thomson-via-pad-commit]
+  identifies via-in-pad geometry for review. This prompted a local comparison;
+  no cohort implementation or board fixture was copied.
+- **Evidence and boundary:** Native snapshots now use schema 24 with an
+  explicit `via_pad_overlaps` inventory. Schema 23 receipts remain readable.
+  Findings bind the exact board, snapshot, probe, KiCad version, and image. The
+  native helper checks only fitted, numbered SMD pads on shared F.Cu/B.Cu
+  layers against KiCad's effective via-hole shape. It records net and tenting
+  evidence without inferring intent. The tooling-owned synthetic inputs are in
+  the [fixture notes](../tests/fixtures/design_lint/pcb-via-pad-overlap/README.md).
+- **Limitations:** Filling, capping, assembly rules, and fabrication capability
+  are not established by this collision. The rule does not assert solder
+  wicking or a defect. Through-hole pads, DNP and unnumbered pads, inner-only
+  copper, and non-via holes are outside the predicate. Only KiCad 10.0.0 and
+  10.0.5 digest-pinned images are validated.
+- **Verification:** Synthetic fault/control boards pass through native Docker
+  capture twice each on KiCad 10.0.0 and 10.0.5; the fault emits the same
+  finding on repeated capture, and the clear control stays quiet. Pure tests
+  cover opt-in policy, schema-23 compatibility, schema-24 inventory
+  completeness, unsupported-version reporting, source evidence, output order,
+  and CLI/MCP parity. No external project source was stored.
+- **Selection:** Run
+
+  ```sh
+  python -I -m pytest \
+    tests/test_pcb_via_pad_overlap.py \
+    tests/test_design_lint_mcp_parity_pcb_via_pad_overlap.py \
+    -m 'design_lint and pcb_lint'
+  ```
+
+  Run native cases with:
+
+  ```sh
+  KICAD_RUN_NATIVE_PCB_FIXTURES=1 python -I -m pytest \
+    tests/test_pcb_via_pad_overlap_native_fixture_lane.py
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -36469,6 +36515,7 @@ quality, or first-article continuity.
 [kicad-10-project-drc-exclusions]: https://gitlab.com/kicad/code/kicad/-/blob/10.0.7/pcbnew/board_design_settings.cpp
 [kicad-file-doctor-missing-symbol]: https://github.com/94xhn/kicad-file-doctor/blob/45133533e05aeabb7ef150d3a95084c318f16c9d/kicad_file_doctor/checks.py
 [kicad-file-doctor-license]: https://github.com/94xhn/kicad-file-doctor/blob/45133533e05aeabb7ef150d3a95084c318f16c9d/LICENSE
+[thomson-via-pad-commit]: https://github.com/holla2040/ThomsonLint/commit/8567afa30aa1212a5362d0d1ac306cf860645558
 [cp2102n-data-sheet]: https://www.silabs.com/documents/public/data-sheets/cp2102n-datasheet.pdf
 [cohort-lint-444]: https://github.com/94xhn/kicad-board-lint/tree/3296d71
 [lint086-cp2102]: https://github.com/MAATHES-THILAK-K/USB_TO_UART-CP2102

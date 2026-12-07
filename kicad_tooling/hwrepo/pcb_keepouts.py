@@ -54,6 +54,7 @@ def pcb_keepout_entries(
             "21",
             "22",
             "23",
+            "24",
         }:
             issues.append("Native PCB snapshot schema 11 or newer rule-area evidence is required")
         elif not matches:

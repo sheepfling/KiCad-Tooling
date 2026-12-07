@@ -126,6 +126,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "pcb.required_board_only_reference",
             "pcb.track_angle_geometry_review",
             "pcb.unmapped_acute_track_corner_review",
+            "pcb.via_pad_overlap_review",
             "pcb.switching_regulator_loop_map_coverage",
             "pcb.power_pin_net_track_width_map_coverage",
             "power.ic_decoupling_map_pin_coverage",

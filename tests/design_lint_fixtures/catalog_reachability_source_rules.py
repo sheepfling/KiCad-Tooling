@@ -107,6 +107,7 @@ def source_bound_rule_ids() -> frozenset[str]:
                 "connector.unreviewed_passive_return_assignment",
                 "connector.unreviewed_passive_contact_assignment",
                 "connector.unreviewed_active_contact_assignment",
+                "pcb.via_pad_overlap_review",
             }
         )
         | schematic_erc_global_severity_rule_ids()

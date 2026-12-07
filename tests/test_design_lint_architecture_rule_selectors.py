@@ -34,6 +34,9 @@ from tests.design_lint_pcb_signal_path_unmapped_fromto_rule_selector_cases impor
 from tests.design_lint_pcb_signal_path_unmapped_rule_selector_cases import (
     PCB_SIGNAL_PATH_UNMAPPED_RULE_NODE_CASES,
 )
+from tests.design_lint_pcb_via_pad_overlap_rule_selector_cases import (
+    PCB_VIA_PAD_OVERLAP_RULE_NODE_CASES,
+)
 from tests.design_lint_power_input_coverage_selector_cases import (
     POWER_INPUT_COVERAGE_RULE_NODE_CASES,
 )
@@ -53,6 +56,7 @@ RULE_NODE_CASES = (
     *INTERFACE_RULE_NODE_CASES,
     *NUMBERED_RETURN_RULE_NODE_CASES,
     *PCB_RULE_NODE_CASES,
+    *PCB_VIA_PAD_OVERLAP_RULE_NODE_CASES,
     *PCB_EXACT_NET_SCOPE_RULE_NODE_CASES,
     *PCB_EXACT_NETCLASS_SCOPE_RULE_NODE_CASES,
     *PCB_EXACT_REFERENCE_SCOPE_RULE_NODE_CASES,

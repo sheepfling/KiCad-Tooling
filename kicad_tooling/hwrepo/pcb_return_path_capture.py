@@ -29,6 +29,7 @@ NATIVE_PROBE_SOURCE_PARTS = (
     "native_pcb_probe_holes.py.in",
     "native_pcb_probe_geometry.py.in",
     "native_pcb_probe_touch_clearance.py.in",
+    "native_pcb_probe_via_pad.py.in",
     "native_pcb_probe_scan.py.in",
 )
 

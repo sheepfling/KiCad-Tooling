@@ -172,6 +172,15 @@ class ViaSnapshotObservation(ViaObservation):
     multiplicity: int
 
 
+class ViaPadOverlapObservation(TypedDict):
+    via_id: str
+    pad: str
+    layer: Literal["F.Cu", "B.Cu"]
+    via_net: str | None
+    pad_net: str | None
+    via_tented_on_layer: bool
+
+
 class NetTieObservation(TypedDict):
     reference: str
     footprint: str
@@ -198,12 +207,13 @@ class TrackObservation(TypedDict):
 
 
 class NativeProbeSnapshot(TypedDict):
-    schema_version: Literal["23"]
+    schema_version: Literal["24"]
     board_sha256: str
     kicad_version: str
     zones_refilled: bool
     pads: list[PadObservation]
     vias: list[ViaSnapshotObservation]
+    via_pad_overlaps: list[ViaPadOverlapObservation]
     net_ties: list[NetTieObservation]
     zones: list[ZoneObservation]
     rule_areas: list[RuleAreaObservation]

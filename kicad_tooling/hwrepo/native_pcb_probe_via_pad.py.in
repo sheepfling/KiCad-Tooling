@@ -1,0 +1,45 @@
+# Native SMD-pad and via-drill overlap observations.
+
+
+def native_via_pad_overlap_observations(
+    pad_geometry: list[tuple[str, bool, NativePad]],
+    via_objects: list[tuple[str, NativeVia]],
+) -> list[ViaPadOverlapObservation]:
+    """Measure exact drill-shape intersection with fitted SMD copper on outer layers."""
+    outer_layers: tuple[tuple[Literal["F.Cu", "B.Cu"], int], ...] = (
+        ("F.Cu", native_pcbnew.F_Cu),
+        ("B.Cu", native_pcbnew.B_Cu),
+    )
+    observations: dict[tuple[str, str, str], ViaPadOverlapObservation] = {}
+    via_holes: dict[str, NativeShape] = {}
+    for via_id, via in via_objects:
+        via_hole = via_holes.get(via_id)
+        if via_hole is None:
+            via_hole = via.GetEffectiveHoleShape()
+            if via_hole is None or via_hole.IsNull():
+                raise ValueError(f"KiCad returned no effective drill shape for via {via_id}")
+            via_holes[via_id] = via_hole
+        for pad_reference_value, dnp, pad in pad_geometry:
+            if not pad_reference_value or dnp or pad.GetAttribute() != native_pcbnew.PAD_ATTRIB_SMD:
+                continue
+            pad_layers = pad.GetLayerSet()
+            for layer_name, layer_id in outer_layers:
+                if not pad_layers.Contains(layer_id) or not via.GetLayerSet().Contains(layer_id):
+                    continue
+                pad_shape = pad.GetEffectiveShape(layer_id)
+                if pad_shape is None or pad_shape.IsNull():
+                    raise ValueError(
+                        f"KiCad returned no effective copper shape for SMD pad {pad_reference_value}"
+                    )
+                if not pad_shape.Collide(via_hole, 0):
+                    continue
+                key = (via_id, pad_reference_value.casefold(), layer_name.casefold())
+                observations[key] = {
+                    "via_id": via_id,
+                    "pad": pad_reference_value,
+                    "layer": layer_name,
+                    "via_net": via.GetNetname() or None,
+                    "pad_net": pad.GetNetname() or None,
+                    "via_tented_on_layer": bool(via.IsTented(layer_id)),
+                }
+    return [observations[key] for key in sorted(observations)]

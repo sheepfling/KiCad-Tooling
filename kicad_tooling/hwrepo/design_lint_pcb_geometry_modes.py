@@ -51,6 +51,7 @@ def resolve_pcb_geometry_scan_modes(
         ),
         "pcb.touch_pad_reference_clearance": selected("pcb.touch_pad_reference_clearance"),
         "pcb.thermal_via_coverage": selected("pcb.thermal_via_coverage"),
+        "pcb.via_pad_overlap_review": selected("pcb.via_pad_overlap_review", "off"),
         "pcb.fiducial_count": selected("pcb.fiducial_count"),
         "pcb.schematic_component_inventory": inventory.inventory,
         "pcb.schematic_pcb_dnp_mismatch": inventory.population,
@@ -98,6 +99,7 @@ def resolve_pcb_geometry_scan_modes(
         )
     }
     disabled["inventory"] = not inventory_required
+    disabled["via_pad_overlap"] = rules["pcb.via_pad_overlap_review"] == "off"
     return PcbGeometryScanModes(
         inventory_modes=inventory,
         inventory_required=inventory_required,

@@ -62,6 +62,10 @@ from .pcb_track_width_models import (
     PcbTrackWidthCoverageReport,
     PcbTrackWidthMap,
 )
+from .pcb_via_pad import (
+    pcb_via_pad_overlap_candidates,
+    unavailable_via_pad_overlap_candidates,
+)
 from .project_models import ProjectKind
 
 
@@ -112,6 +116,7 @@ def scan_pcb_geometry(
         and thermal_via_map is None
         and fiducial_map is None
         and not track_angle_geometry_scan_required(config, policy)
+        and scan_modes.disabled["via_pad_overlap"]
         and not scan_modes.inventory_required
     ):
         return (
@@ -123,6 +128,7 @@ def scan_pcb_geometry(
     if (
         all(scan_modes.disabled.values())
         and not track_angle_geometry_scan_required(config, policy)
+        and scan_modes.disabled["via_pad_overlap"]
         and not scan_modes.route_measurement_active
     ):
         return (
@@ -264,6 +270,11 @@ def scan_pcb_geometry(
                 coach.source_hashes,
                 evidence=evidence,
                 netlist_sha256=netlist_sha256,
+            )
+            + (
+                pcb_via_pad_overlap_candidates(evidence, netlist_sha256)
+                if not scan_modes.disabled["via_pad_overlap"]
+                else ()
             ),
         )
     except (OSError, ValueError, TypeError) as exc:
@@ -463,5 +474,10 @@ def scan_pcb_geometry(
             policy,
             coach.source_hashes,
             issue=issue,
+        )
+        + (
+            unavailable_via_pad_overlap_candidates(config, coach.source_hashes, issue)
+            if not scan_modes.disabled["via_pad_overlap"]
+            else ()
         ),
     )

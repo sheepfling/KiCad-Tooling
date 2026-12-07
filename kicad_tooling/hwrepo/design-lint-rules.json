@@ -18087,6 +18087,53 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_thermal_vias.py#pcb_thermal_via_entries"
     },
     {
+      "rule_id": "pcb.via_pad_overlap_review",
+      "title": "Review native via drill overlap with fitted SMD pad copper",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_via_pad.py#pcb_via_pad_overlap_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound native KiCad pcbnew effective via-hole and fitted SMD-pad copper shapes in PCB snapshot schema 24",
+      "predicate": "When explicitly enabled, emit one REVIEW candidate for each native exact effective via drill shape that collides with a fitted SMD pad's effective outer-layer copper shape on a shared F.Cu or B.Cu layer. Bind each finding to the authoritative board hash, probe and snapshot hashes, exact KiCad version, image, pad and via identities, nets, and layer. Emit incomplete evidence when native capture fails or the exact KiCad version is outside the validated set.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned pcbnew profiles; exact project version and image are checked"
+      ],
+      "limitations": [
+        "The rule is opt-in and defaults off. It is a deterministic geometry review cue; filling, capping, tenting, fabrication capability, and assembly intent are not established by the copper/drill collision.",
+        "Only fitted SMD pads on F.Cu or B.Cu and native via effective drill shapes are checked. Through-hole pads, unnumbered pads, DNP footprints, inner-only copper, non-via holes, and custom manufacturer processes are outside this predicate.",
+        "A finding does not assert a defect or predict solder wicking. A quiet result does not prove every via is manufacturable, correctly filled, or electrically adequate. The native API's effective shapes define the geometry; no custom or trapezoid approximation is introduced by this rule."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_via_pad_overlap.test_overlap_candidate_carries_source_receipts_and_review_semantics",
+        "tests.test_pcb_via_pad_overlap.test_schema_24_requires_overlap_inventory_and_schema_23_remains_readable",
+        "tests.test_pcb_via_pad_overlap.test_enabled_scan_reports_capture_failure_and_default_off_skips_capture",
+        "tests.test_pcb_via_pad_overlap_native_fixture_lane.test_native_fault_and_control_are_source_bound",
+        "tests.test_design_lint_mcp_parity_pcb_via_pad_overlap.test_via_pad_overlap_review_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_via_pad_overlap.test_no_overlap_is_quiet_and_observation_order_does_not_change_candidates",
+        "tests.test_pcb_via_pad_overlap.test_via_pad_review_is_opt_in_and_can_be_configured_per_project",
+        "tests.test_pcb_via_pad_overlap.test_enabled_scan_reports_capture_failure_and_default_off_skips_capture",
+        "tests.test_pcb_via_pad_overlap_native_fixture_lane.test_native_fault_and_control_are_source_bound"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_via_pad_overlap.test_no_overlap_is_quiet_and_observation_order_does_not_change_candidates"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_via_pad.py#pcb_via_pad_overlap_candidates",
+        "kicad_tooling/hwrepo/pcb_via_pad_models.py#validate_via_pad_overlap_snapshot",
+        "kicad_tooling/hwrepo/native_pcb_probe_via_pad.py.in#native_via_pad_overlap_observations",
+        "kicad_tooling/hwrepo/design_lint_pcb_geometry_modes.py#resolve_pcb_geometry_scan_modes",
+        "kicad_tooling/hwrepo/design_lint_pcb_geometry_scan.py#scan_pcb_geometry",
+        "kicad_tooling/hwrepo/design_lint_pcb_geometry_capture.py#capture_pcb_geometry_source"
+      ]
+    },
+    {
       "rule_id": "pcb.schematic_component_inventory",
       "title": "Schematic and native PCB component inventory differ",
       "status": "active",
