@@ -2985,6 +2985,12 @@ skipped. The synthetic suite covers IC and connector USB2 polarities, numbered
 ports, SuperSpeed directions and sides, policy overrides, ambiguous evidence,
 ordering, and repair. Digest-pinned native KiCad 10.0.0 and 10.0.5 fault/control
 exports exercise USB2 D+/D- on both a connector and an IC.
+The shared named-rail classifier recognizes bounded `AVSS` and `DVSS` label
+tokens as return-like clues for every rule that consumes it; this extends
+text-based review only and does not assert that those nets are board ground or
+electrically common. Signal-like labels such as `V24.RX`,
+`V1_CLK1`, `V2OUT`, `SDIO_CMD/3V3`, and `EN_VCC`, plus `COM`, `VGND`, and
+`BKGND`, remain controls for non-applicable names.
 The synthetic source hashes and fixture limits are recorded in the
 [fixture notes](../tests/fixtures/design_lint/usb-signal-named-rail/README.md).
 

@@ -36202,6 +36202,37 @@ acceptance threads while new lint features proceed:
   finding. The global marker, catalog-integrity, fixture-reachability, and
   power-module collection checks remain broad.
 
+#### LINT-645 — Recognize AVSS/DVSS as bounded named return clues
+
+- **Status:** Implemented as a bounded, case-insensitive label clue in the
+  shared named-rail role service, affecting all its consumers. AVSS/DVSS never
+  establish common-ground connectivity, electrical potential, or a project
+  requirement. The USB named-rail rule remains a default REVIEW prompt and can
+  be configured or ignored per project.
+- **Reason:** The kicad-happy v3.0.2 release documents AVSS/DVSS among its
+  ground-name heuristics. The local source screen found that these names were
+  not yet classified as return-like by `bus.usb_signal_on_named_rail`, so a
+  direct USB data-pin assignment to either label produced no prompt. The
+  selected cue is independent local logic; no analyzer code or board source
+  was imported.
+- **Coverage:** Synthetic fault/control tests include AVSS, DVSS, compound
+  labels, signal-like and virtual-ground controls, and explicit CLI/MCP parity.
+  Digest-pinned native schematic exports cover the AVSS fault and neutral-net
+  control with KiCad 10.0.0 and 10.0.5. The fixture and its SHA-256 are
+  recorded under `tests/fixtures/design_lint/usb-signal-named-rail/`.
+- **Verification:** Docker USB synthetic and CLI/MCP parity tests passed
+  (42 tests, 2.43 seconds). The exact rule prerelease selector passed 46 tests
+  with 11,900 deselected in 17.22 seconds, including the digest-pinned native
+  fixture lane on KiCad 10.0.0 and 10.0.5. The full Docker
+  `design_lint and catalog_lint` slice passed (775 tests, 11,171 deselected in
+  66.68 seconds). Ruff formatting/check, repository Markdown, and mdrepo checks
+  passed. A broader interface-area run was stopped at 40% after exposing 12
+  failures across architecture, CAN, control-input, scanner-parity, and
+  CLI/MCP tests; it did not complete and is not counted as passing evidence.
+- **Boundary:** This adds a name-based REVIEW clue only. It does not join
+  grounds, validate any USB electrical design, or claim a defect in a user
+  board. Real-board precision and reviewer-time gain remain unmeasured.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

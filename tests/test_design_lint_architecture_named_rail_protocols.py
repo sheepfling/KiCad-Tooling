@@ -208,6 +208,7 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     usb_signal_refs = catalog["bus.usb_signal_on_named_rail"].implementation_refs
     assert CONNECTOR_PIN_EVIDENCE in usb_signal_refs
     assert CONNECTOR_CANDIDATE_REFERENCES in usb_signal_refs
+    assert "kicad_tooling/hwrepo/named_rail_roles.py#named_rail_role_clue" in usb_signal_refs
     usb_c_cc_refs = catalog["bus.usb_c_cc_signal_on_named_rail"].implementation_refs
     assert CONNECTOR_PIN_EVIDENCE in usb_c_cc_refs
     assert CONNECTOR_CANDIDATE_REFERENCES in usb_c_cc_refs

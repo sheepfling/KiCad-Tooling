@@ -2891,6 +2891,31 @@ reachable from a synthetic fault case, and every named fixture still exists and
 runs. `synthetic_validated` means regression-tested against authored fixtures;
 it does not claim field validation or effectiveness against private boards.
 
+## Source screen: kicad-happy v3.0.2 AVSS/DVSS name cue
+
+- **Source:** Read-only review of the public
+  [kicad-happy v3.0.2 release][happy-v302-release].
+- **Documented behavior:** The release describes AVSS and DVSS as ground labels,
+  while explicitly distinguishing virtual ground (`VGND`), signal-like names,
+  and context-dependent `COM`. The release also warns that name-based ground
+  classification remains heuristic.
+- **Local comparison:** The existing `named_rail_role_clue` already used a
+  narrow return-name recognizer, but AVSS/DVSS did not match it. The local
+  USB-data named-rail rule therefore lacked a REVIEW clue for these labels.
+  `GROUND`, `AGND`, and `PGND` were already recognized, so the local delta is
+  limited to AVSS/DVSS.
+  A bounded, case-insensitive AVSS/DVSS token check now adds that clue for all
+  consumers of the shared classifier. The independent regression preserves
+  signal-like and virtual-ground controls and explicitly verifies CLI/MCP
+  parity. Synthetic native schematic exports
+  are digest-pinned for KiCad 10.0.0 and 10.0.5.
+- **Disposition and limits:** Adopt the specific name-classification cue, not
+  the external analyzer. The outcome is review evidence only: it does not prove
+  common ground, continuity, or electrical potential. The local synthetic
+  case demonstrates incremental prompt coverage; precision on real boards and
+  reviewer-time savings are unmeasured. No external source or project fixture
+  was copied.
+
 ## Source links
 
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
@@ -2910,6 +2935,7 @@ it does not claim field validation or effectiveness against private boards.
 [happy-value-syntax-v301]: https://github.com/aklofas/kicad-happy/blob/7d9d4d9fef87ac2d3eb16cfc5cdc9a0869f417f4/CHANGELOG.md
 [happy-v232-commit]: https://github.com/aklofas/kicad-happy/commit/2fd9aa0fe2d620f36627d9221e8b1393987ae38e
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
+[happy-v302-release]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
 [usb2-hub-license]: <https://github.com/brainsmoke/usb2_hub/blob/a6288e2ffc4866b52eb5f64b998376bd619a7674/LICENSE>
 [usb2-hub-revision]: https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674
 [stickhub-license]: https://github.com/rbtsco/StickHub/blob/5f369a785bedc4b1d3b99222c841ac684e04f016/LICENSE.md

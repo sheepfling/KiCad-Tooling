@@ -35,6 +35,12 @@ def _report(observed: NetlistContract, policy: DesignLintPolicy | None = None):
     ("function", "pin", "rail", "family", "side"),
     (
         ("USB_DP", "U1.1", "GND", "USB 2.0 data", "positive"),
+        ("USB_DP", "U1.1", "AVSS", "USB 2.0 data", "positive"),
+        ("USB_DP", "U1.1", "avss", "USB 2.0 data", "positive"),
+        ("USB_DM", "U1.2", "DVSS", "USB 2.0 data", "negative"),
+        ("USB_DM", "U1.2", "dvss", "USB 2.0 data", "negative"),
+        ("USB_DP", "U1.1", "AVSS_CODEC", "USB 2.0 data", "positive"),
+        ("USB_DM", "U1.2", "DVSS_PHY", "USB 2.0 data", "negative"),
         ("USB_DM", "U1.2", "+3V3", "USB 2.0 data", "negative"),
         ("DP1", "U1.1", "GND", "USB 2.0 data port 1", "positive"),
         ("DM1", "U1.2", "+5V", "USB 2.0 data port 1", "negative"),
@@ -52,10 +58,12 @@ def test_supported_usb_data_functions_on_named_rails_request_review(
 
     assert report.status == "REVIEW"
     assert len(findings) == 1
-    assert (
-        findings[0].subject
-        == f"{pin}: {function} on {'return-like' if rail == 'GND' else 'supply-like'} net {rail}"
+    role = (
+        "return-like"
+        if rail in {"GND", "AVSS", "avss", "DVSS", "dvss", "AVSS_CODEC", "DVSS_PHY"}
+        else "supply-like"
     )
+    assert findings[0].subject == f"{pin}: {function} on {role} net {rail}"
     assert findings[0].evidence["usb_signal_family"] == (family,)
     assert findings[0].evidence["usb_pair_side"] == (side,)
 
@@ -64,6 +72,8 @@ def test_supported_usb_data_functions_on_named_rails_request_review(
     ("function", "pin", "rail", "family", "side"),
     (
         ("USB_DP", "J1.1", "GND", "USB 2.0 data", "positive"),
+        ("USB_DP", "J1.1", "AVSS", "USB 2.0 data", "positive"),
+        ("USB_DM", "J1.2", "DVSS", "USB 2.0 data", "negative"),
         ("USB_DM", "J1.2", "+3V3", "USB 2.0 data", "negative"),
         ("DP1", "J1.1", "GND", "USB 2.0 data port 1", "positive"),
         ("SSTX+", "J1.1", "+5V", "USB SuperSpeed TX", "positive"),
@@ -78,9 +88,8 @@ def test_supported_usb_connector_data_functions_on_named_rails_request_review(
 
     assert report.status == "REVIEW"
     assert len(findings) == 1
-    assert findings[0].subject == (
-        f"{pin}: {function} on {'return-like' if rail == 'GND' else 'supply-like'} net {rail}"
-    )
+    role = "return-like" if rail in {"GND", "AVSS", "DVSS"} else "supply-like"
+    assert findings[0].subject == (f"{pin}: {function} on {role} net {rail}")
     assert findings[0].evidence["usb_signal_family"] == (family,)
     assert findings[0].evidence["usb_pair_side"] == (side,)
 
@@ -94,6 +103,28 @@ def test_power_control_and_unrecognized_functions_are_quiet(function: str) -> No
 
 def test_neutral_net_labels_do_not_request_review() -> None:
     report = _report(usb_signal_on_named_rail_netlist(rail_name="USB_D+"))
+
+    assert not any(item.rule_id == RULE_ID for item in report.findings)
+
+
+@pytest.mark.parametrize(
+    "net_name",
+    (
+        "V24.RX",
+        "V1_CLK1",
+        "V2OUT",
+        "SDIO_CMD/3V3",
+        "EN_VCC",
+        "COM",
+        "VGND",
+        "BKGND",
+        "XAVSS",
+        "AVSS1",
+        "DVSS2",
+    ),
+)
+def test_signal_and_virtual_ground_labels_do_not_request_rail_review(net_name: str) -> None:
+    report = _report(usb_signal_on_named_rail_netlist(rail_name=net_name))
 
     assert not any(item.rule_id == RULE_ID for item in report.findings)
 
