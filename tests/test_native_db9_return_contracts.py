@@ -24,6 +24,7 @@ from kicad_tooling.hwrepo.design_lint_returns_pcb_contract import (
     connector_return_path_configuration_candidates,
 )
 from kicad_tooling.hwrepo.electrical import selected_config
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import CommandEvidence, DesignLintPolicy, NetlistContract
 from tests.design_lint_fixtures.connector_coverage import db9_return_coverage
 from tests.design_lint_fixtures.connector_peer_pin_cases import peer_pin_case_contracts
@@ -188,6 +189,7 @@ def test_db9_return_lane_exports_only_fault_and_control(
         assert argv[argv.index("--entrypoint") + 1] == "/bin/sh"
         assert argv[argv.index("--platform") + 1] == "linux/amd64"
         assert image in argv
+        assert "sch erc --format json --severity-all" in argv[-1]
 
         mounts = tuple(argv[index + 1] for index, item in enumerate(argv[:-1]) if item == "-v")
         source_mount = next(item for item in mounts if item.endswith(":/fixtures:ro"))
@@ -201,6 +203,17 @@ def test_db9_return_lane_exports_only_fault_and_control(
             for run in ("first", "repeat"):
                 (output_directory / f"{case}.{run}.netlist.xml").write_text(
                     f"synthetic {case} export {run}\n", encoding="utf-8"
+                )
+                (output_directory / f"{case}.{run}.erc.json").write_text(
+                    json.dumps(
+                        {
+                            "kicad_version": "10.0.0",
+                            "coordinate_units": "mm",
+                            "source": f"{case}.kicad_sch",
+                            "sheets": [{"path": "/", "uuid_path": "", "violations": []}],
+                        }
+                    ),
+                    encoding="utf-8",
                 )
         return CommandEvidence(
             argv=argv,
@@ -224,6 +237,7 @@ def test_db9_return_lane_exports_only_fault_and_control(
     results = {item["stage"]: item for item in events if item["stage"].startswith(prefix)}
     assert {stage.removeprefix(prefix) for stage in results} == {
         "native-export",
+        "native-erc",
         "four-db9-fault",
         "four-db9-control",
         "ground-contract-common-fault",
@@ -239,6 +253,13 @@ def test_db9_return_lane_exports_only_fault_and_control(
     }
     assert results[f"{prefix}four-db9-fault"]["lint_status"] == "REVIEW"
     assert results[f"{prefix}four-db9-control"]["lint_status"] == "PASS"
+    erc = results[f"{prefix}native-erc"]
+    assert erc["status"] == "PASS"
+    assert erc["fault_error_count"] == 0
+    assert erc["control_error_count"] == 0
+    assert erc["repeatable"] == "true"
+    assert erc["fault_erc_receipt"].endswith("four-db9-fault.first.erc.json")
+    assert erc["control_erc_receipt"].endswith("four-db9-control.first.erc.json")
     _assert_db9_contract_results(results, "10.0.0")
 
 
@@ -283,6 +304,7 @@ def test_native_db9_return_contracts_are_source_bound_and_repeatable(
     results = {item["stage"]: item for item in events if item.get("stage", "").startswith(prefix)}
     expected_stages = {
         f"{prefix}native-export",
+        f"{prefix}native-erc",
         f"{prefix}four-db9-fault",
         f"{prefix}four-db9-control",
         *(
@@ -311,6 +333,23 @@ def test_native_db9_return_contracts_are_source_bound_and_repeatable(
         "four-db9-control",
     }
     assert_native_fixture_mounts(root, native_export["command_receipt"])
+
+    native_erc = results[f"{prefix}native-erc"]
+    assert native_erc["status"] == "PASS"
+    assert native_erc["kicad_version"] == version
+    assert native_erc["fault_error_count"] == 0
+    assert native_erc["control_error_count"] == 0
+    assert re.fullmatch(r"[0-9a-f]{64}", native_erc["fault_erc_sha256"])
+    assert re.fullmatch(r"[0-9a-f]{64}", native_erc["fault_repeat_erc_sha256"])
+    assert re.fullmatch(r"[0-9a-f]{64}", native_erc["control_erc_sha256"])
+    assert re.fullmatch(r"[0-9a-f]{64}", native_erc["control_repeat_erc_sha256"])
+    assert native_erc["repeatable"] == "true"
+    for case in ("fault", "control"):
+        for repeat in ("", "_repeat"):
+            receipt = root / native_erc[f"{case}{repeat}_erc_receipt"]
+            assert receipt.resolve().is_relative_to(root.resolve())
+            assert receipt.is_file()
+            assert digest(receipt) == native_erc[f"{case}{repeat}_erc_sha256"]
 
     fault = results[f"{prefix}four-db9-fault"]
     assert fault["status"] == "PASS"

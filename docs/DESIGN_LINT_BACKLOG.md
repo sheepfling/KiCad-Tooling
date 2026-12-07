@@ -36438,6 +36438,42 @@ acceptance threads while new lint features proceed:
     tests/test_pcb_via_pad_overlap_native_fixture_lane.py
   ```
 
+#### LINT-651 — Establish DB9 split-return review beyond native ERC
+
+- **Status:** Strengthened the existing DB9 native acceptance lane. The same
+  tooling-owned split-return fault and common-return control now capture and
+  compare repeated native ERC reports alongside their netlists.
+- **Finding:** On digest-pinned KiCad 10.0.0, 10.0.5, and 10.0.8 images, the
+  split-return fault produces zero active ERC errors while
+  `connector.repeated_pin_function` and `net.numbered_returns` emit REVIEW.
+  The common-return control produces zero active ERC errors and no lint
+  findings. ERC report hashes and normalized repeatability are retained with
+  the native lane evidence.
+- **Incremental-value boundary:** This demonstrates that these deterministic
+  review candidates add a useful prompt beyond native ERC for the exact
+  synthetic topology. It does not establish how every board or ERC profile
+  behaves, whether any real connector group must be common, or field precision.
+  Intentional isolation remains valid when the project's explicit domain
+  contract says so.
+- **Evidence:** Only the repository's hashed synthetic DB9 schematics are
+  mounted read-only in Docker; no external or proprietary project source is
+  used. The lane repeats both netlist and ERC exports and fails if active ERC
+  errors appear or repeat results differ.
+- **Focused acceptance:** The native selector passed 3 cases across KiCad
+  10.0.0, 10.0.5, and 10.0.8 (`3 passed, 2 deselected`). The mocked lane test
+  also verifies that ERC export and error-count evidence are reported. The
+  scoped `scripts/ci.py` run passed 14 selected tests with 15 deselected, both
+  Pyright targets, Ruff/Alphus/Markdown/module-size checks, wheel/sdist builds,
+  and installed-wheel origin/version checks. Receipt:
+  `build/ci/run-czsllo0_`.
+- **Selection:** Run
+
+  ```sh
+  KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 python -I -m pytest \
+    tests/test_native_db9_return_contracts.py \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.repeated_pin_function")'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

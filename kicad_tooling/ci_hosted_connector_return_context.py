@@ -9,7 +9,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
@@ -25,7 +25,7 @@ from .ci_hosted_support import tooling_checkout_root
 from .hwrepo.connector_stateful_contact_models import ConnectorStatefulContactMap
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
-from .hwrepo.contracts import write_model
+from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from .hwrepo.design_lint_report_models import DesignLintReport
@@ -33,6 +33,7 @@ from .hwrepo.design_lint_rule_types import DesignLintRuleId
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
 from .hwrepo.models import DesignLintPolicy
+from .hwrepo.native_erc_report import KiCadErcReport
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.project_models import ProjectConfig
@@ -59,6 +60,8 @@ class ConnectorReturnFixtureContext:
     observed_contracts: dict[tuple[str, str], NetlistContract]
     netlist_hashes: dict[tuple[str, str], str]
     normalized_netlist_hashes: dict[tuple[str, str], str]
+    erc_reports: dict[tuple[str, str], KiCadErcReport]
+    erc_report_hashes: dict[tuple[str, str], str]
 
 
 def prepare_connector_return_fixture_context(
@@ -68,6 +71,7 @@ def prepare_connector_return_fixture_context(
     log: ConnectorReturnLog,
     *,
     case_names: tuple[str, ...] | None = None,
+    erc_case_names: tuple[str, ...] = (),
     supported_versions: tuple[str, ...] = ("10.0.0", "10.0.5"),
     stage_prefix: str = "connector-return-fixture",
     rule_overrides_by_case: Mapping[str, tuple[DesignLintRuleId, ...]] | None = None,
@@ -90,6 +94,8 @@ def prepare_connector_return_fixture_context(
     cases = tuple(fixture_sources) if case_names is None else tuple(case_names)
     if not cases or len(set(cases)) != len(cases):
         raise ValueError("Connector-return fixture cases must be a non-empty unique sequence")
+    if len(set(erc_case_names)) != len(erc_case_names) or not set(erc_case_names) <= set(cases):
+        raise ValueError("Connector-return ERC cases must be unique members of the native lane")
     prefix_path = PurePosixPath(stage_prefix)
     if (
         not stage_prefix
@@ -130,7 +136,31 @@ def prepare_connector_return_fixture_context(
     user: tuple[str, ...] = ()
     if sys.platform != "win32":
         user = ("--user", f"{os.getuid()}:{os.getgid()}")
-    script = f'''mkdir -p "$HOME"\nactual="$(kicad-cli version)"\nprintf "kicad_version=%s\\n" "$actual"\ntest "$actual" = "{config.kicad_version}"\nfor case in {" ".join(cases)}; do\n  for run in first repeat; do\n    kicad-cli sch export netlist --format kicadxml       --output "/output/${{case}}.${{run}}.netlist.xml"       "/fixtures/${{case}}.kicad_sch"\n  done\ndone\n'''
+    erc_script = ""
+    if erc_case_names:
+        erc_script = (
+            f"for case in {' '.join(erc_case_names)}; do\n"
+            "  for run in first repeat; do\n"
+            "    kicad-cli sch erc --format json --severity-all "
+            '--output "/output/${case}.${run}.erc.json" '
+            '"/fixtures/${case}.kicad_sch"\n'
+            "  done\n"
+            "done\n"
+        )
+    script = (
+        'mkdir -p "$HOME"\n'
+        'actual="$(kicad-cli version)"\n'
+        'printf "kicad_version=%s\\n" "$actual"\n'
+        f'test "$actual" = "{config.kicad_version}"\n'
+        f"for case in {' '.join(cases)}; do\n"
+        "  for run in first repeat; do\n"
+        "    kicad-cli sch export netlist --format kicadxml "
+        '--output "/output/${case}.${run}.netlist.xml" '
+        '"/fixtures/${case}.kicad_sch"\n'
+        "  done\n"
+        "done\n"
+        f"{erc_script}"
+    )
     argv = (
         "docker",
         "run",
@@ -198,6 +228,8 @@ def prepare_connector_return_fixture_context(
     observed_contracts: dict[tuple[str, str], NetlistContract] = {}
     netlist_hashes: dict[tuple[str, str], str] = {}
     normalized_netlist_hashes: dict[tuple[str, str], str] = {}
+    erc_reports: dict[tuple[str, str], KiCadErcReport] = {}
+    erc_report_hashes: dict[tuple[str, str], str] = {}
     for case in cases:
         for run in ("first", "repeat"):
             netlist_path = output / f"{case}.{run}.netlist.xml"
@@ -309,6 +341,32 @@ def prepare_connector_return_fixture_context(
                     }
                 )
             reports[case, run] = evaluate(project_id, coach, policy)
+    for case in erc_case_names:
+        for run in ("first", "repeat"):
+            erc_path = output / f"{case}.{run}.erc.json"
+            if not erc_path.is_file():
+                raise ValueError(f"Native connector fixture omitted {erc_path.name}")
+            report = read_kicad_erc_report(erc_path)
+            if report.kicad_version != config.kicad_version:
+                raise ValueError(
+                    f"Native ERC {case} report differs from the selected KiCad version"
+                )
+            erc_reports[case, run] = report
+            erc_report_hashes[case, run] = digest(erc_path)
+        first = json.dumps(
+            asdict(erc_reports[case, "first"]),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+        repeated = json.dumps(
+            asdict(erc_reports[case, "repeat"]),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+        if first != repeated:
+            raise ValueError(f"Native ERC {case} reports are not repeatable")
     return ConnectorReturnFixtureContext(
         root=root,
         project=project,
@@ -323,4 +381,6 @@ def prepare_connector_return_fixture_context(
         observed_contracts=observed_contracts,
         netlist_hashes=netlist_hashes,
         normalized_netlist_hashes=normalized_netlist_hashes,
+        erc_reports=erc_reports,
+        erc_report_hashes=erc_report_hashes,
     )

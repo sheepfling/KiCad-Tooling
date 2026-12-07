@@ -170,6 +170,7 @@ def db9_return_contract_fixture_lane(
         image=image,
         log=log,
         case_names=("four-db9-fault", "four-db9-control"),
+        erc_case_names=("four-db9-fault", "four-db9-control"),
         supported_versions=("10.0.0", "10.0.5", "10.0.8"),
     )
     fault = context.reports["four-db9-fault", "first"]
@@ -179,6 +180,48 @@ def db9_return_contract_fixture_lane(
         raise ValueError("Split DB9 return fixture lost the expected deterministic review")
     if control.status != "PASS" or control.findings:
         raise ValueError("Common-return DB9 control no longer passes without findings")
+    erc_error_counts: dict[str, int] = {}
+    erc_warning_counts: dict[str, int] = {}
+    for case in ("four-db9-fault", "four-db9-control"):
+        erc = context.erc_reports[case, "first"]
+        errors = tuple(
+            item
+            for item in erc.violations
+            if item.severity.casefold() == "error" and not item.excluded
+        )
+        if errors:
+            details = tuple(f"{item.type}: {item.description or ''}" for item in errors)
+            raise ValueError(f"Native ERC reports {case} DB9 return fixture errors: {details}")
+        erc_error_counts[case] = len(errors)
+        erc_warning_counts[case] = sum(
+            item.severity.casefold() == "warning" and not item.excluded for item in erc.violations
+        )
+    context.log.event(
+        f"{context.stage_prefix}/native-erc",
+        "PASS",
+        kicad_version=context.config.kicad_version,
+        fault_error_count=erc_error_counts["four-db9-fault"],
+        control_error_count=erc_error_counts["four-db9-control"],
+        fault_warning_count=erc_warning_counts["four-db9-fault"],
+        control_warning_count=erc_warning_counts["four-db9-control"],
+        fault_erc_sha256=context.erc_report_hashes["four-db9-fault", "first"],
+        fault_repeat_erc_sha256=context.erc_report_hashes["four-db9-fault", "repeat"],
+        fault_erc_receipt=(context.scratch / "output" / "four-db9-fault.first.erc.json")
+        .relative_to(context.root)
+        .as_posix(),
+        fault_repeat_erc_receipt=(context.scratch / "output" / "four-db9-fault.repeat.erc.json")
+        .relative_to(context.root)
+        .as_posix(),
+        control_erc_sha256=context.erc_report_hashes["four-db9-control", "first"],
+        control_repeat_erc_sha256=context.erc_report_hashes["four-db9-control", "repeat"],
+        control_erc_receipt=(context.scratch / "output" / "four-db9-control.first.erc.json")
+        .relative_to(context.root)
+        .as_posix(),
+        control_repeat_erc_receipt=(context.scratch / "output" / "four-db9-control.repeat.erc.json")
+        .relative_to(context.root)
+        .as_posix(),
+        repeatable="true",
+    )
     db9_control_nets = context.observed_contracts["four-db9-control", "first"].nets
     verify_db9_return_contracts(context, db9_control_nets)
     emit_connector_return_receipts(context, {})
