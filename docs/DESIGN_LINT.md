@@ -325,6 +325,11 @@ must be wired, establish protocol or interface direction, or prove PCB continuit
 adapter is tested on exact KiCad 10.0.0 and 10.0.5 images. See the
 [source-hashed synthetic fault/control](../tests/fixtures/design_lint/component-open-active-pin-native/README.md).
 
+Native ERC also reports `pin_not_connected` for U1.2 in the synthetic fault on
+both tested versions and is clear of that finding in the assigned control.
+This rule adds an individually configurable review disposition; it has no
+unique open-pin detection over ERC in the tested case.
+
 ```sh
 .venv/bin/python -I -m pytest tests/test_component_unreviewed_open_named_active_pin.py \
   tests/test_design_lint_mcp_parity_unreviewed_open_active_component_pin.py \

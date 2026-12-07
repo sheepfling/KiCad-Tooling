@@ -36035,6 +36035,16 @@ acceptance threads while new lint features proceed:
   remove only U1.2's UART receive connection in the fault case and assign it in
   the control. The exact-native lane pins KiCad 10.0.0 and 10.0.5. These are
   synthetic controls; reviewer precision and field value remain unmeasured.
+- **Native ERC comparison:** Both pinned versions also report
+  `pin_not_connected` for the same open U1.2 fault and report none for the
+  assigned control. A passive-pin probe likewise produced that native ERC
+  finding on both versions. Open-pin prompts therefore add individually
+  configurable review context, not unique detection over ERC; no reviewer-time
+  improvement is claimed. Follow-up scoped acceptance passed on 2026-12-06:
+  24 selected tests, exact-version Docker fault/control runs, Ruff, both
+  Alphus profiles, Rumdl, mdrepo, module-size preflight, Linux and Windows
+  Pyright, wheel/sdist builds, and installed-wheel origin/version checks.
+  Receipt: `build/ci/run-owekclf9`.
 - **Selection:** Run
   `tests/test_component_unreviewed_open_named_active_pin.py` and
   `tests/test_design_lint_mcp_parity_unreviewed_open_active_component_pin.py`

@@ -12,7 +12,7 @@ from pathlib import Path
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
-from .hwrepo.contracts import write_model
+from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
@@ -59,6 +59,9 @@ def component_unreviewed_open_active_pin_fixture_lane(
         source_lines.append(
             "for run in first repeat; do kicad-cli sch export netlist "
             f'--format kicadxml --output "/output/{case}.${{run}}.netlist.xml" '
+            f'"/fixtures/{filename}"; '
+            "kicad-cli sch erc --format json --severity-all "
+            f'--output "/output/{case}.${{run}}.erc.json" '
             f'"/fixtures/{filename}"; done\n'
         )
     argv = (
@@ -114,6 +117,7 @@ def component_unreviewed_open_active_pin_fixture_lane(
     normalized_hashes: dict[tuple[str, str], str] = {}
     for case, filename in cases.items():
         findings_by_run: dict[str, int] = {}
+        erc_pin_records_by_run: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {}
         raw_hashes: dict[str, str] = {}
         for run in ("first", "repeat"):
             netlist_path = output / f"{case}.{run}.netlist.xml"
@@ -137,6 +141,32 @@ def component_unreviewed_open_active_pin_fixture_lane(
                 or observed.pin_electrical_types.get("U1.2") != "input"
             ):
                 raise ValueError(f"Native {case} export omitted the expected U1 active pin")
+            erc_path = output / f"{case}.{run}.erc.json"
+            if not erc_path.is_file():
+                raise ValueError(f"Native open active-pin fixture omitted {erc_path.name}")
+            erc_report = read_kicad_erc_report(erc_path)
+            if erc_report.kicad_version != config.kicad_version:
+                raise ValueError(f"Native {case} ERC report has the wrong KiCad version")
+            erc_pin_records_by_run[run] = tuple(
+                sorted(
+                    (
+                        item.severity,
+                        tuple(
+                            sorted(
+                                detail.description or ""
+                                for detail in item.items
+                                if detail.description is not None
+                            )
+                        ),
+                    )
+                    for item in erc_report.violations
+                    if item.type == "pin_not_connected"
+                    and any(
+                        detail.description == "Symbol U1 Pin 2 [UART1_RX, Input, Line]"
+                        for detail in item.items
+                    )
+                )
+            )
             normalized = json.dumps(
                 observed.model_dump(mode="json"),
                 sort_keys=True,
@@ -171,6 +201,17 @@ def component_unreviewed_open_active_pin_fixture_lane(
                 f"Native {case} expected {expected_count} target finding on both runs; "
                 f"observed {findings_by_run}"
             )
+        expected_erc_records = (
+            (("error", ("Symbol U1 Pin 2 [UART1_RX, Input, Line]",)),) if case == "fault" else ()
+        )
+        if erc_pin_records_by_run != {
+            "first": expected_erc_records,
+            "repeat": expected_erc_records,
+        }:
+            raise ValueError(
+                f"Native ERC {case} expected repeatable U1.2 pin_not_connected="
+                f"{expected_erc_records}; observed {erc_pin_records_by_run}"
+            )
         if normalized_hashes[(case, "first")] != normalized_hashes[(case, "repeat")]:
             raise ValueError(f"Native {case} netlist differs after normalization on repeat export")
         if digest(fixture_root / filename) != source_hashes[case]:
@@ -188,5 +229,8 @@ def component_unreviewed_open_active_pin_fixture_lane(
             repeat_normalized_netlist_sha256=normalized_hashes[(case, "repeat")],
             finding_count=expected_count,
             repeatable="true",
+            native_erc_pin_not_connected=("true" if case == "fault" else "false"),
+            native_erc_repeatable="true",
+            incremental_detection_over_erc="false",
             command_receipt=(scratch / "native.command.json").relative_to(root).as_posix(),
         )

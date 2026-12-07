@@ -78,3 +78,6 @@ def test_native_fault_and_control_repeat_on_exact_kicad_versions(tmp_path: Path)
             assert result["finding_count"] == count
             assert result["repeatable"] == "true"
             assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+            assert result["native_erc_pin_not_connected"] == str(case == "fault").lower()
+            assert result["native_erc_repeatable"] == "true"
+            assert result["incremental_detection_over_erc"] == "false"
