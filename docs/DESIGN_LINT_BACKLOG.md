@@ -36080,6 +36080,10 @@ acceptance threads while new lint features proceed:
   checks also passed in `build/ci/run-p26lctip`. The full catalog-lint slice
   passed 775 tests in 74.33 seconds after exposing and repairing stale PCB
   dispatcher assertions and the missing LINT-638 backlog/type-policy entries.
+  Hosted tag `v0.5.3rc995` passed GitHub Actions run `47738450014`: 775 tests,
+  11,150 deselected, Linux and Windows Pyright, wheel/sdist checks, and the
+  installed-wheel rehearsal against the separate public project checkout.
+  Package and platform-preview jobs were skipped under prerelease policy.
   This measures test selection and catalog maintenance; it does not measure
   electrical detection or reviewer effort.
 - **Boundary:** Per-rule tags do not re-run cross-rule catalog invariants.
