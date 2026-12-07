@@ -898,7 +898,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1013):** LINT-650
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1014):** LINT-651
+  records that the synthetic DB9 split-return fault triggers lint REVIEW while
+  native ERC has zero active errors. GitHub Actions run `47852149650` passed
+  the focused rule gate and installed-wheel rehearsal against the pinned public
+  template. Package and preview jobs were skipped under prerelease policy. See
+  the LINT-651 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1013):** LINT-650
   adds an opt-in, source-bound review for native via-drill overlap with fitted
   SMD-pad copper. Digest-pinned Docker fault/control fixtures pass on KiCad
   10.0.0 and 10.0.5. GitHub Actions run `47846088396` passed the focused lint
@@ -36466,6 +36472,11 @@ acceptance threads while new lint features proceed:
   Pyright targets, Ruff/Alphus/Markdown/module-size checks, wheel/sdist builds,
   and installed-wheel origin/version checks. Receipt:
   `build/ci/run-czsllo0_`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1014`, commit
+  `1c9d85ba1b863b9c3e4254fe2c13530e64eb13bb`, passed GitHub Actions run
+  `47852149650`. Tag-scope resolution, focused lint/native checks, and the
+  installed-wheel rehearsal against the pinned public template passed.
+  Package publication and preview jobs were skipped under prerelease policy.
 - **Selection:** Run
 
   ```sh
