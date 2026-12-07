@@ -3004,6 +3004,28 @@ it does not claim field validation or effectiveness against private boards.
   traffic or that the design is defective. No cohort code or project source
   was copied; field precision and reviewer effort remain unmeasured.
 
+### Source screen: kicad-happy v3.0.2 signed and motor rail labels
+
+- **Pinned source:** The public [v3.0.2 release notes][happy-v302-release]
+  report that exact `V-` and `VMOT` labels are treated as supply rails by the
+  candidate analyzer. The release also documents examples where signal names
+  resembling rails are intentionally left unclassified. This is a source
+  screen; no candidate analyzer was installed or run.
+- **Local comparison:** The shared `named_rail_role_clue` classified `V+`,
+  `V-`, and `VMOT` as unknown, so interface signal-on-named-rail checks were
+  quiet on these exact labels. LINT-653 adopts only these exact supply-name
+  clues (including `V+` as the signed positive counterpart); names such as
+  `VMOT_EN`, `VMOT_SENSE`, `V+_SENSE`, and `V-EN` stay unclassified. A final
+  KiCad hierarchical path segment is checked without treating the rest of the
+  path as a rail token.
+- **Evidence and limits:** Tooling-owned synthetic tests cover the exact names
+  and compound controls. The native USB2 fault/control pair uses `VMOT` and is
+  exported with digest-pinned KiCad 10.0.0 and 10.0.5; a CLI/MCP parity case
+  covers the same new clue. The result remains REVIEW and does not prove that
+  the label is a supply, that the signal assignment is electrically wrong,
+  or that a specific connection is required. No cohort code or project source
+  was copied; field precision and reviewer effort remain unmeasured.
+
 ## Source links
 
 [thomson-via-pad-commit]: https://github.com/holla2040/ThomsonLint/commit/8567afa30aa1212a5362d0d1ac306cf860645558

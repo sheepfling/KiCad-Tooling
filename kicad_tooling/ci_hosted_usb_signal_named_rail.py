@@ -17,7 +17,7 @@ _SIGNAL_RULE_ID = "bus.usb_signal_on_named_rail"
 _SIGNAL_SOURCE_HASHES: Mapping[str, str] = MappingProxyType(
     {
         "control": "30270e674ad045a2ebc238b6f632ed455c04f549d6c53061f74151c77d160002",
-        "fault": "69617dd7f42b713f1b04c7ad8ec338293aa9b00edf233cd9674b5467157b8863",
+        "fault": "7e8169988c40102cc2601fafce50ad427e3945f9b0fb8d336e95c6b827f04bdf",
     }
 )
 _CC_RULE_ID = "bus.usb_c_cc_signal_on_named_rail"
@@ -126,7 +126,7 @@ def _usb_named_rail_fixture_lane(
         expected_pin_functions = None
         expected_nets = {
             "fault": {
-                "AVSS": ("J1.1", "U1.1"),
+                "VMOT": ("J1.1", "U1.1"),
                 "USB_D-": ("J1.2", "U1.2"),
             },
             "control": {
@@ -136,8 +136,8 @@ def _usb_named_rail_fixture_lane(
         }
         expected_subjects = {
             "fault": (
-                "J1.1: D+ on return-like net AVSS",
-                "U1.1: USB_DP on return-like net AVSS",
+                "J1.1: D+ on supply-like net VMOT",
+                "U1.1: USB_DP on supply-like net VMOT",
             ),
             "control": (),
         }

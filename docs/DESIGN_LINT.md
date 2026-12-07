@@ -2991,6 +2991,8 @@ text-based review only and does not assert that those nets are board ground or
 electrically common. Signal-like labels such as `V24.RX`,
 `V1_CLK1`, `V2OUT`, `SDIO_CMD/3V3`, and `EN_VCC`, plus `COM`, `VGND`, and
 `BKGND`, remain controls for non-applicable names.
+The classifier also recognizes exact `V+`, `V-`, and `VMOT` final path segments
+as supply-like clues. Compound names such as `VMOT_EN` remain unclassified.
 The synthetic source hashes and fixture limits are recorded in the
 [fixture notes](../tests/fixtures/design_lint/usb-signal-named-rail/README.md).
 

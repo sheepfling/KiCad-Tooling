@@ -36542,6 +36542,45 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_unmapped_multi_pin_topology")'
   ```
 
+#### LINT-653 — Recognize exact signed and motor supply-name clues
+
+- **Status:** Extended the shared named-rail classifier with exact `V+`,
+  `V-`, and `VMOT` final path-segment clues. Existing signal-on-named-rail
+  checks can now request REVIEW when recognized interface signals use these
+  labels. The rules do not infer electrical potential or require connection.
+- **Cohort input:** The kicad-happy v3.0.2 release notes document exact `V-`
+  and `VMOT` as supply-name clues and describe signal-like names that must not
+  be treated as rails. This local change adopts only the bounded label
+  behavior; it uses no cohort code, project, or fixture.
+- **Predicate boundary:** Exact `V+`, `V-`, and `VMOT` labels and a matching
+  final segment of a hierarchical net path are recognized. Compound variants
+  such as `VMOT_EN`, `VMOT_SENSE`, `V+_SENSE`, and `V-EN` remain unclassified.
+  Findings stay default REVIEW and require project-specific judgment.
+- **Fixtures:** Typed cases cover each exact label and the hierarchical VMOT
+  form. Near-name controls remain quiet. CLI/MCP parity exercises `VMOT` on a
+  USB data pin. The source-hashed synthetic native USB2 fault uses `VMOT`, and
+  the neutral-pair control remains quiet on digest-pinned KiCad 10.0.0 and
+  10.0.5. ERC remains clean for both.
+- **Verification:** The scoped `scripts/ci.py` run passed 109 selected tests,
+  including both required digest-pinned native fixtures on KiCad 10.0.0 and
+  10.0.5, CLI/MCP parity, catalog and backlog integrity, and module-boundary
+  checks. Ruff, both Alphus profiles, rumdl, mdrepo, module-size checks,
+  Linux/Windows Pyright, wheel/sdist builds, installed-origin/version checks,
+  and the external public-template inventory/surface/verification/playtest
+  rehearsal passed. Receipt: `build/ci/run-op3cxfja`.
+- **Boundary:** A rail-like name does not establish electrical potential,
+  connector purpose, or a defect. This cue cannot infer component function,
+  connectivity intent, or PCB copper continuity.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_usb_signal_named_rail.py \
+    tests/test_usb_signal_named_rail_native_fixture_lane.py \
+    tests/test_design_lint_mcp_parity_usb_signal_named_rail.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -42,7 +42,7 @@ class _UsbSignalNamedRailParity(McpParityHarness):
     async def _case_usb_signal_named_rail_cli_mcp_parity(self) -> None:
         native = self.native_evidence()
         netlist = native.parent / "netlist.xml"
-        source = usb_signal_on_named_rail_netlist(rail_name="AVSS")
+        source = usb_signal_on_named_rail_netlist(rail_name="VMOT")
         netlist.write_text(peer_pin_netlist_xml(source), encoding="utf-8")
         self.rehash_native_netlist(native)
         native_summary = read_model(native, ValidationSummary)
@@ -59,7 +59,7 @@ class _UsbSignalNamedRailParity(McpParityHarness):
         overrides[RULE_ID] = DesignLintRuleOverride(
             rule_id=RULE_ID,
             mode="review",
-            reason="Exercise the synthetic AVSS USB signal alias.",
+            reason="Exercise the synthetic VMOT USB signal alias.",
         )
         write_model(
             contract_path,
@@ -94,7 +94,7 @@ class _UsbSignalNamedRailParity(McpParityHarness):
 
         self.assertEqual(cli, mcp)
         findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
-        assert tuple(item.subject for item in findings) == ("U1.1: USB_DP on return-like net AVSS",)
+        assert tuple(item.subject for item in findings) == ("U1.1: USB_DP on supply-like net VMOT",)
 
     async def _case_usb_com_global_power_symbol_cli_mcp_parity(self) -> None:
         native = self.native_evidence()

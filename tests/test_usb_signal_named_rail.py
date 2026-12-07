@@ -47,6 +47,10 @@ def _report(observed: NetlistContract, policy: DesignLintPolicy | None = None):
         ("USB_DP", "U1.1", "AVSS_CODEC", "USB 2.0 data", "positive"),
         ("USB_DM", "U1.2", "DVSS_PHY", "USB 2.0 data", "negative"),
         ("USB_DM", "U1.2", "+3V3", "USB 2.0 data", "negative"),
+        ("USB_DP", "U1.1", "V+", "USB 2.0 data", "positive"),
+        ("USB_DP", "U1.1", "V-", "USB 2.0 data", "positive"),
+        ("USB_DP", "U1.1", "VMOT", "USB 2.0 data", "positive"),
+        ("USB_DP", "U1.1", "/Power/VMOT", "USB 2.0 data", "positive"),
         ("DP1", "U1.1", "GND", "USB 2.0 data port 1", "positive"),
         ("DM1", "U1.2", "+5V", "USB 2.0 data port 1", "negative"),
         ("SSTX+", "U1.1", "GND", "USB SuperSpeed TX", "positive"),
@@ -174,6 +178,10 @@ def test_com_case_variants_and_near_names_remain_unclassified() -> None:
         "XAVSS",
         "AVSS1",
         "DVSS2",
+        "VMOT_EN",
+        "VMOT_SENSE",
+        "V+_SENSE",
+        "V-EN",
     ),
 )
 def test_signal_and_virtual_ground_labels_do_not_request_rail_review(net_name: str) -> None:
