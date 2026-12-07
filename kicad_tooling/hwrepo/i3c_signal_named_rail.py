@@ -8,24 +8,33 @@ from .design_lint_named_rail_candidate_evidence import (
     NamedRailSignalCandidate,
 )
 from .design_lint_rule_types import DesignLintRuleId
+from .model_primitives import Digest
 from .named_rail_pin_evidence import (
     NamedRailPinSource,
     assigned_named_rail_connector_pins,
     assigned_named_rail_ic_pins,
 )
 from .netlist_contract_models import NetlistContract
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 
 RULE_ID: DesignLintRuleId = "bus.i3c_signal_on_named_rail"
 
 
 def i3c_signal_on_named_rail_candidates(
     observed: NetlistContract,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[NamedRailSignalCandidate, ...]:
     """Review fitted IC I3C pins assigned to a supply-like or return-like label.
 
     An exact SDA/SCL pair must share one optional channel index. The function
     and net label are review clues; they do not establish I3C use or a defect.
     """
+    if schematic_power_symbols is not None and (
+        netlist_sha256 is None or schematic_power_symbols.netlist_sha256 != netlist_sha256
+    ):
+        raise ValueError("Power-symbol context must match the current native netlist")
     pins_by_reference: dict[str, dict[tuple[str | None, str], list[str]]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
@@ -37,8 +46,10 @@ def i3c_signal_on_named_rail_candidates(
 
     candidates: list[NamedRailSignalCandidate] = []
     pin_evidence = (
-        *assigned_named_rail_ic_pins(observed),
-        *assigned_named_rail_connector_pins(observed),
+        *assigned_named_rail_ic_pins(observed, schematic_power_symbols=schematic_power_symbols),
+        *assigned_named_rail_connector_pins(
+            observed, schematic_power_symbols=schematic_power_symbols
+        ),
     )
     for item in pin_evidence:
         identity = i3c_signal_identity(item.function)
@@ -59,7 +70,11 @@ def i3c_signal_on_named_rail_candidates(
         candidates.append(
             NamedRailSignalCandidate.from_source_evidence(
                 I3cSignalNamedRailEvidence(
-                    pin=NamedRailPinSource(observed=observed, evidence=item),
+                    pin=NamedRailPinSource(
+                        observed=observed,
+                        evidence=item,
+                        schematic_power_symbols=schematic_power_symbols,
+                    ),
                     role=identity.role,
                     channel=identity.channel,
                 ),

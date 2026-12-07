@@ -13165,26 +13165,32 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "metamorphic_status": "covered",
-      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted U/IC or recognized connector candidate with exactly one explicitly named I3C SDA and SCL function in the same optional channel, require both function pins to appear in the complete native pin inventory and require one direct native net assignment for the examined pin. Emit a REVIEW candidate when that pin's net label matches the bounded supply-like or return-like vocabulary.",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist; an exact COM return-name clue additionally requires a placed global COM power symbol from the current source-hashed schematic tree bound to the same native netlist digest",
+      "predicate": "For each fitted U/IC or recognized connector candidate with exactly one explicitly named I3C SDA and SCL function in the same optional channel, require both function pins to appear in the complete native pin inventory and require one direct native net assignment for the examined pin. Emit a REVIEW candidate when that pin's net label matches the bounded supply-like or return-like vocabulary. The exact COM label is return-like only when a placed global power symbol with exact value COM is present in the verified schematic tree bound to this same native netlist digest; a bare local COM label remains unclassified.",
       "supported_kicad_versions": [
         "Digest-pinned KiCad 10.0.0 and 10.0.5 native fixtures; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "I3C function text and a rail-like label are review clues, not proof of I3C use, required bus membership, the net's electrical potential, or a defect. Intentional direct assignments remain project decisions.",
         "Only fitted U/IC references or recognized connector candidates, one bounded SDA/SCL pair with matching optional channel, complete native pin-number inventory, and one unambiguous assignment for the examined pin are considered. I2C-only names, unrecognized connector references, duplicate or mismatched roles, DNP, an open or multiply assigned examined pin, and incomplete inventory cases are skipped.",
-        "This schematic-netlist prompt does not establish endpoint intent, bus behavior, passive paths, PCB copper continuity, external wiring, or physical connectivity."
+        "This schematic-netlist prompt does not establish endpoint intent, bus behavior, passive paths, PCB copper continuity, external wiring, or physical connectivity.",
+        "COM is a contextual name clue only: the placed global symbol must come from the current source-hashed schematic tree and match the current netlist digest. A local COM label, an unplaced symbol definition, case or whitespace variants, and names such as COM1 remain unclassified. A global COM name does not prove board ground, net potential, required connectivity, or copper continuity."
       ],
       "fault_fixtures": [
         "tests.test_i3c_signal_named_rail.test_explicit_i3c_pin_on_named_rail_requests_review",
         "tests.test_i3c_signal_named_rail.test_explicit_connector_i3c_pair_on_named_rails_requests_review",
         "tests.test_i3c_signal_named_rail.test_project_policy_can_block_disable_or_ignore_a_review",
-        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_signal_named_rail_fault_and_control_repeat"
+        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_signal_named_rail_fault_and_control_repeat",
+        "tests.test_i3c_signal_named_rail.test_exact_global_com_context_reviews_i3c_signal_and_rejects_stale_context",
+        "tests.test_design_lint_mcp_parity_i3c.test_i3c_com_power_symbol_cli_mcp_parity",
+        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_com_global_power_symbol_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_i3c_signal_named_rail.test_neutral_labels_mismatched_channels_and_unsupported_functions_are_controls",
         "tests.test_i3c_signal_named_rail.test_project_policy_can_block_disable_or_ignore_a_review",
-        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_signal_named_rail_fault_and_control_repeat"
+        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_signal_named_rail_fault_and_control_repeat",
+        "tests.test_i3c_signal_named_rail.test_exact_global_com_context_reviews_i3c_signal_and_rejects_stale_context",
+        "tests.test_i3c_signal_named_rail_native_fixture_lane.test_native_i3c_com_global_power_symbol_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
         "tests.test_i3c_signal_named_rail.test_mapping_order_is_stable_and_correcting_both_nets_clears_review",
@@ -13202,7 +13208,14 @@
         "kicad_tooling/hwrepo/named_rail_pin_evidence.py#named_rail_pin_evidence_matches_source",
         "kicad_tooling/hwrepo/named_rail_roles.py#named_rail_role_clue",
         "kicad_tooling/hwrepo/bus_signal_roles.py#i3c_signal_identity",
-        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
+        "kicad_tooling/hwrepo/design_lint_two_wire_signal_candidates.py#two_wire_signal_candidates",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request",
+        "kicad_tooling/hwrepo/schematic_power_symbols.py#schematic_power_symbol_names",
+        "kicad_tooling/hwrepo/schematic_power_symbol_models.py#SchematicPowerSymbolNames",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context",
+        "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request",
+        "kicad_tooling/ci_hosted_i3c_com_power_symbol.py#i3c_com_global_power_symbol_fixture_lane"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/i3c_signal_named_rail.py#i3c_signal_on_named_rail_candidates"

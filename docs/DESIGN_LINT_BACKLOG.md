@@ -36795,7 +36795,50 @@ acceptance threads while new lint features proceed:
   both native KiCad 10.0.0 and 10.0.5 fixtures enabled. Ruff, rumdl, mdrepo,
   module-size preflight, Pyright, Windows Pyright, wheel/sdist builds, installed
   origin/version checks, external template verification, and template playtest
-  passed. The hosted result will be added after the annotated tag run.
+  passed. Annotated tag `v0.5.3rc1020` passed hosted Actions run 1487.
+
+#### LINT-658 — Carry source-bound COM context into I3C named-rail review
+
+- **Status:** Extended `bus.i3c_signal_on_named_rail` so an exact `COM` net
+  produces its existing REVIEW candidate only when the current schematic tree
+  contains a placed global power symbol with exact value `COM`, bound to the
+  current native netlist digest. A bare local `COM` label remains quiet.
+- **Gap closed:** Project inspection already loaded placed global COM context
+  for other bounded interface signal rules, but I3C was missing from the
+  context-discovery predicate and its two-wire candidate adapter did not pass
+  the typed context to I3C analysis.
+- **Predicate boundary:** This remains a deterministic, configurable name
+  clue. It does not prove board ground, net potential, intended I3C use, a
+  required relationship, PCB copper, physical continuity, or a defect. Default
+  policy remains REVIEW.
+- **Fixtures:** Separate source-hashed synthetic schematics keep I3C1_SDA on a
+  local COM label in both cases and vary only whether a placed global COM
+  symbol exists. Tests cover the bare-label control, stale netlist rejection,
+  finding evidence, CLI/MCP parity, and digest-pinned KiCad 10.0.0/10.0.5
+  repeated exports with stable assignments and zero ERC errors.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_i3c_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_i3c.py::test_i3c_com_power_symbol_cli_mcp_parity \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i3c_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_I3C_SIGNAL_NAMED_RAIL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_i3c_signal_named_rail_native_fixture_lane.py \
+    -k i3c_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i3c_signal_on_named_rail")'
+  ```
+
+- **Verification:** Focused behavior, catalog, selector, architecture, and
+  CLI/MCP tests passed (`32 passed, 4 skipped`); both digest-pinned native I3C
+  fault/control cases passed (`2 passed`). Rule-scoped CI passed (`15 passed,
+  12,012 deselected`), including the original and new native cases. Ruff, rumdl,
+  mdrepo, module-size preflight, Pyright, Windows Pyright, wheel/sdist builds,
+  installed origin/version checks, external template verification, and
+  template playtest passed. Hosted acceptance will be recorded after the tag
+  run.
 
 ## Completion and release gate
 

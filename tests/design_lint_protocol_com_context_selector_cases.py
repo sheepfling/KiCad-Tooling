@@ -4,6 +4,18 @@ from __future__ import annotations
 
 PROTOCOL_COM_CONTEXT_RULE_NODE_CASES = (
     (
+        "bus.i3c_signal_on_named_rail",
+        "tests/test_i3c_signal_named_rail.py::test_exact_global_com_context_reviews_i3c_signal_and_rejects_stale_context",
+    ),
+    (
+        "bus.i3c_signal_on_named_rail",
+        "tests/test_design_lint_mcp_parity_i3c.py::test_i3c_com_power_symbol_cli_mcp_parity",
+    ),
+    (
+        "bus.i3c_signal_on_named_rail",
+        "tests/test_i3c_signal_named_rail_native_fixture_lane.py::test_native_i3c_com_global_power_symbol_fault_and_control_repeat",
+    ),
+    (
         "bus.i2c_signal_on_named_rail",
         "tests/test_i2c_signal_named_rail.py::test_exact_global_com_context_reviews_i2c_signal_and_rejects_stale_context",
     ),

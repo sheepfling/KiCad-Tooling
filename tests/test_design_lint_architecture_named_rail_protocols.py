@@ -53,6 +53,18 @@ I2C_PROJECT_INSPECTION = (
 I2C_GLOBAL_POWER_SYMBOL_LANE = (
     "kicad_tooling/ci_hosted_i2c_com_power_symbol.py#i2c_com_global_power_symbol_fixture_lane"
 )
+I3C_TWO_WIRE_CANDIDATES = (
+    "kicad_tooling/hwrepo/design_lint_two_wire_signal_candidates.py#two_wire_signal_candidates"
+)
+I3C_PROJECT_INSPECTION = (
+    "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+)
+I3C_GLOBAL_POWER_SYMBOL_LANE = (
+    "kicad_tooling/ci_hosted_i3c_com_power_symbol.py#i3c_com_global_power_symbol_fixture_lane"
+)
+POWER_SYMBOL_CONTEXT = (
+    "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_context"
+)
 POWER_SYMBOL_EVALUATION_REQUEST = (
     "kicad_tooling/ci_hosted_power_symbol_context.py#source_bound_power_symbol_evaluation_request"
 )
@@ -247,6 +259,11 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     i3c_refs = catalog["bus.i3c_signal_on_named_rail"].implementation_refs
     assert CONNECTOR_PIN_EVIDENCE in i3c_refs
     assert CONNECTOR_CANDIDATE_REFERENCES in i3c_refs
+    assert I3C_TWO_WIRE_CANDIDATES in i3c_refs
+    assert I3C_PROJECT_INSPECTION in i3c_refs
+    assert I3C_GLOBAL_POWER_SYMBOL_LANE in i3c_refs
+    assert POWER_SYMBOL_CONTEXT in i3c_refs
+    assert POWER_SYMBOL_EVALUATION_REQUEST in i3c_refs
     rs485_refs = catalog["bus.rs485_signal_on_named_rail"].implementation_refs
     assert CONNECTOR_PIN_EVIDENCE in rs485_refs
     assert CONNECTOR_CANDIDATE_REFERENCES in rs485_refs

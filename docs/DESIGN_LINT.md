@@ -3264,8 +3264,12 @@ Projects can use the normal `review`, `block`, or `off` policy and exact
 fingerprint ignores. The check does not trace passive paths or establish PCB
 or physical continuity. Synthetic fault/control, policy, boundary, ordering,
 repair, and hash-seed tests accompany digest-pinned KiCad 10.0.0 and 10.0.5
-native exports for both connector and IC pins. See the
-[fixture notes](../tests/fixtures/design_lint/i3c-signal-named-rail/README.md).
+native exports for both connector and IC pins. Source-bound COM context also
+requires a placed global COM power symbol in the current schematic tree; a
+bare local COM label stays quiet. This name clue does not establish board
+ground or net potential. See the
+[named-rail fixture notes](../tests/fixtures/design_lint/i3c-signal-named-rail/README.md)
+and [COM-context fixture note](../tests/fixtures/design_lint/i3c-com-global-power-symbol/README.md).
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_i3c_signal_named_rail.py \
@@ -3273,7 +3277,12 @@ native exports for both connector and IC pins. See the
 
 KICAD_RUN_NATIVE_I3C_SIGNAL_NAMED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_i3c_signal_named_rail_native_fixture_lane.py \
+  -k i3c_com_global_power_symbol \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i3c_signal_on_named_rail")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template .venv/bin/python -I -m pytest \
+  tests/test_design_lint_mcp_parity_i3c.py::test_i3c_com_power_symbol_cli_mcp_parity \
+  -m 'design_lint and interface_lint and parity_lint and design_lint_rule(rule_id="bus.i3c_signal_on_named_rail")'
 ```
 
 ### I2C signal pin/name role review

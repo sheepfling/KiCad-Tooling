@@ -33,7 +33,11 @@ def two_wire_signal_candidates(
             schematic_power_symbols,
             netlist_sha256=netlist_sha256,
         ),
-        *i3c_signal_on_named_rail_candidates(observed),
+        *i3c_signal_on_named_rail_candidates(
+            observed,
+            schematic_power_symbols,
+            netlist_sha256=netlist_sha256,
+        ),
         *i3c_unconnected_signal_candidates(observed),
         *i3c_sda_scl_same_net_candidates(observed),
         *i2c_sda_scl_same_net_candidates(observed),
