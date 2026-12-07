@@ -36164,6 +36164,24 @@ acceptance threads while new lint features proceed:
   without the external template. No lint predicate or electrical finding
   changes.
 
+#### LINT-643 — Scope peer-pin selector regressions to their owning modules
+
+- **Status:** Implemented for the four peer-pin CLI/MCP parity selectors and
+  the parametrized peer-identity selector. Nested pytest collection derives
+  its input paths from the expected node IDs; the global catalog marker check
+  remains repository-wide.
+- **Reason:** These five focused selectors previously scanned the full test
+  tree even though their expected cases all live in one known test module.
+  With the documented `fabrication_connectivity` extra installed in Docker,
+  the five tests took 19.32 seconds at baseline. Module-scoped collection
+  passed the same expected-case assertions in 6.93 seconds, about 64% faster.
+- **Verification:** The focused selectors passed (5 tests, 6.93 seconds), and
+  the full Docker `design_lint and catalog_lint` slice passed 775 tests with
+  11,151 deselected in 71.90 seconds. Ruff check and format checks passed.
+- **Boundary:** This improves selector runtime only. It changes no peer-pin
+  predicate, CLI/MCP behavior, native fixture, or electrical finding. The
+  full-repository marker and catalog integrity checks remain in the gate.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

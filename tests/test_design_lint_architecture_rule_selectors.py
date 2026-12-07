@@ -42,7 +42,10 @@ from tests.design_lint_power_output_coverage_selector_cases import (
 )
 from tests.design_lint_power_supply_range_selector_cases import POWER_SUPPLY_RANGE_RULE_NODE_CASES
 from tests.design_lint_rule_selector_cases import RULE_NODE_CASES as NON_PCB_RULE_NODE_CASES
-from tests.design_lint_rule_selector_support import collect_rule_nodes
+from tests.design_lint_rule_selector_support import (
+    collect_rule_nodes,
+    module_paths_for_nodes,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 RULE_NODE_CASES = (
@@ -98,7 +101,10 @@ def test_peer_pin_rule_selector_collects_only_its_parity_case(
     rule_id: str,
     selected_node: str,
 ) -> None:
-    result = collect_rule_nodes(rule_id)
+    result = collect_rule_nodes(
+        rule_id,
+        test_paths=module_paths_for_nodes((selected_node,)),
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     selected_peer_cases = {
         line
@@ -109,19 +115,23 @@ def test_peer_pin_rule_selector_collects_only_its_parity_case(
 
 
 def test_rule_selector_filters_parametrized_peer_identity_cases() -> None:
-    result = collect_rule_nodes("component.peer_signal_input_unconnected")
+    expected_identity_cases = {
+        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_cover_each_typed_peer_rule[input-IN-component.peer_signal_input_unconnected]",
+        "tests/test_peer_component_pin_identity.py::test_shared_part_id_peer_pin_assignment_matches_between_cli_and_mcp[signal-input]",
+        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_accept_identical_generic_pin_metadata[input-component.peer_signal_input_unconnected]",
+        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_skip_mismatched_pin_functions[input-IN-component.peer_signal_input_unconnected]",
+    }
+    result = collect_rule_nodes(
+        "component.peer_signal_input_unconnected",
+        test_paths=module_paths_for_nodes(expected_identity_cases),
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     selected_identity_cases = {
         line
         for line in result.stdout.splitlines()
         if line.startswith("tests/test_peer_component_pin_identity.py::")
     }
-    assert selected_identity_cases == {
-        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_cover_each_typed_peer_rule[input-IN-component.peer_signal_input_unconnected]",
-        "tests/test_peer_component_pin_identity.py::test_shared_part_id_peer_pin_assignment_matches_between_cli_and_mcp[signal-input]",
-        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_accept_identical_generic_pin_metadata[input-component.peer_signal_input_unconnected]",
-        "tests/test_peer_component_pin_identity.py::test_shared_part_id_aliases_skip_mismatched_pin_functions[input-IN-component.peer_signal_input_unconnected]",
-    }
+    assert selected_identity_cases == expected_identity_cases
 
 
 def test_alternate_reference_plane_selector_stays_with_its_fault_control_and_parity_cases() -> None:
