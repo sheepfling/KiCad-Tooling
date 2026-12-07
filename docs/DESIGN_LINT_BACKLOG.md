@@ -36328,10 +36328,14 @@ acceptance threads while new lint features proceed:
 - **Verification:** The exact local rule selector passed 12 tests with 11,960
   deselected, and GitHub Actions run `47816735769` passed the scoped lint gate,
   type checks, and installed-wheel rehearsal against a separate public project
-  checkout. Full-repository Ruff formatting and lint checks passed. The
-  package and preview jobs were skipped under prerelease policy. Catalog
+  checkout. Follow-up tag `v0.5.3rc1009` also passed its hosted prerelease lint
+  gate as run `47817835263`. Full-repository Ruff formatting and lint checks
+  passed. The package and preview jobs were skipped under prerelease policy. Catalog
   reachability support was split so each Python module stays below 500 lines;
   no size exception was added.
+- **Additional Docker verification (2026-12-07):** The focused fault/control
+  selector passed 10 tests, including native runs on the digest-pinned KiCad
+  10.0.0 and 10.0.5 images.
 - **Boundary:** A pass establishes only that the exact mapped footprint is
   present on the board and the same reference is absent from the schematic. It
   does not establish that the reference is a mounting hole, check dimensions,
