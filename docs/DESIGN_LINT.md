@@ -2869,13 +2869,20 @@ with a recognized CAN/FDCAN TX or RX function and one native assignment to a
 label recognized as supply-like or return-like. It requires the pin number in
 the native inventory and skips DNP parts, open or ambiguous assignments, pins
 absent from the inventory, generic TX/RX functions, and unsupported aliases.
+The exact label `COM` is a return-like clue only when project inspection finds
+a placed global power symbol with exact value `COM` in the current
+source-hashed schematic tree and binds it to the current native netlist digest.
+A bare local `COM` label remains unclassified.
 The default is `review`: pin-function and net-label names are clues, and a
 direct strap can be an intentional transceiver or operating-mode choice. This
 check does not establish CAN participation, transceiver behavior, electrical
 potential, required topology, PCB copper, or off-board wiring. Tooling-authored
-IC and connector fault/control exports repeat with clean ERC on digest-pinned
-KiCad 10.0.0 and 10.0.5; see the
-[fixture record](../tests/fixtures/design_lint/can-signal-named-rail/README.md).
+IC and connector fault/control exports, plus the placed-global-COM and
+bare-label control pair, repeat with clean ERC on digest-pinned KiCad 10.0.0
+and 10.0.5. See the
+[base fixture record](../tests/fixtures/design_lint/can-signal-named-rail/README.md)
+and
+[COM-context fixture record](../tests/fixtures/design_lint/can-com-global-power-symbol/README.md).
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_can_signal_named_rail.py \
@@ -2884,6 +2891,10 @@ KiCad 10.0.0 and 10.0.5; see the
 KICAD_RUN_NATIVE_CAN_SIGNAL_NAMED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_can_signal_named_rail_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.can_signal_on_named_rail")'
+
+KICAD_TEMPLATE_ROOT=/path/to/public-template .venv/bin/python -I -m pytest \
+  tests/test_design_lint_mcp_parity_can_module_named_rail.py::test_can_com_power_symbol_cli_mcp_parity \
+  -m 'design_lint and interface_lint and parity_lint and design_lint_rule(rule_id="bus.can_signal_on_named_rail")'
 ```
 
 ### CAN bus-line pins assigned directly to named rails

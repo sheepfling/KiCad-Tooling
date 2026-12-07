@@ -403,8 +403,8 @@ _PROTOCOL_NATIVE_CASES = (
         "bus.can_signal_on_named_rail",
         "KICAD_RUN_NATIVE_CAN_SIGNAL_NAMED_RAIL_FIXTURES",
         "tests.test_can_signal_named_rail_native_fixture_lane."
-        "test_native_can_signal_named_rail_fault_and_control_repeat",
-        id="can-signal-named-rail",
+        "test_native_can_com_global_power_symbol_fault_and_control_repeat",
+        id="can-signal-com-global-power-symbol",
     ),
     pytest.param(
         "bus.can_line_on_named_rail",

@@ -7,8 +7,13 @@ import pytest
 from kicad_tooling.hwrepo.can_signal_functions import (
     can_module_data_role,
     can_signal_role_and_channel,
+    has_contextual_can_com_signal,
 )
+from kicad_tooling.hwrepo.can_signal_named_rail import can_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
@@ -22,6 +27,7 @@ from tests.design_lint_fixtures.can_signal_named_rail import (
     can_module_connector_named_rail_netlist,
     can_signal_on_named_rail_netlist,
 )
+from tests.schematic_power_symbol_fixture import fixture_power_symbol_context
 
 RULE_ID = "bus.can_signal_on_named_rail"
 
@@ -141,6 +147,14 @@ def test_generic_serial_connectors_and_unidentified_modules_are_quiet() -> None:
     )
     for source in controls:
         assert not any(item.rule_id == RULE_ID for item in _report(source).findings)
+
+
+def test_contextual_com_signal_scope_requires_a_can_function_or_identified_module() -> None:
+    assert has_contextual_can_com_signal(can_signal_on_named_rail_netlist())
+    assert has_contextual_can_com_signal(can_module_connector_named_rail_netlist())
+    assert not has_contextual_can_com_signal(
+        can_module_connector_named_rail_netlist(value="Generic serial connector")
+    )
 
 
 def test_incomplete_or_ambiguous_can_module_pins_are_quiet() -> None:
@@ -296,3 +310,34 @@ def test_mapping_order_is_stable_and_repaired_assignment_clears_review() -> None
         item.model_dump() for item in module_reordered_findings
     )
     assert not any(item.rule_id == RULE_ID for item in _report(module_repaired).findings)
+
+
+def test_exact_global_com_context_reviews_can_signal_and_rejects_stale_context() -> None:
+    observed = can_signal_on_named_rail_netlist(rail_name="COM")
+    netlist_sha256 = "a" * 64
+    context = fixture_power_symbol_context(
+        "can-com-global-power-symbol",
+        "fault.kicad_sch",
+        netlist_sha256=netlist_sha256,
+    )
+
+    assert not any(item.rule_id == RULE_ID for item in _report(observed).findings)
+    with pytest.raises(ValueError, match="current native netlist"):
+        can_signal_on_named_rail_candidates(
+            observed,
+            context,
+            netlist_sha256="b" * 64,
+        )
+
+    report = evaluate_request(
+        DesignLintEvaluationRequest(
+            project_id="synthetic-can-com-power-symbol",
+            coach=coach(observed, netlist_sha256=netlist_sha256),
+            policy=DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(),
+            schematic_power_symbols=context,
+        )
+    )
+    findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
+    assert tuple(item.subject for item in findings) == ("U1.1: CAN1_TX on return-like net COM",)
+    assert findings[0].evidence["contextual_power_symbol_name"] == ("COM",)

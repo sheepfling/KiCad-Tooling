@@ -94,6 +94,8 @@ def bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
             inputs.reviewed_connector_references,
             inputs.connector_coverage,
             inputs.can_termination_coverage,
+            schematic_power_symbols=inputs.schematic_power_symbols,
+            netlist_sha256=inputs.netlist_sha256,
         ),
         *rs485_candidates(
             observed,

@@ -41,6 +41,9 @@ CONNECTOR_CANDIDATE_REFERENCES = (
 )
 CAN_MODULE_DATA_ROLE = "kicad_tooling/hwrepo/can_signal_functions.py#can_module_data_role"
 CAN_MODULE_IDENTITY = "kicad_tooling/hwrepo/can_signal_functions.py#explicit_can_module_identity"
+CAN_CONTEXTUAL_COM_SIGNAL = (
+    "kicad_tooling/hwrepo/can_signal_functions.py#has_contextual_can_com_signal"
+)
 TYPED_LINE_RULES = frozenset({"bus.can_line_on_named_rail", "bus.rs485_line_on_named_rail"})
 TYPED_LINE_OWNER = (
     "kicad_tooling/hwrepo/design_lint_named_rail_line_candidate_evidence.py#NamedRailLineCandidate"
@@ -182,6 +185,7 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
     )
     assert CAN_MODULE_DATA_ROLE in catalog["bus.can_signal_on_named_rail"].implementation_refs
     assert CAN_MODULE_IDENTITY in catalog["bus.can_signal_on_named_rail"].implementation_refs
+    assert CAN_CONTEXTUAL_COM_SIGNAL in catalog["bus.can_signal_on_named_rail"].implementation_refs
     assert (
         CONNECTOR_PIN_EVIDENCE
         in catalog["bus.ethernet_management_signal_on_named_rail"].implementation_refs

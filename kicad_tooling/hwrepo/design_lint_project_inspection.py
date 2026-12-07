@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from .bus_signal_pairs import usb_signal_family_and_side
+from .can_signal_functions import has_contextual_can_com_signal
 from .contract_coach import inspect_summary as inspect_contract_summary
 from .contract_coach_models import ContractCoachReport
 from .contracts import read_model, repo_path
@@ -257,6 +258,9 @@ def inspect_design_lint_request(
             or serial_flow_control_role_and_channel(function) is not None
             or serial_modem_control_role_and_channel(function) is not None
             for function in coach.observed.pin_functions.values()
+        )
+        has_contextual_com_signal = has_contextual_com_signal or has_contextual_can_com_signal(
+            coach.observed
         )
         if "COM" in coach.observed.nets and has_contextual_com_signal:
             schematic_relative = Path(config.project).with_suffix(".kicad_sch").as_posix()

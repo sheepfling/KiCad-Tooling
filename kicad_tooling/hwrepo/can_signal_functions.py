@@ -65,3 +65,16 @@ def can_channel_label(channel: str) -> str:
         if channel_index == "default"
         else f"{protocol.upper()} channel {channel_index.removeprefix('index')}"
     )
+
+
+def has_contextual_can_com_signal(observed: NetlistContract) -> bool:
+    """Return whether this netlist has a recognized CAN signal eligible for COM review."""
+    for pin, function in observed.pin_functions.items():
+        if can_signal_role_and_channel(function) is not None:
+            return True
+        if can_module_data_role(function) is None:
+            continue
+        reference, separator, _ = pin.rpartition(".")
+        if separator and explicit_can_module_identity(observed, reference) is not None:
+            return True
+    return False

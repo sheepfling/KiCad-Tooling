@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-from pathlib import Path
-
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
@@ -18,18 +15,14 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
-from kicad_tooling.hwrepo.schematic_geometry_models import (
-    SchematicSourceFile,
-    VerifiedSchematicSourceTree,
-)
 from kicad_tooling.hwrepo.schematic_power_symbol_models import SchematicPowerSymbolNames
-from kicad_tooling.hwrepo.schematic_power_symbols import schematic_power_symbol_names
 from kicad_tooling.hwrepo.serial_signal_named_rail import serial_signal_on_named_rail_candidates
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.serial_signal_named_rail import (
     serial_signal_on_named_rail_netlist,
 )
 from tests.design_lint_fixtures.serial_tx_rx_label_mismatch import serial_tx_rx_label_netlist
+from tests.schematic_power_symbol_fixture import fixture_power_symbol_context
 
 RULE_ID = "bus.serial_signal_on_named_rail"
 
@@ -81,20 +74,11 @@ def _signal_netlist(*, function: str, pin: str, rail_name: str) -> NetlistContra
 def _com_power_symbol_context(
     *, source_name: str, netlist_sha256: str
 ) -> SchematicPowerSymbolNames:
-    fixture_root = Path(__file__).parent / "fixtures/design_lint/serial-com-global-power-symbol"
-    source_path = f"tests/fixtures/design_lint/serial-com-global-power-symbol/{source_name}"
-    source_bytes = (fixture_root / source_name).read_bytes()
-    source_file = SchematicSourceFile(
-        source_path=source_path,
-        source_sha256=hashlib.sha256(source_bytes).hexdigest(),
-        contents=source_bytes,
+    return fixture_power_symbol_context(
+        "serial-com-global-power-symbol",
+        source_name,
+        netlist_sha256=netlist_sha256,
     )
-    source_tree = VerifiedSchematicSourceTree(
-        root_path=source_path,
-        project_directory="tests/fixtures/design_lint/serial-com-global-power-symbol",
-        source_files=(source_file,),
-    )
-    return schematic_power_symbol_names(source_tree, netlist_sha256=netlist_sha256)
 
 
 def _contextual_report(

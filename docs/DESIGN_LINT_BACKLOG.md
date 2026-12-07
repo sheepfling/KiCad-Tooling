@@ -36650,6 +36650,52 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.serial_signal_on_named_rail")'
   ```
 
+#### LINT-655 — Carry source-bound COM context into CAN named-rail review
+
+- **Status:** Extended `bus.can_signal_on_named_rail` so an exact `COM` net
+  produces its existing REVIEW candidate only when the current schematic tree
+  contains a placed global power symbol with exact value `COM`, bound to the
+  current native netlist digest. A bare local `COM` label remains quiet.
+- **Gap closed:** The shared named-rail classifier already recognizes exact
+  global `COM` context, and source inspection supplied it for USB and serial.
+  CAN TX/RX checks did not receive the typed context. Project inspection now
+  recognizes bounded CAN/FDCAN TX/RX functions and generic TXD/RXD only when
+  the native component identity explicitly names a CAN/FDCAN module.
+- **Predicate boundary:** This is a deterministic name-based review clue. It
+  does not establish CAN participation, board ground, electrical potential,
+  required connectivity, a defect, or PCB/physical continuity. Exact global
+  power-symbol evidence and native netlist evidence must share current source
+  and netlist digests. The rule remains configurable and default REVIEW.
+- **Fixtures:** Source-hashed tooling schematics keep the CAN1_TX-to-COM
+  assignment constant and vary only whether the global COM symbol is placed.
+  Synthetic tests cover bare-label silence, stale-netlist rejection, and
+  finding evidence. Digest-pinned KiCad 10.0.0 and 10.0.5 lanes check repeated
+  exports, unchanged net assignments, and zero active ERC errors. CLI/MCP
+  parity checks the project-inspection path against a disposable public
+  template checkout.
+- **Local verification:** The rule-scoped CI runner completed with 24 selected
+  tests and 11,988 deselected. All six Docker-backed native cases passed across
+  KiCad 10.0.0 and 10.0.5; both CAN CLI/MCP parity cases passed against the
+  separate public template. Ruff, Alphus architecture checks, Markdown checks,
+  module-size preflight, Pyright, Windows type checks, wheel/sdist builds,
+  installed-package checks, external-project verification, and template
+  playtest passed. Receipt: `build/ci/run-e2gb6dn5`. This is local evidence;
+  hosted acceptance is tracked after the branch push.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_can_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_can_module_named_rail.py::test_can_com_power_symbol_cli_mcp_parity \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.can_signal_on_named_rail")'
+
+  DOCKER_CONTEXT=desktop-linux KICAD_RUN_NATIVE_CAN_SIGNAL_NAMED_RAIL_FIXTURES=1 \
+    .venv/bin/python -I -m pytest \
+    tests/test_can_signal_named_rail_native_fixture_lane.py \
+    -k can_com_global_power_symbol \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.can_signal_on_named_rail")'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -32,7 +32,9 @@ from .design_lint_can_peer_reference_candidate_evidence import (
 )
 from .design_lint_can_termination_candidate_evidence import CanTerminationCandidate
 from .design_lint_types import Candidate
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 
 
 def can_candidates(
@@ -42,6 +44,9 @@ def can_candidates(
     reviewed_connector_references: tuple[str, ...] = (),
     connector_coverage: ConnectorCoverageReport | None = None,
     termination_coverage: CanTerminationContractCoverageContext | None = None,
+    *,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Build CAN termination and peer-assignment review prompts."""
     found: list[Candidate] = []
@@ -88,7 +93,13 @@ def can_candidates(
     found.extend(can_termination_contract_coverage_candidates(observed, termination_coverage))
     found.extend(can_line_polarity_label_candidates(observed))
     found.extend(can_line_on_named_rail_candidates(observed))
-    found.extend(can_signal_on_named_rail_candidates(observed))
+    found.extend(
+        can_signal_on_named_rail_candidates(
+            observed,
+            schematic_power_symbols,
+            netlist_sha256=netlist_sha256,
+        )
+    )
     found.extend(can_tx_rx_same_net_candidates(observed))
     found.extend(can_tx_rx_label_mismatch_candidates(observed))
     found.extend(can_tx_output_sharing_candidates(observed))
