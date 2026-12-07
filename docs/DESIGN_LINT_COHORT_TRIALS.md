@@ -6,6 +6,30 @@ applicability screens summarized under LINT-031 in the
 Use the [review measurement worksheet](DESIGN_LINT_REVIEW_MEASUREMENT.md)
 for dispositions and timing; leave unmeasured values unstated.
 
+## Source screen: current cohort releases (2026-12-07)
+
+- **kicad-happy v3.0.2:** The release notes describe a fixes-only release with
+  no new rule IDs. Its Ethernet-jack and keepout changes improve applicability
+  and reduce false signals; they do not supply a new deterministic defect
+  predicate for this tooling to adopt. The local catalog already contains
+  source-bound schematic/PCB inventory and pad-net comparisons, plus the
+  project-mapped RF rule-area contract. No candidate code or board data was
+  installed or copied.
+- **pcb-inspector v0.2.0:** Its new schematic-parity checks compare missing or
+  extra board footprints and schematic-pin/PCB-pad net assignments. These
+  overlap local `pcb.schematic_component_inventory` and
+  `pcb.schematic_pcb_pad_net_mismatch`. Live unsaved-board auditing and hosted
+  vision reporting are workflow capabilities rather than deterministic lint
+  predicates, so they are outside this adoption pass.
+- **Disposition:** This release recheck adds no candidate to the implementation
+  queue. Reopen only if a source-bounded synthetic fault/control demonstrates a
+  unique defect class, clearer evidence, or lower maintenance cost.
+- **Sources:** [kicad-happy v3.0.2][cohort-happy-v302] and
+  [pcb-inspector v0.2.0][cohort-inspector-v020].
+
+[cohort-happy-v302]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
+[cohort-inspector-v020]: https://github.com/takzen/pcb-inspector/releases/tag/v0.2.0
+
 ## Source screen: `kicad-corner-lint` track-angle heuristic
 
 - **Source and license:** Read-only review of the public
