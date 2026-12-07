@@ -17863,7 +17863,10 @@ control are documented in the
   within LINT-049's mapped USB topology scope, so this acceptance verifies the
   distinct connector-protection contract path and makes no incremental-detector
   claim. Local focused acceptance passed on KiCad 10.0.0 and 10.0.5. Native
-  export confirms schematic pin/net evidence only; hosted acceptance is pending.
+  export confirms schematic pin/net evidence only. The scoped
+  `protection.mapped_device_mismatch` gate passed on tag `v0.5.3rc449` in GitHub
+  Actions run [42083510956](https://github.com/sheepfling/KiCad-Tooling/actions/runs/42083510956);
+  package and preview jobs were skipped under prerelease policy.
 - **Done:** Typed contract, source-bound coverage report, three catalogued
   review rules, review/block/ignore controls, CLI/MCP parity, synthetic
   fault/control tests, and exact-version native fault/control checks are
@@ -22121,7 +22124,11 @@ acceptance threads while new lint features proceed:
   separate-group and unscoped controls, current connector coverage, policy
   behavior, deterministic ordering, typed evidence validation, and CLI/MCP
   semantic parity. The source-hashed schematic exported repeatably in Docker
-  on exact KiCad 10.0.0 and 10.0.5; hosted acceptance is pending.
+  on exact KiCad 10.0.0 and 10.0.5. Hosted tag `v0.5.3rc557` passed
+  ([run](https://github.com/sheepfling/KiCad-Tooling/actions/runs/42455941868)),
+  including tag-scope resolution, the focused lint gate, and the installed-wheel
+  rehearsal against a separate project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Run `tests/test_connector_peer_pin_all_open.py`,
   `tests/test_connector_peer_reviewed_scope_all_open.py`,
   `tests/test_design_lint_architecture_connector_all_open_candidate_evidence.py`
@@ -33633,7 +33640,9 @@ acceptance threads while new lint features proceed:
 #### LINT-592 — Match diagonal standard rectangular copper lands
 
 - **Status:** Implemented; focused synthetic and exact-version native checks
-  pass. Scoped hosted acceptance is pending.
+  pass. Hosted tag `v0.5.3rc935` passed GitHub Actions run
+  [47359117708](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47359117708);
+  package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 fabrication-evidence coverage. KiCad 10 emits `RotRect`
   aperture macros for tested 45-degree rectangular pads. The previous parser
   returned `UNSUPPORTED`, leaving a source land unreviewed even when its
@@ -33687,7 +33696,9 @@ acceptance threads while new lint features proceed:
 #### LINT-593 — Match diagonal standard oval copper lands
 
 - **Status:** Implemented; focused synthetic and exact-version Docker checks
-  pass. Scoped hosted acceptance is pending.
+  pass. Hosted tag `v0.5.3rc936` passed GitHub Actions run
+  [47363086828](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47363086828);
+  package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 fabrication-evidence coverage. KiCad 10 emits a
   `HorizOval` Gerber macro for the tested 45-degree oval pad. The parser did
   not recognize this macro, so the source land remained unreviewed even when
@@ -33764,7 +33775,9 @@ acceptance threads while new lint features proceed:
 #### LINT-594 — Match footprint-only diagonal rectangular and oval lands
 
 - **Status:** Implemented; focused synthetic and exact-version Docker checks
-  pass. Scoped hosted acceptance is pending.
+  pass. Hosted tag `v0.5.3rc937` passed GitHub Actions run
+  [47366527478](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47366527478);
+  package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 fabrication-evidence coverage. Native KiCad 10.0.0 and
   10.0.5 exports show that a 45-degree footprint placement with axis-aligned
   standard rectangular or oval pads keeps the aperture axis-aligned while
@@ -33839,7 +33852,9 @@ acceptance threads while new lint features proceed:
 #### LINT-595 — Match 135-degree footprint-only rectangular and oval lands
 
 - **Status:** Implemented; focused exact-version Docker cases and the expanded
-  evidence selection pass. Hosted acceptance is pending.
+  evidence selection pass. Hosted tag `v0.5.3rc938` passed GitHub Actions run
+  [47371170664](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47371170664);
+  package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 fabrication-evidence coverage. LINT-594 established that a
   45-degree footprint placement leaves standard rectangular and oval apertures
   axis-aligned. The same source matcher still left a 135-degree footprint
@@ -33974,7 +33989,9 @@ acceptance threads while new lint features proceed:
 #### LINT-598 — Match native-verified combined rectangular and oval lands
 
 - **Status:** Implemented; source, native, and exact-version Docker tests pass.
-  Hosted acceptance is pending.
+  Hosted tag `v0.5.3rc941` passed GitHub Actions run
+  [47389844446](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47389844446);
+  package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 fabrication-evidence coverage and correction. The LINT-597
   boundary note misidentified the combined rectangle's parsed `R` signature
   as standard and unoriented. The broader native matrix showed that KiCad's
@@ -34239,7 +34256,9 @@ acceptance threads while new lint features proceed:
 #### LINT-604 — Match pad-local 270° RoundRect lands
 
 - **Status:** Implemented; focused unit and exact-version native acceptance
-  and the full scoped local gate pass. Hosted acceptance is pending.
+  and the full scoped local gate pass. Hosted tag `v0.5.3rc947` passed GitHub
+  Actions run [47418316730](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47418316730);
+  package and preview jobs were skipped under prerelease policy.
 - **Gap:** The supported RoundRect source matcher handled a pad-local 90°
   quarter turn, but left the symmetry-equivalent 270° turn unreviewed. KiCad
   10.0.0 and 10.0.5 both export this source land with the width and height
@@ -34279,8 +34298,10 @@ acceptance threads while new lint features proceed:
 
 #### LINT-605 — Match pad-local 270° RoundRect lands across 45° footprint rotations
 
-- **Status:** Implemented; focused synthetic and exact-version native cases pass. Full scoped
-  local acceptance passes. Hosted acceptance is pending.
+- **Status:** Implemented; focused synthetic and exact-version native cases pass.
+  Full scoped local acceptance passes. Hosted tag `v0.5.3rc948` passed GitHub
+  Actions run [47422184580](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47422184580);
+  package and preview jobs were skipped under prerelease policy.
 - **Gap:** LINT-604 recognizes pad-local 270° RoundRect only with an unrotated footprint.
   KiCad exports the same source land signature at 45° footprint increments, but those exact
   source/placement pairs were still unreviewed.
