@@ -70,7 +70,9 @@ def resolve_pcb_component_inventory_modes(
     board_only_map = policy.pcb_required_board_only_reference_map
     board_only_override = overrides.get("pcb.required_board_only_reference")
     board_only_default: PcbRuleMode = "off" if board_only_map is None else "block"
-    board_only_mode = board_only_default if board_only_override is None else board_only_override.mode
+    board_only_mode = (
+        board_only_default if board_only_override is None else board_only_override.mode
+    )
     return PcbComponentInventoryRuleModes(
         inventory=selected("pcb.schematic_component_inventory", "review"),
         population=selected("pcb.schematic_pcb_dnp_mismatch", "review"),

@@ -74,7 +74,9 @@ def required_board_only_reference_map_sha256(
         "basis": requirements.basis,
         "requirements": [
             item.model_dump(mode="json")
-            for item in sorted(requirements.requirements, key=lambda item: item.reference.casefold())
+            for item in sorted(
+                requirements.requirements, key=lambda item: item.reference.casefold()
+            )
         ],
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")

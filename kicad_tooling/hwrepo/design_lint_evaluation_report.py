@@ -170,11 +170,8 @@ def assemble_design_lint_report(
         )
         + (
             ()
-            if pcb_component_inventory_coverage.required_board_only_reference_coverage.issue
-            is None
-            else (
-                pcb_component_inventory_coverage.required_board_only_reference_coverage.issue,
-            )
+            if pcb_component_inventory_coverage.required_board_only_reference_coverage.issue is None
+            else (pcb_component_inventory_coverage.required_board_only_reference_coverage.issue,)
         )
         + (() if pcb_fiducial_coverage.issue is None else (pcb_fiducial_coverage.issue,))
         + (

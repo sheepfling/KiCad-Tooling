@@ -65,12 +65,7 @@ def evaluate_map(
     override: RuleMode | None = None,
     ignores: tuple[DesignLintIgnore, ...] = (),
 ):
-    observed = netlist(
-        components={
-            reference: "Synthetic:Probe_Module"
-            for reference in schematic
-        }
-    )
+    observed = netlist(components={reference: "Synthetic:Probe_Module" for reference in schematic})
     board_snapshot = snapshot(
         *board,
         schema_version="13",
@@ -107,7 +102,12 @@ def evaluate_map(
         ),
         ignores=ignores,
     )
-    report = evaluate("synthetic-board-only-references", coach(observed), policy, pcb_component_inventory_coverage=coverage)
+    report = evaluate(
+        "synthetic-board-only-references",
+        coach(observed),
+        policy,
+        pcb_component_inventory_coverage=coverage,
+    )
     return coverage, report
 
 
@@ -116,9 +116,9 @@ def test_missing_exact_reference_is_reported_even_when_peer_footprint_exists() -
     coverage, report = evaluate_map(requirement_map("H1"), ("U1", "H2"))
 
     assert coverage.status == "COMPLETE"
-    assert [item.violations for item in coverage.required_board_only_reference_coverage.mismatches] == [
-        ("board_reference_missing",)
-    ]
+    assert [
+        item.violations for item in coverage.required_board_only_reference_coverage.mismatches
+    ] == [("board_reference_missing",)]
     (finding,) = tuple(item for item in report.findings if item.rule_id == RULE_ID)
     assert finding.mode == "block"
     assert finding.evidence["reference"] == ("H1",)
@@ -157,7 +157,9 @@ def test_authored_board_only_role_and_exact_identity_are_checked(
                 "H1": "Synthetic:Different_Hole",
             },
         )
-        observed = netlist(components={reference: "Synthetic:Probe_Module" for reference in schematic})
+        observed = netlist(
+            components={reference: "Synthetic:Probe_Module" for reference in schematic}
+        )
         coverage = evaluate_native_component_inventory_coverage(
             observed,
             board_snapshot,
@@ -220,7 +222,9 @@ def test_review_override_and_exact_fingerprint_ignore_are_supported() -> None:
 def test_requirement_hash_and_mismatches_ignore_input_order() -> None:
     first = requirement_map("H1", "H2")
     second = requirement_map("H2", "H1")
-    assert required_board_only_reference_map_sha256(first) == required_board_only_reference_map_sha256(second)
+    assert required_board_only_reference_map_sha256(
+        first
+    ) == required_board_only_reference_map_sha256(second)
 
     observed = netlist(components={"U1": "Synthetic:Probe_Module"})
     first_board = snapshot(
@@ -235,9 +239,9 @@ def test_requirement_hash_and_mismatches_ignore_input_order() -> None:
         schema_version="13",
         footprint_by_reference={"U1": "Synthetic:Probe_Module", "H2": MOUNTING_HOLE},
     )
-    assert compare_required_board_only_references(first, observed, first_board) == compare_required_board_only_references(
-        second, observed, second_board
-    )
+    assert compare_required_board_only_references(
+        first, observed, first_board
+    ) == compare_required_board_only_references(second, observed, second_board)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

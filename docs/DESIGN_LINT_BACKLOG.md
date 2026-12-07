@@ -36326,7 +36326,9 @@ acceptance threads while new lint features proceed:
   `tests/test_pcb_required_board_only_reference_native_fixture_lane.py` with
   `design_lint_rule(rule_id="pcb.required_board_only_reference")`. Native
   cases use `KICAD_RUN_NATIVE_PCB_FIXTURES=1` and the separate public template
-  checkout as an ephemeral test root.
+  checkout as an ephemeral test root. The catalog points to this rule's own
+  native fault/control lane; it does not collect the unrelated component-
+  inventory lane, whose external template fixture has a separate digest.
 
 ## Completion and release gate
 

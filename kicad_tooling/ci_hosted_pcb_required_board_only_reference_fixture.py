@@ -65,7 +65,9 @@ def pcb_required_board_only_reference_fixture_lane(
     netlist_command = runner.export(context.root, config, netlist_path)
     write_model(context.scratch / "required-board-only.netlist.command.json", netlist_command)
     if netlist_command.returncode != 0 or netlist_command.error is not None:
-        raise ValueError(f"Required board-only native netlist export failed: {netlist_command.stderr}")
+        raise ValueError(
+            f"Required board-only native netlist export failed: {netlist_command.stderr}"
+        )
     observed_netlist = read_netlist(netlist_path)
     netlist_sha256 = digest(netlist_path)
     if "J2" in {reference.casefold() for reference in observed_netlist.components}:

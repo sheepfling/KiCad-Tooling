@@ -22,17 +22,14 @@ def test_requirement_models_and_predicate_have_focused_pcb_owners() -> None:
     )
     assert all(line_count(path) < IMPLEMENTATION_MAX_LINES for path in paths)
     assert not hasattr(shared_models, "PcbRequiredBoardOnlyReferenceMap")
-    assert (
-        pcb_required_board_only_reference_models.PcbRequiredBoardOnlyReferenceMap.__module__
-        .endswith("pcb_required_board_only_reference_models")
+    assert pcb_required_board_only_reference_models.PcbRequiredBoardOnlyReferenceMap.__module__.endswith(
+        "pcb_required_board_only_reference_models"
     )
 
 
 def test_catalog_points_to_deterministic_rule_owner() -> None:
     rule = next(
-        item
-        for item in rule_catalog().rules
-        if item.rule_id == "pcb.required_board_only_reference"
+        item for item in rule_catalog().rules if item.rule_id == "pcb.required_board_only_reference"
     )
     assert rule.theme == "pcb"
     assert rule.default_mode == "block"

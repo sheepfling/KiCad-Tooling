@@ -116,7 +116,9 @@ def project_blocked_required_board_only_reference_evidence(
             "netlist_sha256": (() if report.netlist_sha256 is None else (report.netlist_sha256,)),
             "board_path": (() if report.board_path is None else (report.board_path,)),
             "board_sha256": (() if report.board_sha256 is None else (report.board_sha256,)),
-            "snapshot_sha256": (() if report.snapshot_sha256 is None else (report.snapshot_sha256,)),
+            "snapshot_sha256": (
+                () if report.snapshot_sha256 is None else (report.snapshot_sha256,)
+            ),
         },
     )
 

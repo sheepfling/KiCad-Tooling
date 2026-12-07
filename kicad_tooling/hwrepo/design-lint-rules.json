@@ -18266,12 +18266,12 @@
         "tests.test_pcb_required_board_only_reference.test_rule_without_map_blocks_and_project_modes_are_explicit",
         "tests.test_pcb_required_board_only_reference.test_unsupported_native_snapshot_blocks_the_requirement_check",
         "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
-        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+        "tests.test_pcb_required_board_only_reference_native_fixture_lane.test_native_required_board_only_reference_fault_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_required_board_only_reference.test_present_exact_reference_and_identity_are_a_quiet_control",
         "tests.test_pcb_component_inventory_mcp_parity.test_component_inventory_findings_match_cli_and_mcp",
-        "tests.test_pcb_component_inventory_native_fixture_lane.test_native_component_inventory_fault_and_control_are_source_bound"
+        "tests.test_pcb_required_board_only_reference_native_fixture_lane.test_native_required_board_only_reference_fault_and_control_are_source_bound"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
