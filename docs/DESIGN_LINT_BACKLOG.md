@@ -36045,6 +36045,12 @@ acceptance threads while new lint features proceed:
   Alphus profiles, Rumdl, mdrepo, module-size preflight, Linux and Windows
   Pyright, wheel/sdist builds, and installed-wheel origin/version checks.
   Receipt: `build/ci/run-owekclf9`.
+  Hosted acceptance first stopped before tests on `v0.5.3rc992` because its
+  annotation lacked the required rule selector. Corrected annotated tag
+  `v0.5.3rc993` passed GitHub Actions run `47733738059`, including scope
+  resolution, the focused gate, and installed-wheel validation against a
+  separate project checkout; package and preview jobs were skipped under
+  prerelease policy.
 - **Selection:** Run
   `tests/test_component_unreviewed_open_named_active_pin.py` and
   `tests/test_design_lint_mcp_parity_unreviewed_open_active_component_pin.py`
