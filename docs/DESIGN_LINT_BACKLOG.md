@@ -898,7 +898,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1014):** LINT-651
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1015):** LINT-652
+  reviews mixed direct and split USB multi-pin topologies. GitHub Actions run
+  `47859933433` passed tag-scope resolution, the focused lint gate, and the
+  installed-wheel rehearsal against the pinned public template. Package and
+  preview jobs were skipped under prerelease policy. See the LINT-652 record
+  below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1014):** LINT-651
   records that the synthetic DB9 split-return fault triggers lint REVIEW while
   native ERC has zero active errors. GitHub Actions run `47852149650` passed
   the focused rule gate and installed-wheel rehearsal against the pinned public
@@ -36515,6 +36521,11 @@ acceptance threads while new lint features proceed:
   public-template inventory/surface/verification/playtest rehearsal passed.
   Catalog, backlog, architecture, and selector integrity passed 101 tests.
   Final focused receipt after evidence projection controls: `build/ci/run-dqn01wpv`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1015`, commit
+  `19bbcef2bb622ead51df992b997e3cade03582d8`, passed GitHub Actions run
+  `47859933433`. Tag-scope resolution, the focused lint gate, and installed-
+  wheel rehearsal against the pinned public template passed. Package and
+  preview jobs were skipped under prerelease policy.
 - **Boundary:** The pattern indicates missing path review coverage. It does
   not show that the multi-pin part conducts data, identify a protection
   function, prove a fault, determine whether the shared line is intended, or
