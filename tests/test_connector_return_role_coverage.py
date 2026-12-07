@@ -156,10 +156,21 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
         ),
         connector_coverage=split_coverage,
     )
-    assert (disabled_report.status) == ("PASS")
-    assert (len(disabled_report.findings)) == (1)
-    assert (disabled_report.findings[0].mode) == ("off")
-    assert (disabled_report.findings[0].disposition) == ("RULE_OFF")
+    assert (disabled_report.status) == ("REVIEW")
+    disabled_return_finding = next(
+        finding
+        for finding in disabled_report.findings
+        if finding.rule_id == "connector.repeated_pin_function"
+    )
+    usb_path_finding = next(
+        finding
+        for finding in disabled_report.findings
+        if finding.rule_id == "bus.usb_endpoint_path_coverage_incomplete"
+    )
+    assert (disabled_return_finding.mode) == ("off")
+    assert (disabled_return_finding.disposition) == ("RULE_OFF")
+    assert (usb_path_finding.mode) == ("review")
+    assert (usb_path_finding.disposition) == ("OPEN")
 
     unbound_catalog_report = evaluate_design_lint(
         "synthetic-unbound-return-catalog",
@@ -213,8 +224,14 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
         DesignLintPolicy(),
         connector_coverage=common_coverage,
     )
-    assert (common_report.status) == ("PASS")
-    assert not (common_report.findings)
+    assert (common_report.status) == ("REVIEW")
+    assert {finding.rule_id for finding in common_report.findings} == {
+        "bus.usb_endpoint_path_coverage_incomplete"
+    }
+    assert all(
+        finding.mode == "review" and finding.disposition == "OPEN"
+        for finding in common_report.findings
+    )
 
     open_return = connector_return_role_netlist(common_return=True, open_return=True)
     open_return_report = evaluate_design_lint(

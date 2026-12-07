@@ -36090,6 +36090,31 @@ acceptance threads while new lint features proceed:
   Use `Lint-Area: catalog_lint` to validate those invariants independently;
   full package acceptance continues to run the complete suite.
 
+#### LINT-640 — Preserve independent findings when a rule is disabled
+
+- **Status:** Implemented as a policy-isolation regression in the existing
+  connector return coverage suite. No production predicate or disposition
+  behavior changed.
+- **Reason:** A focused selector exposed stale assertions in a mixed USB and
+  serial return test. Turning off `connector.repeated_pin_function` marks that
+  finding `RULE_OFF`; it must leave the independent
+  `bus.usb_endpoint_path_coverage_incomplete` finding open. A common-return
+  control likewise clears the return split without claiming USB path coverage
+  is complete.
+- **Verification:** The `connector.repeated_pin_function` selection passed 43
+  tests with 11,882 deselected, including CLI/MCP parity, four-DB9
+  fault/control coverage, and digest-pinned Docker fixtures on KiCad 10.0.0,
+  10.0.5, and 10.0.8. Ruff, both Alphus architecture profiles, Rumdl, mdrepo,
+  module-size checks, Linux and Windows Pyright, wheel/sdist builds, installed
+  wheel origin/version checks, and external/adapted public-template checks
+  passed. Receipt: `build/ci/run-913hkhzf`.
+- **Boundary:** This protects per-rule override isolation. It adds no electrical
+  detection and does not claim field precision or reviewer value.
+- **Selection:** Keep the regression attached to
+  `connector.repeated_pin_function`; the two native switches are
+  `KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES` and
+  `KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
