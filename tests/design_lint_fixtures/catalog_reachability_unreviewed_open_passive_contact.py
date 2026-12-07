@@ -11,7 +11,7 @@ from tests.design_lint_fixtures.connector_unreviewed_pinout import (
 
 
 def unreviewed_open_passive_contact_rule_ids() -> set[str]:
-    """Return rules reached by one source-bound unreviewed open passive contact."""
+    """Return connector pinout prompts reached by synthetic open contacts."""
     observed = unreviewed_connector_pinout_netlist(connected=False)
     coverage = evaluate_connector_coverage(
         observed,
@@ -21,11 +21,31 @@ def unreviewed_open_passive_contact_rule_ids() -> set[str]:
             basis="Synthetic reachability review covers the connector inventory"
         ),
     )
-    return {
+    passive_rules = {
         item.rule_id
         for item in candidates(
             observed,
             connector_coverage=coverage,
             netlist_sha256="a" * 64,
+        )
+    }
+    untyped = unreviewed_connector_pinout_netlist(
+        electrical_type="unspecified",
+        connected=False,
+    )
+    untyped_coverage = evaluate_connector_coverage(
+        untyped,
+        (),
+        (),
+        inventory_review=ConnectorInventoryReview(
+            basis="Synthetic reachability review covers the connector inventory"
+        ),
+    )
+    return passive_rules | {
+        item.rule_id
+        for item in candidates(
+            untyped,
+            connector_coverage=untyped_coverage,
+            netlist_sha256="b" * 64,
         )
     }

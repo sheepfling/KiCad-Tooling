@@ -416,7 +416,7 @@ intended requirement.
 The following 442 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 442 active rules.
+The catalog currently contains 443 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -554,6 +554,7 @@ skipped under prerelease policy.
 - `connector.unreviewed_active_contact_assignment`
 - `connector.unreviewed_open_active_contact`
 - `connector.unreviewed_open_passive_contact`
+- `connector.unreviewed_open_untyped_contact`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
@@ -35941,6 +35942,53 @@ acceptance threads while new lint features proceed:
   under `design_lint`, `connector_lint`, and `evidence_lint`, selecting
   `connector.unreviewed_open_passive_contact`. The native test is
   `tests/test_connector_unreviewed_open_passive_contact_native.py`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
+  10.0.5 images.
+
+#### LINT-637 — Review open free or unspecified connector contacts omitted from pinout coverage
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `connector.unreviewed_open_untyped_contact`. Scoped acceptance passed on
+  2026-12-06: 548 tests passed and 11,323 were deselected. Digest-pinned KiCad
+  10.0.0 and 10.0.5 exports covered both native types and assigned controls.
+  Ruff, both Alphus profiles, Rumdl, mdrepo, module-size preflight, Linux and
+  Windows Pyright, wheel and sdist builds, installed-wheel origin/version
+  checks, and inventory, surface, verification, and playtest checks against a
+  separate public project checkout passed. Receipt:
+  `build/ci/run-ll_l_ict`. Hosted acceptance is pending tag publication.
+- **Priority:** P2 connector pinout review. LINT-635 and LINT-636 give
+  individually addressable prompts for open active and passive contacts. The
+  remaining meaningful named pins can use KiCad's `free` or `unspecified`
+  electrical types. This closes a pinout-review category for singleton
+  connectors; it adds review clarity, not another electrical-defect detector.
+- **Predicate:** With a complete connector-inventory review, prompt for each
+  fitted open pin that remains unaccounted for when its current native
+  electrical type is `free` or `unspecified` and its function is meaningful
+  and non-generic. Exclude recognized supply and return functions. Require
+  exact current agreement for the symbol function, electrical type, and pin
+  inventory; require no native net assignment; bind the finding to the raw
+  netlist digest.
+- **Boundary:** The native electrical type and function text do not establish
+  the pin role or whether it must connect. The prompt asks for a reviewed
+  pinout disposition only. It does not infer protocol, boundary direction,
+  off-board wiring, or PCB continuity. The broad connector coverage report
+  already remains at `REVIEW`, so this rule is a per-pin review surface and not
+  independent detection. DNP connectors, generic or numeric-only functions,
+  supply/return names, assigned pins, stale coverage, and pins with an explicit
+  disposition are excluded.
+- **Fixtures:** Minimal tooling-owned schematics independently cover open
+  `free` and `unspecified` contacts and matching assigned controls, repeated
+  on digest-pinned KiCad 10.0.0 and 10.0.5. Synthetic regressions cover
+  meaningful versus generic/numeric-only functions, return/supply exclusions,
+  unsupported electrical types, DNP, missing review basis or native digest,
+  stale function evidence, deterministic mapping order, CLI/MCP parity, and
+  policy modes. These inputs contain no project sources or requirements.
+- **Selection:** Run
+  `tests/test_connector_unreviewed_open_untyped_contact.py` and
+  `tests/test_design_lint_mcp_parity_unreviewed_open_untyped_contact.py` under
+  `design_lint`, `connector_lint`, and `evidence_lint`, selecting
+  `connector.unreviewed_open_untyped_contact`. The native suite is
+  `tests/test_connector_unreviewed_open_untyped_contact_native.py`, gated by
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and selects exact KiCad 10.0.0 and
   10.0.5 images.
 

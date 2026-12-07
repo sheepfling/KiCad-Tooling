@@ -17,6 +17,10 @@ from .ci_hosted_connector_return_fixture_sources import (
     CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES,
     connector_return_fixture_sources,
 )
+from .ci_hosted_connector_untyped_contact_fixture_sources import (
+    CONNECTOR_UNTYPED_CONTACT_FIXTURE_SOURCE_HASHES,
+    connector_untyped_contact_fixture_sources,
+)
 from .ci_hosted_support import tooling_checkout_root
 from .hwrepo.connector_stateful_contact_models import ConnectorStatefulContactMap
 from .hwrepo.contract_coach import pinned_image, run_command
@@ -79,7 +83,10 @@ def prepare_connector_return_fixture_context(
         )
     pinned = pinned_image(config.image)
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint"
-    fixture_sources = connector_return_fixture_sources(fixture_root)
+    fixture_sources = {
+        **connector_return_fixture_sources(fixture_root),
+        **connector_untyped_contact_fixture_sources(fixture_root),
+    }
     cases = tuple(fixture_sources) if case_names is None else tuple(case_names)
     if not cases or len(set(cases)) != len(cases):
         raise ValueError("Connector-return fixture cases must be a non-empty unique sequence")
@@ -102,7 +109,10 @@ def prepare_connector_return_fixture_context(
         raise ValueError("Per-case native fixture rule overrides must be non-empty and unique")
     fixtures = {case: fixture_sources[case] for case in cases}
     source_hashes = {case: digest(path) for (case, path) in fixtures.items()}
-    expected_source_hashes = CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES
+    expected_source_hashes = {
+        **CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES,
+        **CONNECTOR_UNTYPED_CONTACT_FIXTURE_SOURCE_HASHES,
+    }
     reviewed_source_hashes = {case: expected_source_hashes[case] for case in cases}
     if source_hashes != reviewed_source_hashes:
         raise ValueError("Connector-return fixture sources differ from the reviewed hashes")

@@ -59,6 +59,9 @@ from .design_lint_connectors_unreviewed_open_active_contact import (
 from .design_lint_connectors_unreviewed_open_passive_contact import (
     unreviewed_open_passive_contact_candidates,
 )
+from .design_lint_connectors_unreviewed_open_untyped_contact import (
+    unreviewed_open_untyped_contact_candidates,
+)
 from .design_lint_connectors_unreviewed_passive_contact import (
     unreviewed_passive_contact_candidates,
 )
@@ -136,6 +139,11 @@ def connector_candidates(
             netlist_sha256,
         ),
         *unreviewed_open_passive_contact_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256,
+        ),
+        *unreviewed_open_untyped_contact_candidates(
             observed,
             connector_coverage,
             netlist_sha256,
