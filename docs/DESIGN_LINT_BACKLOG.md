@@ -35906,7 +35906,8 @@ acceptance threads while new lint features proceed:
   Rumdl, mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist
   builds, installed-wheel origin/version checks, and external/adapted
   public-template inventory, surface, verification, and playtest gates passed.
-  Hosted tag acceptance is pending.
+  Hosted lint-gate acceptance passed in GitHub Actions run 47719988848
+  (#1453); package and preview jobs were skipped under prerelease policy.
 - **Priority:** P1 connector pinout coverage. LINT-635 prompts for open named
   active contacts outside an authored pinout. A similar singleton can contain
   a named passive contact whose passive electrical type does not reveal its
