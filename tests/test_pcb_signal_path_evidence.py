@@ -46,6 +46,8 @@ SourceBoundFixture = tuple[
     str,
 ]
 
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
+
 
 def source_bound_fixture(root: Path) -> SourceBoundFixture:
     source_root = root / "projects/signal-path"
@@ -207,6 +209,67 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
 
     evidence = drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
     assert evidence.native_drc_sha256 == summary.artifacts_sha256["drc.json"]
+
+
+@pytest.mark.parametrize("runner", ["host", "container"])
+def test_drc_evidence_binds_host_and_container_command_paths(tmp_path: Path, runner: str) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    command_path = native / "drc.command.json"
+    command = read_model(command_path, CommandEvidence)
+    if runner == "container":
+        output_path = f"/work/{native.relative_to(tmp_path).as_posix()}/drc.json"
+        board_path = f"/work/{Path(config.project).with_suffix('.kicad_pcb').as_posix()}"
+    else:
+        output_path = (native / "drc.json").as_posix()
+        board_path = (tmp_path / Path(config.project).with_suffix(".kicad_pcb")).as_posix()
+    argv = list(command.argv)
+    argv[argv.index("--output") + 1] = output_path
+    argv[-1] = board_path
+    write_model(command_path, command.model_copy(update={"argv": tuple(argv)}))
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "drc.command.json": digest(command_path),
+                }
+            }
+        ),
+    )
+
+    evidence = drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+
+    assert evidence.board_path == "projects/signal-path/synthetic.kicad_pcb"
+    assert evidence.native_drc_path == "build/native/drc.json"
+
+
+def test_drc_evidence_rejects_container_command_path_escape(tmp_path: Path) -> None:
+    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
+    summary_path = native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    command_path = native / "drc.command.json"
+    command = read_model(command_path, CommandEvidence)
+    argv = list(command.argv)
+    argv[argv.index("--output") + 1] = "/work/../build/native/drc.json"
+    argv[-1] = f"/work/{Path(config.project).with_suffix('.kicad_pcb').as_posix()}"
+    write_model(command_path, command.model_copy(update={"argv": tuple(argv)}))
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "drc.command.json": digest(command_path),
+                }
+            }
+        ),
+    )
+
+    with pytest.raises(ValueError, match="Unsafe repository path"):
+        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
 
 
 @pytest.mark.parametrize("name", ["summary.json", "drc.json", "drc.command.json"])

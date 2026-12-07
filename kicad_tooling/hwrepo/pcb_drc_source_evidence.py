@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from pydantic import JsonValue
 
@@ -41,6 +41,22 @@ class BoundDrcEvidence:
     command_sha256: str
     rules_source: str
     ignored_checks: frozenset[str]
+
+
+def _native_command_path(root: Path, value: str) -> Path:
+    """Resolve host paths and the pinned container runner's /work mount safely."""
+    root = root.resolve()
+    path = PurePosixPath(value)
+    work = PurePosixPath("/work")
+    if path.is_absolute() and path.is_relative_to(work):
+        relative = path.relative_to(work)
+        if relative == PurePosixPath("."):
+            raise ValueError("Native command path cannot name the /work mount root")
+        return repo_path(root, relative.as_posix()).resolve()
+    candidate = Path(value)
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    return candidate.resolve()
 
 
 def source_bound_drc_evidence(
@@ -107,12 +123,8 @@ def source_bound_drc_evidence(
         output_argument = argv[output_index + 1]
     except (ValueError, IndexError) as exc:
         raise ValueError("Native DRC command evidence has no report output path") from exc
-    output_path = Path(output_argument)
-    if not output_path.is_absolute():
-        output_path = root / output_path
-    board_argument = Path(argv[-1])
-    if not board_argument.is_absolute():
-        board_argument = root / board_argument
+    output_path = _native_command_path(root, output_argument)
+    board_argument = _native_command_path(root, argv[-1])
     if (
         output_path.resolve() != drc_file.resolve()
         or board_argument.resolve() != board_file.resolve()
