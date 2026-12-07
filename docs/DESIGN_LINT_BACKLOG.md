@@ -36681,6 +36681,12 @@ acceptance threads while new lint features proceed:
   installed-package checks, external-project verification, and template
   playtest passed. Receipt: `build/ci/run-e2gb6dn5`. This is local evidence;
   hosted acceptance is tracked after the branch push.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1018`, commit
+  `e6aaa5bab479b0755aecda869467cf0bc9838084`, passed
+  [GitHub Actions run 1485](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47884003220).
+  Tag-scope resolution, the focused lint gate, and installed-wheel rehearsal
+  against the pinned public template passed. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Run
 
   ```sh
