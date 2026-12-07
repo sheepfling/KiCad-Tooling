@@ -1183,7 +1183,9 @@ Runner readiness contracts now belong to `doctor_models.py`; the all-project
 native summary and its per-project rows belong to `native_project_check_models.py`
 alongside the native-check request. The doctor, electrical doctor, native
 check, project-verification, and MCP services import those models from their
-owners. `models.py` preserves identity-compatible exports.
+owners. `McpNativeScopeReport` now lives beside those native-scope models and
+carries the same schema-2 review-only status through the MCP envelope;
+`models.py` preserves identity-compatible exports while shrinking.
 Per-project `CheckEvidence` and `ValidationSummary` now join
 `NativeProjectValidationRequest` in `native_project_validation_models.py`.
 Native validation and its evidence, release, review, and CLI consumers import

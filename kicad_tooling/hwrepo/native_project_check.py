@@ -61,6 +61,7 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
                 config = load_config(root, project.config)
             except (OSError, ValueError):
                 config = None  # validate retained the malformed-input finding.
+            project_status = "FAIL" if report.status == "FAIL" else "PASS"
             if config is not None and config.kind in {ProjectKind.PCB, ProjectKind.SCHEMATIC}:
                 from .design_lint import inspect_summary
 
@@ -68,15 +69,34 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
                 lint_report = inspect_summary(root, project.id, project_output / "summary.json")
                 lint_path = project_output / "design-lint.json"
                 write_model(lint_path, lint_report)
+                lint_check_status = (
+                    "PASS"
+                    if lint_report.status == "PASS"
+                    else "REVIEW"
+                    if lint_report.status == "REVIEW"
+                    else "FAIL"
+                )
+                native_summary_status = (
+                    "FAIL" if lint_check_status != "PASS" or report.status == "FAIL" else "PASS"
+                )
+                project_status = (
+                    "FAIL"
+                    if report.status == "FAIL" or lint_check_status == "FAIL"
+                    else "REVIEW"
+                    if lint_check_status == "REVIEW"
+                    else "PASS"
+                )
                 report = report.model_copy(
                     update={
                         "checks": {
                             **report.checks,
                             "design_lint": CheckEvidence(
-                                status="PASS" if lint_report.status == "PASS" else "FAIL",
+                                status=lint_check_status,
                                 error=(
                                     None
-                                    if lint_report.status == "PASS"
+                                    if lint_check_status == "PASS"
+                                    else f"Design lint {lint_report.status}; review design-lint.json"
+                                    if lint_check_status == "REVIEW"
                                     else f"Design lint {lint_report.status}; inspect design-lint.json"
                                 ),
                                 findings=sum(
@@ -85,7 +105,7 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
                                 files=("design-lint.json",),
                             ),
                         },
-                        "status": "FAIL" if lint_report.status != "PASS" else report.status,
+                        "status": native_summary_status,
                         "artifacts_sha256": {
                             **report.artifacts_sha256,
                             "design-lint.json": digest(lint_path),
@@ -96,7 +116,7 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
             rows.append(
                 ProjectCheckSummary(
                     id=project.id,
-                    status=report.status,
+                    status=project_status,
                     summary=f"{project.id}/summary.json",
                 )
             )
@@ -106,9 +126,15 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
         product_policy=product_policy,
         projects=tuple(rows),
         status=(
-            "PASS"
-            if governance.status == "PASS" and rows and all(row.status == "PASS" for row in rows)
-            else "FAIL"
+            "FAIL"
+            if governance.status != "PASS"
+            or repository.status != "PASS"
+            or product_policy.status != "PASS"
+            or not rows
+            or any(row.status == "FAIL" for row in rows)
+            else "REVIEW"
+            if any(row.status == "REVIEW" for row in rows)
+            else "PASS"
         ),
     )
     write_model(output / "summary.json", result)

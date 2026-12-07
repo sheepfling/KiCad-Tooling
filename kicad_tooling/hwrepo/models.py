@@ -143,7 +143,8 @@ from .model_primitives import (
     TemplateVersion,
 )
 from .native_project_check_models import (
-    CheckAllSummary,
+    CheckAllSummary,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    McpNativeScopeReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ProjectCheckSummary,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .native_project_validation_models import (
@@ -1184,14 +1185,6 @@ ToolMcpSnapshot = _surface_models.ToolMcpSnapshot
 ToolSurfaceMapping = _surface_models.ToolSurfaceMapping
 ToolSurfacesCatalog = _surface_models.ToolSurfacesCatalog
 ToolSurfaceReport = _surface_models.ToolSurfaceReport
-
-
-class McpNativeScopeReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    status: Literal["PASS", "FAIL"]
-    run_directory: NonEmptyText
-    report: CheckAllSummary
 
 
 class PartCadComponent(StrictModel):

@@ -3412,6 +3412,18 @@ heuristics cannot run on an empty inventory. A nonempty inventory alone does
 not establish completeness, which remains the job of the independently authored
 component/net contract.
 
+Project verification preserves these outcomes at its gate boundary. A project
+with open design-lint `REVIEW` findings reports `REVIEW` and still exits
+nonzero until review is resolved or dispositioned. A project-authored blocking
+rule or invalid evidence remains `FAIL`; the gate does not label an unadjudicated
+heuristic as a confirmed electrical defect. Native-scope, MCP native-scope, and
+project-verification reports use schema version 2 for their explicit review
+states and continue to read version 1 receipts. A per-project native summary
+retains aggregate `FAIL` while its `design_lint` check is `REVIEW`; native-scope
+and project-verification summaries expose the review-only gate hold. Diagnostic
+reports already carry per-finding `REVIEW` severity, so their report shape
+remains at schema version 1.
+
 PCB coverage sections in one report must agree with the report's native netlist
 SHA-256 when they carry one, and agree with each other on available board
 SHA-256, exact KiCad version, and native image. A mismatch means the report

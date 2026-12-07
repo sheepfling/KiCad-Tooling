@@ -628,6 +628,29 @@ def native_findings(
         if check.status == "PASS":
             continue
         observed = check.error or f"{name} status is {check.status}"
+        review_only_lint = name == "design_lint" and (
+            check.status == "REVIEW"
+            or (check.status == "FAIL" and observed.startswith("Design lint REVIEW;"))
+        )
+        if name == "design_lint":
+            findings.append(
+                finding(
+                    "REVIEW" if review_only_lint else "BLOCKING",
+                    "NATIVE_DESIGN_LINT",
+                    str(summary_path.parent / "design-lint.json"),
+                    observed,
+                    (
+                        "Review the open design-lint candidates against the project's authored "
+                        "requirements, then fix the source or record a reasoned project-owned "
+                        "disposition and rerun verification."
+                        if review_only_lint
+                        else "Resolve the design-lint blocker or restore sufficient source-bound "
+                        "evidence, then rerun verification."
+                    ),
+                    "docs/DESIGN_LINT.md",
+                )
+            )
+            continue
         if name in {"erc", "drc"}:
             from .native_report_parsing import native_report_examples
 
@@ -696,7 +719,9 @@ def native_findings(
             finding("BLOCKING", "NATIVE_" + name.upper(), str(location), observed, action, guide)
         )
     if summary.status == "FAIL" and not any(
-        check.status != "PASS" for check in summary.checks.values()
+        check.status in {"FAIL", "REVIEW", "NOT_RUN"}
+        or (name == "design_lint" and (check.error or "").startswith("Design lint REVIEW;"))
+        for name, check in summary.checks.items()
     ):
         findings.append(
             finding(

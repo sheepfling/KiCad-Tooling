@@ -1841,7 +1841,7 @@
         "check_project"
       ],
       "alignment": "aligned",
-      "reason": "Both dispatch the same portable/native/electrical project verification, preserve repeated pin plus cross-symbol return, named supply, numbered supply rail, and missing connector return hints on failed native contract checks, run design lint on PCB and schematic native checks including complementary-pair assignment review, run the source-bound terminal-rule compilation probe when a PCB project has a .kicad_dru file, and flag full electrical analysis omitted by a passing portable/native PCB or schematic check. CLI text names open lint rule/subject pairs as REVIEW or BLOCK; MCP returns the complete typed report.",
+      "reason": "Both dispatch the same portable/native/electrical project verification, preserve repeated pin plus cross-symbol return, named supply, numbered supply rail, and missing connector return hints on failed native contract checks, run design lint on PCB and schematic native checks including complementary-pair assignment review, run the source-bound terminal-rule compilation probe when a PCB project has a .kicad_dru file, and flag full electrical analysis omitted by a passing portable/native PCB or schematic check. Schema 2 preserves heuristic REVIEW separately from project-policy FAIL; both CLI and MCP return the same typed report and keep any unresolved REVIEW nonzero at the acceptance gate.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -1849,6 +1849,7 @@
       ],
       "parity_tests": [
         "tests.test_mcp_parity_projects.test_selected_verification_parity",
+        "tests.test_project_verification_architecture.test_cli_and_mcp_adapters_construct_the_shared_typed_operation",
         "tests.test_electrical_parity.ElectricalParityTests.test_doctor_and_verification_electrical_preflight_match_cli"
       ]
     },
@@ -2413,14 +2414,15 @@
         "check_native_scope"
       ],
       "alignment": "aligned",
-      "reason": "Both run check_all for the selected native scope and preserve per-project failures.",
+      "reason": "Both run the same native-scope service and preserve per-project FAIL or review-only REVIEW states; either status keeps the acceptance gate nonzero until resolved.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "This grouped lane uses fixed local kicad-cli, like kicad_tooling.ci --kicad. check_project additionally supports auto/container selection."
       ],
       "parity_tests": [
-        "tests.test_mcp_parity_projects.test_native_scope_failure_parity"
+        "tests.test_mcp_parity_projects.test_native_scope_failure_parity",
+        "tests.test_verify_design_lint.test_mcp_native_scope_preserves_review_status"
       ]
     },
     {

@@ -60,7 +60,6 @@ from .models import (
     McpArtifactList,
     McpGenerationReport,
     McpModelMapAssignment,
-    McpNativeScopeReport,
     McpScopeReport,
     ModelInventoryReport,
     ModelMapAssignment,
@@ -71,6 +70,7 @@ from .models import (
     ThreeDReport,
     ThreeDView,
 )
+from .native_project_check_models import McpNativeScopeReport
 from .project_models import (
     ImportInventoryReport,
     ProjectImportReport,

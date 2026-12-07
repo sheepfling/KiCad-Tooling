@@ -201,7 +201,7 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
     selected_runner: Literal["none", "local", "container"] = "none"
     next_actions: tuple[str, ...] = ()
     error: str | None = None
-    status: Literal["PASS", "FAIL", "ERROR"] = "FAIL"
+    status: Literal["PASS", "REVIEW", "FAIL", "ERROR"] = "FAIL"
 
     def diagnose(native_report: Path | None = None) -> DiagnosticReport:
         result = diagnose_project_request(
@@ -335,15 +335,27 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
                             )
                 if native is not None:
                     journal.save_model("native", native)
-                    if native.status == "FAIL":
+                    if native.status in {"FAIL", "REVIEW"}:
                         project_summary = native_output / project_id / "summary.json"
                         if project_summary.is_file():
                             diagnosis = diagnose(project_summary)
-                            next_actions = (
-                                f"Fix the first native finding in {journal.directory / 'diagnosis.txt'} "
-                                + "and rerun into a fresh receipt.",
+                            has_blocking = any(
+                                item.severity == "BLOCKING" for item in diagnosis.findings
                             )
+                            if native.status == "FAIL" or has_blocking:
+                                status = "FAIL"
+                                next_actions = (
+                                    f"Resolve the first blocking finding in {journal.directory / 'diagnosis.txt'} "
+                                    + "and rerun into a fresh receipt.",
+                                )
+                            else:
+                                status = "REVIEW"
+                                next_actions = (
+                                    f"Review the open findings in {journal.directory / 'diagnosis.txt'} "
+                                    + "and record any required project-owned dispositions.",
+                                )
                         else:
+                            status = "FAIL"
                             next_actions = (
                                 f"Inspect {native_output / 'summary.json'} and the runner command; "
                                 + "repair the preflight blocker before retrying.",
@@ -374,13 +386,21 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
                         )
                         journal.save_model("design-lint", design_lint_report)
                     if design_lint_report.status != "PASS":
-                        status = "FAIL"
-                        next_actions += (
-                            (
+                        status = (
+                            "REVIEW"
+                            if design_lint_report.status == "REVIEW" and status == "PASS"
+                            else "FAIL"
+                            if design_lint_report.status in {"FAIL", "BLOCKED"}
+                            else status
+                        )
+                        if not any("design-lint.json" in item for item in next_actions):
+                            next_actions += (
                                 "Review the design-lint findings and project-owned decisions in "
                                 f"{journal.directory / 'design-lint.json'}."
-                            ),
-                        )
+                                if design_lint_report.status == "REVIEW"
+                                else "Resolve the design-lint blocker in "
+                                f"{journal.directory / 'design-lint.json'}.",
+                            )
         if depth == "electrical" and status == "PASS":
             from .electrical_operation_models import ElectricalAnalysisRequest
             from .electrical_runner import analyze_request

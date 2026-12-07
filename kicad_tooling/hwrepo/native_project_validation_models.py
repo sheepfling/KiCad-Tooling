@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import (
     Digest,
@@ -28,7 +28,7 @@ class NativeProjectValidationRequest(StrictModel):
 
 
 class CheckEvidence(StrictModel):
-    status: Literal["PASS", "FAIL", "NOT_RUN"]
+    status: Literal["PASS", "REVIEW", "FAIL", "NOT_RUN"]
     returncode: int | None = None
     error: NonEmptyText | None = None
     findings: int | None = None
@@ -41,7 +41,7 @@ class CheckEvidence(StrictModel):
 
 
 class ValidationSummary(StrictModel):
-    schema_version: Literal["1"] = "1"
+    schema_version: Literal["1", "2"] = "2"
     lane: Literal["KICAD_CLI"] = "KICAD_CLI"
     timestamp_utc: NonEmptyText
     checked_commit: NonEmptyText
@@ -54,3 +54,12 @@ class ValidationSummary(StrictModel):
     checks: Mapping[Identifier, CheckEvidence]
     status: Literal["PASS", "FAIL"]
     artifacts_sha256: Mapping[RepositoryPath, Digest]
+
+    @model_validator(mode="after")
+    def review_status_requires_schema_v2(self) -> ValidationSummary:
+        has_review_check = any(item.status == "REVIEW" for item in self.checks.values())
+        if self.schema_version == "1" and has_review_check:
+            raise ValueError("Review statuses require validation summary schema version 2")
+        if has_review_check and self.status != "FAIL":
+            raise ValueError("A review-only check keeps the aggregate native gate at FAIL")
+        return self

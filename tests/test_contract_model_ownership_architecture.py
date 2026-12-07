@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport, ContractDifference
 from kicad_tooling.hwrepo.models import (
@@ -168,6 +169,26 @@ def test_legacy_registry_and_project_exports_preserve_contract_identity() -> Non
         artifacts_sha256={},
     )
     assert RegistryValidationSummary.model_validate_json(summary.model_dump_json()) == summary
+
+    review_summary = ValidationSummary(
+        timestamp_utc="2026-11-04T00:00:00Z",
+        checked_commit="a" * 40,
+        checks={"design_lint": CheckEvidence(status="REVIEW")},
+        status="FAIL",
+        artifacts_sha256={},
+    )
+    assert review_summary.schema_version == "2"
+    assert ValidationSummary.model_validate_json(review_summary.model_dump_json()) == review_summary
+    with pytest.raises(ValidationError, match="aggregate native gate at FAIL"):
+        ValidationSummary.model_validate(
+            review_summary.model_dump(mode="python") | {"status": "PASS"}
+        )
+    with pytest.raises(ValidationError, match="schema version 2"):
+        ValidationSummary.model_validate_json(
+            review_summary.model_copy(update={"schema_version": "1"}).model_dump_json()
+        )
+    legacy_summary = summary.model_copy(update={"schema_version": "1"})
+    assert ValidationSummary.model_validate_json(legacy_summary.model_dump_json()) == legacy_summary
 
     report = ContractCoachReport(
         status="BLOCKED",

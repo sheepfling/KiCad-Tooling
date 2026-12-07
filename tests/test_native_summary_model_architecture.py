@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import doctor_models, models, native_project_check_models
 from kicad_tooling.hwrepo.governance_lint_models import GovernanceLintReport
@@ -16,7 +17,13 @@ pytestmark = pytest.mark.architecture
 
 _ROOT = Path(__file__).parents[1]
 _MODEL_NAMES = frozenset(
-    {"CheckAllSummary", "EnvironmentCheck", "ProjectCheckSummary", "TemplateDoctorReport"}
+    {
+        "CheckAllSummary",
+        "EnvironmentCheck",
+        "McpNativeScopeReport",
+        "ProjectCheckSummary",
+        "TemplateDoctorReport",
+    }
 )
 
 
@@ -40,6 +47,7 @@ def test_doctor_and_native_summary_owners_have_explicit_dependencies() -> None:
     assert _imports(native_owner) == {
         "pathlib",
         "typing",
+        "pydantic",
         "governance_lint_models",
         "model_primitives",
         "product_models",
@@ -74,6 +82,7 @@ def test_models_registry_preserves_identity_and_json_contracts() -> None:
     assert models.TemplateDoctorReport is doctor_models.TemplateDoctorReport
     assert models.ProjectCheckSummary is native_project_check_models.ProjectCheckSummary
     assert models.CheckAllSummary is native_project_check_models.CheckAllSummary
+    assert models.McpNativeScopeReport is native_project_check_models.McpNativeScopeReport
 
     doctor = doctor_models.TemplateDoctorReport(
         native_requested=False,
@@ -103,3 +112,37 @@ def test_models_registry_preserves_identity_and_json_contracts() -> None:
 
     assert models.TemplateDoctorReport.model_validate_json(doctor.model_dump_json()) == doctor
     assert models.CheckAllSummary.model_validate_json(native.model_dump_json()) == native
+
+    review = native.model_copy(
+        update={
+            "schema_version": "2",
+            "projects": (native.projects[0].model_copy(update={"status": "REVIEW"}),),
+            "status": "REVIEW",
+        }
+    )
+    assert models.CheckAllSummary.model_validate_json(review.model_dump_json()) == review
+    with pytest.raises(ValidationError, match="must match its rows: REVIEW"):
+        models.CheckAllSummary.model_validate(review.model_dump(mode="python") | {"status": "PASS"})
+    with pytest.raises(ValidationError, match="schema version 2"):
+        models.CheckAllSummary.model_validate_json(
+            review.model_copy(update={"schema_version": "1"}).model_dump_json()
+        )
+    legacy = native.model_copy(update={"schema_version": "1"})
+    assert models.CheckAllSummary.model_validate_json(legacy.model_dump_json()) == legacy
+
+    mcp_review = native_project_check_models.McpNativeScopeReport(
+        status="REVIEW",
+        run_directory="build/mcp-native/review",
+        report=review,
+    )
+    assert (
+        models.McpNativeScopeReport.model_validate_json(mcp_review.model_dump_json()) == mcp_review
+    )
+    with pytest.raises(ValidationError, match="must match its native check summary"):
+        models.McpNativeScopeReport.model_validate(
+            mcp_review.model_dump(mode="python") | {"status": "FAIL"}
+        )
+    with pytest.raises(ValidationError, match="schema version 2"):
+        models.McpNativeScopeReport.model_validate_json(
+            mcp_review.model_copy(update={"schema_version": "1"}).model_dump_json()
+        )

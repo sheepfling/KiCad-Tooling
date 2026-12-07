@@ -5,9 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from .mcp_workflow import fresh_output
-from .models import McpNativeScopeReport
 from .native_project_check import run_native_project_check
-from .native_project_check_models import NativeProjectCheckRequest
+from .native_project_check_models import McpNativeScopeReport, NativeProjectCheckRequest
 from .native_toolchain import cli_executable
 from .selection import ProjectSelector, resolve_project_ids
 

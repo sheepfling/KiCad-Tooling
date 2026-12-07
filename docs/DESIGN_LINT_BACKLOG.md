@@ -95,6 +95,24 @@ rule precision or field value. The schematic-only passive reference remains
 `BLOCKED` because its native netlist contains no component records, so it was
 excluded from lint applicability counts.
 
+### Gate-status propagation (2026-12-07)
+
+The earlier container receipts used `FAIL` for a lint-only review hold and
+diagnosed the review as `BLOCKING`. Native-scope and project-verification
+reports now preserve `REVIEW` at their gate boundary while keeping a nonzero
+exit until the review is dispositioned. The per-project native receipt keeps
+its aggregate gate status at `FAIL`, with the `design_lint` check explicitly
+marked `REVIEW`; diagnostics identify it as a review task. Schema version 2
+adds those typed status values and readers continue to accept version 1.
+
+A fresh run of the public synthetic controller with its digest-pinned KiCad
+10.0.0 container reports ERC and DRC `PASS`, design lint `REVIEW`, native scope
+`REVIEW`, project verification `REVIEW`, and zero blocking diagnostics. The
+command still exits nonzero. Synthetic regressions keep explicit rule-block
+policy and missing required connectivity coverage at `FAIL`. This changes the
+meaning of the gate report, not the candidate set or the electrical
+interpretation of the training board.
+
 ### Entry requirements
 
 Before implementation, every item needs:

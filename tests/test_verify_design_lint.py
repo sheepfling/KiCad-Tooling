@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
+from kicad_tooling.hwrepo.diagnostics import native_findings
 from kicad_tooling.hwrepo.discovery import load_config
+from kicad_tooling.hwrepo.mcp_checks import check_native_scope
 from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
@@ -19,6 +22,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from kicad_tooling.verify import format_report
+from kicad_tooling.verify import main as verify_main
 from tests.design_lint_fixtures.connector_return_cases import pwm_return_case_contracts
 from tests.verify_design_lint_support import (
     check_ci_with_synthetic_connector_evidence,
@@ -74,10 +78,10 @@ def _connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> Des
     )
 
 
-def test_unreviewed_connector_findings_fail_verify_and_ci(synthetic_project: Path) -> None:
+def test_unreviewed_connector_findings_review_verify_and_ci(synthetic_project: Path) -> None:
     result = verify_with_synthetic_connector_evidence(synthetic_project)
 
-    assert result.status == "FAIL", result.error
+    assert result.status == "REVIEW", result.error
     assert result.design_lint is not None
     assert result.design_lint.status == "REVIEW"
     assert result.design_lint.connector_coverage is not None
@@ -86,13 +90,105 @@ def test_unreviewed_connector_findings_fail_verify_and_ci(synthetic_project: Pat
     assert (Path(result.run_directory) / "design-lint.json").is_file()
 
     ci_open = check_ci_with_synthetic_connector_evidence(synthetic_project, "native-lint-open")
-    assert ci_open.status == "FAIL"
+    assert ci_open.status == "REVIEW"
     ci_summary = read_model(
         synthetic_project / "build/native-lint-open/controller/summary.json", ValidationSummary
     )
-    assert ci_summary.checks["design_lint"].status == "FAIL"
+    assert ci_summary.schema_version == "2"
+    assert ci_summary.checks["design_lint"].status == "REVIEW"
     assert ci_summary.status == "FAIL"
     assert (synthetic_project / "build/native-lint-open/controller/design-lint.json").is_file()
+    lint_finding = next(
+        item
+        for item in native_findings(
+            synthetic_project / "build/native-lint-open/controller/summary.json",
+            "controller",
+            synthetic_project,
+        )
+        if item.code == "NATIVE_DESIGN_LINT"
+    )
+    assert lint_finding.severity == "REVIEW"
+    assert "Review the open design-lint candidates" in lint_finding.action
+
+    legacy_summary = ci_summary.model_copy(
+        update={
+            "schema_version": "1",
+            "status": "FAIL",
+            "checks": {
+                **ci_summary.checks,
+                "design_lint": ci_summary.checks["design_lint"].model_copy(
+                    update={
+                        "status": "FAIL",
+                        "error": "Design lint REVIEW; inspect design-lint.json",
+                    }
+                ),
+            },
+        }
+    )
+    legacy_path = synthetic_project / "build/native-lint-open/controller/summary-v1.json"
+    write_model(legacy_path, legacy_summary)
+    legacy_finding = next(
+        item
+        for item in native_findings(legacy_path, "controller", synthetic_project)
+        if item.code == "NATIVE_DESIGN_LINT"
+    )
+    assert legacy_finding.severity == "REVIEW"
+
+
+def test_verify_cli_keeps_nonzero_exit_for_review(
+    synthetic_project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result = verify_with_synthetic_connector_evidence(synthetic_project)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "kicad-team verify",
+            "--root",
+            str(synthetic_project),
+            "--project",
+            "controller",
+            "--depth",
+            "native",
+            "--runner",
+            "local",
+        ],
+    )
+    monkeypatch.setattr("kicad_tooling.verify.verify_request", lambda _root, _request: result)
+
+    assert verify_main() == 1
+    assert "REVIEW" in capsys.readouterr().out
+
+
+@pytest.mark.parity_lint
+def test_mcp_native_scope_preserves_review_status(
+    synthetic_project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cli_report = check_ci_with_synthetic_connector_evidence(
+        synthetic_project, "native-lint-mcp-parity"
+    )
+    output = synthetic_project / "build/mcp-native-review"
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.mcp_checks.fresh_output",
+        lambda *_args: output,
+    )
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.mcp_checks.run_native_project_check",
+        lambda *_args: cli_report,
+    )
+
+    mcp_report = check_native_scope(
+        synthetic_project,
+        "mcp-review",
+        project_ids=("controller",),
+    )
+
+    assert mcp_report.schema_version == "2"
+    assert mcp_report.status == cli_report.status == "REVIEW"
+    assert mcp_report.report == cli_report
 
 
 def test_empty_connectivity_expectations_still_raise_native_connector_review(
@@ -135,6 +231,31 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
     assert unchanged.validation.nets == {}
     assert unchanged.design_lint is None
     assert (Path(result.run_directory) / "design-lint.json").is_file()
+
+
+def test_project_block_policy_keeps_review_candidate_blocking(synthetic_project: Path) -> None:
+    contract_path = synthetic_project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    policy = _connector_lint_policy()
+    policy = policy.model_copy(
+        update={
+            "rules": policy.rules
+            + (
+                DesignLintRuleOverride(
+                    rule_id="connector.repeated_pin_function",
+                    mode="block",
+                    reason="Synthetic contract verifies explicit project blocking policy",
+                ),
+            )
+        }
+    )
+    write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
+
+    result = verify_with_synthetic_connector_evidence(synthetic_project)
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.status == "FAIL"
 
 
 def test_empty_native_contract_blocker_still_surfaces_split_return_review(
@@ -263,7 +384,7 @@ def test_exact_ignores_do_not_clear_unreviewed_connector_coverage(
 
     reviewed = verify_with_synthetic_connector_evidence(synthetic_project)
 
-    assert reviewed.status == "FAIL", reviewed.error
+    assert reviewed.status == "REVIEW", reviewed.error
     assert reviewed.design_lint is not None
     assert reviewed.design_lint.status == "REVIEW"
     assert reviewed.design_lint.connector_coverage is not None
