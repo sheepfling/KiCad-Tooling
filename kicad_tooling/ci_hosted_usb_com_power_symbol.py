@@ -8,17 +8,12 @@ from types import MappingProxyType
 
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_named_rail_fixtures import named_rail_fixture_lane
+from .ci_hosted_power_symbol_context import source_bound_power_symbol_context
 from .ci_hosted_support import HostedLog
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
 from .hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
 from .hwrepo.design_lint_policy_models import DesignLintPolicy
-from .hwrepo.evidence import digest, digest_bytes
-from .hwrepo.schematic_geometry_models import (
-    SchematicSourceFile,
-    VerifiedSchematicSourceTree,
-)
-from .hwrepo.schematic_power_symbols import schematic_power_symbol_names
 
 USB_COM_GLOBAL_POWER_SYMBOL_TOOLCHAINS = KICAD_10_NATIVE_TOOLCHAINS
 
@@ -73,25 +68,16 @@ def _contextual_request(
     netlist_path: Path,
 ) -> DesignLintEvaluationRequest:
     """Build the normal typed evaluator request from native and source evidence."""
-    if coach.netlist_sha256 is None or digest(netlist_path) != coach.netlist_sha256:
+    if coach.netlist_sha256 is None:
         raise ValueError("Contextual COM fixture requires the current netlist digest")
-    contents = source.read_bytes()
-    if digest_bytes(contents) != _SOURCE_HASHES.get(source.stem):
-        raise ValueError("Contextual COM fixture source changed during native evaluation")
     source_path = f"tests/fixtures/design_lint/usb-com-global-power-label/{source.name}"
-    source_file = SchematicSourceFile(
+    context = source_bound_power_symbol_context(
+        source=source,
         source_path=source_path,
-        source_sha256=digest_bytes(contents),
-        contents=contents,
-    )
-    source_tree = VerifiedSchematicSourceTree(
-        root_path=source_path,
         project_directory="tests/fixtures/design_lint/usb-com-global-power-label",
-        source_files=(source_file,),
-    )
-    context = schematic_power_symbol_names(
-        source_tree,
+        netlist_path=netlist_path,
         netlist_sha256=coach.netlist_sha256,
+        expected_source_sha256=_SOURCE_HASHES[source.stem],
     )
     return DesignLintEvaluationRequest(
         project_id=project_id,

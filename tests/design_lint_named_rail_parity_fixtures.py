@@ -42,5 +42,13 @@ NAMED_RAIL_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "bus.serial_signal_on_named_rail": MappingProxyType(
+            {
+                "fault_fixtures": _refs(
+                    "tests.test_design_lint_mcp_parity_serial_com_power_symbol",
+                    "test_serial_com_power_symbol_cli_mcp_parity",
+                ),
+            }
+        ),
     }
 )

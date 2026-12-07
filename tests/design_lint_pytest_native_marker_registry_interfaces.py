@@ -129,6 +129,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_serial_tx_rx_label_mismatch_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}
         ),
+        "test_serial_com_power_symbol_native_fixture_lane.py": frozenset(
+            {"interface_lint", "native_kicad", "slow"}
+        ),
         "test_serial_tx_rx_same_net.py": frozenset({"interface_lint"}),
         "test_serial_tx_rx_label_mismatch.py": frozenset({"interface_lint"}),
         "test_serial_signal_named_rail.py": frozenset({"interface_lint"}),

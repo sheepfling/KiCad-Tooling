@@ -1009,6 +1009,15 @@ Connector identity is a candidate clue, not an approved pinout. The default is
 `review`; intentional rail straps can be ignored exactly or configured per
 project.
 
+The exact label `COM` is treated as return-like only when project inspection
+finds a placed global power symbol with exact value `COM` in the source-hashed
+schematic tree bound to the current native netlist digest. A bare local `COM`
+label remains ambiguous and does not produce this finding. Even with the global
+symbol, `COM` is only a name clue; it does not establish board ground, net
+potential, required connectivity, or copper continuity.
+See the [synthetic serial COM fixture
+record](../tests/fixtures/design_lint/serial-com-global-power-symbol/README.md).
+
 Pin function and net label are clues, not an authored connection requirement
 or proof of an electrical defect or potential. CTS/RTS may be intentionally
 strapped when hardware flow control is unused. Some UART bridges expose modem

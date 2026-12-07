@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
@@ -12,6 +18,13 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.schematic_geometry_models import (
+    SchematicSourceFile,
+    VerifiedSchematicSourceTree,
+)
+from kicad_tooling.hwrepo.schematic_power_symbol_models import SchematicPowerSymbolNames
+from kicad_tooling.hwrepo.schematic_power_symbols import schematic_power_symbol_names
+from kicad_tooling.hwrepo.serial_signal_named_rail import serial_signal_on_named_rail_candidates
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.serial_signal_named_rail import (
     serial_signal_on_named_rail_netlist,
@@ -65,6 +78,40 @@ def _signal_netlist(*, function: str, pin: str, rail_name: str) -> NetlistContra
     )
 
 
+def _com_power_symbol_context(
+    *, source_name: str, netlist_sha256: str
+) -> SchematicPowerSymbolNames:
+    fixture_root = Path(__file__).parent / "fixtures/design_lint/serial-com-global-power-symbol"
+    source_path = f"tests/fixtures/design_lint/serial-com-global-power-symbol/{source_name}"
+    source_bytes = (fixture_root / source_name).read_bytes()
+    source_file = SchematicSourceFile(
+        source_path=source_path,
+        source_sha256=hashlib.sha256(source_bytes).hexdigest(),
+        contents=source_bytes,
+    )
+    source_tree = VerifiedSchematicSourceTree(
+        root_path=source_path,
+        project_directory="tests/fixtures/design_lint/serial-com-global-power-symbol",
+        source_files=(source_file,),
+    )
+    return schematic_power_symbol_names(source_tree, netlist_sha256=netlist_sha256)
+
+
+def _contextual_report(
+    source: NetlistContract, context: SchematicPowerSymbolNames
+) -> DesignLintReport:
+    current_netlist_sha256 = "a" * 64
+    return evaluate_request(
+        DesignLintEvaluationRequest(
+            project_id="synthetic-serial-com-power-symbol",
+            coach=coach(source, netlist_sha256=current_netlist_sha256),
+            policy=DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(),
+            schematic_power_symbols=context,
+        )
+    )
+
+
 @pytest.mark.parametrize(
     ("rail_name", "pin", "function", "role_clue", "pin_role", "channel"),
     (
@@ -97,6 +144,39 @@ def test_explicit_serial_pin_on_named_rail_requests_review_with_exact_evidence(
     }
     assert "not proof of electrical potential" in finding.message
     assert "intentional rail strap" in finding.message
+
+
+def test_global_com_power_symbol_on_serial_pin_requests_source_bound_review() -> None:
+    source = serial_signal_on_named_rail_netlist(rail_name="COM")
+    context = _com_power_symbol_context(source_name="fault.kicad_sch", netlist_sha256="a" * 64)
+    report = _contextual_report(source, context)
+    finding = next(item for item in report.findings if item.rule_id == RULE_ID)
+
+    assert report.status == "REVIEW"
+    assert finding.subject == "U1.1: USART1_TX on return-like net COM"
+    assert finding.evidence["contextual_power_symbol_name"] == ("COM",)
+    assert finding.evidence["schematic_power_symbol_source_tree_sha256"] == (
+        context.source_tree_sha256,
+    )
+    assert "not proof of electrical potential" in finding.message
+
+
+def test_bare_com_serial_label_without_global_power_symbol_stays_quiet() -> None:
+    source = serial_signal_on_named_rail_netlist(rail_name="COM")
+    context = _com_power_symbol_context(source_name="control.kicad_sch", netlist_sha256="a" * 64)
+
+    assert context.names == ()
+    assert not tuple(
+        item for item in _contextual_report(source, context).findings if item.rule_id == RULE_ID
+    )
+
+
+def test_serial_named_rail_context_must_match_exact_native_netlist_digest() -> None:
+    source = serial_signal_on_named_rail_netlist(rail_name="COM")
+    context = _com_power_symbol_context(source_name="fault.kicad_sch", netlist_sha256="a" * 64)
+
+    with pytest.raises(ValueError, match="current native netlist"):
+        serial_signal_on_named_rail_candidates(source, context, netlist_sha256="b" * 64)
 
 
 @pytest.mark.parametrize(

@@ -66,6 +66,11 @@ from .project_source_hashes import hash_project_sources as hashes
 from .schematic_power_symbols import schematic_power_symbol_names
 from .schematic_source_tree import verified_schematic_sources
 from .selection import resolve_project
+from .serial_participants import (
+    serial_flow_control_role_and_channel,
+    serial_function_role_and_channel,
+    serial_modem_control_role_and_channel,
+)
 
 
 def inspect_design_lint_summary(
@@ -246,10 +251,14 @@ def inspect_design_lint_request(
             coach.netlist_sha256,
         )
         schematic_power_symbols = None
-        if "COM" in coach.observed.nets and any(
+        has_contextual_com_signal = any(
             usb_signal_family_and_side(function) is not None
+            or serial_function_role_and_channel(function) is not None
+            or serial_flow_control_role_and_channel(function) is not None
+            or serial_modem_control_role_and_channel(function) is not None
             for function in coach.observed.pin_functions.values()
-        ):
+        )
+        if "COM" in coach.observed.nets and has_contextual_com_signal:
             schematic_relative = Path(config.project).with_suffix(".kicad_sch").as_posix()
             schematic_path = repo_path(root, schematic_relative)
             project_directory = schematic_path.parent.relative_to(root).as_posix()

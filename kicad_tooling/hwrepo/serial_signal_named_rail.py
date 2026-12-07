@@ -13,6 +13,7 @@ from .named_rail_pin_evidence import (
     assigned_named_rail_ic_pins,
 )
 from .netlist_contract_models import NetlistContract
+from .schematic_power_symbol_models import SchematicPowerSymbolNames
 from .serial_participants import (
     serial_flow_control_role_and_channel,
     serial_function_role_and_channel,
@@ -24,16 +25,25 @@ RULE_ID: DesignLintRuleId = "bus.serial_signal_on_named_rail"
 
 def serial_signal_on_named_rail_candidates(
     observed: NetlistContract,
+    schematic_power_symbols: SchematicPowerSymbolNames | None = None,
+    *,
+    netlist_sha256: str | None = None,
 ) -> tuple[NamedRailSignalCandidate, ...]:
     """Review fitted IC or connector UART/USART signal pins on a named rail.
 
     Pin functions and net labels are clues for review. The candidate does not
     establish a required serial endpoint or prove an electrical defect.
     """
+    if schematic_power_symbols is not None and (
+        netlist_sha256 is None or schematic_power_symbols.netlist_sha256 != netlist_sha256
+    ):
+        raise ValueError("Power-symbol context must match the current native netlist")
     candidates: list[NamedRailSignalCandidate] = []
     pin_evidence = (
-        *assigned_named_rail_ic_pins(observed),
-        *assigned_named_rail_connector_pins(observed),
+        *assigned_named_rail_ic_pins(observed, schematic_power_symbols=schematic_power_symbols),
+        *assigned_named_rail_connector_pins(
+            observed, schematic_power_symbols=schematic_power_symbols
+        ),
     )
     for item in pin_evidence:
         pin_role = serial_function_role_and_channel(item.function)
@@ -48,7 +58,11 @@ def serial_signal_on_named_rail_candidates(
         candidates.append(
             NamedRailSignalCandidate.from_source_evidence(
                 SerialSignalNamedRailEvidence(
-                    pin=NamedRailPinSource(observed=observed, evidence=item),
+                    pin=NamedRailPinSource(
+                        observed=observed,
+                        evidence=item,
+                        schematic_power_symbols=schematic_power_symbols,
+                    ),
                     role=role,
                     channel=channel,
                 ),

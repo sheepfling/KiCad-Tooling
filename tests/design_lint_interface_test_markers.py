@@ -293,6 +293,8 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_serial_tx_rx_same_net_native_fixture_lane.py",
         "tests/test_serial_tx_rx_label_mismatch.py",
         "tests/test_serial_signal_named_rail.py",
+        "tests/test_serial_com_power_symbol_native_fixture_lane.py",
+        "tests/test_design_lint_mcp_parity_serial_com_power_symbol.py",
         "tests/test_spi_signal_named_rail.py",
         "tests/test_spi_signal_named_rail_native_fixture_lane.py",
         "tests/test_design_lint_architecture_named_rail_protocols.py",

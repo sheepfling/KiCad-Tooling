@@ -36592,6 +36592,53 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_signal_on_named_rail")'
   ```
 
+#### LINT-654 — Carry source-bound COM context into serial named-rail review
+
+- **Status:** Extended the existing `bus.serial_signal_on_named_rail` REVIEW
+  heuristic so a UART/USART signal on exact `COM` receives a candidate only
+  when project inspection finds a placed global power symbol with exact value
+  `COM` in the current source-hashed schematic tree, bound to the native
+  netlist digest. A bare local `COM` label stays quiet.
+- **Gap closed:** The shared classifier already treated an exact global `COM`
+  power-symbol name as a return-like clue, but the contextual input reached the
+  USB rule only. Serial checks now receive the same typed source context via
+  the shared bus candidate inputs and retain the global-symbol name and source
+  tree digest in finding evidence.
+- **Predicate boundary:** This is a deterministic name-based review cue. It
+  does not infer that `COM` means board ground, prove electrical potential,
+  establish a required serial or connector relationship, or verify copper or
+  physical continuity. `COM1`, lowercase or whitespace variants, an unplaced
+  library symbol, and a bare local label remain unclassified. The rule stays
+  configurable and default REVIEW.
+- **Fixtures:** Tooling-authored fault/control schematics hold the native
+  `COM` assignment constant and vary only the placed global power symbol.
+  Synthetic typed tests check finding evidence, quiet bare-label behavior, and
+  stale-netlist-context rejection. Digest-pinned native KiCad 10.0.0 and
+  10.0.5 exports repeat with zero active ERC errors; the global-symbol fault
+  requests REVIEW and the bare-label control stays quiet. CLI/MCP parity checks
+  the same source-bound serial finding through project inspection.
+- **Local verification:** The rule-scoped `scripts/ci.py` run passed 46 tests
+  with 11,961 deselected, including CLI/MCP parity and digest-pinned Docker
+  fixtures on KiCad 10.0.0 and 10.0.5. Ruff, both Alphus profiles, rumdl,
+  mdrepo, module-size preflight, Linux and Windows Pyright, wheel/sdist builds,
+  installed-wheel checks, and the separate public-template rehearsal passed.
+  Catalog, fixture-marker, native-gate, and selector integrity passed 24 tests.
+  The shared context refactor also passed the existing USB COM native lane on
+  both versions and both USB parity cases. Receipt:
+  `build/ci/run-et27sh_p`. Hosted tag acceptance is pending.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_serial_signal_named_rail.py \
+    tests/test_design_lint_mcp_parity_serial_com_power_symbol.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.serial_signal_on_named_rail")'
+
+  KICAD_RUN_NATIVE_SERIAL_COM_POWER_SYMBOL_FIXTURES=1 .venv/bin/python -I -m pytest \
+    tests/test_serial_com_power_symbol_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.serial_signal_on_named_rail")'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

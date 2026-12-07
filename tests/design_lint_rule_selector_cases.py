@@ -202,6 +202,14 @@ RULE_NODE_CASES = (
         "tests/test_usb_com_global_power_symbol_native_fixture_lane.py::test_native_usb_com_global_power_symbol_fault_and_control_repeat",
     ),
     (
+        "bus.serial_signal_on_named_rail",
+        "tests/test_design_lint_mcp_parity_serial_com_power_symbol.py::test_serial_com_power_symbol_cli_mcp_parity",
+    ),
+    (
+        "bus.serial_signal_on_named_rail",
+        "tests/test_serial_com_power_symbol_native_fixture_lane.py::test_native_serial_com_power_symbol_fault_and_control_repeat",
+    ),
+    (
         "bus.usb_c_cc_signal_on_named_rail",
         "tests/test_usb_c_cc_named_rail.py::test_neutral_labels_and_non_cc_functions_are_quiet",
     ),
