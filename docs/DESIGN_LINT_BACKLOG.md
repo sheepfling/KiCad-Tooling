@@ -36613,7 +36613,8 @@ acceptance threads while new lint features proceed:
   and shift the hole center by 0.2 mm in the fault. Unit tests also cover tolerance
   boundaries, plated-hole rejection, ambiguous native matches, unavailable
   schema evidence, and stable map hashing. Fixtures are synthetic and contain
-  no external project data.
+  no external project data. Their sources are documented in the
+  [fault/control fixture README](../tests/fixtures/design_lint/pcb-required-board-only-hole-geometry/README.md).
 - **Boundary:** Only circular NPTH center and drill diameter are checked. Oval
   slot orientation, edge clearance, mechanical purpose, fabrication, assembly
   suitability, and approval are outside this check.
