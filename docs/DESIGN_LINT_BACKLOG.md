@@ -37226,7 +37226,14 @@ acceptance threads while new lint features proceed:
   adjacent supply/return width-map host and parity slice passed 21 tests. The
   exact native Docker test passed on both pinned KiCad versions. Ruff lint and
   format, Linux and Windows-target Pyright, Rumdl, mdrepo, catalog JSON parsing,
-  and whitespace checks passed. Hosted acceptance has not yet run.
+  and whitespace checks passed.
+- **Hosted acceptance (2026-12-08):** Annotated tag `v0.5.3rc1040` at commit
+  `ce06763b425f00f738931238200e365f0da4d727` passed GitHub Actions run
+  `48023551750` after the tag-scope resolver consumed its catalogued native
+  fixture declaration. The focused gate passed 9 tests with 12,141 deselected;
+  wheel, sdist-wheel, and installed-wheel acceptance against the separate
+  public template checkout passed. Package and preview jobs were skipped under
+  prerelease policy.
 - **Selection:** Run `tests/test_pcb_named_return_track_width_map_coverage.py`
   with `design_lint and pcb_lint and power_lint`; use
   `KICAD_RUN_NATIVE_NAMED_RETURN_WIDTH_MAP_FIXTURES=1` for the exact Docker
