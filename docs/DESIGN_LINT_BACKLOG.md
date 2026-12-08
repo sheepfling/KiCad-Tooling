@@ -921,7 +921,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1016):** LINT-653
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1036):** LINT-661
+  adds an opt-in, source-bound review cue for unmapped near-right-angle PCB
+  corners. GitHub Actions run `47989456741` passed tag-scope resolution, the
+  focused lint gate, and the installed-wheel rehearsal against the pinned
+  public template. Package and preview jobs were skipped under prerelease
+  policy. See the LINT-661 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1016):** LINT-653
   extends exact signed and motor supply-name clues. GitHub Actions run
   `47867110839` passed tag-scope resolution, the focused lint gate, and the
   installed-wheel rehearsal against the pinned public template. Package and
@@ -37010,7 +37016,11 @@ acceptance threads while new lint features proceed:
   exact native-fixture switch, and typecheck paths. The matching `scripts/ci.py` run passed 18 tests
   with 12,102 deselected and repeated the native fault/control lane. Receipt:
   `build/ci/run-saqe_xsa`.
-- **Hosted acceptance:** Pending annotated tag `v0.5.3rc1036`.
+- **Hosted acceptance (2026-12-07):** Annotated tag `v0.5.3rc1036`, commit
+  `8ba568924e8fee7384bff539edb280a79b4125e1`, passed GitHub Actions run
+  `47989456741`. Tag-scope resolution, the focused lint gate, and the
+  installed-wheel rehearsal against the pinned public template passed.
+  Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
