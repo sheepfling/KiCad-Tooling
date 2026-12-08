@@ -36918,7 +36918,8 @@ acceptance threads while new lint features proceed:
   isolated installation/origin/version, and the public `KiCAD-Test` checkout
   rehearsal passed. The external checkout was pinned to commit
   `ed89536f0dbbcb013145af2994fef41b2250143e`; inventory, surface, verify,
-  adapted verify, and playtest passed. Hosted acceptance remains pending.
+  adapted verify, and playtest passed. Hosted acceptance passed for annotated
+  tag `v0.5.3rc1034` in GitHub Actions run `47976056035`.
 - **Selection:** Host/parity and exact native commands are documented under
   [named-supply width-map coverage](DESIGN_LINT.md#find-named-supply-nets-missing-track-width-map-coverage).
 
