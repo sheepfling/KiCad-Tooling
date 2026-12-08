@@ -48,6 +48,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_rs485_ab_same_net_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}
         ),
+        "test_rs485_peer_assignment_native_fixture_lane.py": frozenset(
+            {"interface_lint", "native_kicad", "slow"}
+        ),
         "test_design_lint_determinism_i2c_signal_named_rail.py": frozenset(
             {"interface_lint", "slow"}
         ),

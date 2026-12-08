@@ -405,6 +405,36 @@ def test_serial_peer_reference_rule_refs_point_to_the_owning_modules() -> None:
     )
 
 
+def test_rs485_peer_assignment_rule_stays_in_focused_protocol_modules() -> None:
+    modules = (
+        "bus_pair_peer_assignments.py",
+        "rs485_peer_assignments.py",
+        "design_lint_rs485_peer_assignment_evidence.py",
+    )
+    paths = [HWREPO / name for name in modules]
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "bus.rs485_peer_assignment_divergence"
+    )
+    module_sizes = {path.name: _line_count(path) for path in paths if path.is_file()}
+    oversized = {
+        name: lines for name, lines in module_sizes.items() if lines >= IMPLEMENTATION_MAX_LINES
+    }
+
+    assert len(module_sizes) == len(modules)
+    assert not oversized, f"Keep RS-485 peer assignment modules below 500 lines: {oversized}"
+    assert rule.theme == "interfaces"
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/rs485_peer_assignments.py#rs485_peer_assignment_divergences"
+    )
+    assert rule.implementation_owner in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/bus_pair_peer_assignments.py#shared_line_assignment_divergences"
+        in rule.implementation_refs
+    )
+
+
 def test_control_input_analysis_stays_split_by_responsibility() -> None:
     facade = HWREPO / "control_inputs.py"
     modules = [HWREPO / name for name in CONTROL_INPUT_MODULES]

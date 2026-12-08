@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 
+from .bus_pair_peer_assignments import BusPairAssignment, shared_line_assignment_divergences
 from .bus_signal_roles import can_function_role
 from .netlist_contract_models import NetlistContract
 
@@ -50,7 +51,7 @@ def can_peer_assignment_divergences(
         if role is not None:
             role_pins.setdefault(reference.casefold(), {}).setdefault(role, []).append(pin)
 
-    participants: list[tuple[str, str, str, str, str]] = []
+    participants: list[BusPairAssignment] = []
     for reference_key, roles in sorted(role_pins.items()):
         if len(roles.get("CANH", ())) != 1 or len(roles.get("CANL", ())) != 1:
             continue
@@ -65,44 +66,24 @@ def can_peer_assignment_divergences(
         if high_net == low_net:
             continue
         participants.append(
-            (
-                symbols_by_reference[reference_key],
-                high_pin,
-                high_net,
-                low_pin,
-                low_net,
+            BusPairAssignment(
+                reference=symbols_by_reference[reference_key],
+                first_pin=high_pin,
+                first_role="CANH",
+                first_net=high_net,
+                second_pin=low_pin,
+                second_role="CANL",
+                second_net=low_net,
             )
         )
 
-    groups: dict[tuple[str, str], list[tuple[str, str, str, str, str]]] = {}
-    for participant in participants:
-        _reference, high_pin, high_net, low_pin, low_net = participant
-        groups.setdefault(("CANH", high_net), []).append(participant)
-        groups.setdefault(("CANL", low_net), []).append(participant)
-
-    divergences: list[CanPeerAssignmentDivergence] = []
-    for (shared_role, shared_net), peers in sorted(groups.items()):
-        if len(peers) < 2:
-            continue
-        complementary_role: Literal["CANH", "CANL"] = "CANL" if shared_role == "CANH" else "CANH"
-        complementary_nets = tuple(
-            sorted({peer[4] if complementary_role == "CANL" else peer[2] for peer in peers})
+    return tuple(
+        CanPeerAssignmentDivergence(
+            shared_role=cast(Literal["CANH", "CANL"], item.shared_role),
+            shared_net=item.shared_net,
+            complementary_role=cast(Literal["CANH", "CANL"], item.complementary_role),
+            complementary_nets=item.complementary_nets,
+            participants=item.participants,
         )
-        if len(complementary_nets) < 2:
-            continue
-        participant_evidence = tuple(
-            sorted(
-                f"{reference}:{high_pin}=CANH/{high_net};{low_pin}=CANL/{low_net}"
-                for reference, high_pin, high_net, low_pin, low_net in peers
-            )
-        )
-        divergences.append(
-            CanPeerAssignmentDivergence(
-                shared_role=shared_role,  # type: ignore[arg-type]
-                shared_net=shared_net,
-                complementary_role=complementary_role,
-                complementary_nets=complementary_nets,
-                participants=participant_evidence,
-            )
-        )
-    return tuple(divergences)
+        for item in shared_line_assignment_divergences(tuple(participants))
+    )

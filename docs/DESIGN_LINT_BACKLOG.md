@@ -19896,6 +19896,44 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and pcb_lint and architecture' --durations=10
   ```
 
+#### LINT-359 — Review asymmetric RS-485 A/B peer assignments
+
+- **Status:** Implemented as the default-`REVIEW` rule
+  `bus.rs485_peer_assignment_divergence`. A shared exact-net comparison now
+  backs both this rule and the existing CAN peer-asymmetry rule.
+- **Predicate:** For fitted U/IC components with a bounded RS-485 symbol or
+  value identity, recognize exactly one native A and one B pin function, each
+  assigned to one distinct exact net. If two or more complete transceivers
+  share one exact A or B net but use multiple exact nets on the complementary
+  role, report the peer assignments together. Existing
+  `bus.rs485_ab_same_net` only detects one transceiver's A/B pins assigned to
+  the same net; this rule covers a split on one side across peers.
+- **Policy and limits:** This is a configurable review prompt. A shared line
+  does not prove that the parts are on one bus or that their other lines must
+  be common. DNP, missing or duplicate roles, ambiguous nets, unknown
+  transceiver identity, and A/B pins already on one net are skipped. The rule
+  does not establish termination, transceiver behavior, off-board wiring, or
+  PCB continuity.
+- **Fixtures:** Tooling-owned synthetic fault/control schematics preserve the
+  exact A/B roles and differ only at U2.2. Synthetic cases cover each shared
+  side, common and separate-pair controls, DNP and ambiguous cases, project
+  mode/ignore configuration, and deterministic input reordering. The native
+  lane exports both schematics twice and checks the normalized netlist and ERC
+  on the exact KiCad 10.0.0 and 10.0.5 images.
+- **Remaining:** Reviewer value, false-positive frequency on approved public
+  projects, and topology applicability remain unmeasured. The rule adds no
+  blocking default or electrical requirement.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_rs485_peer_assignment_divergence.py \
+    -m 'design_lint and interface_lint' --durations=10
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+    KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES=1 \
+    python -I -m pytest tests/test_rs485_peer_assignment_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad' --durations=10
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

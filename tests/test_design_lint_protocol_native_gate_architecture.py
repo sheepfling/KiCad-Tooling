@@ -217,6 +217,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="rs485-ab-same-net",
     ),
     pytest.param(
+        "bus.rs485_peer_assignment_divergence",
+        "KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES",
+        "tests.test_rs485_peer_assignment_native_fixture_lane."
+        "test_native_rs485_peer_assignment_fault_and_control",
+        id="rs485-peer-assignment-divergence",
+    ),
+    pytest.param(
         "bus.spi_unconnected_data_pin",
         "KICAD_RUN_NATIVE_SPI_UNCONNECTED_DATA_FIXTURES",
         "tests.test_spi_unconnected_data_pins_native_fixture_lane."

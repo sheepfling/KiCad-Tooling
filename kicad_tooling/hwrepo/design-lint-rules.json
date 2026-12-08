@@ -7973,6 +7973,49 @@
       "implementation_owner": "kicad_tooling/hwrepo/rs485_peer_reference_scan.py#scan_rs485_peer_references"
     },
     {
+      "rule_id": "bus.rs485_peer_assignment_divergence",
+      "title": "RS-485 peers sharing one line use different complementary nets",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For fitted components with a bounded RS-485 symbol or value identity and exactly one native A and one native B pin function, both uniquely assigned to different exact nets, emit a REVIEW finding when two or more complete pairs share one exact A or B net but use multiple exact nets on the complementary side.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native export lanes"
+      ],
+      "limitations": [
+        "Only U/IC references with exact A/B function names and the bounded RS-485 identity patterns documented by the implementation are recognized. DNP, incomplete or duplicate A/B roles, ambiguous or unassigned nets, and A/B pins on the same net are skipped.",
+        "A shared line does not prove that transceivers belong to one bus or that complementary lines must be common. Separate segments, isolated peers, gateways, and intentional splits require project review or an explicit contract.",
+        "The check uses schematic assignments only. It does not establish endpoint membership, termination, transceiver behavior, off-board wiring, PCB copper continuity, or physical connectivity."
+      ],
+      "fault_fixtures": [
+        "tests.test_rs485_peer_assignment_divergence.test_shared_a_line_with_split_b_assignments_is_reviewed",
+        "tests.test_rs485_peer_assignment_divergence.test_shared_b_line_with_split_a_assignments_is_reviewed",
+        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_rs485_peer_assignment_divergence.test_common_and_separate_pair_assignments_are_controls",
+        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_rs485_peer_assignment_divergence.test_dnp_incomplete_identity_and_ambiguous_pins_are_skipped",
+        "tests.test_rs485_peer_assignment_divergence.test_review_policy_off_block_and_exact_ignore_are_project_configurable",
+        "tests.test_rs485_peer_assignment_divergence.test_input_reordering_keeps_evidence_and_fingerprint_stable",
+        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/rs485_peer_assignments.py#rs485_peer_assignment_divergences",
+        "kicad_tooling/hwrepo/design_lint_rs485_candidates.py#rs485_peer_assignment_candidates",
+        "kicad_tooling/hwrepo/bus_pair_peer_assignments.py#shared_line_assignment_divergences"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/rs485_peer_assignments.py#rs485_peer_assignment_divergences"
+    },
+    {
       "rule_id": "bus.rs485_data_direction_label_mismatch",
       "title": "RS-485 data pin conflicts with its UART direction label",
       "status": "active",

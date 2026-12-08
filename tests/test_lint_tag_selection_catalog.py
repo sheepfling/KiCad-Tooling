@@ -144,6 +144,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_RS485_AB_SAME_NET_FIXTURES",
         ),
         (
+            "bus.rs485_peer_assignment_divergence",
+            "KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES",
+        ),
+        (
             "bus.usb_peer_data_pair_crossed",
             "KICAD_RUN_NATIVE_USB_DATA_POLARITY_FIXTURES",
         ),
