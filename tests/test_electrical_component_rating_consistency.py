@@ -8,15 +8,15 @@ from pydantic import ValidationError
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.component_rating_models import ComponentVoltageRatingAnalysis
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
-from tests.electrical_power_connectivity_support import power_connectivity_requirement
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _power_ratings,
-    _power_requirement,
-    _voltage_ratings,
-    _voltage_requirement,
+from tests.electrical_contract_consistency_support import (
+    component_power_ratings,
+    component_power_requirement,
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
 )
+from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -30,9 +30,9 @@ pytestmark = [
 @pytest.mark.parametrize("rating_kind", ("voltage", "power"))
 def test_component_rating_pin_nets_cannot_conflict_with_grounding(rating_kind: str) -> None:
     rating = (
-        _voltage_ratings(_voltage_requirement("R50", ("SIGNAL", "RETURN")))
+        component_voltage_ratings(component_voltage_requirement("R50", ("SIGNAL", "RETURN")))
         if rating_kind == "voltage"
-        else _power_ratings(_power_requirement("R50", ("SIGNAL", "RETURN")))
+        else component_power_ratings(component_power_requirement("R50", ("SIGNAL", "RETURN")))
     )
     rating_argument = (
         {"component_voltage_ratings": rating}
@@ -41,7 +41,9 @@ def test_component_rating_pin_nets_cannot_conflict_with_grounding(rating_kind: s
     )
 
     with pytest.raises(ValidationError) as error:
-        _contract(_grounding(("OTHER_RETURN", ("R50.2",))), None, **rating_argument)
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_RETURN", ("R50.2",))), None, **rating_argument
+        )
 
     message = str(error.value)
     assert "Exact pin/net and grounding requirements conflict" in message
@@ -55,9 +57,9 @@ def test_component_rating_pin_nets_cannot_conflict_with_mandatory_power_endpoint
     rating_kind: str,
 ) -> None:
     rating = (
-        _voltage_ratings(_voltage_requirement("U40", ("OTHER", "RETURN")))
+        component_voltage_ratings(component_voltage_requirement("U40", ("OTHER", "RETURN")))
         if rating_kind == "voltage"
-        else _power_ratings(_power_requirement("U40", ("OTHER", "RETURN")))
+        else component_power_ratings(component_power_requirement("U40", ("OTHER", "RETURN")))
     )
     rating_argument = (
         {"component_voltage_ratings": rating}
@@ -66,8 +68,8 @@ def test_component_rating_pin_nets_cannot_conflict_with_mandatory_power_endpoint
     )
 
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(),
             **rating_argument,
@@ -81,11 +83,11 @@ def test_component_rating_pin_nets_cannot_conflict_with_mandatory_power_endpoint
 
 
 def test_component_ratings_and_grounding_accept_matching_exact_nets() -> None:
-    contract = _contract(
-        _grounding(("RETURN", ("R50.2",)), ("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("RETURN", ("R50.2",)), ("UNUSED", ("J99.1",))),
         None,
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("R50", ("SIGNAL", "RETURN"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("R50", ("SIGNAL", "RETURN"))
         ),
     )
 
@@ -93,12 +95,12 @@ def test_component_ratings_and_grounding_accept_matching_exact_nets() -> None:
 
 
 def test_any_power_source_group_accepts_a_viable_rating_alternative() -> None:
-    contract = _contract(
-        _grounding(("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
         None,
         power_connectivity_requirement(source_selection="any"),
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("J40", ("OTHER", "RETURN"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("J40", ("OTHER", "RETURN"))
         ),
     )
 
@@ -107,13 +109,13 @@ def test_any_power_source_group_accepts_a_viable_rating_alternative() -> None:
 
 def test_any_power_source_group_is_rejected_when_all_rating_alternatives_conflict() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(source_selection="any"),
-            component_power_ratings=_power_ratings(
-                _power_requirement("J40", ("OTHER", "RETURN")),
-                _power_requirement("J41", ("OTHER", "RETURN")),
+            component_power_ratings=component_power_ratings(
+                component_power_requirement("J40", ("OTHER", "RETURN")),
+                component_power_requirement("J41", ("OTHER", "RETURN")),
             ),
         )
 
@@ -125,14 +127,14 @@ def test_any_power_source_group_is_rejected_when_all_rating_alternatives_conflic
 
 def test_voltage_and_power_rating_maps_cannot_assign_conflicting_nets_to_one_pin() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("R50", ("SIGNAL", "RETURN"), identifier="voltage-r50")
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("R50", ("SIGNAL", "RETURN"), identifier="voltage-r50")
             ),
-            component_power_ratings=_power_ratings(
-                _power_requirement("R50", ("SIGNAL", "OTHER"), identifier="power-r50")
+            component_power_ratings=component_power_ratings(
+                component_power_requirement("R50", ("SIGNAL", "OTHER"), identifier="power-r50")
             ),
         )
 
@@ -147,7 +149,7 @@ def test_pending_or_not_applicable_rating_maps_do_not_create_conflicts() -> None
         mode="not_applicable",
         reason="Synthetic rating map is not in scope.",
     )
-    contract = _contract(
+    contract = electrical_analysis_contract(
         AnalysisPending(reason="Synthetic grounding review is not complete."),
         None,
         AnalysisPending(reason="Synthetic power map is not complete."),

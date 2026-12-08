@@ -11,14 +11,14 @@ from kicad_tooling.hwrepo.power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
 )
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
+)
 from tests.electrical_i2c_support import i2c_pullup_array_requirement
 from tests.electrical_power_connectivity_support import power_connectivity_requirement
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
-)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -46,8 +46,8 @@ def _power_map_with_array_rail_pin() -> PowerConnectivityAnalysis:
 
 def test_i2c_array_pin_net_cannot_conflict_with_grounding_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_DOMAIN", ("rn1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_DOMAIN", ("rn1.2",))),
             None,
             i2c_pullups=i2c_pullup_array_requirement(),
         )
@@ -62,8 +62,8 @@ def test_i2c_array_pin_net_cannot_conflict_with_grounding_map() -> None:
 
 def test_i2c_array_pin_net_cannot_conflict_with_mandatory_power_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity=_power_map_with_array_rail_pin(),
             i2c_pullups=i2c_pullup_array_requirement(),
@@ -79,11 +79,11 @@ def test_i2c_array_pin_net_cannot_conflict_with_mandatory_power_map() -> None:
 
 def test_i2c_array_pin_net_cannot_conflict_with_component_rating_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("RN1", ("I2C_SDA", "OTHER_RAIL"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("RN1", ("I2C_SDA", "OTHER_RAIL"))
             ),
             i2c_pullups=i2c_pullup_array_requirement(),
         )
@@ -107,8 +107,8 @@ def test_i2c_array_pin_net_cannot_conflict_with_component_rating_map() -> None:
 def test_unresolved_i2c_map_does_not_create_pin_net_assignments(
     unresolved: AnalysisPending | AnalysisNotApplicable,
 ) -> None:
-    contract = _contract(
-        _grounding(("OTHER_DOMAIN", ("RN1.2",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER_DOMAIN", ("RN1.2",))),
         None,
         i2c_pullups=unresolved,
     )
@@ -117,11 +117,11 @@ def test_unresolved_i2c_map_does_not_create_pin_net_assignments(
 
 
 def test_i2c_array_accepts_matching_component_rating_pin_nets() -> None:
-    contract = _contract(
-        _grounding(("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
         None,
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("RN1", ("I2C_SDA", "+3V3"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("RN1", ("I2C_SDA", "+3V3"))
         ),
         i2c_pullups=i2c_pullup_array_requirement(),
     )

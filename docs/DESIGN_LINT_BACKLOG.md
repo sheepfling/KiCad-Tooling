@@ -19468,7 +19468,43 @@ acceptance threads while new lint features proceed:
   targeted Pyright (zero diagnostics), and `git diff --check` passed. The shared
   consistency module is 462 lines; the CAN assignment adapter and regression
   module are 68 and 151 lines. No native export is needed for authored-map
-  satisfiability. Reviewer value and project applicability are unmeasured.
+  satisfiability. Hosted acceptance for `v0.5.3rc1061` passed run
+  `48108056011`. Reviewer value and project applicability are unmeasured.
+
+#### LINT-348 — Cross-check RS-485 endpoint pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a lint
+  catalog rule or heuristic.
+- **Problem:** RS-485 contracts map exact transceiver and connector endpoint
+  pins to bus, control, and reference nets. Those assignments were internally
+  validated but were not compared with grounding, power-connectivity, or
+  component-rating requirements.
+- **Check:** Project every authored RS-485 endpoint pin/net assignment into the
+  shared exact assignment check and retain bus, endpoint, and pin-role
+  provenance in contradiction messages.
+- **Policy and limits:** Pending and not-applicable maps create no assignments.
+  Termination, DNP option, and bias resistors have net pairs but no exact pin
+  numbers and are excluded. The check does not infer that bus or reference
+  domains should be joined, select termination/bias values, validate source
+  connectivity, or establish PCB copper continuity.
+- **Fixtures:** Synthetic line-pin versus grounding, control-pin versus
+  component-rating, and connector-reference versus power-map faults; matching
+  isolated logic/bus reference domains; and pending/not-applicable controls.
+- **Contract/version boundary:** Reads only `ElectricalAnalysisContract` schema
+  version `1`; this check invokes no KiCad parser or native tool and makes no
+  KiCad-version compatibility claim.
+- **Verification:** The focused RS-485 and adjacent contract selector passed
+  92 tests. The exact tagged selector passed 95 tests with 22 deselected when
+  the broad module-size assertion was excluded. That global assertion fails in
+  this dirty worktree because the unrelated, unstaged
+  `design_lint_report_models.py` is 591 lines against its existing 578-line
+  ceiling; all new modules remain below 500 lines. Ruff, formatting, targeted
+  Pyright (zero diagnostics), and `git diff --check` passed. The shared
+  electrical assignment service is 462 lines; the RS-485 assignment adapter
+  is 27 lines, fixture support 173 lines, and the RS-485 and shared consistency
+  suites are 164 and 224 lines. Common consistency fixtures moved into one
+  support module used by nine focused suites; the original test module shrank
+  from 369 to 224 lines. Hosted acceptance and reviewer value remain unmeasured.
 
 ## Completion and release gate
 

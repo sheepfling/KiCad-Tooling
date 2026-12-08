@@ -17,11 +17,11 @@ from tests.electrical_can_support import (
     can_split_termination_requirement,
     can_termination_requirement,
 )
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
 )
 
 pytestmark = [
@@ -76,8 +76,8 @@ def _array_termination() -> CanTerminationAnalysis:
 
 def test_can_bus_pin_maps_cannot_conflict_with_grounding_contract() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("GND", ("U1.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("GND", ("U1.1",))),
             None,
             can_termination=can_termination_requirement(),
         )
@@ -91,11 +91,11 @@ def test_can_bus_pin_maps_cannot_conflict_with_grounding_contract() -> None:
 
 def test_can_resistor_array_pin_maps_cannot_conflict_with_rating_contract() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("RN1", ("OTHER_H", "OTHER_L"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("RN1", ("OTHER_H", "OTHER_L"))
             ),
             can_termination=_array_termination(),
         )
@@ -109,8 +109,8 @@ def test_can_resistor_array_pin_maps_cannot_conflict_with_rating_contract() -> N
 
 def test_can_midpoint_capacitor_reference_pin_cannot_conflict_with_grounding() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_RETURN", ("C1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_RETURN", ("C1.2",))),
             None,
             can_termination=can_split_termination_requirement(),
         )
@@ -131,8 +131,8 @@ def test_can_midpoint_capacitor_reference_pin_cannot_conflict_with_grounding() -
     ),
 )
 def test_unresolved_can_map_does_not_create_pin_net_assignments(unresolved) -> None:
-    contract = _contract(
-        _grounding(("OTHER_RETURN", ("U1.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER_RETURN", ("U1.1",))),
         None,
         can_termination=unresolved,
     )
@@ -141,10 +141,12 @@ def test_unresolved_can_map_does_not_create_pin_net_assignments(unresolved) -> N
 
 
 def test_can_pin_maps_accept_matching_grounding_and_rating_contracts() -> None:
-    contract = _contract(
-        _grounding(("GND", ("C1.2",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("GND", ("C1.2",))),
         None,
-        component_voltage_ratings=_voltage_ratings(_voltage_requirement("U1", ("CAN_H", "CAN_L"))),
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("U1", ("CAN_H", "CAN_L"))
+        ),
         can_termination=can_termination_requirement(),
     )
 

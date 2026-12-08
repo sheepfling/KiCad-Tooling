@@ -6,13 +6,13 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
-from tests.electrical_usb_c_support import usb_c_requirement
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
 )
+from tests.electrical_usb_c_support import usb_c_requirement
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -78,11 +78,11 @@ def test_usb_c_component_pin_assignments_cannot_conflict_with_rating_maps(
     source: str,
 ) -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement(reference, nets, pins=pins)
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement(reference, nets, pins=pins)
             ),
             usb_c=requirement,
         )
@@ -94,8 +94,8 @@ def test_usb_c_component_pin_assignments_cannot_conflict_with_rating_maps(
 
 def test_usb_c_ground_pins_cannot_conflict_with_grounding_contract() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_RETURN", ("J1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_RETURN", ("J1.2",))),
             None,
             usb_c=usb_c_requirement(),
         )
@@ -118,8 +118,8 @@ def test_usb_c_ground_pins_cannot_conflict_with_grounding_contract() -> None:
     ),
 )
 def test_unresolved_usb_c_map_does_not_create_pin_net_assignments(unresolved) -> None:
-    contract = _contract(
-        _grounding(("OTHER_RETURN", ("J1.2",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER_RETURN", ("J1.2",))),
         None,
         usb_c=unresolved,
     )
@@ -128,11 +128,11 @@ def test_unresolved_usb_c_map_does_not_create_pin_net_assignments(unresolved) ->
 
 
 def test_usb_c_exact_pin_maps_accept_matching_grounding_and_rating_maps() -> None:
-    contract = _contract(
-        _grounding(("GND", ("J1.2", "J1.3", "U1.5", "D1.2"))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("GND", ("J1.2", "J1.3", "U1.5", "D1.2"))),
         None,
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("U1", ("VBUS_SYSTEM", "GND"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("U1", ("VBUS_SYSTEM", "GND"))
         ),
         usb_c=usb_c_requirement(),
     )

@@ -12,13 +12,13 @@ from kicad_tooling.hwrepo.power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
 )
-from tests.electrical_power_connectivity_support import power_connectivity_requirement
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
 )
+from tests.electrical_power_connectivity_support import power_connectivity_requirement
 from tests.test_mosfet_stress import requirement as mosfet_stress_requirement
 
 pytestmark = [
@@ -63,8 +63,8 @@ def _mosfet_requirement_at(reference: str, drain_net: str) -> MosfetStressAnalys
 
 def test_mosfet_stress_pin_nets_cannot_conflict_with_grounding() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_RETURN", ("Q1.3",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_RETURN", ("Q1.3",))),
             None,
             mosfet_stress=mosfet_stress_requirement(),
         )
@@ -79,8 +79,8 @@ def test_mosfet_stress_pin_nets_cannot_conflict_with_grounding() -> None:
 
 def test_mosfet_stress_gate_net_cannot_conflict_with_grounding() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_GATE", ("Q1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_GATE", ("Q1.2",))),
             None,
             mosfet_stress=mosfet_stress_requirement(),
         )
@@ -95,8 +95,8 @@ def test_mosfet_stress_gate_net_cannot_conflict_with_grounding() -> None:
 
 def test_mosfet_stress_pin_nets_cannot_conflict_with_mandatory_power_endpoints() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             _power_connectivity_with_mosfet_drain(),
             mosfet_stress=_mosfet_requirement_at("Q1", "OTHER"),
@@ -112,11 +112,11 @@ def test_mosfet_stress_pin_nets_cannot_conflict_with_mandatory_power_endpoints()
 
 def test_mosfet_stress_and_component_rating_maps_cannot_assign_different_nets() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("Q1", ("OTHER", "G_NET"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("Q1", ("OTHER", "G_NET"))
             ),
             mosfet_stress=mosfet_stress_requirement(),
         )
@@ -128,14 +128,16 @@ def test_mosfet_stress_and_component_rating_maps_cannot_assign_different_nets() 
 
 
 def test_mosfet_stress_maps_accept_matching_exact_ground_and_rating_nets() -> None:
-    contract = _contract(
-        _grounding(
+    contract = electrical_analysis_contract(
+        grounding_requirement(
             ("D_NET", ("Q1.1",)),
             ("G_NET", ("Q1.2",)),
             ("S_NET", ("Q1.3",)),
         ),
         None,
-        component_voltage_ratings=_voltage_ratings(_voltage_requirement("Q1", ("D_NET", "G_NET"))),
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("Q1", ("D_NET", "G_NET"))
+        ),
         mosfet_stress=mosfet_stress_requirement(),
     )
 
@@ -156,8 +158,8 @@ def test_mosfet_stress_maps_accept_matching_exact_ground_and_rating_nets() -> No
 def test_pending_or_not_applicable_mosfet_map_does_not_invent_conflicts(
     state: AnalysisPending | AnalysisNotApplicable,
 ) -> None:
-    contract = _contract(
-        _grounding(("OTHER", ("Q1.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER", ("Q1.1",))),
         None,
         mosfet_stress=state,
     )

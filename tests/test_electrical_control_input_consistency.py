@@ -11,15 +11,15 @@ from kicad_tooling.hwrepo.power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
 )
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
+)
 from tests.electrical_power_connectivity_support import power_connectivity_requirement
 from tests.test_control_inputs import control_requirement
 from tests.test_design_lint_control_input_arrays import control_array_spec
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
-)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -47,8 +47,8 @@ def _power_map_with_array_bias_pin() -> PowerConnectivityAnalysis:
 
 def test_control_endpoint_pin_net_cannot_conflict_with_grounding_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("RETURN", ("J1.9",))),
+        electrical_analysis_contract(
+            grounding_requirement(("RETURN", ("J1.9",))),
             None,
             control_inputs=control_requirement(bias_mode="external"),
         )
@@ -63,8 +63,8 @@ def test_control_endpoint_pin_net_cannot_conflict_with_grounding_map() -> None:
 
 def test_control_array_bias_pin_net_cannot_conflict_with_power_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity=_power_map_with_array_bias_pin(),
             control_inputs=control_array_spec(),
@@ -80,11 +80,11 @@ def test_control_array_bias_pin_net_cannot_conflict_with_power_map() -> None:
 
 def test_control_endpoint_pin_net_cannot_conflict_with_rating_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("U1", ("OTHER_SIGNAL", "RETURN"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("U1", ("OTHER_SIGNAL", "RETURN"))
             ),
             control_inputs=control_requirement(bias_mode="external"),
         )
@@ -97,8 +97,8 @@ def test_control_endpoint_pin_net_cannot_conflict_with_rating_map() -> None:
 
 def test_control_array_pin_nets_cannot_conflict_with_grounding_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_BIAS", ("RN1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_BIAS", ("RN1.2",))),
             None,
             control_inputs=control_array_spec(),
         )
@@ -111,8 +111,8 @@ def test_control_array_pin_nets_cannot_conflict_with_grounding_map() -> None:
 
 def test_control_array_signal_pin_net_cannot_conflict_with_grounding_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_SIGNAL", ("RN1.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_SIGNAL", ("RN1.1",))),
             None,
             control_inputs=control_array_spec(),
         )
@@ -124,11 +124,11 @@ def test_control_array_signal_pin_net_cannot_conflict_with_grounding_map() -> No
 
 
 def test_control_endpoints_accept_matching_exact_component_ratings() -> None:
-    contract = _contract(
-        _grounding(("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
         None,
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("U1", ("RESET_N", "RETURN"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("U1", ("RESET_N", "RETURN"))
         ),
         control_inputs=control_requirement(bias_mode="external"),
     )
@@ -138,11 +138,11 @@ def test_control_endpoints_accept_matching_exact_component_ratings() -> None:
 
 def test_control_array_signal_pin_net_cannot_conflict_with_component_rating_map() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("RN1", ("OTHER_SIGNAL", "+3V3"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("RN1", ("OTHER_SIGNAL", "+3V3"))
             ),
             control_inputs=control_array_spec(),
         )
@@ -153,11 +153,11 @@ def test_control_array_signal_pin_net_cannot_conflict_with_component_rating_map(
 
 
 def test_control_array_pins_accept_matching_component_ratings() -> None:
-    contract = _contract(
-        _grounding(("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
         None,
-        component_voltage_ratings=_voltage_ratings(
-            _voltage_requirement("RN1", ("RESET_N", "+3V3"))
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("RN1", ("RESET_N", "+3V3"))
         ),
         control_inputs=control_array_spec(),
     )
@@ -178,8 +178,8 @@ def test_control_array_pins_accept_matching_component_ratings() -> None:
 def test_unresolved_control_input_map_does_not_create_pin_net_assignments(
     unresolved: AnalysisPending | AnalysisNotApplicable,
 ) -> None:
-    contract = _contract(
-        _grounding(("OTHER_SIGNAL", ("U1.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER_SIGNAL", ("U1.1",))),
         None,
         control_inputs=unresolved,
     )

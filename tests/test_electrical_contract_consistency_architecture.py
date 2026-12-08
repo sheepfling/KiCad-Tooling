@@ -121,3 +121,25 @@ def test_assignment_routes_do_not_use_positional_tuple_shapes() -> None:
         for node in (*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs)
         if node.annotation is not None
     )
+
+
+def test_electrical_consistency_regressions_share_focused_fixture_support() -> None:
+    test_root = Path(__file__).parent
+    support = test_root / "electrical_contract_consistency_support.py"
+    assert len(support.read_text(encoding="utf-8").splitlines()) < 500
+
+    consumers = (
+        "test_electrical_contract_consistency.py",
+        "test_electrical_can_termination_consistency.py",
+        "test_electrical_component_rating_consistency.py",
+        "test_electrical_connector_rating_consistency.py",
+        "test_electrical_control_input_consistency.py",
+        "test_electrical_i2c_pullup_consistency.py",
+        "test_electrical_mosfet_rating_consistency.py",
+        "test_electrical_rs485_consistency.py",
+        "test_electrical_usb_c_consistency.py",
+    )
+    for name in consumers:
+        source = (test_root / name).read_text(encoding="utf-8")
+        assert "tests.electrical_contract_consistency_support" in source
+        assert "tests.test_electrical_contract_consistency import" not in source

@@ -31,6 +31,7 @@ from .electrical_contract_consistency import (
     validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
 )
+from .electrical_rs485_contract_assignments import rs485_authored_pin_net_assignments
 from .electrical_usb_c_contract_assignments import usb_c_authored_pin_net_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -218,6 +219,7 @@ class ElectricalAnalysisContract(StrictModel):
             self.control_inputs,
             (
                 can_termination_authored_pin_net_assignments(self.can_termination)
+                + rs485_authored_pin_net_assignments(self.rs485)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
             ),
         )

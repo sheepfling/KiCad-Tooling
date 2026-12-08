@@ -12,13 +12,13 @@ from kicad_tooling.hwrepo.connector_contact_rating_models import (
     ConnectorContactRatingRequirement,
 )
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
-from tests.electrical_power_connectivity_support import power_connectivity_requirement
-from tests.test_electrical_contract_consistency import (
-    _contract,
-    _grounding,
-    _voltage_ratings,
-    _voltage_requirement,
+from tests.electrical_contract_consistency_support import (
+    component_voltage_ratings,
+    component_voltage_requirement,
+    electrical_analysis_contract,
+    grounding_requirement,
 )
+from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -70,8 +70,8 @@ def _contact_ratings(*assignments: tuple[str, str, str]) -> ConnectorContactRati
 
 def test_connector_contact_net_cannot_conflict_with_grounding() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("OTHER_RETURN", ("J1.2",))),
+        electrical_analysis_contract(
+            grounding_requirement(("OTHER_RETURN", ("J1.2",))),
             None,
             connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN")),
         )
@@ -84,8 +84,8 @@ def test_connector_contact_net_cannot_conflict_with_grounding() -> None:
 
 def test_connector_contact_net_cannot_conflict_with_mandatory_power_endpoint() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(),
             connector_contact_ratings=_contact_ratings(("J40", "1", "OTHER")),
@@ -100,11 +100,11 @@ def test_connector_contact_net_cannot_conflict_with_mandatory_power_endpoint() -
 
 def test_connector_contact_and_component_rating_cannot_assign_different_nets() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            component_voltage_ratings=_voltage_ratings(
-                _voltage_requirement("J1", ("SIGNAL", "RETURN"))
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("J1", ("SIGNAL", "RETURN"))
             ),
             connector_contact_ratings=_contact_ratings(("J1", "1", "OTHER")),
         )
@@ -116,8 +116,8 @@ def test_connector_contact_and_component_rating_cannot_assign_different_nets() -
 
 
 def test_connector_contact_rating_accepts_matching_exact_ground_net() -> None:
-    contract = _contract(
-        _grounding(("RETURN", ("J1.2",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("RETURN", ("J1.2",))),
         None,
         connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN")),
     )
@@ -126,8 +126,8 @@ def test_connector_contact_rating_accepts_matching_exact_ground_net() -> None:
 
 
 def test_any_source_group_accepts_an_unrated_viable_connector_alternative() -> None:
-    contract = _contract(
-        _grounding(("UNUSED", ("J99.1",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
         None,
         power_connectivity_requirement(source_selection="any"),
         connector_contact_ratings=_contact_ratings(("J40", "1", "OTHER")),
@@ -138,8 +138,8 @@ def test_any_source_group_accepts_an_unrated_viable_connector_alternative() -> N
 
 def test_any_source_group_fails_when_all_contact_rated_alternatives_conflict() -> None:
     with pytest.raises(ValidationError) as error:
-        _contract(
-            _grounding(("UNUSED", ("J99.1",))),
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
             None,
             power_connectivity_requirement(source_selection="any"),
             connector_contact_ratings=_contact_ratings(
@@ -167,8 +167,8 @@ def test_any_source_group_fails_when_all_contact_rated_alternatives_conflict() -
 def test_pending_or_not_applicable_contact_map_does_not_invent_conflicts(
     state: AnalysisPending | AnalysisNotApplicable,
 ) -> None:
-    contract = _contract(
-        _grounding(("OTHER_RETURN", ("J1.2",))),
+    contract = electrical_analysis_contract(
+        grounding_requirement(("OTHER_RETURN", ("J1.2",))),
         None,
         connector_contact_ratings=state,
     )
