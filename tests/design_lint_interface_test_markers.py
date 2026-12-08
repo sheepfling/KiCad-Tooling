@@ -72,6 +72,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_electrical_bus_contract_parity.py",
         "tests/test_electrical_digital_peer_voltage_parity.py",
         "tests/test_electrical_i2c_parity.py",
+        "tests/test_electrical_i2c_pullup_consistency.py",
         "tests/test_electrical_serial_peer_parity.py",
         "tests/test_electrical_usb_c_parity.py",
         "tests/test_design_lint_mcp_parity_mapped_custom_passive.py",

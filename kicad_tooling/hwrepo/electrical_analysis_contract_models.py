@@ -23,10 +23,10 @@ from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
 from .electrical_contract_consistency import (
+    validate_exact_assignment_consistency,
     validate_grounding_pin_relationship_consistency,
     validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
-    validate_rating_connectivity_consistency,
 )
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -203,12 +203,13 @@ class ElectricalAnalysisContract(StrictModel):
         validate_grounding_pin_relationship_consistency(self.grounding, self.pin_connectivity)
         validate_grounding_power_consistency(self.grounding, self.power_connectivity)
         validate_power_pin_relationship_consistency(self.power_connectivity, self.pin_connectivity)
-        validate_rating_connectivity_consistency(
+        validate_exact_assignment_consistency(
             self.grounding,
             self.power_connectivity,
             self.component_voltage_ratings,
             self.component_power_ratings,
             self.connector_contact_ratings,
             self.mosfet_stress,
+            self.i2c_pullups,
         )
         return self

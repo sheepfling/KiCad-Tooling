@@ -13,6 +13,7 @@ from .component_rating_models import (
 )
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .grounding_models import GroundingAnalysis
+from .i2c_pullup_models import I2cPullupAnalysis
 from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 from .power_connectivity_models import (
@@ -31,7 +32,7 @@ class ExactPinNetAssignment:
 
 
 @dataclass(frozen=True, slots=True)
-class RatingPinNetAssignment:
+class AuthoredPinNetAssignment:
     """One authored pin/net relationship with its requirement provenance."""
 
     pin: str
@@ -101,7 +102,7 @@ def validate_grounding_power_consistency(
             )
 
 
-def validate_rating_connectivity_consistency(
+def validate_exact_assignment_consistency(
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
     power: PowerConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     voltage_ratings: (
@@ -112,9 +113,10 @@ def validate_rating_connectivity_consistency(
         ConnectorContactRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ),
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None,
 ) -> None:
-    """Reject authored pin/net requirements that contradict grounding or power maps."""
-    assignment_rows: list[RatingPinNetAssignment] = []
+    """Reject exact pin/net requirements that contradict one another."""
+    assignment_rows: list[AuthoredPinNetAssignment] = []
     for label, analysis in (
         ("component voltage rating", voltage_ratings),
         ("component power rating", power_ratings),
@@ -124,7 +126,7 @@ def validate_rating_connectivity_consistency(
         for requirement in analysis.requirements:
             for pin, net in zip(requirement.pins, requirement.nets, strict=True):
                 assignment_rows.append(
-                    RatingPinNetAssignment(
+                    AuthoredPinNetAssignment(
                         pin=pin,
                         net=net,
                         source=f"{label} {requirement.id!r}",
@@ -136,7 +138,7 @@ def validate_rating_connectivity_consistency(
             for contact in requirement.contacts:
                 pin = f"{requirement.reference}.{contact.pin_number}"
                 assignment_rows.append(
-                    RatingPinNetAssignment(
+                    AuthoredPinNetAssignment(
                         pin=pin,
                         net=contact.expected_net,
                         source=f"connector contact rating {requirement.id!r}/{contact.id!r}",
@@ -151,14 +153,32 @@ def validate_rating_connectivity_consistency(
                 ("source", requirement.source_pin, requirement.source_net),
             ):
                 assignment_rows.append(
-                    RatingPinNetAssignment(
+                    AuthoredPinNetAssignment(
                         pin=pin,
                         net=net,
                         source=f"MOSFET stress {role} map {requirement.id!r}",
                     )
                 )
 
-    assignments = _unique_rating_assignments(tuple(assignment_rows))
+    if isinstance(i2c_pullups, I2cPullupAnalysis):
+        for array in i2c_pullups.arrays:
+            for channel in array.channels:
+                for role, pin, net in (
+                    ("signal", channel.signal_pin, channel.signal_net),
+                    ("rail", channel.rail_pin, channel.rail_net),
+                ):
+                    assignment_rows.append(
+                        AuthoredPinNetAssignment(
+                            pin=pin,
+                            net=net,
+                            source=(
+                                f"I2C pull-up array {array.reference!r} channel "
+                                f"{channel.id!r} {role} map"
+                            ),
+                        )
+                    )
+
+    assignments = _unique_authored_assignments(tuple(assignment_rows))
     if not assignments:
         return
 
@@ -168,7 +188,7 @@ def validate_rating_connectivity_consistency(
             ground_assignment = ground_nets.get(pin_key)
             if ground_assignment is not None and ground_assignment.net != rating_assignment.net:
                 raise ValueError(
-                    "Rating and grounding requirements conflict for pin "
+                    "Exact pin/net and grounding requirements conflict for pin "
                     f"{rating_assignment.pin!r}: {rating_assignment.source} assigns "
                     f"{rating_assignment.net!r}, while grounding assigns "
                     f"{ground_assignment.net!r}."
@@ -182,7 +202,7 @@ def validate_rating_connectivity_consistency(
         rating_assignment = assignments.get(pin_key)
         if rating_assignment is not None and rating_assignment.net != power_assignment.net:
             raise ValueError(
-                "Rating and power-connectivity requirements conflict for pin "
+                "Exact pin/net and power-connectivity requirements conflict for pin "
                 f"{power_assignment.pin!r}: {rating_assignment.source} assigns "
                 f"{rating_assignment.net!r}, while the power map assigns "
                 f"{power_assignment.net!r}."
@@ -192,7 +212,7 @@ def validate_rating_connectivity_consistency(
         blocked_alternatives: list[str] = []
         for endpoint in optional_assignment.group.endpoints:
             conflicts = [
-                f"{pin} is rated on {rating_assignment.net!r} but mapped to "
+                f"{pin} is assigned to {rating_assignment.net!r} but mapped to "
                 f"{optional_assignment.net!r}"
                 for pin in endpoint.pins
                 if (rating_assignment := assignments.get(pin.casefold())) is not None
@@ -203,23 +223,23 @@ def validate_rating_connectivity_consistency(
             blocked_alternatives.append(f"{endpoint.id!r}: {', '.join(conflicts)}")
         else:
             raise ValueError(
-                "Rating and power-connectivity requirements conflict for source "
+                "Exact pin/net and power-connectivity requirements conflict for source "
                 f"group {optional_assignment.group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
 
 
-def _unique_rating_assignments(
-    rows: tuple[RatingPinNetAssignment, ...],
-) -> Mapping[str, RatingPinNetAssignment]:
-    """Build an immutable pin index and reject conflicting authored ratings."""
-    assignments: dict[str, RatingPinNetAssignment] = {}
+def _unique_authored_assignments(
+    rows: tuple[AuthoredPinNetAssignment, ...],
+) -> Mapping[str, AuthoredPinNetAssignment]:
+    """Build an immutable pin index and reject conflicting exact assignments."""
+    assignments: dict[str, AuthoredPinNetAssignment] = {}
     for current in rows:
         pin_key = current.pin.casefold()
         previous = assignments.get(pin_key)
         if previous is not None and previous.net != current.net:
             raise ValueError(
-                "Rating requirements conflict for pin "
+                "Exact pin/net requirements conflict for pin "
                 f"{current.pin!r}: {previous.source} assigns {previous.net!r}, while "
                 f"{current.source} assigns {current.net!r}."
             )

@@ -726,6 +726,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-344 I2C resistor-array assignment consistency (2026-12-08):** Compare
+  each explicitly mapped signal and rail pin/net pair against grounding,
+  power-connectivity, and component rating maps. Pending or not-applicable I2C
+  sections remain unknown; the check does not infer pull-up requirements or
+  circuit intent.
 - **LINT-343 MOSFET stress map consistency (2026-12-08):** Compare each
   project-authored MOSFET drain, gate, and source pin/net pair with grounding,
   power-connectivity, and component rating maps. This rejects contradictory
@@ -19336,6 +19341,39 @@ acceptance threads while new lint features proceed:
   compatibility evidence does not make a native export necessary for this
   typed consistency check. Reviewer value and project applicability are
   unmeasured.
+
+#### LINT-344 — Check mapped I2C resistor-array pin nets against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a lint
+  catalog rule or heuristic.
+- **Problem:** Mapped I2C resistor-array channels name exact signal and rail
+  pins and nets, but those assignments were not compared with independently
+  authored grounding, power-connectivity, or component rating maps.
+- **Check:** Add each mapped channel's exact signal and rail pin/net pairs to
+  the cross-contract assignment check. Compare case-insensitive pin identities
+  and exact net names, and name the I2C array/channel and other requirement in
+  any contradiction. Existing `any` source-group handling still rejects only
+  when every source alternative conflicts.
+- **Policy and limits:** Pending or not-applicable I2C maps contribute no
+  assignments. Only mapped resistor-array channels are included; direct
+  resistor and series-path requirements do not name component pin numbers and
+  remain outside this exact pin/net comparison. The check does not infer that a
+  bus needs pull-ups, select a rail, decide whether domains should be bonded, or
+  establish source-net connectivity or PCB copper continuity.
+- **Fixtures:** Synthetic contradictions with grounding, mandatory power
+  endpoints, and component voltage ratings; exact-net controls; and pending
+  and not-applicable controls. The adjacent exact-version Docker I2C fixture
+  lane remains a separate source-export compatibility check and does not supply
+  electrical intent for this contract gate.
+- **Verification:** Recorded after the focused contract, architecture,
+  marker-selection, and static checks complete. The scoped selector passed 66
+  tests with 13 deselected; Ruff, formatting, targeted Pyright, and the
+  architecture and size checks passed. The separate Docker I2C lane exported
+  the synthetic source with KiCad 10.0.0, then stopped at its expected
+  heuristic/control assertion before reaching KiCad 10.0.5; that lane does not
+  invoke this contract consistency check. Reviewer value and project
+  applicability are unmeasured.
+
 
 ## Completion and release gate
 

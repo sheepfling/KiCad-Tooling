@@ -60,9 +60,9 @@ def test_assignment_readers_accept_read_only_mapping_contracts(
     )
 
 
-def test_rating_assignment_builder_consumes_named_immutable_rows() -> None:
-    assert _parameter_annotation("_unique_rating_assignments", "rows") == (
-        "tuple[RatingPinNetAssignment, ...]"
+def test_exact_assignment_builder_consumes_named_immutable_rows() -> None:
+    assert _parameter_annotation("_unique_authored_assignments", "rows") == (
+        "tuple[AuthoredPinNetAssignment, ...]"
     )
 
 
@@ -70,7 +70,7 @@ def test_rating_assignment_builder_consumes_named_immutable_rows() -> None:
     "record_name",
     (
         "ExactPinNetAssignment",
-        "RatingPinNetAssignment",
+        "AuthoredPinNetAssignment",
         "OptionalSourceGroupNetAssignment",
     ),
 )
@@ -90,7 +90,7 @@ def test_assignment_records_are_named_frozen_dataclasses(record_name: str) -> No
     (
         ("_grounding_net_assignments", "ExactPinNetAssignment"),
         ("_power_connectivity_endpoint_assignments", "ExactPinNetAssignment"),
-        ("_unique_rating_assignments", "RatingPinNetAssignment"),
+        ("_unique_authored_assignments", "AuthoredPinNetAssignment"),
     ),
 )
 def test_derived_assignment_maps_are_returned_read_only(

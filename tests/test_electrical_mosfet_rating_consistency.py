@@ -70,7 +70,7 @@ def test_mosfet_stress_pin_nets_cannot_conflict_with_grounding() -> None:
         )
 
     message = str(error.value)
-    assert "Rating and grounding requirements conflict" in message
+    assert "Exact pin/net and grounding requirements conflict" in message
     assert "Q1.3" in message
     assert "MOSFET stress source map 'switch-q1'" in message
     assert "'S_NET'" in message
@@ -86,7 +86,7 @@ def test_mosfet_stress_gate_net_cannot_conflict_with_grounding() -> None:
         )
 
     message = str(error.value)
-    assert "Rating and grounding requirements conflict" in message
+    assert "Exact pin/net and grounding requirements conflict" in message
     assert "Q1.2" in message
     assert "MOSFET stress gate map 'switch-q1'" in message
     assert "'G_NET'" in message
@@ -103,7 +103,7 @@ def test_mosfet_stress_pin_nets_cannot_conflict_with_mandatory_power_endpoints()
         )
 
     message = str(error.value)
-    assert "Rating and power-connectivity requirements conflict" in message
+    assert "Exact pin/net and power-connectivity requirements conflict" in message
     assert "Q1.1" in message
     assert "MOSFET stress drain map 'q1-stress'" in message
     assert "'OTHER'" in message
@@ -122,7 +122,7 @@ def test_mosfet_stress_and_component_rating_maps_cannot_assign_different_nets() 
         )
 
     message = str(error.value)
-    assert "Rating requirements conflict for pin 'Q1.1'" in message
+    assert "Exact pin/net requirements conflict for pin 'Q1.1'" in message
     assert "component voltage rating 'q1-voltage'" in message
     assert "MOSFET stress drain map 'switch-q1'" in message
 

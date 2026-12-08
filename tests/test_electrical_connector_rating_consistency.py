@@ -77,7 +77,7 @@ def test_connector_contact_net_cannot_conflict_with_grounding() -> None:
         )
 
     message = str(error.value)
-    assert "Rating and grounding requirements conflict" in message
+    assert "Exact pin/net and grounding requirements conflict" in message
     assert "J1.2" in message
     assert "connector contact rating 'j1-contacts'/'J1-2-rating'" in message
 
@@ -92,7 +92,7 @@ def test_connector_contact_net_cannot_conflict_with_mandatory_power_endpoint() -
         )
 
     message = str(error.value)
-    assert "Rating and power-connectivity requirements conflict" in message
+    assert "Exact pin/net and power-connectivity requirements conflict" in message
     assert "J40.1" in message
     assert "'OTHER'" in message
     assert "'VIN_IN'" in message
@@ -110,7 +110,7 @@ def test_connector_contact_and_component_rating_cannot_assign_different_nets() -
         )
 
     message = str(error.value)
-    assert "Rating requirements conflict for pin 'J1.1'" in message
+    assert "Exact pin/net requirements conflict for pin 'J1.1'" in message
     assert "component voltage rating 'j1-voltage'" in message
     assert "connector contact rating 'j1-contacts'/'J1-1-rating'" in message
 
@@ -150,8 +150,8 @@ def test_any_source_group_fails_when_all_contact_rated_alternatives_conflict() -
 
     message = str(error.value)
     assert "every alternative endpoint conflicts" in message
-    assert "'barrel-input': J40.1 is rated on 'OTHER'" in message
-    assert "'terminal-input': J41.1 is rated on 'OTHER'" in message
+    assert "'barrel-input': J40.1 is assigned to 'OTHER'" in message
+    assert "'terminal-input': J41.1 is assigned to 'OTHER'" in message
 
 
 @pytest.mark.parametrize(
