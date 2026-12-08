@@ -923,7 +923,13 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1036):** LINT-661
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1041):** LINT-666
+  adds an opt-in review cue for short, narrow PCB track-width islands. GitHub
+  Actions run `48034851366` passed tag-scope resolution, the focused lint gate,
+  and the installed-wheel rehearsal against the pinned public template.
+  Package and preview jobs were skipped under prerelease policy. See the
+  LINT-666 record below for scope and limits.
+- **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1036):** LINT-661
   adds an opt-in, source-bound review cue for unmapped near-right-angle PCB
   corners. GitHub Actions run `47989456741` passed tag-scope resolution, the
   focused lint gate, and the installed-wheel rehearsal against the pinned
@@ -37284,6 +37290,52 @@ acceptance threads while new lint features proceed:
   design_lint_rule(rule_id="pcb.track_width_island_review")`. Run the native
   lane with Docker and
   `KICAD_RUN_NATIVE_TRACK_WIDTH_ISLAND_FIXTURES=1`.
+
+#### LINT-667 — Check authored solder-mask minimum-web coverage
+
+- **Status:** Implemented as opt-in `pcb.solder_mask_web_requirement_coverage`
+  with project-authored `pcb_solder_mask_web_map.minimum_web_um`. The default
+  is OFF; projects choose REVIEW, BLOCK, or OFF and can use the exact
+  fingerprint ignore lifecycle.
+- **Priority:** P2 configuration-coverage gate. It ensures an independently
+  authored fabrication requirement reaches the native board setting before
+  relying on KiCad DRC for geometry.
+- **Integration choice:** No cohort package is added. This gap is the missing
+  project-owned requirement-to-setting comparison; native KiCad remains the
+  geometry analyzer.
+- **Basis:** KiCad describes minimum web width as the minimum distance between
+  solder-mask openings, says closer openings are plotted as one merged
+  opening, and recommends the fabricator's specification. Its documented
+  default is zero when no specification is available. See the
+  [KiCad 10 Board Setup documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html).
+- **Predicate:** When explicitly enabled with `pcb_solder_mask_web_map`, compare
+  its positive `minimum_web_um` with the source-hash-matched PCB setup's
+  `solder_mask_min_width`, using exact integer nanometers. Emit a finding when
+  the board setting is lower, and incomplete evidence when the source or
+  setting cannot be parsed unambiguously. An absent setting uses KiCad's
+  documented zero default.
+- **Boundary:** The project supplies both the minimum and its reviewed basis;
+  the tooling infers no manufacturer limit. This check verifies only global
+  native setting coverage. It does not inspect aperture geometry, prove that
+  DRC severity is enabled, account for every footprint bridge exception,
+  establish manufacturer capability, or approve fabrication output. Native
+  DRC remains the geometry check. Exact source-format coverage is limited to
+  KiCad 10.0.0 and 10.0.5.
+- **Fixtures and parity:** Minimal tooling-authored synthetic PCB sources cover
+  a setting below the requirement, equal and stronger settings, absent default,
+  malformed and ambiguous values, unsupported version, OFF behavior, and an
+  irrelevant source edit. The Docker lane runs the lower-setting fault and
+  matching control through native DRC on KiCad 10.0.0 and 10.0.5; native DRC
+  remains clean for both, while the authored comparison catches the fault.
+  CLI and MCP are compared through the shared typed service. No project board
+  or external candidate implementation is copied.
+- **Selection:** Run `tests/test_pcb_solder_mask_web_coverage.py`,
+  `tests/test_design_lint_mcp_parity_pcb_solder_mask_web.py`, and
+  `tests/test_design_lint_architecture_pcb_solder_mask_web.py` with
+  `design_lint and pcb_lint and
+  design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")`. Run
+  the exact native Docker lane with
+  `KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES=1`.
 
 ## Completion and release gate
 

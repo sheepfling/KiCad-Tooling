@@ -30,6 +30,7 @@ from .pcb_required_board_only_reference_models import PcbRequiredBoardOnlyRefere
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
 from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
 from .pcb_signal_path_rule_models import PcbSignalPathRuleMap
+from .pcb_solder_mask_web_models import PcbSolderMaskWebMap
 from .pcb_switching_loop_models import PcbSwitchingLoopMap
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
@@ -87,6 +88,7 @@ class DesignLintPolicy(StrictModel):
     pcb_mechanical_edge_clearance_map: PcbMechanicalEdgeClearanceMap | None = None
     pcb_track_angle_map: PcbTrackAngleMap | None = None
     pcb_track_width_consistency_map: PcbTrackWidthConsistencyMap | None = None
+    pcb_solder_mask_web_map: PcbSolderMaskWebMap | None = None
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
@@ -152,5 +154,17 @@ class DesignLintPolicy(StrictModel):
         if width_island_mode != "off" and self.pcb_track_width_consistency_map is None:
             raise ValueError(
                 "Enabling pcb.track_width_island_review requires pcb_track_width_consistency_map"
+            )
+        solder_mask_web_mode = next(
+            (
+                item.mode
+                for item in self.rules
+                if item.rule_id == "pcb.solder_mask_web_requirement_coverage"
+            ),
+            "off",
+        )
+        if solder_mask_web_mode != "off" and self.pcb_solder_mask_web_map is None:
+            raise ValueError(
+                "Enabling pcb.solder_mask_web_requirement_coverage requires pcb_solder_mask_web_map"
             )
         return self

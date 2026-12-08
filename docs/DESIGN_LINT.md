@@ -2013,6 +2013,68 @@ the [synthetic fixture README](../tests/fixtures/design_lint/pcb-track-width-isl
 See [LINT-666](DESIGN_LINT_BACKLOG.md#lint-666--review-short-pcb-track-width-islands) and the
 [cohort source screen](DESIGN_LINT_COHORT_TRIALS.md#source-screen-kicad-tools-width-consistency-heuristic).
 
+### Opt-in solder-mask minimum-web coverage
+
+`pcb.solder_mask_web_requirement_coverage` compares a project's authored
+minimum web width with the native PCB setup setting. It is off by default and
+does not supply a universal threshold. KiCad documents zero as its suggested
+default when no fabricator specification is available; configure this check
+only when the project has a reviewed requirement.
+
+```json
+{
+  "design_lint": {
+    "pcb_solder_mask_web_map": {
+      "schema_version": "1",
+      "basis": "Approved fabricator solder-mask web minimum",
+      "minimum_web_um": 100
+    },
+    "rules": [
+      {
+        "rule_id": "pcb.solder_mask_web_requirement_coverage",
+        "mode": "review",
+        "reason": "Keep the native board setting aligned with the approved fabrication requirement"
+      }
+    ]
+  }
+}
+```
+
+The source-bound check reports a missing or weaker `solder_mask_min_width`
+setting and the exact integer-nanometer comparison. It supports KiCad 10.0.0
+and 10.0.5; other versions produce incomplete evidence while the rule is
+enabled. Projects can select REVIEW, BLOCK, or OFF and use the existing
+fingerprint ignore lifecycle.
+
+This closes configuration coverage only. Native DRC remains responsible for
+checking aperture geometry. The check does not prove native DRC severity is
+enabled, account for every footprint bridge exception, establish a
+manufacturer's capability, or approve the fabrication output. KiCad describes
+this global value as a minimum distance between openings and advises using the
+fabricator's recommendations; see the [KiCad 10 Board Setup documentation][kicad-10-board-setup].
+
+Run the host, CLI/MCP parity, and architecture slices:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_pcb_solder_mask_web_coverage.py \
+  tests/test_design_lint_mcp_parity_pcb_solder_mask_web.py \
+  tests/test_design_lint_architecture_pcb_solder_mask_web.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")'
+```
+
+The Docker lane verifies the board setting on exact KiCad versions. For both
+the lower-setting fault and matching control, native DRC stays clean; the
+project-authored comparison catches only the setting mismatch.
+
+```sh
+KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_pcb_solder_mask_web_native_fixture_lane.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")'
+```
+
+See [LINT-667](DESIGN_LINT_BACKLOG.md#lint-667--check-authored-solder-mask-minimum-web-coverage).
+
 ### Unmapped acute track-corner review
 
 `pcb.unmapped_acute_track_corner_review` is an opt-in REVIEW cue for a measured
@@ -8163,6 +8225,7 @@ settings are in
 [`tests/fixtures/design_lint/pcb-core-drc-disabled/`](../tests/fixtures/design_lint/pcb-core-drc-disabled/README.md).
 
 [kicad-10-drc]: https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#drc-configuration
+[kicad-10-board-setup]: https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html
 
 ## Review Error-default core DRC checks downgraded to Warning
 
