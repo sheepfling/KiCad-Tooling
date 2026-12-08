@@ -24,6 +24,7 @@ from .control_input_models import ControlInputsAnalysis
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
 from .electrical_contract_consistency import (
     validate_grounding_pin_relationship_consistency,
+    validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
 )
 from .grounding_models import GroundingAnalysis
@@ -199,5 +200,6 @@ class ElectricalAnalysisContract(StrictModel):
                     "Power connectivity load IDs must match the authored rail budget loads"
                 )
         validate_grounding_pin_relationship_consistency(self.grounding, self.pin_connectivity)
+        validate_grounding_power_consistency(self.grounding, self.power_connectivity)
         validate_power_pin_relationship_consistency(self.power_connectivity, self.pin_connectivity)
         return self

@@ -726,6 +726,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-340 grounding and power-map consistency (2026-12-08):** Contract
+  loading now rejects exact pin assignments that place a mandatory power
+  endpoint on a different net from its grounding domain. For `any` source
+  groups, it rejects only when every alternative conflicts with grounding.
+  Synthetic conflict and valid-alternative cases pass. This checks authored
+  contract consistency, not map completeness or board intent.
 - **LINT-339 power maps and pin-relationship consistency (2026-12-08):**
   Contract loading now cross-checks authored power endpoints against pin
   relationships. Loads and `all` source groups are fixed exact-net assignments;
@@ -19221,6 +19227,32 @@ acceptance threads while new lint features proceed:
   pytest-marker architecture checks passed 12 tests. Targeted Pyright reported
   zero diagnostics; Ruff, formatting, and `git diff --check` passed. No
   CLI/MCP surface changed.
+
+#### LINT-340 — Check grounding and power maps together
+
+- **Status:** Implemented as typed contract validation; not a heuristic or
+  design-lint catalog rule.
+- **Problem:** Grounding and power maps can independently assign the same pin
+  to different exact nets. The contract is unsatisfiable even when no explicit
+  pin-relationship rule covers that pin.
+- **Check:** Compare grounding-domain pins with mandatory power endpoints from
+  loads and `all` source groups. For an `any` source group, reject it only when
+  every alternative endpoint overlaps a grounding assignment to a different
+  exact net. Diagnostics identify the pin or blocked endpoint and the two
+  authored nets.
+- **Policy and limits:** Pins are matched case-insensitively and net names
+  exactly. Pending or not-applicable grounding and power maps remain unknown.
+  The check does not infer missing grounding or power requirements, decide
+  whether the maps reflect board intent, or establish PCB copper continuity.
+- **Fixtures and verification:** Synthetic faults cover conflicting mandatory
+  load and source endpoints and an `any` group whose alternatives are all
+  grounded elsewhere. Controls cover the same exact net, an `any` group with
+  one still-viable alternative, and pending grounding. The focused contract
+  selector passed 18 tests; adjacent power-connectivity and pin-rule suites
+  passed 21 tests; module-size, contract-model ownership, and pytest-marker
+  architecture checks passed 12 tests. Targeted Pyright reported zero
+  diagnostics; Ruff, formatting, and `git diff --check` passed. No native
+  KiCad or CLI/MCP surface changed.
 
 ## Completion and release gate
 

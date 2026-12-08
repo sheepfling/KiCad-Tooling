@@ -140,6 +140,7 @@ def test_pending_grounding_does_not_invent_a_cross_contract_conflict() -> None:
     contract = _contract(
         AnalysisPending(reason="Synthetic grounding review is not complete."),
         _pin_connectivity(_rule("open-reserved", "unconnected", ("J1.1",))),
+        power_connectivity_requirement(),
     )
 
     assert isinstance(contract.grounding, AnalysisPending)
@@ -208,3 +209,55 @@ def test_matching_exact_power_relationships_and_pending_power_are_accepted() -> 
 
     assert isinstance(compatible.power_connectivity, PowerConnectivityAnalysis)
     assert isinstance(pending.power_connectivity, AnalysisPending)
+
+
+@pytest.mark.parametrize("pin", ("U40.1", "J40.1"))
+def test_grounding_and_mandatory_power_endpoints_cannot_assign_different_nets(
+    pin: str,
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        _contract(
+            _grounding(("RETURN", (pin,))),
+            None,
+            power_connectivity_requirement(),
+        )
+
+    message = str(error.value)
+    assert "Grounding and power-connectivity requirements conflict" in message
+    assert pin in message
+    assert "'RETURN'" in message
+    assert "'VIN_IN'" in message
+
+
+def test_grounding_and_power_maps_accept_the_same_exact_net() -> None:
+    contract = _contract(
+        _grounding(("VIN_IN", ("U40.1", "J40.1"))),
+        None,
+        power_connectivity_requirement(),
+    )
+
+    assert isinstance(contract.grounding, GroundingAnalysis)
+
+
+def test_any_power_source_group_keeps_an_ungrounded_alternative_viable() -> None:
+    contract = _contract(
+        _grounding(("RETURN", ("J40.1",))),
+        None,
+        power_connectivity_requirement(source_selection="any"),
+    )
+
+    assert isinstance(contract.power_connectivity, PowerConnectivityAnalysis)
+
+
+def test_any_power_source_group_reports_all_grounded_conflicts() -> None:
+    with pytest.raises(ValidationError) as error:
+        _contract(
+            _grounding(("RETURN", ("J40.1",)), ("SHIELD", ("J41.1",))),
+            None,
+            power_connectivity_requirement(source_selection="any"),
+        )
+
+    message = str(error.value)
+    assert "every alternative endpoint conflicts" in message
+    assert "'barrel-input': J40.1 is grounded on 'RETURN'" in message
+    assert "'terminal-input': J41.1 is grounded on 'SHIELD'" in message

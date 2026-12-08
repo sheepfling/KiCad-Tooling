@@ -22,15 +22,44 @@ def validate_grounding_pin_relationship_consistency(
     ):
         return
 
-    grounding_nets = {
-        pin.casefold(): (pin, domain.net) for domain in grounding.domains for pin in domain.pins
-    }
     _validate_rules_against_exact_nets(
         pin_connectivity,
-        grounding_nets,
+        _grounding_net_assignments(grounding),
         "Grounding and pin-connectivity requirements",
         grounding=True,
     )
+
+
+def validate_grounding_power_consistency(
+    grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
+    power: PowerConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+) -> None:
+    """Reject exact grounding and power maps that assign one pin to different nets."""
+    if not isinstance(grounding, GroundingAnalysis) or not isinstance(
+        power, PowerConnectivityAnalysis
+    ):
+        return
+
+    grounding_nets = _grounding_net_assignments(grounding)
+    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
+    for pin_key, (pin, power_net) in mandatory_nets.items():
+        grounding_assignment = grounding_nets.get(pin_key)
+        if grounding_assignment is not None and grounding_assignment[1] != power_net:
+            _raise_grounding_power_conflict(pin, grounding_assignment[1], power_net)
+
+    for group, power_net in optional_groups:
+        blocked_alternatives: list[str] = []
+        for endpoint in group.endpoints:
+            conflicts = _endpoint_grounding_conflicts(grounding_nets, endpoint, power_net)
+            if not conflicts:
+                break
+            blocked_alternatives.append(f"{endpoint.id!r}: {', '.join(conflicts)}")
+        else:
+            raise ValueError(
+                "Grounding and power-connectivity requirements conflict for source group "
+                f"{group.id!r}: every alternative endpoint conflicts; "
+                f"{'; '.join(blocked_alternatives)}."
+            )
 
 
 def validate_power_pin_relationship_consistency(
@@ -43,18 +72,7 @@ def validate_power_pin_relationship_consistency(
     ):
         return
 
-    mandatory_nets: dict[str, tuple[str, str]] = {}
-    optional_groups: list[tuple[PowerSourceGroupRequirement, str]] = []
-    for rail in power.rails:
-        for group in rail.source_groups:
-            if group.selection == "all":
-                for endpoint in group.endpoints:
-                    _assign_endpoint(mandatory_nets, endpoint, rail.net)
-            else:
-                optional_groups.append((group, rail.net))
-        for load in rail.loads:
-            for endpoint in load.endpoints:
-                _assign_endpoint(mandatory_nets, endpoint, rail.net)
+    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
 
     label = "Power-connectivity and pin-connectivity requirements"
     _validate_rules_against_exact_nets(pin_connectivity, mandatory_nets, label)
@@ -87,6 +105,51 @@ def _assign_endpoint(
 ) -> None:
     for pin in endpoint.pins:
         assignments[pin.casefold()] = (pin, net)
+
+
+def _grounding_net_assignments(grounding: GroundingAnalysis) -> dict[str, tuple[str, str]]:
+    return {
+        pin.casefold(): (pin, domain.net) for domain in grounding.domains for pin in domain.pins
+    }
+
+
+def _power_connectivity_endpoint_assignments(
+    power: PowerConnectivityAnalysis,
+) -> tuple[dict[str, tuple[str, str]], list[tuple[PowerSourceGroupRequirement, str]]]:
+    mandatory_nets: dict[str, tuple[str, str]] = {}
+    optional_groups: list[tuple[PowerSourceGroupRequirement, str]] = []
+    for rail in power.rails:
+        for group in rail.source_groups:
+            if group.selection == "all":
+                for endpoint in group.endpoints:
+                    _assign_endpoint(mandatory_nets, endpoint, rail.net)
+            else:
+                optional_groups.append((group, rail.net))
+        for load in rail.loads:
+            for endpoint in load.endpoints:
+                _assign_endpoint(mandatory_nets, endpoint, rail.net)
+    return mandatory_nets, optional_groups
+
+
+def _endpoint_grounding_conflicts(
+    grounding_nets: dict[str, tuple[str, str]],
+    endpoint: PowerPinEndpointRequirement,
+    power_net: str,
+) -> list[str]:
+    return [
+        f"{pin} is grounded on {ground_net!r} but mapped to {power_net!r}"
+        for pin in endpoint.pins
+        if (assignment := grounding_nets.get(pin.casefold())) is not None
+        and (ground_net := assignment[1]) != power_net
+    ]
+
+
+def _raise_grounding_power_conflict(pin: str, grounding_net: str, power_net: str) -> None:
+    raise ValueError(
+        "Grounding and power-connectivity requirements conflict for pin "
+        f"{pin!r}: grounding assigns {grounding_net!r}, while the power map assigns "
+        f"{power_net!r}."
+    )
 
 
 def _validate_rules_against_exact_nets(
