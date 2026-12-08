@@ -40,4 +40,33 @@ class PinConnectivityAnalysis(StrictModel):
         identifiers = [rule.id for rule in self.rules]
         if len(set(identifiers)) != len(identifiers):
             raise ValueError("Pin relationship IDs must be unique")
+        for index, rule in enumerate(self.rules):
+            for other in self.rules[index + 1 :]:
+                conflict = _pin_relationship_conflict(rule, other)
+                if conflict is not None:
+                    raise ValueError(
+                        f"Pin relationship rules {rule.id!r} and {other.id!r} conflict: {conflict}"
+                    )
         return self
+
+
+def _pin_relationship_conflict(left: PinRelationshipRule, right: PinRelationshipRule) -> str | None:
+    """Return a reason when two authored rules cannot both hold."""
+    overlap = {pin.casefold() for pin in left.pins} & {pin.casefold() for pin in right.pins}
+    if not overlap:
+        return None
+
+    if "unconnected" in {left.topology, right.topology}:
+        if left.topology != right.topology:
+            return "an unconnected requirement overlaps a requirement for assigned nets"
+        return None
+
+    if left.topology == right.topology == "common_net":
+        if left.net is not None and right.net is not None and left.net != right.net:
+            return "overlapping common-net requirements specify different net names"
+        return None
+
+    topologies = {left.topology, right.topology}
+    if topologies == {"common_net", "separate_nets"} and len(overlap) > 1:
+        return "overlapping pins are required to share and separate from one another"
+    return None

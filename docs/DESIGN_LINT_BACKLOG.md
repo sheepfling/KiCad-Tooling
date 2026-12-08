@@ -726,6 +726,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-337 contradictory authored pin relationships (2026-12-08):**
+  Contract loading rejects pin-rule pairs that cannot both hold. This is a
+  deterministic authored-requirement validation, not a connectivity heuristic
+  or design-lint catalog rule. Focused conflict/control and existing pin
+  contract and coverage tests passed (`20 passed`).
 - **LINT-293 generic UART connector pair review:** When native U/IC TX/RX
   functions with compatible electrical directions share two distinct nets with
   generic contacts on a complete connector, ask whether the connector belongs
@@ -19122,6 +19127,32 @@ acceptance threads while new lint features proceed:
   interface_lint and design_lint_rule(rule_id="bus.rs485_generic_connector_pair_review")'`.
   The exact native test uses
   `KICAD_RUN_NATIVE_RS485_GENERIC_CONNECTOR_FIXTURES=1`.
+
+#### LINT-337 — Reject contradictory authored pin-relationship rules
+
+- **Status:** Implemented as typed contract validation; not a heuristic and
+  not a design-lint catalog rule.
+- **Problem:** Independent pin-relationship checks can each be syntactically
+  valid while the authored contract is unsatisfiable, such as requiring the
+  same two pins to share and separate from one another.
+- **Check:** Reject overlapping common-net rules that name different exact
+  nets, common-net and separate-net rules sharing at least two pins, and any
+  overlapping unconnected rule paired with a connected topology. Compatible
+  overlaps remain valid, including common-net groups that name the same net,
+  a common/separate pair sharing only one pin, and an assigned check layered
+  over another compatible requirement.
+- **Policy and limits:** This validates internal consistency only. It does not
+  establish that an authored requirement matches the external pinout or the
+  board's intent. Net names remain exact and case-sensitive; pin references
+  are compared case-insensitively, consistent with connector coverage.
+- **Fixtures and value:** Tooling-owned fault cases cover each contradiction
+  class; controls cover satisfiable overlaps and repeated open dispositions.
+  The focused pin-rule, electrical contract, and connector-coverage selector
+  passed 20 tests. Suite-size and pytest-marker architecture selections passed
+  13 tests; package runtime Pyright reported zero diagnostics. Ruff, formatting,
+  and `git diff --check` passed for the changed slice. No CLI/MCP surface
+  changed, and no native export is needed because this check validates the
+  authored contract before source comparison.
 
 ## Completion and release gate
 
