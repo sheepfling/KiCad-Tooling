@@ -13,10 +13,10 @@ design, proprietary project source, or manufacturing data.
 
 Reviewed source hashes:
 
-| Fixture | SHA-256 |
-| --- | --- |
+| Fixture                  | SHA-256                                                            |
+| ------------------------ | ------------------------------------------------------------------ |
 | `line-control.kicad_sch` | `9cbabdcc48da837c873a61442d226d8d6cffa9fe0ae065e5bbf322169cdc60a1` |
-| `line-fault.kicad_sch` | `279f305b7252ec2296702238e11c57ef3ace368a48b2aab8cf52c1773038b560` |
+| `line-fault.kicad_sch`   | `279f305b7252ec2296702238e11c57ef3ace368a48b2aab8cf52c1773038b560` |
 
 The hosted exact-version lane exports each schematic twice and checks the
 normalized netlist and ERC evidence on KiCad 10.0.0 and 10.0.5. Expected ERC
