@@ -71,6 +71,7 @@ _LINT_AREA_MODULES = MappingProxyType(
         "interface_lint": INTERFACE_LINT_TEST_MODULES,
         "power_lint": frozenset(
             {
+                "tests/test_electrical_component_rating_consistency.py",
                 "tests/test_design_lint_control_input_arrays.py",
                 "tests/test_open_drain_control_voltage.py",
                 "tests/test_design_lint_mcp_parity_open_drain_control_voltage.py",
@@ -166,6 +167,7 @@ _LINT_AREA_MODULES = MappingProxyType(
         ),
         "evidence_lint": frozenset(
             {
+                "tests/test_electrical_component_rating_consistency.py",
                 "tests/test_connector_fixture_lane_evidence.py",
                 "tests/test_ethernet_data_labels.py",
                 "tests/test_ethernet_management_labels.py",

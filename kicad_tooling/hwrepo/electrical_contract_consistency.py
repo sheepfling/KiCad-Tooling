@@ -1,8 +1,12 @@
-"""Cross-check schematic grounding and pin-relationship requirements."""
+"""Cross-check authored electrical analysis requirements for contradictions."""
 
 from __future__ import annotations
 
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from .component_rating_models import (
+    ComponentPowerRatingAnalysis,
+    ComponentVoltageRatingAnalysis,
+)
 from .grounding_models import GroundingAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 from .power_connectivity_models import (
@@ -58,6 +62,81 @@ def validate_grounding_power_consistency(
             raise ValueError(
                 "Grounding and power-connectivity requirements conflict for source group "
                 f"{group.id!r}: every alternative endpoint conflicts; "
+                f"{'; '.join(blocked_alternatives)}."
+            )
+
+
+def validate_component_rating_connectivity_consistency(
+    grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
+    power: PowerConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    voltage_ratings: (
+        ComponentVoltageRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ),
+    power_ratings: (ComponentPowerRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None),
+) -> None:
+    """Reject rating pin/net assignments that contradict grounding or power maps."""
+    assignments: dict[str, tuple[str, str, str]] = {}
+    for label, analysis in (
+        ("component voltage rating", voltage_ratings),
+        ("component power rating", power_ratings),
+    ):
+        if not isinstance(analysis, (ComponentVoltageRatingAnalysis, ComponentPowerRatingAnalysis)):
+            continue
+        for requirement in analysis.requirements:
+            for pin, net in zip(requirement.pins, requirement.nets, strict=True):
+                current = (pin, net, f"{label} {requirement.id!r}")
+                previous = assignments.get(pin.casefold())
+                if previous is not None and previous[1] != net:
+                    raise ValueError(
+                        "Component rating requirements conflict for pin "
+                        f"{pin!r}: {previous[2]} assigns {previous[1]!r}, while "
+                        f"{current[2]} assigns {net!r}."
+                    )
+                assignments[pin.casefold()] = current
+
+    if not assignments:
+        return
+
+    if isinstance(grounding, GroundingAnalysis):
+        ground_nets = _grounding_net_assignments(grounding)
+        for pin_key, (pin, rating_net, rating_source) in assignments.items():
+            ground_assignment = ground_nets.get(pin_key)
+            if ground_assignment is not None and ground_assignment[1] != rating_net:
+                raise ValueError(
+                    "Component rating and grounding requirements conflict for pin "
+                    f"{pin!r}: {rating_source} assigns {rating_net!r}, while grounding "
+                    f"assigns {ground_assignment[1]!r}."
+                )
+
+    if not isinstance(power, PowerConnectivityAnalysis):
+        return
+
+    mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
+    for pin_key, (pin, power_net) in mandatory_nets.items():
+        rating_assignment = assignments.get(pin_key)
+        if rating_assignment is not None and rating_assignment[1] != power_net:
+            raise ValueError(
+                "Component rating and power-connectivity requirements conflict for pin "
+                f"{pin!r}: {rating_assignment[2]} assigns {rating_assignment[1]!r}, "
+                f"while the power map assigns {power_net!r}."
+            )
+
+    for group, power_net in optional_groups:
+        blocked_alternatives: list[str] = []
+        for endpoint in group.endpoints:
+            conflicts = [
+                f"{pin} is rated on {rating_assignment[1]!r} but mapped to {power_net!r}"
+                for pin in endpoint.pins
+                if (rating_assignment := assignments.get(pin.casefold())) is not None
+                and rating_assignment[1] != power_net
+            ]
+            if not conflicts:
+                break
+            blocked_alternatives.append(f"{endpoint.id!r}: {', '.join(conflicts)}")
+        else:
+            raise ValueError(
+                "Component rating and power-connectivity requirements conflict for source "
+                f"group {group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
 

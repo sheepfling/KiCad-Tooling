@@ -8,6 +8,12 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from kicad_tooling.hwrepo.component_rating_models import (
+    ComponentPowerRatingAnalysis,
+    ComponentPowerRatingRequirement,
+    ComponentVoltageRatingAnalysis,
+    ComponentVoltageRatingRequirement,
+)
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import (
@@ -59,10 +65,84 @@ def _pin_connectivity(*rules: PinRelationshipRule) -> PinConnectivityAnalysis:
     )
 
 
+def _voltage_requirement(
+    reference: str,
+    nets: tuple[str, str],
+    *,
+    identifier: str | None = None,
+) -> ComponentVoltageRatingRequirement:
+    return ComponentVoltageRatingRequirement(
+        id=identifier or f"{reference.casefold()}-voltage",
+        reference=reference,
+        expected_symbol="Synthetic:TwoPinPart",
+        expected_footprint="Synthetic:TwoPinFootprint",
+        expected_part_id=f"SYN-{reference}",
+        pins=(f"{reference}.1", f"{reference}.2"),
+        nets=nets,
+        rated_working_voltage_v=50,
+        maximum_expected_voltage_v=24,
+        maximum_utilization_fraction=0.8,
+        rating_source="Synthetic tooling fixture rating source",
+        rating_conditions="Synthetic rated operating conditions",
+        stress_basis="Synthetic project-authored voltage envelope",
+    )
+
+
+def _voltage_ratings(
+    *requirements: ComponentVoltageRatingRequirement,
+) -> ComponentVoltageRatingAnalysis:
+    return ComponentVoltageRatingAnalysis(
+        basis="Synthetic reviewed component voltage rating map.",
+        requirements=requirements,
+    )
+
+
+def _power_requirement(
+    reference: str,
+    nets: tuple[str, str],
+    *,
+    identifier: str | None = None,
+) -> ComponentPowerRatingRequirement:
+    return ComponentPowerRatingRequirement(
+        id=identifier or f"{reference.casefold()}-power",
+        reference=reference,
+        expected_symbol="Synthetic:TwoPinPart",
+        expected_footprint="Synthetic:TwoPinFootprint",
+        expected_part_id=f"SYN-{reference}",
+        pins=(f"{reference}.1", f"{reference}.2"),
+        nets=nets,
+        rated_power_w=1,
+        derated_allowable_power_w=0.8,
+        maximum_expected_power_w=0.2,
+        maximum_utilization_fraction=0.25,
+        rating_source="Synthetic tooling fixture rating source",
+        rating_conditions="Synthetic rated operating conditions",
+        derating_basis="Synthetic project-authored thermal limit",
+        stress_basis="Synthetic project-authored power envelope",
+    )
+
+
+def _power_ratings(
+    *requirements: ComponentPowerRatingRequirement,
+) -> ComponentPowerRatingAnalysis:
+    return ComponentPowerRatingAnalysis(
+        basis="Synthetic reviewed component power rating map.",
+        requirements=requirements,
+    )
+
+
 def _contract(
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
     pin_connectivity: PinConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
-    power_connectivity: PowerConnectivityAnalysis | AnalysisPending | None = None,
+    power_connectivity: (
+        PowerConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
+    component_voltage_ratings: (
+        ComponentVoltageRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
+    component_power_ratings: (
+        ComponentPowerRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -74,6 +154,8 @@ def _contract(
         grounding=grounding,
         pin_connectivity=pin_connectivity,
         power_connectivity=power_connectivity,
+        component_voltage_ratings=component_voltage_ratings,
+        component_power_ratings=component_power_ratings,
         power=not_applicable,
         high_frequency=not_applicable,
     )

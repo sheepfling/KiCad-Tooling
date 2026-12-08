@@ -19254,6 +19254,46 @@ acceptance threads while new lint features proceed:
   diagnostics; Ruff, formatting, and `git diff --check` passed. No native
   KiCad or CLI/MCP surface changed.
 
+#### LINT-341 — Check component rating maps against grounding and power maps
+
+- **Status:** Implemented as typed authored-contract validation; not a
+  design-lint catalog rule or a heuristic.
+- **Problem:** Component voltage and power rating requirements already name
+  exact component pins and expected nets. Those assignments can contradict the
+  independently authored grounding or power-connectivity maps, leaving no
+  netlist that satisfies the contract.
+- **Check:** During electrical-contract validation, compare each rating
+  requirement's exact pin/net pairs with fixed grounding domains, mandatory
+  power endpoints, and other component rating requirements. For a power source
+  group with `selection: "any"`, reject only when every endpoint alternative
+  contradicts the rating map. Diagnostics identify the pin, source requirement,
+  and both exact net names.
+- **Policy and limits:** Pin identity is compared case-insensitively and net
+  names exactly. Pending and not-applicable sections remain unknown. The check
+  only rejects contradictions among authored requirements; it does not infer a
+  missing rating, grounding domain, power endpoint, approved voltage, or board
+  intent. It does not establish that any map is complete or correct, verify
+  source connectivity, or prove PCB copper continuity.
+- **Fixtures:** Tooling-owned synthetic faults cover voltage and
+  power rating assignments conflicting with grounding and mandatory power
+  endpoints, both rating maps assigning different nets to one pin, and an
+  `any` source group with no viable alternative. Controls cover matching exact
+  nets, a still-viable `any` alternative, and pending/not-applicable maps. The
+  focused suite is selected with `./.venv/bin/python -I -m pytest
+  tests/test_electrical_component_rating_consistency.py -m
+  'design_lint and component_lint'`. The source-hashed DB9 return fault/control
+  lane and existing component-rating lane passed in digest-pinned KiCad 10.0.0
+  and 10.0.5 containers. The component-rating lane used the separate public
+  template checkout at revision
+  `0ed87b8ea8f3d5db958d32507ae5be5f52fff9de`. These native runs exercise
+  adjacent source-bound behavior and do not make a native export necessary for
+  this typed consistency check.
+- **Verification and value:** The two focused contract suites passed 27 tests;
+  pytest marker, module-size, model-architecture, and lint-suite architecture
+  checks passed 21 tests. The Docker lanes passed 3 native tests. Ruff,
+  formatting, targeted Pyright (0 diagnostics), and `git diff --check` passed.
+  Reviewer value and project applicability remain unmeasured.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
