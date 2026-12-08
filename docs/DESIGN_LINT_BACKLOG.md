@@ -726,6 +726,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-349 serial peer assignment consistency (2026-12-08):** Compare
+  project-authored UART endpoint, level-shifter, and reference-bond pin/net
+  assignments with grounding, power-connectivity, and component-rating maps.
+  External peer pins are unknown; pending and not-applicable maps create no
+  assignments. Intentional separate reference domains remain valid.
+
 - **LINT-345 control-input assignment consistency (2026-12-08):** Compare
   control endpoint and resistor-array pin/net assignments with grounding,
   power-connectivity, and component rating maps. Pending and not-applicable
@@ -19507,6 +19513,35 @@ acceptance threads while new lint features proceed:
   from 369 to 224 lines. Hosted acceptance for `v0.5.3rc1062` passed run
   `48114569870`, including the clean module-size and installed-wheel checks.
   Reviewer value remains unmeasured.
+
+#### LINT-349 — Cross-check serial peer pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** Serial peer contracts already declare exact TX/RX, reference,
+  level-shifter, and optional reference-bond pin/net assignments. Those
+  assignments were not compared with grounding, power-connectivity, or
+  component-rating requirements.
+- **Check:** Project exact endpoint pins, on-board peer pins, level-shifter
+  path pins, and reference-bond pins into the shared assignment check. Error
+  evidence keeps the link, endpoint/peer, path direction, and role context.
+- **Policy and limits:** External peer pins are not present in the contract and
+  remain unknown. Pending and not-applicable serial sections produce no
+  assignments. The check does not infer a serial pinout, reference bond,
+  common-ground requirement, or electrical rating, and it cannot prove
+  schematic source connectivity or PCB copper.
+- **Fixtures:** Synthetic contradictions with grounding, power-connectivity,
+  and component-voltage maps; valid separate reference domains; direct and
+  level-shifted endpoint coverage; exact reference-bond coverage; external
+  peer, pending, and not-applicable boundaries.
+- **Contract/version boundary:** Reads only `ElectricalAnalysisContract`
+  schema version `1`; this check invokes no KiCad parser or native tool and
+  makes no KiCad-version compatibility claim. No CLI/MCP surface changed.
+- **Verification:** The focused electrical consistency selection passed 89
+  tests; consistency architecture passed 16 tests. Ruff check and format,
+  project-configured strict Pyright (zero diagnostics), and `git diff --check`
+  passed. The serial assignment adapter, regression suite, and shared test
+  support are under 500 lines. Project applicability remains unmeasured.
 
 ## Completion and release gate
 

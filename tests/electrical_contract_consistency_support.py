@@ -24,6 +24,7 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
 )
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
 from kicad_tooling.hwrepo.rs485_models import Rs485Analysis
+from kicad_tooling.hwrepo.serial_peer_models import SerialPeerAnalysis
 from kicad_tooling.hwrepo.usb_c_models import UsbCAnalysis
 
 Topology = Literal["common_net", "separate_nets", "assigned", "unconnected"]
@@ -148,6 +149,7 @@ def electrical_analysis_contract(
     can_termination: CanTerminationAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     rs485: Rs485Analysis | AnalysisNotApplicable | AnalysisPending | None = None,
     usb_c: UsbCAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    serial_peers: SerialPeerAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -168,6 +170,7 @@ def electrical_analysis_contract(
         can_termination=can_termination,
         rs485=rs485,
         usb_c=usb_c,
+        serial_peers=serial_peers,
         power=not_applicable,
         high_frequency=not_applicable,
     )
