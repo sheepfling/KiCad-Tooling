@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalA
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
 from kicad_tooling.hwrepo.mosfet_stress_models import MosfetStressAnalysis
+from kicad_tooling.hwrepo.pcb_test_access_models import TestAccessAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
     PinRelationshipRule,
@@ -162,6 +163,7 @@ def electrical_analysis_contract(
     digital_peer_voltages: (
         DigitalPeerVoltageAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ) = None,
+    test_access: TestAccessAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -185,6 +187,7 @@ def electrical_analysis_contract(
         serial_peers=serial_peers,
         spi=spi,
         digital_peer_voltages=digital_peer_voltages,
+        test_access=test_access,
         power=not_applicable,
         high_frequency=not_applicable,
     )

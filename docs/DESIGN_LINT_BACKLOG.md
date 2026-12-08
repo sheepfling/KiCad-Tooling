@@ -727,6 +727,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-356 test-access pin/net consistency (2026-12-08):** Include exact
+  required test-access endpoints in authored cross-map satisfiability checks.
+  Reject only conflicts with grounding, power connectivity, or explicit pin
+  relationships; not-required, pending, and not-applicable scopes add no assignments.
 - **LINT-352 exact pin-map relationship consistency (2026-12-08):** Reject
   contradictions between exact authored pin/net maps and explicit pin
   relationship requirements. Pending maps remain unknown; no topology or missing
@@ -19765,6 +19769,45 @@ acceptance threads while new lint features proceed:
   ERC/netlist lane. These synthetic results validate the predicate and
   versioned source adapter; project applicability and false-positive rates
   remain unmeasured.
+
+#### LINT-356 — Validate test-access pins against electrical contracts
+
+- **Status:** Implemented as contract-load consistency validation. Required
+  test-access endpoint pins are included in exact authored pin/net cross-checks.
+  This is an authored-contract quality gate, not a design-lint finding or an
+  inference that any net must have a test point.
+- **Gap:** Test-access requirements name an exact pin and parent net, but the
+  contract loader did not compare that mapping with authored grounding,
+  mandatory power endpoints, or pin-connectivity relationships. Contradictory
+  requirement files could therefore pass model validation and later produce
+  inconsistent evidence.
+- **Predicate:** For every endpoint of a `required` test-access decision, add
+  the exact `endpoint.pin -> decision.net` assignment to the shared
+  contract-consistency check. Reject conflicting exact assignments and
+  impossible explicit pin relationships. `not_required`, pending, and
+  not-applicable states add no pin assignments. A matching pin and net remain
+  valid.
+- **Boundary:** The check validates agreement between project-authored maps.
+  It does not infer connector function, physical accessibility, native
+  schematic connectivity, probe clearance, routing, or a requirement for
+  test access. Those remain the responsibility of source-bound native checks
+  and approved project requirements.
+- **Regression evidence:** Synthetic fault/control coverage checks grounding,
+  power-endpoint, and explicit pin-relationship conflicts; matching controls;
+  pending/not-applicable states, and an explicit `not_required` decision. The
+  focused Docker Python 3.11 selection passed `51` tests, including the
+  contract architecture guard. Ruff, formatting, and the changed-file
+  Markdown check passed. Focused Pyright reported zero errors, zero warnings,
+  and zero informational diagnostics. The contract model is shared by CLI and
+  MCP services, so no new surface or adapter was added. No native KiCad lane is
+  required because this gate rejects contradictory authored contract data
+  before schematic evidence is evaluated.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_electrical_contract_consistency.py \
+    tests/test_electrical_contract_consistency_architecture.py --durations=10
+  ```
 
 ## Completion and release gate
 

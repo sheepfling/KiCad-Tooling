@@ -208,3 +208,14 @@ def test_digital_peer_voltage_adapter_stays_focused_and_is_directly_composed() -
     assert (
         "digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)" in contract
     )
+
+
+def test_test_access_adapter_stays_focused_and_is_directly_composed() -> None:
+    root = Path(__file__).parents[1]
+    owner = root / "kicad_tooling" / "hwrepo" / "electrical_test_access_contract_assignments.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    contract = (
+        root / "kicad_tooling" / "hwrepo" / "electrical_analysis_contract_models.py"
+    ).read_text(encoding="utf-8")
+    assert "from .electrical_test_access_contract_assignments import" in contract
+    assert "test_access_authored_pin_net_assignments(self.test_access)" in contract

@@ -39,6 +39,9 @@ from .electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
 )
 from .electrical_spi_contract_assignments import spi_authored_pin_net_assignments
+from .electrical_test_access_contract_assignments import (
+    test_access_authored_pin_net_assignments,
+)
 from .electrical_usb_c_contract_assignments import usb_c_authored_pin_net_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -231,6 +234,7 @@ class ElectricalAnalysisContract(StrictModel):
                 + digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)
                 + spi_authored_pin_net_assignments(self.spi)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
+                + test_access_authored_pin_net_assignments(self.test_access)
             ),
             pin_connectivity=self.pin_connectivity,
         )
