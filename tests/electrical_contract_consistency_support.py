@@ -22,9 +22,16 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
     PinRelationshipRule,
 )
-from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
+from kicad_tooling.hwrepo.power_connectivity_models import (
+    PowerConnectivityAnalysis,
+    PowerConnectivityRailRequirement,
+    PowerLoadConnectivityRequirement,
+    PowerPinEndpointRequirement,
+    PowerSourceGroupRequirement,
+)
 from kicad_tooling.hwrepo.rs485_models import Rs485Analysis
 from kicad_tooling.hwrepo.serial_peer_models import SerialPeerAnalysis
+from kicad_tooling.hwrepo.spi_models import SpiAnalysis
 from kicad_tooling.hwrepo.usb_c_models import UsbCAnalysis
 
 Topology = Literal["common_net", "separate_nets", "assigned", "unconnected"]
@@ -150,6 +157,7 @@ def electrical_analysis_contract(
     rs485: Rs485Analysis | AnalysisNotApplicable | AnalysisPending | None = None,
     usb_c: UsbCAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     serial_peers: SerialPeerAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    spi: SpiAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -171,6 +179,53 @@ def electrical_analysis_contract(
         rs485=rs485,
         usb_c=usb_c,
         serial_peers=serial_peers,
+        spi=spi,
         power=not_applicable,
         high_frequency=not_applicable,
+    )
+
+
+def power_source_pin_requirement(pin: str, net: str) -> PowerConnectivityAnalysis:
+    """Build a minimal source map that binds one exact pin to one net."""
+    reference = pin.rsplit(".", 1)[0]
+    return PowerConnectivityAnalysis(
+        basis="Synthetic authored power-source pin map.",
+        rails=(
+            PowerConnectivityRailRequirement(
+                id="input",
+                basis="Synthetic input rail map.",
+                net=net,
+                source_groups=(
+                    PowerSourceGroupRequirement(
+                        id="source",
+                        basis="Synthetic source endpoint.",
+                        selection="all",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="mapped-pin",
+                                reference=reference,
+                                symbol="Synthetic:PowerEndpoint",
+                                footprint="Synthetic:PowerEndpointFootprint",
+                                pins=(pin,),
+                            ),
+                        ),
+                    ),
+                ),
+                loads=(
+                    PowerLoadConnectivityRequirement(
+                        id="load",
+                        basis="Synthetic rail load.",
+                        endpoints=(
+                            PowerPinEndpointRequirement(
+                                id="regulator-input",
+                                reference="U40",
+                                symbol="Synthetic:Regulator",
+                                footprint="Package_SO:SOIC-8",
+                                pins=("U40.1",),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
     )

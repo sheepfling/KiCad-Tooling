@@ -35,6 +35,7 @@ from .electrical_rs485_contract_assignments import rs485_authored_pin_net_assign
 from .electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
 )
+from .electrical_spi_contract_assignments import spi_authored_pin_net_assignments
 from .electrical_usb_c_contract_assignments import usb_c_authored_pin_net_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -224,6 +225,7 @@ class ElectricalAnalysisContract(StrictModel):
                 can_termination_authored_pin_net_assignments(self.can_termination)
                 + rs485_authored_pin_net_assignments(self.rs485)
                 + serial_peer_authored_pin_net_assignments(self.serial_peers)
+                + spi_authored_pin_net_assignments(self.spi)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
             ),
         )

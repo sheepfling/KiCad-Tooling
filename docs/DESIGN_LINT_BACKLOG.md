@@ -726,6 +726,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-350 SPI assignment consistency (2026-12-08):** Compare project-authored
+  SPI controller, device, bridge, and chip-select bias-array pin/net maps with
+  grounding, power-connectivity, and component-rating maps. Unconnected or
+  not-present MISO pins and pending/not-applicable SPI sections remain unknown.
 - **LINT-349 serial peer assignment consistency (2026-12-08):** Compare
   project-authored UART endpoint, level-shifter, and reference-bond pin/net
   assignments with grounding, power-connectivity, and component-rating maps.
@@ -19541,6 +19545,37 @@ acceptance threads while new lint features proceed:
   project-configured strict Pyright (zero diagnostics), and `git diff --check`
   passed. The serial assignment adapter, regression suite, and shared test
   support are under 500 lines. Project applicability remains unmeasured.
+
+#### LINT-350 — Cross-check SPI pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** SPI contracts already declare exact controller, device, bridge,
+  and chip-select bias-array pin/net relationships. Those assignments were
+  not compared with grounding, power-connectivity, or component-rating maps.
+- **Check:** Project controller SCK/MOSI and connected MISO pins, chip-select
+  pins, device signal/select pins, bridge path endpoints, and mapped bias-array
+  signal/rail pins into the shared assignment check. Diagnostics preserve the
+  bus, device, bridge, and role context.
+- **Policy and limits:** An unconnected or absent MISO pin creates no net
+  assignment. Pending and not-applicable SPI sections create no assignments.
+  Separate grounding domains remain as authored; the check does not infer a
+  shared-ground requirement, SPI pinout, off-board wiring, schematic
+  connectivity, or PCB copper continuity.
+- **Fixtures:** Synthetic contradictions with grounding, power-connectivity,
+  and component-voltage maps; connected and buffered SPI paths; mapped
+  chip-select bias pins; unconnected MISO; pending and not-applicable sections;
+  and separate grounding domains that remain valid.
+- **Contract/version boundary:** Reads only `ElectricalAnalysisContract`
+  schema version `1`; this check invokes no KiCad parser or native tool and
+  makes no KiCad-version compatibility claim. No CLI/MCP surface changed.
+- **Verification:** The focused contract, SPI, and ownership/marker architecture
+  selection passed 117 tests (13 deselected). Ruff, formatting, and strict
+  Pyright passed with zero diagnostics. The adapter, new suite, shared test
+  support, and architecture suite are 103, 170, 231, and 169 lines. The local
+  repository-wide module-size gate also sees two unrelated oversized modules
+  in unstaged work; the clean tagged checkout will run that gate. Project
+  applicability remains unmeasured.
 
 ## Completion and release gate
 

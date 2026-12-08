@@ -9,18 +9,12 @@ from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, An
 from kicad_tooling.hwrepo.electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
 )
-from kicad_tooling.hwrepo.power_connectivity_models import (
-    PowerConnectivityAnalysis,
-    PowerConnectivityRailRequirement,
-    PowerLoadConnectivityRequirement,
-    PowerPinEndpointRequirement,
-    PowerSourceGroupRequirement,
-)
 from tests.electrical_contract_consistency_support import (
     component_voltage_ratings,
     component_voltage_requirement,
     electrical_analysis_contract,
     grounding_requirement,
+    power_source_pin_requirement,
 )
 from tests.electrical_serial_support import serial_peer_requirement
 
@@ -31,51 +25,6 @@ pytestmark = [
     pytest.mark.power_lint,
     pytest.mark.return_path_lint,
 ]
-
-
-def _power_pin_requirement(pin: str, net: str) -> PowerConnectivityAnalysis:
-    reference = pin.rsplit(".", 1)[0]
-    return PowerConnectivityAnalysis(
-        basis="Synthetic conflicting serial-pin power assignment.",
-        rails=(
-            PowerConnectivityRailRequirement(
-                id="input",
-                basis="Synthetic input rail map.",
-                net=net,
-                source_groups=(
-                    PowerSourceGroupRequirement(
-                        id="source",
-                        basis="Synthetic source endpoint.",
-                        selection="all",
-                        endpoints=(
-                            PowerPinEndpointRequirement(
-                                id="mapped-pin",
-                                reference=reference,
-                                symbol="Synthetic:UartEndpoint",
-                                footprint="Connector_Generic:Conn_01x03",
-                                pins=(pin,),
-                            ),
-                        ),
-                    ),
-                ),
-                loads=(
-                    PowerLoadConnectivityRequirement(
-                        id="load",
-                        basis="Synthetic rail load.",
-                        endpoints=(
-                            PowerPinEndpointRequirement(
-                                id="regulator-input",
-                                reference="U40",
-                                symbol="Synthetic:Regulator",
-                                footprint="Package_SO:SOIC-8",
-                                pins=("U40.1",),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        ),
-    )
 
 
 def test_serial_reference_assignments_cannot_conflict_with_grounding() -> None:
@@ -98,7 +47,7 @@ def test_serial_reference_assignment_cannot_conflict_with_power_connectivity() -
         electrical_analysis_contract(
             grounding_requirement(("UNUSED", ("J99.1",))),
             None,
-            power_connectivity=_power_pin_requirement("U10.3", "VIN_IN"),
+            power_connectivity=power_source_pin_requirement("U10.3", "VIN_IN"),
             serial_peers=serial_peer_requirement(),
         )
 
