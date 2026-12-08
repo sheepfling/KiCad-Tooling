@@ -9814,6 +9814,13 @@ unchanged native component identities, pin/net assignments, and ERC signatures.
 The rule is off by default, supports project overrides and exact ignores, and
 never edits the schematic.
 
+Synthetic exact-version exports provide an explicit non-cardinal boundary:
+source angles 17.5°, 45°, and 315° are retained in the schematic, while the
+tested KiCad 10.0.5 and 10.0.6 SVG text strokes match horizontal controls. The
+text-overlap rule keeps those angle cases `PARTIAL`; the tested 45°
+text-over-wire and text-over-symbol-body cases also remain `PARTIAL`. The
+tooling does not infer rotated geometry from the source angle.
+
 A `free_text_over_wire` candidate records a top-level free-text object and a
 native wire segment whose centerline clips the text envelope by at least
 0.2 mm after a 0.12 mm edge guard. It shares the `free_text_overlap` font
@@ -9822,7 +9829,9 @@ set (printable ASCII plus U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014),
 horizontal centered/left/right and vertical centered/top/bottom alignment,
 and an explicit positive font size whose height and width axes are scaled
 independently. Exact cardinal rotations share the native-SVG margin described
-above; non-cardinal rotations remain unsupported. Mirroring and conflicting
+above; non-cardinal rotations remain unsupported. Exact KiCad 10.0.5 and 10.0.6
+synthetic exports also show the tested non-cardinal text strokes matching
+horizontal controls, so enabled coverage stays `PARTIAL`. Mirroring and conflicting
 justifications remain unsupported; other Unicode glyphs leave enabled geometry
 coverage partial.
 Exact KiCad 10.0.5 and 10.0.6 SVG fault/control evidence confirms the tested wire crosses
@@ -9868,7 +9877,9 @@ KiCad 10.0.5 and 10.0.6 SVG fault/control tests also confirm that supported
 vertical alignment changes the text-body candidate while native netlist and ERC
 signatures stay the same. Cardinal text rotations use the same measured
 transformed envelope and native-SVG margin; non-cardinal rotations leave
-coverage partial. It is off by
+coverage partial. Exact KiCad 10.0.5 and 10.0.6 synthetic exports show the
+tested non-cardinal text strokes matching horizontal controls, so no rotated
+geometry is inferred and enabled coverage stays `PARTIAL`. It is off by
 default, supports project review, block, off, and exact ignores, and never
 changes schematic geometry.
 

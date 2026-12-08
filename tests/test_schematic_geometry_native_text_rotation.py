@@ -1,4 +1,4 @@
-"""Exact KiCad SVG checks for cardinally rotated free-text bounds."""
+"""Exact KiCad SVG checks for rotated free-text bounds."""
 
 from __future__ import annotations
 
@@ -6,7 +6,11 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from kicad_tooling.hwrepo.schematic_geometry_source import schematic_nodes, schematic_root
+from kicad_tooling.hwrepo.schematic_geometry_source import (
+    schematic_at,
+    schematic_nodes,
+    schematic_root,
+)
 from kicad_tooling.hwrepo.schematic_text_geometry import (
     free_text_box_mm,
     schematic_text_metrics,
@@ -148,6 +152,78 @@ class NativeSchematicGeometryTextRotationTests(NativeSchematicGeometryHelpers):
             )
             assert _erc_signatures(fault_erc) == _erc_signatures(control_erc)
             self._assert_native_strokes_within_envelope(fault, text)
+
+    def test_non_cardinal_native_svg_remains_horizontal_and_geometry_partial(self) -> None:
+        source = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (80.0, 80.0))
+        baseline_scan, baseline_netlist, baseline_erc = self.native_scan(
+            source, source_name="non-cardinal-baseline.kicad_sch", scan_hierarchy=False
+        )
+        baseline_svg = self.native_svg(source, source_name="non-cardinal-baseline.kicad_sch")
+        baseline_strokes = _native_svg_text_strokes(baseline_svg, "FIRST")
+
+        assert baseline_scan.status == "COMPLETE"
+        for angle in (17.5, 45, 315):
+            rotated = rotate_first_free_text(source, angle)
+            document = schematic_root(rotated)
+            text_node = schematic_nodes(document.text, document.root, "text")[0]
+            assert schematic_at(document.text, text_node, angle_required=True)[2] == angle
+
+            scan, netlist, erc = self.native_scan(
+                rotated, source_name=f"non-cardinal-{angle}.kicad_sch", scan_hierarchy=False
+            )
+            svg = self.native_svg(rotated, source_name=f"non-cardinal-{angle}.kicad_sch")
+
+            assert scan.status == "PARTIAL"
+            assert "schematic.free_text_overlap" in scan.unsupported_by_rule
+            assert scan.free_text_overlaps == ()
+            assert _native_svg_text_strokes(svg, "FIRST") == baseline_strokes
+            assert _netlist_components_without_sheetfile(netlist) == (
+                _netlist_components_without_sheetfile(baseline_netlist)
+            )
+            assert ET.tostring(netlist.find("./nets")) == ET.tostring(
+                baseline_netlist.find("./nets")
+            )
+            assert _erc_signatures(erc) == _erc_signatures(baseline_erc)
+
+        cases = (
+            (
+                "ROTATED WIRE REVIEW",
+                free_text_wire_fixture("ROTATED WIRE REVIEW", (88.9, 71.12), rotation_degrees=45),
+                free_text_wire_fixture("ROTATED WIRE REVIEW", (88.9, 71.12)),
+                "schematic.free_text_over_wire",
+            ),
+            (
+                "BODY NOTE",
+                free_text_symbol_body_fixture(rotation_degrees=45),
+                free_text_symbol_body_fixture(),
+                "schematic.free_text_over_symbol_body",
+            ),
+        )
+        for text, rotated, horizontal, rule_id in cases:
+            rotated_scan, rotated_netlist, rotated_erc = self.native_scan(
+                rotated, source_name="non-cardinal-consumer.kicad_sch", scan_hierarchy=False
+            )
+            horizontal_scan, horizontal_netlist, horizontal_erc = self.native_scan(
+                horizontal, source_name="horizontal-consumer.kicad_sch", scan_hierarchy=False
+            )
+            rotated_svg = self.native_svg(rotated, source_name="non-cardinal-consumer.kicad_sch")
+            horizontal_svg = self.native_svg(
+                horizontal, source_name="horizontal-consumer.kicad_sch"
+            )
+
+            assert rotated_scan.status == "PARTIAL"
+            assert rule_id in rotated_scan.unsupported_by_rule
+            assert horizontal_scan.status == "COMPLETE"
+            assert _native_svg_text_strokes(rotated_svg, text) == _native_svg_text_strokes(
+                horizontal_svg, text
+            )
+            assert _netlist_components_without_sheetfile(rotated_netlist) == (
+                _netlist_components_without_sheetfile(horizontal_netlist)
+            )
+            assert ET.tostring(rotated_netlist.find("./nets")) == ET.tostring(
+                horizontal_netlist.find("./nets")
+            )
+            assert _erc_signatures(rotated_erc) == _erc_signatures(horizontal_erc)
 
     def _assert_native_strokes_within_envelope(self, source: bytes, text: str) -> None:
         document = schematic_root(source)

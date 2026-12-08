@@ -1,4 +1,4 @@
-"""Cardinally rotated free-text envelope regressions."""
+"""Rotated free-text envelope regressions."""
 
 from __future__ import annotations
 
@@ -34,9 +34,10 @@ class SchematicGeometryTextRotationTests(SchematicGeometryHelpers):
         assert len(fault_scan.free_text_overlaps) == 1
         assert control_scan.free_text_overlaps == ()
 
-    def test_non_cardinal_rotation_keeps_text_geometry_partial(self) -> None:
+    @pytest.mark.parametrize("angle", (17.5, 45, 135, -45, 315))
+    def test_non_cardinal_rotation_keeps_overlap_geometry_partial(self, angle: float) -> None:
         source = rotate_first_free_text(
-            free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (50.0, 52.0)), 45
+            free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (52.0, 50.0)), angle
         )
 
         result = self.scan(source, unconnected_pins=frozenset())

@@ -37150,6 +37150,44 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1` and marker
   `design_lint and schematic_lint and native_kicad` through the Docker lane.
 
+#### LINT-664 — Preserve the non-cardinal schematic text boundary
+
+- **Status:** Implemented as a regression boundary for the existing
+  `schematic.free_text_overlap`, `schematic.free_text_over_wire`, and
+  `schematic.free_text_over_symbol_body` rules; this adds no new predicate.
+- **Priority:** P2 evidence quality. Source angles alone do not establish how a
+  selected native KiCad exporter renders text, so unsupported geometry must
+  remain visible as incomplete coverage.
+- **Observed behavior:** Synthetic schematics with source angles 17.5°, 45°,
+  and 315° retain those angles when parsed. For these test cases, exact KiCad
+  10.0.5 and 10.0.6 SVG exports produce text stroke paths identical to the
+  corresponding horizontal controls, including text near a wire and symbol
+  body. Native component identities, net assignments, and ERC signatures also
+  remain the same between rotated and horizontal controls.
+- **Disposition:** Preserve non-cardinal text as unsupported and report the
+  affected geometry rule as `PARTIAL`. Do not calculate a rotated envelope or
+  treat source angle as proof of native rendered geometry. Cardinal rotation
+  support from LINT-663 is unchanged.
+- **Fixtures:** Minimal synthetic cases cover 17.5°, 45°, and 315° overlap
+  sources plus 45° wire and symbol-body cases. The exact-version lane compares
+  source angles, native SVG strokes, netlists, ERC signatures, and rule-specific
+  coverage against horizontal controls. These are tooling-owned synthetic
+  sources; no project design is included.
+- **Limitations:** Evidence is bounded to the tested text shapes and pinned
+  KiCad 10.0.5 and 10.0.6 exporters. It does not establish the display behavior
+  of every KiCad view or every source angle. A future native exporter change
+  requires a fresh measurement before widening geometry support.
+- **Local verification (2026-12-08):** The scoped package gate passed with 19
+  host tests, the exact KiCad 10.0.5 and 10.0.6 Docker lanes, targeted Pyright
+  and Windows type checks, wheel and source builds, and installed-wheel
+  acceptance against the workflow's pinned public template checkout. The host
+  selector deselected 12,113 unrelated tests. Receipt:
+  `build/ci/run-i44fzd4s`.
+- **Hosted acceptance:** Pending prerelease tag push.
+- **Selection:** Use the `schematic.free_text_overlap` rule-scoped prerelease
+  gate with `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1`; its catalogued native test
+  also checks the wire and symbol-body coverage boundaries.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

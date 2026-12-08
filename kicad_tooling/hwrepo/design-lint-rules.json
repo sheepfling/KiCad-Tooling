@@ -12830,7 +12830,9 @@
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs",
         "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_cardinal_rotation_preserves_overlap_fault_and_clear_control",
-        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_cardinal_rotation_envelopes_contain_native_strokes_and_keep_controls_clear"
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_non_cardinal_rotation_keeps_overlap_geometry_partial",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_cardinal_rotation_envelopes_contain_native_strokes_and_keep_controls_clear",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_non_cardinal_native_svg_remains_horizontal_and_geometry_partial"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
@@ -12887,7 +12889,8 @@
         "tests.test_schematic_geometry_native_wire_body.NativeSchematicGeometryWireBodyTests.test_multiline_text_spacing_and_wire_geometry_match_native_svg",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
         "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
-        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_non_cardinal_native_svg_remains_horizontal_and_geometry_partial"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
@@ -12948,7 +12951,8 @@
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_unsupported_formatted_text_does_not_reduce_native_wire_body_coverage",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
         "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
-        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_non_cardinal_native_svg_remains_horizontal_and_geometry_partial"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
