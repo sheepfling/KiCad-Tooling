@@ -731,7 +731,6 @@ standalone parity work when it closes a demonstrated feature regression.
   assignments with grounding, power-connectivity, and component-rating maps.
   External peer pins are unknown; pending and not-applicable maps create no
   assignments. Intentional separate reference domains remain valid.
-
 - **LINT-345 control-input assignment consistency (2026-12-08):** Compare
   control endpoint and resistor-array pin/net assignments with grounding,
   power-connectivity, and component rating maps. Pending and not-applicable
