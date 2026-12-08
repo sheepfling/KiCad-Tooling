@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 453 rules are implemented with synthetic regression coverage.
+The following 455 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 453 active rules.
+The catalog currently contains 455 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -923,12 +923,12 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1041):** LINT-666
-  adds an opt-in review cue for short, narrow PCB track-width islands. GitHub
-  Actions run `48034851366` passed tag-scope resolution, the focused lint gate,
-  and the installed-wheel rehearsal against the pinned public template.
-  Package and preview jobs were skipped under prerelease policy. See the
-  LINT-666 record below for scope and limits.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1043):** LINT-667
+  checks a project-authored solder-mask minimum against the source-bound board
+  setting. GitHub Actions run `48042706048` passed tag-scope resolution, the
+  focused lint gate, and the installed-wheel rehearsal against the pinned
+  public template. Package and preview jobs were skipped under prerelease
+  policy. See the LINT-667 record below for scope and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1036):** LINT-661
   adds an opt-in, source-bound review cue for unmapped near-right-angle PCB
   corners. GitHub Actions run `47989456741` passed tag-scope resolution, the
@@ -37296,7 +37296,8 @@ acceptance threads while new lint features proceed:
 - **Status:** Implemented as opt-in `pcb.solder_mask_web_requirement_coverage`
   with project-authored `pcb_solder_mask_web_map.minimum_web_um`. The default
   is OFF; projects choose REVIEW, BLOCK, or OFF and can use the exact
-  fingerprint ignore lifecycle.
+  fingerprint ignore lifecycle. A zero value records an explicit decision
+  that no specific minimum is specified.
 - **Priority:** P2 configuration-coverage gate. It ensures an independently
   authored fabrication requirement reaches the native board setting before
   relying on KiCad DRC for geometry.
@@ -37309,11 +37310,12 @@ acceptance threads while new lint features proceed:
   default is zero when no specification is available. See the
   [KiCad 10 Board Setup documentation](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html).
 - **Predicate:** When explicitly enabled with `pcb_solder_mask_web_map`, compare
-  its positive `minimum_web_um` with the source-hash-matched PCB setup's
+  its nonnegative `minimum_web_um` with the source-hash-matched PCB setup's
   `solder_mask_min_width`, using exact integer nanometers. Emit a finding when
   the board setting is lower, and incomplete evidence when the source or
   setting cannot be parsed unambiguously. An absent setting uses KiCad's
-  documented zero default.
+  documented zero default. A zero-valued map records no specific minimum and
+  therefore does not require a stronger native setting.
 - **Boundary:** The project supplies both the minimum and its reviewed basis;
   the tooling infers no manufacturer limit. This check verifies only global
   native setting coverage. It does not inspect aperture geometry, prove that
@@ -37336,6 +37338,53 @@ acceptance threads while new lint features proceed:
   design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")`. Run
   the exact native Docker lane with
   `KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES=1`.
+
+#### LINT-668 — Prompt for an unconfigured solder-mask minimum-web decision
+
+- **Status:** Implemented as `pcb.solder_mask_web_requirement_unconfigured`, a
+  source-bound default-REVIEW prompt. A project-authored map clears the prompt;
+  `minimum_web_um: 0` records an explicit decision that no specific minimum is
+  specified.
+- **Priority:** P1 coverage discovery. LINT-667 can compare a positive minimum
+  only after the project authors its requirement; this prompt makes the missing
+  decision visible before the comparison is enabled.
+- **Cohort input:** The current cohort release recheck found no unique new
+  deterministic predicate to adopt. This gate follows the backlog's coverage
+  rule that an absent contract is a review gap, not a clean pass. No cohort
+  code or board source is copied.
+- **Predicate:** For a PCB project without `pcb_solder_mask_web_map`, emit one
+  source-bound candidate when `pcb.solder_mask_web_requirement_unconfigured`
+  is REVIEW or BLOCK. The candidate includes the exact PCB source hash and
+  KiCad version. A positive map or a zero-valued explicit no-minimum decision
+  clears the prompt. Missing source hashes or versions without exact fixture
+  coverage keep the evidence incomplete.
+- **Non-claims:** The prompt chooses no numeric threshold and does not measure
+  apertures, inspect manufacturing geometry, validate DRC severity, or approve
+  fabrication. A zero decision records the project's current basis; it does
+  not assert a manufacturer's capability.
+- **Fixtures and parity:** Synthetic tests cover missing, present, zero,
+  disabled, unsupported-version, absent-source, stale-hash, and irrelevant-edit
+  cases. CLI and MCP are compared through the shared typed service. The native
+  Docker lane runs the missing-decision fault and explicit-zero control on
+  digest-pinned KiCad 10.0.0 and 10.0.5. It verifies source export and clean
+  native DRC, not an actual mask-web geometry defect.
+- **Local verification (2026-12-08):** The focused host, CLI/MCP parity, and
+  architecture selection passed 37 tests. Catalog integrity, active-rule
+  reachability, catalog documentation, fixture references, project-model
+  architecture, and rule-selector checks passed 17 tests. Exact Docker fault
+  and control fixtures passed on KiCad 10.0.0 and 10.0.5. The full scoped
+  `scripts/ci.py` acceptance passed 16 selected tests (12,194 deselected),
+  Linux and Windows-target Pyright, wheel and source-distribution builds, and
+  installed-wheel inventory, surface, and verification checks against the
+  pinned external template and its relocated copy. Ruff, formatting, Rumdl,
+  mdrepo, and whitespace checks passed.
+- **Selection:** Run `tests/test_pcb_solder_mask_web_unconfigured.py`,
+  `tests/test_design_lint_mcp_parity_pcb_solder_mask_web.py`,
+  `tests/test_design_lint_architecture_pcb_solder_mask_web.py`, and
+  `tests/test_pcb_solder_mask_web_native_fixture_lane.py` with
+  `design_lint and pcb_lint and
+  design_lint_rule(rule_id="pcb.solder_mask_web_requirement_unconfigured")`.
+  Use `KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES=1` for the exact Docker lane.
 
 ## Completion and release gate
 

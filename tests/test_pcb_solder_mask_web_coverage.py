@@ -117,6 +117,26 @@ def test_missing_setting_uses_kicad_documented_zero_default(tmp_path: Path) -> N
     assert "0.000 mm" in candidate.message
 
 
+def test_explicit_zero_requirement_accepts_the_documented_no_minimum_decision(
+    tmp_path: Path,
+) -> None:
+    candidates, *_ = _scan(
+        tmp_path,
+        _board("(setup (pad_to_mask_clearance 0.05))"),
+        requirement_um=0,
+    )
+
+    assert candidates == ()
+
+
+def test_negative_requirement_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="greater than or equal to 0"):
+        PcbSolderMaskWebMap(
+            basis="Synthetic invalid negative minimum",
+            minimum_web_um=-1,
+        )
+
+
 @pytest.mark.parametrize(
     ("setup", "expected_issue"),
     (

@@ -2909,10 +2909,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 453 active rules. Each entry has a deterministic predicate, evidence
+contains 455 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 453 active rules, 378 default to `review`, 71 to `off`, and
+Of the 455 active rules, 379 default to `review`, 72 to `off`, and
 `pcb.required_fitted_reference`, `pcb.required_board_only_reference`,
 `pcb.required_board_only_hole_edge_clearance`, and
 `pcb.required_board_only_hole_copper_clearance` to `block`. Off-by-default checks include

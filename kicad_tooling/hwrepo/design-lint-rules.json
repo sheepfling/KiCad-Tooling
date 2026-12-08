@@ -18411,24 +18411,26 @@
       "default_mode": "off",
       "metamorphic_status": "covered",
       "evidence_adapter": "Project-authored pcb_solder_mask_web_map compared with the source-hash-matched KiCad PCB setup value",
-      "predicate": "When explicitly enabled with a project-authored pcb_solder_mask_web_map, compare its minimum_web_um with the saved board setup solder_mask_min_width value in integer nanometers. Emit one candidate when the native value is below the project requirement or the source/configuration cannot be evaluated. A missing native value uses KiCad's documented zero default. The rule is opt-in and supports only the exact tested KiCad versions.",
+      "predicate": "When explicitly enabled with a project-authored pcb_solder_mask_web_map, compare its nonnegative minimum_web_um with the saved board setup solder_mask_min_width value in integer nanometers. Emit one candidate when the native value is below the project decision or the source/configuration cannot be evaluated. A missing native value uses KiCad's documented zero default. A zero map records that no specific minimum is specified. The rule is opt-in and supports only the exact tested KiCad versions.",
       "supported_kicad_versions": [
         "10.0.0",
         "10.0.5"
       ],
       "limitations": [
-        "The project must author a requirement from its fabricator's specification or other reviewed basis; the tooling supplies no universal solder-mask web threshold.",
+        "The project must author a minimum from its fabricator's specification or other reviewed basis; a zero value can record that no specific minimum is specified. The tooling supplies no universal solder-mask web threshold.",
         "This checks only the global native minimum-web setting against the authored minimum. It does not measure pad or footprint aperture geometry, prove that native DRC is enabled, account for every per-footprint bridge exception, establish a manufacturer's capability, or establish that merged apertures meet fabrication intent.",
         "Native KiCad DRC remains responsible for actual board geometry. A matching setting is configuration coverage, not manufacturing approval."
       ],
       "fault_fixtures": [
         "tests.test_pcb_solder_mask_web_coverage.test_lower_native_minimum_is_reviewed_against_project_requirement",
         "tests.test_pcb_solder_mask_web_coverage.test_board_outside_source_hash_inventory_is_incomplete",
+        "tests.test_pcb_solder_mask_web_coverage.test_negative_requirement_is_rejected",
         "tests.test_design_lint_mcp_parity_pcb_solder_mask_web.test_solder_mask_web_coverage_matches_cli_and_mcp",
         "tests.test_pcb_solder_mask_web_native_fixture_lane.test_native_drc_is_clean_while_authored_setting_mismatch_is_caught"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_solder_mask_web_coverage.test_matching_and_stronger_native_minimums_are_quiet",
+        "tests.test_pcb_solder_mask_web_coverage.test_explicit_zero_requirement_accepts_the_documented_no_minimum_decision",
         "tests.test_pcb_solder_mask_web_coverage.test_disabled_rule_does_not_scan_or_emit",
         "tests.test_pcb_solder_mask_web_coverage.test_pcb_only_projects_are_out_of_scope",
         "tests.test_pcb_solder_mask_web_coverage.test_solder_mask_map_is_limited_to_authoritative_pcb_contracts",
@@ -18444,6 +18446,51 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_solder_mask_web_coverage.py#solder_mask_web_requirement_candidates",
         "kicad_tooling/hwrepo/pcb_solder_mask_web_coverage.py#_configured_minimum_web_nm",
+        "kicad_tooling/hwrepo/pcb_board_source_binding.py#read_source_bound_pcb_board",
+        "kicad_tooling/hwrepo/design_lint_project_source_candidates.py#collect_project_source_candidates",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+      ]
+    },
+    {
+      "rule_id": "pcb.solder_mask_web_requirement_unconfigured",
+      "title": "Review a missing solder-mask minimum-web decision",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_solder_mask_web_coverage.py#solder_mask_web_requirement_unconfigured_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-hash-matched PCB board and project-authored pcb_solder_mask_web_map",
+      "predicate": "For a source-hash-matched authoritative PCB with no pcb_solder_mask_web_map, emit one default-REVIEW coverage prompt. An authored map, including minimum_web_um: 0 as an explicit no-specific-minimum decision, closes this missing-decision prompt. The check supports only exact KiCad versions with native fixture coverage.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "The prompt does not select or infer a universal solder-mask minimum; the project owns the reviewed fabrication basis or explicit no-specific-minimum decision.",
+        "It verifies only that the project authored a decision against the current PCB source. It does not measure solder-mask geometry, compare a positive minimum with the native board setting, prove DRC severity, or establish fabrication readiness.",
+        "Missing source-hash evidence and unvalidated KiCad versions remain incomplete review evidence; only KiCad 10.0.0 and 10.0.5 have native fixture coverage."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_solder_mask_web_unconfigured.test_missing_decision_is_reviewed_against_source_bound_pcb",
+        "tests.test_pcb_solder_mask_web_unconfigured.test_absent_source_is_reported_as_incomplete_coverage",
+        "tests.test_design_lint_mcp_parity_pcb_solder_mask_web.test_missing_solder_mask_web_decision_matches_cli_and_mcp",
+        "tests.test_pcb_solder_mask_web_native_fixture_lane.test_native_board_requires_explicit_minimum_web_decision"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_solder_mask_web_unconfigured.test_authored_minimum_or_explicit_zero_decision_closes_prompt",
+        "tests.test_pcb_solder_mask_web_unconfigured.test_disabled_prompt_does_not_read_board_source",
+        "tests.test_pcb_solder_mask_web_native_fixture_lane.test_native_board_requires_explicit_minimum_web_decision"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_solder_mask_web_unconfigured.test_irrelevant_board_edit_preserves_the_missing_decision_prompt",
+        "tests.test_pcb_solder_mask_web_unconfigured.test_stale_source_digest_is_rejected"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_solder_mask_web_coverage.py#solder_mask_web_requirement_unconfigured_candidates",
         "kicad_tooling/hwrepo/pcb_board_source_binding.py#read_source_bound_pcb_board",
         "kicad_tooling/hwrepo/design_lint_project_source_candidates.py#collect_project_source_candidates",
         "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"

@@ -62,6 +62,9 @@ from tests.design_lint_fixtures.catalog_reachability_pcb_dru_unknown_constraint 
 from tests.design_lint_fixtures.catalog_reachability_pcb_dru_unknown_disallow_object import (
     pcb_dru_unknown_disallow_object_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_pcb_solder_mask_web import (
+    pcb_solder_mask_web_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_power_connector_supply_coverage import (
     power_connector_supply_coverage_rule_ids,
 )
@@ -143,4 +146,5 @@ def source_bound_rule_ids() -> frozenset[str]:
         | pcb_drc_unknown_severity_key_rule_ids()
         | pcb_drc_invalid_severity_value_rule_ids()
         | pcb_drc_nonstring_severity_value_rule_ids()
+        | pcb_solder_mask_web_rule_ids()
     )

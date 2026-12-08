@@ -1156,7 +1156,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 453 active rules.
+The catalog currently contains 455 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -2013,13 +2013,15 @@ the [synthetic fixture README](../tests/fixtures/design_lint/pcb-track-width-isl
 See [LINT-666](DESIGN_LINT_BACKLOG.md#lint-666--review-short-pcb-track-width-islands) and the
 [cohort source screen](DESIGN_LINT_COHORT_TRIALS.md#source-screen-kicad-tools-width-consistency-heuristic).
 
-### Opt-in solder-mask minimum-web coverage
+### Solder-mask minimum-web decision and setting coverage
 
 `pcb.solder_mask_web_requirement_coverage` compares a project's authored
-minimum web width with the native PCB setup setting. It is off by default and
-does not supply a universal threshold. KiCad documents zero as its suggested
-default when no fabricator specification is available; configure this check
-only when the project has a reviewed requirement.
+minimum web width with the native PCB setup setting. It is off by default.
+`pcb.solder_mask_web_requirement_unconfigured` prompts by default when the
+project has no authored minimum-web decision. Neither rule supplies a universal
+threshold. A project can record a specific minimum from its reviewed
+fabrication basis or set `minimum_web_um` to `0` to record that no specific
+minimum is specified.
 
 ```json
 {
@@ -2040,11 +2042,20 @@ only when the project has a reviewed requirement.
 }
 ```
 
-The source-bound check reports a missing or weaker `solder_mask_min_width`
-setting and the exact integer-nanometer comparison. It supports KiCad 10.0.0
-and 10.0.5; other versions produce incomplete evidence while the rule is
-enabled. Projects can select REVIEW, BLOCK, or OFF and use the existing
+The source-bound comparison reports a missing or weaker `solder_mask_min_width`
+setting and the exact integer-nanometer comparison. A zero requirement accepts
+KiCad's documented zero default and is useful only as an explicit project
+decision; it does not assert a fabrication capability. The comparison supports
+KiCad 10.0.0 and 10.0.5; other versions produce incomplete evidence while the
+rule is enabled. Projects can select REVIEW, BLOCK, or OFF and use the existing
 fingerprint ignore lifecycle.
+
+The unconfigured-decision prompt uses the current PCB source hash and KiCad
+version. Add `pcb_solder_mask_web_map` with either a reviewed positive minimum
+or an explicit zero decision to clear it. Projects can also disable the prompt
+with a reason when the decision does not apply. Missing source hashes and
+unvalidated KiCad versions stay incomplete; the prompt does not claim a
+geometry violation or select a threshold.
 
 This closes configuration coverage only. Native DRC remains responsible for
 checking aperture geometry. The check does not prove native DRC severity is
@@ -2058,22 +2069,25 @@ Run the host, CLI/MCP parity, and architecture slices:
 ```sh
 .venv/bin/python -I -m pytest \
   tests/test_pcb_solder_mask_web_coverage.py \
+  tests/test_pcb_solder_mask_web_unconfigured.py \
   tests/test_design_lint_mcp_parity_pcb_solder_mask_web.py \
   tests/test_design_lint_architecture_pcb_solder_mask_web.py \
-  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")'
+  -m 'design_lint and pcb_lint and (design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage") or design_lint_rule(rule_id="pcb.solder_mask_web_requirement_unconfigured"))'
 ```
 
-The Docker lane verifies the board setting on exact KiCad versions. For both
-the lower-setting fault and matching control, native DRC stays clean; the
-project-authored comparison catches only the setting mismatch.
+The Docker lane verifies both rules against source-hash-matched boards on exact
+KiCad versions. For the setting mismatch and matching control, native DRC stays
+clean while the authored comparison catches the mismatch. A missing decision
+prompts until the project records a positive minimum or an explicit zero.
 
 ```sh
 KICAD_RUN_NATIVE_SOLDER_MASK_WEB_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_pcb_solder_mask_web_native_fixture_lane.py \
-  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage")'
+  -m 'design_lint and pcb_lint and native_kicad and (design_lint_rule(rule_id="pcb.solder_mask_web_requirement_coverage") or design_lint_rule(rule_id="pcb.solder_mask_web_requirement_unconfigured"))'
 ```
 
-See [LINT-667](DESIGN_LINT_BACKLOG.md#lint-667--check-authored-solder-mask-minimum-web-coverage).
+See [LINT-667][lint-667-web].
+The missing-decision prompt is tracked in [LINT-668][lint-668-unconfigured].
 
 ### Unmapped acute track-corner review
 
@@ -13495,6 +13509,8 @@ Review the actual board and assembly requirements before approving a build.
 [lint448-track-angle]: DESIGN_LINT_BACKLOG.md#lint-448--review-project-authored-per-net-track-angle-drc-coverage
 [track-angle-fixture]: ../tests/fixtures/design_lint/pcb-track-angle/README.md
 [lint625-record]: DESIGN_LINT_BACKLOG.md#lint-625--review-high-capacitance-series-cell-balance-coverage
+[lint-667-web]: DESIGN_LINT_BACKLOG.md#lint-667--check-authored-solder-mask-minimum-web-coverage
+[lint-668-unconfigured]: DESIGN_LINT_BACKLOG.md#lint-668--prompt-for-an-unconfigured-solder-mask-minimum-web-decision
 [series-storage-fixtures]: ../tests/fixtures/design_lint/series-storage-balance-native/README.md
 
 [serial-connector-rail-fixture]:

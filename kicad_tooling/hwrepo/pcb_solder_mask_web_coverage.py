@@ -19,11 +19,16 @@ from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
 
 RULE_ID: DesignLintRuleId = "pcb.solder_mask_web_requirement_coverage"
+UNCONFIGURED_RULE_ID: DesignLintRuleId = "pcb.solder_mask_web_requirement_unconfigured"
 SUPPORTED_SOLDER_MASK_WEB_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
 
 
-def _rule_enabled(policy: DesignLintPolicy) -> bool:
-    return any(item.rule_id == RULE_ID and item.mode != "off" for item in policy.rules)
+def _rule_enabled(policy: DesignLintPolicy, rule_id: DesignLintRuleId) -> bool:
+    return any(item.rule_id == rule_id and item.mode != "off" for item in policy.rules)
+
+
+def _rule_disabled(policy: DesignLintPolicy, rule_id: DesignLintRuleId) -> bool:
+    return any(item.rule_id == rule_id and item.mode == "off" for item in policy.rules)
 
 
 def _board_path(config: ProjectConfig) -> str:
@@ -71,6 +76,7 @@ def _candidate(
     requirements: PcbSolderMaskWebMap | None,
     issue: str,
     *,
+    rule_id: DesignLintRuleId = RULE_ID,
     configured_web_nm: int | None = None,
     board_sha256: str | None = None,
 ) -> Candidate:
@@ -81,7 +87,7 @@ def _candidate(
     requirement_hash = map_sha256(requirements) if requirements is not None else "<missing>"
     configured = str(configured_web_nm) if configured_web_nm is not None else "<unavailable>"
     return Candidate(
-        rule_id=RULE_ID,
+        rule_id=rule_id,
         subject=f"{board_path} solder-mask minimum web width",
         message=issue,
         evidence={
@@ -102,7 +108,7 @@ def solder_mask_web_requirement_candidates(
     source_hashes: SourceHashInventory,
 ) -> tuple[Candidate, ...]:
     """Review missing or weaker native mask-web settings against project intent."""
-    if config.kind is not ProjectKind.PCB or not _rule_enabled(policy):
+    if config.kind is not ProjectKind.PCB or not _rule_enabled(policy, RULE_ID):
         return ()
 
     requirements = policy.pcb_solder_mask_web_map
@@ -169,5 +175,53 @@ def solder_mask_web_requirement_candidates(
             "minimum from the approved project or fabricator requirement, then run native DRC.",
             configured_web_nm=configured_web_nm,
             board_sha256=board.sha256,
+        ),
+    )
+
+
+def solder_mask_web_requirement_unconfigured_candidates(
+    root: Path,
+    config: ProjectConfig,
+    policy: DesignLintPolicy,
+    source_hashes: SourceHashInventory,
+) -> tuple[Candidate, ...]:
+    """Prompt when an authoritative PCB has no authored minimum-web decision."""
+    if config.kind is not ProjectKind.PCB or _rule_disabled(policy, UNCONFIGURED_RULE_ID):
+        return ()
+    if policy.pcb_solder_mask_web_map is not None:
+        return ()
+
+    board = read_source_bound_pcb_board(root, config, source_hashes)
+    if board is None:
+        issue = (
+            "Solder-mask minimum-web coverage is unconfigured, and the current PCB source "
+            "is not present in the source-hash inventory."
+        )
+        board_sha256 = None
+    elif config.kicad_version not in SUPPORTED_SOLDER_MASK_WEB_KICAD_VERSIONS:
+        verify_source_bound_pcb_board_unchanged(board)
+        issue = (
+            "Solder-mask minimum-web coverage is unconfigured, and the source has not been "
+            f"validated for KiCad {config.kicad_version!r}."
+        )
+        board_sha256 = board.sha256
+    else:
+        verify_source_bound_pcb_board_unchanged(board)
+        issue = (
+            "No project-authored solder-mask minimum-web decision is configured. Add "
+            "pcb_solder_mask_web_map from the reviewed fabrication basis; use "
+            "minimum_web_um: 0 to record that no specific minimum is specified, or disable "
+            "this prompt with a project reason when the check does not apply."
+        )
+        board_sha256 = board.sha256
+
+    return (
+        _candidate(
+            config,
+            source_hashes,
+            None,
+            issue,
+            rule_id=UNCONFIGURED_RULE_ID,
+            board_sha256=board_sha256,
         ),
     )

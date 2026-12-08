@@ -257,6 +257,7 @@ class ProjectConfig(StrictModel):
                         "pcb.unmapped_right_angle_track_corner_review",
                         "pcb.track_width_island_review",
                         "pcb.solder_mask_web_requirement_coverage",
+                        "pcb.solder_mask_web_requirement_unconfigured",
                     }
                     and item.mode != "off"
                     for item in self.design_lint.rules
@@ -390,6 +391,7 @@ class ProjectTestContract(StrictModel):
                         "pcb.unmapped_acute_track_corner_review",
                         "pcb.unmapped_right_angle_track_corner_review",
                         "pcb.solder_mask_web_requirement_coverage",
+                        "pcb.solder_mask_web_requirement_unconfigured",
                     }
                     and item.mode != "off"
                     for item in self.design_lint.rules

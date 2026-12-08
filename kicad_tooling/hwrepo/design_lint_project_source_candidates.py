@@ -22,7 +22,10 @@ from .pcb_named_supply_track_width_coverage import named_supply_net_track_width_
 from .pcb_object_uuid_integrity import duplicate_pcb_object_uuid_candidates
 from .pcb_power_pin_track_width_coverage import power_pin_net_track_width_map_candidates
 from .pcb_signal_path_unmapped_rule_scan import scan_unmapped_signal_path_native_rules
-from .pcb_solder_mask_web_coverage import solder_mask_web_requirement_candidates
+from .pcb_solder_mask_web_coverage import (
+    solder_mask_web_requirement_candidates,
+    solder_mask_web_requirement_unconfigured_candidates,
+)
 from .pcb_switching_loop_map_coverage import switching_regulator_loop_map_candidates
 from .pcb_track_angle import track_angle_rule_coverage_candidates
 from .pcb_track_width_rule_coverage import track_width_rule_scope_candidates
@@ -131,6 +134,12 @@ def collect_project_source_candidates(
             netlist_sha256,
         ),
         *solder_mask_web_requirement_candidates(
+            root,
+            config,
+            policy,
+            coach.source_hashes,
+        ),
+        *solder_mask_web_requirement_unconfigured_candidates(
             root,
             config,
             policy,
