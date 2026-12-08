@@ -15,7 +15,9 @@ from .pcb_track_angle_geometry import (
 from .pcb_track_angle_models import PcbTrackAngleMap
 from .pcb_track_angle_unmapped_geometry import (
     unavailable_acute_track_corner_candidate,
+    unavailable_right_angle_track_corner_candidate,
     unmapped_acute_track_corner_candidates,
+    unmapped_right_angle_track_corner_candidates,
 )
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
@@ -34,6 +36,7 @@ def track_angle_geometry_mode(policy: DesignLintPolicy) -> TrackAngleGeometryMod
 def track_angle_geometry_scan_required(config: ProjectConfig, policy: DesignLintPolicy) -> bool:
     return config.kind is ProjectKind.PCB and (
         unmapped_acute_track_corner_mode(policy) != "off"
+        or unmapped_right_angle_track_corner_mode(policy) != "off"
         or (track_angle_geometry_mode(policy) != "off" and policy.pcb_track_angle_map is not None)
     )
 
@@ -42,6 +45,19 @@ def unmapped_acute_track_corner_mode(policy: DesignLintPolicy) -> TrackAngleGeom
     """Return the opt-in mode for acute-corner geometry discovery."""
     override = next(
         (item for item in policy.rules if item.rule_id == "pcb.unmapped_acute_track_corner_review"),
+        None,
+    )
+    return "off" if override is None else override.mode
+
+
+def unmapped_right_angle_track_corner_mode(policy: DesignLintPolicy) -> TrackAngleGeometryMode:
+    """Return the opt-in mode for near-right-angle corner discovery."""
+    override = next(
+        (
+            item
+            for item in policy.rules
+            if item.rule_id == "pcb.unmapped_right_angle_track_corner_review"
+        ),
         None,
     )
     return "off" if override is None else override.mode
@@ -56,10 +72,13 @@ def track_angle_geometry_candidates_for_scan(
     netlist_sha256: str | None = None,
     issue: str | None = None,
 ) -> tuple[Candidate, ...]:
-    """Return enabled mapped and acute-corner geometry candidates."""
+    """Return enabled mapped, acute, and near-right-angle geometry candidates."""
     mapped_enabled = track_angle_geometry_mode(policy) != "off"
     acute_enabled = unmapped_acute_track_corner_mode(policy) != "off"
-    if config.kind is not ProjectKind.PCB or not (mapped_enabled or acute_enabled):
+    right_angle_enabled = unmapped_right_angle_track_corner_mode(policy) != "off"
+    if config.kind is not ProjectKind.PCB or not (
+        mapped_enabled or acute_enabled or right_angle_enabled
+    ):
         return ()
     angle_map: PcbTrackAngleMap | None = policy.pcb_track_angle_map
     candidates: list[Candidate] = []
@@ -100,5 +119,25 @@ def track_angle_geometry_candidates_for_scan(
         else:
             candidates.extend(
                 unmapped_acute_track_corner_candidates(angle_map, evidence, netlist_sha256)
+            )
+    if right_angle_enabled:
+        if issue is not None:
+            candidates.append(
+                unavailable_right_angle_track_corner_candidate(
+                    config, source_hashes, issue, angle_map
+                )
+            )
+        elif evidence is None or netlist_sha256 is None:
+            candidates.append(
+                unavailable_right_angle_track_corner_candidate(
+                    config,
+                    source_hashes,
+                    "native PCB snapshot or source-bound netlist hash is unavailable",
+                    angle_map,
+                )
+            )
+        else:
+            candidates.extend(
+                unmapped_right_angle_track_corner_candidates(angle_map, evidence, netlist_sha256)
             )
     return tuple(candidates)

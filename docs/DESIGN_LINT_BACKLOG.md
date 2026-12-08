@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 450 rules are implemented with synthetic regression coverage.
+The following 451 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 450 active rules.
+The catalog currently contains 451 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -847,6 +847,7 @@ skipped under prerelease policy.
 - `pcb.track_angle_geometry_review`
 - `pcb.track_angle_unmapped_native_rule`
 - `pcb.unmapped_acute_track_corner_review`
+- `pcb.unmapped_right_angle_track_corner_review`
 - `pcb.rf_module_antenna_keepout_coverage`
 - `pcb.keepout_intent_coverage`
 - `pcb.schematic_component_inventory`
@@ -5109,7 +5110,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 450 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 451 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36952,8 +36953,8 @@ acceptance threads while new lint features proceed:
   A project-authored pinout/no-connect contract is needed to promote the decision to a blocking
   regression.
 - **Verification:** The focused host/catalog/parity slice passed (63 tests), and the exact-version
-  Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5. The annotated tag
-  tag `v0.5.3rc1035` passed hosted prerelease gate run `47982480313`, including the installed-wheel
+  Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5. Annotated tag `v0.5.3rc1035` passed
+  hosted prerelease gate run `47982480313`, including the installed-wheel
   check against the separate workflow-template checkout.
 - **Selection:** Run host, architecture, and parity regressions with:
 
@@ -36967,6 +36968,49 @@ acceptance threads while new lint features proceed:
 
   Run the exact-version Docker lane by setting `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1` and
   selecting `tests/test_component_nc_named_pin_native.py`.
+
+#### LINT-661 — Review unmapped near-right-angle PCB corners
+
+- **Status:** Implemented as opt-in, default-OFF rule
+  `pcb.unmapped_right_angle_track_corner_review`.
+- **Priority:** P2 review coverage. This complements the existing unmapped acute-corner cue with a
+  narrow prompt for routing conventions a project has not authored. A 90-degree route is not
+  presumed defective.
+- **Cohort basis:** The public MIT `kicad-corner-lint` source classifies right-angle routing as a
+  review/error category and uses a one-degree tolerance. We adopted the bounded angle band and
+  project-map review question, not its code or parser. The separate cohort comparison and latest
+  release screen are recorded in
+  [DESIGN_LINT_COHORT_TRIALS.md](DESIGN_LINT_COHORT_TRIALS.md#source-screen-kicad-corner-lint-track-angle-heuristic).
+- **Predicate:** For source-bound KiCad 10.0.0 and 10.0.5 PCB snapshots, measure only reciprocal,
+  same-net, same-layer endpoint contacts between two straight segments. Prompt when the rounded
+  interior angle is inclusively 89.000 through 91.000 degrees and no entry in the project-authored
+  `pcb_track_angle_map` covers the net. An explicit map entry suppresses this coverage cue; the
+  separately opted-in mapped-geometry rule remains responsible for checking that mapped scope.
+- **Fixtures:** Synthetic fault/control coverage includes source-bound hashes, inclusive millidegree
+  boundaries, 135-degree and outside-band controls, map coverage, skipped arcs and ambiguous
+  contacts, policy lifecycle, and translation/order metamorphics. CLI and MCP findings match. A
+  minimal right-angle board and the existing 135-degree control are captured and run through native
+  DRC twice on each pinned image; neither emits a `track_angle` violation.
+- **Limitations:** The cue does not infer preferred routing policy, inspect native DRC constraints,
+  or establish electrical or manufacturing quality. It skips arcs, pads/vias, branch and ambiguous
+  contacts, mid-span junctions, and zone-only copper. A quiet report is not design approval.
+  Real-project precision and reviewer time remain unmeasured.
+- **Selection:** Run the synthetic, CLI/MCP, and architecture slice using
+  `design_lint and pcb_lint and
+  design_lint_rule(rule_id="pcb.unmapped_right_angle_track_corner_review")`. Run the native lane
+  with Docker and `KICAD_RUN_NATIVE_TRACK_ANGLE_GEOMETRY_FIXTURES=1` using the same selector.
+- **Verification (2026-12-08):** Scoped `scripts/ci.py` acceptance passed 71 selected tests with
+  3 deselected, including the exact native fault/control lanes on digest-pinned KiCad 10.0.0 and
+  10.0.5, CLI/MCP parity, catalog reachability, selectors, and architecture checks. Ruff, both
+  Alphus profiles, Rumdl, MdRepo, module-size preflight, Linux and Windows Pyright, wheel/sdist/
+  rebuilt-sdist wheel, isolated installed-wheel origin/version, and the separate public-template
+  inventory, surface, verify, adapted checkout, and playtest stages passed. Receipt:
+  `build/ci/run-y4t_06mh`.
+- **Tag-scope rehearsal:** The annotated-tag resolver selected the expected one-rule pytest slice,
+  exact native-fixture switch, and typecheck paths. The matching `scripts/ci.py` run passed 18 tests
+  with 12,102 deselected and repeated the native fault/control lane. Receipt:
+  `build/ci/run-saqe_xsa`.
+- **Hosted acceptance:** Pending annotated tag `v0.5.3rc1036`.
 
 ## Completion and release gate
 

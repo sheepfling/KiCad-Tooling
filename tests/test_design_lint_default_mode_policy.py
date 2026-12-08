@@ -14,6 +14,8 @@ def test_only_project_authored_exact_requirements_default_to_block() -> None:
     assert set(default_block_rules) == {
         "pcb.required_fitted_reference",
         "pcb.required_board_only_reference",
+        "pcb.required_board_only_hole_edge_clearance",
+        "pcb.required_board_only_hole_copper_clearance",
     }
     assert all(
         "project-authored" in rule.evidence_adapter.casefold()

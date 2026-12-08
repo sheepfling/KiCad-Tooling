@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.pcb_track_angle_models import (
 )
 from kicad_tooling.hwrepo.pcb_track_angle_unmapped_geometry import (
     unmapped_acute_track_corner_candidates,
+    unmapped_right_angle_track_corner_candidates,
 )
 
 _SHA = "a" * 64
@@ -111,4 +112,15 @@ def track_angle_geometry_rule_ids() -> set[str]:
     acute_ids = {
         item.rule_id for item in unmapped_acute_track_corner_candidates(None, acute_evidence, _SHA)
     }
-    return mapped_ids | acute_ids
+    right_angle_tracks = (
+        first,
+        second.model_copy(update={"end_nm": (1_000_000, 1_000_000)}),
+    )
+    right_angle_evidence = replace(
+        evidence, snapshot=snapshot.model_copy(update={"tracks": right_angle_tracks})
+    )
+    right_angle_ids = {
+        item.rule_id
+        for item in unmapped_right_angle_track_corner_candidates(None, right_angle_evidence, _SHA)
+    }
+    return mapped_ids | acute_ids | right_angle_ids

@@ -6,7 +6,7 @@ applicability screens summarized under LINT-031 in the
 Use the [review measurement worksheet](DESIGN_LINT_REVIEW_MEASUREMENT.md)
 for dispositions and timing; leave unmeasured values unstated.
 
-## Source screen: current cohort releases (2026-12-07)
+## Source screen: current cohort releases (2026-12-08)
 
 - **kicad-happy v3.0.2:** The release notes describe a fixes-only release with
   no new rule IDs. Its Ethernet-jack and keepout changes improve applicability
@@ -15,7 +15,10 @@ for dispositions and timing; leave unmeasured values unstated.
   source-bound schematic/PCB inventory and pad-net comparisons, plus the
   project-mapped RF rule-area contract. No candidate code or board data was
   installed or copied.
-- **pcb-inspector v0.2.0:** Its new schematic-parity checks compare missing or
+- **pcb-inspector v0.2.1:** This release fixes the GitHub Action's KiCad 10
+  installation on Ubuntu 26.04 and fails clearly if the installed CLI remains
+  older than KiCad 10. It changes the hosted install flow, not the detector.
+  The previous **v0.2.0** schematic-parity checks compare missing or
   extra board footprints and schematic-pin/PCB-pad net assignments. These
   overlap local `pcb.schematic_component_inventory` and
   `pcb.schematic_pcb_pad_net_mismatch`. Live unsaved-board auditing and hosted
@@ -25,10 +28,10 @@ for dispositions and timing; leave unmeasured values unstated.
   queue. Reopen only if a source-bounded synthetic fault/control demonstrates a
   unique defect class, clearer evidence, or lower maintenance cost.
 - **Sources:** [kicad-happy v3.0.2][cohort-happy-v302] and
-  [pcb-inspector v0.2.0][cohort-inspector-v020].
+  [pcb-inspector v0.2.1][cohort-inspector-v021].
 
 [cohort-happy-v302]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
-[cohort-inspector-v020]: https://github.com/takzen/pcb-inspector/releases/tag/v0.2.0
+[cohort-inspector-v021]: https://github.com/takzen/pcb-inspector/releases/tag/v0.2.1
 
 ## Source screen: `kicad-corner-lint` track-angle heuristic
 
@@ -54,15 +57,21 @@ for dispositions and timing; leave unmeasured values unstated.
   default-off prompt for measured interior corners below 89.000 degrees when
   the net has no authored angle-map entry. A synthetic acute fault and
   135-degree control show that the cue can identify the unscoped geometry
-  when no native angle rule exists. No upstream implementation code was imported.
+  when no native angle rule exists. `pcb.unmapped_right_angle_track_corner_review`
+  adds a second default-off cue for the cohort's near-90-degree band: 89.000
+  through 91.000 degrees inclusive, on unconfigured nets only. Its synthetic
+  right-angle board and 135-degree control are repeated with pinned KiCad
+  10.0.0 and 10.0.5, with native DRC confirming no `track_angle` rule is
+  active. No upstream implementation code or board was imported.
 - **Disposition and gap:** The direct mapped check is default-off and requires the
   same explicitly authored net and angle map. It skips arcs, pads, vias,
   branches, and ambiguous or mid-span contacts. It does not claim additional
   defect detection over native `track_angle` DRC when that rule is correctly
   configured; its incremental value is independent measurement and review
-  evidence. The unmapped cue addresses the documented missing-map discovery
-  gap with the same topology limits. The broad cohort detector remains
-  unadopted, and real-board precision and reviewer time are unmeasured.
+  evidence. The unmapped cues address the documented missing-map discovery
+  gap with the same topology limits; the 90 ± 1 degree band remains a project
+  convention prompt, not a universal defect rule. The broad cohort detector
+  remains unadopted, and real-board precision and reviewer time are unmeasured.
 - **References:** [cohort repository][corner-lint] and
   [KiCad 10 PCB Editor manual][kicad-10-pcb-manual]. See
   [LINT-448][lint448-track-angle] and the
@@ -2900,10 +2909,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 450 active rules. Each entry has a deterministic predicate, evidence
+contains 451 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 450 active rules, 378 default to `review`, 68 to `off`, and
+Of the 451 active rules, 378 default to `review`, 69 to `off`, and
 `pcb.required_fitted_reference`, `pcb.required_board_only_reference`,
 `pcb.required_board_only_hole_edge_clearance`, and
 `pcb.required_board_only_hole_copper_clearance` to `block`. Off-by-default checks include

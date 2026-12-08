@@ -5,6 +5,9 @@ from __future__ import annotations
 from tests.design_lint_pcb_track_angle_unmapped_acute_rule_selector_cases import (
     PCB_TRACK_ANGLE_UNMAPPED_ACUTE_RULE_NODE_CASES,
 )
+from tests.design_lint_pcb_track_angle_unmapped_right_rule_selector_cases import (
+    PCB_TRACK_ANGLE_UNMAPPED_RIGHT_RULE_NODE_CASES,
+)
 
 PCB_TRACK_ANGLE_GEOMETRY_RULE_NODE_CASES = (
     (
@@ -60,4 +63,5 @@ PCB_TRACK_ANGLE_GEOMETRY_RULE_NODE_CASES = (
         "tests/test_pcb_track_angle_geometry_native_fixture_lane.py::test_native_snapshot_angle_matches_synthetic_fault_and_control",
     ),
     *PCB_TRACK_ANGLE_UNMAPPED_ACUTE_RULE_NODE_CASES,
+    *PCB_TRACK_ANGLE_UNMAPPED_RIGHT_RULE_NODE_CASES,
 )

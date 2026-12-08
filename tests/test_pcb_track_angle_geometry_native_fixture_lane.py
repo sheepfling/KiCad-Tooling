@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.pcb_track_angle_models import (
 )
 from kicad_tooling.hwrepo.pcb_track_angle_unmapped_geometry import (
     unmapped_acute_track_corner_candidates,
+    unmapped_right_angle_track_corner_candidates,
 )
 from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
 from tests.native_kicad_support import execute_kicad_cli
@@ -148,6 +149,80 @@ def test_native_acute_corner_is_found_without_explicit_angle_rule(
         drc_observations[case] = tuple(report_types)
 
     assert observations["fault"] == (("45.000",),)
+    assert observations["control"] == ()
+    for reports in drc_observations.values():
+        assert reports[0] == reports[1]
+        assert "track_angle" not in reports[0]
+
+
+@pytest.mark.parametrize("project,version", NATIVE_KICAD_PROJECTS, ids=lambda value: value)
+@pytest.mark.design_lint_rule(rule_id="pcb.unmapped_right_angle_track_corner_review")
+def test_native_unmapped_right_angle_is_found_without_explicit_angle_rule(
+    tmp_path: Path, project: str, version: str
+) -> None:
+    observations = {}
+    drc_observations = {}
+    for case, fixture_name in (
+        ("fault", "right-angle-unmapped"),
+        ("control", "control"),
+    ):
+        root = copy_reference_checkout(tmp_path / f"{project}-{case}")
+        config = selected_config(root, project)
+        assert config.kicad_version == version
+        board = repo_path(root, config.project).with_suffix(".kicad_pcb")
+        shutil.copyfile(FIXTURES / f"{fixture_name}.kicad_pcb", board)
+        shutil.copyfile(FIXTURES / "board.kicad_pro", board.with_suffix(".kicad_pro"))
+        shutil.copyfile(FIXTURES / "no-angle.kicad_dru", board.with_suffix(".kicad_dru"))
+
+        source_hashes = hash_project_sources(root, config.source_roots)
+        coach = ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id=config.project_id,
+            project_kind=config.kind,
+            source_hashes=source_hashes,
+            netlist_sha256="a" * 64,
+        )
+        evidence = capture_pcb_geometry_source(
+            root,
+            config,
+            coach,
+            root / "build" / "design-lint" / "right-angle-track-corner" / case,
+        )
+        candidates = unmapped_right_angle_track_corner_candidates(None, evidence, "a" * 64)
+        observations[case] = tuple(item.evidence["measured_angle_degrees"] for item in candidates)
+
+        report_types = []
+        for repetition in ("first", "repeat"):
+            output = tmp_path / f"{project}-{case}-right-angle-drc-{repetition}"
+            output.mkdir()
+            report = output / "report.json"
+            command = execute_kicad_cli(
+                config.image,
+                (
+                    "kicad-cli",
+                    "pcb",
+                    "drc",
+                    "--format",
+                    "json",
+                    "--severity-all",
+                    "--exit-code-violations",
+                    "--output",
+                    str(report),
+                    str(board),
+                ),
+                root,
+                home_directory=f"right-angle-track-corner-{project}-{case}-{repetition}",
+                fixture_directory=root,
+                output_directory=output,
+            )
+            assert command.error is None, command.model_dump_json(indent=2)
+            assert command.returncode in {0, 5}, command.model_dump_json(indent=2)
+            observed = read_native_pcb_drc_fixture_report(report)
+            assert observed.kicad_version == version
+            report_types.append(observed.violation_types)
+        drc_observations[case] = tuple(report_types)
+
+    assert observations["fault"] == (("90.000",),)
     assert observations["control"] == ()
     for reports in drc_observations.values():
         assert reports[0] == reports[1]

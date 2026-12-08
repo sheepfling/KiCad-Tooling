@@ -1156,7 +1156,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 450 active rules.
+The catalog currently contains 451 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -1994,6 +1994,45 @@ acute and 135-degree control boards, with digest-pinned KiCad 10.0.0 and
 KICAD_RUN_NATIVE_TRACK_ANGLE_GEOMETRY_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_pcb_track_angle_geometry_native_fixture_lane.py \
   -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.unmapped_acute_track_corner_review")'
+```
+
+### Unmapped near-right-angle track-corner review
+
+`pcb.unmapped_right_angle_track_corner_review` is an opt-in, default-OFF cue
+for measured interior corners from 89.000 through 91.000 degrees, inclusive,
+when their net is absent from the project's `pcb_track_angle_map`. It asks
+whether the project wants to record a routing convention; it does not treat
+90-degree routing as a universal electrical or manufacturing defect. Nets
+already present in the map are not prompted by this coverage cue. Geometry is
+source-bound to native PCB snapshots, with exact evidence limited to digest-
+pinned KiCad 10.0.0 and 10.0.5.
+
+This narrow category is adapted from the public
+[`kicad-corner-lint` source](https://github.com/94xhn/kicad-corner-lint/blob/main/kicad_corner_lint/core.py);
+no implementation code is imported. The checker only considers reciprocal
+endpoint contacts between two straight segments on one net and layer. It skips
+arcs, pads, vias, branches, ambiguous and mid-span contacts, and zone-only
+copper. It checks map coverage but not native DRC rules, so an unmapped net may
+still have a separate DRC constraint. A finding asks for project review; it
+does not prove a defect, and a quiet report does not approve all routing.
+
+Select the focused regression slice with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_pcb_track_angle_unmapped_right.py \
+  tests/test_pcb_track_angle_geometry_mcp_parity.py \
+  tests/test_design_lint_architecture_pcb_track_angle_unmapped_acute.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.unmapped_right_angle_track_corner_review")'
+```
+
+The native source capture and DRC comparison use synthetic right-angle and
+135-degree control boards on the pinned KiCad images:
+
+```sh
+KICAD_RUN_NATIVE_TRACK_ANGLE_GEOMETRY_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_pcb_track_angle_geometry_native_fixture_lane.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.unmapped_right_angle_track_corner_review")'
 ```
 
 ### Distinct mapped connector supply domains sharing a net

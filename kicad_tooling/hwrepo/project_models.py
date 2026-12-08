@@ -252,6 +252,7 @@ class ProjectConfig(StrictModel):
                     in {
                         "pcb.track_angle_geometry_review",
                         "pcb.unmapped_acute_track_corner_review",
+                        "pcb.unmapped_right_angle_track_corner_review",
                     }
                     and item.mode != "off"
                     for item in self.design_lint.rules
@@ -378,7 +379,12 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_mechanical_edge_clearance_map is not None
                 or self.design_lint.pcb_track_angle_map is not None
                 or any(
-                    item.rule_id == "pcb.unmapped_acute_track_corner_review" and item.mode != "off"
+                    item.rule_id
+                    in {
+                        "pcb.unmapped_acute_track_corner_review",
+                        "pcb.unmapped_right_angle_track_corner_review",
+                    }
+                    and item.mode != "off"
                     for item in self.design_lint.rules
                 )
                 or self.design_lint.pcb_keepout_map is not None

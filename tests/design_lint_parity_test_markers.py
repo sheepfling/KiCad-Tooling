@@ -74,6 +74,7 @@ PARITY_LINT_TEST_MODULES = frozenset(
         "tests/test_pcb_keepouts_mcp_parity.py",
         "tests/test_pcb_rf_antenna_mcp_parity.py",
         "tests/test_pcb_touch_pad_clearance_mcp_parity.py",
+        "tests/test_pcb_track_angle_geometry_mcp_parity.py",
         "tests/test_pcb_signal_path_mcp_parity.py",
         "tests/test_design_lint_mcp_parity_pcb_signal_path_unmapped.py",
         "tests/test_design_lint_mcp_parity_pcb_signal_path_unmapped_edge_clearance.py",

@@ -28,6 +28,7 @@ CATALOG_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_architecture_pytest_collection.py",
         "tests/test_design_lint_architecture_rule_selectors.py",
         "tests/test_design_lint_architecture_component_supply_voltage_range.py",
+        "tests/test_design_lint_architecture_pcb_track_angle_unmapped_acute.py",
         "tests/test_design_lint_architecture_ic_decoupling_map_coverage.py",
         "tests/test_design_lint_architecture_power_input_coverage.py",
         "tests/test_design_lint_power_native_gate_architecture.py",
