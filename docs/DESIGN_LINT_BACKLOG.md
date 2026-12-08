@@ -37080,6 +37080,11 @@ acceptance threads while new lint features proceed:
   separate public template checkout. Catalog integrity also exposed and fixed a
   missing valid-control reference for LINT-661's existing CLI/MCP parity
   fixture.
+- **Hosted acceptance (2026-12-08):** Annotated tag `v0.5.3rc1037` at commit
+  `5ae68abb1017efcfab693a4fec45da819f8b1c72` passed GitHub Actions run
+  `48003882350`. The tag-scope resolver, focused lint gate, and installed-wheel
+  rehearsal passed. Package and preview jobs were skipped under prerelease
+  policy.
 
 ## Completion and release gate
 
