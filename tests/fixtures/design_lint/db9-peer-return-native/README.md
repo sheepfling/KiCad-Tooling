@@ -5,14 +5,15 @@ have different schematic net assignments on contacts numbered 7 and 9. The
 control assigns each numbered contact to one shared net across all four peers.
 
 The symbol is a tooling-owned two-contact abstraction. It models only the
-generic contacts numbered 7 and 9; it does not reproduce a complete DB9
-connector, any product design, or a board layout. The generic pin functions
-keep the case within `connector.peer_pin_assignment_divergence`.
+contacts numbered 7 and 9; it does not reproduce a complete DB9 connector, any
+product design, or a board layout. The pin functions are deliberately unnamed,
+so this fixture verifies that `connector.peer_pin_assignment_divergence` can
+still review distinct assignments while the pin roles are unknown.
 
 | Source              | SHA-256                                                            | Expected result                                          |
 | ------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| `fault.kicad_sch`   | `0820a52afb270ec2380b64e645fb0b2ed855c656707c0325155ca9dba0fc525d` | Review pins 7 and 9 because each splits across four nets |
-| `control.kicad_sch` | `0e5da68212518ba76a7643c19e339a540e759baff16c43193c37a6d428389122` | Pass this rule because each pin uses one common net      |
+| `fault.kicad_sch`   | `5f65d36bb6b3c8bc3e7f249087b2b8e9f536484dd85ec2e8c6e4468b442fd2de` | Review pins 7 and 9 because each splits across four nets |
+| `control.kicad_sch` | `56cd4503bead691b5f44ff540130942117ecb6402680f65ba02185dec1032005` | Pass this rule because each pin uses one common net      |
 
 The native test exports each source twice with digest-pinned KiCad 10.0.0 and
 10.0.5 images, computes each XML digest, then compares normalized typed

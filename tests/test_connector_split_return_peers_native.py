@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
+from kicad_tooling.hwrepo.connector_identity import native_pin_metadata_is_missing
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.contracts import write_model
 from kicad_tooling.hwrepo.design_lint_evaluator import evaluate
@@ -24,6 +25,7 @@ from tests.synthetic_design_lint_project import PINNED_NATIVE_KICAD_IMAGES
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
+    pytest.mark.evidence_lint,
     pytest.mark.return_path_lint,
     pytest.mark.native_kicad,
     pytest.mark.slow,
@@ -36,8 +38,8 @@ pytestmark = [
 RULE_ID = "connector.peer_pin_assignment_divergence"
 FIXTURES = Path(__file__).parent / "fixtures/design_lint/db9-peer-return-native"
 EXPECTED_SOURCE_HASHES = {
-    "fault.kicad_sch": "0820a52afb270ec2380b64e645fb0b2ed855c656707c0325155ca9dba0fc525d",
-    "control.kicad_sch": "0e5da68212518ba76a7643c19e339a540e759baff16c43193c37a6d428389122",
+    "fault.kicad_sch": "5f65d36bb6b3c8bc3e7f249087b2b8e9f536484dd85ec2e8c6e4468b442fd2de",
+    "control.kicad_sch": "56cd4503bead691b5f44ff540130942117ecb6402680f65ba02185dec1032005",
 }
 
 
@@ -141,6 +143,10 @@ def test_native_four_peer_db9_split_returns_review_and_common_returns_clear(
             run="repeat",
         )
         assert first_netlist == repeat_netlist
+        for reference in ("J1", "J2", "J3", "J4"):
+            for pin_number in ("7", "9"):
+                pin = f"{reference}.{pin_number}"
+                assert native_pin_metadata_is_missing(first_netlist.pin_functions.get(pin))
         assert len(repeat_hash) == 64
         project_id = f"synthetic-db9-peer-return-{case}-{kicad_version}"
         coach = ContractCoachReport(
@@ -167,5 +173,4 @@ def test_native_four_peer_db9_split_returns_review_and_common_returns_clear(
         assert "does not establish a required connection" in finding.message
 
     control = reports["control"]
-    assert control.status == "PASS"
     assert not any(item.rule_id == RULE_ID for item in control.findings)

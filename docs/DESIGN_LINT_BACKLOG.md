@@ -19650,6 +19650,43 @@ acceptance threads while new lint features proceed:
   wheel verification against the separate template checkout. Project applicability
   remains unmeasured.
 
+#### LINT-353 — Keep split-peer review when pin-function metadata is absent
+
+- **Status:** Regression and selector-coverage extension for the existing
+  `connector.peer_pin_assignment_divergence` rule. It adds no new predicate or
+  electrical requirement.
+- **Problem:** A repeated generic connector can export passive contacts with no
+  meaningful pin-function name. The rule must retain its lower-confidence
+  exact-symbol/pin-number review when that field is absent.
+- **Check:** Four tooling-owned connector abstractions assign contacts 7 and 9
+  to separate per-peer nets in the fault, and to common per-pin nets in the
+  control. Synthetic cases assert two localized review findings and a quiet
+  common-net control. The native lane verifies KiCad reports missing/generic
+  function metadata for pins 7 and 9 before checking the same fault/control.
+  The rule catalog names both metadata-absent cases. Fault and control tests
+  carry the rule marker so a focused pytest selector includes the original
+  cases and metadata-absent cases.
+- **Policy and limits:** The rule remains default `REVIEW`. Exact-symbol and
+  pin-number matching supplies comparison evidence only; it does not establish
+  that pins 7 and 9 are grounds, that the nets must be common, or that board
+  copper is continuous. The valid control is quiet for this rule; unrelated
+  report findings are outside this assertion.
+- **Fixtures and version boundary:** The separate synthetic schematics use
+  unnamed passive pins and no product design. Their SHA-256 values are
+  `5f65d36bb6b3c8bc3e7f249087b2b8e9f536484dd85ec2e8c6e4468b442fd2de`
+  (fault) and
+  `56cd4503bead691b5f44ff540130942117ecb6402680f65ba02185dec1032005`
+  (control). Native exports repeat on the digest-pinned KiCad 10.0.0 and
+  10.0.5 images; normalized typed netlists must match on repeat. No CLI/MCP
+  surface changed.
+- **Verification:** The focused Docker Python 3.11.18 selector passed 4 tests
+  with 1 deselected using image ID
+  `sha256:fa0d4082d124527b86ec417a69806c151cb141c715181fccc325199299acaed8`.
+  The exact-version native Docker lane passed 2 tests across KiCad 10.0.0 and
+  10.0.5. The focused rule-selection architecture, Ruff, formatting, Rumdl,
+  and changed-file checks are recorded with the gate commit. This adds
+  regression confidence, not project applicability or reviewer-value evidence.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -337,6 +337,7 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_split_return_peers.test_four_peer_connectors_with_two_split_return_pins_are_reviewed",
+      "tests.test_connector_split_return_peers.test_missing_return_function_metadata_does_not_hide_split_peer_assignments",
         "tests.test_connector_split_return_peers_native.test_native_four_peer_db9_split_returns_review_and_common_returns_clear",
         "tests.test_design_lint_connector_peer_pins.test_exact_symbol_peer_pin_divergence_reviews_conflicting_generic_assignments",
         "tests.test_design_lint_connector_peer_pins.test_peer_pin_tie_uses_divergence_without_arbitrary_outlier",
@@ -351,6 +352,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_connector_split_return_peers.test_four_peer_connectors_with_common_return_pins_do_not_diverge",
+      "tests.test_connector_split_return_peers.test_missing_return_function_metadata_with_common_assignments_is_a_control",
         "tests.test_connector_split_return_peers_native.test_native_four_peer_db9_split_returns_review_and_common_returns_clear",
         "tests.test_design_lint_connector_peer_pins.test_peer_pin_divergence_requires_conflict_and_fitted_peers",
         "tests.test_design_lint_connector_peer_pins.test_peer_pin_divergence_requires_missing_function_metadata",
