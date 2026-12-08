@@ -726,6 +726,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-352 exact pin-map relationship consistency (2026-12-08):** Reject
+  contradictions between exact authored pin/net maps and explicit pin
+  relationship requirements. Pending maps remain unknown; no topology or missing
+  requirement is inferred.
 - **LINT-351 digital-peer voltage assignment consistency (2026-12-08):**
   Compare authored driver and receiver pin/net assignments with grounding,
   power-connectivity, and component-rating maps. Pending and not-applicable
@@ -19612,6 +19616,37 @@ acceptance threads while new lint features proceed:
   including scoped tests, wheel and sdist builds, and installed-wheel
   verification against the separate template checkout. Project
   applicability remains unmeasured.
+
+#### LINT-352 — Cross-check exact pin maps against pin relationship requirements
+
+- **Status:** Implemented as typed authored-contract consistency; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** Exact pin/net assignments from component ratings, connector
+  contacts, and interface contracts could contradict the same project's
+  explicit `common_net`, `separate_nets`, or `unconnected` pin requirements
+  without the contract validator detecting the inconsistency.
+- **Check:** Reuse the canonical pin-rule evaluator against every exact authored
+  pin/net assignment after validating duplicate pin assignments. Preserve the
+  originating pin-rule ID in diagnostics.
+- **Policy and limits:** Reject only contradictory authored requirements.
+  `assigned` rules remain compatible with any explicit net assignment. Pending
+  and not-applicable maps create no exact assignments. No pin topology, missing
+  requirement, isolation intent, schematic connectivity, or PCB copper path is
+  inferred.
+- **Fixtures:** Synthetic exact voltage-rating maps that contradict an
+  unconnected or common-net rule; connector return contacts that disagree with
+  an explicit shared-return rule; compatible exact-map and relationship controls;
+  and a pending rating map that remains unknown.
+- **Contract/version boundary:** Reads only `ElectricalAnalysisContract`
+  schema version `1`; this check invokes no KiCad parser or native tool and
+  makes no KiCad-version compatibility claim. No CLI/MCP surface changed.
+- **Verification:** In an isolated checkout, the focused Docker Python 3.11.18
+  run used `python:3.11-slim` digest
+  `sha256:65bd3d9f1d7fa268dd1909973ba7eb4bdf41f6dcf2cfbe76ba9528b170f3fd79`
+  and passed 132 tests across the exact-assignment consistency adapters and
+  architecture suite. Ruff lint and format checks passed, strict Pyright reported
+  zero diagnostics, and the changed backlog passed `rumdl`. Hosted acceptance
+  remains pending; project applicability remains unmeasured.
 
 ## Completion and release gate
 

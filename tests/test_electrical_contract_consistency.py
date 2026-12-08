@@ -1,4 +1,4 @@
-"""Keep authored grounding and pin-relationship contracts satisfiable together."""
+"""Keep authored pin/net maps and relationship contracts consistent."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisPending
+from kicad_tooling.hwrepo.component_rating_models import ComponentVoltageRatingAnalysis
 from kicad_tooling.hwrepo.grounding_models import GroundingAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
@@ -14,6 +15,8 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
 from tests.electrical_contract_consistency_support import (
     DomainSpec,
+    component_voltage_ratings,
+    component_voltage_requirement,
     electrical_analysis_contract,
     grounding_requirement,
     pin_connectivity_requirement,
@@ -87,6 +90,65 @@ def test_compatible_cross_contract_requirements_are_accepted() -> None:
 
     assert isinstance(contract.grounding, GroundingAnalysis)
     assert isinstance(contract.pin_connectivity, PinConnectivityAnalysis)
+
+
+@pytest.mark.parametrize(
+    ("rule", "reason"),
+    (
+        (
+            pin_relationship_rule("reserved-open", "unconnected", ("U50.1",)),
+            "required unconnected",
+        ),
+        (
+            pin_relationship_rule("split-rail", "common_net", ("U50.1", "U50.2")),
+            "different exact nets",
+        ),
+    ),
+)
+def test_exact_pin_net_maps_cannot_contradict_pin_relationship_rules(
+    rule: PinRelationshipRule, reason: str
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
+            pin_connectivity_requirement(rule),
+            component_voltage_ratings=component_voltage_ratings(
+                component_voltage_requirement("U50", ("SUPPLY", "RETURN"))
+            ),
+        )
+
+    assert "Exact pin/net and pin-connectivity requirements conflict" in str(error.value)
+    assert rule.id in str(error.value)
+    assert reason in str(error.value)
+
+
+def test_compatible_exact_pin_net_map_and_relationship_rules_are_accepted() -> None:
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
+        pin_connectivity_requirement(
+            pin_relationship_rule("separate-rails", "separate_nets", ("U50.1", "U50.2")),
+            pin_relationship_rule("unrelated-open", "unconnected", ("J50.1",)),
+        ),
+        component_voltage_ratings=component_voltage_ratings(
+            component_voltage_requirement("U50", ("SUPPLY", "RETURN"))
+        ),
+    )
+
+    assert isinstance(contract.component_voltage_ratings, ComponentVoltageRatingAnalysis)
+
+
+def test_pending_exact_pin_net_map_does_not_conflict_with_pin_rules() -> None:
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
+        pin_connectivity_requirement(
+            pin_relationship_rule("reserved-open", "unconnected", ("U50.1",))
+        ),
+        component_voltage_ratings=AnalysisPending(
+            reason="Synthetic component rating mapping is not complete."
+        ),
+    )
+
+    assert isinstance(contract.component_voltage_ratings, AnalysisPending)
 
 
 def test_pending_grounding_does_not_invent_a_cross_contract_conflict() -> None:

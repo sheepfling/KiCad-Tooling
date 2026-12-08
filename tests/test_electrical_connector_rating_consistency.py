@@ -17,6 +17,8 @@ from tests.electrical_contract_consistency_support import (
     component_voltage_requirement,
     electrical_analysis_contract,
     grounding_requirement,
+    pin_connectivity_requirement,
+    pin_relationship_rule,
 )
 from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
@@ -113,6 +115,46 @@ def test_connector_contact_and_component_rating_cannot_assign_different_nets() -
     assert "Exact pin/net requirements conflict for pin 'J1.1'" in message
     assert "component voltage rating 'j1-voltage'" in message
     assert "connector contact rating 'j1-contacts'/'J1-1-rating'" in message
+
+
+def test_connector_contact_maps_cannot_contradict_shared_return_requirement() -> None:
+    with pytest.raises(ValidationError) as error:
+        electrical_analysis_contract(
+            grounding_requirement(("UNUSED", ("J99.1",))),
+            pin_connectivity_requirement(
+                pin_relationship_rule(
+                    "shared-connector-return",
+                    "common_net",
+                    ("J1.2", "J2.2"),
+                    net="RETURN",
+                )
+            ),
+            connector_contact_ratings=_contact_ratings(
+                ("J1", "2", "RETURN_A"), ("J2", "2", "RETURN_B")
+            ),
+        )
+
+    message = str(error.value)
+    assert "Exact pin/net and pin-connectivity requirements conflict" in message
+    assert "shared-connector-return" in message
+    assert "different exact nets" in message
+
+
+def test_matching_connector_contact_maps_satisfy_shared_return_requirement() -> None:
+    contract = electrical_analysis_contract(
+        grounding_requirement(("UNUSED", ("J99.1",))),
+        pin_connectivity_requirement(
+            pin_relationship_rule(
+                "shared-connector-return",
+                "common_net",
+                ("J1.2", "J2.2"),
+                net="RETURN",
+            )
+        ),
+        connector_contact_ratings=_contact_ratings(("J1", "2", "RETURN"), ("J2", "2", "RETURN")),
+    )
+
+    assert isinstance(contract.connector_contact_ratings, ConnectorContactRatingAnalysis)
 
 
 def test_connector_contact_rating_accepts_matching_exact_ground_net() -> None:

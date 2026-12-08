@@ -117,8 +117,12 @@ def validate_exact_assignment_consistency(
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     additional_assignments: tuple[AuthoredPinNetAssignment, ...] = (),
+    pin_connectivity: PinConnectivityAnalysis
+    | AnalysisNotApplicable
+    | AnalysisPending
+    | None = None,
 ) -> None:
-    """Reject exact pin/net requirements that contradict one another."""
+    """Reject exact pin/net and relationship requirements that contradict one another."""
     assignment_rows = list(additional_assignments)
     for label, analysis in (
         ("component voltage rating", voltage_ratings),
@@ -212,6 +216,17 @@ def validate_exact_assignment_consistency(
     assignments = _unique_authored_assignments(tuple(assignment_rows))
     if not assignments:
         return
+
+    if isinstance(pin_connectivity, PinConnectivityAnalysis):
+        exact_nets = MappingProxyType(
+            {
+                pin: ExactPinNetAssignment(pin=assignment.pin, net=assignment.net)
+                for pin, assignment in assignments.items()
+            }
+        )
+        _validate_rules_against_exact_nets(
+            pin_connectivity, exact_nets, "Exact pin/net and pin-connectivity requirements"
+        )
 
     if isinstance(grounding, GroundingAnalysis):
         ground_nets = _grounding_net_assignments(grounding)

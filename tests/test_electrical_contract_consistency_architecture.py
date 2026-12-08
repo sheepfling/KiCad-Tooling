@@ -100,6 +100,28 @@ def test_derived_assignment_maps_are_returned_read_only(
     assert _calls(_FUNCTIONS[function_name], "MappingProxyType")
 
 
+def test_contract_wires_explicit_pin_requirements_into_exact_map_consistency() -> None:
+    model_path = (
+        Path(__file__).parents[1]
+        / "kicad_tooling"
+        / "hwrepo"
+        / "electrical_analysis_contract_models.py"
+    )
+    tree = ast.parse(model_path.read_text(encoding="utf-8"))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func) == "validate_exact_assignment_consistency"
+    ]
+
+    assert len(calls) == 1
+    assert any(
+        keyword.arg == "pin_connectivity" and ast.unparse(keyword.value) == "self.pin_connectivity"
+        for keyword in calls[0].keywords
+    )
+
+
 def test_consistency_helpers_do_not_accept_mutable_mapping_arguments() -> None:
     assert not any(
         argument.annotation is not None and "MutableMapping[" in ast.unparse(argument.annotation)

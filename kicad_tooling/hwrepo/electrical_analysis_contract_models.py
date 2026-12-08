@@ -232,5 +232,6 @@ class ElectricalAnalysisContract(StrictModel):
                 + spi_authored_pin_net_assignments(self.spi)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
             ),
+            pin_connectivity=self.pin_connectivity,
         )
         return self
