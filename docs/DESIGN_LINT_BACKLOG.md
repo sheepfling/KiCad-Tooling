@@ -36953,10 +36953,8 @@ acceptance threads while new lint features proceed:
   regression.
 - **Verification:** The focused host/catalog/parity slice passed (63 tests), and the exact-version
   Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5. The annotated tag
-  [`v0.5.3rc1035`](https://github.com/sheepfling/KiCad-Tooling/tree/v0.5.3rc1035) passed hosted
-  prerelease gate
-  [run 47982480313](https://github.com/sheepfling/KiCad-Tooling/actions/runs/47982480313), including
-  the installed-wheel check against the separate workflow-template checkout.
+  tag `v0.5.3rc1035` passed hosted prerelease gate run `47982480313`, including the installed-wheel
+  check against the separate workflow-template checkout.
 - **Selection:** Run host, architecture, and parity regressions with:
 
   ```sh
