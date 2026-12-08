@@ -37183,7 +37183,11 @@ acceptance threads while new lint features proceed:
   acceptance against the workflow's pinned public template checkout. The host
   selector deselected 12,113 unrelated tests. Receipt:
   `build/ci/run-i44fzd4s`.
-- **Hosted acceptance:** Pending prerelease tag push.
+- **Hosted acceptance (2026-12-08):** Annotated tag `v0.5.3rc1039` at commit
+  `f0df50f4bc327634b20e26fc26815f05257194d8` passed GitHub Actions run
+  `48018378262`. The tag-scope resolver, focused lint gate, and installed-wheel
+  acceptance against the pinned public template passed. Package and preview
+  jobs were skipped under prerelease policy.
 - **Selection:** Use the `schematic.free_text_overlap` rule-scoped prerelease
   gate with `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1`; its catalogued native test
   also checks the wire and symbol-body coverage boundaries.
