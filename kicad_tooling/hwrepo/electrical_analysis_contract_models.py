@@ -22,6 +22,9 @@ from .component_rating_models import (
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
+from .electrical_can_termination_contract_assignments import (
+    can_termination_authored_pin_net_assignments,
+)
 from .electrical_contract_consistency import (
     validate_exact_assignment_consistency,
     validate_grounding_pin_relationship_consistency,
@@ -213,6 +216,9 @@ class ElectricalAnalysisContract(StrictModel):
             self.mosfet_stress,
             self.i2c_pullups,
             self.control_inputs,
-            usb_c_authored_pin_net_assignments(self.usb_c),
+            (
+                can_termination_authored_pin_net_assignments(self.can_termination)
+                + usb_c_authored_pin_net_assignments(self.usb_c)
+            ),
         )
         return self

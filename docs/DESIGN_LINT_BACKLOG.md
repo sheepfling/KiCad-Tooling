@@ -19438,8 +19438,37 @@ acceptance threads while new lint features proceed:
   `git diff --check` passed. `electrical_contract_consistency.py` is 462 lines,
   the USB-C assignment adapter 95, and its focused regression module 140, all
   below the 500-line architecture threshold. Typed contract satisfiability
-  needs no native export. Reviewer value and project applicability are
+  needs no native export. Corrected tag `v0.5.3rc1060` passed hosted acceptance
+  run `48105811735`; RC1059 stopped at scope validation because it named an
+  uncommitted test path. Reviewer value and project applicability are
   unmeasured.
+
+#### LINT-347 — Cross-check CAN termination pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a lint
+  catalog rule or heuristic.
+- **Problem:** CAN termination requirements declare bus signal pins, exact
+  resistor-array channel pins, and split-termination capacitor pins. Those
+  assignments were validated within the CAN contract but were not compared
+  with grounding or component-rating requirements.
+- **Check:** Project the authored CAN bus, resistor-array, and midpoint
+  capacitor pin/net assignments into the shared exact assignment check.
+- **Policy and limits:** Pending and not-applicable maps create no assignments.
+  Discrete resistor requirements do not declare component pins and are excluded.
+  The check detects contradictions between present authored maps; it does not
+  infer CAN bus intent, assess termination values or topology suitability, or
+  verify schematic connectivity or PCB copper.
+- **Fixtures:** Synthetic faults cover a bus pin conflicting with grounding,
+  an array channel conflicting with component ratings, and a capacitor
+  reference pin conflicting with grounding. Matching and unresolved controls
+  are explicit.
+- **Verification:** Focused CAN, USB-C, and shared electrical-contract tests,
+  including existing CAN-array regressions, passed 48 tests. Contract-consistency
+  and pytest-marker architecture tests passed 23 tests. Ruff, formatting,
+  targeted Pyright (zero diagnostics), and `git diff --check` passed. The shared
+  consistency module is 462 lines; the CAN assignment adapter and regression
+  module are 68 and 151 lines. No native export is needed for authored-map
+  satisfiability. Reviewer value and project applicability are unmeasured.
 
 ## Completion and release gate
 

@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from kicad_tooling.hwrepo.can_termination_models import CanTerminationAnalysis
 from kicad_tooling.hwrepo.component_rating_models import (
     ComponentPowerRatingAnalysis,
     ComponentPowerRatingRequirement,
@@ -155,6 +156,7 @@ def _contract(
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    can_termination: CanTerminationAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     usb_c: UsbCAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
@@ -173,6 +175,7 @@ def _contract(
         mosfet_stress=mosfet_stress,
         i2c_pullups=i2c_pullups,
         control_inputs=control_inputs,
+        can_termination=can_termination,
         usb_c=usb_c,
         power=not_applicable,
         high_frequency=not_applicable,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 RETURN_PATH_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_electrical_can_termination_consistency.py",
         "tests/test_electrical_usb_c_consistency.py",
         "tests/test_can_peer_reference_review.py",
         "tests/test_can_peer_reference_candidate_evidence.py",
