@@ -923,12 +923,14 @@ reviewer evidence, focused selection, and exact-native boundaries. Run CLI/MCP
 parity as the acceptance gate when a change affects those operations; advance
 standalone parity work when it closes a demonstrated feature regression.
 
-- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1043):** LINT-667
-  checks a project-authored solder-mask minimum against the source-bound board
-  setting. GitHub Actions run `48042706048` passed tag-scope resolution, the
-  focused lint gate, and the installed-wheel rehearsal against the pinned
-  public template. Package and preview jobs were skipped under prerelease
-  policy. See the LINT-667 record below for scope and limits.
+- **Latest hosted-accepted lint-gate checkpoint (v0.5.3rc1044):** LINT-668
+  prompts when a PCB project has no authored solder-mask minimum-web decision.
+  GitHub Actions run `48049537828` passed tag-scope resolution and 16 selected
+  tests (12,194 deselected), including exact Docker cases on KiCad 10.0.0 and
+  10.0.5. Linux and Windows-target Pyright, wheel and source-distribution
+  builds, and installed-wheel checks against the pinned template and its
+  relocated copy passed. Package and preview jobs were skipped under
+  prerelease policy. See the LINT-668 record below for scope and limits.
 - **Earlier hosted-accepted lint-gate checkpoint (v0.5.3rc1036):** LINT-661
   adds an opt-in, source-bound review cue for unmapped near-right-angle PCB
   corners. GitHub Actions run `47989456741` passed tag-scope resolution, the
