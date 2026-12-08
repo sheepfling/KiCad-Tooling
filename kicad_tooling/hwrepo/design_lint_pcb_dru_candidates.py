@@ -65,6 +65,9 @@ from .pcb_dru_unknown_disallowed_object_review import (
     unknown_custom_drc_disallowed_object_candidates,
 )
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
+from .pcb_required_board_only_hole_copper_clearance import (
+    required_board_only_hole_copper_clearance_candidates,
+)
 from .pcb_required_board_only_hole_edge_clearance import (
     required_board_only_hole_edge_clearance_candidates,
 )
@@ -82,6 +85,13 @@ def collect_pcb_dru_candidates(
     """Collect source-bound PCB custom-rule and authored mechanical candidates."""
     return (
         *required_board_only_hole_edge_clearance_candidates(
+            root,
+            config,
+            policy,
+            source_hashes,
+            native_summary,
+        ),
+        *required_board_only_hole_copper_clearance_candidates(
             root,
             config,
             policy,

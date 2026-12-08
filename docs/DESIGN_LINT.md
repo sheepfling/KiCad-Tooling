@@ -1133,7 +1133,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 447 active rules.
+The catalog currently contains 448 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -9141,6 +9141,23 @@ The pinned native fault/control is verified on KiCad 10.0.5. KiCad 10.0.0 did
 not apply this conditional rule to the NPTH fault, so this gate blocks there.
 Native DRC measures actual geometry; the lint does not choose clearances or
 approve fabrication.
+
+Schema version 5 retains circular and obround geometry and can author a named
+NPTH-to-copper minimum, an NPTH-to-edge minimum, or both for each reference.
+The copper minimum applies to every mapped NPTH hole on that reference and
+every copper layer. For example, the entry can add
+`npth_board_copper_clearance_rule_name: "mount-hole-copper-minimum"` and
+`npth_board_copper_clearance_minimum_nm: 500000`. The named `.kicad_dru` rule
+must use `physical_hole_clearance` with the exact condition
+`A.Reference == 'H1' && B.Layer == '*.Cu'` and the authored minimum.
+`pcb.required_board_only_hole_copper_clearance` checks this source-bound rule
+coverage and defaults to `block` when a minimum is authored. Pinned native
+fault/control fixtures cover both F.Cu and B.Cu on KiCad 10.0.5; KiCad 10.0.0
+does not apply the conditional rule to either copper fault and remains
+unsupported. The project owner provides the requirement and value; the lint
+does not infer universal clearances or approve fabrication. The
+[synthetic fixture record](../tests/fixtures/design_lint/pcb-required-board-only-hole-copper-clearance/README.md)
+documents the measured geometry and exact native-version boundary.
 
 The map continues to activate `pcb.required_board_only_reference` in `block`
 mode. A project may select `review` or `off`; explicitly enabling that rule

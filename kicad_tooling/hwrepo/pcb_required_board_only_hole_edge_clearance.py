@@ -9,12 +9,15 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .pcb_drc_rule_parser import (
     NativeRuleConstraint,
-    native_clearance_limit_issue,
     native_constraints,
 )
 from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
     verify_source_bound_drc_unchanged,
+)
+from .pcb_required_board_only_hole_clearance_rule import (
+    required_board_only_hole_clearance_disjoint_conditions,
+    required_board_only_hole_clearance_rule_issue,
 )
 from .pcb_required_board_only_reference_checks import required_board_only_reference_map_sha256
 from .pcb_required_board_only_reference_models import (
@@ -40,60 +43,18 @@ def required_board_only_hole_edge_clearance_issue(
     ignored_checks: frozenset[str] = frozenset(),
 ) -> str | None:
     """Return why the authored per-reference NPTH edge rule lacks exact DRC coverage."""
-    rule_name = requirement.npth_board_edge_clearance_rule_name
-    minimum_nm = requirement.npth_board_edge_clearance_minimum_nm
-    if rule_name is None or minimum_nm is None:
-        return "The board-only reference has no authored NPTH board-edge clearance requirement."
-    if "hole_clearance" in ignored_checks:
-        return "The native DRC project settings ignore hole_clearance violations."
-    limit_issue = native_clearance_limit_issue(minimum_nm)
-    if limit_issue is not None:
-        return limit_issue
-
-    named = tuple(item for item in constraints if item.rule_name.casefold() == rule_name.casefold())
-    if not named:
-        return "The named native NPTH board-edge DRC rule is missing."
-    if any(item.name == "unresolved_text_variable" for item in named):
-        return "The named native DRC rule contains an unevaluated text variable."
-    holes = tuple(item for item in named if item.name == "physical_hole_clearance")
-    if not holes:
-        return "The named native rule has no physical_hole_clearance constraint."
-    if len(holes) != 1:
-        return "The named native rule has multiple physical_hole_clearance constraints."
-
-    item = holes[0]
-    if item.issue is not None:
-        return item.issue
-    if item.severity_issue is not None:
-        return item.severity_issue
-    if item.severity == "ignore":
-        return "The native NPTH board-edge rule explicitly ignores matching violations."
-    if item.severity in {"warning", "exclusion"}:
-        return (
-            f"The native NPTH board-edge rule severity is {item.severity!r}, not a blocking error."
-        )
-    if item.condition != _expected_condition(requirement.reference):
-        return "The native rule does not target this exact reference and the Edge.Cuts layer."
-    if item.minimum_nm != minimum_nm or item.maximum_nm is not None:
-        return "The native physical_hole_clearance bound differs from the project minimum."
-    if kicad_version != "10.0.5":
-        return (
-            "Conditional physical_hole_clearance coverage for a reference and Edge.Cuts is "
-            "validated only on KiCad 10.0.5; the pinned 10.0.0 lane does not apply this "
-            "condition to the NPTH fault."
-        )
-
-    later = tuple(
-        other
-        for other in constraints
-        if other.name == "physical_hole_clearance"
-        and other.ordinal > item.ordinal
-        and other.condition not in disjoint_requirement_conditions
+    return required_board_only_hole_clearance_rule_issue(
+        requirement.npth_board_edge_clearance_rule_name,
+        requirement.npth_board_edge_clearance_minimum_nm,
+        constraints,
+        condition=_expected_condition(requirement.reference),
+        target="board-edge",
+        condition_description="this exact reference and the Edge.Cuts layer",
+        target_description="a reference and Edge.Cuts",
+        kicad_version=kicad_version,
+        disjoint_requirement_conditions=disjoint_requirement_conditions,
+        ignored_checks=ignored_checks,
     )
-    if later:
-        names = ", ".join(sorted({other.rule_name for other in later}))
-        return f"Later physical_hole_clearance rules may override this scope: {names}."
-    return None
 
 
 def required_board_only_hole_edge_clearance_candidates(
@@ -146,17 +107,16 @@ def required_board_only_hole_edge_clearance_candidates(
         for item in requirements.requirements
         if item.npth_board_edge_clearance_rule_name is not None
     )
-    disjoint_conditions = frozenset(
-        _expected_condition(item.reference) for item in edge_requirements
-    )
     candidates: list[Candidate] = []
     for requirement in edge_requirements:
         issue = required_board_only_hole_edge_clearance_issue(
             requirement,
             constraints,
             kicad_version=config.kicad_version,
-            disjoint_requirement_conditions=disjoint_conditions
-            - {_expected_condition(requirement.reference)},
+            disjoint_requirement_conditions=required_board_only_hole_clearance_disjoint_conditions(
+                requirements.requirements,
+                _expected_condition(requirement.reference),
+            ),
             ignored_checks=evidence.ignored_checks,
         )
         if issue is None:

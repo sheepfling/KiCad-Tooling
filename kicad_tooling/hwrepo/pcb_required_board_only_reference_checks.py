@@ -117,6 +117,17 @@ def required_board_only_reference_map_sha256(
                     ),
                 }
             )
+        if item.npth_board_copper_clearance_rule_name is not None:
+            requirement_record.update(
+                {
+                    "npth_board_copper_clearance_rule_name": (
+                        item.npth_board_copper_clearance_rule_name
+                    ),
+                    "npth_board_copper_clearance_minimum_nm": (
+                        item.npth_board_copper_clearance_minimum_nm
+                    ),
+                }
+            )
         canonical_requirements.append(requirement_record)
     payload = {
         "schema_version": requirements.schema_version,

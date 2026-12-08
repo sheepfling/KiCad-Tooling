@@ -31,6 +31,11 @@ from kicad_tooling.hwrepo.pcb_required_board_only_reference_models import (
     PcbRequiredBoardOnlyReferenceMap,
 )
 from tests.design_lint_fixtures.pcb_component_inventory import coach
+from tests.design_lint_fixtures.pcb_required_board_only_clearance import (
+    board_only_clearance_map,
+    board_only_clearance_requirement,
+    board_only_clearance_rule,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -45,28 +50,16 @@ def requirement(
     rule_name: str = "mount-hole-edge-minimum",
     minimum_nm: int = 1_000_000,
 ) -> PcbRequiredBoardOnlyReference:
-    return PcbRequiredBoardOnlyReference(
-        reference=reference,
-        footprint="Synthetic:Mount_Hole",
-        basis="Synthetic mechanical drawing specifies the NPTH edge gap",
-        holes=(
-            PcbRequiredBoardOnlyHoleGeometry(
-                id="mount-hole",
-                center_nm=(2_100_000, 25_000_000),
-                drill_diameter_nm=3_200_000,
-            ),
-        ),
-        npth_board_edge_clearance_rule_name=rule_name,
-        npth_board_edge_clearance_minimum_nm=minimum_nm,
+    return board_only_clearance_requirement(
+        reference,
+        target="Edge.Cuts",
+        rule_name=rule_name,
+        minimum_nm=minimum_nm,
     )
 
 
 def requirement_map(*entries: PcbRequiredBoardOnlyReference) -> PcbRequiredBoardOnlyReferenceMap:
-    return PcbRequiredBoardOnlyReferenceMap(
-        schema_version="4",
-        basis="Reviewed synthetic hole drawing",
-        requirements=entries or (requirement(),),
-    )
+    return board_only_clearance_map("4", *(entries or (requirement(),)))
 
 
 def rule(
@@ -78,14 +71,14 @@ def rule(
     condition: str | None = None,
     constraint: str = "physical_hole_clearance",
 ) -> str:
-    severity_clause = "" if severity is None else f"(severity {severity})"
-    condition_text = condition or f"A.Reference == '{reference}' && B.Layer == 'Edge.Cuts'"
-    return (
-        "(version 1)\n"
-        f'(rule "{name}"\n'
-        f"  {severity_clause}\n"
-        f"  (constraint {constraint} (min {minimum}))\n"
-        f'  (condition "{condition_text}"))'
+    return board_only_clearance_rule(
+        reference,
+        target="Edge.Cuts",
+        name=name,
+        minimum=minimum,
+        severity=severity,
+        condition=condition,
+        constraint=constraint,
     )
 
 

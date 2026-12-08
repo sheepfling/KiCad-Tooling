@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 447 rules are implemented with synthetic regression coverage.
+The following 448 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 447 active rules.
+The catalog currently contains 448 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -858,6 +858,7 @@ skipped under prerelease policy.
 - `pcb.required_fitted_reference`
 - `pcb.required_board_only_reference`
 - `pcb.required_board_only_hole_edge_clearance`
+- `pcb.required_board_only_hole_copper_clearance`
 - `pcb.touch_pad_reference_clearance`
 - `pcb.fiducial_count`
 - `connector.return_distribution`
@@ -5106,7 +5107,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 447 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 448 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36815,6 +36816,70 @@ acceptance threads while new lint features proceed:
   adjacent hole-geometry baselines. Ruff check/format, targeted Pyright,
   `rumdl` for the three changed docs, and `mdrepo check .` passed. The new
   implementation and dedicated regression modules remain below 500 lines.
+
+#### LINT-658 — Require authored board-only NPTH-to-copper DRC coverage
+
+- **Status:** Implemented as `pcb.required_board_only_hole_copper_clearance`.
+  An independently authored copper minimum defaults to `block`; projects may
+  choose `review` or `off` with the per-project rule override.
+- **Gap:** LINT-655 and LINT-656 establish authored NPTH geometry, and LINT-657
+  requires a project-authored edge minimum. Native default hole clearance can
+  still accept a hole-to-copper gap that violates a stricter reviewed
+  mechanical requirement.
+- **Contract:** Board-only reference map schema 5 adds a named NPTH-to-copper
+  minimum per exact reference. It can coexist with the existing edge minimum.
+  The project owner supplies the basis, rule name, and positive clearance; the
+  lint invents no universal spacing requirement.
+- **Predicate:** Require one named `physical_hole_clearance` constraint with
+  the exact authored minimum and condition
+  `A.Reference == '<reference>' && B.Layer == '*.Cu'`. Missing, malformed,
+  ignored, downgraded, mismatched, oversized, or potentially overridden rules
+  do not count. The `.kicad_dru`, project settings, board, native DRC, and
+  authored map remain source-bound. Schema-5 edge and copper scopes are
+  treated as disjoint, including when both apply to the same hole.
+- **Exact version boundary:** In the synthetic fixture, native default DRC
+  reports no hole-clearance violation at 0.45 mm against a 0.5 mm authored
+  requirement. The custom rule reports the measured 0.4500 mm fault on both
+  F.Cu and B.Cu in pinned KiCad 10.0.5; its safe control has no named-rule
+  violation. Pinned KiCad 10.0.0 does not apply this conditional rule to
+  either fault, so the lint treats that profile as unsupported. This behavior
+  is limited to the exact tested images, not all KiCad 10 versions.
+- **Fixtures:** Synthetic host regressions cover exact reference and wildcard
+  matching, native constraint shape and severity, exclusions, later-rule
+  ambiguity, scope interaction between authored edge and copper requirements,
+  schema validation, canonical map hashing, missing requirements, and
+  per-project policy. A CLI/MCP parity case verifies the same source-bound
+  finding. The Docker lane checks front-copper and back-copper faults, the
+  default-DRC miss, and a safe custom-rule control. See the
+  [synthetic fixture record](../tests/fixtures/design_lint/pcb-required-board-only-hole-copper-clearance/README.md).
+- **Boundary:** The gate verifies coverage for a project-authored mechanical
+  value. It does not infer connector intent, choose clearances, validate a
+  production board's measured geometry by itself, or establish fabrication
+  approval. The deliberately minimal native boards can emit unrelated DRC
+  findings; the regression selects only the named authored-rule evidence.
+- **Verification (2026-12-07):** The scoped `scripts/ci.py` acceptance passed
+  107 selected tests, including LINT-657 host/native regressions, LINT-658
+  CLI/MCP parity, catalog and architecture checks, and both digest-pinned
+  Docker versions. KiCad 10.0.5 reported the measured 0.4500 mm F.Cu and B.Cu
+  faults, while the default-rule baselines and named-rule control stayed clear;
+  KiCad 10.0.0 remained unsupported for the conditional rule. Ruff format and
+  lint, both Alphus profiles, Rumdl, MdRepo, module-size preflight, Linux and
+  Windows Pyright, wheel/sdist/sdist-wheel builds, and isolated wheel install,
+  origin, and version checks passed. No project-facing CLI or MCP operation
+  changed; the existing typed service and parity test use both surfaces.
+- **Selection:** Run host and parity regressions with:
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_pcb_required_board_only_hole_copper_clearance.py \
+    tests/test_pcb_required_board_only_hole_copper_clearance_contracts.py \
+    tests/test_design_lint_mcp_parity_pcb_required_board_only_hole_copper_clearance.py \
+    -m 'design_lint and pcb_lint and
+        design_lint_rule(rule_id="pcb.required_board_only_hole_copper_clearance")'
+  ```
+
+  Add the native test module and `native_kicad` marker, then set
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1` to run the exact KiCad images.
 
 ## Completion and release gate
 

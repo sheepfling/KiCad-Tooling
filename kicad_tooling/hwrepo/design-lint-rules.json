@@ -18413,6 +18413,67 @@
       "implementation_owner": "kicad_tooling/hwrepo/pcb_required_board_only_hole_edge_clearance.py#required_board_only_hole_edge_clearance_issue"
     },
     {
+      "rule_id": "pcb.required_board_only_hole_copper_clearance",
+      "title": "Authored board-only NPTH copper minimum lacks exact native DRC coverage",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "block",
+      "evidence_adapter": "Schema 5 project-authored board-only reference, NPTH geometry, named copper minimum, and native DRC rule compared with source-bound project, PCB, .kicad_dru, and retained native DRC evidence",
+      "predicate": "For each board-only reference that declares an NPTH-to-copper clearance minimum and native rule name, require exactly one active physical_hole_clearance constraint with that minimum and the exact condition A.Reference == '<reference>' && B.Layer == '*.Cu'. Reject missing, malformed, ignored, downgraded, mismatched, oversized, or potentially overridden constraints. The exact conditional predicate is supported only on KiCad 10.0.5; KiCad 10.0.0 does not apply it to the synthetic NPTH faults on F.Cu or B.Cu.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.5 with the digest-pinned native DRC profile; KiCad 10.0.0 is explicitly unsupported for this conditional scope"
+      ],
+      "limitations": [
+        "The project owner must author the minimum, rule name, reference, hole geometry, and basis from an independently reviewed mechanical requirement. The rule does not infer universal clearances or mechanical intent.",
+        "This gate verifies source-bound native rule coverage, not measured geometry. KiCad DRC performs the geometric check; pcb.required_board_only_reference separately verifies the authored board-only footprint and NPTH geometry. Passing does not approve fabrication or assembly.",
+        "Only the exact A.Reference and B.Layer wildcard condition is accepted, and only on KiCad 10.0.5. The pinned KiCad 10.0.0 test demonstrates that the conditional custom rule misses both front and back copper faults, so that version cannot produce a clean result for this gate."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_explicit_rule_without_a_map_blocks_but_default_is_unrequested",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_wrong_or_unsupported_native_rule_is_not_coverage",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_later_unknown_hole_clearance_rule_makes_coverage_ambiguous",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_project_level_hole_clearance_exclusion_is_not_coverage",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_candidate_is_source_bound_and_defaults_to_block_for_authored_map",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_schema_five_copper_requirement_is_complete_and_legacy_schema_four_stays_edge_only",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_schema_five_rejects_duplicate_edge_and_copper_rule_names",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_copper_rule_name_and_minimum_are_required_together",
+        "tests.test_design_lint_mcp_parity_pcb_required_board_only_hole_copper_clearance.test_mismatched_copper_minimum_finding_matches_cli_and_mcp",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_native.test_native_rule_catches_front_and_back_faults_and_accepts_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_exact_reference_and_copper_wildcard_cover_authored_minimum",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_later_exact_rule_for_another_reference_is_disjoint",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_schema_five_edge_and_copper_rules_are_mutually_disjoint",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_schema_five_keeps_independent_edge_and_copper_targets",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_native.test_native_rule_catches_front_and_back_faults_and_accepts_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_clearance_map_digest_ignores_order_but_binds_copper_minimum",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_later_exact_rule_for_another_reference_is_disjoint",
+        "tests.test_pcb_required_board_only_hole_copper_clearance.test_schema_five_edge_and_copper_rules_are_mutually_disjoint",
+        "tests.test_pcb_required_board_only_hole_copper_clearance_contracts.test_schema_five_keeps_independent_edge_and_copper_targets"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_models.py#PcbRequiredBoardOnlyReferenceMap",
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_checks.py#required_board_only_reference_map_sha256",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_clearance_rule.py#required_board_only_hole_clearance_disjoint_conditions",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_clearance_rule.py#required_board_only_hole_clearance_rule_issue",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_copper_clearance.py#required_board_only_hole_copper_clearance_issue",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_copper_clearance.py#required_board_only_hole_copper_clearance_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_dru_candidates.py#collect_pcb_dru_candidates",
+        "tests/test_pcb_required_board_only_hole_copper_clearance.py",
+        "tests/test_pcb_required_board_only_hole_copper_clearance_contracts.py",
+        "tests/test_design_lint_mcp_parity_pcb_required_board_only_hole_copper_clearance.py",
+        "tests/test_pcb_required_board_only_hole_copper_clearance_native.py"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_required_board_only_hole_copper_clearance.py#required_board_only_hole_copper_clearance_issue"
+    },
+    {
       "rule_id": "pcb.fiducial_count",
       "title": "Authored board fiducial minimum is not met",
       "status": "active",

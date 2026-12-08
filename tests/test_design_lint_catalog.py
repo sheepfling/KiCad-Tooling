@@ -125,6 +125,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "pcb.required_fitted_reference",
             "pcb.required_board_only_reference",
             "pcb.required_board_only_hole_edge_clearance",
+            "pcb.required_board_only_hole_copper_clearance",
             "pcb.track_angle_geometry_review",
             "pcb.unmapped_acute_track_corner_review",
             "pcb.via_pad_overlap_review",
@@ -193,6 +194,7 @@ def test_default_block_rules_require_project_authored_exact_requirements() -> No
         "pcb.required_fitted_reference",
         "pcb.required_board_only_reference",
         "pcb.required_board_only_hole_edge_clearance",
+        "pcb.required_board_only_hole_copper_clearance",
     }
     fitted_reference = blocking_rules["pcb.required_fitted_reference"]
     assert "project-authored required fitted-reference map" in fitted_reference.predicate
@@ -213,6 +215,12 @@ def test_default_block_rules_require_project_authored_exact_requirements() -> No
     assert "10.0.0" in " ".join(hole_edge.supported_kicad_versions)
     assert "source-bound" in hole_edge.evidence_adapter
     assert "B.Layer == 'Edge.Cuts'" in hole_edge.predicate
+
+    hole_copper = blocking_rules["pcb.required_board_only_hole_copper_clearance"]
+    assert "10.0.5" in " ".join(hole_copper.supported_kicad_versions)
+    assert "10.0.0" in " ".join(hole_copper.supported_kicad_versions)
+    assert "source-bound" in hole_copper.evidence_adapter
+    assert "B.Layer == '*.Cu'" in hole_copper.predicate
 
     for requirement in blocking_rules.values():
         assert requirement.fault_fixtures
@@ -349,8 +357,9 @@ def test_documented_catalog_counts_match_the_active_catalog() -> None:
     assert (
         f"Of the {active_count} active rules, {mode_counts['review']} default to `review`, "
         f"{mode_counts['off']} to `off`, and\n"
-        f"`pcb.required_fitted_reference`, `pcb.required_board_only_reference`, and\n"
-        f"`pcb.required_board_only_hole_edge_clearance` to `block`."
+        f"`pcb.required_fitted_reference`, `pcb.required_board_only_reference`,\n"
+        f"`pcb.required_board_only_hole_edge_clearance`, and\n"
+        f"`pcb.required_board_only_hole_copper_clearance` to `block`."
     ) in cohort_trials
 
 

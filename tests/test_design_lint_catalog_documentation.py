@@ -31,6 +31,7 @@ def test_documented_current_catalog_totals_match_packaged_catalog() -> None:
     assert (
         f"Of the {active_count} active rules, {mode_counts['review']} default to `review`, "
         f"{mode_counts['off']} to `off`, and\n"
-        "`pcb.required_fitted_reference`, `pcb.required_board_only_reference`, and\n"
-        "`pcb.required_board_only_hole_edge_clearance` to `block`." in cohort_trials
+        "`pcb.required_fitted_reference`, `pcb.required_board_only_reference`,\n"
+        "`pcb.required_board_only_hole_edge_clearance`, and\n"
+        "`pcb.required_board_only_hole_copper_clearance` to `block`." in cohort_trials
     )
