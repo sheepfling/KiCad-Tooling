@@ -198,6 +198,13 @@ ProductViewValidation: TypeAlias = (
 )
 
 
+def has_independent_connectivity_expectations(validation: ProjectValidationContract) -> bool:
+    """Check for authored component and net expectations on schematic-backed projects."""
+    if not isinstance(validation, (PcbValidationContract, SchematicValidationContract)):
+        return False
+    return bool(validation.components) and bool(validation.nets)
+
+
 class ProjectConfig(StrictModel):
     schema_version: NonEmptyText
     kind: ProjectKind

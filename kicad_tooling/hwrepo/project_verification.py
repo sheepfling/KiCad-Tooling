@@ -24,6 +24,7 @@ from .doctor import doctor
 from .native_container_context import NATIVE_CONTAINER_IMAGE_ENV
 from .native_project_check import run_native_project_check
 from .native_project_check_models import CheckAllSummary, NativeProjectCheckRequest
+from .project_models import has_independent_connectivity_expectations
 from .project_static_pipeline import run_project_static_pipeline
 from .project_static_pipeline_models import (
     ProjectStaticPipelineReport,
@@ -386,13 +387,23 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
                         )
                         journal.save_model("design-lint", design_lint_report)
                     if design_lint_report.status != "PASS":
+                        has_connectivity_contract = has_independent_connectivity_expectations(
+                            config.validation
+                        )
                         status = (
                             "REVIEW"
-                            if design_lint_report.status == "REVIEW" and status == "PASS"
+                            if design_lint_report.status == "REVIEW"
+                            and status == "PASS"
+                            and has_connectivity_contract
                             else "FAIL"
                             if design_lint_report.status in {"FAIL", "BLOCKED"}
+                            or not has_connectivity_contract
                             else status
                         )
+                        if not has_connectivity_contract:
+                            next_actions += (
+                                "Author independent component and net connectivity expectations before rerunning.",
+                            )
                         if not any("design-lint.json" in item for item in next_actions):
                             next_actions += (
                                 "Review the design-lint findings and project-owned decisions in "
