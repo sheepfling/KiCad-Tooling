@@ -19716,7 +19716,10 @@ acceptance threads while new lint features proceed:
   this change selected 67 tests and took 281.77 seconds; this removes 258.05
   seconds (91.6%) from the measured rule gate. Ruff check and format, Rumdl on
   the changed backlog, and `git diff --check` passed. The rule predicate,
-  report behavior, and broad connector acceptance lane are unchanged.
+  report behavior, and broad connector acceptance lane are unchanged. Hosted
+  prerelease acceptance for `v0.5.3rc1069` passed run `48158305225`, including
+  tag-scope resolution and installed-wheel validation against the separate
+  template checkout.
 
 ## Completion and release gate
 
