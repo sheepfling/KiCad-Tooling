@@ -19915,8 +19915,10 @@ acceptance threads while new lint features proceed:
   does not establish termination, transceiver behavior, off-board wiring, or
   PCB continuity.
 - **Fixtures:** Tooling-owned synthetic fault/control schematics preserve the
-  exact A/B roles and differ only at U2.2. Synthetic cases cover each shared
-  side, common and separate-pair controls, DNP and ambiguous cases, project
+  exact A/B roles and differ only at U2.2. The
+  [fixture record](../tests/fixtures/design_lint/rs485-peer-assignment-native/README.md)
+  documents their source hashes and expected assignments. Synthetic cases
+  cover each shared side, common and separate-pair controls, DNP and ambiguous cases, project
   mode/ignore configuration, and deterministic input reordering. The native
   lane exports both schematics twice and checks the normalized netlist and ERC
   on the exact KiCad 10.0.0 and 10.0.5 images.
