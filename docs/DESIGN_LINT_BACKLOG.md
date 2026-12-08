@@ -19687,6 +19687,37 @@ acceptance threads while new lint features proceed:
   and changed-file checks are recorded with the gate commit. This adds
   regression confidence, not project applicability or reviewer-value evidence.
 
+#### LINT-354 — Keep peer-divergence rule gates focused
+
+- **Status:** Test-selection quality gate for the active
+  `connector.peer_pin_assignment_divergence` rule; no lint predicate or
+  electrical requirement changed.
+- **Problem:** The rule catalog named
+  `tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope`
+  as both a fault and control. Its module-scoped setup executes the full shared
+  connector-return native fixture matrix on KiCad 10.0.0 and 10.0.5. The
+  LINT-353 rule selector therefore selected 67 tests but took 281.77 seconds
+  and required the broad template-checkout integration setup.
+- **Change:** Keep the focused synthetic split/common cases, direct pinned
+  native DB9 fault/control, and source-matched peer-scope cases in the rule
+  catalog. Remove only the redundant broad-lane references for this rule. The
+  hosted connector lane remains available through its connector/interface
+  area and full acceptance selectors. A fast gate-integrity regression checks
+  that the focused cases remain registered and the broad lane stays outside
+  this rule's fault/control fixture list.
+- **Policy and limits:** This changes rule-scoped test selection only; it does
+  not change findings or imply that the shared connector lane is obsolete.
+  The rule remains default `REVIEW` and its pin-number comparisons do not
+  establish common-ground intent or PCB continuity.
+- **Verification:** The focused Docker Python 3.11 rule selector collected
+  66/7,445 tests in 7.63 seconds and passed 66 tests with 7,379 deselected in
+  23.72 seconds. It includes the repeated native DB9 fault/control exports on
+  the digest-pinned KiCad 10.0.0 and 10.0.5 images. The same selector before
+  this change selected 67 tests and took 281.77 seconds; this removes 258.05
+  seconds (91.6%) from the measured rule gate. Ruff check and format, Rumdl on
+  the changed backlog, and `git diff --check` passed. The rule predicate,
+  report behavior, and broad connector acceptance lane are unchanged.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
