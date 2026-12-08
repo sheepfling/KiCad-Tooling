@@ -2900,10 +2900,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 449 active rules. Each entry has a deterministic predicate, evidence
+contains 450 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 449 active rules, 378 default to `review`, 67 to `off`, and
+Of the 450 active rules, 378 default to `review`, 68 to `off`, and
 `pcb.required_fitted_reference`, `pcb.required_board_only_reference`,
 `pcb.required_board_only_hole_edge_clearance`, and
 `pcb.required_board_only_hole_copper_clearance` to `block`. Off-by-default checks include
@@ -3054,6 +3054,26 @@ it does not claim field validation or effectiveness against private boards.
   order stability are covered. No real-board precision or reviewer-time gain
   is claimed.
 - **Reference:** [candidate README][kicad-review-bench].
+
+## Source screen: connected NC pin review
+
+- **Candidate:**
+  [SlashPCB's review documentation](https://github.com/slashmad/SlashPCB#what-it-does) calls out a
+  connected NC pin in its polarity and pin-1 review. The page describes an agent-assisted pinout
+  review, not a deterministic rule module that could be adopted wholesale.
+- **Local baseline:** The local rule catalog had no exact-function NC assignment check. A
+  tooling-owned synthetic schematic was exported and checked with native ERC on digest-pinned
+  KiCad 10.0.0 and 10.0.5. Both exporters retain the `NC` function and assigned net; ERC emits no
+  pin-specific NC violation.
+- **Disposition:** Add the default-off `component.nc_named_pin_assigned` REVIEW cue using only
+  source-bound native function, component/pin inventory, net assignment, and netlist digest. No
+  upstream code, package, fixture, or project data was copied. Synthetic controls cover explicit
+  no-connect, DNP, open, other function text, incomplete evidence, and ambiguous assignment; native
+  tests and CLI/MCP parity pass.
+- **Limit:** This is incremental detection against the tested ERC baseline, not a field precision
+  estimate. `NC` remains component-specific; project-authored pinout or no-connect requirements
+  are needed for blocking behavior. Applicability, false-positive rate, and reviewer effort remain
+  unmeasured.
 
 ## Source links
 

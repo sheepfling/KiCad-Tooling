@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 449 rules are implemented with synthetic regression coverage.
+The following 450 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 449 active rules.
+The catalog currently contains 450 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -899,6 +899,7 @@ skipped under prerelease policy.
 - `schematic.erc_duplicate_severity_key`
 - `schematic.erc_duplicate_section`
 - `schematic.erc_nonstring_severity_value`
+- `component.nc_named_pin_assigned`
 
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, I3C, SPI, USB-C, and CAN. It does not
@@ -5108,7 +5109,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 449 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 450 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36922,6 +36923,47 @@ acceptance threads while new lint features proceed:
   tag `v0.5.3rc1034` in GitHub Actions run `47976056035`.
 - **Selection:** Host/parity and exact native commands are documented under
   [named-supply width-map coverage](DESIGN_LINT.md#find-named-supply-nets-missing-track-width-map-coverage).
+
+#### LINT-660 — Review assigned pins with an exact NC function
+
+- **Status:** Implemented as opt-in `component.nc_named_pin_assigned`, defaulting to `off`.
+- **Cohort and baseline:**
+  [SlashPCB's public review documentation](https://github.com/slashmad/SlashPCB#what-it-does) calls
+  out a connected NC pin as a polarity/pin-1 review concern. It describes an agent-assisted review
+  rather than a reusable deterministic analyzer. We adopted only the bounded review question; no
+  source code, dependency, project fixture, or board data was imported. The synthetic native probe
+  shows the current baseline gap: KiCad ERC reports no pin-specific violation when an exact `NC`
+  function is assigned to a net on KiCad 10.0.0 or 10.0.5. The exported netlist does retain the
+  function and assignment. The check supplements ERC with a review cue; it does not replace ERC or
+  infer a project requirement.
+- **Predicate:** For a fitted component pin with an exact normalized native function `NC`, require
+  component and pin inventory evidence and exactly one assigned native net. Skip open pins, DNP
+  components, missing native netlist digests, missing identity or pin inventory, and ambiguous
+  multiple-net assignments. Default-off policy avoids treating the `NC` label as definitive intent.
+- **Fixtures:** Tooling-owned fault/control schematics assign the NC-named U1.1 pin to
+  `NC_ASSIGNED_TEST` or leave it explicitly marked no-connect. Synthetic tests cover other function
+  text, `N/C`, open, DNP, incomplete inventory, missing digest, ambiguous assignments, stable
+  ordering, explicit review selection, and CLI/MCP parity. The native lane repeats netlist and ERC
+  exports on both pinned images and verifies the exact function, assigned net, and lack of an
+  ERC pin-specific NC diagnostic.
+- **Boundary:** The rule does not establish whether the component's `NC` function means no internal
+  connection, do-not-connect, or another vendor-specific role. It does not choose the correct net,
+  parse a datasheet, establish a required electrical connection, or prove PCB copper continuity.
+  A project-authored pinout/no-connect contract is needed to promote the decision to a blocking
+  regression.
+- **Verification:** Pending scoped tests and hosted acceptance.
+- **Selection:** Run host, architecture, and parity regressions with:
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_component_nc_named_pin_assigned.py \
+    tests/test_design_lint_architecture_component_nc_pin_assignment.py \
+    tests/test_design_lint_mcp_parity_nc_named_pin_assigned.py \
+    -m 'design_lint and component_lint and design_lint_rule(rule_id="component.nc_named_pin_assigned")'
+  ```
+
+  Run the exact-version Docker lane by setting `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1` and
+  selecting `tests/test_component_nc_named_pin_native.py`.
 
 ## Completion and release gate
 

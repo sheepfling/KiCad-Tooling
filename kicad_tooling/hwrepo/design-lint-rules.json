@@ -6263,6 +6263,49 @@
       "implementation_owner": "kicad_tooling/hwrepo/design_lint_components_unreviewed_open_active_pin.py#unreviewed_open_named_active_pin_candidates"
     },
     {
+      "rule_id": "component.nc_named_pin_assigned",
+      "title": "NC-named component pin is assigned to a net",
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_component_connected_nc_pin.py#nc_named_pin_assignment_candidates",
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_component_connected_nc_pin.py#nc_named_pin_assignment_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_candidates.py#scan_component_candidates",
+        "kicad_tooling/hwrepo/native_report_parsing.py#read_netlist"
+      ],
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, with fitted component and pin inventory, assigned net, and raw netlist SHA-256",
+      "predicate": "When enabled, emit one REVIEW candidate for each fitted component pin whose normalized native symbol function is exactly NC, whose component and pin are present in native inventories, and which is assigned to exactly one exported net. Skip DNP components, missing native netlist digests, open pins, ambiguous multiple-net assignments, incomplete component identity, and other function text.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "This is default-off because NC is a naming clue, not an approved electrical requirement. Its meaning can be component-specific, including no internal connection, do not connect, or a vendor-defined alternate role.",
+        "Only the exact normalized function NC is considered. DNC, N/C, language-specific names, generic pins, missing function or inventory data, ambiguous assignments, DNP components, and unsupported KiCad exports remain outside scope.",
+        "This prompt does not establish that a connection is prohibited or required, infer the correct net, inspect a datasheet, or prove PCB copper continuity. A project-authored pinout or no-connect requirement is needed for a blocking regression check.",
+        "Projects may enable review, block, disable, or exact-fingerprint-ignore the rule. A default-off result is not evidence that NC-named pins have been reviewed."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_nc_named_pin_assigned.test_nc_named_pin_assignment_uses_source_bound_review",
+        "tests.test_design_lint_mcp_parity_nc_named_pin_assigned.test_nc_named_pin_assignment_matches_cli_and_mcp",
+        "tests.test_component_nc_named_pin_native.test_native_nc_pin_fault_and_control_repeat_on_exact_kicad_versions"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_nc_named_pin_assigned.test_open_and_other_function_controls_stay_quiet",
+        "tests.test_design_lint_mcp_parity_nc_named_pin_assigned.test_nc_named_pin_assignment_matches_cli_and_mcp",
+        "tests.test_component_nc_named_pin_native.test_native_nc_pin_fault_and_control_repeat_on_exact_kicad_versions"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_component_nc_named_pin_assigned.test_candidates_are_stable_under_mapping_reordering"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "component.mosfet_gate_without_peer",
       "title": "Supported MOSFET gate has no visible peer connection",
       "status": "active",

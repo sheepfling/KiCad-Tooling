@@ -171,6 +171,7 @@ DesignLintRuleId = Literal[
     "component.unconnected_supply_pin",
     "component.unconnected_return_pin",
     "component.unreviewed_open_named_active_pin",
+    "component.nc_named_pin_assigned",
     "component.led_directly_across_supply_and_return",
     "component.led_directly_driven_from_output",
     "power.ic_rail_without_fitted_capacitor",

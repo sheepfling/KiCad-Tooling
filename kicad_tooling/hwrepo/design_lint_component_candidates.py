@@ -27,6 +27,7 @@ from .design_lint_component_bjt_terminals import (
     bjts_with_base_emitter_on_same_net,
     bjts_with_collector_emitter_on_same_net,
 )
+from .design_lint_component_connected_nc_pin import nc_named_pin_assignment_candidates
 from .design_lint_component_mosfet_terminals import (
     mosfets_with_drain_source_on_same_net,
     mosfets_with_gate_drain_on_same_net,
@@ -296,6 +297,7 @@ def scan_component_candidates(
             reviewed_connector_references,
         )
     )
+    found.extend(nc_named_pin_assignment_candidates(observed, inputs.netlist_sha256))
     found.extend(oscillator_output_path_candidates(observed, oscillator_output_path_map))
     found.extend(led_current_range_candidates(observed, led_current_map, inputs.netlist_sha256))
     return ComponentCandidateScanResult(tuple(found))

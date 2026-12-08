@@ -3,6 +3,9 @@
 from types import MappingProxyType
 
 import tests.design_lint_unreviewed_power_pin_fixture_refs as connector_power_pin_refs
+from tests.design_lint_component_nc_pin_fixture_refs import (
+    COMPONENT_NC_PIN_PARITY_FIXTURES,
+)
 from tests.design_lint_component_open_active_pin_fixture_refs import (
     COMPONENT_OPEN_ACTIVE_PIN_PARITY_FIXTURES,
 )
@@ -68,6 +71,7 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
         **SWD_SIGNAL_SAME_NET_PARITY_FIXTURES,
         **connector_power_pin_refs.CONNECTOR_UNREVIEWED_POWER_PARITY_FIXTURES,
         **COMPONENT_OPEN_ACTIVE_PIN_PARITY_FIXTURES,
+        **COMPONENT_NC_PIN_PARITY_FIXTURES,
         **NAMED_RAIL_PARITY_FIXTURES,
         **PCB_NETCLASS_PARITY_FIXTURES,
         **PCB_REFERENCE_PARITY_FIXTURES,

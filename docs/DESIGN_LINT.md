@@ -339,6 +339,29 @@ unique open-pin detection over ERC in the tested case.
 Set `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1` to include the exact-version native
 fault/control lane in `tests/test_component_unreviewed_open_active_pin_native.py`.
 
+## Review assigned pins named NC
+
+`component.nc_named_pin_assigned` prompts when a fitted component pin's exact normalized native
+function is `NC` and the native netlist assigns it to exactly one net. It is `off` by default:
+`NC` can mean no internal connection, a do-not-connect instruction, or another component-specific
+role. Projects can select `review`, `block`, or `off`, and can ignore an exact finding with a
+reason. The prompt does not establish the required connection or prohibit one; use the approved
+component pinout to decide. Missing or ambiguous pin evidence stays quiet. The native lane exports
+the synthetic fault and explicit no-connect control twice on digest-pinned KiCad 10.0.0 and 10.0.5.
+ERC does not report a pin-specific NC violation in the connected fault, so this provides a distinct
+review cue for that case. The export still does not prove PCB copper continuity. See the
+[source-hashed synthetic fixtures](../tests/fixtures/design_lint/component-nc-pin-assigned-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_component_nc_named_pin_assigned.py \
+  tests/test_design_lint_mcp_parity_nc_named_pin_assigned.py \
+  -m 'design_lint and component_lint and design_lint_rule(rule_id="component.nc_named_pin_assigned")'
+```
+
+Set `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1` to include the exact-version lane in
+`tests/test_component_nc_named_pin_native.py`.
+
 ## Review a two-pin LED whose terminals share one net
 
 `component.two_pin_led_same_net` reviews an exact fitted `Device:LED`, or a
@@ -1133,7 +1156,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 449 active rules.
+The catalog currently contains 450 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
