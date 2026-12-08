@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.component_rating_models import (
     ComponentVoltageRatingRequirement,
 )
 from kicad_tooling.hwrepo.connector_contact_rating_models import ConnectorContactRatingAnalysis
+from kicad_tooling.hwrepo.control_input_models import ControlInputsAnalysis
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
@@ -151,6 +152,7 @@ def _contract(
     ) = None,
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -167,6 +169,7 @@ def _contract(
         connector_contact_ratings=connector_contact_ratings,
         mosfet_stress=mosfet_stress,
         i2c_pullups=i2c_pullups,
+        control_inputs=control_inputs,
         power=not_applicable,
         high_frequency=not_applicable,
     )

@@ -211,5 +211,6 @@ class ElectricalAnalysisContract(StrictModel):
             self.connector_contact_ratings,
             self.mosfet_stress,
             self.i2c_pullups,
+            self.control_inputs,
         )
         return self

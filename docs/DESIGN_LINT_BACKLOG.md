@@ -726,6 +726,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-345 control-input assignment consistency (2026-12-08):** Compare
+  control endpoint and resistor-array pin/net assignments with grounding,
+  power-connectivity, and component rating maps. Pending and not-applicable
+  control maps remain unknown; the check does not infer signal intent.
 - **LINT-344 I2C resistor-array assignment consistency (2026-12-08):** Compare
   each explicitly mapped signal and rail pin/net pair against grounding,
   power-connectivity, and component rating maps. Pending or not-applicable I2C
@@ -19365,14 +19369,48 @@ acceptance threads while new lint features proceed:
   and not-applicable controls. The adjacent exact-version Docker I2C fixture
   lane remains a separate source-export compatibility check and does not supply
   electrical intent for this contract gate.
-- **Verification:** Recorded after the focused contract, architecture,
-  marker-selection, and static checks complete. The scoped selector passed 66
-  tests with 13 deselected; Ruff, formatting, targeted Pyright, and the
-  architecture and size checks passed. The separate Docker I2C lane exported
-  the synthetic source with KiCad 10.0.0, then stopped at its expected
-  heuristic/control assertion before reaching KiCad 10.0.5; that lane does not
-  invoke this contract consistency check. Reviewer value and project
-  applicability are unmeasured.
+- **Verification:** The focused selector passed 66 tests with 13 deselected;
+  Ruff, formatting, targeted Pyright, and the architecture and size checks
+  passed. Hosted acceptance for `v0.5.3rc1056` passed GitHub Actions run
+  `48096019583`, including the installed-wheel check against a separate public
+  project checkout. The separate Docker I2C lane exported the synthetic source
+  with KiCad 10.0.0, then stopped at its heuristic/control assertion before
+  reaching KiCad 10.0.5; that lane does not invoke this contract consistency
+  check. The synthetic DB9 return-contract lane separately passed on pinned
+  KiCad 10.0.0 and 10.0.5, but also does not invoke this check. Reviewer value
+  and project applicability are unmeasured.
+
+#### LINT-345 — Check control-input pin nets against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a lint
+  catalog rule or heuristic.
+- **Problem:** Control-input contracts assign each controlled input, approved
+  driver, and external-interface endpoint to one exact signal net. Local
+  resistor-array maps also assign exact signal and bias pins. These assignments
+  were not checked against grounding, power-connectivity, or component rating
+  maps.
+- **Check:** Compare every control endpoint pin with its signal net, and every
+  local bias-array channel signal/bias pin with the parent signal net and
+  authored bias net. Conflicting exact assignments name the control signal or
+  array/channel source and both nets.
+- **Policy and limits:** Pending or not-applicable control maps contribute no
+  assignments. Direct bias-resistor records do not declare component pins and
+  are excluded from this pin-level comparison. The check does not infer which
+  pins are controls, require a pull-up, decide isolation or signal behavior,
+  validate a component's electrical suitability, or establish PCB copper
+  continuity.
+- **Fixtures:** Synthetic control endpoint conflicts with grounding and
+  component ratings. Resistor-array signal-pin conflicts are checked against
+  grounding and component ratings; bias-pin conflicts are checked against
+  grounding and power. Exact-net and pending/not-applicable controls cover
+  mapped and unresolved cases.
+- **Verification:** The focused contract, architecture, marker-selection, and
+  module-size selector passed 52 tests. Ruff, formatting, targeted Pyright
+  (zero diagnostics), and `git diff --check` passed. Local Rumdl could not start
+  because its native binary is unavailable; the tagged hosted acceptance run
+  remains the documentation-lint check. A native KiCad export is not needed
+  for typed contract satisfiability. Reviewer value and project applicability
+  are unmeasured.
 
 ## Completion and release gate
 

@@ -12,6 +12,7 @@ from .component_rating_models import (
     ComponentVoltageRatingAnalysis,
 )
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
+from .control_input_models import ControlInputsAnalysis
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .mosfet_stress_models import MosfetStressAnalysis
@@ -114,6 +115,7 @@ def validate_exact_assignment_consistency(
     ),
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None,
 ) -> None:
     """Reject exact pin/net requirements that contradict one another."""
     assignment_rows: list[AuthoredPinNetAssignment] = []
@@ -177,6 +179,34 @@ def validate_exact_assignment_consistency(
                             ),
                         )
                     )
+
+    if isinstance(control_inputs, ControlInputsAnalysis):
+        for signal in control_inputs.signals:
+            for endpoint in signal.endpoints:
+                assignment_rows.append(
+                    AuthoredPinNetAssignment(
+                        pin=endpoint.pin,
+                        net=signal.signal_net,
+                        source=(f"control signal {signal.id!r} {endpoint.role} endpoint map"),
+                    )
+                )
+            if signal.bias.mode == "local":
+                for array in signal.bias.arrays:
+                    for channel in array.channels:
+                        for role, pin, net in (
+                            ("signal", channel.signal_pin, signal.signal_net),
+                            ("bias", channel.bias_pin, channel.bias_net),
+                        ):
+                            assignment_rows.append(
+                                AuthoredPinNetAssignment(
+                                    pin=pin,
+                                    net=net,
+                                    source=(
+                                        f"control bias array {array.reference!r} channel "
+                                        f"{channel.id!r} {role} pin map"
+                                    ),
+                                )
+                            )
 
     assignments = _unique_authored_assignments(tuple(assignment_rows))
     if not assignments:
