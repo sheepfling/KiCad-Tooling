@@ -19374,7 +19374,6 @@ acceptance threads while new lint features proceed:
   invoke this contract consistency check. Reviewer value and project
   applicability are unmeasured.
 
-
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
