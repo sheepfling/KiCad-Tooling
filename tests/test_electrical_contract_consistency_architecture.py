@@ -219,3 +219,14 @@ def test_test_access_adapter_stays_focused_and_is_directly_composed() -> None:
     ).read_text(encoding="utf-8")
     assert "from .electrical_test_access_contract_assignments import" in contract
     assert "test_access_authored_pin_net_assignments(self.test_access)" in contract
+
+
+def test_pcb_return_adapter_stays_focused_and_is_directly_composed() -> None:
+    root = Path(__file__).parents[1]
+    owner = root / "kicad_tooling" / "hwrepo" / "electrical_pcb_return_contract_assignments.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    contract = (
+        root / "kicad_tooling" / "hwrepo" / "electrical_analysis_contract_models.py"
+    ).read_text(encoding="utf-8")
+    assert "from .electrical_pcb_return_contract_assignments import" in contract
+    assert "pcb_return_authored_pin_net_assignments(self.pcb_return_paths)" in contract

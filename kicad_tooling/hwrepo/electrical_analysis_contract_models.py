@@ -34,6 +34,9 @@ from .electrical_contract_consistency import (
 from .electrical_digital_peer_voltage_contract_assignments import (
     digital_peer_voltage_authored_pin_net_assignments,
 )
+from .electrical_pcb_return_contract_assignments import (
+    pcb_return_authored_pin_net_assignments,
+)
 from .electrical_rs485_contract_assignments import rs485_authored_pin_net_assignments
 from .electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
@@ -235,6 +238,7 @@ class ElectricalAnalysisContract(StrictModel):
                 + spi_authored_pin_net_assignments(self.spi)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
                 + test_access_authored_pin_net_assignments(self.test_access)
+                + pcb_return_authored_pin_net_assignments(self.pcb_return_paths)
             ),
             pin_connectivity=self.pin_connectivity,
         )

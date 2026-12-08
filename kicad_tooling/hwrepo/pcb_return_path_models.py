@@ -11,16 +11,26 @@ from .model_primitives import Identifier, NetName, NonEmptyText, Reference, Stri
 
 
 class PcbReturnEndpointRequirement(StrictModel):
-    """One exact PCB pad and its independently reviewed expected net/footprint."""
+    """One exact PCB pad with an optional explicit schematic-pin mapping."""
 
     pad: Reference
     net: NetName
     footprint: NonEmptyText
+    schematic_pin: Reference | None = None
 
     @model_validator(mode="after")
     def exact_pad_reference(self) -> PcbReturnEndpointRequirement:
         if self.pad.count(".") != 1:
             raise ValueError("PCB return endpoints must use an exact reference.pad number")
+        if self.schematic_pin is not None:
+            if self.schematic_pin.count(".") != 1:
+                raise ValueError("PCB return schematic mappings must use an exact reference.pin")
+            pad_reference, _ = self.pad.split(".", maxsplit=1)
+            pin_reference, _ = self.schematic_pin.split(".", maxsplit=1)
+            if pad_reference.casefold() != pin_reference.casefold():
+                raise ValueError(
+                    "PCB return schematic pins must belong to the endpoint's footprint reference"
+                )
         if PurePosixPath(self.net).is_absolute():
             raise ValueError("Use the native net name without a leading slash")
         return self

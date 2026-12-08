@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalA
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
 from kicad_tooling.hwrepo.mosfet_stress_models import MosfetStressAnalysis
+from kicad_tooling.hwrepo.pcb_return_path_models import PcbReturnPathsAnalysis
 from kicad_tooling.hwrepo.pcb_test_access_models import TestAccessAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
@@ -164,6 +165,9 @@ def electrical_analysis_contract(
         DigitalPeerVoltageAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ) = None,
     test_access: TestAccessAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    pcb_return_paths: (
+        PcbReturnPathsAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -188,6 +192,11 @@ def electrical_analysis_contract(
         spi=spi,
         digital_peer_voltages=digital_peer_voltages,
         test_access=test_access,
+        pcb_return_paths=(
+            pcb_return_paths
+            if pcb_return_paths is not None
+            else AnalysisPending(reason="Synthetic PCB return mapping is not complete.")
+        ),
         power=not_applicable,
         high_frequency=not_applicable,
     )

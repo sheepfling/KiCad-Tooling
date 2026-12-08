@@ -727,6 +727,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-357 optional PCB-return schematic mapping consistency (2026-12-08):**
+  When a project supplies an exact schematic pin for a PCB return pad, compare
+  its authored net with grounding and pin-relationship requirements. The mapping
+  is optional; no pad-number-to-symbol-pin-number inference is made.
 - **LINT-356 test-access pin/net consistency (2026-12-08):** Include exact
   required test-access endpoints in authored cross-map satisfiability checks.
   Reject only conflicts with grounding, power connectivity, or explicit pin
@@ -15897,7 +15901,10 @@ control are documented in the
   changes.
 - **Evidence and check:** `pcb_return_paths` names each exact PCB pad and
   expected net and footprint, direct or bonded domain, and exact net-tie
-  footprint/pad groups. A read-only native probe refills zones in memory and
+  footprint/pad groups. An optional authored `schematic_pin` maps a PCB pad to
+  the corresponding schematic pin for contract-consistency checks. The tooling
+  does not assume pad and symbol pin numbers match. A read-only native probe
+  refills zones in memory and
   reports each pad's connected pad set, stable via geometry and per-pad
   component membership, directly touched zone UUID/layer identities, and each
   zone's filled-island count and pad-to-island indexes from the exact
@@ -19807,6 +19814,48 @@ acceptance threads while new lint features proceed:
   ```sh
   python -I -m pytest tests/test_electrical_contract_consistency.py \
     tests/test_electrical_contract_consistency_architecture.py --durations=10
+  ```
+
+#### LINT-357 — Cross-check explicit PCB return schematic-pin mappings
+
+- **Status:** Implemented as optional contract consistency validation. A PCB
+  return endpoint may name its corresponding exact schematic `reference.pin`;
+  when present, that pin/net assignment participates in the existing exact
+  assignment checks. The model requires the pin reference to match the PCB
+  footprint reference but allows the PCB pad number and schematic pin number to
+  differ.
+- **Gap:** PCB return requirements previously named exact PCB pads and nets,
+  while grounding and pin-relationship contracts named schematic pins. The
+  repository had no independently authored link between those identities, so a
+  contradictory PCB return map could not be compared with the schematic
+  requirements without guessing that pad numbers equal symbol pin numbers.
+- **Predicate:** For each required PCB return endpoint with an explicit
+  `schematic_pin`, add `schematic_pin -> endpoint.net` to exact authored
+  assignment consistency. Reject conflicts with authored grounding and explicit
+  pin relationships. Pending and not-applicable return maps add no assignments;
+  endpoints that omit `schematic_pin` retain the previous behavior.
+- **Boundary:** This validates agreement among authored maps; it does not create
+  the mapping, infer a required return domain, prove native schematic or PCB
+  connectivity, inspect return copper geometry, or establish physical
+  continuity. The mapping remains a project-owned requirement and the existing
+  source-bound PCB return check remains responsible for board copper evidence.
+- **Regression evidence:** Synthetic fault/control cases cover grounding
+  disagreement, pin-relationship disagreement, a matching map with pad number 9
+  mapped to schematic pin 7, omitted mappings, pending/not-applicable states,
+  and invalid cross-reference mappings. The focused Docker Python 3.11 run
+  passed `192` electrical-contract, PCB-return, and architecture tests. Ruff,
+  formatting, and focused Pyright passed with zero diagnostics; the changed-file
+  Markdown check and repository `mdrepo` check passed. The native evidence and
+  parity tests that require a separate public template checkout were outside
+  this contract-only selection. No native KiCad lane is required because the
+  check rejects contradictory authored maps before source evidence is captured.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_electrical_pcb_return_contract_consistency.py \
+    -m 'design_lint and evidence_lint and return_path_lint' --durations=10
+  python -I -m pytest tests/test_electrical_contract_consistency_architecture.py \
+    -m 'architecture and rule_gate_integrity' --durations=10
   ```
 
 ## Completion and release gate
