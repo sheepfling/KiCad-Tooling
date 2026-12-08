@@ -726,6 +726,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-342 connector contact rating consistency (2026-12-08):** Extend the
+  authored-contract satisfiability check to connector contact `expected_net`
+  assignments, comparing them with grounding, mandatory power endpoints,
+  component rating maps, and `any` source alternatives. This checks explicit
+  requirements only; it does not infer connector intent or missing mappings.
 - **LINT-340 grounding and power-map consistency (2026-12-08):** Contract
   loading now rejects exact pin assignments that place a mandatory power
   endpoint on a different net from its grounding domain. For `any` source
@@ -19293,6 +19298,40 @@ acceptance threads while new lint features proceed:
   checks passed 21 tests. The Docker lanes passed 3 native tests. Ruff,
   formatting, targeted Pyright (0 diagnostics), and `git diff --check` passed.
   Reviewer value and project applicability remain unmeasured.
+
+#### LINT-342 — Check connector contact rating nets against electrical maps
+
+- **Status:** Implemented as typed authored-contract validation; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** Connector contact current requirements declare each contact's
+  exact `expected_net`, but the existing consistency check ignored those
+  assignments. A contact rating could therefore assign a connector pin to one
+  net while grounding, power connectivity, or another component rating map
+  assigned it elsewhere.
+- **Check:** Compare connector reference/pin-number pairs with exact grounding
+  pins, mandatory power endpoints, component voltage and power rating maps,
+  and one another. For a power source group with `selection: "any"`, reject
+  only when every alternative contact-rated endpoint contradicts the rail net.
+  Diagnostics name the pin, authored requirements, and conflicting net names.
+- **Policy and limits:** Pin identity is case-insensitive; exact net names are
+  compared as authored. Pending and not-applicable sections remain unknown.
+  This validates only contradictions among present requirements; it does not
+  infer connector function, intended return sharing, missing contact ratings,
+  map completeness, source connectivity, board intent, or PCB copper continuity.
+- **Fixtures:** Tooling-owned synthetic faults cover conflicts with grounding,
+  mandatory power endpoints, and component rating maps, plus an `any` source
+  group whose alternatives all conflict. Controls cover a matching exact net,
+  an `any` group with one viable unrated alternative, and pending or
+  not-applicable contact maps.
+- **Verification:** The three focused contract suites passed 35 tests; pytest
+  marker, module-size, electrical-model ownership, and lint-suite architecture
+  checks passed 21 tests. The Docker-backed native component-rating
+  compatibility lane passed 1 test using the separate public template checkout
+  at revision `0ed87b8ea8f3d5db958d32507ae5be5f52fff9de`. Ruff, formatting,
+  targeted Pyright (0 diagnostics), and `git diff --check` passed. Native
+  compatibility evidence does not make a native export necessary for this
+  typed consistency check. Reviewer value and project applicability are
+  unmeasured.
 
 ## Completion and release gate
 

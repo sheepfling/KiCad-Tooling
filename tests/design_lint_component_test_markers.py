@@ -27,6 +27,7 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_led_rail_bridge.py",
         "tests/test_electrical_component_rating_parity.py",
         "tests/test_electrical_component_rating_consistency.py",
+        "tests/test_electrical_connector_rating_consistency.py",
         "tests/test_component_power_ratings.py",
         "tests/test_component_voltage_ratings.py",
         "tests/test_component_rating_native_fixture_lane.py",

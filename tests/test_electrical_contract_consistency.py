@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.component_rating_models import (
     ComponentVoltageRatingAnalysis,
     ComponentVoltageRatingRequirement,
 )
+from kicad_tooling.hwrepo.connector_contact_rating_models import ConnectorContactRatingAnalysis
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import (
@@ -143,6 +144,9 @@ def _contract(
     component_power_ratings: (
         ComponentPowerRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ) = None,
+    connector_contact_ratings: (
+        ConnectorContactRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -156,6 +160,7 @@ def _contract(
         power_connectivity=power_connectivity,
         component_voltage_ratings=component_voltage_ratings,
         component_power_ratings=component_power_ratings,
+        connector_contact_ratings=connector_contact_ratings,
         power=not_applicable,
         high_frequency=not_applicable,
     )

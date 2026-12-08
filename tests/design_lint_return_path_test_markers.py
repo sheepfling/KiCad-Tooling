@@ -51,6 +51,7 @@ RETURN_PATH_LINT_TEST_MODULES = frozenset(
         "tests/test_electrical_pcb_return_path_parity.py",
         "tests/test_electrical_return_contracts.py",
         "tests/test_electrical_component_rating_consistency.py",
+        "tests/test_electrical_connector_rating_consistency.py",
         "tests/test_electrical_serial_peer_parity.py",
         "tests/test_hosted_pcb_lane_boundaries.py",
         "tests/test_i2c_peer_reference_native_fixture_lane.py",

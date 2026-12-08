@@ -44,7 +44,7 @@ def test_component_rating_pin_nets_cannot_conflict_with_grounding(rating_kind: s
         _contract(_grounding(("OTHER_RETURN", ("R50.2",))), None, **rating_argument)
 
     message = str(error.value)
-    assert "Component rating and grounding requirements conflict" in message
+    assert "Rating and grounding requirements conflict" in message
     assert "R50.2" in message
     assert "'RETURN'" in message
     assert "'OTHER_RETURN'" in message
@@ -74,7 +74,7 @@ def test_component_rating_pin_nets_cannot_conflict_with_mandatory_power_endpoint
         )
 
     message = str(error.value)
-    assert "Component rating and power-connectivity requirements conflict" in message
+    assert "Rating and power-connectivity requirements conflict" in message
     assert "U40.1" in message
     assert "'OTHER'" in message
     assert "'VIN_IN'" in message
@@ -137,7 +137,7 @@ def test_voltage_and_power_rating_maps_cannot_assign_conflicting_nets_to_one_pin
         )
 
     message = str(error.value)
-    assert "Component rating requirements conflict for pin 'R50.2'" in message
+    assert "Rating requirements conflict for pin 'R50.2'" in message
     assert "component voltage rating 'voltage-r50'" in message
     assert "component power rating 'power-r50'" in message
 

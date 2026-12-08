@@ -7,6 +7,7 @@ from .component_rating_models import (
     ComponentPowerRatingAnalysis,
     ComponentVoltageRatingAnalysis,
 )
+from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .grounding_models import GroundingAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 from .power_connectivity_models import (
@@ -66,15 +67,18 @@ def validate_grounding_power_consistency(
             )
 
 
-def validate_component_rating_connectivity_consistency(
+def validate_rating_connectivity_consistency(
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
     power: PowerConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     voltage_ratings: (
         ComponentVoltageRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ),
     power_ratings: (ComponentPowerRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None),
+    connector_contact_ratings: (
+        ConnectorContactRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ),
 ) -> None:
-    """Reject rating pin/net assignments that contradict grounding or power maps."""
+    """Reject authored pin/net requirements that contradict grounding or power maps."""
     assignments: dict[str, tuple[str, str, str]] = {}
     for label, analysis in (
         ("component voltage rating", voltage_ratings),
@@ -84,15 +88,23 @@ def validate_component_rating_connectivity_consistency(
             continue
         for requirement in analysis.requirements:
             for pin, net in zip(requirement.pins, requirement.nets, strict=True):
-                current = (pin, net, f"{label} {requirement.id!r}")
-                previous = assignments.get(pin.casefold())
-                if previous is not None and previous[1] != net:
-                    raise ValueError(
-                        "Component rating requirements conflict for pin "
-                        f"{pin!r}: {previous[2]} assigns {previous[1]!r}, while "
-                        f"{current[2]} assigns {net!r}."
-                    )
-                assignments[pin.casefold()] = current
+                _record_rating_assignment(
+                    assignments,
+                    pin,
+                    net,
+                    f"{label} {requirement.id!r}",
+                )
+
+    if isinstance(connector_contact_ratings, ConnectorContactRatingAnalysis):
+        for requirement in connector_contact_ratings.requirements:
+            for contact in requirement.contacts:
+                pin = f"{requirement.reference}.{contact.pin_number}"
+                _record_rating_assignment(
+                    assignments,
+                    pin,
+                    contact.expected_net,
+                    f"connector contact rating {requirement.id!r}/{contact.id!r}",
+                )
 
     if not assignments:
         return
@@ -103,7 +115,7 @@ def validate_component_rating_connectivity_consistency(
             ground_assignment = ground_nets.get(pin_key)
             if ground_assignment is not None and ground_assignment[1] != rating_net:
                 raise ValueError(
-                    "Component rating and grounding requirements conflict for pin "
+                    "Rating and grounding requirements conflict for pin "
                     f"{pin!r}: {rating_source} assigns {rating_net!r}, while grounding "
                     f"assigns {ground_assignment[1]!r}."
                 )
@@ -116,7 +128,7 @@ def validate_component_rating_connectivity_consistency(
         rating_assignment = assignments.get(pin_key)
         if rating_assignment is not None and rating_assignment[1] != power_net:
             raise ValueError(
-                "Component rating and power-connectivity requirements conflict for pin "
+                "Rating and power-connectivity requirements conflict for pin "
                 f"{pin!r}: {rating_assignment[2]} assigns {rating_assignment[1]!r}, "
                 f"while the power map assigns {power_net!r}."
             )
@@ -135,10 +147,28 @@ def validate_component_rating_connectivity_consistency(
             blocked_alternatives.append(f"{endpoint.id!r}: {', '.join(conflicts)}")
         else:
             raise ValueError(
-                "Component rating and power-connectivity requirements conflict for source "
+                "Rating and power-connectivity requirements conflict for source "
                 f"group {group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
+
+
+def _record_rating_assignment(
+    assignments: dict[str, tuple[str, str, str]],
+    pin: str,
+    net: str,
+    source: str,
+) -> None:
+    """Store one exact authored pin/net pair or report its conflicting source."""
+    current = (pin, net, source)
+    previous = assignments.get(pin.casefold())
+    if previous is not None and previous[1] != net:
+        raise ValueError(
+            "Rating requirements conflict for pin "
+            f"{pin!r}: {previous[2]} assigns {previous[1]!r}, while "
+            f"{source} assigns {net!r}."
+        )
+    assignments[pin.casefold()] = current
 
 
 def validate_power_pin_relationship_consistency(
