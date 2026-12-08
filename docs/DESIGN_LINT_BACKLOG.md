@@ -19408,7 +19408,7 @@ acceptance threads while new lint features proceed:
   module-size selector passed 52 tests. Ruff, formatting, targeted Pyright
   (zero diagnostics), and `git diff --check` passed. Local Rumdl could not start
   because its native binary is unavailable; the tagged hosted acceptance run
-  remains the documentation-lint check. A native KiCad export is not needed
+  `v0.5.3rc1057` (`48099077416`) passed. A native KiCad export is not needed
   for typed contract satisfiability. Reviewer value and project applicability
   are unmeasured.
 
