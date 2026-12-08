@@ -65,6 +65,9 @@ from .pcb_dru_unknown_disallowed_object_review import (
     unknown_custom_drc_disallowed_object_candidates,
 )
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
+from .pcb_required_board_only_hole_edge_clearance import (
+    required_board_only_hole_edge_clearance_candidates,
+)
 from .project_models import ProjectConfig
 from .source_state_models import SourceHashInventory
 
@@ -76,8 +79,15 @@ def collect_pcb_dru_candidates(
     source_hashes: SourceHashInventory,
     native_summary: Path,
 ) -> tuple[Candidate, ...]:
-    """Collect PCB custom-rule and mechanical-edge review candidates."""
+    """Collect source-bound PCB custom-rule and authored mechanical candidates."""
     return (
+        *required_board_only_hole_edge_clearance_candidates(
+            root,
+            config,
+            policy,
+            source_hashes,
+            native_summary,
+        ),
         *mechanical_edge_rule_coverage_candidates(
             root,
             config,

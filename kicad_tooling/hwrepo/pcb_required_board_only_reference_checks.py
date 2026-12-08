@@ -100,14 +100,24 @@ def required_board_only_reference_map_sha256(
                     }
                 )
             hole_records.append(record)
-        canonical_requirements.append(
-            {
-                "reference": item.reference,
-                "footprint": item.footprint,
-                "basis": item.basis,
-                "holes": hole_records,
-            }
-        )
+        requirement_record: dict[str, object] = {
+            "reference": item.reference,
+            "footprint": item.footprint,
+            "basis": item.basis,
+            "holes": hole_records,
+        }
+        if item.npth_board_edge_clearance_rule_name is not None:
+            requirement_record.update(
+                {
+                    "npth_board_edge_clearance_rule_name": (
+                        item.npth_board_edge_clearance_rule_name
+                    ),
+                    "npth_board_edge_clearance_minimum_nm": (
+                        item.npth_board_edge_clearance_minimum_nm
+                    ),
+                }
+            )
+        canonical_requirements.append(requirement_record)
     payload = {
         "schema_version": requirements.schema_version,
         "basis": requirements.basis,

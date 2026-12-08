@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 446 rules are implemented with synthetic regression coverage.
+The following 447 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 446 active rules.
+The catalog currently contains 447 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -857,6 +857,7 @@ skipped under prerelease policy.
 - `pcb.board_only_footprint`
 - `pcb.required_fitted_reference`
 - `pcb.required_board_only_reference`
+- `pcb.required_board_only_hole_edge_clearance`
 - `pcb.touch_pad_reference_clearance`
 - `pcb.fiducial_count`
 - `connector.return_distribution`
@@ -5105,7 +5106,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 446 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 447 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36757,6 +36758,64 @@ acceptance threads while new lint features proceed:
   runs on the digest-pinned KiCad 10.0.0 and 10.0.5 Docker images with
   `KICAD_RUN_NATIVE_PCB_FIXTURES=1`.
 
+#### LINT-657 — Require authored board-only NPTH-to-edge DRC coverage
+
+- **Status:** Implemented as `pcb.required_board_only_hole_edge_clearance`;
+  independent project requirements default to `block`, and projects may select
+  `review` or `off` with the standard rule override.
+- **Gap:** LINT-655 and LINT-656 verify authored circular and obround NPTH
+  geometry, but do not require a project-specific minimum between those holes
+  and `Edge.Cuts`. Native DRC may not contain a rule that enforces the reviewed
+  mechanical drawing requirement.
+- **Contract:** Board-only map schema 4 retains circular and obround geometry
+  and adds an exact native rule name plus a positive minimum per reference. The
+  minimum applies to every mapped NPTH hole on that reference. The project
+  owner supplies the requirement basis and value; the lint invents no universal
+  clearance.
+- **Predicate:** Require one named `physical_hole_clearance` constraint with
+  the exact authored minimum and condition
+  `A.Reference == '<reference>' && B.Layer == 'Edge.Cuts'`. Ignored,
+  downgraded, malformed, or unresolved constraints, mismatched scope or bound,
+  and later rules that may override the selected scope do not count as coverage.
+  The `.kicad_dru`, board, project settings, retained native DRC, and authored
+  map remain source-bound.
+- **Exact version boundary:** The synthetic NPTH fault/control passed the
+  conditional rule on digest-pinned KiCad 10.0.5. The same conditional rule
+  missed the fault on pinned KiCad 10.0.0; the lint blocks that exact version
+  as unsupported rather than treating the miss as a pass. KiCad's [DRC
+  documentation][kicad-10-drc] distinguishes drilled-hole clearance from the
+  board-edge milling check for copper and oval holes.
+- **Fixtures:** The synthetic H1 hole has a 0.475 mm measured gap against a
+  1 mm authored minimum; the valid control moves the same 3.2 mm NPTH inward.
+  The native lane proves fault/control behavior in both pinned images and the
+  version boundary. Host cases cover exact rule binding, ignored checks,
+  severity, later-rule ambiguity, map hashing, missing requirements, and
+  per-project override. CLI and MCP return the same source-bound finding for a
+  mismatched native minimum. The [fixture README][lint657] records the
+  synthetic geometry and native-version observation. Fixtures contain no
+  external project data.
+- **Boundary:** This rule verifies requirement-to-DRC coverage and native rule
+  behavior, not the geometry of arbitrary production boards. KiCad DRC measures
+  geometry; `pcb.required_board_only_reference` checks the mapped reference and
+  hole geometry. Passing does not approve fabrication or assembly.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_pcb_required_board_only_hole_edge_clearance.py \
+    tests/test_design_lint_mcp_parity_pcb_required_board_only_hole_edge_clearance.py \
+    -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.required_board_only_hole_edge_clearance")'
+  ```
+
+  The exact native selector uses the same rule ID plus `native_kicad` and
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1`.
+- **Verification (2026-12-07):** The focused PCB lint selection passed 41 tests
+  with 25 unrelated tests deselected. The digest-pinned Docker native lanes
+  passed all 6 fault/control cases across KiCad 10.0.0, 10.0.5, and the
+  adjacent hole-geometry baselines. Ruff check/format, targeted Pyright,
+  `rumdl` for the three changed docs, and `mdrepo check .` passed. The new
+  implementation and dedicated regression modules remain below 500 lines.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -36772,6 +36831,7 @@ not establish electrical approval, manufacturing readiness, PCB fabrication
 quality, or first-article continuity.
 
 [thomson-kicad-review]: <https://github.com/holla2040/ThomsonLint/blob/main/docs/KiCad_Review_Guide.md>
+[lint657]: ../tests/fixtures/design_lint/pcb-required-board-only-hole-edge-clearance/README.md
 [happy-crystal-detector]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/scripts/signal_detectors.py#L818-L950
 [happy-datasheets]: <https://github.com/aklofas/kicad-happy#-datasheets--sync-and-extract>
 [malformed-netclass-rule]: DESIGN_LINT.md#review-malformed-pcb-netclass-assignment-shapes

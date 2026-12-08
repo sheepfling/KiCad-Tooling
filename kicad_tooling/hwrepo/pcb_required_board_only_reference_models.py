@@ -132,9 +132,22 @@ class PcbRequiredBoardOnlyReference(StrictModel):
     footprint: NonEmptyText
     basis: NonEmptyText
     holes: tuple[PcbRequiredBoardOnlyHoleGeometry, ...] = ()
+    npth_board_edge_clearance_rule_name: Identifier | None = None
+    npth_board_edge_clearance_minimum_nm: PositiveCount | None = None
 
     @model_validator(mode="after")
-    def unique_hole_ids(self) -> PcbRequiredBoardOnlyReference:
+    def validate_hole_requirements(self) -> PcbRequiredBoardOnlyReference:
+        clearance_is_declared = (
+            self.npth_board_edge_clearance_rule_name is not None
+            or self.npth_board_edge_clearance_minimum_nm is not None
+        )
+        if clearance_is_declared and (
+            self.npth_board_edge_clearance_rule_name is None
+            or self.npth_board_edge_clearance_minimum_nm is None
+        ):
+            raise ValueError("NPTH board-edge clearance needs both a native rule name and minimum")
+        if clearance_is_declared and not self.holes:
+            raise ValueError("NPTH board-edge clearance needs authored NPTH hole geometry")
         ids = tuple(item.id.casefold() for item in self.holes)
         if len(ids) != len(set(ids)):
             raise ValueError("Board-only hole IDs must be unique case-insensitively")
@@ -194,7 +207,7 @@ def _hole_tolerance_envelopes_overlap(
 class PcbRequiredBoardOnlyReferenceMap(StrictModel):
     """Reviewed base-assembly requirements for explicit board-only references."""
 
-    schema_version: Literal["1", "2", "3"] = "1"
+    schema_version: Literal["1", "2", "3", "4"] = "1"
     basis: NonEmptyText
     requirements: Annotated[tuple[PcbRequiredBoardOnlyReference, ...], Field(min_length=1)]
 
@@ -206,12 +219,26 @@ class PcbRequiredBoardOnlyReferenceMap(StrictModel):
         holes = tuple(hole for item in self.requirements for hole in item.holes)
         has_hole_geometry = bool(holes)
         has_obround_geometry = any(item.shape == "obround" for item in holes)
+        clearance_rules = tuple(
+            item.npth_board_edge_clearance_rule_name
+            for item in self.requirements
+            if item.npth_board_edge_clearance_rule_name is not None
+        )
+        has_edge_clearance = bool(clearance_rules)
         if self.schema_version == "1" and has_hole_geometry:
             raise ValueError("Board-only hole geometry requires map schema version 2")
+        if self.schema_version != "4" and has_edge_clearance:
+            raise ValueError("NPTH board-edge clearance requirements need map schema version 4")
         if self.schema_version == "2" and (not has_hole_geometry or has_obround_geometry):
             raise ValueError("Board-only map schema version 2 supports circular hole geometry")
         if self.schema_version == "3" and not has_obround_geometry:
             raise ValueError("Board-only map schema version 3 needs obround geometry requirements")
+        if self.schema_version == "4" and (not has_hole_geometry or not has_edge_clearance):
+            raise ValueError(
+                "Board-only map schema version 4 needs hole geometry and an NPTH edge rule"
+            )
+        if len(clearance_rules) != len({rule.casefold() for rule in clearance_rules}):
+            raise ValueError("NPTH board-edge clearance rule names must be unique")
         return self
 
 

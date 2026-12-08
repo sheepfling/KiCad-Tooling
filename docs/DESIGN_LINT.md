@@ -1133,7 +1133,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 446 active rules.
+The catalog currently contains 447 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -9105,11 +9105,49 @@ source.
 }
 ```
 
-The map activates the rule in `block` mode. A project may select `review` or
-`off`; explicitly enabling the rule without a map blocks coverage. Findings
-bind the canonical map, schematic netlist, board, native snapshot, KiCad
-version, image, and probe digests. The check does not establish mechanical
-purpose, edge clearance, fabrication, or assembly suitability.
+Schema version 4 retains both hole geometries and adds an optional edge-clearance
+requirement to a reference. The authored minimum applies to every NPTH hole
+listed for that reference; author the native rule name and minimum from the
+reviewed mechanical requirement:
+
+```json
+{
+  "schema_version": "4",
+  "basis": "Reviewed mounting drawing",
+  "requirements": [
+    {
+      "reference": "H1",
+      "footprint": "MountingHole:NPTH_3.2mm",
+      "basis": "H1 is a required board-only mounting point",
+      "holes": [
+        {
+          "id": "mount-1",
+          "center_nm": [40000000, 30000000],
+          "drill_diameter_nm": 3200000
+        }
+      ],
+      "npth_board_edge_clearance_rule_name": "mount-hole-edge-minimum",
+      "npth_board_edge_clearance_minimum_nm": 1000000
+    }
+  ]
+}
+```
+
+The named `.kicad_dru` rule must use `physical_hole_clearance` with the exact
+condition `A.Reference == 'H1' && B.Layer == 'Edge.Cuts'` and the authored
+minimum. `pcb.required_board_only_hole_edge_clearance` checks this
+source-bound rule coverage and defaults to `block` when a minimum is authored.
+The pinned native fault/control is verified on KiCad 10.0.5. KiCad 10.0.0 did
+not apply this conditional rule to the NPTH fault, so this gate blocks there.
+Native DRC measures actual geometry; the lint does not choose clearances or
+approve fabrication.
+
+The map continues to activate `pcb.required_board_only_reference` in `block`
+mode. A project may select `review` or `off`; explicitly enabling that rule
+without a map blocks coverage. Findings bind the canonical map, schematic
+netlist, board, native snapshot, KiCad version, image, and probe digests. The
+reference check does not establish mechanical purpose, fabrication, or assembly
+suitability.
 
 ## Review schematic and PCB component-value differences
 

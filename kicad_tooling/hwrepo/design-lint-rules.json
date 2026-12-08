@@ -18306,14 +18306,14 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "block",
-      "evidence_adapter": "Project-authored exact board-only reference and footprint map compared with a source-bound native schematic netlist and KiCad PCB footprint snapshot schema 12 or later; schema 2 circular NPTH entries require native schema 25+, and schema 3 obround entries require native schema 26 centerline evidence",
+      "evidence_adapter": "Project-authored exact board-only reference and footprint map compared with a source-bound native schematic netlist and KiCad PCB footprint snapshot schema 12 or later; schema 2 circular NPTH entries require native schema 25+, and schema 3 obround entries require native schema 26 centerline evidence; schema 4 carries optional named NPTH-to-Edge.Cuts requirements checked by a separate source-bound rule-coverage gate",
       "predicate": "For each explicitly mapped reference, require one native PCB footprint with the exact case-insensitive reference and exact case-insensitive footprint identifier, and require that reference to be absent from the source-bound schematic netlist. Schema 2 maps may require circular NPTH centers and drill diameters; schema 3 maps may also require obround centerline endpoints and drill widths, all with explicit nanometer tolerances. Reject ambiguous matches and report unmatched native NPTH holes. Never infer requirements from reference prefixes, footprint names, or peer boards.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 native pcbnew API; exact project version and digest-pinned image are checked"
       ],
       "limitations": [
         "The project owner must provide an independently reviewed exact reference, footprint identity, and requirement basis. Without a map, the rule is not requested; explicitly enabling the rule without a map blocks coverage.",
-        "Schema 2 geometry checks cover circular NPTH centers and drill diameters. Schema 3 adds obround NPTH centerline endpoints and drill widths using native schema 26 evidence. The project owner must author all tolerances. Edge clearance, mechanical purpose, fabrication, assembly suitability, and manufacturing approval remain outside this predicate.",
+        "Schema 2 checks circular NPTH centers and drill diameters; schema 3 adds obround centerline endpoints and drill widths using native schema 26 evidence. Schema 4 retains both geometries and can author an exact native NPTH-to-Edge.Cuts minimum. The separate pcb.required_board_only_hole_edge_clearance rule checks only native DRC coverage; the project owner supplies all geometry tolerances and clearance values.",
         "The check requires a source-bound schematic netlist and native PCB footprint inventory snapshot schema 12 or later. Missing, stale, duplicate, or unsupported evidence blocks coverage and never produces a clean result."
       ],
       "fault_fixtures": [
@@ -18361,6 +18361,56 @@
       ],
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_required_board_only_reference_checks.py#compare_required_board_only_references"
+    },
+    {
+      "rule_id": "pcb.required_board_only_hole_edge_clearance",
+      "title": "Authored board-only NPTH edge minimum lacks exact native DRC coverage",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "block",
+      "evidence_adapter": "Schema 4 project-authored board-only reference, NPTH geometry, named minimum, and native DRC rule compared with source-bound project, PCB, .kicad_dru, and retained native DRC evidence",
+      "predicate": "For each board-only reference that declares an NPTH board-edge clearance minimum and native rule name, require exactly one active physical_hole_clearance constraint with that minimum and the exact condition A.Reference == '<reference>' && B.Layer == 'Edge.Cuts'. Reject missing, malformed, ignored, downgraded, mismatched, oversized, or potentially overridden constraints. The exact conditional predicate is supported only on KiCad 10.0.5; KiCad 10.0.0 does not apply it to the synthetic NPTH fault.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.5 with the digest-pinned native DRC profile; KiCad 10.0.0 is explicitly unsupported for this conditional scope"
+      ],
+      "limitations": [
+        "The project owner must author the minimum, rule name, reference, hole geometry, and basis from an independently reviewed mechanical requirement. The rule does not infer universal clearances or mechanical intent.",
+        "This gate verifies source-bound native rule coverage, not measured geometry. KiCad DRC performs the geometric check; pcb.required_board_only_reference separately verifies the authored board-only footprint and NPTH geometry. Passing does not approve fabrication or assembly.",
+        "Only the exact A.Reference and B.Layer condition is accepted, and only on KiCad 10.0.5. The pinned KiCad 10.0.0 test demonstrates that the conditional custom rule misses the NPTH fault, so that version cannot produce a clean result for this gate."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_explicit_rule_without_a_map_blocks_but_default_is_unrequested",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_wrong_or_unsupported_native_rule_is_not_coverage",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_later_unknown_hole_clearance_rule_makes_coverage_ambiguous",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_project_level_hole_clearance_exclusion_is_not_coverage",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_candidate_is_source_bound_and_defaults_to_block_for_authored_map",
+        "tests.test_design_lint_mcp_parity_pcb_required_board_only_hole_edge_clearance.test_invalid_bound_finding_matches_cli_and_mcp",
+        "tests.test_pcb_required_board_only_hole_edge_clearance_native_fixture_lane.test_native_conditional_rule_fault_and_control_match_exact_version_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_exact_reference_and_edge_condition_cover_authored_minimum",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_later_exact_rule_for_a_different_reference_is_disjoint",
+        "tests.test_pcb_required_board_only_hole_edge_clearance_native_fixture_lane.test_native_conditional_rule_fault_and_control_match_exact_version_boundary"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_later_exact_rule_for_a_different_reference_is_disjoint",
+        "tests.test_pcb_required_board_only_hole_edge_clearance.test_clearance_map_digest_ignores_requirement_order_but_binds_minimum"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_models.py#PcbRequiredBoardOnlyReferenceMap",
+        "kicad_tooling/hwrepo/pcb_required_board_only_reference_checks.py#required_board_only_reference_map_sha256",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_edge_clearance.py#required_board_only_hole_edge_clearance_issue",
+        "kicad_tooling/hwrepo/pcb_required_board_only_hole_edge_clearance.py#required_board_only_hole_edge_clearance_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_dru_candidates.py#collect_pcb_dru_candidates",
+        "tests/test_pcb_required_board_only_hole_edge_clearance.py",
+        "tests/test_pcb_required_board_only_hole_edge_clearance_native_fixture_lane.py"
+      ],
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_required_board_only_hole_edge_clearance.py#required_board_only_hole_edge_clearance_issue"
     },
     {
       "rule_id": "pcb.fiducial_count",
