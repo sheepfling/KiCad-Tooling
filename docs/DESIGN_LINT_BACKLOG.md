@@ -19504,7 +19504,9 @@ acceptance threads while new lint features proceed:
   is 27 lines, fixture support 173 lines, and the RS-485 and shared consistency
   suites are 164 and 224 lines. Common consistency fixtures moved into one
   support module used by nine focused suites; the original test module shrank
-  from 369 to 224 lines. Hosted acceptance and reviewer value remain unmeasured.
+  from 369 to 224 lines. Hosted acceptance for `v0.5.3rc1062` passed run
+  `48114569870`, including the clean module-size and installed-wheel checks.
+  Reviewer value remains unmeasured.
 
 ## Completion and release gate
 
