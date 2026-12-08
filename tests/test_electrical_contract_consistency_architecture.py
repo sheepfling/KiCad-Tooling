@@ -139,6 +139,7 @@ def test_electrical_consistency_regressions_share_focused_fixture_support() -> N
         "test_electrical_rs485_consistency.py",
         "test_electrical_serial_peer_consistency.py",
         "test_electrical_spi_consistency.py",
+        "test_electrical_digital_peer_consistency.py",
         "test_electrical_usb_c_consistency.py",
     )
     for name in consumers:
@@ -167,3 +168,21 @@ def test_spi_assignment_adapter_stays_focused_and_is_directly_composed() -> None
     ).read_text(encoding="utf-8")
     assert "from .electrical_spi_contract_assignments import" in contract
     assert "spi_authored_pin_net_assignments(self.spi)" in contract
+
+
+def test_digital_peer_voltage_adapter_stays_focused_and_is_directly_composed() -> None:
+    root = Path(__file__).parents[1]
+    owner = (
+        root
+        / "kicad_tooling"
+        / "hwrepo"
+        / "electrical_digital_peer_voltage_contract_assignments.py"
+    )
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    contract = (
+        root / "kicad_tooling" / "hwrepo" / "electrical_analysis_contract_models.py"
+    ).read_text(encoding="utf-8")
+    assert "from .electrical_digital_peer_voltage_contract_assignments import" in contract
+    assert (
+        "digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)" in contract
+    )

@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.component_rating_models import (
 )
 from kicad_tooling.hwrepo.connector_contact_rating_models import ConnectorContactRatingAnalysis
 from kicad_tooling.hwrepo.control_input_models import ControlInputsAnalysis
+from kicad_tooling.hwrepo.digital_peer_voltage_models import DigitalPeerVoltageAnalysis
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.grounding_models import GroundDomain, GroundingAnalysis
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis
@@ -158,6 +159,9 @@ def electrical_analysis_contract(
     usb_c: UsbCAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     serial_peers: SerialPeerAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     spi: SpiAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    digital_peer_voltages: (
+        DigitalPeerVoltageAnalysis | AnalysisNotApplicable | AnalysisPending | None
+    ) = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -180,6 +184,7 @@ def electrical_analysis_contract(
         usb_c=usb_c,
         serial_peers=serial_peers,
         spi=spi,
+        digital_peer_voltages=digital_peer_voltages,
         power=not_applicable,
         high_frequency=not_applicable,
     )

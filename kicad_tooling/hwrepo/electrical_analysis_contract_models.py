@@ -31,6 +31,9 @@ from .electrical_contract_consistency import (
     validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
 )
+from .electrical_digital_peer_voltage_contract_assignments import (
+    digital_peer_voltage_authored_pin_net_assignments,
+)
 from .electrical_rs485_contract_assignments import rs485_authored_pin_net_assignments
 from .electrical_serial_peer_contract_assignments import (
     serial_peer_authored_pin_net_assignments,
@@ -225,6 +228,7 @@ class ElectricalAnalysisContract(StrictModel):
                 can_termination_authored_pin_net_assignments(self.can_termination)
                 + rs485_authored_pin_net_assignments(self.rs485)
                 + serial_peer_authored_pin_net_assignments(self.serial_peers)
+                + digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)
                 + spi_authored_pin_net_assignments(self.spi)
                 + usb_c_authored_pin_net_assignments(self.usb_c)
             ),

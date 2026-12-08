@@ -726,6 +726,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-351 digital-peer voltage assignment consistency (2026-12-08):**
+  Compare authored driver and receiver pin/net assignments with grounding,
+  power-connectivity, and component-rating maps. Pending and not-applicable
+  sections remain unknown; no missing ground or signal requirement is inferred.
 - **LINT-350 SPI assignment consistency (2026-12-08):** Compare project-authored
   SPI controller, device, bridge, and chip-select bias-array pin/net maps with
   grounding, power-connectivity, and component-rating maps. Unconnected or
@@ -19576,6 +19580,35 @@ acceptance threads while new lint features proceed:
   module-size scan also included two unrelated oversized files in unstaged
   work. Hosted acceptance for `v0.5.3rc1065` passed run `48127690353`, including
   the clean module-size and installed-wheel checks. Project applicability
+  remains unmeasured.
+
+#### LINT-351 — Cross-check digital-peer voltage pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** Each direct digital-peer voltage link names exact driver and
+  receiver pins and their shared net, but those pin/net assignments were not
+  compared with grounding, power-connectivity, or component-rating maps.
+- **Check:** Project the driver and receiver pin/net pairs from each authored
+  link into the shared assignment check. Diagnostics retain the link ID and
+  endpoint role.
+- **Policy and limits:** Pending and not-applicable digital-peer sections
+  create no assignments. This checks consistency among present requirements;
+  it does not infer a missing ground, signal, voltage limit, or peer link, and
+  does not prove off-board wiring or PCB copper continuity.
+- **Fixtures:** Synthetic contradictions with grounding, power-connectivity,
+  and component-voltage maps; matching direct peer nets; multiple links;
+  pending and not-applicable boundaries; independent grounding domains that
+  remain valid.
+- **Contract/version boundary:** Reads only `ElectricalAnalysisContract`
+  schema version `1`; this check invokes no KiCad parser or native tool and
+  makes no KiCad-version compatibility claim. No CLI/MCP surface changed.
+- **Verification:** The focused Docker Python 3.11 consistency and
+  architecture selection passed 127 tests, with 23 deselected; the
+  existing digital-peer voltage baseline passed 10 tests. Ruff,
+  formatting, and strict Pyright passed with zero diagnostics. The
+  module-size architecture check passed in the clean clone. Hosted
+  acceptance for `v0.5.3rc1066` is pending; project applicability
   remains unmeasured.
 
 ## Completion and release gate
