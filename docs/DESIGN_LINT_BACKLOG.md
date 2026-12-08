@@ -19573,9 +19573,10 @@ acceptance threads while new lint features proceed:
   selection passed 117 tests (13 deselected). Ruff, formatting, and strict
   Pyright passed with zero diagnostics. The adapter, new suite, shared test
   support, and architecture suite are 103, 170, 231, and 169 lines. The local
-  repository-wide module-size gate also sees two unrelated oversized modules
-  in unstaged work; the clean tagged checkout will run that gate. Project
-  applicability remains unmeasured.
+  module-size scan also included two unrelated oversized files in unstaged
+  work. Hosted acceptance for `v0.5.3rc1065` passed run `48127690353`, including
+  the clean module-size and installed-wheel checks. Project applicability
+  remains unmeasured.
 
 ## Completion and release gate
 
