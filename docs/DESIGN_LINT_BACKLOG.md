@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 275 rules are implemented with synthetic regression coverage.
+The following 276 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 275 active rules.
+The catalog currently contains 276 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -640,6 +640,7 @@ skipped under prerelease policy.
 - `bus.ethernet_data_label_mismatch`
 - `bus.ethernet_data_unconnected_pin`
 - `bus.ethernet_management_label_mismatch`
+- `bus.ethernet_management_same_net`
 - `bus.ethernet_management_unconnected_pin`
 - `bus.ethernet_management_signal_on_named_rail`
 - `bus.ethernet_signal_on_named_rail`
@@ -3616,7 +3617,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 275 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 276 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -19720,6 +19721,50 @@ acceptance threads while new lint features proceed:
   prerelease acceptance for `v0.5.3rc1069` passed run `48158305225`, including
   tag-scope resolution and installed-wheel validation against the separate
   template checkout.
+
+#### LINT-355 — Review Ethernet MDC/MDIO assigned to one net
+
+- **Status:** Implemented as default-`review`
+  `bus.ethernet_management_same_net`; projects can set `review`, `block`, or
+  `off`, or ignore an exact reviewed finding.
+- **Gap:** `bus.ethernet_management_label_mismatch` explicitly skips a same-IC
+  MDC/MDIO short. `bus.complementary_pair_assignment` covers Ethernet TD/RD
+  differential members but does not own the distinct management clock/data
+  pair, leaving this pin-function case without a review candidate.
+- **Predicate:** For a fitted U/IC with a complete native pin inventory and
+  exactly one native MDC and MDIO function, report when each has one native
+  assignment and both assignments resolve to the same exact schematic net.
+  DNP, open, ambiguous, duplicate-role, incomplete-inventory, and
+  output/output pairs remain outside the check.
+- **Policy and limits:** This is a deterministic heuristic, not an authored
+  electrical requirement or automatic defect verdict. It does not validate a
+  specific PHY pinout, intended test topology, PHY-to-controller wiring,
+  routed copper, or external continuity. Recognition is limited to exact
+  MDC/MDIO pin functions; alternate vendor function spellings are unsupported.
+- **Fixtures:** Synthetic same-net fault and separate-net control, plus DNP,
+  open, ambiguous, duplicate-role, output/output, incomplete-inventory,
+  order-stability, and net-split controls. Digest-pinned native KiCad 10.0.0
+  and 10.0.5 lanes repeat XML netlist and ERC exports from source-hashed
+  fixtures; native ERC reports no errors in either case. Fixture inputs are
+  tooling-owned and documented in the
+  [Ethernet management same-net fixture note](../tests/fixtures/design_lint/ethernet-management-same-net-native/README.md).
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_ethernet_management_same_net.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.ethernet_management_same_net")'
+
+  KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_SAME_NET_FIXTURES=1 \
+    python -I -m pytest tests/test_ethernet_management_same_net_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_same_net")'
+  ```
+
+- **Verification:** Focused Docker Python 3.11 tests passed, including exact
+  KiCad 10.0.0 and 10.0.5 source-bound fault/control exports. The test
+  runner reuses the typed two-wire native fixture contract and its repeatable
+  ERC/netlist lane. These synthetic results validate the predicate and
+  versioned source adapter; project applicability and false-positive rates
+  remain unmeasured.
 
 ## Completion and release gate
 

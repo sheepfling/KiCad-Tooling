@@ -348,6 +348,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_electrical_i2c_parity.py",
                 "tests/test_electrical_usb_c_parity.py",
                 "tests/test_design_lint_mcp_parity_usb_reference.py",
+                "tests/test_design_lint_mcp_parity_ethernet_management_same_net.py",
                 "tests/test_design_lint_mcp_parity_usb_c_sbu_unconnected.py",
                 "tests/test_design_lint_mcp_parity_i3c_unconnected.py",
                 "tests/test_design_lint_mcp_parity_transformer.py",

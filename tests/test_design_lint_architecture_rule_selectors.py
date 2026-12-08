@@ -151,6 +151,18 @@ RULE_NODE_CASES = (
         "tests/test_serial_tx_rx_same_net.py::test_same_net_uart_tx_rx_pair_is_reviewed_and_full_duplex_control_is_quiet",
     ),
     (
+        "bus.ethernet_management_same_net",
+        "tests/test_ethernet_management_same_net.py::test_same_net_mdc_mdio_requests_review_and_separate_control_is_quiet",
+    ),
+    (
+        "bus.ethernet_management_same_net",
+        "tests/test_ethernet_management_same_net_native_fixture_lane.py::test_native_ethernet_management_same_net_fault_and_control_repeat",
+    ),
+    (
+        "bus.ethernet_management_same_net",
+        "tests/test_design_lint_mcp_parity_ethernet_management_same_net.py::test_ethernet_management_same_net_cli_mcp_parity",
+    ),
+    (
         "bus.serial_endpoint_role_collision",
         "tests/test_serial_endpoint_role_collision.py::test_same_role_tx_and_rx_endpoint_pairs_request_review",
     ),

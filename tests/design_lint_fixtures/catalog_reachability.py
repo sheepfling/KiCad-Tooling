@@ -332,6 +332,10 @@ def catalog_reachability_rule_ids() -> set[str]:
         item.rule_id
         for item in candidates(ethernet_management_netlist(labels=("ETH_MDIO", "ETH_MDC")))
     )
+    result.update(
+        item.rule_id
+        for item in candidates(ethernet_management_netlist(labels=("ETH_MGMT", "ETH_MGMT")))
+    )
     peer_assignments = peer_netlist(assignments=(("PORT_A", "PORT_B"), ("DATA_A", "DATA_B")))
     peer_coverages = (
         None,

@@ -54,7 +54,7 @@ class SameNetCaseExpectation(StrictModel):
 class BusSignalPairFixtureExpectation(StrictModel):
     """Complete immutable contract for one shared bus-pair fixture runner."""
 
-    protocol: Literal["i2c", "i3c", "rs485", "usb", "usb-c"]
+    protocol: Literal["ethernet", "i2c", "i3c", "rs485", "usb", "usb-c"]
     pair_name: Identifier
     rule_id: DesignLintRuleId
     fixture_directory: RepositoryPath

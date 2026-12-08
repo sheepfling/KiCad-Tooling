@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 275 active rules.
+The catalog currently contains 276 active rules.
 
 ### Review project-authored courtyard-to-edge DRC coverage
 
@@ -1023,6 +1023,27 @@ The checked-in native inputs are synthetic and their reviewed hashes are recorde
 KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_LABEL_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_ethernet_management_label_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_label_mismatch")'
+```
+
+### Ethernet MDC/MDIO assigned to one net
+
+`bus.ethernet_management_same_net` reviews a fitted IC when its exact native MDC and MDIO
+functions each have one assignment and both resolve to the same schematic net. It defaults to
+`review`; project policy can select `block` or `off`, and an exact reviewed finding can be ignored.
+The check skips DNP devices, open or ambiguous assignments, duplicate roles, incomplete native pin
+inventories, and output/output pairs. A same-net assignment can be intentional in a test or disabled
+interface, so this is a review heuristic rather than a defect verdict. It does not establish the PHY
+pinout, intended management topology, routed copper, or external continuity. Tooling-owned
+source-hashed native fault/control schematics for KiCad 10.0.0 and 10.0.5 are documented in the
+[fixture notes](../tests/fixtures/design_lint/ethernet-management-same-net-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest tests/test_ethernet_management_same_net.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.ethernet_management_same_net")'
+
+KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_SAME_NET_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_ethernet_management_same_net_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_same_net")'
 ```
 
 ### Ethernet management one-sided open pin review

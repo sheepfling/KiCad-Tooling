@@ -6912,6 +6912,49 @@
       "implementation_owner": "kicad_tooling/hwrepo/bus_ethernet_pair_labels.py#ethernet_management_label_mismatch_candidates"
     },
     {
+      "rule_id": "bus.ethernet_management_same_net",
+      "title": "Ethernet MDC/MDIO pins share one net",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For a fitted U/IC with a complete native pin inventory and exactly one exact MDC and one exact MDIO function, emit a REVIEW candidate when both pins have exactly one native net assignment and the assignments name the same schematic net. Skip DNP components, incomplete or duplicate-role pairs, open or multiply assigned pins, and pairs whose native types are both output.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned synthetic fixture lanes"
+      ],
+      "limitations": [
+        "Recognition is limited to exact native MDC and MDIO pin functions on fitted U/IC references. Alternate vendor spellings and endpoints without native function metadata remain unclassified.",
+        "A same-net assignment is a deterministic review clue, not a project-authored requirement or defect verdict. It does not establish the exact PHY pinout, intentional test topology, link behavior, or physical connectivity.",
+        "DNP, open, multiply assigned, duplicate-role, and incomplete-inventory cases are skipped. Pairs whose two native electrical types are output are left to native ERC to avoid a duplicate prompt.",
+        "The result concerns schematic net assignments only; it does not prove routed copper, off-board wiring, signal integrity, or manufacturing readiness."
+      ],
+      "fault_fixtures": [
+        "tests.test_ethernet_management_same_net.test_same_net_mdc_mdio_requests_review_and_separate_control_is_quiet",
+        "tests.test_ethernet_management_same_net_native_fixture_lane.test_native_ethernet_management_same_net_fault_and_control_repeat",
+        "tests.test_design_lint_mcp_parity_ethernet_management_same_net.test_ethernet_management_same_net_cli_mcp_parity"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_ethernet_management_same_net.test_same_net_mdc_mdio_requests_review_and_separate_control_is_quiet",
+        "tests.test_ethernet_management_same_net.test_dnp_open_ambiguous_duplicate_and_output_pairs_are_not_classified",
+        "tests.test_ethernet_management_same_net_native_fixture_lane.test_native_ethernet_management_same_net_fault_and_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_ethernet_management_same_net.test_reordering_is_stable_and_splitting_the_net_clears_the_finding"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_SAME_NET_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/ethernet_management_same_net.py#ethernet_management_same_net_candidates",
+        "kicad_tooling/hwrepo/bus_signal_pairs.py#ethernet_management_function_role",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/ethernet_management_same_net.py#ethernet_management_same_net_candidates"
+    },
+    {
       "rule_id": "bus.ethernet_management_unconnected_pin",
       "title": "Ethernet MDC/MDIO pair has one open pin",
       "status": "active",
