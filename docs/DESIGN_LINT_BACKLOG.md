@@ -726,6 +726,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-339 power maps and pin-relationship consistency (2026-12-08):**
+  Contract loading now cross-checks authored power endpoints against pin
+  relationships. Loads and `all` source groups are fixed exact-net assignments;
+  an `any` source group is rejected only if every alternative independently
+  conflicts with the pin rules. Synthetic fault/control cases and adjacent
+  power-map regressions pass. This checks contract satisfiability, not
+  requirement completeness or external electrical intent.
 - **LINT-338 grounding and pin-rule contract consistency (2026-12-08):**
   Contract loading now compares explicit grounding-domain assignments with
   authored pin relationships. Six synthetic contradiction/control cases pass.
@@ -19186,6 +19193,34 @@ acceptance threads while new lint features proceed:
   suites. The broader run remains red in other evidence, source-state,
   architecture, setup, and retained-replay tests. No native export or new
   CLI/MCP operation is required for this static contract check.
+
+#### LINT-339 — Check power maps and pin relationships together
+
+- **Status:** Implemented as typed contract validation; not a heuristic or
+  design-lint catalog rule.
+- **Problem:** A power connectivity map can require a source or load pin on an
+  exact rail while a separate pin rule requires that pin open, on a different
+  exact common net, or separate from another pin on the same rail.
+- **Check:** During contract loading, compare load endpoints and `all` source
+  groups with pin relationships. For an `any` source group, test each endpoint
+  against fixed power assignments and reject the group only when every
+  alternative conflicts. Exact net names remain case-sensitive; pin references
+  are matched case-insensitively.
+- **Policy and limits:** Pending or not-applicable power maps are unknown and
+  produce no conflict. The check does not infer missing endpoints or decide
+  whether the authored power map reflects board intent. Alternative groups are
+  evaluated independently against fixed assignments; combined satisfiability
+  across multiple optional groups is not solved. Native KiCad execution is not
+  needed because this gate validates typed authored requirements before source
+  comparison.
+- **Fixtures and verification:** Synthetic faults cover open and split loads,
+  conflicting named rails, and an `any` group with no viable endpoint. Controls
+  cover a compatible common rail, a viable alternative, and a pending map. The
+  focused contract selector passed 13 tests; adjacent power-connectivity and
+  pin-rule suites passed 21 tests; module-size, contract-model ownership, and
+  pytest-marker architecture checks passed 12 tests. Targeted Pyright reported
+  zero diagnostics; Ruff, formatting, and `git diff --check` passed. No
+  CLI/MCP surface changed.
 
 ## Completion and release gate
 

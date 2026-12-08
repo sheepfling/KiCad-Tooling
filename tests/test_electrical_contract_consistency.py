@@ -14,11 +14,14 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinConnectivityAnalysis,
     PinRelationshipRule,
 )
+from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
+from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.evidence_lint,
     pytest.mark.connector_lint,
+    pytest.mark.power_lint,
     pytest.mark.return_path_lint,
 ]
 
@@ -59,6 +62,7 @@ def _pin_connectivity(*rules: PinRelationshipRule) -> PinConnectivityAnalysis:
 def _contract(
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending,
     pin_connectivity: PinConnectivityAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    power_connectivity: PowerConnectivityAnalysis | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -69,6 +73,7 @@ def _contract(
         ngspice_version="not invoked in this fixture",
         grounding=grounding,
         pin_connectivity=pin_connectivity,
+        power_connectivity=power_connectivity,
         power=not_applicable,
         high_frequency=not_applicable,
     )
@@ -138,3 +143,68 @@ def test_pending_grounding_does_not_invent_a_cross_contract_conflict() -> None:
     )
 
     assert isinstance(contract.grounding, AnalysisPending)
+
+
+@pytest.mark.parametrize(
+    "rule",
+    (
+        _rule("open-load", "unconnected", ("U40.1",)),
+        _rule("split-loads", "separate_nets", ("U40.1", "U41.1")),
+        _rule("wrong-load-rail", "common_net", ("U40.1", "U41.1"), net="OTHER"),
+        _rule("wrong-input-rail", "common_net", ("J40.1", "J41.1"), net="OTHER"),
+    ),
+)
+def test_power_endpoint_relationship_contradictions_are_rejected(
+    rule: PinRelationshipRule,
+) -> None:
+    with pytest.raises(ValidationError) as error:
+        _contract(
+            _grounding(("UNUSED", ("J99.1",))),
+            _pin_connectivity(rule),
+            power_connectivity_requirement(),
+        )
+
+    assert "Power-connectivity and pin-connectivity requirements conflict" in str(error.value)
+    assert rule.id in str(error.value)
+
+
+def test_any_source_group_is_valid_when_one_endpoint_satisfies_pin_rules() -> None:
+    contract = _contract(
+        _grounding(("UNUSED", ("J99.1",))),
+        _pin_connectivity(_rule("unused-alternative", "unconnected", ("J40.1",))),
+        power_connectivity_requirement(source_selection="any"),
+    )
+
+    assert isinstance(contract.power_connectivity, PowerConnectivityAnalysis)
+
+
+def test_any_source_group_is_rejected_when_all_alternatives_are_impossible() -> None:
+    with pytest.raises(ValidationError) as error:
+        _contract(
+            _grounding(("UNUSED", ("J99.1",))),
+            _pin_connectivity(
+                _rule("open-first", "unconnected", ("J40.1",)),
+                _rule("open-second", "unconnected", ("J41.1",)),
+            ),
+            power_connectivity_requirement(source_selection="any"),
+        )
+
+    assert "every alternative endpoint conflicts" in str(error.value)
+    assert "'barrel-input' conflicts with pin rule 'open-first'" in str(error.value)
+    assert "'terminal-input' conflicts with pin rule 'open-second'" in str(error.value)
+
+
+def test_matching_exact_power_relationships_and_pending_power_are_accepted() -> None:
+    compatible = _contract(
+        _grounding(("UNUSED", ("J99.1",))),
+        _pin_connectivity(_rule("same-load-rail", "common_net", ("U40.1", "U41.1"), net="VIN_IN")),
+        power_connectivity_requirement(),
+    )
+    pending = _contract(
+        _grounding(("UNUSED", ("J99.1",))),
+        _pin_connectivity(_rule("open-unmapped", "unconnected", ("J9.1",))),
+        AnalysisPending(reason="Synthetic power map is not ready."),
+    )
+
+    assert isinstance(compatible.power_connectivity, PowerConnectivityAnalysis)
+    assert isinstance(pending.power_connectivity, AnalysisPending)
