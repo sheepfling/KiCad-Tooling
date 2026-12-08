@@ -36,6 +36,9 @@ from tests.design_lint_fixtures.catalog_reachability_pcb_scope_omissions import 
 from tests.design_lint_fixtures.catalog_reachability_pcb_track_angle_geometry import (
     track_angle_geometry_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_pcb_track_width_islands import (
+    track_width_island_rule_ids,
+)
 from tests.design_lint_fixtures.jtag_generic_connector_pair import generic_jtag_connector_netlist
 from tests.design_lint_fixtures.pcb_signal_path import incomplete_signal_report, path_map
 from tests.test_pcb_drc_coverage import incomplete_report as incomplete_pair_report
@@ -414,5 +417,6 @@ def pcb_rule_ids() -> set[str]:
     result.update(custom_drc_layer_rule_ids())
     result.update(custom_drc_deprecated_function_rule_ids())
     result.update(track_angle_geometry_rule_ids())
+    result.update(track_width_island_rule_ids())
     result.update(unmapped_pcb_scope_rule_ids())
     return result

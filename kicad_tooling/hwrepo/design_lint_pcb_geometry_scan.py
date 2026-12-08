@@ -14,16 +14,15 @@ from .design_lint_pcb_fiducial_scan import blocked_pcb_fiducial_coverage
 from .design_lint_pcb_geometry_capture import capture_pcb_geometry_source
 from .design_lint_pcb_geometry_fast_paths import pcb_geometry_fast_path_reports
 from .design_lint_pcb_geometry_modes import resolve_pcb_geometry_scan_modes
+from .design_lint_pcb_geometry_review_candidates import pcb_geometry_review_candidates_for_scan
 from .design_lint_pcb_layout_coverage import layout_coverage_reports
 from .design_lint_pcb_measurement_coverage import measurement_coverage_reports
 from .design_lint_pcb_route_skew_scan import (
     measure_route_skew_for_geometry_scan,
 )
 from .design_lint_pcb_thermal_via_scan import blocked_thermal_via_coverage
-from .design_lint_pcb_track_angle_geometry_scan import (
-    track_angle_geometry_candidates_for_scan,
-    track_angle_geometry_scan_required,
-)
+from .design_lint_pcb_track_angle_geometry_scan import track_angle_geometry_scan_required
+from .design_lint_pcb_track_width_island_scan import track_width_island_scan_required
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_types import Candidate
 from .discovery import ProjectConfig
@@ -61,10 +60,6 @@ from .pcb_touch_pad_clearance_models import (
 from .pcb_track_width_models import (
     PcbTrackWidthCoverageReport,
     PcbTrackWidthMap,
-)
-from .pcb_via_pad import (
-    pcb_via_pad_overlap_candidates,
-    unavailable_via_pad_overlap_candidates,
 )
 from .project_models import ProjectKind
 
@@ -116,6 +111,7 @@ def scan_pcb_geometry(
         and thermal_via_map is None
         and fiducial_map is None
         and not track_angle_geometry_scan_required(config, policy)
+        and not track_width_island_scan_required(config, policy)
         and scan_modes.disabled["via_pad_overlap"]
         and not scan_modes.inventory_required
     ):
@@ -123,11 +119,12 @@ def scan_pcb_geometry(
             *pcb_geometry_fast_path_reports(
                 config, policy, inventory_mode=inventory_mode, mode="not_requested"
             ),
-            track_angle_geometry_candidates_for_scan(config, policy, coach.source_hashes),
+            pcb_geometry_review_candidates_for_scan(config, policy, coach.source_hashes),
         )
     if (
         all(scan_modes.disabled.values())
         and not track_angle_geometry_scan_required(config, policy)
+        and not track_width_island_scan_required(config, policy)
         and scan_modes.disabled["via_pad_overlap"]
         and not scan_modes.route_measurement_active
     ):
@@ -135,7 +132,7 @@ def scan_pcb_geometry(
             *pcb_geometry_fast_path_reports(
                 config, policy, inventory_mode=inventory_mode, mode="disabled"
             ),
-            track_angle_geometry_candidates_for_scan(config, policy, coach.source_hashes),
+            pcb_geometry_review_candidates_for_scan(config, policy, coach.source_hashes),
         )
     board_relative = Path(config.project).with_suffix(".kicad_pcb").as_posix()
     output = root / "build" / "design-lint" / f"pcb-geometry-{uuid4().hex[:12]}"
@@ -271,17 +268,13 @@ def scan_pcb_geometry(
             touch_pad_clearance_report,
             inventory_report,
             thermal_via_report,
-            track_angle_geometry_candidates_for_scan(
+            pcb_geometry_review_candidates_for_scan(
                 config,
                 policy,
                 coach.source_hashes,
                 evidence=evidence,
                 netlist_sha256=netlist_sha256,
-            )
-            + (
-                pcb_via_pad_overlap_candidates(evidence, netlist_sha256)
-                if not scan_modes.disabled["via_pad_overlap"]
-                else ()
+                via_pad_overlap_enabled=not scan_modes.disabled["via_pad_overlap"],
             ),
         )
     except (OSError, ValueError, TypeError) as exc:
@@ -476,15 +469,11 @@ def scan_pcb_geometry(
         touch_pad_clearance_report,
         inventory_report,
         thermal_via_report,
-        track_angle_geometry_candidates_for_scan(
+        pcb_geometry_review_candidates_for_scan(
             config,
             policy,
             coach.source_hashes,
             issue=issue,
-        )
-        + (
-            unavailable_via_pad_overlap_candidates(config, coach.source_hashes, issue)
-            if not scan_modes.disabled["via_pad_overlap"]
-            else ()
+            via_pad_overlap_enabled=not scan_modes.disabled["via_pad_overlap"],
         ),
     )

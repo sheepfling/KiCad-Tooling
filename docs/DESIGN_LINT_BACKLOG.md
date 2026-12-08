@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 452 rules are implemented with synthetic regression coverage.
+The following 453 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 452 active rules.
+The catalog currently contains 453 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -846,6 +846,7 @@ skipped under prerelease policy.
 - `pcb.mechanical_edge_clearance_rule_coverage`
 - `pcb.track_angle_rule_coverage`
 - `pcb.track_angle_geometry_review`
+- `pcb.track_width_island_review`
 - `pcb.track_angle_unmapped_native_rule`
 - `pcb.unmapped_acute_track_corner_review`
 - `pcb.unmapped_right_angle_track_corner_review`
@@ -5117,7 +5118,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 452 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 453 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -37238,6 +37239,51 @@ acceptance threads while new lint features proceed:
   with `design_lint and pcb_lint and power_lint`; use
   `KICAD_RUN_NATIVE_NAMED_RETURN_WIDTH_MAP_FIXTURES=1` for the exact Docker
   export lane.
+
+#### LINT-666 — Review short PCB track-width islands
+
+- **Status:** Implemented as opt-in `pcb.track_width_island_review` with a
+  project-authored `pcb_track_width_consistency_map`. The rule defaults off;
+  each project can select REVIEW, BLOCK, or OFF and use the existing exact
+  fingerprint ignore lifecycle.
+- **Priority:** P3 review heuristic. Its initial value is drawing attention to
+  an unexplained local width dip that is within the project's minimum width
+  limits; it does not claim electrical defect detection.
+- **Cohort basis:** `kicad-tools` documents an advisory `width_island` rule
+  alongside a more complex `width_transition` rule. The local version adopts
+  only the short interior island concept and does not install the candidate
+  package or copy its implementation or boards. See the
+  [cohort source screen](DESIGN_LINT_COHORT_TRIALS.md#source-screen-kicad-tools-width-consistency-heuristic).
+- **Predicate:** On a source-bound native KiCad PCB connectivity snapshot,
+  inspect reciprocal straight track segments on one net and copper layer.
+  Group adjacent equal-width segments and prompt when an interior run's total
+  length is at most the project-authored `max_island_length_um`, and its width
+  is strictly less than both neighboring runs. Report the exact track UUIDs,
+  net, layer, widths, length, board/snapshot/probe/netlist hashes, version,
+  and image.
+- **Boundary:** The project supplies the maximum length; the tooling selects no
+  universal threshold or expected width. This heuristic does not assess
+  ampacity, impedance, clearance justification, pad neck-down behavior, or
+  manufacturer capability. It skips branches, pads, vias, arcs, ambiguous or
+  incomplete contacts, mid-span connections, and zone-only copper. A missing
+  source snapshot or unsupported KiCad version is incomplete evidence. Only
+  digest-pinned KiCad 10.0.0 and 10.0.5 have native fixture coverage.
+- **Fixtures and parity:** Tooling-owned synthetic boards cover a short narrow
+  fault, an over-threshold run, a uniform-width control, and a branch control.
+  Host cases cover inclusive project-selected thresholds, grouped runs,
+  ordering stability, unsupported versions, and opt-in policy. Docker tests
+  repeat native snapshots for both supported versions. Native DRC reports no
+  violations or unconnected items for these fixtures, while the heuristic
+  flags the injected width island only; this is incremental detection on the
+  synthetic case, not a real-board precision estimate. CLI and MCP return the
+  same typed finding through the shared service.
+- **Selection:** Run `tests/test_pcb_track_width_islands.py`,
+  `tests/test_design_lint_mcp_parity_pcb_track_width_island.py`, and
+  `tests/test_design_lint_architecture_pcb_track_width_island.py` with
+  `design_lint and pcb_lint and
+  design_lint_rule(rule_id="pcb.track_width_island_review")`. Run the native
+  lane with Docker and
+  `KICAD_RUN_NATIVE_TRACK_WIDTH_ISLAND_FIXTURES=1`.
 
 ## Completion and release gate
 

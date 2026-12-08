@@ -34,6 +34,7 @@ from .pcb_switching_loop_models import PcbSwitchingLoopMap
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
 from .pcb_track_angle_models import PcbTrackAngleMap
+from .pcb_track_width_consistency_models import PcbTrackWidthConsistencyMap
 from .pcb_track_width_models import PcbTrackWidthMap
 from .power_path_models import PowerPathMap
 from .power_sequence_models import PowerSequenceMap
@@ -85,6 +86,7 @@ class DesignLintPolicy(StrictModel):
     pcb_keepout_map: PcbKeepoutMap | None = None
     pcb_mechanical_edge_clearance_map: PcbMechanicalEdgeClearanceMap | None = None
     pcb_track_angle_map: PcbTrackAngleMap | None = None
+    pcb_track_width_consistency_map: PcbTrackWidthConsistencyMap | None = None
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None
     pcb_touch_pad_clearance_map: PcbTouchPadClearanceMap | None = None
     pcb_thermal_via_map: PcbThermalViaMap | None = None
@@ -142,5 +144,13 @@ class DesignLintPolicy(StrictModel):
             raise ValueError(
                 "Enabling power.component_supply_range_map_coverage requires "
                 "component_supply_voltage_range_map"
+            )
+        width_island_mode = next(
+            (item.mode for item in self.rules if item.rule_id == "pcb.track_width_island_review"),
+            "off",
+        )
+        if width_island_mode != "off" and self.pcb_track_width_consistency_map is None:
+            raise ValueError(
+                "Enabling pcb.track_width_island_review requires pcb_track_width_consistency_map"
             )
         return self

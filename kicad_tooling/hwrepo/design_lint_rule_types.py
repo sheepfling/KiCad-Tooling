@@ -337,6 +337,7 @@ DesignLintRuleId = Literal[
     "pcb.decoupling_proximity",
     "pcb.protection_entry_path",
     "pcb.minimum_track_width",
+    "pcb.track_width_island_review",
     "pcb.track_width_unmapped_native_rule",
     "pcb.power_pin_net_track_width_map_coverage",
     "pcb.named_supply_net_track_width_map_coverage",

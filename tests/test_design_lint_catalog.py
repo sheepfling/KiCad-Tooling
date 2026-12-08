@@ -130,6 +130,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "pcb.required_board_only_hole_edge_clearance",
             "pcb.required_board_only_hole_copper_clearance",
             "pcb.track_angle_geometry_review",
+            "pcb.track_width_island_review",
             "pcb.unmapped_acute_track_corner_review",
             "pcb.unmapped_right_angle_track_corner_review",
             "pcb.via_pad_overlap_review",

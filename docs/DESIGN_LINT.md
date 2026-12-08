@@ -1156,7 +1156,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 452 active rules.
+The catalog currently contains 453 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -1938,6 +1938,80 @@ KICAD_RUN_NATIVE_TRACK_ANGLE_GEOMETRY_FIXTURES=1 .venv/bin/python -I -m pytest \
 
 See [LINT-449](DESIGN_LINT_BACKLOG.md) and the
 [cohort source screen](DESIGN_LINT_COHORT_TRIALS.md).
+
+### Opt-in short track-width island review
+
+`pcb.track_width_island_review` flags a short, narrow run between wider routed
+segments as a review prompt. It is off by default and requires a
+project-authored maximum island length. This is a geometric consistency cue;
+it does not decide whether the width is electrically adequate or the change is
+intentional.
+
+Configure the threshold and enable the rule in `project.json`:
+
+```json
+{
+  "design_lint": {
+    "pcb_track_width_consistency_map": {
+      "schema_version": "1",
+      "basis": "Reviewed board-level width-island triage threshold",
+      "max_island_length_um": 3000
+    },
+    "rules": [
+      {
+        "rule_id": "pcb.track_width_island_review",
+        "mode": "review",
+        "reason": "Review short width changes on routed nets"
+      }
+    ]
+  }
+}
+```
+
+For a finding, the lint reports the net, copper layer, narrow and adjacent
+widths, measured length, and exact track UUIDs from the source-bound native
+PCB snapshot. It groups adjacent segments at the same width. A candidate is
+emitted only when the full interior run is no longer than the authored
+threshold and is narrower than both adjacent runs. Use `mode: "block"` only
+when that review prompt is part of the project's accepted gate; existing
+exact-fingerprint ignores can record reviewed exceptions. A project can set
+the rule to `off` independently.
+
+The analyzer traverses simple reciprocal straight-segment chains on one net
+and copper layer. It skips arcs, branches, pads, vias, ambiguous contacts,
+incomplete endpoints, mid-span contacts, and zone-only copper. The threshold
+applies board-wide; this setting does not author expected widths for individual
+nets. The rule does not calculate ampacity, impedance, clearance justification,
+pad neck-down behavior, or manufacturer capability, and it does not replace
+native DRC or the project's explicit width requirements. Unsupported KiCad
+versions and unavailable snapshots produce incomplete evidence instead of a
+clean result. Native fixtures currently validate KiCad 10.0.0 and 10.0.5.
+
+Run the host, CLI/MCP parity, and architecture slices:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_pcb_track_width_islands.py \
+  tests/test_design_lint_mcp_parity_pcb_track_width_island.py \
+  tests/test_design_lint_architecture_pcb_track_width_island.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.track_width_island_review")'
+```
+
+The Docker lane repeats synthetic fault and control boards on exact KiCad
+versions and confirms the default native DRC reports stay clear for those
+cases:
+
+```sh
+KICAD_RUN_NATIVE_TRACK_WIDTH_ISLAND_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_pcb_track_width_islands_native_fixture_lane.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.track_width_island_review")'
+```
+
+The tooling-owned boards and their limited comparison scope are documented in
+the [synthetic fixture README](../tests/fixtures/design_lint/pcb-track-width-islands/README.md).
+
+See [LINT-666](DESIGN_LINT_BACKLOG.md#lint-666--review-short-pcb-track-width-islands) and the
+[cohort source screen](DESIGN_LINT_COHORT_TRIALS.md#source-screen-kicad-tools-width-consistency-heuristic).
 
 ### Unmapped acute track-corner review
 

@@ -1,0 +1,5 @@
+(fp_lib_table
+  (lib (name "Synthetic") (type "KiCad")
+    (uri "${KIPRJMOD}/Synthetic.pretty") (options "")
+    (descr "Tooling-owned PCB width-island fixture footprints"))
+)

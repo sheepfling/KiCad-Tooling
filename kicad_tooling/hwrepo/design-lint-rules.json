@@ -18356,6 +18356,52 @@
       ]
     },
     {
+      "rule_id": "pcb.track_width_island_review",
+      "title": "Review short narrow-width islands in routed tracks",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_track_width_islands.py#short_track_width_island_measurements",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound native KiCad PCB schema 8+ reciprocal track endpoint contacts and integer-nanometer straight-segment geometry, bounded by a project-authored pcb_track_width_consistency_map",
+      "predicate": "When explicitly enabled with pcb_track_width_consistency_map, inspect only simple reciprocal straight-track chains on one net and copper layer. Group contiguous equal-width segments into runs and emit a REVIEW candidate for each interior run whose total measured length is at most the project's max_island_length_um and whose width is strictly less than both adjacent runs. The rule emits incomplete evidence when native capture fails or uses a KiCad version outside the validated set. It does not assess ampacity, impedance, or whether a width change is intentional.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned pcbnew snapshot fixtures only; other versions remain unconfirmed."
+      ],
+      "limitations": [
+        "This is an opt-in review heuristic inspired by the width-island category documented by kicad-tools; it adds no universal width or length threshold. The project supplies max_island_length_um, and a finding does not establish an electrical defect.",
+        "Only reciprocal same-net, same-layer endpoint contacts between straight segments in simple chains are evaluated. Branches, pads, vias, arcs, ambiguous contacts, incomplete endpoint records, mid-span contacts, and zone-only copper are not traversed.",
+        "The check measures relative width continuity only. It does not calculate ampacity, impedance, clearance justification, pad neck-down behavior, or manufacturer capability. Existing native DRC and authored current/impedance requirements remain separate checks."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_track_width_islands.test_short_narrow_island_reports_native_track_and_source_evidence",
+        "tests.test_pcb_track_width_islands_native_fixture_lane.test_native_width_island_fault_and_controls_repeat_on_exact_versions",
+        "tests.test_design_lint_mcp_parity_pcb_track_width_island.test_width_island_review_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_track_width_islands.test_equal_width_and_end_only_narrow_runs_are_valid_controls",
+        "tests.test_pcb_track_width_islands.test_nonreciprocal_and_cross_layer_contacts_are_not_guessed",
+        "tests.test_pcb_track_width_islands.test_branch_at_the_width_island_endpoint_splits_the_simple_chain",
+        "tests.test_pcb_track_width_islands_native_fixture_lane.test_native_width_island_fault_and_controls_repeat_on_exact_versions"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_track_width_islands.test_result_order_is_stable_when_snapshot_track_order_changes",
+        "tests.test_pcb_track_width_islands.test_threshold_is_inclusive_and_project_specific"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_TRACK_WIDTH_ISLAND_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_track_width_islands.py#short_track_width_island_measurements",
+        "kicad_tooling/hwrepo/pcb_track_width_islands.py#short_track_width_island_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_track_width_island_scan.py#track_width_island_candidates_for_scan",
+        "kicad_tooling/hwrepo/design_lint_pcb_geometry_review_candidates.py#pcb_geometry_review_candidates_for_scan",
+        "kicad_tooling/hwrepo/design_lint_pcb_geometry_scan.py#scan_pcb_geometry",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary"
+      ]
+    },
+    {
       "rule_id": "pcb.schematic_component_inventory",
       "title": "Schematic and native PCB component inventory differ",
       "status": "active",

@@ -1,0 +1,10 @@
+(footprint "ProbePTH"
+  (version 20240108)
+  (generator "pcbnew")
+  (layer "F.Cu")
+  (attr through_hole)
+  (fp_text reference "REF**" (at 0 -1.27) (layer "F.SilkS"))
+  (fp_text value "ProbePTH" (at 0 1.27) (layer "F.Fab"))
+  (pad "1" thru_hole circle (at 0 0) (size 1 1) (drill 0.3)
+    (layers "*.Cu" "*.Mask"))
+)

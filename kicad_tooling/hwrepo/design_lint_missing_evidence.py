@@ -190,6 +190,20 @@ def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintR
         missing_evidence_issues += (
             "Source-bound native PCB geometry evidence is unavailable for enabled near-right-angle track-corner review.",
         )
+    track_width_island_mode = next(
+        (item.mode for item in policy.rules if item.rule_id == "pcb.track_width_island_review"),
+        "off",
+    )
+    if track_width_island_mode != "off":
+        missing_evidence_issues += (
+            (
+                "Track-width island review requires a project-authored "
+                "pcb_track_width_consistency_map."
+                if policy.pcb_track_width_consistency_map is None
+                else "Source-bound native PCB geometry evidence is unavailable for enabled "
+                "track-width island review."
+            ),
+        )
     return DesignLintReport(
         status="BLOCKED",
         project_id=data.project_id,

@@ -2909,10 +2909,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 452 active rules. Each entry has a deterministic predicate, evidence
+contains 453 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 452 active rules, 378 default to `review`, 70 to `off`, and
+Of the 453 active rules, 378 default to `review`, 71 to `off`, and
 `pcb.required_fitted_reference`, `pcb.required_board_only_reference`,
 `pcb.required_board_only_hole_edge_clearance`, and
 `pcb.required_board_only_hole_copper_clearance` to `block`. Off-by-default checks include
@@ -3094,9 +3094,39 @@ precision or reviewer-time gain is claimed.
   are needed for blocking behavior. Applicability, false-positive rate, and reviewer effort remain
   unmeasured.
 
+## Source screen: kicad-tools width-consistency heuristic
+
+- **Source and license:** Reviewed the public [`kicad-tools` repository][kicad-tools-repo], its
+  declared MIT license, and the DRC and validation guide's
+  [`width_consistency` section][kicad-tools-width-consistency]. No package, implementation code,
+  board, or project source was installed or copied.
+- **Documented behavior:** The guide describes opt-in `width_island` warnings for short interior
+  track-width runs and `width_transition` warnings for selected neck-downs that do not appear
+  geometrically justified. It explicitly says these geometric heuristics do not check ampacity or
+  impedance.
+- **Local comparison:** Existing authored minimum track-width checks compare routed widths with
+  explicit net requirements. They do not look for a short, narrower run between wider runs when
+  that run still meets the authored minimum. No general-purpose relative-width consistency rule
+  was in the local catalog.
+- **Disposition:** Add only a conservative, default-off short-width-island review rule. A project
+  supplies one maximum island length; the local predicate requires a reciprocal simple chain and
+  an interior run narrower than both neighboring runs. The broader neck-down/obstacle analysis is
+  deferred. Findings are review prompts, not electrical defect claims.
+- **Evidence boundary:** Tooling-owned synthetic fixtures test the candidate shape and controls.
+  Exact-version Docker tests on KiCad 10.0.0 and 10.0.5 capture each board twice. Native DRC has
+  no violations or unconnected items on the fault and controls, while the local rule reports the
+  injected width island only; repeated source-bound candidates are stable. This demonstrates
+  incremental detection on the synthetic case against that native DRC baseline, not precision on
+  real boards or reviewer-effort improvement. No cohort board is retained.
+- **Local implementation:** See [LINT-666][lint666-width-island] and its fixture note at
+  `tests/fixtures/design_lint/pcb-track-width-islands/README.md`.
+
 ## Source links
 
 [kicad-review-bench]: https://github.com/haiha-ux/kicad-review-bench
+[kicad-tools-repo]: https://github.com/2AMLogic/kicad-tools
+[kicad-tools-width-consistency]: https://github.com/2AMLogic/kicad-tools/blob/main/docs/guides/drc-and-validation.md#advisory-trace-width-consistency-width_consistency
+[lint666-width-island]: DESIGN_LINT_BACKLOG.md#lint-666--review-short-pcb-track-width-islands
 
 [thomson-via-pad-commit]: https://github.com/holla2040/ThomsonLint/commit/8567afa30aa1212a5362d0d1ac306cf860645558
 
