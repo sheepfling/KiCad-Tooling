@@ -23,10 +23,10 @@ from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
 from .electrical_contract_consistency import (
-    validate_rating_connectivity_consistency,
     validate_grounding_pin_relationship_consistency,
     validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
+    validate_rating_connectivity_consistency,
 )
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
