@@ -9955,6 +9955,31 @@ control are documented in the
   (SHA-256
   `ba3183752f6ae05d8db60e6b8fdb944e95f7b1de812adabbeabf59e8b8d11bc4`). No
   schematic, board, or project source was copied into Tooling.
+- **Bundled KiCad-demo remeasurement (2026-12-07):** Re-exported all root
+  projects in the digest-pinned KiCad 10.0.5 image
+  (`sha256:fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`)
+  with networking disabled.
+  The image contains 36 project manifests; 35 had a same-name root schematic and
+  exported successfully. The `microwave` manifest had no same-name schematic and
+  was excluded. All 35 repeat exports parsed to equal typed netlists; none of the
+  raw XML files matched byte-for-byte because export metadata changes. The
+  source manifest hashes 151 project and schematic files, and the tooling-owned
+  report is bound to commit `fe0c2a348e9dc6ed7184ec3aea9113ed652fd4a2`.
+  LINT-086 recognized 17 endpoint groups in six projects, including four
+  incomplete groups, but found no supported connector-to-PHY paths and emitted
+  no split-reference review. One bounded unsupported multi-pin path in the
+  RoyalBlue54L Feather demo, J3 to U5 through U3 (`Power_Protection:TPD3E001DRLR`),
+  produced the existing `bus.usb_unmapped_multi_pin_topology` REVIEW prompt.
+  Running the default USB lint rules over the same 35 typed netlists produced
+  20 REVIEW findings in five projects: eight USB-C role prompts, one USB-C VBUS
+  capacitor prompt, three incomplete-path coverage prompts, seven generic USB
+  connector prompts in StickHub, and the one unmapped multi-pin prompt. These
+  remain applicability observations, not confirmed defects or independent
+  author dispositions. No precision, false-prompt rate, or reviewer-time claim
+  follows from this screen. KiCad demo sources and exports remain inside the
+  container or external temporary storage; only hashes and summary data are
+  retained in ignored `build/ci/lint-086-public-demo-corpus-20261207/summary.json`
+  (SHA-256 `5d754f47b083743c71c2877eda556d99cd803b4547d8340a7b1f4ca0f82d7ad`).
 - **Coverage report improvement:** Each recognized USB endpoint group now
   carries its connector/PHY reference, optional numbered port group, and
   `SUPPORTED`, `INCOMPLETE`, or `DNP` disposition in the typed report and text
