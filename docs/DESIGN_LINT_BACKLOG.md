@@ -19645,8 +19645,10 @@ acceptance threads while new lint features proceed:
   `sha256:65bd3d9f1d7fa268dd1909973ba7eb4bdf41f6dcf2cfbe76ba9528b170f3fd79`
   and passed 132 tests across the exact-assignment consistency adapters and
   architecture suite. Ruff lint and format checks passed, strict Pyright reported
-  zero diagnostics, and the changed backlog passed `rumdl`. Hosted acceptance
-  remains pending; project applicability remains unmeasured.
+  zero diagnostics, and the changed backlog passed `rumdl`. Hosted prerelease
+  acceptance for `v0.5.3rc1067` passed run `48142646978`, including installed-
+  wheel verification against the separate template checkout. Project applicability
+  remains unmeasured.
 
 ## Completion and release gate
 
