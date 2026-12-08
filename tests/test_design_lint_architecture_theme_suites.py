@@ -20,11 +20,13 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 
 SCHEMATIC_GEOMETRY_THEME_SUITES = (
     "test_schematic_geometry_text.py",
+    "test_schematic_geometry_text_rotation.py",
     "test_schematic_geometry_symbol_body.py",
     "test_schematic_geometry_pin_proximity.py",
     "test_schematic_geometry_wire_topology.py",
     "test_schematic_geometry_hierarchy.py",
     "test_schematic_geometry_native_text.py",
+    "test_schematic_geometry_native_text_rotation.py",
     "test_schematic_geometry_native_wire_body.py",
     "test_schematic_geometry_native_symbol_body.py",
     "test_schematic_geometry_native_pin_connectivity.py",

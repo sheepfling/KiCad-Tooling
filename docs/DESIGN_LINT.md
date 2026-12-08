@@ -9797,13 +9797,19 @@ KiCad 10.0.6 SVG exporter, then scaled with font height; each line uses the
 same bounded glyph metrics and the widest line sets the horizontal extent.
 Native SVG controls verify the spacing and confirm the reported box contains
 all rendered strokes. Native top/bottom multiline checks also confirm that the
-reported envelope contains every rendered stroke. Mirrored or conflicting
-justification, Unicode glyphs other than the calibrated set, formatted text,
-custom faces, bold/italic/thick text, and rotated text leave enabled text
-rules that consume those bounds partial. A doubled backslash followed by
+reported envelope contains every rendered stroke. Cardinal rotations at exact
+multiples of 90 degrees are supported by rotating the local envelope corners
+around the insertion anchor. Their axis-aligned envelopes expand by the greater
+of 0.03 mm and half the scaled standard-stroke width; pinned KiCad 10.0.5 and
+10.0.6 SVG controls, including combined left/top and right/bottom justification,
+show this contains every tested rotated stroke. Non-cardinal rotations remain
+unsupported. Mirrored or
+conflicting justification, Unicode glyphs outside the calibrated set, formatted
+text, custom faces, and bold/italic/thick text leave enabled text rules that
+consume those bounds partial. A doubled backslash followed by
 `n` remains literal text; a single KiCad `\\n` escape represents a line break.
 Literal source newlines inside quoted S-expressions remain unsupported. The
-nine remaining unsupported typography variants have exact KiCad 10.0.6 controls with
+remaining unsupported typography variants have exact KiCad 10.0.6 controls with
 unchanged native component identities, pin/net assignments, and ERC signatures.
 The rule is off by default, supports project overrides and exact ignores, and
 never edits the schematic.
@@ -9815,8 +9821,10 @@ metrics and therefore supports standard-stroke text with the calibrated glyph
 set (printable ASCII plus U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014),
 horizontal centered/left/right and vertical centered/top/bottom alignment,
 and an explicit positive font size whose height and width axes are scaled
-independently. Mirroring and conflicting justifications remain unsupported;
-other Unicode glyphs leave enabled geometry coverage partial.
+independently. Exact cardinal rotations share the native-SVG margin described
+above; non-cardinal rotations remain unsupported. Mirroring and conflicting
+justifications remain unsupported; other Unicode glyphs leave enabled geometry
+coverage partial.
 Exact KiCad 10.0.5 and 10.0.6 SVG fault/control evidence confirms the tested wire crosses
 the text stroke paths in the fault and remains clear in the control; native
 ERC and netlist assignments do not change. Because the check intersects an
@@ -9858,7 +9866,9 @@ review evidence only. Labels, symbol fields, pin names, and unsupported text
 styles are outside this rule or leave its coverage partial when enabled. Exact
 KiCad 10.0.5 and 10.0.6 SVG fault/control tests also confirm that supported
 vertical alignment changes the text-body candidate while native netlist and ERC
-signatures stay the same. It is off by
+signatures stay the same. Cardinal text rotations use the same measured
+transformed envelope and native-SVG margin; non-cardinal rotations leave
+coverage partial. It is off by
 default, supports project review, block, off, and exact ignores, and never
 changes schematic geometry.
 

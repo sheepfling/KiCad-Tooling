@@ -326,6 +326,27 @@ def justify_first_free_text(source: bytes, options: str) -> bytes:
     return source[:start] + text_node.replace(default_effects, justified_effects, 1) + source[end:]
 
 
+def rotate_first_free_text(source: bytes, angle_degrees: float) -> bytes:
+    """Set the first synthetic text object's native rotation angle."""
+    start = source.index(b'(text "FIRST"')
+    end_marker = b'(uuid "d0000000-0000-4000-8000-000000000001"))'
+    end = source.index(end_marker, start) + len(end_marker)
+    text_node = source[start:end]
+    match = re.search(rb"\(at ([^\s()]+) ([^\s()]+) [^\s()]+\)", text_node)
+    if match is None:
+        raise AssertionError("synthetic text fixture has no unique at field")
+    replacement = (
+        f"(at {match.group(1).decode()} {match.group(2).decode()} {angle_degrees:g})".encode()
+    )
+    return (
+        source[:start]
+        + text_node[: match.start()]
+        + replacement
+        + text_node[match.end() :]
+        + source[end:]
+    )
+
+
 def set_first_free_text_font_size(source: bytes, *, height_mm: float, width_mm: float) -> bytes:
     """Set one synthetic text's serialized KiCad height-width pair."""
     start = source.index(b'(text "FIRST"')
@@ -344,6 +365,7 @@ def free_text_wire_fixture(
     point: tuple[float, float],
     *,
     justification: str | None = None,
+    rotation_degrees: float = 0,
     wire_points: tuple[tuple[float, float], tuple[float, float]] = (
         (76.2, 71.12),
         (101.6, 71.12),
@@ -364,7 +386,7 @@ def free_text_wire_fixture(
     quoted = '"' + escaped_text.replace('"', '\\"') + '"'
     justification_node = f" (justify {justification})" if justification else ""
     node = (
-        f"  (text {quoted} (at {point[0]} {point[1]} 0) "
+        f"  (text {quoted} (at {point[0]} {point[1]} {rotation_degrees:g}) "
         f"(effects (font (size 1.27 1.27)){justification_node}) "
         '(uuid "f0000000-0000-4000-8000-000000000001"))'
     )
@@ -408,13 +430,14 @@ def free_text_symbol_body_fixture(
     point: tuple[float, float] = (76.2, 76.2),
     *,
     justification: str | None = None,
+    rotation_degrees: float = 0,
 ) -> bytes:
     """Place one supported top-level free-text item over or clear of a symbol body."""
     source = CONTROL.read_text(encoding="utf-8")
     quoted = '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
     justification_node = f" (justify {justification})" if justification else ""
     node = (
-        f"  (text {quoted} (at {point[0]} {point[1]} 0) "
+        f"  (text {quoted} (at {point[0]} {point[1]} {rotation_degrees:g}) "
         f"(effects (font (size 1.27 1.27)){justification_node}) "
         '(uuid "f2000000-0000-4000-8000-000000000001"))'
     )

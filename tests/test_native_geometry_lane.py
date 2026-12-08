@@ -21,11 +21,13 @@ def test_lane_runs_every_split_suite_through_pytest(tmp_path: Path, monkeypatch)
         "test_schematic_geometry_native_pin_connectivity.py",
         "test_schematic_geometry_native_symbol_body.py",
         "test_schematic_geometry_native_text.py",
+        "test_schematic_geometry_native_text_rotation.py",
         "test_schematic_geometry_native_wire_body.py",
         "test_schematic_geometry_native_wire_topology.py",
         "test_schematic_geometry_pin_proximity.py",
         "test_schematic_geometry_symbol_body.py",
         "test_schematic_geometry_text.py",
+        "test_schematic_geometry_text_rotation.py",
         "test_schematic_geometry_wire_topology.py",
     )
     for name in expected_files:

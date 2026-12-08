@@ -37061,7 +37061,7 @@ acceptance threads while new lint features proceed:
 - **Limitations:** Envelopes remain axis-aligned and can flag text whose stroke
   paths do not collide with another object. Custom fonts, bold/italic/thick
   styles, markup, unsupported Unicode, mirroring, conflicting justification,
-  and rotated text remain partial when these rules are enabled. The three
+  and non-cardinal rotations remain partial when these rules are enabled. The three
   rules stay off by default; results are drawing-review cues, not electrical
   requirements or approval.
 - **Selection:** Run the host and catalog slice with
@@ -37085,6 +37085,65 @@ acceptance threads while new lint features proceed:
   `48003882350`. The tag-scope resolver, focused lint gate, and installed-wheel
   rehearsal passed. Package and preview jobs were skipped under prerelease
   policy.
+
+#### LINT-663 — Bound cardinally rotated schematic free text
+
+- **Status:** Implemented within the existing default-off rules
+  `schematic.free_text_overlap`, `schematic.free_text_over_wire`, and
+  `schematic.free_text_over_symbol_body`.
+- **Priority:** P2 geometry coverage. LINT-662 calibrated text size axes and
+  vertical alignment, but any rotated text left all three text-consuming rules
+  with partial geometry coverage.
+- **Predicate:** Accept exact multiples of 90 degrees modulo 360. Rotate all
+  four corners of the measured local glyph envelope around the native text
+  insertion anchor, then create the axis-aligned envelope consumed by the
+  existing review predicates. Expand rotated envelopes by the greater of
+  0.03 mm and half the text's scaled standard-stroke width. Non-cardinal
+  rotations remain unsupported.
+- **Fixtures:** Minimal synthetic sources cover 90/180/270-degree overlap
+  faults and clear controls, normalized -90/360-degree host cases, a 45-degree
+  unsupported control, and rotated text-over-wire and text-over-symbol-body
+  fault/control pairs. Exact native SVG exports also cover both asymmetric size
+  axes, including 2.54 mm by 0.635 mm text, and combined left/top and
+  right/bottom justifications. KiCad 10.0.5 and 10.0.6 confirm every tested
+  stroke lies inside the reported rotated envelope. Native netlist assignments
+  and ERC signatures remain unchanged within each fault/control pair.
+- **Margin evidence:** The default-size 90-degree case extends about 0.025 mm
+  beyond the unexpanded envelope; the 2.54 mm by 0.635 mm case extends about
+  0.108 mm. Rotated bounds expand by the greater of 0.03 mm and half the scaled
+  stroke width, covering both measurements on the pinned images. This can
+  increase review candidates; all three rules remain opt-in and do not claim
+  drawing defects.
+- **Limitations:** Envelopes stay axis-aligned and may include gaps between
+  glyph strokes. Only calibrated standard-stroke text and exact cardinal
+  rotations are supported; non-cardinal rotations, mirroring, conflicting
+  justification, custom font styles, markup, and unmeasured glyphs leave
+  enabled geometry coverage partial. Results remain drawing-review cues, not
+  electrical requirements or approval.
+- **Verification (2026-12-08):** The latest host rotation, text, architecture,
+  and lane-orchestration slice passed 28 tests. The complete rotated-text
+  native module passed on digest-pinned KiCad 10.0.5 and 10.0.6 Docker images,
+  including text-over-wire and text-over-symbol-body controls. Networking was
+  disabled and container roots were read-only. Retained lane receipt:
+  `build/ci/native-schematic-geometry/lanes.json`.
+- **Tag-scope rehearsal (2026-12-08):** The proposed
+  `schematic.free_text_overlap` tag scope resolved its native fixture switch
+  and typecheck paths. The focused package gate passed 14 host tests with 8
+  native-only skips and 12,114 deselected; the exact native suite passed 20
+  tests on each pinned KiCad version. Installed-wheel and public-template
+  rehearsals passed. Receipt: `build/ci/run-wkovzn5w`.
+- **Selection:** Run
+
+  ```sh
+  .venv/bin/python -I -m pytest \
+    tests/test_schematic_geometry_text_rotation.py \
+    tests/test_schematic_geometry_native_text_rotation.py \
+    -m 'design_lint and schematic_lint'
+  ```
+
+  For exact native SVG checks, use the same native test path with
+  `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1` and marker
+  `design_lint and schematic_lint and native_kicad` through the Docker lane.
 
 ## Completion and release gate
 

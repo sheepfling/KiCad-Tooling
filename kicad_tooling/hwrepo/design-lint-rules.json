@@ -12794,15 +12794,16 @@
       "maturity": "synthetic_validated",
       "default_mode": "off",
       "evidence_adapter": "Source-bound KiCad 10.0.5 or 10.0.6 schematic text geometry using standard-stroke glyph metrics measured from the digest-pinned native SVG exporter",
-      "predicate": "Report distinct top-level free-text objects whose conservative standard-font glyph envelopes intersect by at least 0.05 mm2 after a 0.08 mm per-edge guard; pairs with coincident anchors are handled by schematic.coincident_text_anchors.",
+      "predicate": "Report distinct top-level free-text objects whose conservative standard-font glyph envelopes intersect by at least 0.05 mm2 after a 0.08 mm per-edge guard; pairs with coincident anchors are handled by schematic.coincident_text_anchors. Exact multiples of 90 degrees modulo 360 rotate the local glyph envelope about its insertion anchor; the resulting axis-aligned bounds expand by the greater of 0.03 mm and half the scaled standard-stroke width. Non-cardinal rotations leave geometry coverage partial.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
       ],
       "limitations": [
-        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, custom faces, bold or italic text, custom thickness, markup, other characters, rotations, and other drawing object types produce partial geometry coverage. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
+        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, custom faces, bold or italic text, custom thickness, markup, other characters, non-cardinal rotations, and other drawing object types produce partial geometry coverage. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
         "Axis-aligned glyph envelopes can intersect even when the individual stroke paths do not. Native SVG fault/control evidence validates the tested pair but does not eliminate false positives on other text shapes or layouts.",
-        "This is a graphical review hint only; it does not infer electrical intent, replace native ERC, or move/edit text. The rule is off by default and supports project review, block, off, and exact-ignore dispositions."
+        "This is a graphical review hint only; it does not infer electrical intent, replace native ERC, or move/edit text. The rule is off by default and supports project review, block, off, and exact-ignore dispositions.",
+        "Cardinal text rotations use axis-aligned transformed glyph envelopes expanded by the greater of 0.03 mm and half the scaled standard-stroke width; exact native SVG fixtures verify the resulting bounds."
       ],
       "fault_fixtures": [
         "tests.test_schematic_geometry_text.SchematicGeometryTextTests.test_distinct_free_text_overlap_is_reported",
@@ -12812,7 +12813,9 @@
         "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_vertical_justification_and_font_size_axes_match_native_svg",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_multiline_vertical_alignment_envelope_contains_native_svg_strokes",
-        "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs"
+        "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_cardinal_rotation_preserves_overlap_fault_and_clear_control",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_cardinal_rotation_envelopes_contain_native_strokes_and_keep_controls_clear"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_geometry_text.SchematicGeometryTextTests.test_separated_free_text_overlap_control_is_clear",
@@ -12825,7 +12828,9 @@
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_vertical_justification_and_font_size_axes_match_native_svg",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_empty_justification_matches_native_default_centering",
         "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
-        "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs"
+        "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_cardinal_rotation_preserves_overlap_fault_and_clear_control",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_cardinal_rotation_envelopes_contain_native_strokes_and_keep_controls_clear"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
@@ -12850,15 +12855,16 @@
       "maturity": "synthetic_validated",
       "default_mode": "off",
       "evidence_adapter": "Source-bound KiCad 10.0.5 or 10.0.6 schematic geometry with standard-stroke glyph metrics measured from the digest-pinned native SVG exporter",
-      "predicate": "Report top-level free-text glyph envelopes crossed by a native wire centerline for at least 0.2 mm after a 0.12 mm per-edge guard.",
+      "predicate": "Report top-level free-text glyph envelopes crossed by a native wire centerline for at least 0.2 mm after a 0.12 mm per-edge guard. Exact multiples of 90 degrees modulo 360 rotate the local glyph envelope about its insertion anchor; the resulting axis-aligned bounds expand by the greater of 0.03 mm and half the scaled standard-stroke width. Non-cardinal rotations leave geometry coverage partial.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
       ],
       "limitations": [
-        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, custom faces, bold or italic text, custom thickness, markup, other characters, rotations, and other drawing object types produce partial geometry coverage. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
+        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, custom faces, bold or italic text, custom thickness, markup, other characters, non-cardinal rotations, and other drawing object types produce partial geometry coverage. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
         "A guarded axis-aligned text envelope can intersect a wire even when individual glyph strokes do not. Native SVG fault/control evidence validates the tested crossing only; intentional annotation-over-wire layouts remain possible.",
-        "The rule examines native wire segments only, not buses, labels, symbol fields, pin names or numbers, symbol graphics, or PCB geometry. It is a graphical review hint, not an electrical finding or connectivity change. It is off by default and supports project review, block, off, and exact-ignore dispositions."
+        "The rule examines native wire segments only, not buses, labels, symbol fields, pin names or numbers, symbol graphics, or PCB geometry. It is a graphical review hint, not an electrical finding or connectivity change. It is off by default and supports project review, block, off, and exact-ignore dispositions.",
+        "Cardinal text rotations use axis-aligned transformed glyph envelopes expanded by the greater of 0.03 mm and half the scaled standard-stroke width; exact native SVG fixtures verify the resulting bounds."
       ],
       "fault_fixtures": [
         "tests.test_schematic_geometry_text.SchematicGeometryTextTests.test_free_text_crossing_wire_is_reported",
@@ -12867,7 +12873,9 @@
         "tests.test_design_lint_schematic_text.test_free_text_over_wire_rule_is_configurable_and_review_only_by_default",
         "tests.test_schematic_geometry_native_wire_body.NativeSchematicGeometryWireBodyTests.test_free_text_over_wire_matches_native_svg_and_erc_control",
         "tests.test_schematic_geometry_native_wire_body.NativeSchematicGeometryWireBodyTests.test_vertical_text_justification_matches_native_wire_intersection",
-        "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity"
+        "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_geometry_text.SchematicGeometryTextTests.test_free_text_clear_of_wire_is_valid_control",
@@ -12877,7 +12885,9 @@
         "tests.test_schematic_geometry_native_wire_body.NativeSchematicGeometryWireBodyTests.test_vertical_text_justification_matches_native_wire_intersection",
         "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity",
         "tests.test_schematic_geometry_native_wire_body.NativeSchematicGeometryWireBodyTests.test_multiline_text_spacing_and_wire_geometry_match_native_svg",
-        "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity"
+        "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
@@ -12901,15 +12911,16 @@
       "maturity": "synthetic_validated",
       "default_mode": "off",
       "evidence_adapter": "Source-bound KiCad 10.0.5 or 10.0.6 text glyph metrics and supported embedded symbol graphics",
-      "predicate": "Report top-level, supported free-text glyph envelopes overlapping a supported symbol-body envelope by at least 0.1 mm2 after a 0.1 mm text-edge guard and 0.15 mm symbol-body guard.",
+      "predicate": "Report top-level, supported free-text glyph envelopes overlapping a supported symbol-body envelope by at least 0.1 mm2 after a 0.1 mm text-edge guard and 0.15 mm symbol-body guard. Exact multiples of 90 degrees modulo 360 rotate the local glyph envelope about its insertion anchor; the resulting axis-aligned bounds expand by the greater of 0.03 mm and half the scaled standard-stroke width. Non-cardinal rotations leave geometry coverage partial.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
       ],
       "limitations": [
-        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, unsupported text styles, other characters, or rotations leave geometry coverage partial. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
+        "Only top-level free text using the standard KiCad stroke font, 95 printable ASCII glyphs and measured U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 glyphs, positive explicit font sizes, and horizontal left/center/right plus vertical top/center/bottom justification is measured. Serialized font size is interpreted as height then width; each axis is scaled independently. Plain KiCad escaped line breaks are supported. Mirroring, conflicting or unsupported justifications, unsupported text styles, other characters, or non-cardinal rotations leave geometry coverage partial. KiCad serialized \\n and \\r line-break escapes are detected before metric lookup.",
         "Symbol-body envelopes support rectangles, polylines, Bezier curves, circles, and non-degenerate three-point arcs. Unsupported or degenerate symbol primitives leave geometry coverage partial. Both text and symbol geometry use axis-aligned envelopes; disjoint or non-rectangular primitives and gaps between glyph strokes can produce candidates, including intentional annotations over symbols.",
-        "Labels, symbol fields, pin names, sheet text, and other text objects are outside this rule. It is a graphical review hint, off by default, and does not establish connectivity or design intent."
+        "Labels, symbol fields, pin names, sheet text, and other text objects are outside this rule. It is a graphical review hint, off by default, and does not establish connectivity or design intent.",
+        "Cardinal text rotations use axis-aligned transformed glyph envelopes expanded by the greater of 0.03 mm and half the scaled standard-stroke width; exact native SVG fixtures verify the resulting bounds."
       ],
       "fault_fixtures": [
         "tests.test_schematic_geometry_symbol_body.SchematicGeometrySymbolBodyTests.test_free_text_over_symbol_body_is_reported_with_clear_control",
@@ -12920,7 +12931,9 @@
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_arc_symbol_body_wire_and_text_match_native_svg_and_clear_control",
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_free_text_symbol_body_overlap_matches_native_svg_and_erc_control",
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_vertical_justification_moves_text_envelope_into_symbol_body",
-        "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity"
+        "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_geometry_symbol_body.SchematicGeometrySymbolBodyTests.test_free_text_over_symbol_body_is_reported_with_clear_control",
@@ -12933,7 +12946,9 @@
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_vertical_justification_moves_text_envelope_into_symbol_body",
         "tests.test_design_lint_mcp_parity_schematic_geometry.test_schematic_geometry_opt_in_parity",
         "tests.test_schematic_geometry_native_symbol_body.NativeSchematicGeometrySymbolBodyTests.test_unsupported_formatted_text_does_not_reduce_native_wire_body_coverage",
-        "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity"
+        "tests.test_schematic_geometry_native_text.NativeSchematicGeometryTextTests.test_unsupported_free_text_variants_preserve_native_connectivity",
+        "tests.test_schematic_geometry_text_rotation.SchematicGeometryTextRotationTests.test_rotated_envelope_drives_wire_and_symbol_body_reviews",
+        "tests.test_schematic_geometry_native_text_rotation.NativeSchematicGeometryTextRotationTests.test_rotated_text_wire_and_symbol_body_faults_match_native_exports"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [

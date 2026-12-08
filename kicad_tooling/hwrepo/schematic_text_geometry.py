@@ -23,6 +23,9 @@ from .schematic_geometry_types import (
     TextAnchor,
 )
 
+# Pinned KiCad SVG strokes can extend beyond the rotated local box at stroke caps.
+ROTATED_TEXT_ENVELOPE_MARGIN_MM = 0.03
+
 
 def coincident_text_anchors(
     source: str,
@@ -155,6 +158,40 @@ def free_text_lines(source: str, node: _Span) -> tuple[str, ...]:
     return decoded
 
 
+def _rotate_text_box(
+    box: tuple[float, float, float, float],
+    angle_degrees: float,
+    anchor: tuple[float, float],
+    stroke_margin_mm: float,
+) -> tuple[float, float, float, float]:
+    """Rotate a local text envelope by an exact quarter turn around its anchor."""
+    turns = (angle_degrees % 360.0) / 90.0
+    if not turns.is_integer():
+        raise ValueError("non-cardinal free-text rotation is outside the measured geometry")
+
+    left, top, right, bottom = box
+    quarter_turn = int(turns)
+    corners = ((left, top), (left, bottom), (right, top), (right, bottom))
+    # KiCad's page-coordinate angle maps a positive 90-degree turn to (y, -x).
+    if quarter_turn == 0:
+        rotated = corners
+    elif quarter_turn == 1:
+        rotated = tuple((y, -x) for x, y in corners)
+    elif quarter_turn == 2:
+        rotated = tuple((-x, -y) for x, y in corners)
+    else:
+        rotated = tuple((-y, x) for x, y in corners)
+
+    anchor_x, anchor_y = anchor
+    margin = max(ROTATED_TEXT_ENVELOPE_MARGIN_MM, stroke_margin_mm) if quarter_turn else 0.0
+    return (
+        round(anchor_x + min(point[0] for point in rotated) - margin, 6),
+        round(anchor_y + min(point[1] for point in rotated) - margin, 6),
+        round(anchor_x + max(point[0] for point in rotated) + margin, 6),
+        round(anchor_y + max(point[1] for point in rotated) + margin, 6),
+    )
+
+
 def free_text_box_mm(
     source: str,
     node: _Span,
@@ -175,8 +212,8 @@ def free_text_box_mm(
         raise ValueError("free text contains glyphs outside the measured standard-stroke set")
 
     x, y, angle = schematic_at(source, node, angle_required=True)
-    if angle != 0.0:
-        raise ValueError("free-text rotation must be horizontal")
+    if not math.isfinite(angle):
+        raise ValueError("free-text rotation must be finite")
     effects = schematic_nodes(source, node, "effects")
     if len(effects) != 1:
         raise ValueError("free text must have one effects section")
@@ -266,7 +303,7 @@ def free_text_box_mm(
         + stroke / 2.0
         + vertical_alignment_offset
     )
-    box = (round(x + left, 6), round(y + top, 6), round(x + right, 6), round(y + bottom, 6))
+    box = _rotate_text_box((left, top, right, bottom), angle, (x, y), stroke / 2.0)
     return TextAnchor(text_value, uuid_atoms[1], (x, y)), box
 
 
