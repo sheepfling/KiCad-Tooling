@@ -19433,8 +19433,8 @@ acceptance threads while new lint features proceed:
   component voltage maps. Matching and pending/not-applicable controls remain
   explicit.
 - **Verification:** The focused electrical contract selection passed 27 tests;
-  contract-consistency, marker, and theme-selector architecture tests passed
-  27 tests. Ruff, formatting, targeted Pyright (zero diagnostics), and
+  contract-consistency and pytest-marker architecture tests passed 23 tests.
+  Ruff, formatting, targeted Pyright (zero diagnostics), and
   `git diff --check` passed. `electrical_contract_consistency.py` is 462 lines,
   the USB-C assignment adapter 95, and its focused regression module 140, all
   below the 500-line architecture threshold. Typed contract satisfiability
