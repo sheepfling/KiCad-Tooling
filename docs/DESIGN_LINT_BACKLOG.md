@@ -37132,6 +37132,11 @@ acceptance threads while new lint features proceed:
   native-only skips and 12,114 deselected; the exact native suite passed 20
   tests on each pinned KiCad version. Installed-wheel and public-template
   rehearsals passed. Receipt: `build/ci/run-wkovzn5w`.
+- **Hosted acceptance (2026-12-08):** Annotated tag `v0.5.3rc1038` at commit
+  `a593ffcc9d534701ae385a734c6e8c37717c3cb2` passed GitHub Actions run
+  `48011563560`. The tag-scope resolver, focused lint gate, and installed-wheel
+  rehearsal passed. Package and preview jobs were skipped under prerelease
+  policy.
 - **Selection:** Run
 
   ```sh
