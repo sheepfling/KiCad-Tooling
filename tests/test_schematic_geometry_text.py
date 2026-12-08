@@ -11,8 +11,10 @@ import pytest
 from tests.design_lint_fixtures.schematic_geometry_fixtures import (
     free_text_anchor_fixture,
     free_text_objects_fixture,
+    free_text_symbol_body_fixture,
     free_text_wire_fixture,
     justify_first_free_text,
+    set_first_free_text_font_size,
 )
 from tests.design_lint_fixtures.schematic_geometry_test_cases import SchematicGeometryHelpers
 
@@ -221,6 +223,76 @@ class SchematicGeometryTextTests(SchematicGeometryHelpers):
             assert (target_uuid) in ((finding.first_uuid, finding.second_uuid))
             assert round((text_box[0]) - (expected_box[0]), 7) == 0
             assert round((text_box[2]) - (expected_box[1]), 7) == 0
+
+    def test_vertical_justification_and_asymmetric_font_axes_use_measured_geometry(self) -> None:
+        cases = (
+            ("top", (54.0, 51.9), 1),
+            ("bottom", (54.0, 48.1), 1),
+        )
+        for justification, second_point, expected_count in cases:
+            fault_source = justify_first_free_text(
+                free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", second_point),
+                justification,
+            )
+            control_y = 60.0 if justification == "top" else 40.0
+            control_source = justify_first_free_text(
+                free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (54.0, control_y)),
+                justification,
+            )
+            fault = self.scan(fault_source, unconnected_pins=frozenset())
+            control = self.scan(control_source, unconnected_pins=frozenset())
+            assert fault.status == "COMPLETE"
+            assert fault.unsupported_by_rule == {}
+            assert len(fault.free_text_overlaps) == expected_count
+            assert control.status == "COMPLETE"
+            assert control.free_text_overlaps == ()
+
+        base = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (56.5, 50.0))
+        asymmetric = set_first_free_text_font_size(base, height_mm=1.27, width_mm=2.54)
+        expanded = self.scan(asymmetric, unconnected_pins=frozenset())
+        standard = self.scan(base, unconnected_pins=frozenset())
+        assert expanded.status == "COMPLETE"
+        assert expanded.unsupported_by_rule == {}
+        assert len(expanded.free_text_overlaps) == 1
+        assert standard.free_text_overlaps == ()
+        finding = expanded.free_text_overlaps[0]
+        first_box = (
+            finding.first_box_mm if finding.first_uuid.endswith("0001") else finding.second_box_mm
+        )
+        assert round(first_box[2] - first_box[0], 6) > 2 * 1.27
+
+    def test_vertical_justification_changes_wire_and_symbol_body_candidates(self) -> None:
+        wire_fault = self.scan(
+            free_text_wire_fixture(
+                "WIRE CROSSING FAULT",
+                (88.9, 71.12),
+                justification="top",
+                wire_points=((76.2, 72.1924), (101.6, 72.1924)),
+            ),
+            unconnected_pins=frozenset(),
+        )
+        wire_control = self.scan(
+            free_text_wire_fixture(
+                "WIRE CROSSING FAULT",
+                (88.9, 71.12),
+                wire_points=((76.2, 72.1924), (101.6, 72.1924)),
+            ),
+            unconnected_pins=frozenset(),
+        )
+        body_fault = self.scan(
+            free_text_symbol_body_fixture(point=(76.2, 72.5), justification="top"),
+            unconnected_pins=frozenset(),
+        )
+        body_control = self.scan(
+            free_text_symbol_body_fixture(point=(76.2, 72.5)),
+            unconnected_pins=frozenset(),
+        )
+
+        assert wire_fault.status == wire_control.status == "COMPLETE"
+        assert len(wire_fault.free_text_wire_overlaps) == 1
+        assert wire_control.free_text_wire_overlaps == ()
+        assert len(body_fault.free_text_symbol_body_overlaps) == 1
+        assert body_control.free_text_symbol_body_overlaps == ()
 
     def test_empty_free_text_justification_matches_default_centering(self) -> None:
         default_source = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (54.0, 50.0))

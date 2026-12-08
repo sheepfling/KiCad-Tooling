@@ -9774,10 +9774,16 @@ whose conservative glyph envelopes intersect by at least 0.05 mm² after a
 0.08 mm per-edge guard. It uses 95 printable ASCII glyph advances plus U+00B0
 degree, U+00B1 plus/minus, U+00B5 micro sign, U+00D7 multiplication sign,
 U+03A9 ohm sign, and U+2014 em dash advances measured from the exact KiCad
-10.0.6 SVG exporter. It supports standard-stroke horizontal text with explicit
-positive font sizes. Other Unicode glyphs remain unsupported. Horizontal
-placement may be centered by default, represented by an empty `(justify)`
-field, or explicitly aligned left or right. Coincident anchors remain the
+10.0.6 SVG exporter. It supports standard-stroke text with explicit positive
+font sizes. KiCad serializes those sizes as height then width, and the bounds
+scale each axis independently. Other Unicode glyphs remain unsupported.
+Horizontal placement may be centered by default, represented by an empty
+`(justify)` field, or explicitly aligned left or right. Vertical placement may
+be centered, aligned top, or aligned bottom; one horizontal and one vertical
+option can be combined. The top/bottom offset is measured from KiCad's SVG
+output as 0.585 times font height plus half a line spacing for each additional
+line. Mirroring and conflicting
+justification options remain unsupported. Coincident anchors remain the
 separate `coincident_text_anchors` rule. Native synthetic renders show the
 tested fault's stroke paths intersect and the separated control's paths remain
 at least 8.2247 mm apart; native ERC and netlist results are identical between
@@ -9790,13 +9796,14 @@ spacing is measured as 2.0446 mm at the 1.27 mm reference size from the exact
 KiCad 10.0.6 SVG exporter, then scaled with font height; each line uses the
 same bounded glyph metrics and the widest line sets the horizontal extent.
 Native SVG controls verify the spacing and confirm the reported box contains
-all rendered strokes. Vertical or mirrored justification, Unicode glyphs other
-than the calibrated set, formatted text, custom faces, bold/italic/thick text,
-and rotated text leave enabled text
+all rendered strokes. Native top/bottom multiline checks also confirm that the
+reported envelope contains every rendered stroke. Mirrored or conflicting
+justification, Unicode glyphs other than the calibrated set, formatted text,
+custom faces, bold/italic/thick text, and rotated text leave enabled text
 rules that consume those bounds partial. A doubled backslash followed by
 `n` remains literal text; a single KiCad `\\n` escape represents a line break.
 Literal source newlines inside quoted S-expressions remain unsupported. The
-eight unsupported typography variants have exact KiCad 10.0.6 controls with
+nine remaining unsupported typography variants have exact KiCad 10.0.6 controls with
 unchanged native component identities, pin/net assignments, and ERC signatures.
 The rule is off by default, supports project overrides and exact ignores, and
 never edits the schematic.
@@ -9804,11 +9811,13 @@ never edits the schematic.
 A `free_text_over_wire` candidate records a top-level free-text object and a
 native wire segment whose centerline clips the text envelope by at least
 0.2 mm after a 0.12 mm edge guard. It shares the `free_text_overlap` font
-metrics and therefore supports only standard-stroke horizontal text with the
-calibrated glyph set (printable ASCII plus U+00B0, U+00B1, U+00B5, U+00D7,
-U+03A9, and U+2014), centered/left/right alignment, and an explicit positive
-font size. Other Unicode glyphs leave enabled geometry coverage partial.
-Exact KiCad 10.0.6 SVG fault/control evidence confirms the tested wire crosses
+metrics and therefore supports standard-stroke text with the calibrated glyph
+set (printable ASCII plus U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014),
+horizontal centered/left/right and vertical centered/top/bottom alignment,
+and an explicit positive font size whose height and width axes are scaled
+independently. Mirroring and conflicting justifications remain unsupported;
+other Unicode glyphs leave enabled geometry coverage partial.
+Exact KiCad 10.0.5 and 10.0.6 SVG fault/control evidence confirms the tested wire crosses
 the text stroke paths in the fault and remains clear in the control; native
 ERC and netlist assignments do not change. Because the check intersects an
 axis-aligned glyph envelope, it can still flag intentional note placement or
@@ -9846,7 +9855,10 @@ over a resistor body; the control moves the same note clear. Native SVG shows
 the fault's text strokes inside the body region and the control's outside it;
 native net assignments and ERC signatures are unchanged. This is drawing
 review evidence only. Labels, symbol fields, pin names, and unsupported text
-styles are outside this rule or leave its coverage partial when enabled. It is off by
+styles are outside this rule or leave its coverage partial when enabled. Exact
+KiCad 10.0.5 and 10.0.6 SVG fault/control tests also confirm that supported
+vertical alignment changes the text-body candidate while native netlist and ERC
+signatures stay the same. It is off by
 default, supports project review, block, off, and exact ignores, and never
 changes schematic geometry.
 

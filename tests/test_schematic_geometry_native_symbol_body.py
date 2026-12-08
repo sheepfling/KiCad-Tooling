@@ -197,7 +197,7 @@ class NativeSchematicGeometrySymbolBodyTests(NativeSchematicGeometryHelpers):
                 )
                 for finding in enclosed.wires_through_symbol_bodies
             }
-        ) == (("J1", ("1",)), ("J2", ("1",)))
+        ) == {("J1", ("1",)), ("J2", ("1",))}
         assert (clear.status) == ("COMPLETE")
         assert (clear.wires_through_symbol_bodies) == (())
         assert (_netlist_components_without_sheetfile(enclosed_netlist)) == (
@@ -415,6 +415,46 @@ class NativeSchematicGeometrySymbolBodyTests(NativeSchematicGeometryHelpers):
 
         assert any_stroke_midpoint_inside(fault_strokes)
         assert not (any_stroke_midpoint_inside(control_strokes))
+
+    def test_vertical_justification_moves_text_envelope_into_symbol_body(self) -> None:
+        fault_source = free_text_symbol_body_fixture(point=(76.2, 72.7), justification="top")
+        control_source = free_text_symbol_body_fixture(point=(76.2, 72.7))
+        fault, fault_netlist, fault_erc = self.native_scan(
+            fault_source, source_name="vertical-text-body.kicad_sch", scan_hierarchy=False
+        )
+        control, control_netlist, control_erc = self.native_scan(
+            control_source, source_name="vertical-text-body.kicad_sch", scan_hierarchy=False
+        )
+        assert fault.status == control.status == "COMPLETE"
+        assert len(fault.free_text_symbol_body_overlaps) == 1
+        assert control.free_text_symbol_body_overlaps == ()
+        assert ET.tostring(fault_netlist.find("./nets")) == ET.tostring(
+            control_netlist.find("./nets")
+        )
+        assert {key: value for key, value in fault_erc.items() if key != "date"} == {
+            key: value for key, value in control_erc.items() if key != "date"
+        }
+
+        fault_svg = self.native_svg(fault_source, source_name="vertical-text-body-fault.kicad_sch")
+        control_svg = self.native_svg(
+            control_source, source_name="vertical-text-body-control.kicad_sch"
+        )
+        body = _native_svg_matching_rect(fault_svg, 74.93, 73.66, 2.54, 5.08)
+
+        fault_points = tuple(
+            point
+            for segment in _native_svg_text_strokes(fault_svg, "BODY NOTE")
+            for point in segment
+        )
+        control_points = tuple(
+            point
+            for segment in _native_svg_text_strokes(control_svg, "BODY NOTE")
+            for point in segment
+        )
+        assert min(point[0] for point in fault_points) < body[0] + body[2]
+        assert max(point[0] for point in fault_points) > body[0]
+        assert max(point[1] for point in fault_points) > body[1]
+        assert max(point[1] for point in control_points) <= body[1]
 
     def test_schematic_text_metrics_match_native_svg_for_calibrated_glyphs(self) -> None:
         svg_root = self.native_svg(

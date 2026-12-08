@@ -17268,13 +17268,19 @@ control are documented in the
   verification/playtest, and Linux, macOS, and Windows preview jobs passed.
   The prerelease package job was skipped as configured.
 - **Typography boundary evidence:** Synthetic controls cover custom face, bold,
-  italic, thick stroke, vertical or mirrored justification, rotation, formatted
-  text, and a non-ASCII glyph. These remain partial with no text-overlap
-  candidate. Exact KiCad 10.0.6 accepts all eight variants; their native
+  italic, thick stroke, mirrored or conflicting justification, rotation,
+  formatted text, and a non-ASCII glyph. These remain partial with no
+  text-overlap candidate. Exact KiCad 10.0.6 accepts all nine variants; their native
   component identities, pin/net assignments, and ERC signatures match the
   standard-text baseline. Horizontal `left` and `right` justification are now
   supported; native SVG controls confirm both anchor directions and containment
   of every rendered stroke by the calculated text envelope.
+  KiCad serializes text size as height then width. A synthetic `(1.27, 2.54)`
+  size doubles native horizontal stroke extent while preserving glyph height.
+  Top/bottom alignment uses a measured 0.585-height offset, plus half the
+  measured line spacing for each additional line. Native fault/control runs
+  verify the text-overlap, text-over-wire, and text-over-body consumers on
+  KiCad 10.0.5 and 10.0.6 with unchanged native connectivity and ERC results.
   A separate three-line plain-text fixture measures 2.0446 mm baseline spacing
   at 1.27 mm font height and verifies that the heuristic box contains native
   SVG strokes. Its wire-crossing fault and clear control preserve identical
@@ -17293,9 +17299,9 @@ control are documented in the
   and its review usefulness; it does not decide whether the drawing convention
   was intended or establish an electrical defect. After adding measured plain
   multiline support, all five unchanged source trees were rescanned: the
-  multiline limitation disappeared, while each project remained `PARTIAL`
-  because all five use explicit text justification outside the measured model;
-  two also contain non-ASCII glyphs. The two symbol-body candidates were
+  multiline limitation disappeared. At that time, each project remained
+  `PARTIAL` because its explicit text justification was outside the measured
+  model; two also contain non-ASCII glyphs. The two symbol-body candidates were
   unchanged. These examples do not establish false-positive or missed-fault
   rates, and reviewer time was not measured. The two symbol-based examples
   also reported missing-library ERC items in this isolated container; those
@@ -17480,11 +17486,12 @@ control are documented in the
   positive, and unresolved intent stays out of the rate. Measure reviewer
   effort only in an observed review and keep it distinct from native ERC
   agreement. Current font evidence covers plain printable ASCII plus U+00B0,
-  U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 at 1.27 mm reference size with
-  default/empty, left, or right placement; vertical or mirrored justification,
-  formatting, other Unicode glyphs, and unsupported styles remain coverage
-  gaps. Measure fault/control behavior for further glyphs before expanding the
-  resource.
+  U+00B1, U+00B5, U+00D7, U+03A9, and U+2014 at the 1.27 mm reference size.
+  Horizontal and vertical justification plus asymmetric height/width scaling
+  are covered by native fault/control tests on KiCad 10.0.5 and 10.0.6.
+  Mirroring, formatting, other Unicode glyphs, and unsupported styles remain
+  coverage gaps. Measure fault/control behavior for further glyphs before
+  expanding the resource.
   Four-way interior crossings and
   T-shaped endpoint contacts have separate fault/control cases. The free
   dangling-wire trial found no incremental geometry value beyond native ERC.
@@ -37021,6 +37028,58 @@ acceptance threads while new lint features proceed:
   `47989456741`. Tag-scope resolution, the focused lint gate, and the
   installed-wheel rehearsal against the pinned public template passed.
   Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-662 — Calibrate schematic text size axes and vertical alignment
+
+- **Status:** Implemented across the existing default-off rules
+  `schematic.free_text_overlap`, `schematic.free_text_over_wire`, and
+  `schematic.free_text_over_symbol_body`. No electrical requirement is inferred
+  from schematic drawing geometry.
+- **Priority:** P2 coverage closure for bounded schematic text geometry. The
+  earlier model treated vertical alignment as unsupported and interpreted
+  serialized font axes incorrectly when they differed.
+- **Predicate:** Interpret KiCad serialized `(size height width)` values on
+  separate axes. Support horizontal centered/left/right and vertical
+  centered/top/bottom alignment, including one horizontal plus one vertical
+  option. The measured top/bottom shift is `0.585 * height_mm` plus half the
+  multiline spacing for each additional line; bottom alignment uses the inverse
+  offset.
+- **Fixtures:** Synthetic faults and clear controls cover top/bottom text
+  overlap, asymmetric font width, a wire crossing introduced by top alignment,
+  and text entering a symbol-body envelope. Three-line top/bottom native SVG
+  checks confirm the reported envelope contains every stroke. Exact native SVG
+  exports confirm the text overlap and wire/body relationships. Netlist
+  assignments and ERC signatures remain equal within each pair. A combined
+  right/top example passes CLI/MCP parity. The catalog links fault, control,
+  native, and parity fixtures. The native lane accepts CI-selected test paths
+  and marker expressions instead of always running every schematic geometry
+  module.
+- **Metric boundary:** Glyph advances and the base envelope remain calibrated
+  from the digest-pinned KiCad 10.0.6 SVG exporter. Synthetic size-axis,
+  top/bottom, wire, and symbol-body controls run in digest-pinned KiCad 10.0.5
+  and 10.0.6 containers with networking disabled and read-only container roots.
+- **Limitations:** Envelopes remain axis-aligned and can flag text whose stroke
+  paths do not collide with another object. Custom fonts, bold/italic/thick
+  styles, markup, unsupported Unicode, mirroring, conflicting justification,
+  and rotated text remain partial when these rules are enabled. The three
+  rules stay off by default; results are drawing-review cues, not electrical
+  requirements or approval.
+- **Selection:** Run the host and catalog slice with
+  `design_lint and schematic_lint`. Set
+  `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1` and pass the selected native text
+  modules with `design_lint and schematic_lint and native_kicad` to exercise
+  only this geometry subset in the exact-version Docker lane.
+- **Local verification (2026-12-08):** Focused geometry, architecture,
+  catalog, parity, and CI integration suites passed 176 tests; 17 native-only
+  tests were skipped in the host lane. The native geometry preflight passed 44
+  tests on each pinned KiCad image; the exact tag-derived scope selected 14
+  native tests per image and 9 host tests. Ruff, Rumdl, MdRepo, and Linux/Windows
+  Pyright passed. Wheel and source distributions built; an isolated wheel
+  install passed CLI/version checks, external project inventory, CLI/MCP
+  surface, project verification, and adapted-project playtest against the
+  separate public template checkout. Catalog integrity also exposed and fixed a
+  missing valid-control reference for LINT-661's existing CLI/MCP parity
+  fixture.
 
 ## Completion and release gate
 

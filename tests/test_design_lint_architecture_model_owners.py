@@ -113,6 +113,7 @@ NEW_SCHEMATIC_SOURCE_TREE_MODELS = (
     "SchematicInstanceReferenceResolution",
     "VerifiedSchematicSourceTree",
 )
+SCHEMATIC_TEXT_METRICS_MODELS = ("SchematicTextMetricsResource",)
 NEW_CROSS_PROBE_SCHEMATIC_MODELS = (
     "SchematicSymbolAnchor",
     "SchematicSymbolAnchorResolution",
@@ -233,6 +234,18 @@ def test_schematic_source_tree_models_stay_in_their_theme_owner() -> None:
     assert all(not hasattr(compatibility_models, name) for name in NEW_SCHEMATIC_SOURCE_TREE_MODELS)
 
 
+def test_schematic_text_metrics_resource_stays_in_its_theme_owner() -> None:
+    owner_path = HWREPO / "schematic_geometry_models.py"
+    assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
+    assert set(SCHEMATIC_TEXT_METRICS_MODELS) <= _top_level_definitions(owner_path)
+    assert all(
+        getattr(schematic_geometry_models, name).__module__ == schematic_geometry_models.__name__
+        for name in SCHEMATIC_TEXT_METRICS_MODELS
+    )
+    assert not (set(SCHEMATIC_TEXT_METRICS_MODELS) & _top_level_definitions(HWREPO / "models.py"))
+    assert all(not hasattr(compatibility_models, name) for name in SCHEMATIC_TEXT_METRICS_MODELS)
+
+
 def test_cross_probe_schematic_models_stay_in_their_source_owner() -> None:
     owner_path = HWREPO / "cross_probe_schematic_models.py"
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
@@ -279,6 +292,7 @@ def test_internal_services_import_lint_models_from_their_theme_owners() -> None:
     moved_names.update(OSCILLATOR_OUTPUT_PATH_MODELS)
     moved_names.update(SCHEMATIC_GEOMETRY_RULE_TYPES)
     moved_names.update(NEW_SCHEMATIC_SOURCE_TREE_MODELS)
+    moved_names.update(SCHEMATIC_TEXT_METRICS_MODELS)
     moved_names.update(NEW_CROSS_PROBE_SCHEMATIC_MODELS)
     moved_names.update(NEW_CROSS_PROBE_BOARD_MODELS)
     moved_names.update(CONNECTOR_PEER_PIN_TYPES)

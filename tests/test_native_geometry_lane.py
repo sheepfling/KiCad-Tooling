@@ -59,3 +59,30 @@ def test_lane_runs_every_split_suite_through_pytest(tmp_path: Path, monkeypatch)
         [f"tests/{name}" for name in expected_files],
         [f"tests/{name}" for name in expected_files],
     ]
+
+    stages.clear()
+    selected_paths = (
+        "tests/test_schematic_geometry_native_text.py",
+        "tests/test_schematic_geometry_native_wire_body.py",
+    )
+    native_geometry_lane.run(
+        checkout,
+        output,
+        record_stage,
+        selected_test_paths=selected_paths,
+        pytest_markexpr="design_lint and schematic_lint and native_kicad",
+    )
+    selected_stages = [
+        entry for entry in stages if entry[0].startswith("native-schematic-geometry-tests-")
+    ]
+    assert len(selected_stages) == 2
+    expected_selected_paths = tuple(str(checkout / path) for path in selected_paths)
+    for _name, command, _environment in selected_stages:
+        assert command[6:8] == ("-m", "design_lint and schematic_lint and native_kicad")
+        assert command[8:] == expected_selected_paths
+
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert [lane["test_files"] for lane in receipt["lanes"]] == [
+        list(selected_paths),
+        list(selected_paths),
+    ]

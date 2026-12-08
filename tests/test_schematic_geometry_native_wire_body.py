@@ -31,6 +31,62 @@ pytestmark = [
 
 
 class NativeSchematicGeometryWireBodyTests(NativeSchematicGeometryHelpers):
+    def test_vertical_text_justification_matches_native_wire_intersection(self) -> None:
+        fault_source = free_text_wire_fixture(
+            "WIRE CROSSING FAULT",
+            (88.9, 71.12),
+            justification="top",
+            wire_points=((76.2, 72.1924), (101.6, 72.1924)),
+        )
+        control_source = free_text_wire_fixture(
+            "WIRE CROSSING FAULT",
+            (88.9, 71.12),
+            wire_points=((76.2, 72.1924), (101.6, 72.1924)),
+        )
+        fault, fault_netlist, fault_erc = self.native_scan(
+            fault_source, source_name="vertical-text-wire.kicad_sch", scan_hierarchy=False
+        )
+        control, control_netlist, control_erc = self.native_scan(
+            control_source, source_name="vertical-text-wire.kicad_sch", scan_hierarchy=False
+        )
+        assert fault.status == control.status == "COMPLETE"
+        assert len(fault.free_text_wire_overlaps) == 1
+        assert control.free_text_wire_overlaps == ()
+        assert ET.tostring(fault_netlist.find("./nets")) == ET.tostring(
+            control_netlist.find("./nets")
+        )
+
+        def signatures(report: JsonObject) -> tuple[tuple[object, ...], ...]:
+            return tuple(
+                sorted(
+                    (
+                        item["type"],
+                        item["severity"],
+                        tuple(entry.get("uuid") for entry in item["items"]),
+                    )
+                    for sheet in report.get("sheets", [])
+                    for item in sheet.get("violations", [])
+                )
+            )
+
+        assert signatures(fault_erc) == signatures(control_erc)
+        fault_svg = self.native_svg(fault_source, source_name="vertical-text-wire-fault.kicad_sch")
+        control_svg = self.native_svg(
+            control_source, source_name="vertical-text-wire-control.kicad_sch"
+        )
+        fault_wire = _native_svg_matching_line(fault_svg, (76.2, 72.1924), (101.6, 72.1924))
+        control_wire = _native_svg_matching_line(control_svg, (76.2, 72.1924), (101.6, 72.1924))
+        fault_gap = min(
+            _segment_distance(*segment, *fault_wire)
+            for segment in _native_svg_text_strokes(fault_svg, "WIRE CROSSING FAULT")
+        )
+        control_gap = min(
+            _segment_distance(*segment, *control_wire)
+            for segment in _native_svg_text_strokes(control_svg, "WIRE CROSSING FAULT")
+        )
+        assert fault_gap <= 0.001
+        assert control_gap > 0.5
+
     def test_free_text_over_wire_matches_native_svg_and_erc_control(self) -> None:
         fault_source = free_text_wire_fixture("WIRE CROSSING FAULT", (88.9, 71.12))
         control_source = free_text_wire_fixture("WIRE CLEAR CONTROL", (88.9, 80.01))

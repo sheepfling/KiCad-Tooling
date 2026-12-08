@@ -9,6 +9,8 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
+    pytest.mark.schematic_lint,
+    pytest.mark.schematic_text_lint,
 ]
 
 from pathlib import Path
@@ -57,9 +59,9 @@ class _DesignLintMcpParitySchematicGeometryCases(McpParityHarness):
             "(effects (font (size 1.27 1.27))) "
             '(uuid "d1000000-0000-4000-8000-000000000002"))\n'
             '  (text "LONG_LABEL_ALPHA" (at 150 25.4 0) '
-            "(effects (font (size 1.27 1.27)) (justify right)) "
+            "(effects (font (size 1.27 1.27)) (justify right top)) "
             '(uuid "d1000000-0000-4000-8000-000000000003"))\n'
-            '  (text "LONG_LABEL_BETA" (at 153.6 25.4 0) '
+            '  (text "LONG_LABEL_BETA" (at 153.6 26.14 0) '
             "(effects (font (size 1.27 1.27))) "
             '(uuid "d1000000-0000-4000-8000-000000000004"))\n'
             '  (text "WIRE_NOTE" (at 127 127 0) '

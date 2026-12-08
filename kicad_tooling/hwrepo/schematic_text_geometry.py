@@ -9,7 +9,7 @@ from importlib.resources import files
 from .contracts import parse_model_text
 from .kicad_sexpr import SExprSpan as _Span
 from .kicad_sexpr import sexpr_atoms as _atoms
-from .models import SchematicTextMetricsResource
+from .schematic_geometry_models import SchematicTextMetricsResource
 from .schematic_geometry_source import schematic_at, schematic_nodes, schematic_number
 from .schematic_geometry_types import (
     POINT_TOLERANCE_MM,
@@ -98,6 +98,7 @@ def schematic_text_metrics() -> SchematicTextMetrics:
         multiline_line_spacing_mm=document.multiline_line_spacing_mm,
         vertical_top_ratio=top_ratio,
         vertical_bottom_ratio=bottom_ratio,
+        vertical_alignment_offset_ratio=document.vertical_alignment_offset_ratio,
         stroke_width_mm=document.stroke_width_mm,
     )
 
@@ -190,30 +191,32 @@ def free_text_box_mm(
         raise ValueError("free text must have one explicit font size")
     size_atoms = _atoms(source, sizes[0])
     if len(size_atoms) != 3:
-        raise ValueError("free-text font size must contain width and height")
-    size_width = schematic_number(size_atoms[1], "free-text width")
-    size_height = schematic_number(size_atoms[2], "free-text height")
+        raise ValueError("free-text font size must contain height and width")
+    # KiCad serializes standard schematic text size as height followed by width.
+    size_height = schematic_number(size_atoms[1], "free-text height")
+    size_width = schematic_number(size_atoms[2], "free-text width")
     if size_width <= 0.0 or size_height <= 0.0:
         raise ValueError("free-text font size must be positive")
 
     justify_nodes = schematic_nodes(source, effects[0], "justify")
     horizontal_justification = "center"
+    vertical_justification = "center"
     if justify_nodes:
         if len(justify_nodes) != 1:
             raise ValueError("free text must have at most one justification field")
         justification_atoms = _atoms(source, justify_nodes[0])
         options = justification_atoms[1:]
-        if options == ():
-            horizontal_justification = "center"
-        elif options == ("left",):
-            horizontal_justification = "left"
-        elif options == ("right",):
-            horizontal_justification = "right"
-        else:
-            raise ValueError(
-                "free-text justification must be horizontal left or right; "
-                "vertical alignment and mirrored text are outside the measured geometry"
-            )
+        for option in options:
+            if option in {"left", "right"}:
+                if horizontal_justification != "center":
+                    raise ValueError("free-text justification has conflicting horizontal options")
+                horizontal_justification = option
+            elif option in {"top", "bottom"}:
+                if vertical_justification != "center":
+                    raise ValueError("free-text justification has conflicting vertical options")
+                vertical_justification = option
+            else:
+                raise ValueError("free-text justification contains an unsupported option")
 
     scale_x = size_width / metrics.reference_size_mm
     scale_y = size_height / metrics.reference_size_mm
@@ -243,8 +246,26 @@ def free_text_box_mm(
     row_offsets = tuple(
         (index - (len(text_lines) - 1) / 2.0) * line_spacing for index in range(len(text_lines))
     )
-    top = min(row_offsets) + metrics.vertical_top_ratio * size_height - stroke / 2.0
-    bottom = max(row_offsets) + metrics.vertical_bottom_ratio * size_height + stroke / 2.0
+    vertical_alignment_offset = 0.0
+    if vertical_justification != "center":
+        vertical_alignment_offset = (
+            metrics.vertical_alignment_offset_ratio * size_height
+            + (len(text_lines) - 1) * line_spacing / 2.0
+        )
+        if vertical_justification == "bottom":
+            vertical_alignment_offset = -vertical_alignment_offset
+    top = (
+        min(row_offsets)
+        + metrics.vertical_top_ratio * size_height
+        - stroke / 2.0
+        + vertical_alignment_offset
+    )
+    bottom = (
+        max(row_offsets)
+        + metrics.vertical_bottom_ratio * size_height
+        + stroke / 2.0
+        + vertical_alignment_offset
+    )
     box = (round(x + left, 6), round(y + top, 6), round(x + right, 6), round(y + bottom, 6))
     return TextAnchor(text_value, uuid_atoms[1], (x, y)), box
 

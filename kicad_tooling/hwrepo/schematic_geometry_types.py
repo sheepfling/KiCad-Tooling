@@ -392,6 +392,7 @@ class SchematicTextMetrics:
     multiline_line_spacing_mm: float
     vertical_top_ratio: float
     vertical_bottom_ratio: float
+    vertical_alignment_offset_ratio: float
     stroke_width_mm: float
 
 

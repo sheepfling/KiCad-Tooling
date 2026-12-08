@@ -235,7 +235,13 @@ def main() -> int:
         if os.environ.get("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY") == "1":
             from kicad_tooling.hwrepo.native_geometry_lane import run
 
-            run(ROOT, output, stage)
+            run(
+                ROOT,
+                output,
+                stage,
+                selected_test_paths=pytest_paths,
+                pytest_markexpr=args.pytest_markexpr,
+            )
         stage(
             "pyright",
             pyright_command(sys.executable, target_paths=typecheck_paths),

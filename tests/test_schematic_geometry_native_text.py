@@ -12,6 +12,7 @@ from tests.design_lint_fixtures.schematic_geometry_fixtures import (
     free_text_anchor_fixture,
     free_text_objects_fixture,
     justify_first_free_text,
+    set_first_free_text_font_size,
 )
 from tests.design_lint_fixtures.schematic_geometry_native_support import (
     _native_svg_text_strokes,
@@ -184,6 +185,131 @@ class NativeSchematicGeometryTextTests(NativeSchematicGeometryHelpers):
             assert (min(stroke_x)) >= (first_box[0] - 0.01)
             assert (max(stroke_x)) <= (first_box[2] + 0.01)
 
+    def test_vertical_justification_and_font_size_axes_match_native_svg(self) -> None:
+        for justification, second_point, control_y in (
+            ("top", (54.0, 51.9), 60.0),
+            ("bottom", (54.0, 48.1), 40.0),
+        ):
+            base = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", second_point)
+            fault_source = justify_first_free_text(base, justification)
+            control_source = free_text_objects_fixture(
+                "FIRST", (50.0, 50.0), "SECOND", (54.0, control_y)
+            )
+            fault, fault_netlist, fault_erc = self.native_scan(
+                fault_source, source_name="vertical-justify.kicad_sch", scan_hierarchy=False
+            )
+            control, control_netlist, control_erc = self.native_scan(
+                control_source, source_name="vertical-justify.kicad_sch", scan_hierarchy=False
+            )
+            assert fault.status == control.status == "COMPLETE"
+            assert fault.unsupported_by_rule == control.unsupported_by_rule == {}
+            assert len(fault.free_text_overlaps) == 1
+            assert control.free_text_overlaps == ()
+            assert ET.tostring(fault_netlist.find("./nets")) == ET.tostring(
+                control_netlist.find("./nets")
+            )
+
+            def signatures(report: JsonObject) -> tuple[tuple[object, ...], ...]:
+                return tuple(
+                    sorted(
+                        (
+                            item["type"],
+                            item["severity"],
+                            tuple(entry.get("uuid") for entry in item["items"]),
+                        )
+                        for sheet in report.get("sheets", [])
+                        for item in sheet.get("violations", [])
+                    )
+                )
+
+            assert signatures(fault_erc) == signatures(control_erc)
+            fault_svg = self.native_svg(
+                fault_source, source_name="vertical-justify-fault.kicad_sch"
+            )
+            control_svg = self.native_svg(
+                control_source, source_name="vertical-justify-control.kicad_sch"
+            )
+            fault_gap = min(
+                _segment_distance(*first, *second)
+                for first in _native_svg_text_strokes(fault_svg, "FIRST")
+                for second in _native_svg_text_strokes(fault_svg, "SECOND")
+            )
+            control_gap = min(
+                _segment_distance(*first, *second)
+                for first in _native_svg_text_strokes(control_svg, "FIRST")
+                for second in _native_svg_text_strokes(control_svg, "SECOND")
+            )
+            assert fault_gap <= 0.1524
+            assert control_gap > 0.1524
+
+        base = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (56.2, 50.0))
+        fault_source = set_first_free_text_font_size(base, height_mm=1.27, width_mm=2.54)
+        control_source = set_first_free_text_font_size(
+            free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (60.0, 50.0)),
+            height_mm=1.27,
+            width_mm=2.54,
+        )
+        fault, fault_netlist, fault_erc = self.native_scan(
+            fault_source, source_name="asymmetric-font.kicad_sch", scan_hierarchy=False
+        )
+        control, control_netlist, control_erc = self.native_scan(
+            control_source, source_name="asymmetric-font.kicad_sch", scan_hierarchy=False
+        )
+        assert len(fault.free_text_overlaps) == 1
+        assert control.free_text_overlaps == ()
+        assert ET.tostring(fault_netlist.find("./nets")) == ET.tostring(
+            control_netlist.find("./nets")
+        )
+        assert {key: value for key, value in fault_erc.items() if key != "date"} == {
+            key: value for key, value in control_erc.items() if key != "date"
+        }
+        fault_svg = self.native_svg(fault_source, source_name="asymmetric-font-fault.kicad_sch")
+        standard_source = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (60.0, 50.0))
+        standard_svg = self.native_svg(
+            standard_source, source_name="asymmetric-font-standard.kicad_sch"
+        )
+        fault_x = tuple(
+            point[0]
+            for segment in _native_svg_text_strokes(fault_svg, "FIRST")
+            for point in segment
+        )
+        standard_x = tuple(
+            point[0]
+            for segment in _native_svg_text_strokes(standard_svg, "FIRST")
+            for point in segment
+        )
+        assert abs((max(fault_x) - min(fault_x)) - 2 * (max(standard_x) - min(standard_x))) <= 0.01
+
+    def test_multiline_vertical_alignment_envelope_contains_native_svg_strokes(self) -> None:
+        lines = ("FIRST", "VERTICAL", "BOTTOM")
+        for justification, peer_y in (("top", 53.0), ("bottom", 47.0)):
+            source = justify_first_free_text(
+                free_text_objects_fixture("\n".join(lines), (50.0, 50.0), "OTHER", (50.0, peer_y)),
+                justification,
+            )
+            report, _, _ = self.native_scan(
+                source, source_name="multiline-vertical.kicad_sch", scan_hierarchy=False
+            )
+            assert report.status == "COMPLETE"
+            assert report.unsupported_by_rule == {}
+            assert len(report.free_text_overlaps) == 1
+            finding = report.free_text_overlaps[0]
+            text_box = (
+                finding.first_box_mm
+                if finding.first_uuid.endswith("0001")
+                else finding.second_box_mm
+            )
+            svg = self.native_svg(source, source_name=f"multiline-{justification}.kicad_sch")
+            strokes = tuple(
+                segment for line in lines for segment in _native_svg_text_strokes(svg, line)
+            )
+            assert strokes
+            points = tuple(point for segment in strokes for point in segment)
+            assert min(point[0] for point in points) >= text_box[0] - 0.01
+            assert max(point[0] for point in points) <= text_box[2] + 0.01
+            assert min(point[1] for point in points) >= text_box[1] - 0.01
+            assert max(point[1] for point in points) <= text_box[3] + 0.01
+
     def test_empty_justification_matches_native_default_centering(self) -> None:
         default_source = free_text_objects_fixture("FIRST", (50.0, 50.0), "SECOND", (54.0, 50.0))
         empty_source = justify_first_free_text(default_source, "")
@@ -279,7 +405,12 @@ class NativeSchematicGeometryTextTests(NativeSchematicGeometryHelpers):
             replace_first_text(
                 base,
                 b"(effects (font (size 1.27 1.27)))",
-                b"(effects (font (size 1.27 1.27)) (justify top))",
+                b"(effects (font (size 1.27 1.27)) (justify mirror))",
+            ),
+            replace_first_text(
+                base,
+                b"(effects (font (size 1.27 1.27)))",
+                b"(effects (font (size 1.27 1.27)) (justify top bottom))",
             ),
             replace_first_text(
                 base,

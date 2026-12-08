@@ -245,7 +245,15 @@ def test_native_schematic_geometry_gate_remains_opt_in_at_package_level(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ci, "ROOT", tmp_path)
-    monkeypatch.setattr(ci.sys, "argv", ["scripts/ci.py"])
+    selected_path = "tests/test_schematic_geometry_native_text.py"
+    (tmp_path / selected_path).parent.mkdir(parents=True)
+    (tmp_path / selected_path).touch()
+    mark_expression = "design_lint and schematic_lint and native_kicad"
+    monkeypatch.setattr(
+        ci.sys,
+        "argv",
+        ["scripts/ci.py", "--pytest-paths", selected_path, "--pytest-markexpr", mark_expression],
+    )
     monkeypatch.setenv("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY", "1")
     stage = Mock()
     stage.return_value.stdout = str(tmp_path / "kicad_tooling/__init__.py")
@@ -265,3 +273,7 @@ def test_native_schematic_geometry_gate_remains_opt_in_at_package_level(
     assert native_geometry.call_args.args[0] == tmp_path
     assert native_geometry.call_args.args[1].parent == tmp_path / "build/ci"
     assert native_geometry.call_args.args[2] is stage
+    assert native_geometry.call_args.kwargs == {
+        "selected_test_paths": (selected_path,),
+        "pytest_markexpr": mark_expression,
+    }

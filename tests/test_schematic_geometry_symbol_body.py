@@ -339,22 +339,22 @@ class SchematicGeometrySymbolBodyTests(SchematicGeometryHelpers):
                 "thick",
             ),
             (
-                "vertical justification",
-                replace_once(
-                    base,
-                    b"(effects (font (size 1.27 1.27)))",
-                    b"(effects (font (size 1.27 1.27)) (justify top))",
-                ),
-                "vertical alignment",
-            ),
-            (
                 "combined justification",
                 replace_once(
                     base,
                     b"(effects (font (size 1.27 1.27)))",
                     b"(effects (font (size 1.27 1.27)) (justify left right))",
                 ),
-                "horizontal left or right",
+                "conflicting horizontal",
+            ),
+            (
+                "conflicting vertical justification",
+                replace_once(
+                    base,
+                    b"(effects (font (size 1.27 1.27)))",
+                    b"(effects (font (size 1.27 1.27)) (justify top bottom))",
+                ),
+                "conflicting vertical",
             ),
             (
                 "mirrored text",
@@ -363,7 +363,7 @@ class SchematicGeometrySymbolBodyTests(SchematicGeometryHelpers):
                     b"(effects (font (size 1.27 1.27)))",
                     b"(effects (font (size 1.27 1.27)) (justify mirror))",
                 ),
-                "mirrored text",
+                "unsupported option",
             ),
             (
                 "rotation",

@@ -36,7 +36,14 @@ KICAD_GEOMETRY_IMAGES = (
 )
 
 
-def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -> None:
+def run(
+    root: Path,
+    output: Path,
+    stage: Callable[..., CompletedProcess[str]],
+    *,
+    selected_test_paths: tuple[str, ...] = (),
+    pytest_markexpr: str | None = None,
+) -> None:
     """Run the schematic-geometry suite against every explicitly supported KiCad image."""
     if sys.platform == "win32":
         raise ValueError("The native KiCad geometry lane requires a Unix Docker runner")
@@ -53,7 +60,14 @@ def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -
     test_files = tuple(sorted(root.glob("tests/test_schematic_geometry_*.py")))
     if not test_files:
         raise FileNotFoundError("No focused schematic-geometry pytest suites were found")
-    test_paths = tuple(path.relative_to(root).as_posix() for path in test_files)
+    all_test_paths = tuple(path.relative_to(root).as_posix() for path in test_files)
+    if selected_test_paths:
+        selected = set(selected_test_paths)
+        test_paths = tuple(path for path in all_test_paths if path in selected)
+        if not test_paths:
+            return
+    else:
+        test_paths = all_test_paths
 
     for version, image in KICAD_GEOMETRY_IMAGES:
         version_slug = version.replace(".", "-")
@@ -112,7 +126,11 @@ def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -
                 "root_filesystem": "read-only",
                 "writable_mount": f"{temporary_root.resolve()}:/fixtures:rw",
                 "test_files": list(test_paths),
-                "test_scope": f"all focused pytest and native KiCad {version} geometry tests",
+                "test_scope": (
+                    f"selected pytest files and markers for native KiCad {version} geometry"
+                    if selected_test_paths or pytest_markexpr
+                    else f"all focused pytest and native KiCad {version} geometry tests"
+                ),
             }
             receipts.append(receipt)
             (fixture_area / f"lane-{version}.json").write_text(
@@ -162,6 +180,7 @@ def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -
                 "-m",
                 "pytest",
                 "-q",
+                *(("-m", pytest_markexpr) if pytest_markexpr else ()),
                 *(str(root / path) for path in test_paths),
             )
             stage(

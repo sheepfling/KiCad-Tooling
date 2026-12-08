@@ -1,5 +1,5 @@
 {
-  "schema_version": "4",
+  "schema_version": "5",
   "kicad_version": "10.0.6",
   "native_image": "kicad/kicad:10.0.6@sha256:18693567392b80da435f9fa952ce3a3e534c66eb5a6033f5b9c80aa3b19dd3ec",
   "reference_size_mm": 1.27,
@@ -11,7 +11,8 @@
     -1.1219,
     0.8133
   ],
-  "metrics_method": "KiCad 10.0.6 schematic SVG export of synthetic one-character standard-stroke text objects for 95 printable ASCII characters plus U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014; advance is textLength less single-glyph end spacing.",
+  "vertical_alignment_offset_ratio": 0.585,
+  "metrics_method": "KiCad 10.0.6 SVG metrics for 95 printable ASCII glyphs plus U+00B0, U+00B1, U+00B5, U+00D7, U+03A9, and U+2014. Synthetic exports on KiCad 10.0.5 and 10.0.6 confirm font size is serialized vertical then horizontal; the top/bottom alignment offset ratio 0.585 was repeated at 0.635, 1.27, and 2.54 mm vertical size, and multiline alignment adds half the measured line spacing per extra line.",
   "advances_mm": {
     " ": 0.9668,
     "!": 0.604,

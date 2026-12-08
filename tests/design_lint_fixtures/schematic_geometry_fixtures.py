@@ -314,7 +314,7 @@ def free_text_objects_fixture(
 
 def justify_first_free_text(source: bytes, options: str) -> bytes:
     """Add one explicit justification field to the first synthetic text object."""
-    start = source.index(b'(text "FIRST"')
+    start = source.index(b'(text "FIRST')
     end_marker = b'(uuid "d0000000-0000-4000-8000-000000000001"))'
     end = source.index(end_marker, start) + len(end_marker)
     text_node = source[start:end]
@@ -326,10 +326,24 @@ def justify_first_free_text(source: bytes, options: str) -> bytes:
     return source[:start] + text_node.replace(default_effects, justified_effects, 1) + source[end:]
 
 
+def set_first_free_text_font_size(source: bytes, *, height_mm: float, width_mm: float) -> bytes:
+    """Set one synthetic text's serialized KiCad height-width pair."""
+    start = source.index(b'(text "FIRST"')
+    end_marker = b'(uuid "d0000000-0000-4000-8000-000000000001"))'
+    end = source.index(end_marker, start) + len(end_marker)
+    text_node = source[start:end]
+    default_size = b"(font (size 1.27 1.27))"
+    if text_node.count(default_size) != 1:
+        raise AssertionError("synthetic text fixture has no unique default font size")
+    replacement = f"(font (size {height_mm:g} {width_mm:g}))".encode()
+    return source[:start] + text_node.replace(default_size, replacement, 1) + source[end:]
+
+
 def free_text_wire_fixture(
     text: str,
     point: tuple[float, float],
     *,
+    justification: str | None = None,
     wire_points: tuple[tuple[float, float], tuple[float, float]] = (
         (76.2, 71.12),
         (101.6, 71.12),
@@ -348,9 +362,10 @@ def free_text_wire_fixture(
     escaped_text = text.replace("\r\n", "\n").replace("\r", "\n")
     escaped_text = escaped_text.replace("\\", "\\\\").replace("\n", "\\n")
     quoted = '"' + escaped_text.replace('"', '\\"') + '"'
+    justification_node = f" (justify {justification})" if justification else ""
     node = (
         f"  (text {quoted} (at {point[0]} {point[1]} 0) "
-        "(effects (font (size 1.27 1.27))) "
+        f"(effects (font (size 1.27 1.27)){justification_node}) "
         '(uuid "f0000000-0000-4000-8000-000000000001"))'
     )
     marker = "  (sheet_instances"
@@ -391,13 +406,16 @@ def enclosed_connector_body_wire_fixture(*, body_offset_x: float) -> bytes:
 def free_text_symbol_body_fixture(
     text: str = "BODY NOTE",
     point: tuple[float, float] = (76.2, 76.2),
+    *,
+    justification: str | None = None,
 ) -> bytes:
     """Place one supported top-level free-text item over or clear of a symbol body."""
     source = CONTROL.read_text(encoding="utf-8")
     quoted = '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    justification_node = f" (justify {justification})" if justification else ""
     node = (
         f"  (text {quoted} (at {point[0]} {point[1]} 0) "
-        "(effects (font (size 1.27 1.27))) "
+        f"(effects (font (size 1.27 1.27)){justification_node}) "
         '(uuid "f2000000-0000-4000-8000-000000000001"))'
     )
     marker = "  (sheet_instances"
