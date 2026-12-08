@@ -209,5 +209,6 @@ class ElectricalAnalysisContract(StrictModel):
             self.component_voltage_ratings,
             self.component_power_ratings,
             self.connector_contact_ratings,
+            self.mosfet_stress,
         )
         return self

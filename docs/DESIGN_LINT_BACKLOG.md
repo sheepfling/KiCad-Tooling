@@ -726,6 +726,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-343 MOSFET stress map consistency (2026-12-08):** Compare each
+  project-authored MOSFET drain, gate, and source pin/net pair with grounding,
+  power-connectivity, and component rating maps. This rejects contradictory
+  exact requirements without inferring MOSFET pin roles or circuit intent.
 - **LINT-342 connector contact rating consistency (2026-12-08):** Extend the
   authored-contract satisfiability check to connector contact `expected_net`
   assignments, comparing them with grounding, mandatory power endpoints,

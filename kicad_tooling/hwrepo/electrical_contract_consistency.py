@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
+from types import MappingProxyType
+
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from .component_rating_models import (
     ComponentPowerRatingAnalysis,
@@ -9,12 +13,38 @@ from .component_rating_models import (
 )
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .grounding_models import GroundingAnalysis
+from .mosfet_stress_models import MosfetStressAnalysis
 from .pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
     PowerSourceGroupRequirement,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class ExactPinNetAssignment:
+    """One authored exact pin/net relationship, keyed by normalized pin."""
+
+    pin: str
+    net: str
+
+
+@dataclass(frozen=True, slots=True)
+class RatingPinNetAssignment:
+    """One authored pin/net relationship with its requirement provenance."""
+
+    pin: str
+    net: str
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class OptionalSourceGroupNetAssignment:
+    """One alternative power-source group and its required net."""
+
+    group: PowerSourceGroupRequirement
+    net: str
 
 
 def validate_grounding_pin_relationship_consistency(
@@ -47,22 +77,26 @@ def validate_grounding_power_consistency(
 
     grounding_nets = _grounding_net_assignments(grounding)
     mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
-    for pin_key, (pin, power_net) in mandatory_nets.items():
+    for pin_key, power_assignment in mandatory_nets.items():
         grounding_assignment = grounding_nets.get(pin_key)
-        if grounding_assignment is not None and grounding_assignment[1] != power_net:
-            _raise_grounding_power_conflict(pin, grounding_assignment[1], power_net)
+        if grounding_assignment is not None and grounding_assignment.net != power_assignment.net:
+            _raise_grounding_power_conflict(
+                power_assignment.pin, grounding_assignment.net, power_assignment.net
+            )
 
-    for group, power_net in optional_groups:
+    for optional_assignment in optional_groups:
         blocked_alternatives: list[str] = []
-        for endpoint in group.endpoints:
-            conflicts = _endpoint_grounding_conflicts(grounding_nets, endpoint, power_net)
+        for endpoint in optional_assignment.group.endpoints:
+            conflicts = _endpoint_grounding_conflicts(
+                grounding_nets, endpoint, optional_assignment.net
+            )
             if not conflicts:
                 break
             blocked_alternatives.append(f"{endpoint.id!r}: {', '.join(conflicts)}")
         else:
             raise ValueError(
                 "Grounding and power-connectivity requirements conflict for source group "
-                f"{group.id!r}: every alternative endpoint conflicts; "
+                f"{optional_assignment.group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
 
@@ -77,9 +111,10 @@ def validate_rating_connectivity_consistency(
     connector_contact_ratings: (
         ConnectorContactRatingAnalysis | AnalysisNotApplicable | AnalysisPending | None
     ),
+    mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None,
 ) -> None:
     """Reject authored pin/net requirements that contradict grounding or power maps."""
-    assignments: dict[str, tuple[str, str, str]] = {}
+    assignment_rows: list[RatingPinNetAssignment] = []
     for label, analysis in (
         ("component voltage rating", voltage_ratings),
         ("component power rating", power_ratings),
@@ -88,59 +123,80 @@ def validate_rating_connectivity_consistency(
             continue
         for requirement in analysis.requirements:
             for pin, net in zip(requirement.pins, requirement.nets, strict=True):
-                _record_rating_assignment(
-                    assignments,
-                    pin,
-                    net,
-                    f"{label} {requirement.id!r}",
+                assignment_rows.append(
+                    RatingPinNetAssignment(
+                        pin=pin,
+                        net=net,
+                        source=f"{label} {requirement.id!r}",
+                    )
                 )
 
     if isinstance(connector_contact_ratings, ConnectorContactRatingAnalysis):
         for requirement in connector_contact_ratings.requirements:
             for contact in requirement.contacts:
                 pin = f"{requirement.reference}.{contact.pin_number}"
-                _record_rating_assignment(
-                    assignments,
-                    pin,
-                    contact.expected_net,
-                    f"connector contact rating {requirement.id!r}/{contact.id!r}",
+                assignment_rows.append(
+                    RatingPinNetAssignment(
+                        pin=pin,
+                        net=contact.expected_net,
+                        source=f"connector contact rating {requirement.id!r}/{contact.id!r}",
+                    )
                 )
 
+    if isinstance(mosfet_stress, MosfetStressAnalysis):
+        for requirement in mosfet_stress.requirements:
+            for role, pin, net in (
+                ("drain", requirement.drain_pin, requirement.drain_net),
+                ("gate", requirement.gate_pin, requirement.gate_net),
+                ("source", requirement.source_pin, requirement.source_net),
+            ):
+                assignment_rows.append(
+                    RatingPinNetAssignment(
+                        pin=pin,
+                        net=net,
+                        source=f"MOSFET stress {role} map {requirement.id!r}",
+                    )
+                )
+
+    assignments = _unique_rating_assignments(tuple(assignment_rows))
     if not assignments:
         return
 
     if isinstance(grounding, GroundingAnalysis):
         ground_nets = _grounding_net_assignments(grounding)
-        for pin_key, (pin, rating_net, rating_source) in assignments.items():
+        for pin_key, rating_assignment in assignments.items():
             ground_assignment = ground_nets.get(pin_key)
-            if ground_assignment is not None and ground_assignment[1] != rating_net:
+            if ground_assignment is not None and ground_assignment.net != rating_assignment.net:
                 raise ValueError(
                     "Rating and grounding requirements conflict for pin "
-                    f"{pin!r}: {rating_source} assigns {rating_net!r}, while grounding "
-                    f"assigns {ground_assignment[1]!r}."
+                    f"{rating_assignment.pin!r}: {rating_assignment.source} assigns "
+                    f"{rating_assignment.net!r}, while grounding assigns "
+                    f"{ground_assignment.net!r}."
                 )
 
     if not isinstance(power, PowerConnectivityAnalysis):
         return
 
     mandatory_nets, optional_groups = _power_connectivity_endpoint_assignments(power)
-    for pin_key, (pin, power_net) in mandatory_nets.items():
+    for pin_key, power_assignment in mandatory_nets.items():
         rating_assignment = assignments.get(pin_key)
-        if rating_assignment is not None and rating_assignment[1] != power_net:
+        if rating_assignment is not None and rating_assignment.net != power_assignment.net:
             raise ValueError(
                 "Rating and power-connectivity requirements conflict for pin "
-                f"{pin!r}: {rating_assignment[2]} assigns {rating_assignment[1]!r}, "
-                f"while the power map assigns {power_net!r}."
+                f"{power_assignment.pin!r}: {rating_assignment.source} assigns "
+                f"{rating_assignment.net!r}, while the power map assigns "
+                f"{power_assignment.net!r}."
             )
 
-    for group, power_net in optional_groups:
+    for optional_assignment in optional_groups:
         blocked_alternatives: list[str] = []
-        for endpoint in group.endpoints:
+        for endpoint in optional_assignment.group.endpoints:
             conflicts = [
-                f"{pin} is rated on {rating_assignment[1]!r} but mapped to {power_net!r}"
+                f"{pin} is rated on {rating_assignment.net!r} but mapped to "
+                f"{optional_assignment.net!r}"
                 for pin in endpoint.pins
                 if (rating_assignment := assignments.get(pin.casefold())) is not None
-                and rating_assignment[1] != power_net
+                and rating_assignment.net != optional_assignment.net
             ]
             if not conflicts:
                 break
@@ -148,27 +204,27 @@ def validate_rating_connectivity_consistency(
         else:
             raise ValueError(
                 "Rating and power-connectivity requirements conflict for source "
-                f"group {group.id!r}: every alternative endpoint conflicts; "
+                f"group {optional_assignment.group.id!r}: every alternative endpoint conflicts; "
                 f"{'; '.join(blocked_alternatives)}."
             )
 
 
-def _record_rating_assignment(
-    assignments: dict[str, tuple[str, str, str]],
-    pin: str,
-    net: str,
-    source: str,
-) -> None:
-    """Store one exact authored pin/net pair or report its conflicting source."""
-    current = (pin, net, source)
-    previous = assignments.get(pin.casefold())
-    if previous is not None and previous[1] != net:
-        raise ValueError(
-            "Rating requirements conflict for pin "
-            f"{pin!r}: {previous[2]} assigns {previous[1]!r}, while "
-            f"{source} assigns {net!r}."
-        )
-    assignments[pin.casefold()] = current
+def _unique_rating_assignments(
+    rows: tuple[RatingPinNetAssignment, ...],
+) -> Mapping[str, RatingPinNetAssignment]:
+    """Build an immutable pin index and reject conflicting authored ratings."""
+    assignments: dict[str, RatingPinNetAssignment] = {}
+    for current in rows:
+        pin_key = current.pin.casefold()
+        previous = assignments.get(pin_key)
+        if previous is not None and previous.net != current.net:
+            raise ValueError(
+                "Rating requirements conflict for pin "
+                f"{current.pin!r}: {previous.source} assigns {previous.net!r}, while "
+                f"{current.source} assigns {current.net!r}."
+            )
+        assignments[pin_key] = current
+    return MappingProxyType(assignments)
 
 
 def validate_power_pin_relationship_consistency(
@@ -185,15 +241,12 @@ def validate_power_pin_relationship_consistency(
 
     label = "Power-connectivity and pin-connectivity requirements"
     _validate_rules_against_exact_nets(pin_connectivity, mandatory_nets, label)
-    for group, net in optional_groups:
+    for optional_assignment in optional_groups:
         blocked_alternatives: list[str] = []
-        for endpoint in group.endpoints:
+        for endpoint in optional_assignment.group.endpoints:
             conflict = _first_rule_conflict(
                 pin_connectivity.rules,
-                {
-                    **mandatory_nets,
-                    **{pin.casefold(): (pin, net) for pin in endpoint.pins},
-                },
+                _with_endpoint_assignments(mandatory_nets, endpoint, optional_assignment.net),
             )
             if conflict is None:
                 break
@@ -204,44 +257,65 @@ def validate_power_pin_relationship_consistency(
         else:
             details = "; ".join(blocked_alternatives)
             raise ValueError(
-                f"{label} conflict for source group {group.id!r}: every alternative endpoint "
+                f"{label} conflict for source group {optional_assignment.group.id!r}: "
+                "every alternative endpoint "
                 f"conflicts; {details}."
             )
 
 
-def _assign_endpoint(
-    assignments: dict[str, tuple[str, str]], endpoint: PowerPinEndpointRequirement, net: str
-) -> None:
-    for pin in endpoint.pins:
-        assignments[pin.casefold()] = (pin, net)
-
-
-def _grounding_net_assignments(grounding: GroundingAnalysis) -> dict[str, tuple[str, str]]:
-    return {
-        pin.casefold(): (pin, domain.net) for domain in grounding.domains for pin in domain.pins
-    }
+def _grounding_net_assignments(
+    grounding: GroundingAnalysis,
+) -> Mapping[str, ExactPinNetAssignment]:
+    return MappingProxyType(
+        {
+            pin.casefold(): ExactPinNetAssignment(pin=pin, net=domain.net)
+            for domain in grounding.domains
+            for pin in domain.pins
+        }
+    )
 
 
 def _power_connectivity_endpoint_assignments(
     power: PowerConnectivityAnalysis,
-) -> tuple[dict[str, tuple[str, str]], list[tuple[PowerSourceGroupRequirement, str]]]:
-    mandatory_nets: dict[str, tuple[str, str]] = {}
-    optional_groups: list[tuple[PowerSourceGroupRequirement, str]] = []
+) -> tuple[
+    Mapping[str, ExactPinNetAssignment],
+    tuple[OptionalSourceGroupNetAssignment, ...],
+]:
+    mandatory_rows: list[ExactPinNetAssignment] = []
+    optional_groups: list[OptionalSourceGroupNetAssignment] = []
     for rail in power.rails:
         for group in rail.source_groups:
             if group.selection == "all":
                 for endpoint in group.endpoints:
-                    _assign_endpoint(mandatory_nets, endpoint, rail.net)
+                    mandatory_rows.extend(
+                        ExactPinNetAssignment(pin=pin, net=rail.net) for pin in endpoint.pins
+                    )
             else:
-                optional_groups.append((group, rail.net))
+                optional_groups.append(OptionalSourceGroupNetAssignment(group=group, net=rail.net))
         for load in rail.loads:
             for endpoint in load.endpoints:
-                _assign_endpoint(mandatory_nets, endpoint, rail.net)
-    return mandatory_nets, optional_groups
+                mandatory_rows.extend(
+                    ExactPinNetAssignment(pin=pin, net=rail.net) for pin in endpoint.pins
+                )
+    mandatory_nets = {assignment.pin.casefold(): assignment for assignment in mandatory_rows}
+    return MappingProxyType(mandatory_nets), tuple(optional_groups)
+
+
+def _with_endpoint_assignments(
+    assignments: Mapping[str, ExactPinNetAssignment],
+    endpoint: PowerPinEndpointRequirement,
+    net: str,
+) -> Mapping[str, ExactPinNetAssignment]:
+    """Return immutable exact assignments for one any-source alternative."""
+    combined = dict(assignments)
+    combined.update(
+        {pin.casefold(): ExactPinNetAssignment(pin=pin, net=net) for pin in endpoint.pins}
+    )
+    return MappingProxyType(combined)
 
 
 def _endpoint_grounding_conflicts(
-    grounding_nets: dict[str, tuple[str, str]],
+    grounding_nets: Mapping[str, ExactPinNetAssignment],
     endpoint: PowerPinEndpointRequirement,
     power_net: str,
 ) -> list[str]:
@@ -249,7 +323,7 @@ def _endpoint_grounding_conflicts(
         f"{pin} is grounded on {ground_net!r} but mapped to {power_net!r}"
         for pin in endpoint.pins
         if (assignment := grounding_nets.get(pin.casefold())) is not None
-        and (ground_net := assignment[1]) != power_net
+        and (ground_net := assignment.net) != power_net
     ]
 
 
@@ -263,7 +337,7 @@ def _raise_grounding_power_conflict(pin: str, grounding_net: str, power_net: str
 
 def _validate_rules_against_exact_nets(
     pin_connectivity: PinConnectivityAnalysis,
-    assignments: dict[str, tuple[str, str]],
+    assignments: Mapping[str, ExactPinNetAssignment],
     label: str,
     *,
     grounding: bool = False,
@@ -276,7 +350,7 @@ def _validate_rules_against_exact_nets(
 
 def _first_rule_conflict(
     rules: tuple[PinRelationshipRule, ...],
-    assignments: dict[str, tuple[str, str]],
+    assignments: Mapping[str, ExactPinNetAssignment],
     *,
     grounding: bool = False,
 ) -> tuple[PinRelationshipRule, str] | None:
@@ -289,7 +363,7 @@ def _first_rule_conflict(
 
 def _rule_conflict(
     rule: PinRelationshipRule,
-    assignments: dict[str, tuple[str, str]],
+    assignments: Mapping[str, ExactPinNetAssignment],
     *,
     grounding: bool = False,
 ) -> str | None:
@@ -299,13 +373,13 @@ def _rule_conflict(
         if pin.casefold() in assignments
     }
     if rule.topology == "unconnected" and assigned:
-        pins = ", ".join(sorted(item[0] for item in assigned.values()))
+        pins = ", ".join(sorted(assignment.pin for assignment in assigned.values()))
         if grounding:
             return f"{pins} are both grounded and required unconnected"
         return f"{pins} are required on an exact net but also required unconnected"
 
     if rule.topology == "common_net":
-        fixed_nets = {net for _, net in assigned.values()}
+        fixed_nets = {assignment.net for assignment in assigned.values()}
         if rule.net is not None:
             fixed_nets.add(rule.net)
         if len(fixed_nets) > 1:
@@ -317,13 +391,19 @@ def _rule_conflict(
 
     if rule.topology == "separate_nets":
         pin_by_net: dict[str, str] = {}
-        for pin, net in assigned.values():
-            previous = pin_by_net.get(net)
+        for assignment in assigned.values():
+            previous = pin_by_net.get(assignment.net)
             if previous is not None:
                 if grounding:
-                    return f"{previous} and {pin} must be separate but grounding assigns both to {net!r}"
-                return f"{previous} and {pin} must be separate but both are assigned to {net!r}"
-            pin_by_net[net] = pin
+                    return (
+                        f"{previous} and {assignment.pin} must be separate but grounding "
+                        f"assigns both to {assignment.net!r}"
+                    )
+                return (
+                    f"{previous} and {assignment.pin} must be separate but both are assigned "
+                    f"to {assignment.net!r}"
+                )
+            pin_by_net[assignment.net] = assignment.pin
     return None
 
 

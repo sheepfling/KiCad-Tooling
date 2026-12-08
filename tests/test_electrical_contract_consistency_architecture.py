@@ -1,0 +1,123 @@
+"""Guard named, read-only pin-assignment routes in contract consistency."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+pytestmark = [pytest.mark.architecture, pytest.mark.rule_gate_integrity]
+
+_SOURCE = (
+    Path(__file__).parents[1] / "kicad_tooling" / "hwrepo" / "electrical_contract_consistency.py"
+)
+_TREE = ast.parse(_SOURCE.read_text(encoding="utf-8"))
+_FUNCTIONS = {
+    node.name: node
+    for node in _TREE.body
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+}
+_CLASSES = {node.name: node for node in _TREE.body if isinstance(node, ast.ClassDef)}
+
+
+def _parameter_annotation(function_name: str, parameter_name: str) -> str:
+    function = _FUNCTIONS[function_name]
+    for argument in (*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs):
+        if argument.arg == parameter_name:
+            assert argument.annotation is not None
+            return ast.unparse(argument.annotation)
+    raise AssertionError(f"{function_name} has no {parameter_name} parameter")
+
+
+def _return_annotation(function_name: str) -> str:
+    function = _FUNCTIONS[function_name]
+    assert function.returns is not None
+    return ast.unparse(function.returns)
+
+
+def _calls(function: ast.FunctionDef, name: str) -> bool:
+    return any(
+        isinstance(node, ast.Call) and ast.unparse(node.func) == name for node in ast.walk(function)
+    )
+
+
+@pytest.mark.parametrize(
+    ("function_name", "parameter_name"),
+    (
+        ("_endpoint_grounding_conflicts", "grounding_nets"),
+        ("_validate_rules_against_exact_nets", "assignments"),
+        ("_first_rule_conflict", "assignments"),
+        ("_rule_conflict", "assignments"),
+        ("_with_endpoint_assignments", "assignments"),
+    ),
+)
+def test_assignment_readers_accept_read_only_mapping_contracts(
+    function_name: str, parameter_name: str
+) -> None:
+    assert _parameter_annotation(function_name, parameter_name).startswith(
+        "Mapping[str, ExactPinNetAssignment]"
+    )
+
+
+def test_rating_assignment_builder_consumes_named_immutable_rows() -> None:
+    assert _parameter_annotation("_unique_rating_assignments", "rows") == (
+        "tuple[RatingPinNetAssignment, ...]"
+    )
+
+
+@pytest.mark.parametrize(
+    "record_name",
+    (
+        "ExactPinNetAssignment",
+        "RatingPinNetAssignment",
+        "OptionalSourceGroupNetAssignment",
+    ),
+)
+def test_assignment_records_are_named_frozen_dataclasses(record_name: str) -> None:
+    record = _CLASSES[record_name]
+    decorators = {
+        keyword.arg: ast.unparse(keyword.value)
+        for decorator in record.decorator_list
+        if isinstance(decorator, ast.Call) and ast.unparse(decorator.func) == "dataclass"
+        for keyword in decorator.keywords
+    }
+    assert decorators == {"frozen": "True", "slots": "True"}
+
+
+@pytest.mark.parametrize(
+    ("function_name", "value_type"),
+    (
+        ("_grounding_net_assignments", "ExactPinNetAssignment"),
+        ("_power_connectivity_endpoint_assignments", "ExactPinNetAssignment"),
+        ("_unique_rating_assignments", "RatingPinNetAssignment"),
+    ),
+)
+def test_derived_assignment_maps_are_returned_read_only(
+    function_name: str, value_type: str
+) -> None:
+    assert f"Mapping[str, {value_type}]" in _return_annotation(function_name)
+    assert _calls(_FUNCTIONS[function_name], "MappingProxyType")
+
+
+def test_consistency_helpers_do_not_accept_mutable_mapping_arguments() -> None:
+    assert not any(
+        argument.annotation is not None and "MutableMapping[" in ast.unparse(argument.annotation)
+        for function in _FUNCTIONS.values()
+        for argument in (*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs)
+    )
+
+
+def test_assignment_routes_do_not_use_positional_tuple_shapes() -> None:
+    assert not any(
+        isinstance(node, ast.Subscript)
+        and isinstance(node.slice, ast.Constant)
+        and isinstance(node.slice.value, int)
+        for node in ast.walk(_TREE)
+    )
+    assert not any(
+        "dict[str, tuple[" in ast.unparse(node.annotation)
+        for function in _FUNCTIONS.values()
+        for node in (*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs)
+        if node.annotation is not None
+    )
