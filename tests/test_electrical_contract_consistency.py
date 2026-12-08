@@ -25,6 +25,7 @@ from kicad_tooling.hwrepo.pin_connectivity_models import (
     PinRelationshipRule,
 )
 from kicad_tooling.hwrepo.power_connectivity_models import PowerConnectivityAnalysis
+from kicad_tooling.hwrepo.usb_c_models import UsbCAnalysis
 from tests.electrical_power_connectivity_support import power_connectivity_requirement
 
 pytestmark = [
@@ -74,6 +75,7 @@ def _voltage_requirement(
     nets: tuple[str, str],
     *,
     identifier: str | None = None,
+    pins: tuple[str, str] | None = None,
 ) -> ComponentVoltageRatingRequirement:
     return ComponentVoltageRatingRequirement(
         id=identifier or f"{reference.casefold()}-voltage",
@@ -81,7 +83,7 @@ def _voltage_requirement(
         expected_symbol="Synthetic:TwoPinPart",
         expected_footprint="Synthetic:TwoPinFootprint",
         expected_part_id=f"SYN-{reference}",
-        pins=(f"{reference}.1", f"{reference}.2"),
+        pins=pins or (f"{reference}.1", f"{reference}.2"),
         nets=nets,
         rated_working_voltage_v=50,
         maximum_expected_voltage_v=24,
@@ -153,6 +155,7 @@ def _contract(
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
     control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
+    usb_c: UsbCAnalysis | AnalysisNotApplicable | AnalysisPending | None = None,
 ) -> ElectricalAnalysisContract:
     not_applicable = AnalysisNotApplicable(
         mode="not_applicable",
@@ -170,6 +173,7 @@ def _contract(
         mosfet_stress=mosfet_stress,
         i2c_pullups=i2c_pullups,
         control_inputs=control_inputs,
+        usb_c=usb_c,
         power=not_applicable,
         high_frequency=not_applicable,
     )

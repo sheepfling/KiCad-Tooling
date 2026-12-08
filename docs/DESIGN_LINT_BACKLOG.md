@@ -19412,6 +19412,35 @@ acceptance threads while new lint features proceed:
   for typed contract satisfiability. Reviewer value and project applicability
   are unmeasured.
 
+#### LINT-346 — Cross-check USB-C pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract consistency; not a lint
+  catalog rule or heuristic.
+- **Problem:** USB-C contracts contain exact CC, controller, VBUS, ground,
+  protection, path-component, and capacitance-component pin/net assignments.
+  These assignments were internally validated but were not compared against
+  grounding, power-connectivity, or component rating requirements.
+- **Check:** Project each authored USB-C pin/net map into the shared exact
+  assignment check. Conflicting requirements name the port or mapped component,
+  pin, both nets, and the other requirement source.
+- **Policy and limits:** Pending and not-applicable USB-C sections create no
+  assignments. Rp/Rd resistor requirements without exact component pins are
+  excluded. This checks authored contract consistency; it does not infer that
+  separate USB-C grounds must be bonded, verify the source netlist against the
+  contract, or establish PCB copper continuity.
+- **Fixtures:** Synthetic faults cover a connector ground pin against grounding
+  and VBUS, controller CC, protection, path, and capacitor pins against
+  component voltage maps. Matching and pending/not-applicable controls remain
+  explicit.
+- **Verification:** The focused electrical contract selection passed 27 tests;
+  contract-consistency, marker, and theme-selector architecture tests passed
+  27 tests. Ruff, formatting, targeted Pyright (zero diagnostics), and
+  `git diff --check` passed. `electrical_contract_consistency.py` is 462 lines,
+  the USB-C assignment adapter 95, and its focused regression module 140, all
+  below the 500-line architecture threshold. Typed contract satisfiability
+  needs no native export. Reviewer value and project applicability are
+  unmeasured.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

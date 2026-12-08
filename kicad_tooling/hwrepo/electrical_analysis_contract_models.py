@@ -28,6 +28,7 @@ from .electrical_contract_consistency import (
     validate_grounding_power_consistency,
     validate_power_pin_relationship_consistency,
 )
+from .electrical_usb_c_contract_assignments import usb_c_authored_pin_net_assignments
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .model_primitives import Digest, Identifier, NonEmptyText, StrictModel
@@ -212,5 +213,6 @@ class ElectricalAnalysisContract(StrictModel):
             self.mosfet_stress,
             self.i2c_pullups,
             self.control_inputs,
+            usb_c_authored_pin_net_assignments(self.usb_c),
         )
         return self

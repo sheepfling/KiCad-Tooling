@@ -116,9 +116,10 @@ def validate_exact_assignment_consistency(
     mosfet_stress: MosfetStressAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     i2c_pullups: I2cPullupAnalysis | AnalysisNotApplicable | AnalysisPending | None,
     control_inputs: ControlInputsAnalysis | AnalysisNotApplicable | AnalysisPending | None,
+    additional_assignments: tuple[AuthoredPinNetAssignment, ...] = (),
 ) -> None:
     """Reject exact pin/net requirements that contradict one another."""
-    assignment_rows: list[AuthoredPinNetAssignment] = []
+    assignment_rows = list(additional_assignments)
     for label, analysis in (
         ("component voltage rating", voltage_ratings),
         ("component power rating", power_ratings),
