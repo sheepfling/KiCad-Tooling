@@ -9,6 +9,9 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+from kicad_tooling.hwrepo.pcb_named_return_track_width_coverage import (
+    named_return_net_track_width_map_candidates,
+)
 from kicad_tooling.hwrepo.pcb_named_supply_track_width_coverage import (
     RULE_ID,
     named_supply_net_track_width_map_candidates,
@@ -28,9 +31,11 @@ pytestmark = [
     pytest.mark.native_kicad,
     pytest.mark.slow,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
+    pytest.mark.design_lint_rule(rule_id="pcb.named_return_net_track_width_map_coverage"),
     pytest.mark.skipif(
-        os.environ.get("KICAD_RUN_NATIVE_NAMED_SUPPLY_WIDTH_MAP_FIXTURES") != "1",
-        reason="named-supply width-map fixtures use digest-pinned KiCad 10 images",
+        os.environ.get("KICAD_RUN_NATIVE_NAMED_SUPPLY_WIDTH_MAP_FIXTURES") != "1"
+        and os.environ.get("KICAD_RUN_NATIVE_NAMED_RETURN_WIDTH_MAP_FIXTURES") != "1",
+        reason="named-rail width-map fixtures use digest-pinned KiCad 10 images",
     ),
 ]
 
@@ -90,9 +95,22 @@ def test_passive_connector_supply_net_needs_width_map_review(tmp_path: Path) -> 
         mapped_control = named_supply_net_track_width_map_candidates(
             observed, ProjectKind.PCB, power_track_width_map("+5V"), "b" * 64
         )
+        return_fault = named_return_net_track_width_map_candidates(
+            observed, ProjectKind.PCB, None, "b" * 64
+        )
+        return_mapped_control = named_return_net_track_width_map_candidates(
+            observed, ProjectKind.PCB, power_track_width_map("GND"), "b" * 64
+        )
+        return_board_control = named_return_net_track_width_map_candidates(
+            observed, ProjectKind.PCB, power_track_width_map("*"), "b" * 64
+        )
         assert tuple(item.evidence["net"] for item in fault) == (("+5V",),)
         assert (
             power_pin_net_track_width_map_candidates(observed, ProjectKind.PCB, None, "b" * 64)
             == ()
         )
         assert mapped_control == ()
+        assert tuple(item.evidence["net"] for item in return_fault) == (("GND",),)
+        assert return_fault[0].evidence["assigned_pins"] == ("J1.2", "J2.2")
+        assert return_mapped_control == ()
+        assert return_board_control == ()

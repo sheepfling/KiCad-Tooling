@@ -32,14 +32,14 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.pcb_lint,
     pytest.mark.power_lint,
-    pytest.mark.design_lint_rule(rule_id="pcb.named_supply_net_track_width_map_coverage"),
 ]
 
-RULE_ID = "pcb.named_supply_net_track_width_map_coverage"
 EXPECTED_NETLIST_SHA256 = "e1c4969123837d1ae59b790eb4373071a3a8008311bf2b0664ed7429e476111d"
 
 
-def test_named_supply_scope_review_matches_cli_and_mcp(tmp_path: Path) -> None:
+def _assert_named_rail_scope_review_matches_cli_and_mcp(
+    tmp_path: Path, *, rule_id: str, net_name: str
+) -> None:
     assert hashlib.sha256(NETLIST_FIXTURE.read_bytes()).hexdigest() == EXPECTED_NETLIST_SHA256
     netlist_source = NETLIST_FIXTURE.read_text(encoding="utf-8")
     assert '<net name="INPUT">' in netlist_source
@@ -49,18 +49,20 @@ def test_named_supply_scope_review_matches_cli_and_mcp(tmp_path: Path) -> None:
     base_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
-                rule_id=RULE_ID,
+                rule_id=rule_id,
                 mode="review",
-                reason="Synthetic project opts into named-supply width-map review.",
+                reason="Synthetic project opts into named-rail width-map review.",
             ),
         )
     )
     policies = (
-        ("fault", parity_design_lint_policy(base_policy), {"+5V"}),
+        ("fault", parity_design_lint_policy(base_policy), {net_name}),
         (
             "mapped-control",
             parity_design_lint_policy(
-                base_policy.model_copy(update={"pcb_track_width_map": power_track_width_map("+5V")})
+                base_policy.model_copy(
+                    update={"pcb_track_width_map": power_track_width_map(net_name)}
+                )
             ),
             set(),
         ),
@@ -100,5 +102,23 @@ def test_named_supply_scope_review_matches_cli_and_mcp(tmp_path: Path) -> None:
         cli = DesignLintReport.model_validate_json(process.stdout)
         mcp = asyncio.run(inspect_mcp(root, native))
         assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
-        findings = tuple(item for item in cli.findings if item.rule_id == RULE_ID)
+        findings = tuple(item for item in cli.findings if item.rule_id == rule_id)
         assert {item.evidence["net"][0] for item in findings} == expected_nets
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.named_supply_net_track_width_map_coverage")
+def test_named_supply_scope_review_matches_cli_and_mcp(tmp_path: Path) -> None:
+    _assert_named_rail_scope_review_matches_cli_and_mcp(
+        tmp_path,
+        rule_id="pcb.named_supply_net_track_width_map_coverage",
+        net_name="+5V",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.named_return_net_track_width_map_coverage")
+def test_named_return_scope_review_matches_cli_and_mcp(tmp_path: Path) -> None:
+    _assert_named_rail_scope_review_matches_cli_and_mcp(
+        tmp_path,
+        rule_id="pcb.named_return_net_track_width_map_coverage",
+        net_name="GND",
+    )

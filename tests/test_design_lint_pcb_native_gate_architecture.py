@@ -73,3 +73,21 @@ def test_power_pin_width_map_rule_selects_its_exact_native_netlist_case() -> Non
     assert native_fixture in rule.required_native_fixtures
     assert native_test in rule.fault_fixtures
     assert native_test in rule.valid_control_fixtures
+
+
+@pytest.mark.rule_gate_integrity
+def test_named_return_width_map_rule_selects_its_exact_native_netlist_case() -> None:
+    rule = next(
+        entry
+        for entry in rule_catalog().rules
+        if entry.rule_id == "pcb.named_return_net_track_width_map_coverage"
+    )
+    native_fixture = "KICAD_RUN_NATIVE_NAMED_RETURN_WIDTH_MAP_FIXTURES"
+    native_test = (
+        "tests.test_pcb_named_supply_track_width_map_coverage_native."
+        "test_passive_connector_supply_net_needs_width_map_review"
+    )
+
+    assert native_fixture in rule.required_native_fixtures
+    assert native_test in rule.fault_fixtures
+    assert native_test in rule.valid_control_fixtures

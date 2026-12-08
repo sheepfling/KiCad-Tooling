@@ -17,6 +17,7 @@ from .pcb_differential_pair_unmapped_scan import scan_unmapped_differential_pair
 from .pcb_drc_exact_net_scope_scan import scan_unmatched_exact_net_drc_scopes
 from .pcb_duplicate_pad_net_conflicts import duplicate_pad_net_conflict_candidates
 from .pcb_footprint_path_integrity import pcb_footprint_path_trailing_separator_candidates
+from .pcb_named_return_track_width_coverage import named_return_net_track_width_map_candidates
 from .pcb_named_supply_track_width_coverage import named_supply_net_track_width_map_candidates
 from .pcb_object_uuid_integrity import duplicate_pcb_object_uuid_candidates
 from .pcb_power_pin_track_width_coverage import power_pin_net_track_width_map_candidates
@@ -117,6 +118,12 @@ def collect_project_source_candidates(
             netlist_sha256,
         ),
         *named_supply_net_track_width_map_candidates(
+            observed,
+            coach.project_kind,
+            policy.pcb_track_width_map,
+            netlist_sha256,
+        ),
+        *named_return_net_track_width_map_candidates(
             observed,
             coach.project_kind,
             policy.pcb_track_width_map,

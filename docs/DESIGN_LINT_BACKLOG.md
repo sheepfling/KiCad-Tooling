@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 451 rules are implemented with synthetic regression coverage.
+The following 452 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 451 active rules.
+The catalog currently contains 452 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -787,6 +787,7 @@ skipped under prerelease policy.
 - `pcb.track_width_unmapped_native_rule`
 - `pcb.power_pin_net_track_width_map_coverage`
 - `pcb.named_supply_net_track_width_map_coverage`
+- `pcb.named_return_net_track_width_map_coverage`
 - `pcb.reference_plane_coverage`
 - `pcb.reference_plane_unanchored_island`
 - `pcb.alternate_reference_plane_run`
@@ -5116,7 +5117,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 451 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 452 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -37191,6 +37192,45 @@ acceptance threads while new lint features proceed:
 - **Selection:** Use the `schematic.free_text_overlap` rule-scoped prerelease
   gate with `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1`; its catalogued native test
   also checks the wire and symbol-body coverage boundaries.
+
+#### LINT-665 — Prompt for named return nets missing width-map coverage
+
+- **Status:** Implemented as opt-in `pcb.named_return_net_track_width_map_coverage`,
+  defaulting to OFF.
+- **Priority:** P2 coverage discovery. A return-like connector net may have
+  passive pin types and therefore be absent from power-pin width-map review.
+- **Cohort input:** Extends the named-rail width-map coverage gap observed in
+  the public kicad-review-bench screen. No cohort implementation or board
+  source is copied; no IPC width or current estimate is imported.
+- **Predicate:** On source-bound schematic netlists for PCB and PCB-only
+  projects, prompt when a uniquely named net's final hierarchy segment is
+  classified as return-like and is absent from the authored
+  `pcb_track_width_map`. An exact entry or board-wide `*` entry covers the
+  candidate. The policy can leave it off, report REVIEW, block, or ignore an
+  exact fingerprint.
+- **Non-claims:** A label match does not say whether two returns must be tied,
+  whether they share a ground domain, whether current flows, or whether a
+  width entry is required. It does not infer a width, inspect routed copper,
+  or prove continuity. Bare `COM`, names without a recognized return token,
+  ambiguous labels,
+  and pins without assignments stay quiet.
+- **Evidence:** Host tests cover exact return-like labels, hierarchical names,
+  exact and wildcard map controls, ambiguous-name and non-return controls,
+  project-kind and digest boundaries, deterministic ordering, and policy
+  behavior. CLI/MCP parity uses a synthetic source-bound netlist. Native
+  controls reuse the repository's hashed passive-connector schematic and
+  compare repeated KiCad 10.0.0 and 10.0.5 exports.
+- **Local verification (2026-12-08):** The return-rule host/parity/PCB
+  architecture slice passed 19 tests with one unrelated case deselected.
+  Catalog, reachability, and native-gate integrity passed 21 tests; the
+  adjacent supply/return width-map host and parity slice passed 21 tests. The
+  exact native Docker test passed on both pinned KiCad versions. Ruff lint and
+  format, Linux and Windows-target Pyright, Rumdl, mdrepo, catalog JSON parsing,
+  and whitespace checks passed. Hosted acceptance has not yet run.
+- **Selection:** Run `tests/test_pcb_named_return_track_width_map_coverage.py`
+  with `design_lint and pcb_lint and power_lint`; use
+  `KICAD_RUN_NATIVE_NAMED_RETURN_WIDTH_MAP_FIXTURES=1` for the exact Docker
+  export lane.
 
 ## Completion and release gate
 

@@ -85,6 +85,9 @@ from tests.design_lint_fixtures.catalog_reachability_pcb_differential_pair_plane
 from tests.design_lint_fixtures.catalog_reachability_pcb_differential_pair_route_skew_scope import (
     differential_pair_route_skew_scope_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_pcb_named_return_width import (
+    named_return_width_map_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_pcb_named_supply_width import (
     named_supply_width_map_rule_ids,
 )
@@ -336,6 +339,7 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
     )
     emitted.update(power_pin_width_map_rule_ids())
     emitted.update(named_supply_width_map_rule_ids())
+    emitted.update(named_return_width_map_rule_ids())
     emitted.update(mapped_connector_rule_ids())
     scoped_returns, scoped_coverage = _tests_test_scope_singleton.two_usb_one_serial_return_case(
         common_return=True,

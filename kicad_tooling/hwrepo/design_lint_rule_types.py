@@ -340,6 +340,7 @@ DesignLintRuleId = Literal[
     "pcb.track_width_unmapped_native_rule",
     "pcb.power_pin_net_track_width_map_coverage",
     "pcb.named_supply_net_track_width_map_coverage",
+    "pcb.named_return_net_track_width_map_coverage",
     "pcb.reference_plane_coverage",
     "pcb.reference_plane_unanchored_island",
     "pcb.alternate_reference_plane_run",
