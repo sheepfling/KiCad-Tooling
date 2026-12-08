@@ -726,6 +726,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-338 grounding and pin-rule contract consistency (2026-12-08):**
+  Contract loading now compares explicit grounding-domain assignments with
+  authored pin relationships. Six synthetic contradiction/control cases pass.
+  The focused contract selector passed 26 tests, and the check does not infer
+  a shared-ground requirement from connector names.
 - **LINT-337 contradictory authored pin relationships (2026-12-08):**
   Contract loading rejects pin-rule pairs that cannot both hold. This is a
   deterministic authored-requirement validation, not a connectivity heuristic
@@ -19153,6 +19158,34 @@ acceptance threads while new lint features proceed:
   and `git diff --check` passed for the changed slice. No CLI/MCP surface
   changed, and no native export is needed because this check validates the
   authored contract before source comparison.
+
+#### LINT-338 — Check grounding and pin-relationship contracts together
+
+- **Status:** Implemented as cross-contract validation; not a heuristic and
+  not a design-lint catalog rule.
+- **Problem:** Grounding domains and pin relationships are validated
+  independently. A contract could require a connector return to be assigned to
+  `RETURN` while also requiring it to be open, or require two pins on one
+  grounding net to remain separate. No native netlist could satisfy both.
+- **Check:** During `ElectricalAnalysisContract` validation, compare fixed
+  grounding-domain nets with pin rules. Reject grounded pins declared
+  unconnected; common-net rules that name a different exact net or span
+  grounding domains with different exact nets; and separate-net rules whose
+  pins share a grounding domain. Compatible `assigned` rules and satisfiable
+  overlaps remain valid.
+- **Policy and limits:** This checks only explicit authored requirements and
+  does not infer that similarly named returns must be common. Pending or
+  not-applicable sections remain unknown and do not create conflicts. It does
+  not validate the external connector pinout, board copper, or continuity.
+- **Fixtures and verification:** Four synthetic contradictions and two valid
+  controls pass. The focused connector and return-path contract selector
+  passed 26 tests, and focused Pyright on the changed runtime modules reported
+  zero diagnostics. A broader electrical worktree selection completed with
+  414 passed, 7 failed, and 3 skipped; none failed in the new consistency,
+  pin-connectivity, grounding-view, or connector pin-relationship parity
+  suites. The broader run remains red in other evidence, source-state,
+  architecture, setup, and retained-replay tests. No native export or new
+  CLI/MCP operation is required for this static contract check.
 
 ## Completion and release gate
 

@@ -22,6 +22,7 @@ from .component_rating_models import (
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .control_input_models import ControlInputsAnalysis
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
+from .electrical_contract_consistency import validate_grounding_pin_relationship_consistency
 from .grounding_models import GroundingAnalysis
 from .i2c_pullup_models import I2cPullupAnalysis
 from .model_primitives import Digest, Identifier, NonEmptyText, StrictModel
@@ -194,4 +195,5 @@ class ElectricalAnalysisContract(StrictModel):
                 raise ValueError(
                     "Power connectivity load IDs must match the authored rail budget loads"
                 )
+        validate_grounding_pin_relationship_consistency(self.grounding, self.pin_connectivity)
         return self
