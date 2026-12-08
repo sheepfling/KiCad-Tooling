@@ -72,6 +72,11 @@ class PcbReturnDomainRequirement(StrictModel):
         pads = [item.pad.casefold() for item in self.endpoints]
         if len(set(pads)) != len(pads):
             raise ValueError("PCB return domain endpoints must be unique")
+        schematic_mappings = [item.schematic_pin is not None for item in self.endpoints]
+        if any(schematic_mappings) and not all(schematic_mappings):
+            raise ValueError(
+                "PCB return domain schematic-pin mappings must cover all endpoints or none"
+            )
         if len({item.reference.casefold() for item in self.bonds}) != len(self.bonds):
             raise ValueError("PCB return bond component references must be unique")
         if self.topology == "direct":

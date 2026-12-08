@@ -29,15 +29,16 @@ pytestmark = [
 ]
 
 
-def _return_paths(*, mapped: bool = True) -> PcbReturnPathsAnalysis:
+def _return_paths(*, mapped: bool | tuple[bool, bool] = True) -> PcbReturnPathsAnalysis:
+    mapping_states = (mapped, mapped) if isinstance(mapped, bool) else mapped
     endpoints = tuple(
         PcbReturnEndpointRequirement(
             pad=f"{reference}.9",
-            schematic_pin=f"{reference}.7" if mapped else None,
+            schematic_pin=f"{reference}.7" if has_mapping else None,
             net="PWM_RETURN",
             footprint="Synthetic:DB9",
         )
-        for reference in ("J1", "J2")
+        for reference, has_mapping in zip(("J1", "J2"), mapping_states, strict=True)
     )
     return PcbReturnPathsAnalysis(
         basis="Synthetic reviewed PCB return coverage.",
@@ -118,6 +119,11 @@ def test_missing_optional_pin_map_does_not_infer_schematic_connectivity() -> Non
     )
 
     assert isinstance(contract.pcb_return_paths, PcbReturnPathsAnalysis)
+
+
+def test_partially_mapped_return_domain_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="must cover all endpoints or none"):
+        _return_paths(mapped=(True, False))
 
 
 @pytest.mark.parametrize(

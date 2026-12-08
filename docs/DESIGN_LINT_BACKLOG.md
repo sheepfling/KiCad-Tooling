@@ -727,6 +727,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-358 complete optional PCB-return pin-map coverage (2026-12-08):**
+  Reject a PCB return domain that maps only some endpoints to schematic pins.
+  Existing domains may omit the map entirely; populated domains must map every
+  endpoint.
 - **LINT-357 optional PCB-return schematic mapping consistency (2026-12-08):**
   When a project supplies an exact schematic pin for a PCB return pad, compare
   its authored net with grounding and pin-relationship requirements. The mapping
@@ -19856,6 +19860,40 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and evidence_lint and return_path_lint' --durations=10
   python -I -m pytest tests/test_electrical_contract_consistency_architecture.py \
     -m 'architecture and rule_gate_integrity' --durations=10
+  ```
+
+#### LINT-358 — Require complete schematic-pin mapping within a return domain
+
+- **Status:** Implemented as PCB return contract validation. Each return domain
+  may omit schematic-pin mappings for all endpoints, or provide a mapping for
+  every endpoint.
+- **Gap:** LINT-357 adds only explicitly authored PCB-pad-to-schematic-pin
+  assignments to cross-contract checks. A domain with one mapped endpoint and
+  another omitted endpoint would silently validate only part of the authored
+  return group.
+- **Predicate:** Reject a return domain when the number of endpoints with
+  `schematic_pin` mappings is neither zero nor the full endpoint count. No-map
+  legacy domains remain valid; fully mapped domains continue to receive the
+  LINT-357 net consistency checks.
+- **Boundary:** This requires map completeness only after a project begins
+  authoring the mapping in that domain. It does not require a mapping for every
+  return domain, infer a missing pin, or establish schematic/PCB connectivity
+  or physical continuity.
+- **Regression evidence:** A synthetic partial-map fault is paired with
+  fully-mapped and entirely-unmapped controls. Focused Docker Python 3.11
+  validation passed `54` tests across return-contract, assignment-architecture,
+  and PCB-model architecture suites. Ruff, formatting, focused Pyright with zero
+  diagnostics, the changed-file Markdown check, and repository `mdrepo` check
+  passed. No native lane is needed for this authored contract invariant.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_electrical_pcb_return_contract_consistency.py \
+    -m 'design_lint and evidence_lint and return_path_lint' --durations=10
+  python -I -m pytest tests/test_electrical_contract_consistency_architecture.py \
+    -m 'architecture and rule_gate_integrity' --durations=10
+  python -I -m pytest tests/test_design_lint_architecture_pcb_models.py \
+    -m 'design_lint and pcb_lint and architecture' --durations=10
   ```
 
 ## Completion and release gate
