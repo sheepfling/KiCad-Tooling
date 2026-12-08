@@ -19608,8 +19608,10 @@ acceptance threads while new lint features proceed:
   existing digital-peer voltage baseline passed 10 tests. Ruff,
   formatting, and strict Pyright passed with zero diagnostics. The
   module-size architecture check passed in the clean clone. Hosted
-  acceptance for `v0.5.3rc1066` is pending; project applicability
-  remains unmeasured.
+  prerelease acceptance for `v0.5.3rc1066` passed run `48134376108`,
+  including scoped tests, wheel and sdist builds, and installed-wheel
+  verification against the separate template checkout. Project
+  applicability remains unmeasured.
 
 ## Completion and release gate
 
