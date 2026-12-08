@@ -2900,10 +2900,10 @@ Source: [kicad-happy release notes][happy-fiducial-release-notes].
   proprietary project, cohort board, or upstream source was stored.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 448 active rules. Each entry has a deterministic predicate, evidence
+contains 449 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 448 active rules, 378 default to `review`, 66 to `off`, and
+Of the 449 active rules, 378 default to `review`, 67 to `off`, and
 `pcb.required_fitted_reference`, `pcb.required_board_only_reference`,
 `pcb.required_board_only_hole_edge_clearance`, and
 `pcb.required_board_only_hole_copper_clearance` to `block`. Off-by-default checks include
@@ -3027,7 +3027,37 @@ it does not claim field validation or effectiveness against private boards.
   or that a specific connection is required. No cohort code or project source
   was copied; field precision and reviewer effort remain unmeasured.
 
+### Source screen: kicad-review-bench power-width heuristic
+
+- **Source and license:** Read-only review of the public
+  [`haiha-ux/kicad-review-bench` README](https://github.com/haiha-ux/kicad-review-bench)
+  and its declared MIT license. No candidate code or open-board source was
+  installed, copied, or added to this repository.
+- **Documented behavior:** Its board-only `TRACE-001` estimates whether traces
+  on supply-name matches meet an IPC-2221 width derived from a configurable
+  current, with a documented 1 A default. Its benchmark injects synthetic
+  faults into 14 public boards and explicitly distinguishes those injected
+  cases from the reviewer's own triage of unmodified-board warnings.
+- **Local comparison:** Authored per-net width requirements and native KiCad
+  `track_width` checks already cover project-selected current and width
+  decisions. `pcb.power_pin_net_track_width_map_coverage` prompts for missing
+  width-map scope only when native `power_in`/`power_out` pins provide a cue.
+  A passive connector's exact `+5V` net has no such pin-type cue, so that
+  coverage gap remained when the label itself was recognized as supply-like.
+- **Disposition:** Adopt the bounded label only as an opt-in,
+  default-off `pcb.named_supply_net_track_width_map_coverage` REVIEW prompt.
+  It asks the project to decide whether the net needs an authored width entry;
+  it does not adopt the candidate's current assumption or width calculation.
+  The source-hashed synthetic passive-connector netlist exports on pinned
+  KiCad 10.0.0 and 10.0.5 and has an exact-map control. CLI/MCP parity, exact
+  map and wildcard controls, qualified-name controls, casefold ambiguity, and
+  order stability are covered. No real-board precision or reviewer-time gain
+  is claimed.
+- **Reference:** [candidate README][kicad-review-bench].
+
 ## Source links
+
+[kicad-review-bench]: https://github.com/haiha-ux/kicad-review-bench
 
 [thomson-via-pad-commit]: https://github.com/holla2040/ThomsonLint/commit/8567afa30aa1212a5362d0d1ac306cf860645558
 

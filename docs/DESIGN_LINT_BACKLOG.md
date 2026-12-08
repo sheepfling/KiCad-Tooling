@@ -431,10 +431,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 448 rules are implemented with synthetic regression coverage.
+The following 449 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 448 active rules.
+The catalog currently contains 449 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -786,6 +786,7 @@ skipped under prerelease policy.
 - `pcb.minimum_track_width`
 - `pcb.track_width_unmapped_native_rule`
 - `pcb.power_pin_net_track_width_map_coverage`
+- `pcb.named_supply_net_track_width_map_coverage`
 - `pcb.reference_plane_coverage`
 - `pcb.reference_plane_unanchored_island`
 - `pcb.alternate_reference_plane_run`
@@ -5107,7 +5108,7 @@ is not a reason by itself to expand its scope or change its default policy.
   unreviewed. Catalog validation resolves and runs registered cases; the catalog suite rejects an
   unreviewed active rule and keeps the backlog inventory synchronized.
 
-Current catalog audit: 448 covered, 0 not applicable, 0 unreviewed.
+Current catalog audit: 449 covered, 0 not applicable, 0 unreviewed.
 
   The connector-peer hash-seed regression is linked to the
   named-complementary-pair rule it also asserts, so catalog metadata covers every finding checked by
@@ -36880,6 +36881,46 @@ acceptance threads while new lint features proceed:
 
   Add the native test module and `native_kicad` marker, then set
   `KICAD_RUN_NATIVE_PCB_FIXTURES=1` to run the exact KiCad images.
+
+#### LINT-659 — Prompt for named supply nets missing width-map coverage
+
+- **Status:** Implemented as opt-in `pcb.named_supply_net_track_width_map_coverage`,
+  defaulting to `off`.
+- **Cohort input:** The public `kicad-review-bench` documents a trace-width
+  screen driven by supply-like net names and a current assumption. Its
+  board-only width calculation is not adopted. The incremental gap is a passive
+  connector or other schematic net with an exact recognized supply label but
+  no native `power_in`/`power_out` pin to trigger existing width-map discovery.
+- **Predicate:** For PCB/PCB-only projects, use the shared named-rail
+  classifier on the final hierarchical net-name segment. Prompt when a unique
+  supply-like net with assigned pins is missing from `pcb_track_width_map`.
+  Exact entries and the existing board-wide `"*"` scope cover it. The default
+  is off because the label is a review cue, not proof that a width requirement
+  is applicable.
+- **Fixtures:** Tooling-owned typed controls cover `+5V`, `V-`, `VMOT`, a
+  hierarchical `VMOT`, return labels, compound signal names, references,
+  ambiguous names, map scope, policy, and deterministic ordering. The passive
+  connector fixture supplies `+5V` using only passive pins; a map entry clears
+  the candidate. The native lane also confirms the existing power-pin width
+  rule has no candidate for this fixture. CLI/MCP reports match for the
+  unmapped and mapped cases.
+- **Exact version boundary:** The native schematic netlist was exported twice
+  per run from the source-hashed synthetic input on digest-pinned KiCad 10.0.0
+  and 10.0.5. This verifies only those exporter images and this fixture.
+- **Boundary:** This gate does not infer voltage, current, stackup, ampacity,
+  a width value, physical routing, or continuity. No external board data or
+  candidate implementation code was copied.
+- **Verification (2026-12-08):** The scoped `scripts/ci.py` acceptance passed
+  101 selected tests, including the exact native Docker lane on both pinned
+  images, catalog reachability, pytest selectors, CLI/MCP parity, and PCB
+  architecture limits. Ruff format/lint, both Alphus profiles, Rumdl, MdRepo,
+  module-size preflight, Linux and Windows Pyright, wheel/sdist/sdist-wheel,
+  isolated installation/origin/version, and the public `KiCAD-Test` checkout
+  rehearsal passed. The external checkout was pinned to commit
+  `ed89536f0dbbcb013145af2994fef41b2250143e`; inventory, surface, verify,
+  adapted verify, and playtest passed. Hosted acceptance remains pending.
+- **Selection:** Host/parity and exact native commands are documented under
+  [named-supply width-map coverage](DESIGN_LINT.md#find-named-supply-nets-missing-track-width-map-coverage).
 
 ## Completion and release gate
 

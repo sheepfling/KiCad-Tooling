@@ -15247,6 +15247,49 @@
       ]
     },
     {
+      "rule_id": "pcb.named_supply_net_track_width_map_coverage",
+      "title": "Named supply-like nets are absent from authored track-width review scope",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_named_supply_track_width_coverage.py#named_supply_net_track_width_map_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Source-bound KiCad schematic netlist net names and assignments, the shared bounded named-rail classifier, and the project-authored pcb_track_width_map",
+      "predicate": "For PCB and PCB-only projects with a bound native netlist, inspect exact named nets whose final hierarchical segment is classified supply-like by named_rail_role_clue. Emit one REVIEW prompt for each uniquely case-folded supply-like net absent from pcb_track_width_map. An exact map entry covers that net and a single board-wide \"*\" entry covers all nets. Require at least one assigned pin. A missing map leaves all eligible nets uncovered.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 native schematic netlist exports from the digest-pinned synthetic passive-connector schematic; selected project version and image digest remain checked"
+      ],
+      "limitations": [
+        "The rule is default-off because a supply-like net label is only a candidate for width review and does not establish whether a project requires one.",
+        "Only exact labels classified as supply-like by the shared named_rail_role_clue are considered. Qualified signal names, return-like labels, ambiguous case-folded net names, and nets without assigned pins stay quiet.",
+        "This is a map-coverage prompt only. It does not infer voltage, load current, stackup, copper capacity, ampacity, required width, PCB routing, or physical connectivity; author width requirements from independent project review."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_named_supply_track_width_map_coverage.test_exact_supply_labels_prompt_without_power_pin_types",
+        "tests.test_design_lint_mcp_parity_pcb_named_supply_width_map.test_named_supply_scope_review_matches_cli_and_mcp",
+        "tests.test_pcb_named_supply_track_width_map_coverage_native.test_passive_connector_supply_net_needs_width_map_review"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_named_supply_track_width_map_coverage.test_exact_and_board_wide_maps_cover_named_supply_candidates",
+        "tests.test_pcb_named_supply_track_width_map_coverage.test_return_signal_qualified_and_negative_reference_names_stay_quiet",
+        "tests.test_design_lint_mcp_parity_pcb_named_supply_width_map.test_named_supply_scope_review_matches_cli_and_mcp",
+        "tests.test_pcb_named_supply_track_width_map_coverage_native.test_passive_connector_supply_net_needs_width_map_review"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_named_supply_track_width_map_coverage.test_candidate_order_and_fingerprint_are_stable_under_net_order_changes"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_NAMED_SUPPLY_WIDTH_MAP_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_named_supply_track_width_coverage.py#named_supply_net_track_width_map_candidates",
+        "kicad_tooling/hwrepo/named_rail_roles.py#named_rail_role_clue",
+        "kicad_tooling/hwrepo/design_lint_pcb_coverage_common.py#map_sha256",
+        "kicad_tooling/hwrepo/design_lint_project_source_candidates.py#collect_project_source_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.differential_pair_unmapped_native_rule",
       "title": "Exact differential-pair DRC selectors are absent from the enabled pair map",
       "theme": "pcb",

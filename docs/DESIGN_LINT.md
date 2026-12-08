@@ -1133,7 +1133,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 448 active rules.
+The catalog currently contains 449 active rules.
 
 `schematic.reserved_dnp_property_collision` reviews a direct lowercase `dnp`
 property on placed symbols because KiCad exports that field using the same
@@ -6994,6 +6994,51 @@ KICAD_RUN_NATIVE_POWER_PIN_WIDTH_MAP_FIXTURES=1 \
   .venv/bin/python -I -m pytest \
   tests/test_pcb_power_pin_track_width_map_coverage_native.py \
   -m 'design_lint and pcb_lint and power_lint and native_kicad and design_lint_rule(rule_id="pcb.power_pin_net_track_width_map_coverage")'
+```
+
+### Find named supply nets missing track-width map coverage
+
+`pcb.named_supply_net_track_width_map_coverage` is a separate default-off
+prompt for PCB and PCB-only projects. It looks for exact net-name leaves that
+the shared bounded rail classifier recognizes as supply-like, including a
+hierarchical net whose final segment is a recognized rail label. This catches
+coverage candidates such as a passive connector's `+5V` net even when the
+native netlist contains no `power_in` or `power_out` pin type.
+
+Enable it only when the project wants to review named-supply width scope:
+
+```json
+{
+  "rule_id": "pcb.named_supply_net_track_width_map_coverage",
+  "mode": "review",
+  "reason": "Review exact named supply nets for width-map coverage"
+}
+```
+
+An exact `pcb_track_width_map` entry covers that net; a board-wide `"*"`
+entry covers all candidates. The prompt does not infer voltage, load current,
+stackup, ampacity, a required width, routed copper, or physical connectivity.
+Compound names such as `VBUS_SENSE`, `VMOT_EN`, and `5V_REF`, return labels,
+ambiguous case-folded net names, and names without assigned pins stay quiet.
+
+Run its focused host, CLI/MCP, and architecture slice with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_pcb_named_supply_track_width_map_coverage.py \
+  tests/test_design_lint_mcp_parity_pcb_named_supply_width_map.py \
+  tests/test_design_lint_architecture_pcb.py \
+  -m 'design_lint and pcb_lint and (design_lint_rule(rule_id="pcb.named_supply_net_track_width_map_coverage") or architecture)'
+```
+
+Run exact native netlist exports on the pinned KiCad 10.0.0 and 10.0.5 Docker
+images with:
+
+```sh
+KICAD_RUN_NATIVE_NAMED_SUPPLY_WIDTH_MAP_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
+  tests/test_pcb_named_supply_track_width_map_coverage_native.py \
+  -m 'design_lint and pcb_lint and power_lint and native_kicad and design_lint_rule(rule_id="pcb.named_supply_net_track_width_map_coverage")'
 ```
 
 ## Review mapped capacitive touch-pad clearance

@@ -51,7 +51,10 @@ PCB_RETURN_PATH_MODULES = (
     "pcb_return_path_coverage.py",
 )
 PCB_SHARED_PAD_MODULES = ("pcb_pad_review.py", "pcb_pad_union_find.py")
-PCB_POWER_TRACK_WIDTH_MODULES = ("pcb_power_pin_track_width_coverage.py",)
+PCB_POWER_TRACK_WIDTH_MODULES = (
+    "pcb_power_pin_track_width_coverage.py",
+    "pcb_named_supply_track_width_coverage.py",
+)
 PCB_ROUTE_SKEW_MODULES = (
     "design_lint_pcb_geometry_fast_paths.py",
     "pcb_native_route_models.py",
@@ -116,6 +119,10 @@ def test_power_pin_track_width_coverage_stays_in_a_small_theme_owner() -> None:
     assert (
         "kicad_tooling/hwrepo/pcb_power_pin_track_width_coverage.py#"
         "power_pin_net_track_width_map_candidates"
+    ) in catalog
+    assert (
+        "kicad_tooling/hwrepo/pcb_named_supply_track_width_coverage.py#"
+        "named_supply_net_track_width_map_candidates"
     ) in catalog
 
 
