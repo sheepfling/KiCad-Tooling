@@ -1960,6 +1960,29 @@ for dispositions and timing; leave unmeasured values unstated.
   bypass fixtures on pinned KiCad 10.0.0 and 10.0.5. Native ERC, electrical
   applicability, false-positive rate, and reviewer effort remain unmeasured.
 
+#### Local follow-up: asymmetric USB 2.0 series paths (LINT-365)
+
+- **Local response:** `bus.usb_data_pair_series_path_asymmetry` uses the
+  candidate trial as motivation to review pair consistency without applying a
+  universal resistor requirement. It prompts only for one-sided fitted
+  resistor topology or unequal parseable nominal values on a complete supported
+  connector-to-PHY pair. An exact project-authored endpoint map takes
+  precedence; stale mapped topology remains with `bus.usb_data_path_mismatch`.
+- **Evidence:** A tooling-owned one-sided 27R schematic and a two-sided 27R
+  control were exported twice with digest-pinned KiCad 10.0.0 and 10.0.5.
+  Both versions normalized the fault to
+  `0b57e2378a6c99ed724159b07bea5f2850713877c06b273b5d3871e0d64b2695` and the
+  control to
+  `7c0d218af14fbaeac493684b4bf85ff06d9b0185f6b8db1cd55c54f41669aef7`.
+  The fault produced one REVIEW and the control none. CLI/MCP parity and the
+  exact-rule, valid-control, policy, ignore, ordering, and repair cases pass.
+- **Disposition and limits:** This adds a local deterministic review prompt,
+  but the candidate analyzer was not run on this exact one-sided topology;
+  comparative detection gain is unmeasured. It does not select resistor
+  values, determine PHY requirements, or establish signal integrity. Reviewer
+  value on approved projects remains unmeasured. No candidate code, project
+  schematic, or generated candidate result was copied.
+
 ### Recorded source-backed USB PHY applicability trial
 
 - **Candidate:** The same pinned kicad-happy checkout and `validate_usb_bus`
@@ -2402,10 +2425,10 @@ for dispositions and timing; leave unmeasured values unstated.
   reviewer value.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 281 active rules. Each entry has a deterministic predicate, evidence
+contains 282 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 281 active rules, 226 default to `review`, 54 to `off`, and
+Of the 282 active rules, 227 default to `review`, 54 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and

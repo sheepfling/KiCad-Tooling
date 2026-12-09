@@ -5996,6 +5996,50 @@
       "implementation_owner": "kicad_tooling/hwrepo/usb_unconnected_data.py#unconnected_usb_data_pins"
     },
     {
+      "rule_id": "bus.usb_data_pair_series_path_asymmetry",
+      "title": "USB 2.0 D+/D- series paths are asymmetric",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For a complete supported USB 2.0 connector-to-PHY data pair whose native schematic netlist exposes either direct paths or one fitted two-pin Device:R path per line, report REVIEW when exactly one line has a series resistor or when both lines have parseable but unequal nominal resistance values. Suppress a matching project-authored USB data-path interface for the exact connector, PHY, and port group; stale mapped topology remains the responsibility of bus.usb_data_path_mismatch.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "This is a symmetry prompt only. It does not require external resistors, choose a resistor value, identify a USB PHY requirement, or establish signal integrity or electrical correctness.",
+        "Only complete USB 2.0 endpoint inventories and the peer scanner's direct or one-fitted-resistor topologies are considered. Inline components, muxes, retimers, multi-hop paths, SuperSpeed, incomplete evidence, and multi-resistor paths are outside scope. Two series paths with unparseable values are not compared.",
+        "A matching authored endpoint map owns the topology review and stale connectivity is handled by bus.usb_data_path_mismatch. The map records project intent but does not validate a datasheet or PCB copper."
+      ],
+      "fault_fixtures": [
+        "tests.test_usb_series_path_balance.test_one_sided_series_resistor_requests_exact_path_review",
+        "tests.test_usb_series_path_balance.test_different_parseable_resistor_values_request_review",
+        "tests.test_design_lint_mcp_parity_usb_series_path_balance.test_usb_series_path_asymmetry_cli_mcp_parity",
+        "tests.test_usb_series_path_balance_native_fixture_lane.test_native_usb_series_path_asymmetry_fault_and_control_repeatably"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_usb_series_path_balance.test_symmetric_or_unmeasurable_paths_are_quiet",
+        "tests.test_usb_series_path_balance.test_authored_endpoint_map_owns_path_and_stale_map_keeps_exact_mismatch",
+        "tests.test_usb_series_path_balance_native_fixture_lane.test_native_usb_series_path_asymmetry_fault_and_control_repeatably"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_usb_series_path_balance.test_override_ignore_input_order_and_repair_are_deterministic"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_USB_DATA_PATH_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/usb_peer_series_path_balance.py#usb_data_pair_series_path_asymmetry_candidates",
+        "kicad_tooling/hwrepo/usb_peer_reference_scan.py#scan_usb_peer_reference_reviews",
+        "kicad_tooling/hwrepo/usb_peer_map_identity.py#usb_data_interface_matches_endpoint_group",
+        "kicad_tooling/hwrepo/resistor_paths.py#resistance_ohms",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_group_candidates.py#usb_peer_group_candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/usb_peer_series_path_balance.py#usb_data_pair_series_path_asymmetry_candidates"
+    },
+    {
       "rule_id": "bus.usb_data_path_mismatch",
       "title": "Project-mapped USB data path differs from PHY-specific topology",
       "status": "active",

@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 281 active rules.
+The catalog currently contains 282 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -2506,6 +2506,39 @@ copper. See the [data-path fixture README] and the
 
 [data-path fixture README]: ../tests/fixtures/design_lint/usb-data-path-native/README.md
 [peer-reference fixture README]: ../tests/fixtures/design_lint/usb-peer-reference-native/README.md
+
+## Review asymmetric USB 2.0 D+/D- series paths
+
+`bus.usb_data_pair_series_path_asymmetry` asks for review when a complete
+supported connector-to-PHY data pair has one fitted `Device:R` on only one
+line, or when both lines have parseable but unequal nominal resistor values.
+Direct/direct paths, equal values, equivalent values such as `27R` and
+`0.027k`, and two values the parser cannot compare stay quiet. The finding
+shows the exact connector and PHY pins, nets, resistor identity/value, and USB
+port group.
+
+This defaults to `review`. It does not establish that a resistor is required,
+recommend a value, or prove signal integrity. An authored
+`design_lint.usb_data_path_map` for the exact connector, PHY, and port group
+owns the topology decision and suppresses this prompt; stale connectivity is
+reported by `bus.usb_data_path_mismatch`. Inline or multi-pin devices, muxes,
+retimers, multi-hop paths, incomplete inventories, and USB SuperSpeed are
+outside the heuristic.
+
+The focused synthetic and CLI/MCP regressions are:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_usb_series_path_balance.py \
+  tests/test_design_lint_mcp_parity_usb_series_path_balance.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_data_pair_series_path_asymmetry")'
+```
+
+The exact KiCad 10.0.0 and 10.0.5 native fault/control export lane is described in the
+[synthetic fixture record](../tests/fixtures/design_lint/usb-series-path-asymmetry-native/README.md).
+The synthetic fault is one-sided 27R; the symmetric two-resistor control must stay quiet. Passing
+that lane checks normalized schematic exports and source binding only, not ERC, electrical approval,
+or PCB copper.
 
 ## Review generic connector contacts on a CAN transceiver pair
 

@@ -17,6 +17,7 @@ from .netlist_contract_models import NetlistContract
 from .usb_c_ports import UsbCPortRosterContext
 from .usb_peer_data_crossing import usb_peer_data_pair_crossing_candidates
 from .usb_peer_reference_scan import UsbPeerReferenceScan
+from .usb_peer_series_path_balance import usb_data_pair_series_path_asymmetry_candidates
 
 
 def usb_peer_group_candidates(
@@ -33,6 +34,7 @@ def usb_peer_group_candidates(
             reviewed_connector_references,
         ),
         *usb_peer_reference_candidates(reference_scan, data_path),
+        *usb_data_pair_series_path_asymmetry_candidates(reference_scan, data_path),
         *generic_usb_connector_phy_pair_review_candidates(
             observed,
             data_path,

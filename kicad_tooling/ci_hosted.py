@@ -101,6 +101,7 @@ from .ci_hosted_two_pin_components import two_pin_component_fixture_lane
 from .ci_hosted_usb_c_ports import usb_c_port_fixture_lane as _run_usb_c_port_fixture_lane
 from .ci_hosted_usb_data_paths import usb_data_path_fixture_lane
 from .ci_hosted_usb_generic_connector_lane import generic_usb_connector_fixture_lane
+from .ci_hosted_usb_series_path_balance import usb_series_path_balance_fixture_lane
 from .ci_matrix import build_matrix
 from .git import git_output
 from .hwrepo.contracts import (
@@ -202,6 +203,7 @@ __all__ = (
     "two_pin_component_fixture_lane",
     "usb_c_port_fixture_lane",
     "usb_data_path_fixture_lane",
+    "usb_series_path_balance_fixture_lane",
     "windows_smoke",
     "windows_types",
     "write_action_outputs",

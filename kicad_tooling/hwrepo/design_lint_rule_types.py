@@ -191,6 +191,7 @@ DesignLintRuleId = Literal[
     "bus.usb_unconnected_data_pin",
     "bus.usb_dp_dm_same_net",
     "bus.usb_data_path_mismatch",
+    "bus.usb_data_pair_series_path_asymmetry",
     "bus.can_unconnected_direction_pin",
     "bus.can_unconnected_line",
     "bus.can_missing_termination",

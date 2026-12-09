@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 281 rules are implemented with synthetic regression coverage.
+The following 282 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 281 active rules.
+The catalog currently contains 282 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -623,6 +623,7 @@ skipped under prerelease policy.
 - `bus.usb_c_sbu_same_net`
 - `bus.usb_c_unreviewed_port`
 - `bus.usb_c_vbus_capacitance_review`
+- `bus.usb_data_pair_series_path_asymmetry`
 - `bus.usb_data_path_mismatch`
 - `bus.usb_unmapped_multi_pin_topology`
 - `bus.usb_generic_connector_phy_pair_review`
@@ -3668,7 +3669,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 281 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 282 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -20260,6 +20261,51 @@ acceptance threads while new lint features proceed:
   The native fault emitted one `REVIEW`; the positive-rail control emitted
   none. The fixture schematics and normalized evidence are synthetic; no
   project board or cohort code was copied.
+
+#### LINT-365 — Review asymmetric USB 2.0 D+/D- series paths
+
+- **Status:** Implemented as configurable `bus.usb_data_pair_series_path_asymmetry`,
+  default `REVIEW`, with the normal `review`, `block`, `off`, and exact-fingerprint
+  ignore policy.
+- **Cohort input and incremental value:** The recorded kicad-happy PR-004 trial
+  showed why a generic 15–33 Ω requirement is not safe across USB PHYs: the
+  same prompt applied to an integrated-PHY direct path. LINT-365 uses only the
+  narrower review question of whether a supported D+/D- pair has visibly
+  asymmetric series topology or parseable nominal values. It does not prescribe
+  a resistor or adopt candidate code. The upstream detector was not rerun on
+  this exact asymmetric fixture, so relative detection gain remains unmeasured.
+- **Predicate and precedence:** For a complete supported USB 2.0 connector-to-PHY
+  pair with direct paths or one fitted two-pin `Device:R` per line, report when
+  exactly one line has a resistor, or both resistors have parseable but unequal
+  nominal values. Include endpoint pins, nets, resistor identity/type/value,
+  and port group in the finding. Direct/direct, equal-value, equivalent-value,
+  and two-unparseable-value pairs stay quiet. A project-authored map for the
+  exact endpoint pair and port group owns topology review; a stale map is
+  reported by `bus.usb_data_path_mismatch`.
+- **Boundary:** This is a deterministic symmetry prompt, not proof of an
+  electrical defect, a USB requirement, resistor suitability, or signal
+  integrity. Inline/multi-pin components, muxes, retimers, multi-hop paths,
+  USB SuperSpeed, incomplete inventories, and multiple series components are
+  outside scope. Reviewer value on approved projects remains unmeasured.
+- **Fixtures:** Synthetic coverage includes a one-sided 27R fault; direct,
+  equal 27R, equivalent `27R`/`0.027k`, two-unparseable, and unequal-value
+  controls; exact authored-map suppression and stale-map mismatch; policy,
+  ignore, input ordering, and repair. CLI and MCP compare the same typed
+  source-bound report. The native fault schematic SHA-256 is
+  `120183ee20e736f20f85ef49e57f2c43c7d94cc59364b2d2221b32db65ce4ccc`; the
+  tooling-owned two-sided control is
+  `87e43a85255a91490cec5e1f8b101a9c408a45c855b9700a099cdc49ce27f01f`.
+- **Verification (local, 2026-12-09):** In the Python 3.11.18 Docker image,
+  the exact-rule and rule-reachability selector passed 56 tests with 7,525
+  deselected; the focused architecture test passed; Ruff and Pyright passed.
+  Repeated source-bound exports passed with the digest-pinned KiCad 10.0.0 and
+  10.0.5 images. Both versions normalized the fault to
+  `0b57e2378a6c99ed724159b07bea5f2850713877c06b273b5d3871e0d64b2695` and the
+  two-sided control to
+  `7c0d218af14fbaeac493684b4bf85ff06d9b0185f6b8db1cd55c54f41669aef7`. The
+  fault produced one REVIEW with `series_topology`; the control produced none.
+  KiCad 10.0.0 raw XML varied between repeats while normalized netlists matched.
+  No project board, proprietary source, or cohort implementation was copied.
 
 ## Completion and release gate
 
