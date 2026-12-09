@@ -7001,6 +7001,54 @@
       "implementation_owner": "kicad_tooling/hwrepo/ethernet_management_same_net.py#ethernet_management_same_net_candidates"
     },
     {
+      "rule_id": "bus.ethernet_management_peer_reference_review",
+      "title": "Shared Ethernet management peers use split reference domains",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For fitted U/IC components with a complete native pin-number inventory and one uniquely assigned MDC plus one uniquely assigned MDIO pin on distinct nets, group endpoints only by their exact exported MDC/MDIO net pair. Emit one REVIEW candidate when a group of at least two endpoints has explicit return-pin assignments spanning different native nets; retain known splits when another peer's return evidence is unavailable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned synthetic fixture lanes"
+      ],
+      "limitations": [
+        "Exact shared MDC/MDIO nets are a candidate management-bus relationship only. The check does not infer bus membership through controllers, muxes, translators, or external wiring, and it does not claim that return domains must be common.",
+        "Only exact Ethernet MDC/MDIO function roles and explicit native return-pin functions with supported electrical types are recognized. Alternate pin names, missing inventories, unsupported return pin types, and ambiguous assignments can remain outside the predicate.",
+        "DNP endpoints and endpoints without a complete native pin-number inventory are skipped. An incomplete return assignment is retained as incomplete evidence and cannot establish a reference domain.",
+        "The result does not establish device pinout truth, management-bus functionality, PCB copper connectivity, off-board wiring, or physical return continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_ethernet_management_peer_reference.test_shared_management_pair_with_split_explicit_references_requests_review",
+        "tests.test_ethernet_management_peer_reference.test_incomplete_peer_preserves_known_split_without_guessing_its_return",
+        "tests.test_ethernet_management_peer_reference.test_multiple_explicit_returns_on_one_peer_are_reported_without_collapsing_evidence",
+        "tests.test_design_lint_mcp_parity_ethernet_management_peer_reference.test_ethernet_management_peer_reference_cli_mcp_parity",
+        "tests.test_ethernet_management_peer_reference_native_fixture_lane.test_native_ethernet_management_peer_reference_fault_and_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_ethernet_management_peer_reference.test_common_reference_and_distinct_management_buses_are_quiet",
+        "tests.test_ethernet_management_peer_reference.test_dnp_incomplete_inventory_open_and_same_net_signal_pairs_are_controls",
+        "tests.test_ethernet_management_peer_reference.test_component_peer_review_suppresses_the_same_split_reference_evidence",
+        "tests.test_ethernet_management_peer_reference.test_project_policy_and_exact_ignore_apply",
+        "tests.test_ethernet_management_peer_reference_native_fixture_lane.test_native_ethernet_management_peer_reference_fault_and_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_ethernet_management_peer_reference.test_mapping_order_and_neutral_net_rename_are_deterministic"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_PEER_REFERENCE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/ethernet_management_peer_reference.py#ethernet_management_peer_reference_candidates",
+        "kicad_tooling/hwrepo/bus_signal_pairs.py#ethernet_management_function_role",
+        "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_review_covers_references",
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/ethernet_management_peer_reference.py#ethernet_management_peer_reference_candidates"
+    },
+    {
       "rule_id": "bus.ethernet_management_unconnected_pin",
       "title": "Ethernet MDC/MDIO pair has one open pin",
       "status": "active",

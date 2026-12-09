@@ -729,6 +729,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-361 complete — Ethernet management peer reference review (2026-12-08):** Added a
+  source-bound REVIEW when fitted ICs share exact native MDC/MDIO nets and their explicit
+  return pins span multiple nets. This does not infer a common-ground requirement or replace
+  an authored connector pinout.
 - **LINT-360 complete — I3C peer reference review (2026-12-08):** Added a
   source-bound, default-REVIEW prompt for explicit reference-pin splits among
   fitted ICs that share an exact native I3C SDA/SCL pair. Common-ground intent
@@ -20029,6 +20033,55 @@ acceptance threads while new lint features proceed:
   KICAD_RUN_NATIVE_I3C_PEER_REFERENCE_FIXTURES=1 \
     python -I -m pytest tests/test_i3c_peer_reference_native_fixture_lane.py \
     -m 'design_lint and interface_lint and return_path_lint and native_kicad' --durations=10
+  ```
+
+#### LINT-361 — Review Ethernet management peer reference domains
+
+- **Status:** Implemented as `bus.ethernet_management_peer_reference_review`,
+  default `REVIEW`, with project overrides, exact fingerprint ignores, source
+  net assignments, and shared component-peer duplicate suppression.
+- **Gap and incremental value:** Ethernet management lint already checks MDC
+  and MDIO pin assignments and same-net role collisions, but it did not compare
+  explicit return-pin assignments across multiple fitted management endpoints
+  sharing the same exported MDC/MDIO pair. This adds a protocol-peer REVIEW
+  signal for that combination. It does not close the separate case where a
+  connector return requirement is absent from the project contract; the
+  DB9-style check still depends on a reviewed connector map or other authored
+  requirement.
+- **Predicate:** Include only fitted U/IC endpoints with a complete native pin
+  inventory and one uniquely assigned MDC plus one uniquely assigned MDIO pin
+  on distinct nets. Group only by the exact pair of native signal nets. If the
+  group contains at least two endpoints and explicit return-pin assignments
+  span more than one native net, emit one grouped REVIEW. Preserve all pin/net
+  assignments in evidence; retain peers without supported explicit return
+  metadata as unavailable evidence when another explicit split is already known.
+- **Boundary:** Shared MDC/MDIO nets only suggest a peer relationship. No
+  requirement for common ground is inferred. The rule does not infer group
+  membership through controllers, muxes, translators, or off-board wiring; it
+  does not verify symbol truth, PCB copper, physical continuity, or release
+  approval. DNP devices and incomplete pin inventories are excluded. It stays
+  configurable and nonblocking by default.
+- **Fixtures and evidence:** Synthetic netlist cases cover common and split
+  references, distinct signal pairs, incomplete peer metadata, DNP and open
+  pins, same-net signal roles, multiple return pins on one endpoint, duplicate
+  suppression, policy/ignore lifecycle, and mapping-order stability. A
+  source-hashed native schematic fault/control pair checks repeated exports
+  and candidate results with digest-pinned KiCad 10.0.0 and 10.0.5. A synthetic
+  CLI/MCP parity case exercises the shared typed service. The schematics are
+  wholly synthetic. Public-project prevalence and independent
+  reviewer value remain unmeasured.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_ethernet_management_peer_reference.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.ethernet_management_peer_reference_review")'
+  python -I -m pytest tests/test_design_lint_architecture_ethernet.py \
+    -m 'architecture and design_lint and interface_lint'
+  python -I -m pytest tests/test_design_lint_mcp_parity_ethernet_management_peer_reference.py \
+    -m 'design_lint and interface_lint and parity_lint'
+  KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_PEER_REFERENCE_FIXTURES=1 \
+    python -I -m pytest tests/test_ethernet_management_peer_reference_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_peer_reference_review")'
   ```
 
 ## Completion and release gate

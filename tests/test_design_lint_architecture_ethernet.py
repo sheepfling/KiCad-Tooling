@@ -126,6 +126,39 @@ def test_ethernet_management_same_net_rule_has_a_focused_theme_owner() -> None:
     assert line_count(HWREPO / "ethernet_management_same_net.py") < IMPLEMENTATION_MAX_LINES
 
 
+def test_ethernet_management_peer_reference_rule_has_a_focused_theme_owner() -> None:
+    from kicad_tooling.hwrepo.design_lint import rule_catalog
+
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "bus.ethernet_management_peer_reference_review"
+    )
+    owner = (
+        "kicad_tooling/hwrepo/ethernet_management_peer_reference.py#"
+        "ethernet_management_peer_reference_candidates"
+    )
+    assert rule.theme == "interfaces"
+    assert rule.implementation_owner == owner
+    assert owner in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/bus_signal_pairs.py#ethernet_management_function_role"
+        in rule.implementation_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments"
+        in rule.implementation_refs
+    )
+    source = (HWREPO / "ethernet_management_peer_reference.py").read_text(encoding="utf-8")
+    module = ast.parse(source, filename="ethernet_management_peer_reference.py")
+    assert any(
+        isinstance(node, ast.FunctionDef)
+        and node.name == "ethernet_management_peer_reference_candidates"
+        for node in module.body
+    )
+    assert line_count(HWREPO / "ethernet_management_peer_reference.py") < IMPLEMENTATION_MAX_LINES
+
+
 def test_ethernet_label_adapters_retain_the_native_source_and_project_typed_evidence() -> None:
     owner_path = HWREPO / "design_lint_bus_ethernet_label_candidate_evidence.py"
     route_path = HWREPO / "bus_ethernet_pair_labels.py"

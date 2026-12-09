@@ -1046,6 +1046,46 @@ KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_SAME_NET_FIXTURES=1 .venv/bin/python -I -m 
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_same_net")'
 ```
 
+### Ethernet management peers expose split explicit returns
+
+`bus.ethernet_management_peer_reference_review` reviews fitted U/IC endpoints when each has a
+complete native pin inventory, one uniquely assigned MDC pin and one uniquely assigned MDIO pin
+on distinct nets, and at least two endpoints share that exact exported net pair. It reports one
+grouped finding when their supported explicit return-pin assignments span multiple native nets.
+An endpoint without supported explicit return metadata remains in the group as unavailable
+evidence; the rule does not guess its return net. It defaults to `review`; project policy can
+select `block` or `off`, and an exact finding fingerprint can be ignored.
+
+Shared MDC/MDIO nets only suggest that the parts may be peers. The rule does not require common
+ground, infer membership through muxes, translators, controllers, or external wiring, or prove
+the symbols' pinout, a PCB copper path, or physical return continuity. It skips DNP parts and
+incomplete pin inventories. It does not replace a project-authored connector pinout or catch a
+missing connector requirement when that requirement was never declared.
+
+Synthetic fault/control schematics are source-hashed and exported twice using digest-pinned
+KiCad 10.0.0 and 10.0.5 images. Their identities and hashes are listed in the
+[fixture notes](../tests/fixtures/design_lint/ethernet-management-peer-reference-native/README.md).
+The CLI and MCP parity case uses the same typed candidate service:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_ethernet_management_peer_reference.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.ethernet_management_peer_reference_review")'
+
+.venv/bin/python -I -m pytest tests/test_design_lint_architecture_ethernet.py \
+  -m 'architecture and design_lint and interface_lint'
+
+.venv/bin/python -I -m pytest tests/test_design_lint_mcp_parity_ethernet_management_peer_reference.py \
+  -m 'design_lint and interface_lint and parity_lint'
+
+KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_PEER_REFERENCE_FIXTURES=1 \
+  .venv/bin/python -I -m pytest tests/test_ethernet_management_peer_reference_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_peer_reference_review")'
+```
+
+The check provides adjacent protocol-peer review coverage. It does not address an unrecorded
+connector-ground requirement such as the original DB9 concern; use a reviewed connector map and
+the connector return contract for that case.
+
 ### Ethernet management one-sided open pin review
 
 `bus.ethernet_management_unconnected_pin` identifies a fitted IC with exactly one native MDC

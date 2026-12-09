@@ -25,6 +25,7 @@ from .design_lint_two_wire_signal_candidates import two_wire_signal_candidates
 from .design_lint_types import Candidate
 from .design_lint_unconnected_interface_candidates import unconnected_interface_candidates
 from .design_lint_usb_c_same_net_candidates import usb_c_same_net_candidates
+from .ethernet_management_peer_reference import ethernet_management_peer_reference_candidates
 from .ethernet_management_same_net import ethernet_management_same_net_candidates
 from .peer_reference_candidate_keys import PeerReferenceCandidateKeys
 from .usb_c_cc_endpoint_pairing import crossed_usb_c_cc_endpoint_candidates
@@ -74,6 +75,10 @@ def bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidate, ...]:
         *ethernet_data_label_mismatch_candidates(observed),
         *ethernet_management_label_mismatch_candidates(observed),
         *ethernet_management_same_net_candidates(observed),
+        *ethernet_management_peer_reference_candidates(
+            observed,
+            component_peer_findings,
+        ),
         *ethernet_unconnected_pin_candidates(observed),
         *bus_named_rail_candidates(observed),
         *complementary_signal_candidates(observed, inputs.complementary_alias_resolution),

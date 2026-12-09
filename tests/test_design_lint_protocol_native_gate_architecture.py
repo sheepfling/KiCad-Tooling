@@ -24,6 +24,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="i3c-peer-reference",
     ),
     pytest.param(
+        "bus.ethernet_management_peer_reference_review",
+        "KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_PEER_REFERENCE_FIXTURES",
+        "tests.test_ethernet_management_peer_reference_native_fixture_lane."
+        "test_native_ethernet_management_peer_reference_fault_and_control_repeat",
+        id="ethernet-management-peer-reference",
+    ),
+    pytest.param(
         "bus.spi_peer_reference_review",
         "KICAD_RUN_NATIVE_SPI_PEER_REFERENCE_FIXTURES",
         "tests.test_spi_peer_reference_native_fixture_lane."
