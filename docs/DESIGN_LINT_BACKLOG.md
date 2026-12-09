@@ -20141,6 +20141,10 @@ acceptance threads while new lint features proceed:
   `5ca79bedf665a9b6577d96b1d47f13ccd518c968`, including both Pyright targets,
   wheel and source-archive rebuilds, installed-wheel project/MCP checks,
   adapted-project checks, and the external template playtest.
+  Hosted acceptance passed on `v0.5.3rc1084` (GitHub Actions run
+  `48233956549`). The preceding `v0.5.3rc1083` stopped at the repository-wide
+  Rumdl check; the fixture README formatting was corrected before the
+  successful tag.
 
 ## Completion and release gate
 
