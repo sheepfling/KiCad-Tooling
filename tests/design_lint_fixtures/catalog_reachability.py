@@ -372,6 +372,7 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
         generic_usb_connector_pair_netlist,
     )
     from tests.i2c_peer_reference_support import i2c_peer_netlist
+    from tests.i3c_peer_reference_support import i3c_peer_netlist
     from tests.serial_peer_reference_support import serial_reference_netlist
     from tests.spi_peer_reference_support import spi_peer_netlist
     from tests.test_spi_participants import spi_netlist
@@ -419,6 +420,7 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
         rs485_data_same_net_netlist(),
         rs485_signal_named_rail_netlist(),
         serial_tx_output_netlist(),
+        i3c_peer_netlist(),
         i2c_peer_netlist(),
         spi_peer_netlist(),
         spi_active_low_select_netlist(),

@@ -20,6 +20,7 @@ from .design_lint_evaluation_types import (
 )
 from .design_lint_mapped_topology_coverage import mapped_topology_coverage_runs
 from .i2c_peer_reference_coverage import i2c_peer_reference_coverage
+from .i3c_peer_reference_coverage import i3c_peer_reference_coverage
 from .rs485_peer_reference_coverage import rs485_peer_reference_coverage
 from .spi_peer_reference_coverage import spi_peer_reference_coverage
 
@@ -37,6 +38,7 @@ def scan_evaluation_candidates(
     scan_result = scan_candidate_result(candidate_inputs)
     items = scan_result.candidates
     i2c_peer_coverage = None
+    i3c_peer_coverage = None
     spi_peer_coverage = None
     can_peer_coverage = None
     rs485_peer_coverage = None
@@ -48,6 +50,13 @@ def scan_evaluation_candidates(
             prepared.overrides,
             coach.netlist_sha256,
             candidate_bus_keys=peer_keys.i2c_buses,
+        )
+        i3c_peer_coverage = i3c_peer_reference_coverage(
+            peer_evidence.i3c_peer_reference_scan,
+            prepared.default_modes,
+            prepared.overrides,
+            coach.netlist_sha256,
+            candidate_bus_keys=peer_keys.i3c_buses,
         )
         spi_peer_coverage = spi_peer_reference_coverage(
             peer_evidence.spi_peer_reference_scan,
@@ -105,6 +114,7 @@ def scan_evaluation_candidates(
         usb_peer_reference_coverage=peer_evidence.usb_peer_reference_coverage,
         serial_peer_reference_coverage=peer_evidence.serial_peer_reference_coverage,
         i2c_peer_reference_coverage=i2c_peer_coverage,
+        i3c_peer_reference_coverage=i3c_peer_coverage,
         spi_peer_reference_coverage=spi_peer_coverage,
         can_peer_reference_coverage=can_peer_coverage,
         rs485_peer_reference_coverage=rs485_peer_coverage,

@@ -58,6 +58,7 @@ def assemble_design_lint_report(
     usb_peer_reference_coverage = context.usb_peer_reference_coverage
     serial_peer_reference_coverage = context.serial_peer_reference_coverage
     i2c_peer_reference_coverage = context.i2c_peer_reference_coverage
+    i3c_peer_reference_coverage = context.i3c_peer_reference_coverage
     spi_peer_reference_coverage = context.spi_peer_reference_coverage
     can_peer_reference_coverage = context.can_peer_reference_coverage
     rs485_peer_reference_coverage = context.rs485_peer_reference_coverage
@@ -408,6 +409,7 @@ def assemble_design_lint_report(
         usb_peer_reference_coverage=usb_peer_reference_coverage,
         serial_peer_reference_coverage=serial_peer_reference_coverage,
         i2c_peer_reference_coverage=i2c_peer_reference_coverage,
+        i3c_peer_reference_coverage=i3c_peer_reference_coverage,
         spi_peer_reference_coverage=spi_peer_reference_coverage,
         can_peer_reference_coverage=can_peer_reference_coverage,
         rs485_peer_reference_coverage=rs485_peer_reference_coverage,

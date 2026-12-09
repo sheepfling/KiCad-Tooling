@@ -391,6 +391,7 @@ def prepare_evaluation(
             ),
             complementary_alias_resolution=complementary_alias_resolution,
             i2c_peer_reference_scan=peer_evidence.i2c_peer_reference_scan,
+            i3c_peer_reference_scan=peer_evidence.i3c_peer_reference_scan,
             spi_roster=request.spi_roster,
             spi_peer_reference_scan=peer_evidence.spi_peer_reference_scan,
             can_peer_reference_scan=peer_evidence.can_peer_reference_scan,

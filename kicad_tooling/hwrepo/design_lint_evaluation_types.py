@@ -54,6 +54,7 @@ from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport
 from .i2c_peer_reference_models import I2cPeerReferenceCoverageReport
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
+from .i3c_peer_reference_models import I3cPeerReferenceCoverageReport
 from .models import (
     Digest,
     RepositoryPath,
@@ -181,6 +182,7 @@ class DesignLintEvaluationCandidates:
     usb_peer_reference_coverage: UsbPeerReferenceCoverageReport | None
     serial_peer_reference_coverage: SerialPeerReferenceCoverageReport | None
     i2c_peer_reference_coverage: I2cPeerReferenceCoverageReport | None
+    i3c_peer_reference_coverage: I3cPeerReferenceCoverageReport | None
     spi_peer_reference_coverage: SpiPeerReferenceCoverageReport | None
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None
     rs485_peer_reference_coverage: Rs485PeerReferenceCoverageReport | None
@@ -237,6 +239,7 @@ class DesignLintEvaluationReportInput:
     usb_peer_reference_coverage: UsbPeerReferenceCoverageReport | None
     serial_peer_reference_coverage: SerialPeerReferenceCoverageReport | None
     i2c_peer_reference_coverage: I2cPeerReferenceCoverageReport | None
+    i3c_peer_reference_coverage: I3cPeerReferenceCoverageReport | None
     spi_peer_reference_coverage: SpiPeerReferenceCoverageReport | None
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None
     rs485_peer_reference_coverage: Rs485PeerReferenceCoverageReport | None

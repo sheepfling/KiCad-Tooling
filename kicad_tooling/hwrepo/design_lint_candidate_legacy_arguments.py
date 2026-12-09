@@ -18,6 +18,7 @@ from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport, I2cAddressMap
 from .i2c_peer_reference_scan import I2cPeerReferenceScan
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
+from .i3c_peer_reference_scan import I3cPeerReferenceScan
 from .ic_decoupling_models import IcDecouplingMap
 from .led_current_models import LedCurrentMap
 from .oscillator_output_path_models import OscillatorOutputPathMap
@@ -95,6 +96,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     peer_pin_assignment_scans: ComponentPeerPinAssignmentScans | None
     pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None
     i2c_peer_reference_scan: I2cPeerReferenceScan | None
+    i3c_peer_reference_scan: I3cPeerReferenceScan | None
     spi_peer_reference_scan: SpiPeerReferenceScan | None
     can_peer_reference_scan: CanPeerReferenceScan | None
     rs485_peer_reference_scan: Rs485PeerReferenceScan | None

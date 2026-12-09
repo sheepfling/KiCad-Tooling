@@ -34,6 +34,7 @@ from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport
 from .i2c_peer_reference_models import I2cPeerReferenceCoverageReport
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
+from .i3c_peer_reference_models import I3cPeerReferenceCoverageReport
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 from .pcb_component_inventory_models import PcbComponentInventoryCoverageReport
 from .pcb_decoupling_models import PcbDecouplingCoverageReport
@@ -61,7 +62,7 @@ from .usb_peer_reference_models import UsbPeerReferenceCoverageReport
 class DesignLintReport(StrictModel):
     """Source-bound heuristic findings; neither a pinout nor electrical approval."""
 
-    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8"] = "8"
+    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9"] = "9"
     lane: Literal["DESIGN_LINT"] = "DESIGN_LINT"
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"]
     project_id: Identifier
@@ -83,6 +84,7 @@ class DesignLintReport(StrictModel):
     usb_peer_reference_coverage: UsbPeerReferenceCoverageReport | None = None
     serial_peer_reference_coverage: SerialPeerReferenceCoverageReport | None = None
     i2c_peer_reference_coverage: I2cPeerReferenceCoverageReport | None = None
+    i3c_peer_reference_coverage: I3cPeerReferenceCoverageReport | None = None
     spi_peer_reference_coverage: SpiPeerReferenceCoverageReport | None = None
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None = None
     rs485_peer_reference_coverage: Rs485PeerReferenceCoverageReport | None = None
@@ -186,6 +188,7 @@ class DesignLintReport(StrictModel):
             usb_peer_reference_coverage=self.usb_peer_reference_coverage,
             serial_peer_reference_coverage=self.serial_peer_reference_coverage,
             i2c_peer_reference_coverage=self.i2c_peer_reference_coverage,
+            i3c_peer_reference_coverage=self.i3c_peer_reference_coverage,
             spi_peer_reference_coverage=self.spi_peer_reference_coverage,
             can_peer_reference_coverage=self.can_peer_reference_coverage,
             rs485_peer_reference_coverage=self.rs485_peer_reference_coverage,

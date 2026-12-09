@@ -303,6 +303,9 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Team-Workflow-Template \
 python -I -B -m pytest -q -m "design_lint and interface_lint" \
   tests/test_i2c_peer_reference_review.py tests/test_spi_peer_reference_review.py \
   tests/test_can_peer_reference_review.py tests/test_can_peer_reference_architecture.py
+python -I -B -m pytest -q -m "design_lint and interface_lint and return_path_lint" \
+  tests/test_i3c_peer_reference_review.py \
+  tests/test_design_lint_architecture_i3c_peer_reference.py
 python -I -B -m pytest -q -m "design_lint and interface_lint" \
   tests/test_rs485_peer_reference_review.py tests/test_rs485_peer_reference_architecture.py
 python -I -B -m pytest -q -m "architecture and design_lint and interface_lint" \
@@ -310,6 +313,9 @@ python -I -B -m pytest -q -m "architecture and design_lint and interface_lint" \
 KICAD_RUN_NATIVE_I2C_PEER_REFERENCE_FIXTURES=1 python -I -B -m pytest -q \
   -m "design_lint and interface_lint and native_kicad" \
   tests/test_i2c_peer_reference_native_fixture_lane.py
+KICAD_RUN_NATIVE_I3C_PEER_REFERENCE_FIXTURES=1 python -I -B -m pytest -q \
+  -m "design_lint and interface_lint and return_path_lint and native_kicad" \
+  tests/test_i3c_peer_reference_native_fixture_lane.py
 KICAD_RUN_NATIVE_SPI_PEER_REFERENCE_FIXTURES=1 python -I -B -m pytest -q \
   -m "design_lint and interface_lint and native_kicad" \
   tests/test_spi_peer_reference_native_fixture_lane.py

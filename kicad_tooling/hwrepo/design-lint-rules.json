@@ -5654,6 +5654,52 @@
       "implementation_owner": "kicad_tooling/hwrepo/i2c_peer_reference_scan.py#scan_i2c_peer_reference_reviews"
     },
     {
+      "rule_id": "bus.i3c_peer_reference_review",
+      "title": "I3C peers on one bus use different explicit reference nets",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "For fitted U/IC components with a complete native pin-number inventory and exactly one assigned I3C SDA/SCL pair for the same optional channel, group endpoints only when they share the exact exported SDA/SCL net pair. Emit one REVIEW candidate when at least two endpoints have explicit supported return-pin evidence on different nets; preserve known split evidence when another peer's reference evidence is incomplete.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "A split reference is a review cue only; the check does not require common grounding, prove electrical compatibility, or establish a physical return path or bond.",
+        "Only one unambiguous native I3C SDA/SCL pair per fitted U/IC is supported. Multi-port devices, incomplete pin metadata, duplicate or ambiguous signal roles, multiple reference domains on one endpoint, unrecognized return functions, unspecified types without an explicit return-like function, and DNP endpoints are not positive reference evidence.",
+        "Only endpoints sharing one exact native SDA/SCL net pair are compared. Translated or isolated segments, off-board peers, signal direction, and PCB copper continuity are outside this rule."
+      ],
+      "fault_fixtures": [
+        "tests.test_i3c_peer_reference_review.test_shared_i3c_bus_with_split_references_emits_exact_review",
+        "tests.test_i3c_peer_reference_review.test_split_group_stays_reviewable_with_an_incomplete_peer",
+        "tests.test_i3c_peer_reference_native_fixture_lane.test_native_i3c_peer_reference_fault_and_control_on_supported_images"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_i3c_peer_reference_review.test_common_reference_and_distinct_signal_pairs_are_valid_controls",
+        "tests.test_i3c_peer_reference_review.test_unrecognized_or_ambiguous_i3c_pin_evidence_is_not_guessed",
+        "tests.test_i3c_peer_reference_review.test_dnp_peers_and_shield_assignments_do_not_create_reference_evidence",
+        "tests.test_i3c_peer_reference_native_fixture_lane.test_native_i3c_peer_reference_fault_and_control_on_supported_images"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_i3c_peer_reference_review.test_split_reference_candidate_is_stable_under_mapping_order",
+        "tests.test_i3c_peer_reference_review.test_project_override_and_exact_ignore_change_disposition_not_detection",
+        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_I3C_PEER_REFERENCE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/i3c_peer_reference_scan.py#scan_i3c_peer_reference_reviews",
+        "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
+        "kicad_tooling/hwrepo/design_lint_i3c_peer_candidates.py#i3c_peer_reference_candidates",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_review_covers_references",
+        "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/i3c_peer_reference_scan.py#scan_i3c_peer_reference_reviews"
+    },
+    {
       "rule_id": "bus.spi_peer_reference_review",
       "title": "SPI clock peers use different explicit reference nets",
       "status": "active",

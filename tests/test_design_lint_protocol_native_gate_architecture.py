@@ -17,6 +17,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="i2c-peer-reference",
     ),
     pytest.param(
+        "bus.i3c_peer_reference_review",
+        "KICAD_RUN_NATIVE_I3C_PEER_REFERENCE_FIXTURES",
+        "tests.test_i3c_peer_reference_native_fixture_lane."
+        "test_native_i3c_peer_reference_fault_and_control_on_supported_images",
+        id="i3c-peer-reference",
+    ),
+    pytest.param(
         "bus.spi_peer_reference_review",
         "KICAD_RUN_NATIVE_SPI_PEER_REFERENCE_FIXTURES",
         "tests.test_spi_peer_reference_native_fixture_lane."

@@ -21,6 +21,9 @@ from .digital_peer_voltage_types import DigitalPeerVoltageLintContext, DigitalPe
 from .i2c_peer_reference_coverage import i2c_peer_reference_coverage
 from .i2c_peer_reference_models import I2cPeerReferenceCoverageReport
 from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_references
+from .i3c_peer_reference_coverage import i3c_peer_reference_coverage
+from .i3c_peer_reference_models import I3cPeerReferenceCoverageReport
+from .i3c_peer_reference_scan import I3cPeerReferenceScan, scan_i3c_peer_references
 from .models import Digest
 from .netlist_contract_models import NetlistContract
 from .rs485_peer_reference_scan import scan_rs485_peer_references
@@ -61,6 +64,8 @@ class PeerDesignLintEvidence:
     serial_peer_reference_coverage: SerialPeerReferenceCoverageReport | None
     i2c_peer_reference_scan: I2cPeerReferenceScan
     i2c_peer_reference_coverage: I2cPeerReferenceCoverageReport | None
+    i3c_peer_reference_scan: I3cPeerReferenceScan
+    i3c_peer_reference_coverage: I3cPeerReferenceCoverageReport | None
     spi_peer_reference_scan: SpiPeerReferenceScan
     can_peer_reference_scan: CanPeerReferenceScan
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None
@@ -137,6 +142,7 @@ def scan_peer_design_lint_evidence(
         )
     )
     i2c_scan = scan_i2c_peer_references(observed)
+    i3c_scan = scan_i3c_peer_references(observed)
     spi_scan = scan_spi_peer_references(observed)
     can_scan = scan_can_peer_references(observed)
     rs485_scope = inputs.rs485_peer_reference_context or Rs485PeerReferenceContext(
@@ -148,6 +154,16 @@ def scan_peer_design_lint_evidence(
         if netlist_sha256 is None
         else i2c_peer_reference_coverage(
             i2c_scan,
+            default_modes,
+            overrides,
+            netlist_sha256,
+        )
+    )
+    i3c_coverage = (
+        None
+        if netlist_sha256 is None
+        else i3c_peer_reference_coverage(
+            i3c_scan,
             default_modes,
             overrides,
             netlist_sha256,
@@ -174,6 +190,8 @@ def scan_peer_design_lint_evidence(
         serial_peer_reference_coverage=serial_coverage,
         i2c_peer_reference_scan=i2c_scan,
         i2c_peer_reference_coverage=i2c_coverage,
+        i3c_peer_reference_scan=i3c_scan,
+        i3c_peer_reference_coverage=i3c_coverage,
         spi_peer_reference_scan=spi_scan,
         can_peer_reference_scan=can_scan,
         can_peer_reference_coverage=can_coverage,

@@ -5,6 +5,7 @@ from .component_peer_pin_models import ComponentPeerPinRuleCoverage
 from .design_lint_finding_models import DesignLintFinding
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
 from .i2c_peer_reference_models import I2cPeerReferenceCoverageReport
+from .i3c_peer_reference_models import I3cPeerReferenceCoverageReport
 from .model_primitives import Digest
 from .rs485_peer_reference_models import Rs485PeerReferenceCoverageReport
 from .serial_peer_reference_models import SerialPeerReferenceCoverageReport
@@ -22,6 +23,7 @@ def validate_peer_coverage(
     usb_peer_reference_coverage: UsbPeerReferenceCoverageReport | None,
     serial_peer_reference_coverage: SerialPeerReferenceCoverageReport | None,
     i2c_peer_reference_coverage: I2cPeerReferenceCoverageReport | None,
+    i3c_peer_reference_coverage: I3cPeerReferenceCoverageReport | None,
     spi_peer_reference_coverage: SpiPeerReferenceCoverageReport | None,
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None,
     rs485_peer_reference_coverage: Rs485PeerReferenceCoverageReport | None,
@@ -82,6 +84,13 @@ def validate_peer_coverage(
         expected_groups = sum(finding.rule_id == item.rule_id for finding in findings)
         if findings_complete and item.candidate_group_count != expected_groups:
             raise ValueError("I2C peer-reference candidate counts must match report findings")
+    if i3c_peer_reference_coverage is not None:
+        item = i3c_peer_reference_coverage
+        if item.netlist_sha256 != netlist_sha256:
+            raise ValueError("I3C peer-reference coverage must use this report's netlist")
+        expected_groups = sum(finding.rule_id == item.rule_id for finding in findings)
+        if findings_complete and item.candidate_group_count != expected_groups:
+            raise ValueError("I3C peer-reference candidate counts must match report findings")
     if spi_peer_reference_coverage is not None:
         item = spi_peer_reference_coverage
         if item.netlist_sha256 != netlist_sha256:

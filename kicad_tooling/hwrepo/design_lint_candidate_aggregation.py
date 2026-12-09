@@ -137,6 +137,7 @@ def candidates(
                 ),
                 complementary_alias_resolution=legacy.get("complementary_alias_resolution"),
                 i2c_peer_reference_scan=legacy.get("i2c_peer_reference_scan"),
+                i3c_peer_reference_scan=legacy.get("i3c_peer_reference_scan"),
                 spi_roster=legacy.get("spi_roster"),
                 spi_peer_reference_scan=legacy.get("spi_peer_reference_scan"),
                 can_peer_reference_scan=legacy.get("can_peer_reference_scan"),

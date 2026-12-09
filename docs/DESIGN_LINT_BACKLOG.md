@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 276 rules are implemented with synthetic regression coverage.
+The following 278 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 276 active rules.
+The catalog currently contains 278 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -568,6 +568,7 @@ skipped under prerelease policy.
 - `bus.i2c_signal_label_role_mismatch`
 - `bus.i2c_signal_on_named_rail`
 - `bus.i3c_signal_on_named_rail`
+- `bus.i3c_peer_reference_review`
 - `bus.i3c_sda_scl_same_net`
 - `bus.i3c_unconnected_pin`
 - `bus.i2c_sda_scl_same_net`
@@ -586,6 +587,7 @@ skipped under prerelease policy.
 - `bus.serial_peer_voltage_review`
 - `bus.serial_peer_reference_review`
 - `bus.rs485_peer_reference_review`
+- `bus.rs485_peer_assignment_divergence`
 - `bus.rs485_data_direction_label_mismatch`
 - `bus.rs485_data_input_output_same_net`
 - `bus.rs485_generic_connector_pair_review`
@@ -727,6 +729,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-360 complete — I3C peer reference review (2026-12-08):** Added a
+  source-bound, default-REVIEW prompt for explicit reference-pin splits among
+  fitted ICs that share an exact native I3C SDA/SCL pair. Common-ground intent
+  stays project-owned.
+- **LINT-359 complete RS-485 A/B peer assignment review (2026-12-08):** Review
+  shared exact A or B lines whose peer transceivers use different complementary
+  line nets. This remains configurable and does not infer one required bus.
 - **LINT-358 complete optional PCB-return pin-map coverage (2026-12-08):**
   Reject a PCB return domain that maps only some endpoints to schematic pins.
   Existing domains may omit the map entirely; populated domains must map every
@@ -3629,7 +3638,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 276 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 278 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -19938,6 +19947,61 @@ acceptance threads while new lint features proceed:
     KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES=1 \
     python -I -m pytest tests/test_rs485_peer_assignment_native_fixture_lane.py \
     -m 'design_lint and interface_lint and native_kicad' --durations=10
+  ```
+
+#### LINT-360 — Review I3C peer reference domains
+
+- **Status:** Implemented as `bus.i3c_peer_reference_review`, defaulting to
+  `REVIEW`, with typed source-netlist coverage, exact policy overrides and
+  ignores, duplicate suppression against component-peer return review, and a
+  focused CLI/MCP parity case.
+- **Gap and incremental value:** Existing I3C checks cover unconnected pins,
+  named-rail assignments, and SDA/SCL same-net conditions. They do not compare
+  explicit return-pin domains across fitted I3C endpoints on one exact shared
+  signal pair. The new check reuses the established explicit return-pin
+  recognizer and peer-review suppression service, and reports incomplete
+  assignment coverage instead of guessing a required bond.
+- **Predicate:** For fitted U/IC components with a complete native pin-number
+  inventory and exactly one assigned I3C SDA/SCL pair for the same optional
+  channel, group endpoints only by the exact exported SDA/SCL net pair. Emit
+  one grouped review if supported explicit return pins span separate nets;
+  preserve a known split if another peer has incomplete reference evidence.
+- **Boundary:** Shared signal nets are only candidate evidence that the ICs
+  may share an interface relationship. This rule does not require common
+  grounding, infer membership through translators or isolation, use net-name
+  similarity, decide approved grounding policy, or prove PCB copper or
+  physical continuity. It stays `REVIEW` unless a project owner explicitly
+  selects another mode with an independently stated requirement.
+- **Fixtures and verification:** Synthetic unit cases cover split and common
+  references, separate signal pairs, three endpoints with one incomplete
+  reference, ambiguous and unrecognized signal roles, DNP endpoints,
+  shield exclusion, duplicate suppression, mode and ignore behavior, source
+  coverage, and deterministic mapping order. Tooling-owned synthetic native
+  schematics have recorded source hashes and a digest-pinned export lane for
+  KiCad 10.0.0 and 10.0.5. The CLI/MCP parity test compares findings and typed
+  coverage. No public I3C project examples or independent reviewer dispositions
+  were identified; prevalence and reviewer value remain unmeasured.
+- **Verified result:** 282 selected regressions passed in Docker in 14.69s,
+  including the CLI/MCP parity case and the native fault/control lane on
+  digest-pinned KiCad 10.0.0 and 10.0.5. The native lane repeated each export,
+  checked source and netlist hashes, and confirmed matching normalized results
+  across both versions. After splitting the reachability regression to preserve
+  the 500-line module limit, the exact annotated-tag selector passed 62 tests in
+  23.40s (7,448 deselected), including the catalog reachability check, parity,
+  and native fixture. Ruff lint and formatting passed; its two ordering findings
+  were fixed before the final focused run.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_i3c_peer_reference_review.py \
+    -m 'design_lint and interface_lint and return_path_lint' --durations=10
+  python -I -m pytest tests/test_design_lint_architecture_i3c_peer_reference.py \
+    -m 'architecture and design_lint and interface_lint' --durations=10
+  python -I -m pytest tests/test_design_lint_mcp_parity_i3c.py \
+    -m 'design_lint and interface_lint and return_path_lint and parity_lint' --durations=10
+  KICAD_RUN_NATIVE_I3C_PEER_REFERENCE_FIXTURES=1 \
+    python -I -m pytest tests/test_i3c_peer_reference_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and return_path_lint and native_kicad' --durations=10
   ```
 
 ## Completion and release gate

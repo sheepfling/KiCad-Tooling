@@ -13,6 +13,15 @@ I2C_PEER_REFERENCE_MODULES = (
     "i2c_peer_reference_scan.py",
 )
 
+I3C_PEER_REFERENCE_MODULES = (
+    "i3c_peer_reference_models.py",
+    "i3c_peer_reference_scan.py",
+    "i3c_peer_reference_coverage.py",
+    "design_lint_i3c_peer_candidate_evidence.py",
+    "design_lint_i3c_peer_candidates.py",
+    "design_lint_i3c_bus_candidates.py",
+)
+
 CONNECTOR_MAPPED_SIGNAL_MODULES = (
     "connector_mapped_interface_pins.py",
     "connector_mapped_signal_sharing.py",
@@ -33,6 +42,10 @@ def _assert_modules_are_reviewable(modules: tuple[str, ...], *, label: str) -> N
 
 def test_i2c_peer_reference_review_stays_in_focused_protocol_modules() -> None:
     _assert_modules_are_reviewable(I2C_PEER_REFERENCE_MODULES, label="I2C peer-reference")
+
+
+def test_i3c_peer_reference_review_stays_in_focused_protocol_modules() -> None:
+    _assert_modules_are_reviewable(I3C_PEER_REFERENCE_MODULES, label="I3C peer-reference")
 
 
 @pytest.mark.connector_lint

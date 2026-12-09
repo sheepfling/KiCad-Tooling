@@ -24,6 +24,7 @@ from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_referen
 from .i2c_pullup_inputs import I2cPullupSnifferInput
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .netlist_contract_models import NetlistContract
+from .peer_reference_candidate_suppression import component_peer_review_covers_references
 
 
 def i2c_pullup_candidates(
@@ -144,34 +145,9 @@ def i2c_peer_reference_candidates(
     """Build split-reference prompts not already covered by component-peer review."""
     found: list[Candidate] = []
     reference_scan = scan or scan_i2c_peer_references(observed)
-    component_reference_assignments: dict[str, set[str]] = {}
-    for finding in component_peer_findings:
-        if (
-            finding.rule_id != "component.peer_power_pin_assignment_divergence"
-            or finding.evidence.get("peer_role") != ("ground/return",)
-        ):
-            continue
-        for pin, nets in finding.evidence.items():
-            if "." not in pin or len(nets) != 1:
-                continue
-            component_reference_assignments.setdefault(pin.casefold(), set()).add(
-                nets[0].casefold()
-            )
-
     for bus in reference_scan.reviews:
-        covered_references: dict[str, set[str]] = {}
-        for endpoint in bus.endpoints:
-            for pin in endpoint.reference_pins:
-                if pin.net.casefold() in component_reference_assignments.get(
-                    pin.pin.casefold(), set()
-                ):
-                    covered_references.setdefault(endpoint.reference.casefold(), set()).add(
-                        pin.net.casefold()
-                    )
-        if (
-            len(covered_references) == len(bus.endpoints)
-            and len({net for nets in covered_references.values() for net in nets}) > 1
-        ):
+        endpoints = tuple((item.reference, item.reference_pins) for item in bus.endpoints)
+        if component_peer_review_covers_references(endpoints, component_peer_findings):
             continue
 
         references = tuple(item.reference for item in bus.endpoints)

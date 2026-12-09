@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo import (
     digital_peer_voltage_models,
     i2c_peer_reference_models,
     i2c_pullup_voltage_models,
+    i3c_peer_reference_models,
     serial_peer_reference_models,
     usb_c_sbu_same_net,
     usb_c_sbu_unconnected_pin,
@@ -208,6 +209,20 @@ def test_i2c_peer_reference_coverage_models_stay_in_their_theme_owner() -> None:
     assert all(not hasattr(shared_models, name) for name in I2C_PEER_REFERENCE_MODELS)
     assert i2c_peer_reference_models.I2cPeerReferenceCoverageReport.__module__.endswith(
         "i2c_peer_reference_models"
+    )
+
+
+def test_i3c_peer_reference_coverage_models_stay_in_their_theme_owner() -> None:
+    owner = HWREPO / "i3c_peer_reference_models.py"
+    owner_tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    owner_definitions = {node.name for node in owner_tree.body if isinstance(node, ast.ClassDef)}
+    expected = {"I3cPeerReferenceBusCoverage", "I3cPeerReferenceCoverageReport"}
+
+    assert expected <= owner_definitions
+    assert _line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert all(not hasattr(shared_models, name) for name in expected)
+    assert i3c_peer_reference_models.I3cPeerReferenceCoverageReport.__module__.endswith(
+        "i3c_peer_reference_models"
     )
 
 

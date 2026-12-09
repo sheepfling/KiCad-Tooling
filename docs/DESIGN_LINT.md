@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 276 active rules.
+The catalog currently contains 278 active rules.
 
 ### Review project-authored courtyard-to-edge DRC coverage
 
@@ -5887,6 +5887,20 @@ digest-pinned fixture suites are under
 [`tests/test_i2c_peer_reference_review.py`](../tests/test_i2c_peer_reference_review.py),
 [`tests/test_can_peer_reference_review.py`](../tests/test_can_peer_reference_review.py),
 and their native fixture notes.
+
+`bus.i3c_peer_reference_review` applies the same review-only boundary to
+fitted ICs with exactly one assigned native I3C SDA/SCL pair for an optional
+matching channel. It groups peers only by the exact exported SDA/SCL net pair
+and reports when supported explicit return-pin assignments span multiple
+nets. A known split remains visible when another endpoint's reference evidence
+is incomplete. Duplicate prompts are suppressed when the component-peer return
+rule already covers every assignment. It does not infer I3C membership through
+translators or isolation, require common grounding, use rail-name similarity,
+or prove board copper continuity. The focused tests are
+[`tests/test_i3c_peer_reference_review.py`](../tests/test_i3c_peer_reference_review.py)
+and [`tests/test_design_lint_mcp_parity_i3c.py`](../tests/test_design_lint_mcp_parity_i3c.py);
+the digest-pinned native fixture details are in the
+[I3C fixture notes](../tests/fixtures/design_lint/i3c-peer-reference-native/README.md).
 
 ## Review SPI peer reference domains
 
