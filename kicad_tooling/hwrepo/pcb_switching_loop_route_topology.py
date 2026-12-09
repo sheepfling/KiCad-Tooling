@@ -129,7 +129,7 @@ def resolve_switching_loop_trace_edge(
     endpoint_issue = mapped_endpoint_issue(edge, specification, pads)
     if endpoint_issue is not None:
         return incomplete_route_edge(index, edge, endpoint_issue)
-    if snapshot.schema_version not in {"8", "9", "10", "11", "12", "13", "14", "15"}:
+    if snapshot.schema_version not in {"8", "9", "10", "11", "12", "13", "14", "15", "16"}:
         return incomplete_route_edge(
             index, edge, "Native track endpoint-contact evidence requires PCB snapshot schema 8+"
         )
@@ -339,7 +339,7 @@ def resolve_switching_loop_trace_edge(
         if track.geometry_kind == "segment":
             track_length_nm = _rounded_segment_length_nm(*ordered)
         elif (
-            snapshot.schema_version == "15"
+            snapshot.schema_version in {"15", "16"}
             and track.arc_mid_nm is not None
             and track.arc_length_nm is not None
         ):

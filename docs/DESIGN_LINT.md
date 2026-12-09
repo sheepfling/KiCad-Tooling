@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 282 active rules.
+The catalog currently contains 283 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -3631,8 +3631,9 @@ bound footprint identity, fitted state, board origin, canonical orientation,
 and board side; schema 13 adds native footprint value fields. Schema 14 adds
 exact touch-pad-to-filled-copper clearance observations and the digest of the
 explicit requests supplied to the native probe. Schema 15 adds native arc
-midpoints and centerline lengths. Current source-bound KiCad 10 geometry
-captures use schema 15. These additions retain the earlier aperture and
+midpoints and centerline lengths. Schema 16 adds native Fab and courtyard
+bounding hulls for referenced footprints. Current source-bound KiCad 10
+geometry captures use schema 16. These additions retain the earlier aperture and
 zone-contour evidence.
 The probe copies each native filled-zone polygon set and calls KiCad's
 `SHAPE_POLY_SET.Unfracture()` before recording its outlines and holes. This
@@ -3703,6 +3704,63 @@ ground bond. It checks only the mapped geometric relationship. It does not
 validate controller sensitivity, sensing performance, native DRC settings,
 fabricated copper, or physical assembly; use the independently reviewed
 requirement and native design review for those decisions.
+
+## Review vias that overlap package body outlines
+
+The `pcb.via_under_body` heuristic adapts a cohort's documented review idea
+for vias under package bodies. This implementation uses source-bound native
+`F.Fab`/`B.Fab` bounding hulls recorded in PCB snapshot schema 16. A project
+can opt selected footprint identifiers or references into screening:
+
+```json
+{
+  "design_lint": {
+    "pcb_via_under_body": {
+      "schema_version": "1",
+      "footprint_patterns": ["*QFN*", "*DFN*", "*SON*", "*LGA*"],
+      "include_references": ["U3"],
+      "exclude_references": ["U7"],
+      "fallback_to_courtyard": true
+    },
+    "rules": [
+      {
+        "rule_id": "pcb.via_under_body",
+        "mode": "review",
+        "reason": "Review vias under the selected package bodies"
+      }
+    ]
+  }
+}
+```
+
+The rule defaults to `off` because KiCad's native `GetBoundingHull` is a
+convex outer hull. It can include concave cutouts and intentional thermal vias,
+so projects must choose `review` or `block` after reviewing scope. A project
+can narrow patterns or exclude references. An explicit reference is included
+even when its footprint identifier does not match a pattern. The optional
+courtyard fallback can find vias outside a body outline but inside the
+courtyard. When a selected footprint has no usable Fab or enabled courtyard
+hull, the rule reports incomplete coverage while enabled.
+
+Each finding retains board, snapshot, native probe, KiCad image, scope
+configuration, and outline digests, plus the footprint and via identities,
+net, position, diameter, and selected outline source. The result asks for
+review of assembly, inspection, and rework implications. It does not prove the
+footprint drawing matches the physical package, decide that a via is
+electrically wrong, or replace native DRC or a project-authored layout
+requirement. The concept is documented in the cohort's
+[DRC and validation guide](https://github.com/rjwalters/kicad-tools/blob/main/docs/guides/drc-and-validation.md);
+this repository independently implements its predicate and synthetic
+fault/control fixtures.
+
+```sh
+python -I -m pytest tests/test_pcb_via_under_body.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.via_under_body")'
+
+KICAD_RUN_NATIVE_PCB_FIXTURES=1 python -I -m pytest \
+  tests/test_pcb_via_under_body_native.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.via_under_body")'
+```
 
 ## Review adjacent reference-plane coverage
 

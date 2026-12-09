@@ -173,6 +173,7 @@ def candidates(
                 rf_antenna=legacy.get("pcb_rf_module_antenna_coverage"),
                 touch_pad_clearance=legacy.get("pcb_touch_pad_clearance_coverage"),
                 stm32_pin_map=legacy.get("stm32_pin_map_coverage"),
+                geometry_candidates=legacy.get("pcb_via_under_body_candidates", ()),
             ),
             usb_data_path=UsbDataPathCandidateInputs(authored_map=legacy.get("usb_data_path_map")),
             netlist_sha256=legacy.get("netlist_sha256"),
@@ -300,6 +301,7 @@ def scan_candidate_result(
     found.extend(stm32_candidates(stm32_pin_map_coverage))
     found.extend(inputs.pcb.dru_rule_candidates)
     found.extend(inputs.pcb.native_drc_candidates)
+    found.extend(inputs.pcb.geometry_candidates)
     items = tuple(sorted(found, key=lambda item: (item.rule_id, item.subject)))
     validate_catalogued_candidates(items, catalog)
     pcb_peer_keys = PeerReferenceCandidateKeys.from_candidates(

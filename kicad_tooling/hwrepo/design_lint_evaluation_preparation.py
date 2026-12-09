@@ -330,6 +330,7 @@ def prepare_evaluation(
         stm32_pin_map=coverage.stm32_pin_map,
         dru_rule_candidates=request.pcb_dru_rule_candidates,
         native_drc_candidates=request.pcb_native_drc_candidates,
+        geometry_candidates=request.pcb_via_under_body_candidates,
     )
     peer_evidence = scan_peer_design_lint_evidence(
         observed=coach.observed,

@@ -120,12 +120,14 @@ def main(
         track_objects.append((row, track))
     ties: list[NetTieObservation] = []
     footprint_rows: list[FootprintPlacementObservation] = []
+    footprint_outline_rows: list[FootprintOutlineObservation] = []
     for footprint in sorted(board.GetFootprints(), key=lambda item: item.GetReference()):
         footprint_id = footprint.GetFPIDAsString()
         dnp = bool(footprint.IsDNP())
         placement = footprint_placement_observation(footprint, board)
         if placement is not None:
             footprint_rows.append(placement)
+            footprint_outline_rows.extend(footprint_outline_observations(footprint, board))
         for pad in footprint.Pads():
             reference = pad_reference(pad)
             if not reference:
@@ -363,7 +365,7 @@ def main(
     )
 
     output: NativeProbeSnapshot = {
-        "schema_version": "15",
+        "schema_version": "16",
         "board_sha256": sha256(board_path),
         "kicad_version": native_pcbnew.GetBuildVersion(),
         "zones_refilled": zones_refilled,
@@ -376,6 +378,10 @@ def main(
         ),
         "rule_areas": sorted(rule_areas, key=lambda row: row["uuid"].casefold()),
         "footprints": sorted(footprint_rows, key=lambda row: row["reference"].casefold()),
+        "footprint_outlines": sorted(
+            footprint_outline_rows,
+            key=lambda row: (row["reference"].casefold(), row["source"]),
+        ),
         "access_probe_observations": access_observations,
         "access_probe_requests_sha256": access_requests_sha256,
         "touch_pad_clearance_observations": touch_observations,

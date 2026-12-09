@@ -139,6 +139,7 @@ def evaluate(
         pcb_component_inventory_coverage=pcb_component_inventory_coverage,
         pcb_dru_rule_candidates=pcb_candidates.get("pcb_dru_rule_candidates", ()),
         pcb_native_drc_candidates=pcb_candidates.get("pcb_native_drc_candidates", ()),
+        pcb_via_under_body_candidates=pcb_candidates.get("pcb_via_under_body_candidates", ()),
     )
 
     return evaluate_request(request)

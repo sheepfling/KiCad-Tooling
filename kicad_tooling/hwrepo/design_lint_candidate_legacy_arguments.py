@@ -13,6 +13,7 @@ from .connector_return_distribution_models import ConnectorReturnDistributionCov
 from .connector_stateful_contact_models import ConnectorStatefulContactMap
 from .control_input_models import ControlInputBiasHeuristicCoverage
 from .crystal_network_models import CrystalNetworkCoverageReport
+from .design_lint_types import Candidate
 from .digital_peer_voltage_types import DigitalPeerVoltageLintContext, DigitalPeerVoltageScan
 from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport, I2cAddressMap
@@ -70,6 +71,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     pcb_switching_loop_coverage: PcbSwitchingLoopCoverageReport | None
     pcb_differential_pair_coverage: PcbDifferentialPairRuleCoverageReport | None
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None
+    pcb_via_under_body_candidates: tuple[Candidate, ...]
     i2c_address_map: I2cAddressMap | None
     usb_data_path_map: UsbDataPathMap | None
     stm32_pin_map_coverage: Stm32PinMapCoverageReport | None

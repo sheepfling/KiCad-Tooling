@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 282 rules are implemented with synthetic regression coverage.
+The following 283 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 282 active rules.
+The catalog currently contains 283 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -708,6 +708,7 @@ skipped under prerelease policy.
 - `pcb.board_only_footprint`
 - `pcb.required_fitted_reference`
 - `pcb.touch_pad_reference_clearance`
+- `pcb.via_under_body`
 - `connector.return_distribution`
 - `net.return_labels_without_pin_roles`
 - `mcu.stm32_cubemx_pin_map`
@@ -3677,7 +3678,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 282 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 283 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -20344,6 +20345,39 @@ acceptance threads while new lint features proceed:
   read-only passed Ruff and 125 focused verification, return-rule, catalog,
   and lint-suite architecture tests. No private project source or fixture was
   copied.
+
+#### LINT-367 — Review vias overlapping package-body hulls
+
+- **Status:** Active, project-opt-in `pcb.via_under_body` heuristic. The
+  cohort documents the via-under-body review concept in its
+  [DRC guide](https://github.com/rjwalters/kicad-tools/blob/main/docs/guides/drc-and-validation.md);
+  no cohort source code or project fixture was copied.
+- **Predicate:** For explicitly scoped package identifiers or references,
+  compare native via circles with the source-bound Fab bounding hull, optionally
+  using the courtyard when the project enables that fallback. Findings retain
+  board, snapshot, probe, image, scope, outline, footprint, and via evidence.
+- **Fault and control:** Synthetic tests cover body overlap, exact tangency,
+  clearance at one nanometer, courtyard fallback, missing outline coverage, DNP,
+  explicit scope/exclusion, and translation invariance. A minimal public
+  synthetic QFN fixture checks one under-body via beside a clear via using
+  exact KiCad 10.0.0 and 10.0.5 digest-pinned images.
+- **Policy:** The rule defaults to `off` because native convex hulls include
+  concavities and can include valid thermal vias. Projects may enable `review`
+  or `block` after reviewing scope; missing selected hull evidence remains
+  visible while enabled.
+- **Limitations:** Footprint identifiers do not prove physical package
+  dimensions or assembly state. The check does not validate native DRC,
+  physical assembly, inspection access, rework clearance, or manufacturing
+  readiness.
+- **Verification (Docker, Python 3.11.18, 2026-12-09):** Ruff, strict
+  project-wide Pyright, and documentation lint passed. Twelve focused heuristic
+  and architecture tests and 60 catalog, marker, reachability, and backlog
+  tests passed. The schema-consumer slice passed 131 tests; six additional
+  hosted fixture tests passed in a separate run with the public template mounted
+  read-only. All six selected native tests passed across digest-pinned KiCad
+  10.0.0 and 10.0.5, covering the new heuristic plus existing keepout and
+  touch-pad snapshot consumers.
+  No private project sources or fixtures were used.
 
 ## Completion and release gate
 

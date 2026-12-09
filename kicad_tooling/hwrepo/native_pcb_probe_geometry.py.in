@@ -10,7 +10,7 @@ def canonical_ring_nm(chain: NativeLineChain) -> list[list[int]]:
     if len(points) > 1 and points[0] == points[-1]:
         points.pop()
     if len(set(points)) < 3:
-        raise ValueError("Native filled-zone contour has fewer than three distinct points")
+        raise ValueError("Native polygon contour has fewer than three distinct points")
 
     def minimum_rotation(ring: list[tuple[int, int]]) -> tuple[tuple[int, int], ...]:
         first = min(ring)
@@ -103,6 +103,54 @@ def footprint_placement_observation(
         "orientation_microdegrees": orientation_microdegrees,
         "side": side,
     }
+
+
+def footprint_outline_observations(
+    footprint: NativeFootprint, board: NativeBoard
+) -> list[FootprintOutlineObservation]:
+    """Return source-coordinate outer hulls for Fab and courtyard graphics."""
+    reference = str(footprint.GetReference()).strip()
+    if not reference:
+        return []
+    side_name = board.GetLayerName(footprint.GetLayer())
+    if side_name == "F.Cu":
+        layers = (("fab", native_pcbnew.F_Fab), ("courtyard", native_pcbnew.F_CrtYd))
+    elif side_name == "B.Cu":
+        layers = (("fab", native_pcbnew.B_Fab), ("courtyard", native_pcbnew.B_CrtYd))
+    else:
+        raise ValueError(f"Footprint {reference} is on unsupported board side {side_name!r}")
+    rows: list[FootprintOutlineObservation] = []
+    for source, layer in layers:
+        hull = footprint.GetBoundingHull(layer)
+        outlines: list[list[list[int]]] = []
+        for index in range(hull.OutlineCount()):
+            ring = _footprint_hull_ring_nm(hull.COutline(index))
+            if ring is not None:
+                outlines.append(ring)
+        outlines.sort(key=lambda ring: json.dumps(ring, separators=(",", ":")))
+        if outlines:
+            rows.append(
+                {
+                    "reference": reference,
+                    "source": source,
+                    "outlines_nm": outlines,
+                }
+            )
+    return rows
+
+
+def _footprint_hull_ring_nm(chain: NativeLineChain) -> list[list[int]] | None:
+    """Skip text-only and other degenerate hulls instead of failing a board scan."""
+    try:
+        ring = canonical_ring_nm(chain)
+    except ValueError:
+        return None
+    area_twice = sum(
+        first[0] * ring[(index + 1) % len(ring)][1]
+        - ring[(index + 1) % len(ring)][0] * first[1]
+        for index, first in enumerate(ring)
+    )
+    return ring if area_twice != 0 else None
 
 
 def normalized_filled_zone_polygons(zone: NativeZone, layer: int) -> NativePolygonSet:

@@ -21,6 +21,7 @@ from .pcb_connectivity_observations import (
     PcbZoneObservation,
 )
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceObservation
+from .pcb_via_under_body_models import PcbFootprintOutlineObservation
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +51,21 @@ class PcbConnectivitySnapshot(StrictModel):
     """Retained, deterministic native connectivity evidence for an exact board."""
 
     schema_version: Literal[
-        "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText
@@ -67,6 +82,7 @@ class PcbConnectivitySnapshot(StrictModel):
     copper_layers: tuple[NonEmptyText, ...] = ()
     rule_areas: tuple[PcbRuleAreaObservation, ...] = ()
     footprints: tuple[PcbFootprintPlacementObservation, ...] = ()
+    footprint_outlines: tuple[PcbFootprintOutlineObservation, ...] = ()
     touch_pad_clearance_observations: tuple[PcbTouchPadClearanceObservation, ...] = ()
     touch_pad_clearance_requests_sha256: Digest | None = None
 
@@ -87,6 +103,7 @@ class PcbConnectivitySnapshot(StrictModel):
         _validate_access_probe_relationships(self, index, schema_version)
         _validate_rule_area_contract(self, schema_version)
         _validate_footprint_contract(self, schema_version)
+        _validate_footprint_outline_contract(self, schema_version)
         _validate_touch_pad_observations(self, index, schema_version)
         _validate_net_tie_members(self, index)
         return self
@@ -453,6 +470,24 @@ def _validate_touch_pad_observations(
         )
         if zone is None or zone.net != observation.reference_net or zone.filled_island_count == 0:
             raise ValueError("Measured touch-pad observation disagrees with native zone data")
+
+
+def _validate_footprint_outline_contract(
+    snapshot: PcbConnectivitySnapshot,
+    schema_version: int,
+) -> None:
+    if schema_version < 16:
+        if snapshot.footprint_outlines:
+            raise ValueError("Footprint outline observations require native PCB schema v16+")
+        return
+    if "footprint_outlines" not in snapshot.model_fields_set:
+        raise ValueError("Native PCB schema v16 requires explicit footprint outline evidence")
+    footprints = {item.reference.casefold() for item in snapshot.footprints}
+    identities = [(item.reference.casefold(), item.source) for item in snapshot.footprint_outlines]
+    if len(set(identities)) != len(identities):
+        raise ValueError("Native PCB evidence contains duplicate footprint outline identities")
+    if any(item.reference.casefold() not in footprints for item in snapshot.footprint_outlines):
+        raise ValueError("Native PCB footprint outline refers to an absent footprint")
 
 
 def _validate_net_tie_members(

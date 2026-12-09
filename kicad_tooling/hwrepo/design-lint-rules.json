@@ -11816,7 +11816,7 @@
       "valid_control_fixtures": [
         "tests.test_pcb_rf_antenna.test_exact_module_identity_feed_and_local_keepout_transform_complete",
         "tests.test_pcb_rf_antenna.test_explicit_external_antenna_and_dnp_dispositions_are_supported",
-        "tests.test_pcb_keepouts_native.test_native_schema_15_snapshot_records_keepout_footprint_and_empty_touch_evidence",
+        "tests.test_pcb_keepouts_native.test_native_schema_16_snapshot_records_keepout_footprint_and_empty_touch_evidence",
         "tests.test_pcb_rf_antenna_mcp_parity.test_disabled_rf_antenna_coverage_matches_cli_and_mcp",
         "tests.test_pcb_rf_antenna_mcp_parity.test_enabled_rf_antenna_fault_and_control_match_cli_and_mcp"
       ],
@@ -13252,6 +13252,53 @@
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/serial_generic_connector_candidates.py#serial_generic_connector_pairs"
+    },
+    {
+      "rule_id": "pcb.via_under_body",
+      "title": "PCB via overlaps a package body outline",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_via_under_body.py#pcb_via_under_body_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "evidence_adapter": "Exact-version KiCad 10 native PCB probe schema 16, including source-bound footprint Fab/courtyard bounding hulls and via geometry",
+      "predicate": "For project-scoped fitted footprint patterns or explicit references, review each via whose copper-drill center/diameter circle intersects the footprint's native Fab bounding hull, or its courtyard hull when the project enables fallback. Preserve exact board, probe, snapshot, configuration, outline, footprint, and via identities in finding evidence.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture exports; the selected project's exact version is checked before capture"
+      ],
+      "limitations": [
+        "KiCad GetBoundingHull provides a convex outer hull, not an exact package body contour. It can cover concave cutouts and air gaps and can therefore over-report overlap.",
+        "Thermal vias inside an exposed pad and other intentionally placed vias can be reported. The rule defaults to off; a project must choose a review or block mode and may narrow or exclude exact references after review.",
+        "Footprint identifiers are only scope selectors. They do not establish that the footprint's Fab layer matches the physical package, that the package is fitted as assembled, or that a via will obstruct a specific probe or rework operation.",
+        "A missing scoped Fab/courtyard hull creates an incomplete-review candidate. A clean result does not establish assembly access, electrical correctness, DRC compliance, board fabrication quality, or manufacturing readiness."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_via_under_body.test_via_inside_fab_hull_emits_source_bound_review_candidate",
+        "tests.test_pcb_via_under_body.test_via_tangent_to_fab_hull_is_reviewed_but_one_nanometer_clear_is_quiet",
+        "tests.test_pcb_via_under_body.test_missing_body_hull_is_an_incomplete_review_candidate",
+        "tests.test_pcb_via_under_body.test_project_mode_controls_the_candidate_through_the_shared_evaluator",
+        "tests.test_pcb_via_under_body_native.test_native_qfn_body_overlap_fault_and_clear_control"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_via_under_body.test_courtyard_fallback_and_project_scope_overrides_are_explicit",
+        "tests.test_pcb_via_under_body.test_disabled_courtyard_fallback_keeps_missing_fab_evidence_visible",
+        "tests.test_pcb_via_under_body.test_dnp_footprints_are_not_screened",
+        "tests.test_pcb_via_under_body_native.test_native_qfn_body_overlap_fault_and_clear_control"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_pcb_via_under_body.test_translating_a_via_and_outline_together_preserves_detection",
+        "tests.test_pcb_via_under_body.test_board_identity_must_match_the_captured_snapshot"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_via_under_body.py#pcb_via_under_body_candidates",
+        "kicad_tooling/hwrepo/pcb_via_under_body.py#pcb_via_under_body_unavailable_candidate",
+        "kicad_tooling/hwrepo/pcb_via_under_body_models.py#PcbFootprintOutlineObservation",
+        "kicad_tooling/hwrepo/pcb_via_under_body_models.py#PcbViaUnderBodyConfig"
+      ]
     }
   ]
 }

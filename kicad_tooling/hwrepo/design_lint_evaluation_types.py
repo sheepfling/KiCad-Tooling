@@ -47,6 +47,7 @@ class LegacyPcbCandidateArguments(TypedDict, total=False):
 
     pcb_dru_rule_candidates: tuple[Candidate, ...]
     pcb_native_drc_candidates: tuple[Candidate, ...]
+    pcb_via_under_body_candidates: tuple[Candidate, ...]
 
 
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
@@ -114,6 +115,7 @@ class DesignLintEvaluationRequest:
     pcb_mapped_coverage: PcbMappedCoverageInputs = field(default_factory=PcbMappedCoverageInputs)
     pcb_dru_rule_candidates: tuple[Candidate, ...] = ()
     pcb_native_drc_candidates: tuple[Candidate, ...] = ()
+    pcb_via_under_body_candidates: tuple[Candidate, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

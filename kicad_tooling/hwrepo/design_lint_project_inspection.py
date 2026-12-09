@@ -188,6 +188,7 @@ def inspect_design_lint_request(
             pcb_keepout_coverage,
             pcb_rf_module_antenna_coverage,
             pcb_touch_pad_clearance_coverage,
+            pcb_via_under_body_candidates,
             pcb_component_inventory_coverage,
         ) = scan_pcb_geometry(root, config, coach, policy, native_summary)
         pair_map: PcbDifferentialPairRuleMap | None = policy.pcb_differential_pair_rule_map
@@ -295,6 +296,7 @@ def inspect_design_lint_request(
                 ),
                 pcb_dru_rule_candidates=pcb_dru_rule_candidates,
                 pcb_native_drc_candidates=pcb_native_drc_candidates,
+                pcb_via_under_body_candidates=pcb_via_under_body_candidates,
             )
         )
         connectivity_snapshot = capture_connectivity_snapshot(

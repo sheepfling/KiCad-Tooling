@@ -36,3 +36,4 @@ class PcbCandidateInputs:
     stm32_pin_map: Stm32PinMapCoverageReport | None
     dru_rule_candidates: tuple[Candidate, ...] = ()
     native_drc_candidates: tuple[Candidate, ...] = ()
+    geometry_candidates: tuple[Candidate, ...] = ()
