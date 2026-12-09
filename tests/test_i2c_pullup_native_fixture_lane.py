@@ -86,6 +86,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
         assert control["heuristic_findings"] == "none"
         assert control["input_limit_coverage"] == "SDA:OPEN,SCL:OPEN"
         assert control["input_limit_findings"] == "bus.i2c_pullup_input_limit_coverage"
+        assert control["supply_label_context"] == "none"
         assert (control["sda_tolerance_scope"], control["scl_tolerance_scope"]) == (
             "PASS",
             "PASS",
@@ -100,6 +101,7 @@ def test_native_array_channel_fault_and_control_on_supported_images(tmp_path: Pa
         assert fault["heuristic_findings"] == "bus.i2c_missing_pullup"
         assert fault["input_limit_coverage"] == "SCL:OPEN"
         assert fault["input_limit_findings"] == "bus.i2c_pullup_input_limit_coverage"
+        assert fault["supply_label_context"] == "SCL:U1.2:+5V->+3V3"
         assert (fault["sda_tolerance_scope"], fault["scl_tolerance_scope"]) == (
             "PASS",
             "PASS",

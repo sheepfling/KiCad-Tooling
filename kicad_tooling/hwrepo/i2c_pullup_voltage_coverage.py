@@ -9,6 +9,7 @@ from typing import Literal
 from .electrical_report_models import ElectricalCheck
 from .i2c_addressing import unmapped_i2c_responders
 from .i2c_pullup_models import I2cPullupAnalysis
+from .i2c_pullup_supply_context import i2c_pullup_supply_label_contexts
 from .i2c_pullup_voltage_models import I2cPullupVoltageCoverageEntry
 from .netlist_contract_models import NetlistContract
 from .resistor_array_paths import (
@@ -182,6 +183,11 @@ def i2c_pullup_voltage_coverage(
                         )
 
             status: Literal["COVERED", "OPEN"] = "OPEN" if issues else "COVERED"
+            supply_label_contexts = (
+                i2c_pullup_supply_label_contexts(observed, pins, pullup[1])
+                if status == "OPEN"
+                else ()
+            )
             entries.append(
                 I2cPullupVoltageCoverageEntry(
                     status=status,
@@ -194,6 +200,7 @@ def i2c_pullup_voltage_coverage(
                     endpoint_pins=pins,
                     covered_input_pins=covered,
                     missing_input_pins=missing,
+                    supply_label_contexts=supply_label_contexts,
                     issues=tuple(issues),
                 )
             )

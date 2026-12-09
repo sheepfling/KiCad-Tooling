@@ -76,17 +76,28 @@ def i2c_pullup_theme_candidates(
     for entry in i2c_pullup_heuristic_coverage.voltage_entries:
         if entry.status != "OPEN":
             continue
+        message = (
+            "A visible local pull-up reaches "
+            f"{', '.join(entry.pullup_rails)}, but the exact project voltage review "
+            "is absent, incomplete, or failed its source-bound pull-up/voltage checks. "
+            "Review the maximum pull-up rail voltage against each device's approved "
+            "input limit; this prompt does not infer voltage compatibility."
+        )
+        if entry.supply_label_contexts:
+            comparisons = "; ".join(
+                f"{item.endpoint_pin} supply {item.supply_net} versus pull-up {item.pullup_rail}"
+                for item in entry.supply_label_contexts
+            )
+            message += (
+                " Explicit native rail labels differ in nominal voltage for "
+                f"{comparisons}; confirm the actual rails and input limits. "
+                "The labels are review clues only, not a compatibility verdict."
+            )
         found.append(
             I2cPullupCandidate.from_source_evidence(
                 source_evidence=entry,
                 subject=f"{entry.line} {entry.signal_net}: input-voltage coverage",
-                message=(
-                    "A visible local pull-up reaches "
-                    f"{', '.join(entry.pullup_rails)}, but the exact project voltage review "
-                    "is absent, incomplete, or failed its source-bound pull-up/voltage checks. "
-                    "Review the maximum pull-up rail voltage against each device's approved "
-                    "input limit; this prompt does not infer voltage compatibility."
-                ),
+                message=message,
             )
         )
     return tuple(found)

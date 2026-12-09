@@ -1180,6 +1180,15 @@ for dispositions and timing; leave unmeasured values unstated.
   candidates and `NO_SUPPORTED_ENDPOINTS` coverage for both rules. This is a
   source-informed boundary control, not a runtime comparison or a voltage
   compatibility approval; no candidate code or project source was copied.
+- **Local follow-up disposition (2026-12-08):** The existing I2C input-limit
+  coverage rule already opens a REVIEW when the exact project requirement is
+  absent, incomplete, or fails source-bound checks, so VM-001 does not justify
+  a second voltage-domain finding. LINT-362 adds only the exact endpoint supply
+  and pull-up labels as evidence on that existing open finding when native pin
+  inventory is complete and explicit numeric label tokens differ. It does not
+  adopt VM-001 thresholds or claim actual rail values, tolerance, or
+  incompatibility. This is a review-localization change; reviewer time and
+  field value are still unmeasured.
 
 ### Recorded trial: kicad-happy USB-C CC topology check
 

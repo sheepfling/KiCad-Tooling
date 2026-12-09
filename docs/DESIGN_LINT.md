@@ -5230,6 +5230,13 @@ connectors, and off-board endpoints remain outside this coverage prompt. A
 passing coverage result does not validate cited datasheets or establish PCB
 continuity.
 
+When an open finding has complete native pin inventory, one unambiguous
+positive `power_in` rail, and explicit numeric voltage tokens in both the
+endpoint supply and pull-up labels, the report also records those exact labels
+if their nominal tokens differ. This is context for reviewing the authored
+input limit; labels are not measured voltages and do not establish a mismatch,
+unsafe condition, or need for level shifting.
+
 An optional `capacitance_scope` inventories fitted C-prefixed components and
 components with recognized capacitor-symbol identities whose native pin
 assignments connect directly to the bus line. A contributor with another

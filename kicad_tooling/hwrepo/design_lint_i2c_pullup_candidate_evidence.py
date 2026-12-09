@@ -79,6 +79,10 @@ def project_i2c_pullup_evidence(
             "endpoint_pins": source.endpoint_pins,
             "covered_input_pins": source.covered_input_pins,
             "missing_input_pins": source.missing_input_pins,
+            "supply_label_contexts": tuple(
+                f"{item.endpoint_pin}: supply {item.supply_net}; pull-up {item.pullup_rail}"
+                for item in source.supply_label_contexts
+            ),
             "issues": source.issues,
         },
     )

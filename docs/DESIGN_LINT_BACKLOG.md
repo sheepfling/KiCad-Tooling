@@ -729,6 +729,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-362 complete — Add native rail-label context to open I2C voltage coverage (2026-12-08):**
+  Enrich the existing `bus.i2c_pullup_input_limit_coverage` finding with exact endpoint supply and
+  pull-up rail labels when complete native pin evidence shows explicit, different nominal tokens.
+  This is reviewer context on an existing coverage prompt, not a second finding or voltage verdict.
 - **LINT-361 complete — Ethernet management peer reference review (2026-12-08):** Added a
   source-bound REVIEW when fitted ICs share exact native MDC/MDIO nets and their explicit
   return pins span multiple nets. This does not infer a common-ground requirement or replace
@@ -20085,6 +20089,54 @@ acceptance threads while new lint features proceed:
     python -I -m pytest tests/test_ethernet_management_peer_reference_native_fixture_lane.py \
     -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_management_peer_reference_review")'
   ```
+
+#### LINT-362 — Add exact supply-label context to open I2C voltage coverage
+
+- **Status:** Implemented as additional evidence on the existing
+  `bus.i2c_pullup_input_limit_coverage` candidate. It does not add a rule ID or
+  emit an extra candidate.
+- **Cohort input and incremental value:** kicad-happy `VM-001` compares shared
+  digital peers using voltages inferred from rail names. The local trial found
+  that I2C already has a broader prompt when source-matched input-limit
+  coverage is absent, incomplete, or fails source-bound checks. The useful
+  remaining increment is clearer localization: retain native endpoint supply
+  and pull-up rail labels together on that already-open finding. This is a
+  review-evidence improvement, not new defect detection; reviewer effort and
+  field value remain unmeasured.
+- **Predicate and boundary:** Only fitted U/IC endpoint pins already included
+  in the open coverage entry are considered. Require a complete native pin
+  inventory, exactly one unambiguous positive `power_in` supply rail, and one
+  explicit numeric token in both the endpoint supply and pull-up rail names.
+  Add context only when those parsed nominal tokens differ. Preserve exact pin
+  and net labels in typed evidence and the finding fingerprint. Do not infer
+  measured rail values, input tolerance, incompatibility, level shifting, or a
+  required connection. Equivalent labels such as `+3V3` and `+3.3V`, unknown
+  labels, and ambiguous supplies produce no added context. Closed coverage
+  findings receive no extra context.
+- **Policy:** The original rule remains default `REVIEW` with the same project
+  overrides and exact-fingerprint ignore behavior. The supplemental label
+  comparison cannot block independently of that rule.
+- **Fixtures:** Synthetic tests cover differing labels, same-rail control,
+  equivalent numeric labels, unknown rails, and input-order stability. The
+  existing rule's exact-native KiCad 10.0.0/10.0.5 lane remains required; it
+  checks that this context is derived only after native netlist normalization.
+- **Focused selection:**
+
+  ```sh
+  python -I -m pytest tests/test_i2c_pullup_supply_label_context.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_pullup_input_limit_coverage")'
+  ```
+
+- **Verification:** The focused Docker run used Python 3.11.18 from the pinned
+  validation image (`sha256:fa0d4082d124527b86ec417a69806c151cb141c715181fccc325199299acaed8`).
+  The exact annotated-tag selector passed `66` tests with `7,465` deselected;
+  its native fault/control lane passed on the exact KiCad 10.0.0 and 10.0.5
+  images listed above. Ruff lint and format checks passed across the package
+  and tests, changed-document Rumdl checks passed, and the tag-message
+  preflight resolved this rule plus `rule_gate_integrity` and the required
+  `KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1` switch. The results support the
+  documented source-bound review context; reviewer effort and field value
+  remain unmeasured.
 
 ## Completion and release gate
 

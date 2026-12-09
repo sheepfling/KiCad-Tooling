@@ -232,23 +232,38 @@ def test_i2c_pullup_voltage_coverage_model_stays_in_its_theme_owner() -> None:
     coverage_service = HWREPO / "i2c_pullup_voltage_coverage.py"
     owner_tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
     owner_definitions = {node.name for node in owner_tree.body if isinstance(node, ast.ClassDef)}
-    expected_import = "I2cPullupVoltageCoverageEntry"
+    expected_imports = {
+        "I2cPullupVoltageCoverageEntry",
+        "I2cPullupSupplyLabelContext",
+    }
 
-    def imports_from_owner(path: Path) -> bool:
+    def imports_from_owner(path: Path, expected_imports: set[str]) -> bool:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
         return any(
             isinstance(node, ast.ImportFrom)
             and node.module == "i2c_pullup_voltage_models"
-            and any(alias.name == expected_import for alias in node.names)
+            and expected_imports <= {alias.name for alias in node.names}
             for node in tree.body
         )
 
-    assert "I2cPullupVoltageCoverageEntry" in owner_definitions
+    assert expected_imports <= owner_definitions
     assert _line_count(owner) < IMPLEMENTATION_MAX_LINES
     assert not hasattr(shared_models, "I2cPullupVoltageCoverageEntry")
-    assert imports_from_owner(model_service)
-    assert imports_from_owner(coverage_service)
+    assert not hasattr(shared_models, "I2cPullupSupplyLabelContext")
+    assert imports_from_owner(model_service, {"I2cPullupVoltageCoverageEntry"})
+    assert imports_from_owner(coverage_service, {"I2cPullupVoltageCoverageEntry"})
     assert _line_count(coverage_service) < IMPLEMENTATION_MAX_LINES
+    supply_context = HWREPO / "i2c_pullup_supply_context.py"
+    assert _line_count(supply_context) < IMPLEMENTATION_MAX_LINES
+    context_tree = ast.parse(
+        supply_context.read_text(encoding="utf-8"), filename=supply_context.name
+    )
+    assert any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "i2c_pullup_voltage_models"
+        and any(alias.name == "I2cPullupSupplyLabelContext" for alias in node.names)
+        for node in context_tree.body
+    )
     assert i2c_pullup_voltage_models.I2cPullupVoltageCoverageEntry.__module__.endswith(
         "i2c_pullup_voltage_models"
     )

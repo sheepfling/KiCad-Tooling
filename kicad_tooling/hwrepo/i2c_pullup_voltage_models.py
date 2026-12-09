@@ -9,6 +9,20 @@ from pydantic import model_validator
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
 
 
+class I2cPullupSupplyLabelContext(StrictModel):
+    """Explicit native labels that provide voltage-review context only."""
+
+    endpoint_pin: Reference
+    supply_net: NetName
+    pullup_rail: NetName
+
+    @model_validator(mode="after")
+    def labels_are_distinct(self) -> I2cPullupSupplyLabelContext:
+        if self.supply_net.casefold() == self.pullup_rail.casefold():
+            raise ValueError("I2C supply-label context requires different net labels")
+        return self
+
+
 class I2cPullupVoltageCoverageEntry(StrictModel):
     """Coverage for one fitted I2C endpoint line with a visible local pull-up."""
 
@@ -22,6 +36,7 @@ class I2cPullupVoltageCoverageEntry(StrictModel):
     endpoint_pins: tuple[Reference, ...]
     covered_input_pins: tuple[Reference, ...] = ()
     missing_input_pins: tuple[Reference, ...] = ()
+    supply_label_contexts: tuple[I2cPullupSupplyLabelContext, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
 
     @model_validator(mode="after")
@@ -48,6 +63,20 @@ class I2cPullupVoltageCoverageEntry(StrictModel):
             raise ValueError("I2C voltage coverage pin sets must be observed endpoints")
         if covered_keys & missing_keys or covered_keys | missing_keys != endpoint_keys:
             raise ValueError("I2C voltage coverage must partition every observed endpoint")
+        if self.status == "COVERED" and self.supply_label_contexts:
+            raise ValueError("Covered I2C voltage entries cannot carry open-review label context")
+        context_keys = {
+            (
+                item.endpoint_pin.casefold(),
+                item.supply_net.casefold(),
+                item.pullup_rail.casefold(),
+            )
+            for item in self.supply_label_contexts
+        }
+        if len(context_keys) != len(self.supply_label_contexts):
+            raise ValueError("I2C supply-label contexts must be unique")
+        if context_keys and not {key[0] for key in context_keys} <= endpoint_keys:
+            raise ValueError("I2C supply-label contexts must name observed endpoint pins")
         if self.status == "COVERED" and (self.bus_id is None or self.issues or missing_keys):
             raise ValueError("Covered I2C voltage entries need a complete authored input map")
         if self.status == "OPEN" and not self.issues:

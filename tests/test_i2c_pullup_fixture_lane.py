@@ -28,17 +28,43 @@ def test_native_array_lane_checks_contract_resolution_against_typed_exports(
         "9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3"
     )
     config = SimpleNamespace(kicad_version="10.0.0", image=image)
-    control = array_netlist_with_capacitor(reference="X1").model_copy(
+    control_fixture = array_netlist_with_capacitor(reference="X1")
+    control = control_fixture.model_copy(
         update={
             "nets": {
                 "I2C_SDA": ("RN1.1", "U1.1", "X1.1"),
                 "I2C_SCL": ("RN1.3", "U1.2"),
-                "+3V3": ("RN1.2", "RN1.4"),
+                "+3V3": ("RN1.2", "RN1.4", "U1.3"),
                 "GND": ("X1.2",),
-            }
+            },
+            "component_pin_numbers": {
+                **control_fixture.component_pin_numbers,
+                "U1": ("1", "2", "3"),
+            },
+            "pin_electrical_types": {
+                "U1.1": "input",
+                "U1.2": "input",
+                "U1.3": "power_in",
+            },
         }
     )
-    fault = array_netlist_with_capacitor(reference="X1", extra_capacitor=True, extra_reference="X2")
+    fault_fixture = array_netlist_with_capacitor(
+        reference="X1", extra_capacitor=True, extra_reference="X2"
+    )
+    fault = fault_fixture.model_copy(
+        update={
+            "component_pin_numbers": {
+                **fault_fixture.component_pin_numbers,
+                "U1": ("1", "2", "3"),
+            },
+            "pin_electrical_types": {
+                "U1.1": "input",
+                "U1.2": "input",
+                "U1.3": "power_in",
+            },
+            "nets": {**fault_fixture.nets, "+5V": ("U1.3",)},
+        }
+    )
     fault_nets = dict(fault.nets)
     fault_nets["I2C_SDA"] = ("U1.1", "X1.1", "X2.1")
     fault_nets["SDA_WRONG"] = ("RN1.1",)
@@ -130,6 +156,8 @@ def test_native_array_lane_checks_contract_resolution_against_typed_exports(
     assert fault_result["scl_capacitance_scope"] == "PASS"
     assert control_result["contract_path"] == "projects/synthetic-i2c-array/electrical.json"
     assert control_result["contract_sha256"] == fault_result["contract_sha256"]
+    assert control_result["supply_label_context"] == "none"
+    assert fault_result["supply_label_context"] == "SCL:U1.2:+5V->+3V3"
     assert symbol_resistor_result["component_reference"] == "X1"
     assert symbol_resistor_result["component_symbol"] == "Device:R"
     assert symbol_resistor_result["component_pins"] == "1,2"

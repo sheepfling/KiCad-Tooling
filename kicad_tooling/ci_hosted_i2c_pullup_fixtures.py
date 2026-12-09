@@ -48,8 +48,8 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
     }
     source_hashes = {case: digest(path) for case, path in fixtures.items()}
     expected_source_hashes = {
-        "control": "46fbdf1453e8254a633b7dee43b8877fc516758446314f4834f55a41db2a2479",
-        "fault": "c4ec4dbb38f9a076d3f8969fd77b9f2f869648c1ca490f1c973e4b92ba16f595",
+        "control": "1ea0ce1ae7760ea38ebd56199dc4066e13f6097452ebdbf14e95071420b2759a",
+        "fault": "24e9af28f5fa5f2dfb021adb5639baa3a29b8d8cdc94e02accbb8a01a79c806a",
         "symbol_resistor": "1793291946117b88171d407379c6e768fb10e8b26feae7736f2206c57e5806b4",
     }
     if source_hashes != expected_source_hashes:
@@ -185,9 +185,11 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         or control.components["RN1"].footprint != "Synthetic:RA4"
         or control.component_symbols.get("RN1") != "Synthetic:ResistorArray"
         or set(control.component_pin_numbers.get("RN1", ())) != {"1", "2", "3", "4"}
+        or set(control.component_pin_numbers.get("U1", ())) != {"1", "2", "3"}
+        or control.pin_electrical_types.get("U1.3") != "power_in"
         or set(control.nets.get("I2C_SDA", ())) != {"RN1.1", "U1.1", "X1.1"}
         or control.nets.get("I2C_SCL") != ("RN1.3", "U1.2")
-        or control.nets.get("+3V3") != ("RN1.2", "RN1.4")
+        or set(control.nets.get("+3V3", ())) != {"RN1.2", "RN1.4", "U1.3"}
     ):
         raise ValueError(
             "Native I2C control lost its exact array identity, pins, or net assignments"
@@ -325,6 +327,11 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         input_limit_coverage = tuple(
             f"{item.line}:{item.status}" for item in coverage.voltage_entries
         )
+        supply_label_context = tuple(
+            f"{item.line}:{context.endpoint_pin}:{context.supply_net}->{context.pullup_rail}"
+            for item in coverage.voltage_entries
+            for context in item.supply_label_contexts
+        )
         input_limit_findings = tuple(
             sorted(
                 {
@@ -339,11 +346,13 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
         expected_input_limit_coverage = (
             ("SDA:OPEN", "SCL:OPEN") if case == "control" else ("SCL:OPEN",)
         )
+        expected_supply_label_context = () if case == "control" else ("SCL:U1.2:+5V->+3V3",)
         if (
             not baseline_has_hint
             or coverage.status != expected_coverage
             or lint_rule_findings != expected_rule_findings
             or input_limit_coverage != expected_input_limit_coverage
+            or supply_label_context != expected_supply_label_context
             or input_limit_findings != ("bus.i2c_pullup_input_limit_coverage",)
         ):
             raise ValueError(
@@ -366,6 +375,7 @@ def i2c_pullup_native_fixture_lane(root: Path, *, project: str, image: str, log:
             heuristic_coverage=coverage.status,
             heuristic_findings=",".join(lint_rule_findings) or "none",
             input_limit_coverage=",".join(input_limit_coverage) or "none",
+            supply_label_context=",".join(supply_label_context) or "none",
             input_limit_findings=",".join(input_limit_findings) or "none",
             sda=checks["i2c-pullup/array-bus/sda"].status,
             scl=checks["i2c-pullup/array-bus/scl"].status,
