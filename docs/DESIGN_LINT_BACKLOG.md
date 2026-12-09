@@ -19921,7 +19921,9 @@ acceptance threads while new lint features proceed:
   cover each shared side, common and separate-pair controls, DNP and ambiguous cases, project
   mode/ignore configuration, and deterministic input reordering. The native
   lane exports both schematics twice and checks the normalized netlist and ERC
-  on the exact KiCad 10.0.0 and 10.0.5 images.
+  on the exact KiCad 10.0.0 and 10.0.5 images. A temporary synthetic-checkout
+  parity test compares the CLI and MCP reports for a split-line fault, common
+  pair, and independent-pair control; it requires no external project checkout.
 - **Remaining:** Reviewer value, false-positive frequency on approved public
   projects, and topology applicability remain unmeasured. The rule adds no
   blocking default or electrical requirement.
@@ -19930,6 +19932,8 @@ acceptance threads while new lint features proceed:
   ```sh
   python -I -m pytest tests/test_rs485_peer_assignment_divergence.py \
     -m 'design_lint and interface_lint' --durations=10
+  python -I -m pytest tests/test_design_lint_mcp_parity_rs485_peer_assignment.py \
+    -m 'design_lint and interface_lint and parity_lint' --durations=10
   KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
     KICAD_RUN_NATIVE_RS485_PEER_ASSIGNMENT_FIXTURES=1 \
     python -I -m pytest tests/test_rs485_peer_assignment_native_fixture_lane.py \

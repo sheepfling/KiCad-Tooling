@@ -71,6 +71,10 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
         in result.stdout
     )
     assert (
+        "tests/test_design_lint_catalog_reachability.py::test_every_active_rule_is_reachable_from_synthetic_cases"
+        in result.stdout
+    )
+    assert (
         "tests/test_design_lint_fixture_reachability.py::test_fixture_targets_follow_pytest_collection_names_and_class_controls"
         in result.stdout
     )

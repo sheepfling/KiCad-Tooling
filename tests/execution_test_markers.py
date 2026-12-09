@@ -111,6 +111,7 @@ _SLOW_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_usb_generic_connector_pair.py",
         "tests/test_design_lint_mcp_parity_ethernet_management_same_net.py",
         "tests/test_design_lint_mcp_parity_can_generic_connector_pair.py",
+        "tests/test_design_lint_mcp_parity_rs485_peer_assignment.py",
         "tests/test_can_generic_connector_native_fixture_lane.py",
         "tests/test_spi_generic_connector_native_fixture_lane.py",
         "tests/test_can_native_fixture_lanes.py",

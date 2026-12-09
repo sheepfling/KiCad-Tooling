@@ -32,6 +32,7 @@ import tests.design_lint_fixtures.power_input_paths as _power_input_paths
 import tests.design_lint_fixtures.power_pin_net_roles as _power_pin_net_roles
 import tests.design_lint_fixtures.repeated_signal_pin_functions as _repeated_signal_pin_fixtures
 import tests.design_lint_fixtures.rs485_line_named_rail as _rs485_line_named_rail_fixtures
+import tests.design_lint_fixtures.rs485_peer_assignment as _rs485_peer_assignment_fixtures
 import tests.design_lint_fixtures.usb_c_cc_endpoint_pairing as _usb_c_cc_endpoint_pairing_fixtures
 import tests.design_lint_fixtures.usb_c_cc_named_rail as _usb_c_cc_named_rail_fixtures
 import tests.design_lint_fixtures.usb_c_cc_same_net as _usb_c_cc_same_net_fixtures
@@ -94,6 +95,7 @@ from tests.serial_participant_support import serial_netlist as serial_participan
 pytestmark = pytest.mark.design_lint
 
 
+@pytest.mark.rule_gate_integrity
 def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
     component_pins = NetlistContract(
         components={},
@@ -418,6 +420,10 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
     emitted.update(
         item.rule_id
         for item in candidates(_rs485_line_named_rail_fixtures.rs485_line_named_rail_netlist())
+    )
+    emitted.update(
+        item.rule_id
+        for item in candidates(_rs485_peer_assignment_fixtures.rs485_peer_assignment_netlist())
     )
     emitted.update(
         item.rule_id

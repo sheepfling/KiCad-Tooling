@@ -7991,11 +7991,13 @@
       "fault_fixtures": [
         "tests.test_rs485_peer_assignment_divergence.test_shared_a_line_with_split_b_assignments_is_reviewed",
         "tests.test_rs485_peer_assignment_divergence.test_shared_b_line_with_split_a_assignments_is_reviewed",
-        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control"
+        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control",
+        "tests.test_design_lint_mcp_parity_rs485_peer_assignment.test_rs485_peer_assignment_findings_match_cli_and_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_rs485_peer_assignment_divergence.test_common_and_separate_pair_assignments_are_controls",
-        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control"
+        "tests.test_rs485_peer_assignment_native_fixture_lane.test_native_rs485_peer_assignment_fault_and_control",
+        "tests.test_design_lint_mcp_parity_rs485_peer_assignment.test_rs485_peer_assignment_findings_match_cli_and_mcp"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [

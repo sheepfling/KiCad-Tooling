@@ -91,6 +91,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_architecture_spi_peer_candidate_evidence.py",
         "tests/test_spi_peer_candidate_evidence.py",
         "tests/test_design_lint_mcp_parity_usb_can.py",
+        "tests/test_design_lint_mcp_parity_rs485_peer_assignment.py",
         "tests/test_can_tx_rx_same_net_candidate_evidence.py",
         "tests/test_design_lint_architecture_can_tx_rx_candidate_evidence.py",
         "tests/test_design_lint_mcp_parity_usb_reference.py",

@@ -124,6 +124,10 @@ fixtures remain enabled. The tag scope is validated before tests run; missing,
 ambiguous, inactive, or unsupported declarations fail the prerelease gate. Use a
 stable version tag for the full release acceptance run.
 
+Single-rule gates also select `rule_gate_integrity`. This includes the catalog-wide
+synthetic reachability check, so adding an active rule without a reachable fault
+case fails each focused rule gate.
+
 Before creating a prerelease tag, save its complete message and preflight it
 against the current catalog and workflow. Then validate the created local tag
 with the same resolver used by GitHub Actions before pushing:
