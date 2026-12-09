@@ -6,12 +6,19 @@ from typing import Literal
 
 from kicad_tooling.hwrepo.models import ComponentContract, NetlistContract
 from kicad_tooling.hwrepo.usb_data_path_models import (
+    UsbDataInterfaceRequirement,
+    UsbDataPathInlineComponentRequirement,
+    UsbDataPathInlinePinRequirement,
     UsbDataPathMap,
 )
 from kicad_tooling.hwrepo.usb_reference_pin_models import UsbReferencePinRequirement
 from tests.usb_data_path_support import (
     usb_inline_component_map,
     usb_inline_component_netlist,
+)
+from tests.usb_peer_reference_support import (
+    usb_multiport_data_map,
+    usb_multiport_peer_netlist,
 )
 
 
@@ -109,3 +116,123 @@ def usb_inline_peer_case(
         }
     )
     return observed, path_map
+
+
+def usb_multiport_inline_peer_case(
+    *, connector_count: int = 3, stale_port: int | None = None
+) -> tuple[NetlistContract, UsbDataPathMap]:
+    """Build exact per-port maps for separate inline protection arrays."""
+    if connector_count not in (2, 3):
+        raise ValueError("synthetic inline USB hub supports two or three ports")
+    if stale_port is not None and stale_port not in range(1, connector_count + 1):
+        raise ValueError("stale inline-map port must be present in the fixture")
+
+    observed = usb_multiport_peer_netlist(connector_count=connector_count)
+    direct_map = usb_multiport_data_map(connector_count=connector_count)
+    components = dict(observed.components)
+    symbols = dict(observed.component_symbols)
+    pin_numbers = dict(observed.component_pin_numbers)
+    nets = dict(observed.nets)
+    unconnected_nets = dict(observed.unconnected_nets)
+    interfaces: list[UsbDataInterfaceRequirement] = []
+
+    for port in range(1, connector_count + 1):
+        connector = f"J{port}"
+        inline_reference = f"U{port + 1}"
+        positive_phy_pin, negative_phy_pin = {
+            1: ("U1.1", "U1.2"),
+            2: ("U1.4", "U1.5"),
+            3: ("U1.8", "U1.9"),
+        }[port]
+        nets.pop(f"USB{port}_DP")
+        nets.pop(f"USB{port}_DM")
+        positive_port_net = f"USB{port}_DP_PORT"
+        positive_phy_net = f"USB{port}_DP_PHY"
+        negative_port_net = f"USB{port}_DM_PORT"
+        negative_phy_net = f"USB{port}_DM_PHY"
+        nets[positive_port_net] = (f"{connector}.1", f"{inline_reference}.1")
+        nets[positive_phy_net] = (f"{inline_reference}.2", positive_phy_pin)
+        nets[negative_port_net] = (f"{connector}.2", f"{inline_reference}.3")
+        nets[negative_phy_net] = (f"{inline_reference}.4", negative_phy_pin)
+        return_net = f"USB{port}_GND"
+        nets[return_net] = (*nets[return_net], f"{inline_reference}.5")
+        unconnected_nets[f"USB{port}_NC"] = (f"{inline_reference}.6",)
+
+        components[inline_reference] = ComponentContract(
+            value="Synthetic USB protection array",
+            footprint="Synthetic:QFN",
+        )
+        if port == stale_port:
+            components[inline_reference] = components[inline_reference].model_copy(
+                update={"footprint": "Synthetic:DFN-6"}
+            )
+        symbols[inline_reference] = "Synthetic:UsbProtection"
+        pin_numbers[inline_reference] = ("1", "2", "3", "4", "5", "6")
+
+        mapped_interface = direct_map.interfaces[port - 1]
+        inline = UsbDataPathInlineComponentRequirement(
+            reference=inline_reference,
+            expected_symbol="Synthetic:UsbProtection",
+            expected_footprint="Synthetic:QFN",
+            positive_connector_pin=f"{inline_reference}.1",
+            positive_phy_pin=f"{inline_reference}.2",
+            negative_connector_pin=f"{inline_reference}.3",
+            negative_phy_pin=f"{inline_reference}.4",
+            pins=(
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.1", disposition="net", net=positive_port_net
+                ),
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.2", disposition="net", net=positive_phy_net
+                ),
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.3", disposition="net", net=negative_port_net
+                ),
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.4", disposition="net", net=negative_phy_net
+                ),
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.5", disposition="net", net=return_net
+                ),
+                UsbDataPathInlinePinRequirement(
+                    pin=f"{inline_reference}.6", disposition="unconnected"
+                ),
+            ),
+        )
+        interfaces.append(
+            mapped_interface.model_copy(
+                update={
+                    "positive": mapped_interface.positive.model_copy(
+                        update={
+                            "connector_net": positive_port_net,
+                            "phy_net": positive_phy_net,
+                            "topology": "inline_component",
+                        }
+                    ),
+                    "negative": mapped_interface.negative.model_copy(
+                        update={
+                            "connector_net": negative_port_net,
+                            "phy_net": negative_phy_net,
+                            "topology": "inline_component",
+                        }
+                    ),
+                    "inline_component": inline,
+                }
+            )
+        )
+
+    return (
+        observed.model_copy(
+            update={
+                "components": components,
+                "component_symbols": symbols,
+                "component_pin_numbers": pin_numbers,
+                "nets": nets,
+                "unconnected_nets": unconnected_nets,
+            }
+        ),
+        UsbDataPathMap(
+            basis="Synthetic independently authored per-port USB protection maps",
+            interfaces=tuple(interfaces),
+        ),
+    )

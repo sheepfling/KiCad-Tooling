@@ -2945,8 +2945,11 @@ is not a reason by itself to expand its scope or change its default policy.
   component and netlist assignments but does not prove that the component
   conducts or that PCB copper joins the endpoints. The inline map checks exact
   schematic pin assignments, not datasheet pinout truth or protector behavior.
-  It supports one inline component or direct-path protection shunts, but does
-  not combine these maps or model multi-hop paths. The rule
+  An interface supports one inline path component and may also map protection
+  shunts on its endpoint-side nets. Multiport hubs can use one exact interface
+  map per connector/PHY port. A stale map for one port does not authorize or
+  invalidate its siblings. Multiple sequential inline path components and
+  other multi-hop paths remain unsupported. The rule
   does not prove placement, signal integrity, PCB copper continuity, USB-C
   roles, or USB 3.x lane design.
 - **Fixtures and validation:** Synthetic integrated-STM32 direct-path control;
@@ -2958,10 +2961,14 @@ is not a reason by itself to expand its scope or change its default policy.
   stale identity, population, inventory, net, and no-connect faults in
   `tests/test_usb_data_path_protection_shunts.py`; rule override, disable,
   exact-ignore, CLI/MCP parity,
-  mapping-order stability, and independent-process hash-seed stability. The
+  mapping-order stability, and independent-process hash-seed stability. A
+  typed three-port inline-protection regression confirms that each port needs
+  its own exact map and a stale U3 footprint reopens only `usb-port-2`; J1 and
+  J3 remain mapped. The
   hash-pinned native lane now includes a split-reference protection-shunt
   review, a common-reference control, and a miswired shunt-pin fault. Those
-  source fixtures are registered but have not run under native KiCad locally.
+  source fixtures run through the digest-pinned native lane; the latest local
+  Docker acceptance is recorded under LINT-086 below.
   The exact topology check adds coverage beyond the broad named-pair prompt,
   because that baseline does not compare connector-to-PHY component topology.
   Fixtures contain no product design.
@@ -7979,6 +7986,10 @@ control are documented in the
   includes three-port fault/control schematics: J1/J2 remain common while only
   J3 port 3 is split, and the control common-refs all three ports. See the
   [three-port USB fixture record](../tests/fixtures/design_lint/usb-threeport-peer-reference-native/README.md).
+  A separate typed-netlist control maps three inline protection arrays to three
+  numbered hub paths; a stale U3 footprint produces one path mismatch while
+  the J1 and J3 maps remain covered. This checks map scope, not part behavior or
+  native export compatibility for a multi-array schematic.
   USB-C duplicated A/B data contacts with two-pin shunt branches and common/split
   reference controls; exact USB-map contact coverage; arbitrary-peer,
   unsupported-branch, split-duplicate-pin, multi-reference-PHY, and isolator-path
@@ -8024,6 +8035,22 @@ control are documented in the
   finding. This source-hashed comparison is registered for both pinned KiCad
   versions; its tagged hosted acceptance is recorded in Evidence history below.
 - **Evidence history:**
+
+  **Scoped Docker acceptance (2026-12-08):** The exact
+  `bus.usb_peer_reference_review` selector passed 118 tests with
+  `KICAD_RUN_NATIVE_USB_DATA_PATH_FIXTURES=1` (7,394 deselected; 81.91 seconds).
+  Its source-hashed native USB data-path cases passed on digest-pinned KiCad
+  10.0.0 and 10.0.5 images. This confirms the existing native fixtures; the
+  new three-port inline-map scope regression remains typed-netlist evidence.
+
+  **Multiport inline-map scope regression (2026-12-08):** A focused Python 3.11
+  selector passed the synthetic three-port control and stale-U3 fault. The
+  control maps one inline component per exact connector/PHY port and clears the
+  peer-reference, path-mismatch, and unmapped-topology findings. The fault
+  changes only U3's footprint; it produces a `bus.usb_data_path_mismatch` for
+  `usb-port-2`, while J1 and J3 remain supported by their current maps. This
+  is typed-netlist integration evidence; it adds no multi-array native fixture
+  and does not establish data-path conduction or PCB continuity.
 
   **Three-port native fixture (2026-10-20; local compatibility):** The new
   source-hashed J1/J2/J3 hub fixture exported twice with KiCad 10.0.6. Both

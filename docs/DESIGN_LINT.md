@@ -2272,6 +2272,11 @@ that the component conducts or protects as intended, or that board copper
 completes the route. Multiple inline devices and multi-hop paths remain outside
 this contract.
 
+For a multiport hub, add one interface entry for each exact connector, PHY port
+group, and inline component. A map for one port does not cover a sibling port;
+a stale map reports against its own interface while current sibling maps remain
+in force. Each interface still supports only one inline path component.
+
 A multi-pin part that shunts D+/D− can be declared under `protection_shunts`.
 For a direct connector-to-PHY path, its data pins use the shared net for each
 line. One exact mapped inline-component path can also include a separately
