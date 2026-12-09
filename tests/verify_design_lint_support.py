@@ -56,11 +56,7 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
             net_members = (
                 (
                     "0V PWM",
-                    tuple(
-                        (f"J{index}", pin)
-                        for index in range(1, 5)
-                        for pin in ("7", "9")
-                    ),
+                    tuple((f"J{index}", pin) for index in range(1, 5) for pin in ("7", "9")),
                 ),
             )
     else:
