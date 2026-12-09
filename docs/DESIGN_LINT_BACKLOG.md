@@ -20381,6 +20381,53 @@ acceptance threads while new lint features proceed:
   passed the 131-test schema-consumer slice and six hosted fixture cases.
   No private project sources or fixtures were used.
 
+#### LINT-368 — Compare fabrication copper and drill connectivity to IPC-D-356
+
+- **Priority and status:** P2 release-output verification candidate; backlog for
+  a first-party feasibility pass. There is no active rule or release gate yet.
+- **Cohort input and trial:** The
+  [MIT-licensed Gerber checker][pcb-layout-skill-revision] at pinned commit
+  `62921624db3dffdb0afa097f6b270f68acde3c4d`
+  rebuilds connectivity from Gerber copper and plated drill exports, then
+  compares it with IPC-D-356. On a tooling-owned KiCad 10.0.5 native-exported
+  synthetic control, its report was clear. Removing only the via hit from a
+  copied PTH drill file produced localized open and no-drill findings while
+  leaving the source board, copper, and IPC-D-356 unchanged. Trial details,
+  source/output hashes, and limitations are in the
+  [cohort register](DESIGN_LINT_COHORT_TRIALS.md#recorded-trial-pcb-layout-skill-gerber-to-ipc-d-356-connectivity).
+- **Gap hypothesis:** Native DRC operates on the KiCad board database. A
+  comparison of the fabrication copper/drill package with its IPC-D-356
+  connection list could catch missing, shorted, or disconnected geometry in
+  the actual files handed to a fabricator, after those files have been
+  generated. The synthetic output mutation demonstrates that path; it does not
+  establish a KiCad exporter defect or a production failure. Release artifact
+  hashes bind files after capture but do not check electrical connectivity.
+- **Proposed boundary:** Evaluate a first-party post-export quality gate using
+  one exact source-bound Gerber, drill, and IPC-D-356 set. Keep this separate
+  from design intent: it checks that manufactured connectivity matches the
+  exported netlist and cannot decide whether the schematic netlist itself is
+  correct. Start at `REVIEW`; blocking policy requires an independently
+  validated geometry model and reviewed handling for intentionally disconnected
+  pads, blind/buried vias, plane fills, slots, and multi-layer stacks.
+- **Required fixture matrix:** Intact control; omitted plated-via drill hit;
+  disconnected copper segment; unintended bridge between nets; missing pad
+  copper; coordinate-origin and mirrored-output controls; output/netlist source
+  mismatch; missing or unsupported drill/layer evidence. Repeat native exports
+  on the exact supported KiCad 10.0.0 and 10.0.5 images and retain normalized
+  reports and hashes under ignored `build/`.
+- **Limits and stop condition:** The cohort implementation rasterizes at 50
+  pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
+  treats plated drills as through-holes across all layers, and omits negative
+  image and step-and-repeat support. Do not adopt its runtime wholesale or
+  declare this check a pass/blocker until these limits are bounded against the
+  toolchain's supported production outputs and the dependency/install burden is
+  justified. Defer if source-bound release generation and hashes already rule
+  out the artifact mutation class in the intended workflow, or if independent
+  geometry fixtures expose material false results.
+- **Input boundary:** The trial uses only a synthetic fixture already owned by
+  this tooling repository and generated native outputs. No customer or private
+  project source was used or stored.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -20448,3 +20495,4 @@ quality, or first-article continuity.
 [rs485-adi-pin-functions]: https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf
 [happy-bootstrap-commit]: https://github.com/aklofas/kicad-happy/commit/4701c26eba7b9788874a0bf9b45c0a3e81db1628
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
+[pcb-layout-skill-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>

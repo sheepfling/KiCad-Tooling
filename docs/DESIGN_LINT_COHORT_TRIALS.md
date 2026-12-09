@@ -8,7 +8,7 @@ for dispositions and timing; leave unmeasured values unstated.
 
 ## LINT-031 — Candidate analyzer trial and incremental-value register
 
-- **Status:** Partial v27; read-only synthetic comparisons across seven cohort
+- **Status:** Partial v28; read-only synthetic comparisons across seven cohort
   repositories, a first-party public-template applicability replay,
   kicad_skills schematic-rule trials, a ThomsonLint board-export trial, and
   public project review samples are recorded below, plus source-only audits of
@@ -47,7 +47,11 @@ for dispositions and timing; leave unmeasured values unstated.
   reviewer value remains unmeasured. A second pinned public multiport hub
   screen for LINT-289 now records seven generic connector-to-PHY pair review
   prompts from repeated KiCad 10.0.5 exports; these are applicability prompts,
-  not confirmed defects.
+  not confirmed defects. A new pinned `pcb-layout-skill` Gerber-versus-IPC-D-356
+  trial detected a missing plated via drill in a post-export mutation while its
+  native-export control stayed quiet; first-party release integration is still
+  an open candidate because the cohort parser is raster-based and limited to
+  through-hole connectivity.
 
 ### Source review: kicad-druid custom DRC rule lint
 
@@ -105,6 +109,62 @@ for dispositions and timing; leave unmeasured values unstated.
   matches, so this feature does not treat the discrepancy as severity-specific
   detection. The synthetic fixtures do not establish how often real projects
   contain this condition or the reviewer time saved.
+
+### Recorded trial: `pcb-layout-skill` Gerber-to-IPC-D-356 connectivity
+
+- **Candidate and provenance:** Read-only trial of the public
+  [`studio-edul/pcb-layout-skill` revision
+  `62921624db3dffdb0afa097f6b270f68acde3c4d`][gerber-candidate-revision],
+  whose [license][gerber-candidate-license] declares MIT (file SHA-256
+  `030eb1325a793ea5e517c374dd4f036887b1fd2aea76d273dbd615ea207296ce`). The
+  tested `gerber_check.py` source hash is
+  `09f2cdfe92c1beccedb7e85b31d03fd88cde3ae963eefc2c59a83b313e78aff3`.
+  The candidate checkout stayed in `/private/tmp`; no candidate source,
+  project board, or fixture was copied into this repository.
+- **Question:** Current tooling checks native board connectivity, exports
+  Gerbers, drills, and optional IPC-D-356, and hashes the generated artifacts.
+  It does not compare the exported copper/drill connectivity against that
+  netlist. This trial asked whether the cohort's raster checker could add a
+  fabrication-output gate for output-only faults.
+- **Input and native evidence:** Exported the tooling-owned
+  `pcb-return-stitched-planes.kicad_pcb` fixture (SHA-256
+  `b744f3760dd38bc4061f1df1c4540e888006ed4ff720f279a9118ee609e9ecc9`)
+  using digest-pinned KiCad 10.0.5
+  (`fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`).
+  Native DRC with zone refill reported zero unconnected items. The retained
+  export hashes are F.Cu
+  `fbaed3e186d916b06a64116fb861cd7baeed767b23ffcdfdab1e5a3532b85fb9`, B.Cu
+  `2465a114328ecfa2fc068aa1f49afbf4df233b3a2553a6108b3f2c9bb75ab026`, PTH
+  drill `3b6f9d5b007bf2b0f9ff31929b0073ac244599b6453685ad6baddfd5d81d2dfc`,
+  and IPC-D-356 `a56d01cd77fbaa9d686feaa86310ac9eebd58caa721f4769c91f8897cabaacc0`.
+- **Fault and control:** With Python 3.11.18, NumPy 2.4.6, Pillow 13.0.0, and
+  SciPy 1.17.1 in a disposable Docker container, the candidate's eight
+  `GerberCheck` unit tests passed. On the native-export control, the candidate
+  reported no shorts, opens, missing copper, or undrilled pads. A tooling-local
+  copy then removed only the PTH drill hit at `(10.0, -5.0)`; the board,
+  Gerbers, and IPC-D-356 remained unchanged. The checker reported one localized
+  `OPEN` between the via and J1/J2 and one `NO_DRILL` finding. Both reports
+  repeated byte-for-byte; their hashes are recorded under ignored
+  `build/ci/cohort-gerber-lvs/results/`. The control report hash is
+  `084e8fa284e56ee606a226c320c4695f32f038eb0022776763c7cf2c131e15ab`, the
+  mutated report hash is
+  `06411e0d98063bd64459bd58b87c8f0a6bace304d1b86e2d0f2e5db8b7519bc4`, and
+  the mutated PTH drill file hash is
+  `7246b354bf483c713e57cd0b69b5b6c9cc65063b670e9c91e10ab454319e52fa`.
+- **Incremental result and limits:** This is a distinct output-layer detection
+  path: native DRC cannot inspect a later-edited drill file. The candidate uses
+  a 50 px/mm raster by default, documents that gaps below about 0.04 mm may be
+  unresolved, treats plated holes as through-holes across all copper layers,
+  and does not support negative-image layers or step-and-repeat. It is not
+  suitable as a blocking release gate without a first-party support boundary,
+  more synthetic geometry cases, and a dependency/runtime decision. Do not
+  interpret the mutation as a KiCad exporter defect or an observed production
+  failure. No candidate code was adopted.
+- **Disposition:** Add a bounded first-party fabrication-output connectivity
+  gate to the backlog for evaluation. Require exact native-version control and
+  mutation lanes, stable source-bound reports, and explicit treatment of raster
+  resolution and blind/buried vias before deciding its default policy. See
+  LINT-368 in the [design-lint backlog][lint-368-backlog].
 
 ### Recorded public screen: brainsmoke USB 2.0 four-port hub (2026-11-05)
 
@@ -2459,6 +2519,10 @@ runs. `synthetic_validated` means regression-tested against authored fixtures;
 it does not claim field validation or effectiveness against private boards.
 
 ## Source links
+
+[gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
+[gerber-candidate-license]: <https://github.com/studio-edul/pcb-layout-skill/blob/62921624db3dffdb0afa097f6b270f68acde3c4d/LICENSE>
+[lint-368-backlog]: DESIGN_LINT_BACKLOG.md#lint-368--compare-fabrication-copper-and-drill-connectivity-to-ipc-d-356
 
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
 [antmicro-orin-revision]: https://github.com/antmicro/jetson-orin-baseboard/commit/34f0e7f
