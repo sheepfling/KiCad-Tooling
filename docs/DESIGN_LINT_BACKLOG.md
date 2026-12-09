@@ -20069,7 +20069,9 @@ acceptance threads while new lint features proceed:
   and candidate results with digest-pinned KiCad 10.0.0 and 10.0.5. A synthetic
   CLI/MCP parity case exercises the shared typed service. The schematics are
   wholly synthetic. Public-project prevalence and independent
-  reviewer value remain unmeasured.
+  reviewer value remain unmeasured. The single-rule gate also runs catalog-wide
+  reachability; a synthetic split-reference peer case now exercises this rule
+  there as well.
 - **Focused selection:**
 
   ```sh
