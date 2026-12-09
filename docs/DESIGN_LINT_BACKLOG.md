@@ -20200,8 +20200,14 @@ acceptance threads while new lint features proceed:
   dependency setup, tag-scope resolution, Ruff, and Rumdl, then stopped at
   `mdrepo` because the synthetic fixture README was unreachable from the
   documentation graph. The guide now links that README; local full `mdrepo`
-  and scoped Rumdl pass. Corrected hosted acceptance is pending at
-  `v0.5.3rc1086`. Reviewer value on approved projects remains unmeasured.
+  and scoped Rumdl pass. Hosted `v0.5.3rc1086` (run `48241996538`) passed
+  `mdrepo` and its selected unit lane, then Pyright found the native adapter's
+  untyped observations map and the evidence projection's optional digest type.
+  The map is now explicitly typed, and projection requires and stringifies the
+  digest after the null check. The broad local selector passed 217 tests; the
+  exact tag selector passed 65 tests with 7,488 deselected. Corrected hosted
+  acceptance is pending at `v0.5.3rc1087`. Reviewer value on approved projects
+  remains unmeasured.
 
 ## Completion and release gate
 

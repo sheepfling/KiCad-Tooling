@@ -189,6 +189,9 @@ def project_i2c_address_evidence(
             },
         )
     if isinstance(source, I2cUnmappedAddressPinEvidence):
+        netlist_sha256 = source.coverage.netlist_sha256
+        if netlist_sha256 is None:
+            raise ValueError("I2C address-pin report evidence requires a netlist digest")
         responder = next(
             responder
             for segment in source.address_map.segments
@@ -206,7 +209,7 @@ def project_i2c_address_evidence(
                 "function": (source.pin.function,),
                 "assigned_nets": source.pin.nets or ("unconnected",),
                 "address_map_basis": (source.address_map.basis,),
-                "native_netlist_sha256": (source.coverage.netlist_sha256,),
+                "native_netlist_sha256": (str(netlist_sha256),),
             },
         )
     responder = source.responder

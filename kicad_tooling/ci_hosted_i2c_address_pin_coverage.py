@@ -27,6 +27,7 @@ from .hwrepo.i2c_address_models import (
 )
 from .hwrepo.i2c_addressing import scan_i2c_address_map
 from .hwrepo.native_report_parsing import read_netlist
+from .hwrepo.netlist_contract_models import NetlistContract
 
 
 def _address_map(*, include_a1: bool) -> I2cAddressMap:
@@ -181,7 +182,7 @@ def i2c_address_pin_coverage_fixture_lane(
         raise ValueError(f"Native I2C address-pin export failed: {command.stderr or command.error}")
 
     normalized: dict[str, str] = {}
-    observations = {}
+    observations: dict[str, NetlistContract] = {}
     for run in ("first", "repeat"):
         netlist_path = output / f"address-target.{run}.netlist.xml"
         if not netlist_path.is_file() or digest(fixture) != source_hash:
