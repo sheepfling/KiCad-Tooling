@@ -2373,11 +2373,39 @@ for dispositions and timing; leave unmeasured values unstated.
   source screen did not measure field precision, reviewer effort, or external
   maintenance cost. No cohort implementation or board data was adopted.
 
+### Recorded source review: kicad-happy v3.0.2 return-label note (2026-12-09)
+
+- **Source:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
+  describe preserving a VSS-labelled net as a generated rail when a negative
+  regulator drives it, rather than treating the label as 0 V. This was a
+  documentation/source review; the candidate package was not installed and no
+  cohort code or project source was copied.
+- **Local gap:** `return_nets.is_return_like_net_name("VSS")` is lexical, and
+  existing rail heuristics consume return-like labels as reference evidence.
+  A source pin whose native electrical type is `power_out` provides a useful
+  deterministic reason to ask a reviewer whether that label means reference
+  or generated rail. It still cannot resolve electrical potential.
+- **Local response:** LINT-364 adds the configurable
+  `power.return_like_net_has_native_power_output` REVIEW. The predicate keeps
+  exact netlist pin type, assignment, and physical pin inventory evidence. It
+  leaves the rail-name recognizer unchanged and does not infer a required
+  connection.
+- **Evidence:** Synthetic `VSS`/`power_out` and `+3V3`/`power_out` schematics
+  exported twice on the pinned KiCad 10.0.0 and 10.0.5 images. Both versions
+  normalized the fault to
+  `168ca49ffce489944d264a115912c1ed9b90e62e7ed95363c90ea7c358306c66` and the
+  positive-rail control to
+  `36e010e321acd3b3f929fa6c84de9f9388ad0250a9c2432ea1c031293a4dfce8`. The
+  fault produced one REVIEW and the control none. The CLI/MCP parity case uses
+  the same typed report. These results establish synthetic predicate behavior
+  and bounded export compatibility, not cohort precision or approved-board
+  reviewer value.
+
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 280 active rules. Each entry has a deterministic predicate, evidence
+contains 281 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 280 active rules, 225 default to `review`, 54 to `off`, and
+Of the 281 active rules, 226 default to `review`, 54 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and
@@ -2406,6 +2434,7 @@ it does not claim field validation or effectiveness against private boards.
 [happy-cp003-source]: <https://github.com/aklofas/kicad-happy/blob/06840467ad0f5d76af45f64449b1f5ecb10f052f/skills/kicad/scripts/analyze_pcb.py#L5796-L6103>
 [happy-v232-commit]: https://github.com/aklofas/kicad-happy/commit/2fd9aa0fe2d620f36627d9221e8b1393987ae38e
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
+[happy-v302-release]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
 [usb2-hub-license]: <https://github.com/brainsmoke/usb2_hub/blob/a6288e2ffc4866b52eb5f64b998376bd619a7674/LICENSE>
 [usb2-hub-revision]: https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674
 [stickhub-license]: https://github.com/rbtsco/StickHub/blob/5f369a785bedc4b1d3b99222c841ac684e04f016/LICENSE.md

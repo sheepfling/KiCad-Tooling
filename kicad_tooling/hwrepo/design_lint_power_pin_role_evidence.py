@@ -165,3 +165,41 @@ class NamedPowerPinNetRoleConflictEvidence:
         """Return the bounded role string used by the existing report projection."""
         supply_key = power_function_key(self.function)
         return f"positive_supply:{supply_key}" if supply_key is not None else "return"
+
+
+@dataclass(frozen=True, slots=True)
+class ReturnLikeNetPowerOutputEvidence:
+    """Fitted native power-output pins assigned to one return-like net label."""
+
+    observed: NetlistContract
+    net: str
+    source_pins: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        sources = tuple(sorted(set(self.source_pins), key=str.casefold))
+        object.__setattr__(self, "source_pins", sources)
+        if not is_return_like_net_name(self.net):
+            raise ValueError("Power-output source evidence requires a return-like net label")
+        if not sources:
+            raise ValueError("Power-output source evidence requires at least one pin")
+
+        dnp = {reference.casefold() for reference in self.observed.dnp_components}
+        assignments_by_pin = netlist_pin_net_index(self.observed)
+        current_sources: list[str] = []
+        for pin, electrical_type in self.observed.pin_electrical_types.items():
+            if electrical_type.casefold() != "power_out" or "." not in pin:
+                continue
+            reference, number = pin.rsplit(".", 1)
+            if (
+                reference not in self.observed.components
+                or reference.casefold() in dnp
+                or number not in self.observed.component_pin_numbers.get(reference, ())
+            ):
+                continue
+            assignments = assignments_by_pin.get(pin.casefold(), set())
+            if len(assignments) == 1 and next(iter(assignments)) == self.net:
+                current_sources.append(pin)
+
+        expected = tuple(sorted(current_sources, key=str.casefold))
+        if expected != sources:
+            raise ValueError("Power-output source evidence must match the current native netlist")

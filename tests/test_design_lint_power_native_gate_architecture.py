@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
@@ -51,3 +53,22 @@ def test_negative_supply_rail_rule_tags_select_native_fault_control_case() -> No
     assert native_fixture in rule.required_native_fixtures
     assert native_test in rule.fault_fixtures
     assert native_test in rule.valid_control_fixtures
+
+
+def test_return_like_power_output_rule_tags_select_native_fault_control_case() -> None:
+    rule_id = "power.return_like_net_has_native_power_output"
+    rule = next(entry for entry in rule_catalog().rules if entry.rule_id == rule_id)
+    native_fixture = "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
+    native_test = (
+        "tests.test_power_pin_net_role_native_fixture_lane."
+        "test_return_like_net_power_output_fault_and_control_export_repeatably"
+    )
+
+    assert native_fixture in rule.required_native_fixtures
+    assert native_test in rule.fault_fixtures
+    assert native_test in rule.valid_control_fixtures
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/power_return_net_source.py#return_like_net_power_output_candidates"
+    )
+    owner = Path(__file__).parents[1] / "kicad_tooling/hwrepo/power_return_net_source.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500

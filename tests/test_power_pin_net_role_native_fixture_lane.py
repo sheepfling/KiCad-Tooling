@@ -138,3 +138,56 @@ def test_named_supply_pin_on_negative_rail_fault_and_control_export_repeatably(
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
         assert (root / result["command_receipt"]).is_file()
+
+
+@pytest.mark.design_lint_rule(rule_id="power.return_like_net_has_native_power_output")
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES") != "1",
+    reason="native power pin-role fixtures run in the digest-pinned package acceptance lane",
+)
+@pytest.mark.parametrize(
+    ("project", "version"),
+    (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),
+)
+def test_return_like_net_power_output_fault_and_control_export_repeatably(
+    hosted_reference_root: Path,
+    project: str,
+    version: str,
+) -> None:
+    from kicad_tooling.ci_hosted import HostedLog, power_pin_net_role_fixture_lane
+
+    root = hosted_reference_root
+    expected_image = _selected_image(root, project, version)
+    log = HostedLog(root, f"native-return-like-power-output-{project}")
+    power_pin_net_role_fixture_lane(
+        root,
+        project=project,
+        image=expected_image,
+        log=log,
+        cases=("return-source-fault", "return-source-control"),
+    )
+    events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
+    passed = {
+        item["stage"]: item
+        for item in events
+        if item.get("stage", "").startswith("power-pin-net-role/") and item.get("status") == "PASS"
+    }
+
+    assert set(passed) == {
+        "power-pin-net-role/native-export",
+        "power-pin-net-role/return-source-fault",
+        "power-pin-net-role/return-source-control",
+    }
+    fault = passed["power-pin-net-role/return-source-fault"]
+    control = passed["power-pin-net-role/return-source-control"]
+    assert fault["lint_status"] == "REVIEW"
+    assert fault["findings"] == "VSS: fitted power output assigned to return-like label"
+    assert fault["finding_rules"] == "power.return_like_net_has_native_power_output"
+    assert control["lint_status"] == "PASS"
+    assert control["findings"] == "none"
+    for result in (fault, control):
+        assert result["kicad_version"] == version
+        assert result["image"] == expected_image
+        assert result["repeatable"] == "true"
+        assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+        assert (root / result["command_receipt"]).is_file()

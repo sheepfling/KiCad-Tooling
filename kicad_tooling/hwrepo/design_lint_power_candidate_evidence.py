@@ -12,6 +12,7 @@ from .design_lint_ic_decoupling_candidate_evidence import IcDecouplingFindingEvi
 from .design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
     NamedSupplyPinNegativeRailEvidence,
+    ReturnLikeNetPowerOutputEvidence,
 )
 from .design_lint_regulator_passive_candidate_evidence import (
     RegulatorPassiveTopologyFindingEvidence,
@@ -32,6 +33,7 @@ PowerCandidateSource: TypeAlias = (
     | NumberedPowerRailGroup
     | NamedPowerPinNetRoleConflictEvidence
     | NamedSupplyPinNegativeRailEvidence
+    | ReturnLikeNetPowerOutputEvidence
     | IcDecouplingFindingEvidence
     | RegulatorPassiveTopologyFindingEvidence
 )
@@ -44,6 +46,7 @@ _REPEATED_SUPPLY_PIN_FUNCTION: DesignLintRuleId = "component.repeated_supply_pin
 _NUMBERED_POWER_RAILS: DesignLintRuleId = "net.numbered_power_rails"
 _POWER_PIN_NET_ROLE_CONFLICT: DesignLintRuleId = "power.pin_function_net_role_conflict"
 _NAMED_SUPPLY_PIN_ON_NEGATIVE_RAIL: DesignLintRuleId = "power.named_supply_pin_on_negative_rail"
+_RETURN_LIKE_NET_POWER_OUTPUT: DesignLintRuleId = "power.return_like_net_has_native_power_output"
 _IC_DECOUPLING_BELOW_MINIMUM: DesignLintRuleId = "power.ic_decoupling_below_project_minimum"
 _REGULATOR_PASSIVE_TOPOLOGY_MISMATCH: DesignLintRuleId = (
     "power.regulator_required_passive_topology_mismatch"
@@ -116,6 +119,15 @@ def project_power_candidate_evidence(
                 ),
                 "assigned_net": (source.net,),
                 "negative_rail_key": (source.negative_rail_key,),
+            },
+        )
+    if isinstance(source, ReturnLikeNetPowerOutputEvidence):
+        return CandidateEvidenceProjection(
+            rule_id=_RETURN_LIKE_NET_POWER_OUTPUT,
+            evidence={
+                **{pin: ("native_electrical_type=power_out",) for pin in source.source_pins},
+                "assigned_net": (source.net,),
+                "net_label_role": ("return_like",),
             },
         )
     if isinstance(source, IcDecouplingFindingEvidence):

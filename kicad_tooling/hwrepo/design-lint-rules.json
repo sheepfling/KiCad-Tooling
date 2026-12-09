@@ -12471,6 +12471,52 @@
       "implementation_owner": "kicad_tooling/hwrepo/power_negative_rail.py#positive_supply_pins_on_negative_rails"
     },
     {
+      "rule_id": "power.return_like_net_has_native_power_output",
+      "title": "Return-like net label has a fitted native power output",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Emit one REVIEW per uniquely assigned net whose label matches the bounded return-like name recognizer and that carries at least one fitted, non-pseudo component pin whose exact native electrical type is power_out and whose pin number is present in the native component pin inventory. Pins with no assignment or multiple net assignments are skipped.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "The predicate recognizes only exact native power_out pin types, exact exported net assignments, DNP metadata, and the existing bounded return-like net-name vocabulary. Unrecognized pin types, missing pin-number inventories, pseudo-components, and alternate source mechanisms are outside the check.",
+        "A return-like label and a power_out pin do not establish measured potential, a wiring defect, required commoning, actual board population, or PCB copper continuity. A valid generated rail may use a VSS/GND-like name. The rule is REVIEW by default and supports the normal per-project review, block, off, and exact-fingerprint ignore behavior."
+      ],
+      "fault_fixtures": [
+        "tests.test_power_return_like_net_source.test_fitted_native_power_output_on_return_like_label_is_reviewed",
+        "tests.test_design_lint_mcp_parity_power_pin_roles.test_return_like_net_power_output_cli_mcp_parity",
+        "tests.test_power_pin_net_role_native_fixture_lane.test_return_like_net_power_output_fault_and_control_export_repeatably"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_power_return_like_net_source.test_nonmatching_or_incomplete_native_power_output_cases_are_quiet",
+        "tests.test_design_lint_mcp_parity_power_pin_roles.test_return_like_net_power_output_cli_mcp_parity",
+        "tests.test_power_pin_net_role_native_fixture_lane.test_return_like_net_power_output_fault_and_control_export_repeatably"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_power_return_like_net_source.test_reassigning_output_off_return_like_net_clears_candidate",
+        "tests.test_power_return_like_net_source.test_multiple_source_pins_on_one_net_produce_one_order_stable_candidate"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/power_return_net_source.py#return_like_net_power_output_candidates",
+        "kicad_tooling/hwrepo/return_nets.py#is_return_like_net_name",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/design_lint_power_pin_role_evidence.py#ReturnLikeNetPowerOutputEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#PowerCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_candidates.py#scan_power_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/power_return_net_source.py#return_like_net_power_output_candidates"
+    },
+    {
       "rule_id": "power.ic_rail_without_fitted_capacitor",
       "title": "Recognized IC supply rail has no fitted capacitor to return",
       "status": "active",

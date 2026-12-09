@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 280 rules are implemented with synthetic regression coverage.
+The following 281 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 280 active rules.
+The catalog currently contains 281 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -547,6 +547,7 @@ skipped under prerelease policy.
 - `power.ic_rail_without_fitted_capacitor`
 - `power.pin_function_net_role_conflict`
 - `power.named_supply_pin_on_negative_rail`
+- `power.return_like_net_has_native_power_output`
 - `power.mapped_series_path_mismatch`
 - `power.mapped_sequence_dependency_mismatch`
 - `power.input_without_supported_source_path`
@@ -731,11 +732,18 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-363 — Review mapped I2C address-like pins omitted from the address-bit map
-  (2026-12-08):** Adds a configurable REVIEW coverage prompt when an otherwise
-  current mapped responder exposes a bounded native `A0`/`A1`/`ADDR`/`SA0`-style
-  function missing from the authored address-bit list. This closes a partial-map
-  blind spot without inferring that the pin is electrically an address strap.
+- **LINT-364 — Review return-like labels with fitted native power outputs
+  (2026-12-09):** Adds a configurable `REVIEW` when exact native evidence shows
+  a fitted `power_out` pin assigned to a net whose label also matches the
+  bounded return/reference vocabulary. A VSS/GND-like label can describe a
+  generated rail; the check asks for review and does not infer 0 V or a wiring
+  defect.
+- **LINT-363 complete — Review mapped I2C address-like pins omitted from the
+  address-bit map (2026-12-08):** Adds a configurable REVIEW coverage prompt
+  when an otherwise current mapped responder exposes a bounded native
+  `A0`/`A1`/`ADDR`/`SA0`-style function missing from the authored address-bit
+  list. This closes a partial-map blind spot without inferring that the pin is
+  electrically an address strap.
 - **LINT-362 complete — Add native rail-label context to open I2C voltage coverage (2026-12-08):**
   Enrich the existing `bus.i2c_pullup_input_limit_coverage` finding with exact endpoint supply and
   pull-up rail labels when complete native pin evidence shows explicit, different nominal tokens.
@@ -3660,7 +3668,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 280 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 281 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -20212,6 +20220,47 @@ acceptance threads while new lint features proceed:
   verification plus external-template playtest. Reviewer value on approved
   projects remains unmeasured.
 
+#### LINT-364 — Review return-like labels with fitted native power outputs
+
+- **Status:** Implemented as configurable `power.return_like_net_has_native_power_output`,
+  default `REVIEW`, with normal `review`, `block`, `off`, and exact-fingerprint
+  ignore handling.
+- **Cohort input and incremental value:** The [kicad-happy v3.0.2 release
+  notes][happy-v302-release]
+  distinguish a VSS-labelled rail driven by a negative regulator from a 0 V
+  reference. Local source review confirmed that the existing return-name
+  vocabulary classifies `VSS` by its label alone. LINT-364 adds a separate
+  source-bound prompt when that label is assigned to a fitted native
+  `power_out` pin. This is additional review coverage, not an electrical
+  verdict or a runtime adoption of the cohort analyzer.
+- **Predicate:** Group exact native `power_out` pins by their uniquely
+  assigned net. Emit one finding for each net matching the bounded
+  return/reference-name recognizer, retaining every exact source pin, native
+  electrical type, and assigned label. Require the physical component and pin
+  number in the exported inventory.
+- **Boundary:** Skip DNP components, absent component/pin inventories,
+  unconnected and multi-assigned pins, and native pin types other than exact
+  `power_out`. The label and pin type do not establish voltage, a defect, a
+  required common return, or PCB copper continuity. A valid generated rail may
+  use a VSS/GND-like name; applicability and reviewer value on approved boards
+  remain unmeasured.
+- **Fixtures:** The synthetic `VSS`/`power_out` case prompts review; a
+  `+3V3`/`power_out` case stays clear. Unit controls cover DNP, missing physical
+  pin inventory, absent components, ambiguous assignments, non-return labels,
+  and other pin types. Policy, exact ignore, input-order stability, and
+  reassignment are covered. The CLI and MCP reports are compared using the
+  same source-bound synthetic netlist. Exact KiCad 10.0.0 and 10.0.5 exports
+  repeat the fault and positive-rail control.
+- **Verification (local, 2026-12-09):** In the pinned Python 3.11.18 Docker
+  image, the focused rule selector passed 13 synthetic/parity tests; its two
+  native parameters were run separately and passed on the digest-pinned KiCad
+  10.0.0 and 10.0.5 images. Both versions normalized the fault netlist to
+  `168ca49ffce489944d264a115912c1ed9b90e62e7ed95363c90ea7c358306c66` and the
+  control to `36e010e321acd3b3f929fa6c84de9f9388ad0250a9c2432ea1c031293a4dfce8`.
+  The native fault emitted one `REVIEW`; the positive-rail control emitted
+  none. The fixture schematics and normalized evidence are synthetic; no
+  project board or cohort code was copied.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -20231,6 +20280,7 @@ quality, or first-article continuity.
 [happy-datasheets]: <https://github.com/aklofas/kicad-happy#-datasheets--sync-and-extract>
 [happy-lb001]: https://github.com/aklofas/kicad-happy/blob/a6bba1add1e18b89e3aa0824b9769ed1d9d79174/skills/kicad/scripts/signal_detectors.py#L4367-L4440
 [happy-changelog]: https://github.com/aklofas/kicad-happy/blob/main/CHANGELOG.md
+[happy-v302-release]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
 [happy-analyzer]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/scripts/signal_detectors.py#L3633-L3673
 [kicad-device-library]: https://kicad.github.io/symbols/Device.html
 [kicad-thermistor-symbol-10.0.5]: <https://gitlab.com/kicad/libraries/kicad-symbols/-/blob/10.0.5/Device.kicad_symdir/Thermistor.kicad_sym>

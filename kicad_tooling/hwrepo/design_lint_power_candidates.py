@@ -28,6 +28,7 @@ from .power_path_models import PowerPathMap
 from .power_pin_net_roles import named_power_pin_net_role_conflicts
 from .power_pin_paths import power_inputs_without_supported_source_paths
 from .power_rails import numbered_power_rail_groups
+from .power_return_net_source import return_like_net_power_output_candidates
 
 
 def power_candidates(
@@ -94,6 +95,7 @@ def scan_power_candidates(
         )
     found.extend(ic_decoupling_candidates(observed, ic_decoupling_map))
     found.extend(positive_supply_pins_on_negative_rails(observed))
+    found.extend(return_like_net_power_output_candidates(observed))
     found.extend(open_drain_control_pullup_voltage_candidates(observed))
     mapped_capacitor_references = tuple(
         reference

@@ -42,6 +42,8 @@ def power_pin_net_role_fixture_lane(
         "fault": "fault.kicad_sch",
         "control": "control.kicad_sch",
         "negative-rail-fault": "negative-rail-fault.kicad_sch",
+        "return-source-fault": "return-source-fault.kicad_sch",
+        "return-source-control": "return-source-control.kicad_sch",
     }
     if not cases or set(cases) - set(case_files):
         raise ValueError(f"Unsupported named power-pin fixture cases: {cases}")
@@ -112,10 +114,19 @@ def power_pin_net_role_fixture_lane(
     normalized: dict[tuple[str, str], str] = {}
     reports: dict[tuple[str, str], DesignLintReport] = {}
     raw_hashes: dict[tuple[str, str], str] = {}
-    expected_assignments: dict[str, tuple[str, set[str], set[str]]] = {
-        "fault": ("GND", {"U1.1", "U1.2"}, set()),
-        "control": ("+3V3", {"U1.1"}, {"U1.2"}),
-        "negative-rail-fault": ("-5V", {"U1.1"}, {"U1.2"}),
+    expected_functions = {
+        "fault": {"U1.1": "VDD", "U1.2": "GND"},
+        "control": {"U1.1": "VDD", "U1.2": "GND"},
+        "negative-rail-fault": {"U1.1": "VDD", "U1.2": "GND"},
+        "return-source-fault": {"U1.1": "OUT", "U1.2": "GND"},
+        "return-source-control": {"U1.1": "OUT", "U1.2": "GND"},
+    }
+    expected_assignments: dict[str, dict[str, set[str]]] = {
+        "fault": {"GND": {"U1.1", "U1.2"}},
+        "control": {"+3V3": {"U1.1"}, "GND": {"U1.2"}},
+        "negative-rail-fault": {"-5V": {"U1.1"}, "GND": {"U1.2"}},
+        "return-source-fault": {"VSS": {"U1.1"}, "GND": {"U1.2"}},
+        "return-source-control": {"+3V3": {"U1.1"}, "GND": {"U1.2"}},
     }
     for case in cases:
         for run in ("first", "repeat"):
@@ -131,18 +142,15 @@ def power_pin_net_role_fixture_lane(
                 ensure_ascii=False,
             ).encode("utf-8")
             normalized[case, run] = hashlib.sha256(normalized_bytes).hexdigest()
-            expected_supply_net, expected_supply_members, expected_return_members = (
-                expected_assignments[case]
+            functions_match = all(
+                observed.pin_functions.get(pin) == function
+                for pin, function in expected_functions[case].items()
             )
-            if (
-                observed.pin_functions.get("U1.1") != "VDD"
-                or observed.pin_functions.get("U1.2") != "GND"
-                or set(observed.nets.get(expected_supply_net, ())) != expected_supply_members
-                or (
-                    expected_return_members
-                    and set(observed.nets.get("GND", ())) != expected_return_members
-                )
-            ):
+            assignments_match = all(
+                set(observed.nets.get(net, ())) == members
+                for net, members in expected_assignments[case].items()
+            )
+            if not functions_match or not assignments_match:
                 raise ValueError(f"Native {case} export lost the expected named-pin assignments")
             project_id = f"synthetic-power-pin-net-role-{case}"
             coach = ContractCoachReport(
@@ -159,6 +167,12 @@ def power_pin_net_role_fixture_lane(
         "negative-rail-fault": {
             "power.named_supply_pin_on_negative_rail": "U1.1: VDD pin assigned to -5V"
         },
+        "return-source-fault": {
+            "power.return_like_net_has_native_power_output": (
+                "VSS: fitted power output assigned to return-like label"
+            )
+        },
+        "return-source-control": {},
     }
     for case, filename in selected_cases.items():
         if normalized[case, "first"] != normalized[case, "repeat"]:

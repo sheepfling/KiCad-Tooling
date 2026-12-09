@@ -787,7 +787,36 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 280 active rules.
+The catalog currently contains 281 active rules.
+
+### Review power outputs on return-like labels
+
+`power.return_like_net_has_native_power_output` adds a configurable `REVIEW`
+when a fitted component pin with native electrical type `power_out` is assigned
+to a net labeled with the bounded return/reference vocabulary, including
+`GND` and `VSS`. The evidence retains the exact pins and assigned label. DNP
+components, pins missing from the native pin-number inventory, unassigned or
+multi-assigned pins, and other native pin types are skipped. Power-symbol
+pseudo-components are outside the physical component inventory used by this
+rule.
+
+The label may describe either a reference or a generated rail. This check asks
+the reviewer to resolve that meaning; it does not infer 0 V, a wiring defect,
+or a required connection. Projects can set the rule to `block` or `off`, or
+ignore a reviewed finding by its source-bound fingerprint. Its synthetic
+fault/control fixtures run through exact KiCad 10.0.0 and 10.0.5 netlist
+exports.
+
+Select the fast and exact-native checks with:
+
+```sh
+.venv/bin/python -I -m pytest -m 'design_lint and design_lint_rule(rule_id="power.return_like_net_has_native_power_output")'
+
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_power_pin_net_role_native_fixture_lane.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.return_like_net_has_native_power_output")'
+```
 
 ### Review project-authored courtyard-to-edge DRC coverage
 
