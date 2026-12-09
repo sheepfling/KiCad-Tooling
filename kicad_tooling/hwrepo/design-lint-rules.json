@@ -9375,6 +9375,52 @@
       "implementation_owner": "kicad_tooling/hwrepo/i2c_addressing.py#unmapped_i2c_responders"
     },
     {
+      "rule_id": "bus.i2c_unmapped_address_pin",
+      "title": "Mapped I2C responder has an unmapped address-like pin",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored I2C responder map compared with native KiCad 10 netlist pin-function, symbol-identity, pin-inventory, and net-assignment evidence",
+      "predicate": "For a currently complete or explicitly dynamic, source-bound mapped responder with exact symbol identity, report a native pin in its declared pin inventory when its bounded pin function is A0-A6, ADDR0-ADDR6, ADDR, ADDRESS, I2C_ADDR, I2C_ADDRESS, SA0, or SA1 (including slash-separated secondary functions) and the exact pin is absent from the project's address-bit map.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "This is a REVIEW cue for map completeness, not proof that an address-like function is an address strap or that the responder's part profile is correct.",
+        "Only mapped responders with current complete per-entry bus-pin evidence or an explicit dynamic disposition, matching symbol identity, a native pin-number inventory, and exact bounded function aliases are considered. Unmapped components, unrecognized/vendor-specific function text, incomplete maps, DNP parts, off-board devices, and firmware-selected behavior remain outside the predicate.",
+        "The heuristic does not resolve the function electrically, infer address values, modify the project map, or establish successful communication. An exact project override or fingerprint ignore can record a reviewed non-address use."
+      ],
+      "fault_fixtures": [
+        "tests.test_i2c_unmapped_address_pins.test_unmapped_native_address_pin_function_prompts_review",
+        "tests.test_i2c_unmapped_address_pins.test_bounded_address_pin_aliases_are_reviewed",
+        "tests.test_i2c_unmapped_address_pins.test_fixed_or_dynamic_map_with_unmapped_native_address_pin_prompts_review",
+        "tests.test_i2c_unmapped_address_pins_native_fixture_lane.test_native_i2c_partial_and_complete_address_pin_maps_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_i2c_unmapped_address_pins.test_completely_mapped_address_bits_are_quiet",
+        "tests.test_i2c_unmapped_address_pins.test_non_address_functions_are_controls",
+        "tests.test_i2c_unmapped_address_pins.test_dnp_or_stale_symbol_evidence_does_not_prompt",
+        "tests.test_i2c_unmapped_address_pins.test_blocked_or_unrequested_address_coverage_is_not_scanned",
+        "tests.test_i2c_unmapped_address_pins_native_fixture_lane.test_native_i2c_partial_and_complete_address_pin_maps_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_i2c_unmapped_address_pins.test_address_pin_findings_are_stable_under_input_reordering",
+        "tests.test_i2c_unmapped_address_pins.test_policy_can_block_disable_or_ignore_exact_pin_evidence"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_I2C_ADDRESS_PIN_COVERAGE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/i2c_address_pin_coverage.py#unmapped_i2c_address_pins",
+        "kicad_tooling/hwrepo/design_lint_i2c_candidates.py#i2c_address_pin_coverage_candidates",
+        "kicad_tooling/hwrepo/design_lint_i2c_address_candidate_evidence.py#I2cUnmappedAddressPinEvidence",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/i2c_address_pin_coverage.py#unmapped_i2c_address_pins"
+    },
+    {
       "rule_id": "bus.i2c_signal_on_named_rail",
       "title": "I2C signal pin is assigned directly to a named rail",
       "status": "active",

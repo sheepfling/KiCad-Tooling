@@ -11,6 +11,7 @@ from .i2c_address_models import (
     I2cAddressMap,
     I2cResponderAddressCoverageEntry,
 )
+from .i2c_address_pin_coverage import UnmappedI2cAddressPin
 from .i2c_addressing import UnmappedI2cResponder, format_i2c_address
 
 
@@ -86,8 +87,48 @@ class I2cUnmappedResponderEvidence:
             raise ValueError("Mapped I2C responders cannot be marked as unmapped")
 
 
+@dataclass(frozen=True, slots=True)
+class I2cUnmappedAddressPinEvidence:
+    """An exact native address-like pin missing from one mapped responder."""
+
+    coverage: I2cAddressCoverageReport
+    address_map: I2cAddressMap
+    pin: UnmappedI2cAddressPin
+
+    def __post_init__(self) -> None:
+        _validate_coverage_source(self.coverage)
+        responder = next(
+            (
+                responder
+                for segment in self.address_map.segments
+                if segment.id.casefold() == self.pin.segment_id.casefold()
+                for responder in segment.responders
+                if responder.reference.casefold() == self.pin.reference.casefold()
+            ),
+            None,
+        )
+        if responder is None:
+            raise ValueError("I2C address-pin finding must belong to its declared map")
+        if self.pin.pin.casefold() in {bit.pin.casefold() for bit in responder.address_bits}:
+            raise ValueError("Mapped I2C address pins cannot be marked as missing")
+        entry = next(
+            (
+                item
+                for item in self.coverage.entries
+                if item.reference.casefold() == self.pin.reference.casefold()
+                and item.segment_id.casefold() == self.pin.segment_id.casefold()
+            ),
+            None,
+        )
+        if entry is None or entry.status not in {"COMPLETE", "DYNAMIC"}:
+            raise ValueError("I2C address-pin finding needs current complete pin evidence")
+
+
 I2cAddressFindingEvidence: TypeAlias = (
-    I2cAddressMismatchEvidence | I2cAddressCollisionEvidence | I2cUnmappedResponderEvidence
+    I2cAddressMismatchEvidence
+    | I2cAddressCollisionEvidence
+    | I2cUnmappedResponderEvidence
+    | I2cUnmappedAddressPinEvidence
 )
 
 I2cAddressEvidenceProjection = CandidateEvidenceProjection
@@ -145,6 +186,27 @@ def project_i2c_address_evidence(
                 "segment": (first.segment_id,),
                 "address": (format_i2c_address(first.observed_address),),
                 **_address_entry_evidence(source.entries),
+            },
+        )
+    if isinstance(source, I2cUnmappedAddressPinEvidence):
+        responder = next(
+            responder
+            for segment in source.address_map.segments
+            if segment.id.casefold() == source.pin.segment_id.casefold()
+            for responder in segment.responders
+            if responder.reference.casefold() == source.pin.reference.casefold()
+        )
+        return I2cAddressEvidenceProjection(
+            rule_id="bus.i2c_unmapped_address_pin",
+            evidence={
+                "segment": (source.pin.segment_id,),
+                "responder": (source.pin.reference,),
+                "expected_symbol": (responder.expected_symbol,),
+                "pin": (source.pin.pin,),
+                "function": (source.pin.function,),
+                "assigned_nets": source.pin.nets or ("unconnected",),
+                "address_map_basis": (source.address_map.basis,),
+                "native_netlist_sha256": (source.coverage.netlist_sha256,),
             },
         )
     responder = source.responder

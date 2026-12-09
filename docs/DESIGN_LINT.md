@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 278 active rules.
+The catalog currently contains 280 active rules.
 
 ### Review project-authored courtyard-to-edge DRC coverage
 
@@ -2067,6 +2067,27 @@ The report's `i2c_address_coverage` is `NOT_REQUESTED` when no map exists,
 coverage, `INCOMPLETE` when an entry is unresolved or dynamic, and `BLOCKED`
 when trusted native evidence is unavailable. An incomplete map keeps lint at
 `REVIEW`; a blocked map keeps it `BLOCKED`.
+
+`bus.i2c_unmapped_address_pin` adds a configurable `REVIEW` when a mapped
+responder has current complete bus-pin evidence or an explicit dynamic
+disposition and its native symbol exposes
+an `A0`/`A1`, `ADDR`, `SA0`, or similar bounded address-like function that is
+absent from `address_bits`. It reports the exact native pin function and net.
+This can reveal a partial address map that otherwise appears complete. Pin
+function text is only a review clue: the rule does not assert that the pin is
+an address strap, infer its value, or modify the authored map. Projects can
+promote, disable, or ignore a finding after review.
+
+Select its focused regressions and exact-version native lane with:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_i2c_unmapped_address_pins.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_unmapped_address_pin")'
+
+KICAD_RUN_NATIVE_I2C_ADDRESS_PIN_COVERAGE_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_i2c_unmapped_address_pins_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_unmapped_address_pin")'
+```
 
 ## Review external-interface protection coverage
 

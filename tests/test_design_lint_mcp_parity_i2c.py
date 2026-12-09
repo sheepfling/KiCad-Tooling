@@ -9,6 +9,7 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
+    pytest.mark.interface_lint,
 ]
 
 from mcp import Client
@@ -376,6 +377,14 @@ class _DesignLintMcpParityI2CCases(McpParityHarness):
         unmapped = [item for item in mcp.findings if item.rule_id == "bus.i2c_unmapped_responder"]
         self.assertEqual(len(unmapped), 1)
         self.assertEqual(unmapped[0].subject, "U3: I2C address-map coverage")
+        unmapped_address_pins = [
+            item for item in mcp.findings if item.rule_id == "bus.i2c_unmapped_address_pin"
+        ]
+        self.assertEqual(len(unmapped_address_pins), 1)
+        self.assertEqual(
+            unmapped_address_pins[0].subject,
+            "U2.3: address-pin map coverage",
+        )
 
 
 def test_i2c_mapped_array_hint_resolution_cli_mcp_parity() -> None:
@@ -384,6 +393,7 @@ def test_i2c_mapped_array_hint_resolution_cli_mcp_parity() -> None:
     )
 
 
+@pytest.mark.design_lint_rule(rule_id="bus.i2c_unmapped_address_pin")
 def test_i2c_address_map_parity() -> None:
     run_mcp_parity(_DesignLintMcpParityI2CCases, "_case_test_i2c_address_map_parity")
 

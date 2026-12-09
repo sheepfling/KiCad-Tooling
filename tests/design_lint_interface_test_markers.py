@@ -265,6 +265,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_i2c_address_collisions.py",
         "tests/test_i2c_address_straps.py",
         "tests/test_i2c_address_contract.py",
+        "tests/test_i2c_unmapped_address_pins.py",
         "tests/test_i2c_pullup_heuristic_coverage.py",
         "tests/test_i2c_pullup_voltage_coverage.py",
         "tests/test_i2c_pullup_fixture_lane.py",

@@ -50,6 +50,8 @@ I2C_ADDRESS_THEME_SUITES = (
     "test_i2c_address_collisions.py",
     "test_i2c_address_straps.py",
     "test_i2c_address_contract.py",
+    "test_i2c_unmapped_address_pins.py",
+    "test_i2c_unmapped_address_pins_native_fixture_lane.py",
 )
 USB_HOSTED_THEME_SUITES = (
     "test_hosted_usb_requirements.py",

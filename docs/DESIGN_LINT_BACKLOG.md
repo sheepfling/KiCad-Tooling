@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 278 rules are implemented with synthetic regression coverage.
+The following 280 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 278 active rules.
+The catalog currently contains 280 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -565,6 +565,7 @@ skipped under prerelease policy.
 - `bus.i2c_address_mismatch`
 - `bus.i2c_address_collision`
 - `bus.i2c_unmapped_responder`
+- `bus.i2c_unmapped_address_pin`
 - `bus.i2c_signal_label_role_mismatch`
 - `bus.i2c_signal_on_named_rail`
 - `bus.i3c_signal_on_named_rail`
@@ -643,6 +644,7 @@ skipped under prerelease policy.
 - `bus.ethernet_data_unconnected_pin`
 - `bus.ethernet_management_label_mismatch`
 - `bus.ethernet_management_same_net`
+- `bus.ethernet_management_peer_reference_review`
 - `bus.ethernet_management_unconnected_pin`
 - `bus.ethernet_management_signal_on_named_rail`
 - `bus.ethernet_signal_on_named_rail`
@@ -729,6 +731,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-363 — Review mapped I2C address-like pins omitted from the address-bit map
+  (2026-12-08):** Adds a configurable REVIEW coverage prompt when an otherwise
+  current mapped responder exposes a bounded native `A0`/`A1`/`ADDR`/`SA0`-style
+  function missing from the authored address-bit list. This closes a partial-map
+  blind spot without inferring that the pin is electrically an address strap.
 - **LINT-362 complete — Add native rail-label context to open I2C voltage coverage (2026-12-08):**
   Enrich the existing `bus.i2c_pullup_input_limit_coverage` finding with exact endpoint supply and
   pull-up rail labels when complete native pin evidence shows explicit, different nominal tokens.
@@ -3653,7 +3660,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 278 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 280 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -20145,6 +20152,52 @@ acceptance threads while new lint features proceed:
   `48233956549`). The preceding `v0.5.3rc1083` stopped at the repository-wide
   Rumdl check; the fixture README formatting was corrected before the
   successful tag.
+
+#### LINT-363 — Review mapped I2C address-like pins omitted from the address-bit map
+
+- **Status:** Implemented as configurable `bus.i2c_unmapped_address_pin`,
+  default `REVIEW`, with exact native pin/function/net evidence and normal
+  `review`, `block`, `off`, and fingerprint-ignore handling.
+- **Gap found while reviewing LINT-033:** A project map could declare a
+  responder as fixed, or map only one of several address bits, while the
+  current native symbol exported another `A0`/`A1`-style pin. The mapped
+  address could still be `COMPLETE`, so a partial address-bit map could look
+  complete and leave address-collision screening with an incomplete value.
+- **Predicate:** For a mapped responder whose current coverage has complete
+  bus-pin evidence or an explicit dynamic disposition, require exact native
+  symbol identity and a native pin-number inventory. Review recognized
+  `A0`–`A6`, `ADDR0`–`ADDR6`, `ADDR`, `ADDRESS`, `I2C_ADDR`, `I2C_ADDRESS`,
+  `SA0`, and `SA1` function tokens that are absent from that responder's
+  mapped address-bit pins. Slash-separated secondary functions are handled.
+  The report keeps the exact pin function, net assignment, segment, map basis,
+  and netlist digest.
+- **Boundary:** Function text is a coverage clue, not proof of an address
+  strap. Do not infer the part's pinout or actual address from the name. The
+  prompt skips unmapped components, stale symbol identity, incomplete mapped
+  bus pins, DNP parts, blocked evidence, incomplete native pin inventory, and
+  unsupported function spellings. Reviewer value and false-positive frequency
+  on approved boards remain unmeasured; the default stays `REVIEW`.
+- **Fixtures:** A synthetic responder exports a mapped `A0` plus an unmapped
+  `A1`; a complete two-bit map is the quiet control. Additional controls cover
+  non-address functions, DNP and stale-symbol cases, blocked and unrequested
+  coverage, project policy and exact-ignore lifecycle, and input-order
+  stability. The CLI/MCP parity case also compares the new candidate using the
+  same source-bound typed report. No project source or cohort implementation
+  was imported.
+- **Verification (local, 2026-12-09):** The focused I2C coverage, parity,
+  catalog, and architecture selector passed 217 tests. The proposed tag's exact
+  catalog-derived selector passed 65 tests with 7,488 deselected; tag-message
+  preflight resolved the rule and its required native fixture switch.
+  Digest-pinned KiCad 10.0.0 and 10.0.5 both repeated the synthetic netlist
+  export and agreed on normalized SHA-256
+  `b3fafd8f4d333c9a7c8e7c13f89f597ec7bf76c166e536a1f2f5f161617e7447`.
+  The schematic source SHA-256 is
+  `fe753827cc816f0152d36714a36c95e2bc677ffd98b0e368b0e154133444a2e4`;
+  the partial map emitted one REVIEW and the complete-map control emitted none.
+  Ruff check/format and Rumdl on the four changed guidance files passed.
+  Pyright could not run in the offline local image because it has no Linux Node
+  runtime; hosted acceptance remains pending. Reviewer value on approved
+  projects remains unmeasured.
 
 ## Completion and release gate
 

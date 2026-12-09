@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import tests.design_lint_fixtures.i2c_addresses as _i2c_address_fixtures
 import tests.test_connector_mapped_interface_other_named_rail as _mapped_other_rail
 import tests.test_connector_mapped_interface_other_unassigned as _mapped_other_contact
 import tests.test_connector_mapped_interface_power_contact_unassigned as _mapped_power_contact
@@ -12,7 +13,8 @@ import tests.test_connector_mapped_interface_shield_on_supply_rail as _mapped_sh
 import tests.test_connector_mapped_interface_signal_on_named_rail as _mapped_signal_rail
 import tests.test_connector_return_signal_net as _connector_return_signal_net
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
-from kicad_tooling.hwrepo.design_lint import candidates
+from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.schematic_geometry import scan_wire_ends_on_pin_lines
 from tests.connector_footprint_peer_support import (
     named_passive_contact_divergence_netlist,
@@ -347,7 +349,24 @@ def catalog_reachability_rule_ids() -> set[str]:
         for coverage in peer_coverages
         for item in lint_report(peer_assignments, coverage).findings
     )
-    return result
+    return result | i2c_unmapped_address_pin_rule_ids()
+
+
+def i2c_unmapped_address_pin_rule_ids() -> set[str]:
+    """Reach the partial address-bit map review from a mapped native responder."""
+    specification = _i2c_address_fixtures.address_map(
+        _i2c_address_fixtures.responder("U1", address=80)
+    )
+    observed = _i2c_address_fixtures.address_netlist(
+        specification,
+        extra_pins={"U1": (("4", "A1", "+3V3"),)},
+    )
+    report = evaluate(
+        "synthetic-i2c-address-pin-coverage",
+        _i2c_address_fixtures.coach(observed),
+        DesignLintPolicy(i2c_address_map=specification),
+    )
+    return {item.rule_id for item in report.findings}
 
 
 def protocol_peer_candidate_rule_ids() -> set[str]:

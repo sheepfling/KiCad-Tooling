@@ -78,12 +78,14 @@ def address_netlist(
     symbol_overrides: Mapping[str, str] | None = None,
     function_overrides: Mapping[str, str] | None = None,
     misplaced_pins: Mapping[str, str] | None = None,
+    extra_pins: Mapping[str, tuple[tuple[str, str, str], ...]] | None = None,
     dnp: tuple[str, ...] = (),
 ) -> NetlistContract:
     strap_values = strap_values or {}
     symbol_overrides = symbol_overrides or {}
     function_overrides = function_overrides or {}
     misplaced_pins = misplaced_pins or {}
+    extra_pins = extra_pins or {}
     components: dict[str, ComponentContract] = {}
     symbols: dict[str, str] = {}
     functions: dict[str, str] = {}
@@ -97,6 +99,9 @@ def address_netlist(
             symbols[reference] = symbol_overrides.get(reference, requirement.expected_symbol)
             all_pins = {requirement.sda_pin, requirement.scl_pin}
             all_pins.update(item.pin for item in requirement.address_bits)
+            all_pins.update(
+                f"{reference}.{number}" for number, _function, _net in extra_pins.get(reference, ())
+            )
             pin_numbers[reference] = tuple(
                 sorted((pin.rsplit(".", 1)[1] for pin in all_pins), key=int)
             )
@@ -111,11 +116,16 @@ def address_netlist(
             for bit in requirement.address_bits:
                 functions[bit.pin] = function_overrides.get(bit.pin, bit.function)
                 value = strap_values.get(reference, 0)
+                bit_value = None if value is None else (value >> bit.bit) & 1
                 assigned_net = (
-                    None if value is None else bit.low_net if value == 0 else bit.high_net
+                    None if bit_value is None else bit.low_net if bit_value == 0 else bit.high_net
                 )
                 if assigned_net is not None:
                     nets.setdefault(misplaced_pins.get(bit.pin, assigned_net), []).append(bit.pin)
+            for number, function, assigned_net in extra_pins.get(reference, ()):
+                pin = f"{reference}.{number}"
+                functions[pin] = function
+                nets.setdefault(assigned_net, []).append(pin)
 
     resistor_number = 1
     for segment in specification.segments:

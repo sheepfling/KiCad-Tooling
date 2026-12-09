@@ -6,6 +6,7 @@ from .design_lint_i2c_address_candidate_evidence import (
     I2cAddressCandidate,
     I2cAddressCollisionEvidence,
     I2cAddressMismatchEvidence,
+    I2cUnmappedAddressPinEvidence,
     I2cUnmappedResponderEvidence,
 )
 from .design_lint_i2c_peer_candidate_evidence import (
@@ -19,6 +20,7 @@ from .i2c_address_models import (
     I2cAddressMap,
     I2cResponderAddressCoverageEntry,
 )
+from .i2c_address_pin_coverage import unmapped_i2c_address_pins
 from .i2c_addressing import format_i2c_address, unmapped_i2c_responders
 from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_references
 from .i2c_pullup_inputs import I2cPullupSnifferInput
@@ -127,13 +129,39 @@ def i2c_responder_coverage_candidates(
     return tuple(found)
 
 
+def i2c_address_pin_coverage_candidates(
+    inputs: I2cAddressCandidateInput,
+) -> tuple[Candidate, ...]:
+    """Prompt on bounded native address-like pins omitted from a mapped entry."""
+    if inputs.address_map is None:
+        return ()
+    return tuple(
+        I2cAddressCandidate.from_source_evidence(
+            I2cUnmappedAddressPinEvidence(
+                coverage=inputs.coverage,
+                address_map=inputs.address_map,
+                pin=pin,
+            ),
+            subject=f"{pin.reference}.{pin.pin.rsplit('.', 1)[1]}: address-pin map coverage",
+            message=(
+                f"{pin.pin} exports the bounded address-like function {pin.function!r} on "
+                f"segment {pin.segment_id}, but is absent from the project address-bit map. "
+                "Review the part pin role and map completeness; the function name alone does "
+                "not establish that this pin straps the I2C address."
+            ),
+        )
+        for pin in unmapped_i2c_address_pins(inputs.observed, inputs.address_map, inputs.coverage)
+    )
+
+
 def i2c_address_theme_candidates(
     inputs: I2cAddressCandidateInput,
 ) -> tuple[Candidate, ...]:
-    """Preserve address-map findings followed by unmapped-responder prompts."""
+    """Preserve address-map findings followed by responder and pin coverage prompts."""
     return (
         *i2c_address_candidates(inputs.coverage),
         *i2c_responder_coverage_candidates(inputs.observed, inputs.address_map),
+        *i2c_address_pin_coverage_candidates(inputs),
     )
 
 

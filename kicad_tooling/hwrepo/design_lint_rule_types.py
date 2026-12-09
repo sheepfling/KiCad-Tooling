@@ -149,6 +149,7 @@ DesignLintRuleId = Literal[
     "bus.i2c_address_mismatch",
     "bus.i2c_address_collision",
     "bus.i2c_unmapped_responder",
+    "bus.i2c_unmapped_address_pin",
     "bus.serial_tx_rx_label_mismatch",
     "bus.serial_endpoint_role_collision",
     "bus.serial_signal_on_named_rail",

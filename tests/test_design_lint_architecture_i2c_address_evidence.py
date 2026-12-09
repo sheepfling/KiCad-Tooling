@@ -50,3 +50,26 @@ def test_i2c_address_candidates_delegate_wire_evidence_to_the_theme_owner() -> N
         for function in address_functions.values()
         for node in ast.walk(function)
     )
+
+
+def test_unmapped_address_pin_predicate_has_a_focused_i2c_owner() -> None:
+    owner = HWREPO / "i2c_address_pin_coverage.py"
+    candidates = HWREPO / "design_lint_i2c_candidates.py"
+    owner_tree = ast.parse(owner.read_text(encoding="utf-8"))
+    candidate_tree = ast.parse(candidates.read_text(encoding="utf-8"))
+    owner_functions = {
+        node.name
+        for node in owner_tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    candidate_calls = {
+        node.func.id
+        for node in ast.walk(candidate_tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    imports = {node.module for node in candidate_tree.body if isinstance(node, ast.ImportFrom)}
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert "unmapped_i2c_address_pins" in owner_functions
+    assert "i2c_address_pin_coverage" in imports
+    assert "unmapped_i2c_address_pins" in candidate_calls
