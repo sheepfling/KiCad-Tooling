@@ -68,7 +68,6 @@ from .models import (
     PartPickerReport,
     PartSelectionAssignment,
     PartSelectionReport,
-    ReleaseExportReport,
     ThreeDReport,
     ThreeDView,
 )
@@ -85,6 +84,7 @@ from .project_verification_report_models import ProjectVerificationReport
 from .purchasing_models import PurchasingReport
 from .purchasing_preference_models import McpPurchasingPreferencesResult, PurchasingPreferences
 from .release_contract_models import ReleaseManifest
+from .release_report_models import ReleaseExportReport
 from .review_overview import build_review_overview
 from .review_overview_models import ReviewOverviewReport
 from .scaffold import new_project as scaffold_project
@@ -778,7 +778,9 @@ def create_server(
                 """Export Gerbers, drills, placements and assembly/purchasing BOMs for review.
 
                 Requires clean committed source, declared export settings and exact KiCad.
-                Writes fresh ignored evidence only. Export success is not release approval.
+                Writes fresh ignored evidence only. Optional fabrication drill review compares
+                plated drill locations with IPC-D-356 and remains review-only. Export success
+                is not release approval.
                 """
                 with service_operation(operation):
                     return workflow.export_project(

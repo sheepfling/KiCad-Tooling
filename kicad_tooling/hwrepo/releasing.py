@@ -16,12 +16,7 @@ from .electrical_report_models import ElectricalAnalysisReport
 from .evidence import digest, evidence_path, source_state
 from .generation import expected_outputs
 from .markdown import release_review, write_markdown
-from .models import (
-    InterfacesCatalog,
-    LibrariesCatalog,
-    ReleaseExportReport,
-    ScopedReleasePortableReport,
-)
+from .models import InterfacesCatalog, LibrariesCatalog, ScopedReleasePortableReport
 from .native_dependencies import prepare_native_dependencies
 from .native_dependency_models import NativeDependencyPreparationRequest
 from .native_project_validation_models import ValidationSummary
@@ -62,6 +57,7 @@ from .release_contract_models import (
 from .release_model_types import ReleaseClass
 from .release_operation_models import ReleasePreparationRequest
 from .release_population import verify_board_population
+from .release_report_models import ReleaseExportReport
 
 
 def reference(root: Path, path: Path) -> EvidenceFile:

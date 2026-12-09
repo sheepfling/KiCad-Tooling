@@ -2,11 +2,37 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Literal
 
-from .model_primitives import Digest, GitCommit, Identifier, RepositoryPath, StrictModel
+from .command_evidence_models import CommandEvidence
+from .model_primitives import (
+    Digest,
+    GitCommit,
+    Identifier,
+    NonEmptyText,
+    RepositoryPath,
+    StrictModel,
+)
 from .policy_issue_models import PolicyIssue
+from .project_models import ReleaseExportSettings
+from .release_fabrication_models import FabricationDrillReview
 from .release_model_types import ReleaseClass
+from .source_state_models import SourceState
+
+
+class ReleaseExportReport(StrictModel):
+    schema_version: Literal["1"] = "1"
+    project_id: Identifier
+    source: SourceState
+    toolchain_id: Identifier
+    settings: ReleaseExportSettings
+    assembly_variant: NonEmptyText | None = None
+    commands: Mapping[Identifier, CommandEvidence]
+    artifacts_sha256: Mapping[RepositoryPath, Digest]
+    status: Literal["PASS", "FAIL"]
+    issues: tuple[NonEmptyText, ...] = ()
+    fabrication_drill_review: FabricationDrillReview | None = None
 
 
 class ReleaseReadinessReport(StrictModel):
@@ -17,6 +43,7 @@ class ReleaseReadinessReport(StrictModel):
     release_class: ReleaseClass
     status: Literal["PASS", "FAIL"]
     issues: tuple[PolicyIssue, ...]
+    review_candidates: tuple[PolicyIssue, ...] = ()
 
 
 class ReleasePackageReport(StrictModel):

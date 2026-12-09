@@ -7,14 +7,20 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo import models, release_model_types, release_report_models
+from kicad_tooling.hwrepo import (
+    models,
+    release_model_types,
+    release_report_models,
+)
 from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
 
 pytestmark = pytest.mark.architecture
 
 _REPOSITORY_ROOT = Path(__file__).parents[1]
 _RELEASE_TYPE_NAMES = frozenset({"ReleaseClass"})
-_RELEASE_REPORT_NAMES = frozenset({"ReleasePackageReport", "ReleaseReadinessReport"})
+_RELEASE_REPORT_NAMES = frozenset(
+    {"ReleaseExportReport", "ReleasePackageReport", "ReleaseReadinessReport"}
+)
 
 
 def _owner_imports(path: Path) -> set[str]:
@@ -30,15 +36,39 @@ def _owner_imports(path: Path) -> set[str]:
 def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     type_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_model_types.py"
     report_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_report_models.py"
+    fabrication_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_models.py"
+    review_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_drill_review.py"
 
     assert len(type_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(report_path.read_text(encoding="utf-8").splitlines()) < 500
+    assert len(fabrication_path.read_text(encoding="utf-8").splitlines()) < 500
+    assert len(review_path.read_text(encoding="utf-8").splitlines()) < 500
     assert _owner_imports(type_path) == {"enum"}
     assert _owner_imports(report_path) == {
+        "collections.abc",
         "typing",
         "model_primitives",
         "policy_issue_models",
+        "command_evidence_models",
+        "project_models",
+        "release_fabrication_models",
         "release_model_types",
+        "source_state_models",
+    }
+    assert _owner_imports(fabrication_path) == {"typing", "pydantic", "model_primitives"}
+    review_tree = ast.parse(review_path.read_text(encoding="utf-8"))
+    assert {
+        alias.name
+        for node in ast.walk(review_tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    } == {"re"}
+    assert _owner_imports(review_path) == {
+        "collections.abc",
+        "decimal",
+        "pathlib",
+        "typing",
+        "release_fabrication_models",
     }
 
 
@@ -71,6 +101,7 @@ def test_production_modules_import_release_models_from_their_owners() -> None:
 
 def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
     assert models.ReleaseClass is release_model_types.ReleaseClass
+    assert models.ReleaseExportReport is release_report_models.ReleaseExportReport
     assert models.ReleasePackageReport is release_report_models.ReleasePackageReport
     assert models.ReleaseReadinessReport is release_report_models.ReleaseReadinessReport
 
@@ -79,6 +110,13 @@ def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
         release_class=release_model_types.ReleaseClass.ENGINEERING_REVIEW,
         status="FAIL",
         issues=(PolicyIssue(code="SOURCE", location="manifest", message="source changed"),),
+        review_candidates=(
+            PolicyIssue(
+                code="FABRICATION_DRILL_REVIEW",
+                location="board-1",
+                message="Review plated drill locations only: MISSING_PLATED_DRILL (10,-5) mm",
+            ),
+        ),
     )
     package = release_report_models.ReleasePackageReport(
         status="PASS",

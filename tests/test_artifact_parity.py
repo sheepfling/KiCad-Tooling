@@ -612,6 +612,19 @@ else:
 
     async def test_native_fabrication_export_parity(self) -> None:
         executable = self.native_executable()
+        manifest_path = self.root / f"examples/projects/{test_visualize.PROJECT}/project.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["release_exports"]["fabrication_drill_review"] = True
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        self.fixture.git(
+            "-c",
+            "user.name=Scaffold test fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-qam",
+            "Enable synthetic fabrication drill review",
+        )
         before = source_state(self.root)
         board = self.root / test_visualize.BOARD
         original_board = board.read_bytes()
@@ -664,6 +677,10 @@ else:
                             },
                         )
                         self.assertEqual(mcp.status, "FAIL" if failing or mutating else "PASS")
+                        self.assertIsNotNone(cli.fabrication_drill_review)
+                        self.assertEqual(cli.fabrication_drill_review, mcp.fabrication_drill_review)
+                        assert mcp.fabrication_drill_review is not None
+                        self.assertEqual(mcp.fabrication_drill_review.status, "REVIEW")
                         self.assertEqual(cli.source, mcp.source)
                         self.assertEqual(mcp.source, before)
                         self.assertEqual(set(cli.artifacts_sha256), set(mcp.artifacts_sha256))
@@ -673,6 +690,7 @@ else:
                         )
                         for name in (
                             "fabrication/board.drl",
+                            "fabrication/board.d356",
                             "assembly/positions.csv",
                             "assembly/bom.csv",
                             "assembly/purchasing-bom.csv",

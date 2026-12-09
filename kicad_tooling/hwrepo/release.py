@@ -381,6 +381,7 @@ def check(
     """Validate candidate release closure without authorizing build, tag or publication."""
     resolved_root = root.resolve()
     findings: list[PolicyIssue] = []
+    review_candidates: list[PolicyIssue] = []
     try:
         repository = load_release_repository(resolved_root, manifest)
     except (OSError, TypeError, ValueError) as exc:
@@ -514,7 +515,7 @@ def check(
             )
             exported = manifest.evidence.exports.get(project.id)
             if exported is not None:
-                verify_exports(
+                export_report = verify_exports(
                     resolved_root,
                     exported,
                     source,
@@ -522,6 +523,18 @@ def check(
                     project.config,
                     assembly_variant,
                 )
+                drill_review = export_report.fabrication_drill_review
+                if drill_review is not None and drill_review.status == "REVIEW":
+                    locations = "; ".join(
+                        f"{finding.code} {finding.location}" for finding in drill_review.findings
+                    )
+                    review_candidates.append(
+                        issue(
+                            "FABRICATION_DRILL_REVIEW",
+                            project.id,
+                            "Review plated drill locations only: " + locations,
+                        )
+                    )
                 verify_board_population(
                     products,
                     manifest.variants,
@@ -713,4 +726,5 @@ def check(
         release_class=manifest.release_class,
         status="FAIL" if findings else "PASS",
         issues=tuple(findings),
+        review_candidates=tuple(review_candidates),
     )

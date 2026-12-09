@@ -7,11 +7,11 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from kicad_tooling.hwrepo.models import ReleaseExportReport
 from kicad_tooling.hwrepo.release_contract_models import ReleaseManifest
 from kicad_tooling.hwrepo.release_model_types import ReleaseClass
 from kicad_tooling.hwrepo.release_operation_models import ReleasePreparationRequest
 from kicad_tooling.hwrepo.release_report_models import (
+    ReleaseExportReport,
     ReleasePackageReport,
     ReleaseReadinessReport,
 )
@@ -30,10 +30,15 @@ def format_text(
     if isinstance(report, ReleaseReadinessReport):
         lines = [
             f"{report.status}: release readiness for {report.release_id} ({report.release_class.value})",
-            f"Issues: {len(report.issues)}. Build authorized: no.",
+            (
+                f"Issues: {len(report.issues)}. Non-blocking review candidates: "
+                f"{len(report.review_candidates)}. Build authorized: no."
+            ),
         ]
         for issue in report.issues[:5]:
             lines.append(f"- {issue.code} at {issue.location}: {issue.message}")
+        for candidate in report.review_candidates[:5]:
+            lines.append(f"Review: {candidate.code} at {candidate.location}: {candidate.message}")
         if len(report.issues) > 5:
             lines.append(f"...and {len(report.issues) - 5} more; use JSON for every issue.")
         return "\n".join(lines)
@@ -54,6 +59,13 @@ def format_text(
             lines.append("Inspect exports.json and output files for missing or changed artifacts.")
         for issue in report.issues:
             lines.append(f"Finding: {issue}")
+        if report.fabrication_drill_review is not None:
+            lines.append(
+                "Fabrication plated-drill review: "
+                f"{report.fabrication_drill_review.status} "
+                f"({len(report.fabrication_drill_review.findings)} finding(s)); "
+                "this compares drill locations only."
+            )
         return "\n".join(lines)
     lines = [
         f"{report.status}: release {command}",

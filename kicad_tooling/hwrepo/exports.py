@@ -18,7 +18,6 @@ from .discovery import load_config, load_registry
 from .evidence import digest, evidence_path, source_state, verify_source
 from .generation import csv_cell
 from .kicad_compatibility import require_cli_profile
-from .models import ReleaseExportReport
 from .native_command import execute
 from .part_catalog_models import PartsCatalog
 from .project_models import (
@@ -26,6 +25,8 @@ from .project_models import (
     ReleaseExportSettings,
 )
 from .release_contract_models import EvidenceFile
+from .release_fabrication_drill_review import review_plated_drill_locations
+from .release_report_models import ReleaseExportReport
 from .source_state_models import SourceState
 
 
@@ -164,6 +165,15 @@ def command_arguments(
                 str(output / "fabrication/board.d356"),
                 board,
             )
+    if settings.fabrication_drill_review and "ipcd356" not in commands:
+        commands["ipcd356"] = (
+            "pcb",
+            "export",
+            "ipcd356",
+            "--output",
+            str(output / "fabrication/board.d356"),
+            board,
+        )
     return commands
 
 
@@ -234,6 +244,15 @@ def export(
         for path in sorted(output.rglob("*"))
         if path.is_file()
     }
+    drill_review = None
+    if settings.fabrication_drill_review:
+        drill_review = review_plated_drill_locations(
+            output / "fabrication/board.d356",
+            tuple((output / "fabrication").glob("*.drl")),
+            kicad_version=version.stdout.strip(),
+            coordinate_origin=settings.coordinate_origin,
+            assembly_variant=selected_variant,
+        )
     passed = (
         not issues
         and all(command.returncode == 0 and command.error is None for command in commands.values())
@@ -250,6 +269,7 @@ def export(
         toolchain_id=config.toolchain_id,
         settings=settings,
         assembly_variant=selected_variant,
+        fabrication_drill_review=drill_review,
         commands={"version": version, **commands},
         artifacts_sha256=files,
         status="PASS" if passed else "FAIL",
@@ -273,7 +293,10 @@ def required_artifacts(settings: ReleaseExportSettings) -> tuple[str, ...]:
         "ipc2581": "fabrication/board.ipc2581.zip",
         "ipcd356": "fabrication/board.d356",
     }
-    return (*base, *(extras[name] for name in settings.supplier_formats))
+    extra_names = list(settings.supplier_formats)
+    if settings.fabrication_drill_review and "ipcd356" not in extra_names:
+        extra_names.append("ipcd356")
+    return (*base, *(extras[name] for name in extra_names))
 
 
 def review_artifacts_valid(output: Path, settings: ReleaseExportSettings) -> bool:
@@ -398,4 +421,16 @@ def verify_exports(
         )
     ):
         raise ValueError("Release exports lack fabrication or assembly files")
+    if settings.fabrication_drill_review:
+        expected_review = review_plated_drill_locations(
+            path.parent / "fabrication/board.d356",
+            tuple((path.parent / "fabrication").glob("*.drl")),
+            kicad_version=report.commands["version"].stdout.strip(),
+            coordinate_origin=settings.coordinate_origin,
+            assembly_variant=report.assembly_variant,
+        )
+        if report.fabrication_drill_review != expected_review:
+            raise ValueError("Fabrication drill review differs from the source-bound exports")
+    elif report.fabrication_drill_review is not None:
+        raise ValueError("Unexpected fabrication drill review without project opt-in")
     return report

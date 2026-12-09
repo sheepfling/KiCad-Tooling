@@ -1,0 +1,51 @@
+"""Digest-pinned native controls for the fabrication plated-drill review."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.ci_hosted import HostedLog
+from kicad_tooling.ci_hosted_fabrication_drill_review import (
+    fabrication_drill_review_fixture_lane,
+)
+from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
+
+pytestmark = [
+    pytest.mark.evidence_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_FABRICATION_DRILL_REVIEW") != "1",
+        reason="native fabrication review runs in the digest-pinned package acceptance lane",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "version,image",
+    KICAD_10_NATIVE_TOOLCHAINS,
+    ids=tuple(version for version, _image in KICAD_10_NATIVE_TOOLCHAINS),
+)
+def test_native_fabrication_drill_review_fault_control_and_repeatability(
+    version: str, image: str
+) -> None:
+    root = Path(__file__).parents[1]
+    log = HostedLog(root, f"native-fabrication-drill-review-{version}")
+
+    receipt_path = fabrication_drill_review_fixture_lane(
+        root, kicad_version=version, image=image, log=log
+    )
+    result = json.loads(receipt_path.read_text(encoding="utf-8"))
+
+    assert result["status"] == "PASS"
+    assert result["fixture"] == "pcb-return-stitched-planes"
+    assert result["kicad_version"] == version
+    assert result["repeatable"] is True
+    assert result["control"]["status"] == "MATCHED"
+    assert result["fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["fault"]["findings"]] == ["MISSING_PLATED_DRILL"]

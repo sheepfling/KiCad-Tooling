@@ -20383,8 +20383,9 @@ acceptance threads while new lint features proceed:
 
 #### LINT-368 — Compare fabrication copper and drill connectivity to IPC-D-356
 
-- **Priority and status:** P2 release-output verification candidate; backlog for
-  a first-party feasibility pass. There is no active rule or release gate yet.
+- **Priority and status:** P2 release-output verification candidate; a first-party
+  plated-drill location review is implemented behind project opt-in. Full copper
+  connectivity comparison remains in the backlog; there is no blocking gate.
 - **Cohort input and trial:** The
   [MIT-licensed Gerber checker][pcb-layout-skill-revision] at pinned commit
   `62921624db3dffdb0afa097f6b270f68acde3c4d`
@@ -20409,6 +20410,14 @@ acceptance threads while new lint features proceed:
   correct. Start at `REVIEW`; blocking policy requires an independently
   validated geometry model and reviewed handling for intentionally disconnected
   pads, blind/buried vias, plane fills, slots, and multi-layer stacks.
+- **Implemented sub-slice:** `release_exports.fabrication_drill_review` adds an
+  opt-in `REVIEW` candidate that compares IPC-D-356 `317` coordinates with
+  absolute metric Excellon hits whose KiCad file-function header declares
+  plated PTH. It reports missing and unexpected hits and uses a one-to-one
+  deterministic match within 5,000 nm. The result is re-evaluated from the
+  retained, hashed export files. See
+  [fabrication plated drill review](FABRICATION_DRILL_REVIEW.md). This is not a
+  copper connectivity check and does not block release.
 - **Required fixture matrix:** Intact control; omitted plated-via drill hit;
   disconnected copper segment; unintended bridge between nets; missing pad
   copper; coordinate-origin and mirrored-output controls; output/netlist source
