@@ -20272,8 +20272,11 @@ acceptance threads while new lint features proceed:
   same prompt applied to an integrated-PHY direct path. LINT-365 uses only the
   narrower review question of whether a supported D+/D- pair has visibly
   asymmetric series topology or parseable nominal values. It does not prescribe
-  a resistor or adopt candidate code. The upstream detector was not rerun on
-  this exact asymmetric fixture, so relative detection gain remains unmeasured.
+  a resistor or adopt candidate code. The pinned upstream detector was run on
+  this exact fault/control pair: it also found the fault on D- and stayed quiet
+  on the two-sided control, so LINT-365 adds no detection on this case. Its
+  paired path evidence is more specific, but reviewer-time benefit remains
+  unmeasured; see the [cohort trial record](DESIGN_LINT_COHORT_TRIALS.md).
 - **Predicate and precedence:** For a complete supported USB 2.0 connector-to-PHY
   pair with direct paths or one fitted two-pin `Device:R` per line, report when
   exactly one line has a resistor, or both resistors have parseable but unequal

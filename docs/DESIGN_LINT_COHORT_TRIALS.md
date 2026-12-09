@@ -1977,11 +1977,29 @@ for dispositions and timing; leave unmeasured values unstated.
   The fault produced one REVIEW and the control none. CLI/MCP parity and the
   exact-rule, valid-control, policy, ignore, ordering, and repair cases pass.
 - **Disposition and limits:** This adds a local deterministic review prompt,
-  but the candidate analyzer was not run on this exact one-sided topology;
-  comparative detection gain is unmeasured. It does not select resistor
-  values, determine PHY requirements, or establish signal integrity. Reviewer
-  value on approved projects remains unmeasured. No candidate code, project
-  schematic, or generated candidate result was copied.
+  but the candidate analyzer did not add a distinct finding on the tested
+  one-sided topology. Its one PR-004 finding names D- as missing a series
+  resistor and recommends 22R; the local finding compares both lines and
+  reports the existing D+ 27R path beside direct D-. The difference is review
+  context, not a measured reviewer-time gain. This local rule does not select
+  resistor values, determine PHY requirements, or establish signal integrity.
+  Reviewer value on approved projects remains unmeasured. No candidate code,
+  project schematic, or generated candidate report was copied.
+- **Reproduction and hashes:** The MIT license hash is
+  `f542344efc2d21d18c81507e8168ab256c32ece6e7acb1bc8bde71950c9b6bb5`; the
+  pinned `validation_detectors.py` source hash is
+  `b4f0b0deb0ce4bd5c598840f3cdc1eaceced883fc2929d7e7a1a9c0a27acbfc9`. The
+  one-sided source is
+  `120183ee20e736f20f85ef49e57f2c43c7d94cc59364b2d2221b32db65ce4ccc` and
+  both candidate report repeats hash to
+  `3ed62c506460e7b5f1949fafb1979032bdf96fadd7cc749ef491d7ceb013c4ea`. The
+  two-sided source is
+  `87e43a85255a91490cec5e1f8b101a9c408a45c855b9700a099cdc49ce27f01f` and
+  both report repeats hash to
+  `3e2bd40fadfb59fe39f96c60e3c430fe712c67f75f87f21bf6c795adb73060c`. The
+  candidate ran directly from the pinned checkout with `--no-hierarchy
+  --only-deterministic` in a Python 3.11.18 network-disabled Docker container;
+  generated reports remained under ignored `build/`.
 
 ### Recorded source-backed USB PHY applicability trial
 
