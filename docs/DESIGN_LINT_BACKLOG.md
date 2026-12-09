@@ -733,6 +733,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-366 complete — Carry the four-port PWM return pair through verify
+  and CI (2026-12-09):** Adds a deterministic synthetic fault/control
+  regression for the existing `connector.repeated_pin_function` and
+  `net.numbered_returns` heuristics. With pin/net expectations empty, the
+  fault findings remain visible in both gate surfaces while connector
+  coverage stays `UNDECLARED`; the common-return control stays quiet for
+  those rules. This closes a gate-integration gap, not a new detection
+  rule.
 - **LINT-364 — Review return-like labels with fitted native power outputs
   (2026-12-09):** Adds a configurable `REVIEW` when exact native evidence shows
   a fitted `power_out` pin assigned to a net whose label also matches the
@@ -20309,6 +20317,33 @@ acceptance threads while new lint features proceed:
   fault produced one REVIEW with `series_topology`; the control produced none.
   KiCad 10.0.0 raw XML varied between repeats while normalized netlists matched.
   No project board, proprietary source, or cohort implementation was copied.
+
+#### LINT-366 — Carry the four-port PWM return pair through verify and CI
+
+- **Status:** Complete as an integration regression for the existing
+  `connector.repeated_pin_function` and `net.numbered_returns` heuristics; it
+  adds no rule or electrical requirement.
+- **Fault and control:** The deterministic test adapter emits a four-port
+  DB9-like netlist with J1–J4 pins 7/9 assigned to `0V PWM 1` through
+  `0V PWM 4`. The control puts all eight contacts on `0V PWM`. Both cases clear
+  the authored component/net connectivity expectations and retain only the
+  test-only lint policy needed to disable unrelated PCB checks in the public
+  template fixture.
+- **Expected result:** `verify` and CI retain both REVIEW findings for the
+  split-return fault, including exact numbered-net pin evidence. The common
+  return has neither finding. Both runs remain non-PASS because connector
+  coverage is `UNDECLARED`, which confirms that a heuristic result does not
+  replace the project-authored pinout requirement.
+- **Evidence boundary:** This integration regression uses a generated
+  synthetic netlist and a mocked native adapter. Separate synthetic schematic
+  tests export the same PWM fault/control through digest-pinned KiCad 10.0.0
+  and 10.0.5. Neither lane establishes PCB copper continuity or a required
+  common return.
+- **Verification (local, 2026-12-09):** Python 3.11.18 Docker validation with
+  the public template at `ed89536f0dbbcb013145af2994fef41b2250143e` mounted
+  read-only passed Ruff and 125 focused verification, return-rule, catalog,
+  and lint-suite architecture tests. No private project source or fixture was
+  copied.
 
 ## Completion and release gate
 

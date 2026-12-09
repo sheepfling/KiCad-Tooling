@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
+from xml.etree import ElementTree as ET
 
 from kicad_tooling.check_all import check_all
 from kicad_tooling.hwrepo.contracts import read_model, write_model
@@ -24,27 +25,78 @@ from kicad_tooling.verify import verify
 from tests.verify_support import create_reference_project, native_summary, runner_environment
 
 
+def _synthetic_netlist_xml(scenario: str) -> bytes:
+    """Serialize a small deterministic connector netlist for gate regressions."""
+    export = ET.Element("export")
+    components = ET.SubElement(export, "components")
+    libparts = ET.SubElement(export, "libparts")
+    libpart = ET.SubElement(libparts, "libpart", lib="Synthetic", part="Port")
+    pins = ET.SubElement(libpart, "pins")
+
+    if scenario == "two-port-split-ground":
+        references = ("J1", "J2")
+        pin_functions = (("7", "GND"), ("1", "PWR"))
+        net_members = (
+            ("GND1", (("J1", "7"),)),
+            ("GND2", (("J2", "7"),)),
+            ("+5V", (("J1", "1"),)),
+        )
+    elif scenario in {"four-port-db9-pwm-fault", "four-port-db9-pwm-control"}:
+        references = tuple(f"J{index}" for index in range(1, 5))
+        pin_functions = (("7", "GND"), ("9", "GND"))
+        if scenario == "four-port-db9-pwm-fault":
+            net_members = tuple(
+                (
+                    f"0V PWM {index}",
+                    tuple((f"J{index}", pin) for pin in ("7", "9")),
+                )
+                for index in range(1, 5)
+            )
+        else:
+            net_members = (
+                (
+                    "0V PWM",
+                    tuple(
+                        (f"J{index}", pin)
+                        for index in range(1, 5)
+                        for pin in ("7", "9")
+                    ),
+                ),
+            )
+    else:
+        raise ValueError(f"unsupported synthetic connector scenario: {scenario}")
+
+    for reference in references:
+        component = ET.SubElement(components, "comp", ref=reference)
+        ET.SubElement(component, "value").text = "Synthetic port"
+        ET.SubElement(component, "libsource", lib="Synthetic", part="Port")
+    for number, name in pin_functions:
+        ET.SubElement(pins, "pin", num=number, name=name, type="passive")
+
+    nets = ET.SubElement(export, "nets")
+    for code, (name, members) in enumerate(net_members, start=1):
+        net = ET.SubElement(nets, "net", code=str(code), name=name)
+        for reference, pin in members:
+            ET.SubElement(net, "node", ref=reference, pin=pin)
+
+    ET.indent(export, space="  ")
+    return ET.tostring(export, encoding="utf-8", xml_declaration=True)
+
+
 def synthetic_connector_native(
-    root: Path, output: Path, cli: str, projects: Sequence[str]
+    root: Path,
+    output: Path,
+    cli: str,
+    projects: Sequence[str],
+    *,
+    scenario: str = "two-port-split-ground",
 ) -> CheckAllSummary:
-    """Write exact synthetic split-return evidence for the generic connectors."""
+    """Write deterministic native-evidence stand-ins for connector gate tests."""
     _ = cli, projects
     project_output = output / "controller"
     project_output.mkdir(parents=True)
     netlist = project_output / "netlist.xml"
-    netlist.write_text(
-        '<export><components><comp ref="J1"><value>Synthetic port</value>'
-        '<libsource lib="Synthetic" part="Port"/></comp><comp ref="J2">'
-        '<value>Synthetic port</value><libsource lib="Synthetic" part="Port"/>'
-        '</comp></components><libparts><libpart lib="Synthetic" part="Port"><pins>'
-        '<pin num="1" name="PWR" type="passive"/>'
-        '<pin num="7" name="GND" type="passive"/></pins></libpart></libparts><nets>'
-        '<net name="GND1"><node ref="J1" pin="7"/></net>'
-        '<net name="GND2"><node ref="J2" pin="7"/></net>'
-        '<net name="+5V"><node ref="J1" pin="1"/></net>'
-        "</nets></export>",
-        encoding="utf-8",
-    )
+    netlist.write_bytes(_synthetic_netlist_xml(scenario))
     evidence = CommandEvidence(
         argv=("synthetic-kicad-cli",),
         started_utc=datetime.now(UTC).isoformat(),
@@ -82,20 +134,32 @@ def synthetic_connector_native(
 
 
 def synthetic_connector_validation(
-    root: Path, request: NativeProjectValidationRequest
+    root: Path,
+    request: NativeProjectValidationRequest,
+    *,
+    scenario: str = "two-port-split-ground",
 ) -> ValidationSummary:
     """Provide the synthetic native summary through the validation adapter."""
-    synthetic_connector_native(root, request.output.parent, request.cli, ["controller"])
+    synthetic_connector_native(
+        root,
+        request.output.parent,
+        request.cli,
+        ["controller"],
+        scenario=scenario,
+    )
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
-def verify_with_synthetic_connector_evidence(root: Path):
+def verify_with_synthetic_connector_evidence(
+    root: Path, *, scenario: str = "two-port-split-ground"
+):
     def run_native(_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
         return synthetic_connector_native(
             _root,
             request.output,
             request.cli,
             request.project_ids or (),
+            scenario=scenario,
         )
 
     with (
@@ -108,10 +172,17 @@ def verify_with_synthetic_connector_evidence(root: Path):
         return verify(root, "controller", depth="native", runner="local")
 
 
-def check_ci_with_synthetic_connector_evidence(root: Path, output_name: str):
+def check_ci_with_synthetic_connector_evidence(
+    root: Path,
+    output_name: str,
+    *,
+    scenario: str = "two-port-split-ground",
+):
     with patch(
         "kicad_tooling.hwrepo.native_project_check.validate_project",
-        side_effect=synthetic_connector_validation,
+        side_effect=lambda project_root, request: synthetic_connector_validation(
+            project_root, request, scenario=scenario
+        ),
     ):
         return check_all(
             root,

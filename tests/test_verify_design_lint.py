@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.models import (
     ConnectorInventoryReview,
     DesignLintIgnore,
     DesignLintPolicy,
+    DesignLintReport,
     DesignLintRuleOverride,
     ProjectManifest,
     ProjectTestContract,
@@ -28,6 +29,7 @@ pytestmark = [
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
+    pytest.mark.return_path_lint,
 ]
 
 
@@ -70,6 +72,20 @@ def _connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> Des
     )
 
 
+def _clear_connectivity_expectations(
+    project: Path,
+    *,
+    design_lint: DesignLintPolicy | None = None,
+) -> None:
+    contract_path = project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    validation = contract.validation.model_copy(update={"components": {}, "nets": {}})
+    write_model(
+        contract_path,
+        contract.model_copy(update={"validation": validation, "design_lint": design_lint}),
+    )
+
+
 def test_unreviewed_connector_findings_fail_verify_and_ci(synthetic_project: Path) -> None:
     result = verify_with_synthetic_connector_evidence(synthetic_project)
 
@@ -96,12 +112,7 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
 ) -> None:
     # A blank pin/net contract is a coverage gap; heuristic review must remain independent.
     contract_path = synthetic_project / "examples/projects/controller/tests/contract.json"
-    contract = read_model(contract_path, ProjectTestContract)
-    incomplete_validation = contract.validation.model_copy(update={"components": {}, "nets": {}})
-    write_model(
-        contract_path,
-        contract.model_copy(update={"validation": incomplete_validation, "design_lint": None}),
-    )
+    _clear_connectivity_expectations(synthetic_project)
 
     result = verify_with_synthetic_connector_evidence(synthetic_project)
 
@@ -131,6 +142,102 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
     assert unchanged.validation.nets == {}
     assert unchanged.design_lint is None
     assert (Path(result.run_directory) / "design-lint.json").is_file()
+
+
+def test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract(
+    synthetic_project: Path,
+) -> None:
+    _clear_connectivity_expectations(
+        synthetic_project,
+        design_lint=_connector_lint_policy(),
+    )
+
+    result = verify_with_synthetic_connector_evidence(
+        synthetic_project,
+        scenario="four-port-db9-pwm-fault",
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.status == "REVIEW"
+    assert result.design_lint.connector_coverage is not None
+    assert result.design_lint.connector_coverage.status == "UNDECLARED"
+    findings = {item.rule_id: item for item in result.design_lint.findings}
+    assert set(findings) == {
+        "connector.repeated_pin_function",
+        "net.numbered_returns",
+    }
+    assert findings["net.numbered_returns"].evidence == {
+        f"0V PWM {port}": (f"J{port}.7", f"J{port}.9") for port in range(1, 5)
+    }
+    assert len(findings["connector.repeated_pin_function"].evidence) == 8
+    assert all(item.mode == "review" and item.disposition == "OPEN" for item in findings.values())
+
+    ci = check_ci_with_synthetic_connector_evidence(
+        synthetic_project,
+        "native-lint-db9-pwm-fault",
+        scenario="four-port-db9-pwm-fault",
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/native-lint-db9-pwm-fault/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/native-lint-db9-pwm-fault/controller/design-lint.json",
+        DesignLintReport,
+    )
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    assert {item.rule_id for item in report.findings} == set(findings)
+
+
+def test_four_port_db9_pwm_common_return_is_quiet_in_verify_and_ci_with_empty_contract(
+    synthetic_project: Path,
+) -> None:
+    _clear_connectivity_expectations(
+        synthetic_project,
+        design_lint=_connector_lint_policy(),
+    )
+
+    result = verify_with_synthetic_connector_evidence(
+        synthetic_project,
+        scenario="four-port-db9-pwm-control",
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.connector_coverage is not None
+    assert result.design_lint.connector_coverage.status == "UNDECLARED"
+    assert not {
+        item.rule_id
+        for item in result.design_lint.findings
+        if item.rule_id in {"connector.repeated_pin_function", "net.numbered_returns"}
+    }
+
+    ci = check_ci_with_synthetic_connector_evidence(
+        synthetic_project,
+        "native-lint-db9-pwm-control",
+        scenario="four-port-db9-pwm-control",
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/native-lint-db9-pwm-control/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/native-lint-db9-pwm-control/controller/design-lint.json",
+        DesignLintReport,
+    )
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    assert not {
+        item.rule_id
+        for item in report.findings
+        if item.rule_id in {"connector.repeated_pin_function", "net.numbered_returns"}
+    }
 
 
 def test_exact_ignores_do_not_clear_unreviewed_connector_coverage(
