@@ -20196,8 +20196,12 @@ acceptance threads while new lint features proceed:
   the partial map emitted one REVIEW and the complete-map control emitted none.
   Ruff check/format and Rumdl on the four changed guidance files passed.
   Pyright could not run in the offline local image because it has no Linux Node
-  runtime; hosted acceptance remains pending. Reviewer value on approved
-  projects remains unmeasured.
+  runtime. Hosted acceptance for `v0.5.3rc1085` (run `48241482932`) passed
+  dependency setup, tag-scope resolution, Ruff, and Rumdl, then stopped at
+  `mdrepo` because the synthetic fixture README was unreachable from the
+  documentation graph. The guide now links that README; local full `mdrepo`
+  and scoped Rumdl pass. Corrected hosted acceptance is pending at
+  `v0.5.3rc1086`. Reviewer value on approved projects remains unmeasured.
 
 ## Completion and release gate
 

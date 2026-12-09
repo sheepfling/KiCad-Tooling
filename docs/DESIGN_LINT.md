@@ -2077,6 +2077,8 @@ This can reveal a partial address map that otherwise appears complete. Pin
 function text is only a review clue: the rule does not assert that the pin is
 an address strap, infer its value, or modify the authored map. Projects can
 promote, disable, or ignore a finding after review.
+The synthetic native fault/control schematic and its source hash are documented
+in [the fixture README](../tests/fixtures/design_lint/i2c-address-pin-coverage-native/README.md).
 
 Select its focused regressions and exact-version native lane with:
 
