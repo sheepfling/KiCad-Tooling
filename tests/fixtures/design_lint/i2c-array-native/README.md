@@ -10,10 +10,10 @@ The native lane copies it into a temporary project-relative path, validates it
 through the shared contract reader, and binds its digest and path to lint
 coverage.
 
-| Fixture             | RN1.1       | U1 VDD / pull-up labels | Expected line checks                                  | LINT-218 coverage                        |
-| ------------------- | ----------- | ----------------------- | ----------------------------------------------------- | ---------------------------------------- |
-| `control.kicad_sch` | `I2C_SDA`   | `+3V3` / `+3V3`          | SDA and SCL pass                                      | SDA and SCL prompt for missing limits; no label context |
-| `fault.kicad_sch`   | `SDA_WRONG` | `+5V` / `+3V3`            | SDA fails with the exact pin/net mismatch; SCL passes | Miswired SDA excluded; SCL prompts with exact label context |
+| Fixture             | RN1.1       | U1 VDD / pull-up labels | Expected line checks                                  | LINT-218 coverage                                           |
+| ------------------- | ----------- | ----------------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| `control.kicad_sch` | `I2C_SDA`   | `+3V3` / `+3V3`         | SDA and SCL pass                                      | SDA and SCL prompt for missing limits; no label context     |
+| `fault.kicad_sch`   | `SDA_WRONG` | `+5V` / `+3V3`          | SDA fails with the exact pin/net mismatch; SCL passes | Miswired SDA excluded; SCL prompts with exact label context |
 
 The 4-pin array maps independent channels RN1.1–RN1.2 and RN1.3–RN1.4 to
 SDA/SCL and +3V3. The native export must retain the symbol ID, footprint,
@@ -71,7 +71,7 @@ native netlist parsing, the authored schematic contract, and the mapped-array
 coverage interaction with the review heuristic. It does not run ERC/DRC or
 prove the resistor array's internal construction or physical behavior.
 
-Fixture source SHA-256 digests are `1ea0ce1ae7760ea38ebd56199dc4066e13f6097452ebdbf14e95071420b2759a`
-for control and `24e9af28f5fa5f2dfb021adb5639baa3a29b8d8cdc94e02accbb8a01a79c806a`
-for fault. The source-bound native lane repeats those exact labels and pin
-assignments on both supported KiCad versions.
+Fixture source SHA-256 digests are
+`1ea0ce1ae7760ea38ebd56199dc4066e13f6097452ebdbf14e95071420b2759a` for control and
+`24e9af28f5fa5f2dfb021adb5639baa3a29b8d8cdc94e02accbb8a01a79c806a` for fault. The source-bound
+native lane repeats those exact labels and pin assignments on both supported KiCad versions.

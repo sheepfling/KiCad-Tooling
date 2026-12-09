@@ -20136,7 +20136,11 @@ acceptance threads while new lint features proceed:
   preflight resolved this rule plus `rule_gate_integrity` and the required
   `KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES=1` switch. The results support the
   documented source-bound review context; reviewer effort and field value
-  remain unmeasured.
+  remain unmeasured. The full `scripts/ci.py` driver also passed locally with
+  the pinned public template checkout at
+  `5ca79bedf665a9b6577d96b1d47f13ccd518c968`, including both Pyright targets,
+  wheel and source-archive rebuilds, installed-wheel project/MCP checks,
+  adapted-project checks, and the external template playtest.
 
 ## Completion and release gate
 
