@@ -20206,8 +20206,11 @@ acceptance threads while new lint features proceed:
   The map is now explicitly typed, and projection requires and stringifies the
   digest after the null check. The broad local selector passed 217 tests; the
   exact tag selector passed 65 tests with 7,488 deselected. Corrected hosted
-  acceptance is pending at `v0.5.3rc1087`. Reviewer value on approved projects
-  remains unmeasured.
+  acceptance passed for `v0.5.3rc1087` (run `48243313093`), including Linux and
+  Windows-targeted Pyright, the exact-rule unit/native lane, wheel and source
+  archive builds, installed-package checks, and external/adapted project
+  verification plus external-template playtest. Reviewer value on approved
+  projects remains unmeasured.
 
 ## Completion and release gate
 
