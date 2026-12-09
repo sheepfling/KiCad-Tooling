@@ -20,7 +20,9 @@ class PcbFootprintOutlineObservation(StrictModel):
     def validate_outline_rings(self) -> PcbFootprintOutlineObservation:
         for ring in self.outlines_nm:
             if len(ring) < 3 or len(set(ring)) < 3 or ring[0] == ring[-1]:
-                raise ValueError("Native footprint hull rings need three distinct open-ring vertices")
+                raise ValueError(
+                    "Native footprint hull rings need three distinct open-ring vertices"
+                )
             area_twice = sum(
                 first[0] * ring[(index + 1) % len(ring)][1]
                 - ring[(index + 1) % len(ring)][0] * first[1]

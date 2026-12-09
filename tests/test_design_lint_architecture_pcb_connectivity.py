@@ -45,9 +45,11 @@ def _top_level_definitions(path) -> set[str]:
 def test_connectivity_models_have_bounded_theme_owners_and_compatibility_exports() -> None:
     observation_owner = HWREPO / "pcb_connectivity_observations.py"
     snapshot_owner = HWREPO / "pcb_connectivity_snapshot.py"
+    outline_contract_owner = HWREPO / "pcb_via_under_body_snapshot.py"
 
     assert line_count(observation_owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(snapshot_owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(outline_contract_owner) < IMPLEMENTATION_MAX_LINES
     assert set(OBSERVATION_MODEL_NAMES) <= _top_level_definitions(observation_owner)
     assert {"PcbConnectivitySnapshot"} <= _top_level_definitions(snapshot_owner)
     for name in OBSERVATION_MODEL_NAMES:

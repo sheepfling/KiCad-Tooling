@@ -33,8 +33,10 @@ def test_rule_and_implementation_models_have_one_pcb_owner() -> None:
     assert snapshot_type == tuple[PcbFootprintOutlineObservation, ...]
 
     owner = HWREPO / "pcb_via_under_body.py"
+    scan_owner = HWREPO / "design_lint_pcb_via_under_body_scan.py"
     model_owner = HWREPO / "pcb_via_under_body_models.py"
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(scan_owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(model_owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(Path(__file__)) < IMPLEMENTATION_MAX_LINES
     assert line_count(TESTS / "test_pcb_via_under_body.py") < IMPLEMENTATION_MAX_LINES

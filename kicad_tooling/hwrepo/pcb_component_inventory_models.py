@@ -257,16 +257,14 @@ class PcbComponentInventoryCoverageReport(StrictModel):
         if self.pad_net_comparison_status != "COMPLETE" and self.pad_net_mismatches:
             raise ValueError("Only complete PCB pad net comparison can report mismatch rows")
         if self.board_only_footprint_coverage.status == "COMPLETE" and (
-            self.status != "COMPLETE"
-            or self.snapshot_schema not in {"12", "13", "14", "15", "16"}
+            self.status != "COMPLETE" or self.snapshot_schema not in {"12", "13", "14", "15", "16"}
         ):
             raise ValueError("Complete board-only coverage needs complete source-bound inventory")
         if self.board_only_footprint_coverage.status == "BLOCKED" and self.status != "BLOCKED":
             raise ValueError("Blocked board-only coverage must block PCB inventory coverage")
         required_fitted = self.required_fitted_reference_coverage
         if required_fitted.status == "COMPLETE" and (
-            self.status != "COMPLETE"
-            or self.snapshot_schema not in {"12", "13", "14", "15", "16"}
+            self.status != "COMPLETE" or self.snapshot_schema not in {"12", "13", "14", "15", "16"}
         ):
             raise ValueError("Complete required-fitted coverage needs complete native inventory")
         if self.status == "COMPLETE":

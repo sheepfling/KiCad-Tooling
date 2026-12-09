@@ -340,9 +340,7 @@ def evaluate_native_component_inventory_coverage(
         board_sha256=board_sha256,
         snapshot_path=snapshot_path,
         snapshot_sha256=snapshot_sha256,
-        snapshot_schema=cast(
-            Literal["12", "13", "14", "15", "16"], snapshot.schema_version
-        ),
+        snapshot_schema=cast(Literal["12", "13", "14", "15", "16"], snapshot.schema_version),
         kicad_version=snapshot.kicad_version,
         image=snapshot.image,
         probe_sha256=probe_sha256,

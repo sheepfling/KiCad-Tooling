@@ -125,8 +125,7 @@ def pcb_via_under_body_candidates(
         "courtyard_fallback": (str(selected_config.fallback_to_courtyard).lower(),),
     }
     outlines = {
-        (item.reference.casefold(), item.source): item
-        for item in snapshot.footprint_outlines
+        (item.reference.casefold(), item.source): item for item in snapshot.footprint_outlines
     }
     findings: list[Candidate] = []
     for footprint in snapshot.footprints:

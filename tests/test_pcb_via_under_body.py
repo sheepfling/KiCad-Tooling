@@ -115,11 +115,14 @@ def test_via_tangent_to_fab_hull_is_reviewed_but_one_nanometer_clear_is_quiet() 
     tangent = snapshot(via_position_nm=(2_300_000, 0))
     clear = snapshot(via_position_nm=(2_300_001, 0))
 
-    assert len(
-        pcb_via_under_body_candidates(
-            tangent, board_sha256=tangent.board_sha256, snapshot_sha256="e" * 64
+    assert (
+        len(
+            pcb_via_under_body_candidates(
+                tangent, board_sha256=tangent.board_sha256, snapshot_sha256="e" * 64
+            )
         )
-    ) == 1
+        == 1
+    )
     assert (
         pcb_via_under_body_candidates(
             clear, board_sha256=clear.board_sha256, snapshot_sha256="e" * 64
@@ -132,9 +135,7 @@ def test_via_tangent_to_fab_hull_is_reviewed_but_one_nanometer_clear_is_quiet() 
 def test_courtyard_fallback_and_project_scope_overrides_are_explicit() -> None:
     courtyard_only = snapshot(outline_source="courtyard", footprint="Synthetic:QFP-64")
     scoped = PcbViaUnderBodyConfig(footprint_patterns=("*QFP*",))
-    excluded = PcbViaUnderBodyConfig(
-        footprint_patterns=("*QFP*",), exclude_references=("U1",)
-    )
+    excluded = PcbViaUnderBodyConfig(footprint_patterns=("*QFP*",), exclude_references=("U1",))
     explicit = PcbViaUnderBodyConfig(
         footprint_patterns=("never-match",), include_references=("U1",)
     )
@@ -143,17 +144,20 @@ def test_courtyard_fallback_and_project_scope_overrides_are_explicit() -> None:
         courtyard_only,
         board_sha256=courtyard_only.board_sha256,
         snapshot_sha256="e" * 64,
-            config=scoped,
+        config=scoped,
     )
     assert candidate.evidence["outline_source"] == ("courtyard",)
-    assert len(
-        pcb_via_under_body_candidates(
-            courtyard_only,
-            board_sha256=courtyard_only.board_sha256,
-            snapshot_sha256="e" * 64,
-            config=explicit,
+    assert (
+        len(
+            pcb_via_under_body_candidates(
+                courtyard_only,
+                board_sha256=courtyard_only.board_sha256,
+                snapshot_sha256="e" * 64,
+                config=explicit,
+            )
         )
-    ) == 1
+        == 1
+    )
     assert (
         pcb_via_under_body_candidates(
             courtyard_only,
@@ -234,9 +238,7 @@ def test_board_identity_must_match_the_captured_snapshot() -> None:
     board = snapshot()
 
     with pytest.raises(ValueError, match="board hash must match"):
-        pcb_via_under_body_candidates(
-            board, board_sha256="f" * 64, snapshot_sha256="e" * 64
-        )
+        pcb_via_under_body_candidates(board, board_sha256="f" * 64, snapshot_sha256="e" * 64)
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.via_under_body")

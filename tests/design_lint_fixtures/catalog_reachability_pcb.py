@@ -28,6 +28,7 @@ from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
 )
+from kicad_tooling.hwrepo.pcb_via_under_body import pcb_via_under_body_candidates
 from tests import pcb_decoupling_support as _pcb_decoupling_support
 from tests import pcb_rf_antenna_support as _pcb_rf_antenna_support
 from tests.design_lint_fixtures import observed as observed_netlist
@@ -62,6 +63,7 @@ from tests.test_pcb_track_width import (
 from tests.test_pcb_track_width import (
     track as track_width_track,
 )
+from tests.test_pcb_via_under_body import snapshot as via_under_body_snapshot
 
 
 def pcb_rule_ids() -> set[str]:
@@ -416,4 +418,16 @@ def pcb_rule_ids() -> set[str]:
         ),
     )
     result.update(item.rule_id for item in touch_candidates)
+
+    via_snapshot = via_under_body_snapshot()
+    via_candidates = pcb_via_under_body_candidates(
+        via_snapshot,
+        board_sha256=via_snapshot.board_sha256,
+        snapshot_sha256="e" * 64,
+    )
+    via_reachability = candidates(
+        NetlistContract(components={}, nets={}),
+        pcb_via_under_body_candidates=via_candidates,
+    )
+    result.update(item.rule_id for item in via_reachability)
     return result

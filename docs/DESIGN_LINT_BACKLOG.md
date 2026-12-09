@@ -20369,14 +20369,16 @@ acceptance threads while new lint features proceed:
   dimensions or assembly state. The check does not validate native DRC,
   physical assembly, inspection access, rework clearance, or manufacturing
   readiness.
-- **Verification (Docker, Python 3.11.18, 2026-12-09):** Ruff, strict
-  project-wide Pyright, and documentation lint passed. Twelve focused heuristic
-  and architecture tests and 60 catalog, marker, reachability, and backlog
-  tests passed. The schema-consumer slice passed 131 tests; six additional
-  hosted fixture tests passed in a separate run with the public template mounted
-  read-only. All six selected native tests passed across digest-pinned KiCad
-  10.0.0 and 10.0.5, covering the new heuristic plus existing keepout and
-  touch-pad snapshot consumers.
+- **Verification (Docker, Python 3.11.18, 2026-12-09):** The exact focused
+  prerelease CI pipeline passed: Ruff format/check, both configured Alphus
+  profiles, rumdl, mdrepo, 56 selected pytest cases (7,540 deselected), strict
+  project and Windows type checks, wheel/sdist rebuild, and installed-wheel
+  checks against the workflow-pinned public template, including adapted-layout
+  and playtest verification. The selected unit run included the native fault and
+  clear-control cases on digest-pinned KiCad 10.0.0 and 10.0.5. A separate six
+  test native slice also passed across both versions, covering this heuristic
+  and existing keepout and touch-pad snapshot consumers. Earlier focused runs
+  passed the 131-test schema-consumer slice and six hosted fixture cases.
   No private project sources or fixtures were used.
 
 ## Completion and release gate

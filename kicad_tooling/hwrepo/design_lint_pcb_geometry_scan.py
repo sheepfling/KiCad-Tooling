@@ -17,6 +17,10 @@ from .design_lint_pcb_coverage_common import (
 from .design_lint_pcb_geometry_capture import capture_pcb_geometry_source
 from .design_lint_pcb_layout_coverage import layout_coverage_reports
 from .design_lint_pcb_measurement_coverage import measurement_coverage_reports
+from .design_lint_pcb_via_under_body_scan import (
+    pcb_via_under_body_candidates_from_evidence,
+    pcb_via_under_body_scan_disabled,
+)
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_types import Candidate
 from .discovery import ProjectConfig
@@ -54,10 +58,7 @@ from .pcb_track_width_models import (
     PcbTrackWidthCoverageReport,
     PcbTrackWidthMap,
 )
-from .pcb_via_under_body import (
-    pcb_via_under_body_candidates,
-    pcb_via_under_body_unavailable_candidate,
-)
+from .pcb_via_under_body import pcb_via_under_body_unavailable_candidate
 from .project_models import ProjectKind
 
 
@@ -99,16 +100,7 @@ def scan_pcb_geometry(
     required_fitted_reference_mode = inventory_modes.required_fitted_reference
     inventory_required = config.kind is ProjectKind.PCB and inventory_modes.required
     overrides = {item.rule_id: item for item in policy.rules}
-    via_under_body_override = overrides.get("pcb.via_under_body")
-    # The convex hull is deliberately conservative and can cover thermal-pad
-    # vias; require project opt-in until a footprint library/body policy is
-    # available to reduce that false-positive class.
-    via_under_body_mode = (
-        "off" if via_under_body_override is None else via_under_body_override.mode
-    )
-    via_under_body_disabled = (
-        config.kind is not ProjectKind.PCB or via_under_body_mode == "off"
-    )
+    via_under_body_disabled = pcb_via_under_body_scan_disabled(config, policy)
     if (
         decoupling_map is None
         and protection_path_map is None
@@ -321,12 +313,7 @@ def scan_pcb_geometry(
             evidence.command_sha256,
         )
         geometry_candidates = (
-            pcb_via_under_body_candidates(
-                evidence.snapshot,
-                board_sha256=evidence.board_sha256,
-                snapshot_sha256=evidence.snapshot_sha256,
-                config=policy.pcb_via_under_body,
-            )
+            pcb_via_under_body_candidates_from_evidence(evidence, policy.pcb_via_under_body)
             if not via_under_body_disabled
             else ()
         )
