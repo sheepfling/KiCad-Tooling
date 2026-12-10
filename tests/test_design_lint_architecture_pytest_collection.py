@@ -24,6 +24,29 @@ def _is_version_parameter_decorator(decorator: ast.expr) -> bool:
     return isinstance(parameter_names, ast.Constant) and parameter_names.value == "version"
 
 
+def _collect_selected_tests(marker_expression: str) -> subprocess.CompletedProcess[str]:
+    environment = os.environ.copy()
+    environment.pop("KICAD_TEMPLATE_ROOT", None)
+    return subprocess.run(
+        (
+            sys.executable,
+            "-I",
+            "-m",
+            "pytest",
+            "-q",
+            "-m",
+            marker_expression,
+            "--collect-only",
+        ),
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
 def test_selector_architecture_suites_are_in_the_catalog_gate() -> None:
     for module in (
         "tests/test_design_lint_architecture_pytest_markers.py",
@@ -36,25 +59,8 @@ def test_selector_architecture_suites_are_in_the_catalog_gate() -> None:
 
 
 def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
-    environment = os.environ.copy()
-    environment.pop("KICAD_TEMPLATE_ROOT", None)
-    result = subprocess.run(
-        (
-            sys.executable,
-            "-I",
-            "-m",
-            "pytest",
-            "-q",
-            "-m",
-            'design_lint and (design_lint_rule(rule_id="bus.i2c_missing_pullup") or rule_gate_integrity)',
-            "--collect-only",
-        ),
-        cwd=Path(__file__).resolve().parents[1],
-        env=environment,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
+    result = _collect_selected_tests(
+        'design_lint and (design_lint_rule(rule_id="bus.i2c_missing_pullup") or rule_gate_integrity)'
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
@@ -88,6 +94,26 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
     )
     assert "tests/test_design_lint_backlog.py::" not in result.stdout
     assert "tests/test_power_paths.py::" not in result.stdout
+
+
+def test_exact_rule_selector_collects_its_reachability_case() -> None:
+    result = _collect_selected_tests(
+        'design_lint_rule(rule_id="power.open_drain_alert_input_pullup_voltage_review")'
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    reachability_items = tuple(
+        line
+        for line in result.stdout.splitlines()
+        if "tests/test_design_lint_catalog_reachability.py::"
+        "test_every_active_rule_is_reachable_from_synthetic_cases" in line
+    )
+    expected_reachability_item = (
+        "tests/test_design_lint_catalog_reachability.py::"
+        "test_every_active_rule_is_reachable_from_synthetic_cases["
+        "power.open_drain_alert_input_pullup_voltage_review]"
+    )
+    assert reachability_items == (expected_reachability_item,)
 
 
 def test_native_connector_acceptance_uses_version_parameterized_pytest() -> None:
