@@ -34,6 +34,50 @@ _CUT_IN = (
     (5, 3),
     (5, 5),
 )
+_DOUBLE_CUT_IN = (
+    (0, 5),
+    (0, 0),
+    (30, 0),
+    (30, 20),
+    (0, 20),
+    (0, 15),
+    (5, 15),
+    (5, 17),
+    (10, 17),
+    (10, 13),
+    (5, 13),
+    (5, 15),
+    (0, 15),
+    (0, 5),
+    (5, 5),
+    (5, 7),
+    (10, 7),
+    (10, 3),
+    (5, 3),
+    (5, 5),
+)
+_CHAINED_CUT_IN = (
+    (0, 5),
+    (0, 0),
+    (20, 0),
+    (20, 10),
+    (0, 10),
+    (0, 5),
+    (5, 5),
+    (5, 7),
+    (10, 7),
+    (10, 5),
+    (11, 5),
+    (11, 7),
+    (14, 7),
+    (14, 3),
+    (11, 3),
+    (11, 5),
+    (10, 5),
+    (10, 3),
+    (5, 3),
+    (5, 5),
+)
 
 
 @dataclass(frozen=True)
@@ -52,9 +96,9 @@ def _region() -> CopperRegion:
 def test_linear_cut_in_splits_into_outer_contour_and_one_hole() -> None:
     outer, holes = validate_region_contours((*_CUT_IN, _CUT_IN[0]), _PATH, 1)
 
-    assert outer == ((0, 5), (0, 0), (20, 0), (20, 10), (0, 10))
+    assert outer == ((0, 0), (20, 0), (20, 10), (0, 10), (0, 5))
     assert len(holes) == 1
-    assert holes[0] == ((5, 5), (5, 7), (10, 7), (10, 3), (5, 3))
+    assert holes[0] == ((5, 3), (5, 5), (5, 7), (10, 7), (10, 3))
 
 
 def test_region_membership_respects_hole_and_outer_boundaries() -> None:
@@ -65,6 +109,28 @@ def test_region_membership_respects_hole_and_outer_boundaries() -> None:
     assert not point_in_region((7, 5), region)
     assert not point_in_region((5, 5), region)
     assert not point_in_region((5, 6), region)
+
+
+def test_multiple_disjoint_cut_in_holes_remain_excluded_from_region() -> None:
+    outer, holes = validate_region_contours((*_DOUBLE_CUT_IN, _DOUBLE_CUT_IN[0]), _PATH, 1)
+    region = CopperRegion("F.Cu", 0, "RETURN", outer, holes)
+
+    assert len(holes) == 2
+    assert tuple(hole[0] for hole in holes) == ((5, 3), (5, 13))
+    assert point_in_region((2, 10), region)
+    assert not point_in_region((7, 5), region)
+    assert not point_in_region((7, 15), region)
+    assert not point_in_region((5, 15), region)
+    assert point_in_region((20, 10), region)
+
+
+def test_cut_in_tree_can_connect_a_hole_through_another_hole() -> None:
+    outer, holes = validate_region_contours((*_CHAINED_CUT_IN, _CHAINED_CUT_IN[0]), _PATH, 1)
+    region = CopperRegion("F.Cu", 0, "RETURN", outer, holes)
+
+    assert len(holes) == 2
+    assert not point_in_region((7, 5), region)
+    assert not point_in_region((12, 5), region)
 
 
 def test_primitives_in_hole_do_not_touch_copper_but_crossing_strokes_do() -> None:
@@ -98,7 +164,7 @@ def test_diagonal_cut_in_is_rejected_as_unsupported() -> None:
         validate_region_contours((*malformed, malformed[0]), _PATH, 1)
 
 
-def test_repeated_contour_with_multiple_cut_edges_is_rejected() -> None:
+def test_cut_in_with_triple_repeated_vertex_is_rejected() -> None:
     malformed = (*_CUT_IN, (5, 5), (0, 5))
 
     with pytest.raises(GerberInputError, match="repeated contour vertices"):

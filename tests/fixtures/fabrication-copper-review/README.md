@@ -18,9 +18,10 @@ connects both D356 terminals. The native lane removes that region and changes
 its net attribution in output-only mutations.
 
 The native lane also exports the tooling-owned
-`pcb-return-zone-connected.kicad_pcb` thermal-relief control. Its region stays
-outside the simple-contour profile and must return `UNSUPPORTED_EVIDENCE` on
-both supported KiCad versions.
+`pcb-return-zone-connected.kicad_pcb` thermal-relief control. Its exported
+polygon must match two D356 terminals on both supported KiCad versions. An
+output-only removal of its F.Cu region must expose the open same-net path; this
+checks copper connectivity, not thermal performance or spoke adequacy.
 
 The `zone-hole/` outputs come from the synthetic `zone-hole.kicad_pcb` board.
 It places a SIGNAL terminal within a RETURN zone's clearance, so KiCad emits a
@@ -29,6 +30,14 @@ all three D356 terminals while keeping the foreign-net pad out of RETURN
 copper. The native lane replaces only the F.Cu Gerber region with a filled
 rectangle; the unchanged D356 then provides the fault control for detected
 cross-net copper contact.
+
+The `zone-multiple-holes/` outputs come from the separate synthetic
+`zone-multiple-holes.kicad_pcb` source. Its RETURN zone contains two clearances
+for distinct foreign-net terminals in one Gerber region. The valid control
+matches all four terminals; replacing that output region with a filled
+rectangle must localize cross-net contact to both signal nets while retaining
+the source board and D356. Exact native exports run for both pinned KiCad 10
+versions.
 
 The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source board on the exact KiCad 10.0.0 and

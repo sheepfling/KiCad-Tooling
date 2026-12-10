@@ -746,16 +746,29 @@ standalone parity work when it closes a demonstrated feature regression.
   narrower supported hole profile.
 - **LINT-368 extension verified — Bound one simple zone cut-in hole
   (2026-12-10):** The accepted profile includes a single horizontal or vertical
-  cut-in hole whose closed linear contour is strictly contained and whose duplicated cut
-  segment touches each contour only at an endpoint. A tooling-owned board with
+  cut-in hole whose closed linear contour is strictly contained and whose
+  duplicated cut segment touches each contour only at an endpoint. A tooling-owned board with
   a foreign-net terminal inside the zone is the valid control; filling the
   hole in output-only Gerber evidence must report `CROSS_NET_COPPER_CONTACT`
   while retaining the original D356. Pure geometry tests cover containment,
   boundaries, strokes, invalid cut-ins, and a separate region inside the hole.
   The focused parser/service/receipt selection passed 33 tests with the two
   opt-in native cases skipped; the digest-pinned Docker lane then passed both
-  KiCad 10.0.0 and 10.0.5. Multiple/ambiguous holes, arcs, thermal relief, and
-  other self-touching contours remain `REVIEW`.
+  KiCad 10.0.0 and 10.0.5. Multiple or ambiguous holes, arcs, thermal relief,
+  and other self-touching contours remain `REVIEW` at this milestone.
+- **LINT-368 extension verified — Multiple cut-in holes and bounded polygonal
+  thermal relief (2026-12-10):** The parser reconstructs one outer contour and
+  multiple pairwise disjoint hole contours. Axis-aligned duplicated cut edges
+  must form a tree connecting every contour; ambiguous branches,
+  nested/touching holes, and out-of-profile geometry remain `REVIEW`. A
+  synthetic board with two foreign-net terminals inside one RETURN zone matches
+  four terminals; filling the copied Gerber region localizes both distinct
+  cross-net contacts with D356 unchanged. A second native control matches two
+  terminals through one polygonal thermal-relief region. Removing that region
+  from copied output reports `OPEN_NET_COMPONENTS`. The focused selection
+  passes 38 tests and the exact pinned KiCad 10.0.0/10.0.5 Docker lane passes
+  both versions. This verifies copper connectivity within the parser profile,
+  not thermal performance or spoke adequacy.
 - **LINT-368 receipt schema guard (2026-12-10):** Native copper and drill
   fixture receipts now use strict typed models. The architecture regression
   checks JSON round-trips and rejects a copper receipt that omits a reviewed
@@ -20471,17 +20484,21 @@ acceptance threads while new lint features proceed:
   geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
   straight circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at most
-  512 vertices, including one bounded horizontal or vertical cut-in hole. It
+  512 vertices, including multiple bounded horizontal or vertical cut-in
+  holes joined by an unambiguous contour tree. It
   reports missing D356 pad flashes, disconnected same-net
   components, cross-net copper contact, and unlisted copper nets. Export,
   verification, and parsers consume captured fabrication bytes; receipt
   artifact hashes come from those same bytes, with file identity and input
   inventory rechecked after review.
+  Polygonal thermal-relief copper is included when its exported region meets
+  that same profile; the result does not assess thermal performance or spoke
+  adequacy.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Regions with arcs, multiple or
-  ambiguous holes, multiple contours, or self-intersection, clear polarity, non-circular
-  apertures, incomplete stacks, assembly variants, and partial plated-via spans
-  remain `REVIEW`. See
+  pad flashes on every selected copper layer. Regions with arcs, touching,
+  nested, or ambiguously joined holes, multiple contours, or self-intersection,
+  clear polarity, non-circular apertures, incomplete stacks, assembly variants,
+  and partial plated-via spans remain `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
   review-only and does not authorize fabrication.
 - **Required fixture matrix:** Intact control; omitted plated-via and unplated
@@ -20490,8 +20507,11 @@ acceptance threads while new lint features proceed:
   bridge between nets; missing pad copper;
   connected plated through-via control; partial-via-span REVIEW control;
   simple solid-zone control; removed-zone open; wrong-net-zone contact;
-  foreign-net pad inside a zone-hole control and output-only filled-hole fault;
-  unsupported thermal/self-touching contour; mutation-after-capture rejection;
+  foreign-net pad inside one- and two-hole controls, with output-only
+  filled-region faults that localize each cross-net terminal;
+  polygonal thermal-zone connectivity control and output-only removed-region
+  open fault; unsupported out-of-profile self-touching contour;
+  mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports
   on the exact supported KiCad 10.0.0 and 10.0.5 images and retain normalized

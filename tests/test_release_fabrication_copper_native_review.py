@@ -45,13 +45,14 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     receipt = NativeFabricationCopperReceipt.model_validate_json(receipt_path.read_bytes())
     result = receipt.model_dump(mode="json")
 
-    assert result["schema_version"] == "2"
+    assert result["schema_version"] == "4"
     assert result["status"] == "PASS"
     assert result["fixture"] == "pcb-return-isolation-bridged.kicad_pcb"
     assert result["via_fixture"] == "pcb-return-alternate-layer-via.kicad_pcb"
     assert result["zone_fixture"] == "pcb-return-copper-zone-solid.kicad_pcb"
     assert result["thermal_zone_fixture"] == "pcb-return-zone-connected.kicad_pcb"
     assert result["zone_hole_fixture"] == "zone-hole.kicad_pcb"
+    assert result["multiple_zone_holes_fixture"] == "zone-multiple-holes.kicad_pcb"
     assert result["kicad_version"] == version
     assert result["repeatable"] is True
     assert result["source_unchanged"] is True
@@ -64,7 +65,9 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
         "partial_via_span",
         "zone_open",
         "zone_short",
+        "thermal_zone_region_removed",
         "zone_hole_filled",
+        "multiple_zone_holes_filled",
     }
     assert result["control"]["status"] == "MATCHED"
     assert result["control"]["terminal_count"] == 6
@@ -80,10 +83,18 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     assert result["zone_hole_control"]["terminal_count"] == 3
     assert result["zone_hole_control"]["primitive_count"] == 3
     assert result["zone_hole_control"]["region_count"] == 1
-    assert result["thermal_zone_review"]["status"] == "REVIEW"
-    assert [finding["code"] for finding in result["thermal_zone_review"]["findings"]] == [
-        "UNSUPPORTED_EVIDENCE"
-    ]
+    assert result["multiple_zone_holes_control"]["status"] == "MATCHED"
+    assert result["multiple_zone_holes_control"]["terminal_count"] == 4
+    assert result["multiple_zone_holes_control"]["primitive_count"] == 4
+    assert result["multiple_zone_holes_control"]["region_count"] == 1
+    assert result["thermal_zone_control"]["status"] == "MATCHED"
+    assert result["thermal_zone_control"]["terminal_count"] == 2
+    assert result["thermal_zone_control"]["primitive_count"] == 2
+    assert result["thermal_zone_control"]["region_count"] == 1
+    assert result["thermal_zone_region_removed_fault"]["status"] == "REVIEW"
+    assert "OPEN_NET_COMPONENTS" in {
+        finding["code"] for finding in result["thermal_zone_region_removed_fault"]["findings"]
+    }
     assert result["missing_pad_fault"]["status"] == "REVIEW"
     assert "MISSING_TERMINAL_COPPER" in {
         finding["code"] for finding in result["missing_pad_fault"]["findings"]
@@ -112,6 +123,13 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     assert "CROSS_NET_COPPER_CONTACT" in {
         finding["code"] for finding in result["zone_hole_filled_fault"]["findings"]
     }
+    assert result["multiple_zone_holes_filled_fault"]["status"] == "REVIEW"
+    multiple_hole_cross_nets = {
+        tuple(finding["nets"])
+        for finding in result["multiple_zone_holes_filled_fault"]["findings"]
+        if finding["code"] == "CROSS_NET_COPPER_CONTACT"
+    }
+    assert {("RETURN", "SIGNAL"), ("RETURN", "SIGNAL_B")} <= multiple_hole_cross_nets
     assert "OPEN_NET_COMPONENTS" not in {
         finding["code"] for finding in result["partial_via_fault"]["findings"]
     }

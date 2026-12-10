@@ -63,6 +63,16 @@ def _copy_fixture(tmp_path: Path, source_directory: Path = _FIXTURES) -> tuple[P
     return fcu, bcu, d356
 
 
+def _fill_region_with_fixture_bounds(original: str) -> str:
+    region_start = original.index("G36*\n")
+    region_end = original.index("G37*\n", region_start) + len("G37*\n")
+    filled_region = (
+        "G36*\nX0Y0D02*\nG01*\nX20000000Y0D01*\n"
+        "X20000000Y-10000000D01*\nX0Y-10000000D01*\nX0Y0D01*\nG37*\n"
+    )
+    return original[:region_start] + filled_region + original[region_end:]
+
+
 def test_native_export_control_matches_every_terminal_and_net() -> None:
     report = _review(
         _FIXTURES / "board-F_Cu.gbr",
@@ -169,13 +179,7 @@ def test_native_cut_in_zone_hole_matches_foreign_net_terminal() -> None:
 def test_filling_native_cut_in_zone_hole_reports_cross_net_contact(tmp_path: Path) -> None:
     fcu, bcu, d356 = _copy_fixture(tmp_path, _ZONE_HOLE)
     original = fcu.read_text(encoding="ascii")
-    region_start = original.index("G36*\n")
-    region_end = original.index("G37*\n", region_start) + len("G37*\n")
-    filled_region = (
-        "G36*\nX0Y0D02*\nG01*\nX20000000Y0D01*\n"
-        "X20000000Y-10000000D01*\nX0Y-10000000D01*\nX0Y0D01*\nG37*\n"
-    )
-    mutated = original[:region_start] + filled_region + original[region_end:]
+    mutated = _fill_region_with_fixture_bounds(original)
     assert mutated != original
     fcu.write_text(mutated, encoding="ascii")
 
@@ -186,6 +190,38 @@ def test_filling_native_cut_in_zone_hole_reports_cross_net_contact(tmp_path: Pat
     ]
     assert report.status == "REVIEW"
     assert any(finding.nets == ("RETURN", "SIGNAL") for finding in cross_net)
+
+
+def test_native_zone_with_two_holes_matches_both_foreign_net_terminals() -> None:
+    multiple = _FIXTURES / "zone-multiple-holes"
+    report = _review(
+        multiple / "board-F_Cu.gbr",
+        multiple / "board-B_Cu.gbr",
+        multiple / "board.d356",
+    )
+
+    assert report.status == "MATCHED"
+    assert report.terminal_count == 4
+    assert report.primitive_count == 4
+    assert report.region_count == 1
+    assert report.findings == ()
+
+
+def test_filling_two_native_zone_holes_reports_each_cross_net_contact(tmp_path: Path) -> None:
+    multiple = _FIXTURES / "zone-multiple-holes"
+    fcu, bcu, d356 = _copy_fixture(tmp_path, multiple)
+    original = fcu.read_text(encoding="ascii")
+    mutated = _fill_region_with_fixture_bounds(original)
+    assert mutated != original
+    fcu.write_text(mutated, encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+    cross_nets = {
+        finding.nets for finding in report.findings if finding.code == "CROSS_NET_COPPER_CONTACT"
+    }
+
+    assert report.status == "REVIEW"
+    assert {("RETURN", "SIGNAL"), ("RETURN", "SIGNAL_B")} <= cross_nets
 
 
 def test_removing_native_zone_reports_disconnected_same_net_pads(tmp_path: Path) -> None:

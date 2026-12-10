@@ -18,7 +18,7 @@ class GerberInputError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CopperRegion:
-    """A bounded linear copper region with an optional cut-in hole."""
+    """A bounded linear copper region with optional cut-in holes."""
 
     layer: str
     layer_index: int
@@ -86,7 +86,7 @@ def validate_region_vertices(
 def validate_region_contours(
     coordinates: Sequence[Point2], path: Path, line_number: int
 ) -> tuple[tuple[Point2, ...], tuple[tuple[Point2, ...], ...]]:
-    """Validate a simple linear region or one axis-aligned linear cut-in hole."""
+    """Validate a simple linear region with bounded axis-aligned cut-in holes."""
     if len(coordinates) < 4 or coordinates[0] != coordinates[-1]:
         return validate_region_vertices(coordinates, path, line_number), ()
     vertices = tuple(coordinates[:-1])
@@ -94,69 +94,202 @@ def validate_region_contours(
         raise GerberInputError(
             f"{path.name}:{line_number} region exceeds {_MAX_REGION_VERTICES} vertices"
         )
-    repeated = {point for point, count in Counter(vertices).items() if count > 1}
+    vertex_counts = Counter(vertices)
+    repeated = {point for point, count in vertex_counts.items() if count > 1}
     if not repeated:
         return validate_region_vertices(coordinates, path, line_number), ()
-    if len(repeated) != 2 or any(Counter(vertices)[point] != 2 for point in repeated):
+    if any(vertex_counts[point] != 2 for point in repeated):
         raise GerberInputError(
             f"{path.name}:{line_number} region has unsupported repeated contour vertices"
         )
-
-    first_endpoint, second_endpoint = tuple(repeated)
-    if first_endpoint == second_endpoint or not (
-        first_endpoint[0] == second_endpoint[0] or first_endpoint[1] == second_endpoint[1]
+    edges = _contour_edges(vertices)
+    reverse_pairs = _reverse_edge_pairs(edges)
+    paired_edges = {index for pair in reverse_pairs for index in pair}
+    cut_endpoints = {point for pair in reverse_pairs for index in pair for point in edges[index]}
+    if (
+        not reverse_pairs
+        or len(paired_edges) != len(reverse_pairs) * 2
+        or cut_endpoints != repeated
+        or len(cut_endpoints) != len(reverse_pairs) * 2
+    ):
+        raise GerberInputError(
+            f"{path.name}:{line_number} region does not have unambiguous cut-ins"
+        )
+    if any(
+        edges[first][0][0] != edges[first][1][0] and edges[first][0][1] != edges[first][1][1]
+        for first, _second in reverse_pairs
     ):
         raise GerberInputError(
             f"{path.name}:{line_number} region cut-in is not horizontal or vertical"
         )
+    boundary_edges = tuple(edge for index, edge in enumerate(edges) if index not in paired_edges)
+    rings = _rings_from_edges(boundary_edges, path, line_number)
+    if len(rings) != len(reverse_pairs) + 1:
+        raise GerberInputError(
+            f"{path.name}:{line_number} region cut-ins do not identify separate hole contours"
+        )
+    outer_index = _outer_ring_index(rings)
+    if outer_index is None:
+        raise GerberInputError(
+            f"{path.name}:{line_number} region has no unique contour containing every hole"
+        )
+    outer = rings[outer_index]
+    holes = tuple(ring for index, ring in enumerate(rings) if index != outer_index)
+    if any(_signed_area(outer) * _signed_area(hole) >= 0 for hole in holes):
+        raise GerberInputError(
+            f"{path.name}:{line_number} hole winding differs from its outer ring"
+        )
+    if not _holes_are_disjoint(holes):
+        raise GerberInputError(f"{path.name}:{line_number} hole contours overlap or nest")
+    if not _cut_ins_connect_contours(outer, holes, reverse_pairs, edges):
+        raise GerberInputError(
+            f"{path.name}:{line_number} region cut-ins are outside the supported linear profile"
+        )
+    return outer, tuple(sorted(holes, key=lambda ring: ring[0]))
 
-    edges = tuple(
-        (vertices[index], vertices[(index + 1) % len(vertices)]) for index in range(len(vertices))
-    )
-    reverse_pairs = tuple(
+
+def _reverse_edge_pairs(
+    edges: Sequence[tuple[Point2, Point2]],
+) -> tuple[tuple[int, int], ...]:
+    return tuple(
         (first_index, second_index)
         for first_index, (start, end) in enumerate(edges)
         for second_index in range(first_index + 2, len(edges))
-        if start == edges[second_index][1] and end == edges[second_index][0]
+        if not (first_index == 0 and second_index == len(edges) - 1)
+        and start == edges[second_index][1]
+        and end == edges[second_index][0]
     )
-    if len(reverse_pairs) != 1:
-        raise GerberInputError(
-            f"{path.name}:{line_number} region does not have one unambiguous cut-in"
-        )
 
-    first_index, second_index = reverse_pairs[0]
-    for reverse_index in (first_index, second_index):
-        start_index = (reverse_index + 1) % len(vertices)
-        rotated = vertices[start_index:] + vertices[:start_index]
-        forward_index = next(
-            (
-                index
-                for index in range(len(rotated) - 1)
-                if rotated[index] == rotated[0] and rotated[index + 1] == rotated[-1]
-            ),
-            None,
-        )
-        if forward_index is None or forward_index < 2:
-            continue
-        if rotated[-1] != rotated[forward_index + 1]:
-            continue
-        outer_coordinates = rotated[: forward_index + 1]
-        hole_coordinates = rotated[forward_index + 1 :]
-        try:
-            outer = validate_region_vertices(outer_coordinates, path, line_number)
-            hole = validate_region_vertices(hole_coordinates, path, line_number)
-        except GerberInputError:
-            continue
-        if _signed_area(outer) * _signed_area(hole) >= 0:
-            continue
-        cut_start, cut_end = rotated[0], rotated[forward_index + 1]
-        if not _cut_in_bounds(outer, hole, cut_start, cut_end):
-            continue
-        return outer, (hole,)
 
-    raise GerberInputError(
-        f"{path.name}:{line_number} region cut-in is outside the supported linear profile"
+def _rings_from_edges(
+    edges: Sequence[tuple[Point2, Point2]], path: Path, line_number: int
+) -> tuple[tuple[Point2, ...], ...]:
+    outgoing: dict[Point2, Point2] = {}
+    incoming: dict[Point2, Point2] = {}
+    for start, end in edges:
+        if start in outgoing or end in incoming:
+            raise GerberInputError(f"{path.name}:{line_number} region contours touch or branch")
+        outgoing[start] = end
+        incoming[end] = start
+    if set(outgoing) != set(incoming):
+        raise GerberInputError(f"{path.name}:{line_number} region has open cut contours")
+
+    unvisited = set(outgoing)
+    rings: list[tuple[Point2, ...]] = []
+    while unvisited:
+        start = min(unvisited)
+        current = start
+        contour: list[Point2] = []
+        while current in unvisited:
+            unvisited.remove(current)
+            contour.append(current)
+            current = outgoing[current]
+        if current != start:
+            raise GerberInputError(f"{path.name}:{line_number} region contours merge")
+        rings.append(validate_region_vertices((*contour, start), path, line_number))
+    return tuple(rings)
+
+
+def _outer_ring_index(rings: Sequence[tuple[Point2, ...]]) -> int | None:
+    candidates = tuple(
+        index
+        for index, outer in enumerate(rings)
+        if all(
+            index == inner_index or _contour_strictly_contains(outer, inner)
+            for inner_index, inner in enumerate(rings)
+        )
     )
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def _contour_strictly_contains(outer: tuple[Point2, ...], inner: tuple[Point2, ...]) -> bool:
+    inside, boundary = _point_in_contour(inner[0], outer)
+    if not inside or boundary:
+        return False
+    return not any(
+        segments_intersect(outer_start, outer_end, inner_start, inner_end)
+        for outer_start, outer_end in _contour_edges(outer)
+        for inner_start, inner_end in _contour_edges(inner)
+    )
+
+
+def _holes_are_disjoint(holes: Sequence[tuple[Point2, ...]]) -> bool:
+    return all(
+        not _point_in_contour(first[0], second)[0]
+        and not _point_in_contour(second[0], first)[0]
+        and not any(
+            segments_intersect(first_start, first_end, second_start, second_end)
+            for first_start, first_end in _contour_edges(first)
+            for second_start, second_end in _contour_edges(second)
+        )
+        for first_index, first in enumerate(holes)
+        for second in holes[first_index + 1 :]
+    )
+
+
+def _cut_ins_connect_contours(
+    outer: tuple[Point2, ...],
+    holes: Sequence[tuple[Point2, ...]],
+    reverse_pairs: Sequence[tuple[int, int]],
+    edges: Sequence[tuple[Point2, Point2]],
+) -> bool:
+    ring_by_index = (outer, *holes)
+    connections: dict[int, set[int]] = {index: set() for index in range(len(ring_by_index))}
+    connected_cut_points: set[tuple[int, Point2]] = set()
+    connected_ring_pairs: set[frozenset[int]] = set()
+    cuts: list[tuple[Point2, Point2]] = []
+    for first_index, _second_index in reverse_pairs:
+        start, end = edges[first_index]
+        if start == end or not (start[0] == end[0] or start[1] == end[1]):
+            return False
+        start_rings = _rings_containing_boundary_point(start, ring_by_index)
+        end_rings = _rings_containing_boundary_point(end, ring_by_index)
+        if len(start_rings) != 1 or len(end_rings) != 1 or start_rings == end_rings:
+            return False
+        first_ring, second_ring = start_rings[0], end_rings[0]
+        ring_pair = frozenset((first_ring, second_ring))
+        if ring_pair in connected_ring_pairs or any(
+            endpoint in connected_cut_points
+            for endpoint in ((first_ring, start), (second_ring, end))
+        ):
+            return False
+        if not _cut_in_touches_only_at_vertex(ring_by_index[first_ring], start, end):
+            return False
+        if not _cut_in_touches_only_at_vertex(ring_by_index[second_ring], end, start):
+            return False
+        for other_index, ring in enumerate(ring_by_index):
+            if other_index in (first_ring, second_ring):
+                continue
+            if any(
+                segments_intersect(start, end, ring_start, ring_end)
+                for ring_start, ring_end in _contour_edges(ring)
+            ):
+                return False
+        connected_ring_pairs.add(ring_pair)
+        connected_cut_points.update(((first_ring, start), (second_ring, end)))
+        connections[first_ring].add(second_ring)
+        connections[second_ring].add(first_ring)
+        cuts.append((start, end))
+    if len(connected_ring_pairs) != len(ring_by_index) - 1:
+        return False
+    visited = {0}
+    pending = [0]
+    while pending:
+        for neighbor in connections[pending.pop()]:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                pending.append(neighbor)
+    return len(visited) == len(ring_by_index) and not any(
+        segments_intersect(*first, *second)
+        for first_index, first in enumerate(cuts)
+        for second in cuts[first_index + 1 :]
+    )
+
+
+def _rings_containing_boundary_point(
+    point: Point2, rings: Sequence[tuple[Point2, ...]]
+) -> tuple[int, ...]:
+    return tuple(index for index, ring in enumerate(rings) if _point_in_contour(point, ring)[1])
 
 
 def point_in_region(point: Point2, region: CopperRegion) -> bool:
@@ -225,26 +358,6 @@ def _signed_area(vertices: Sequence[Point2]) -> int:
         vertices[index][0] * vertices[(index + 1) % len(vertices)][1]
         - vertices[(index + 1) % len(vertices)][0] * vertices[index][1]
         for index in range(len(vertices))
-    )
-
-
-def _cut_in_bounds(
-    outer: tuple[Point2, ...],
-    hole: tuple[Point2, ...],
-    cut_start: Point2,
-    cut_end: Point2,
-) -> bool:
-    inside, boundary = _point_in_contour(hole[0], outer)
-    if not inside or boundary:
-        return False
-    if any(
-        segments_intersect(outer_start, outer_end, hole_start, hole_end)
-        for outer_start, outer_end in _contour_edges(outer)
-        for hole_start, hole_end in _contour_edges(hole)
-    ):
-        return False
-    return _cut_in_touches_only_at_vertex(outer, cut_start, cut_end) and (
-        _cut_in_touches_only_at_vertex(hole, cut_end, cut_start)
     )
 
 

@@ -21,6 +21,9 @@ pytestmark = pytest.mark.architecture
 _ROOT = Path(__file__).parents[1]
 _MODEL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_receipt_models.py"
 _COPPER_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_review.py"
+_COPPER_SUPPORT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_support.py"
+_COPPER_ZONE_HOLES_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_zone_holes.py"
+_COPPER_THERMAL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_thermal.py"
 _DRILL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_drill_review.py"
 
 
@@ -75,6 +78,38 @@ def test_native_lanes_construct_the_owned_receipt_model(path: Path, owner_name: 
     assert "from typing import Any" not in source
 
 
+def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
+    assert all(
+        len(path.read_text(encoding="utf-8").splitlines()) < 500
+        for path in (
+            _COPPER_PATH,
+            _COPPER_SUPPORT_PATH,
+            _COPPER_ZONE_HOLES_PATH,
+            _COPPER_THERMAL_PATH,
+        )
+    )
+    assert _imports(_COPPER_SUPPORT_PATH) == {
+        "pathlib",
+        "ci_hosted_fabrication_support",
+        "hwrepo.release_fabrication_copper_models",
+        "hwrepo.release_fabrication_copper_review",
+    }
+    assert _imports(_COPPER_ZONE_HOLES_PATH) == {
+        "dataclasses",
+        "pathlib",
+        "ci_hosted_fabrication_copper_support",
+        "hwrepo.release_fabrication_copper_models",
+    }
+    assert _imports(_COPPER_THERMAL_PATH) == {
+        "dataclasses",
+        "pathlib",
+        "ci_hosted_fabrication_copper_support",
+        "hwrepo.release_fabrication_copper_models",
+    }
+    assert "ci_hosted_fabrication_copper_zone_holes" in _imports(_COPPER_PATH)
+    assert "ci_hosted_fabrication_copper_thermal" in _imports(_COPPER_PATH)
+
+
 def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     fixture_root = _ROOT / "tests/fixtures/fabrication-native-review-receipts"
     copper = NativeFabricationCopperReceipt.model_validate_json(
@@ -85,7 +120,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     )
 
     assert isinstance(copper.control, FabricationCopperReview)
-    assert copper.schema_version == "2"
+    assert copper.schema_version == "4"
     assert set(copper.mutated_gerber_sha256) == {
         "missing_pad",
         "open",
@@ -93,7 +128,9 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
         "partial_via_span",
         "zone_open",
         "zone_short",
+        "thermal_zone_region_removed",
         "zone_hole_filled",
+        "multiple_zone_holes_filled",
     }
     assert NativeFabricationCopperReceipt.model_validate_json(copper.model_dump_json()) == copper
     assert isinstance(drill.control, FabricationDrillReview)
@@ -102,6 +139,6 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     invalid_copper = copper.model_dump(mode="json")
     mutations = invalid_copper["mutated_gerber_sha256"]
     assert isinstance(mutations, dict)
-    mutations.pop("zone_hole_filled")
+    mutations.pop("thermal_zone_region_removed")
     with pytest.raises(ValidationError, match="identify every reviewed Gerber mutation"):
         NativeFabricationCopperReceipt.model_validate_json(json.dumps(invalid_copper))

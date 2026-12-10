@@ -1,0 +1,125 @@
+"""Native cut-in-hole controls and output-only copper mutations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .ci_hosted_fabrication_copper_support import (
+    replace_gerber as _replace_gerber,
+)
+from .ci_hosted_fabrication_copper_support import (
+    require_finding as _require_finding,
+)
+from .ci_hosted_fabrication_copper_support import (
+    review_artifact_hashes as _review_artifact_hashes,
+)
+from .ci_hosted_fabrication_copper_support import (
+    review_copper_outputs as _review,
+)
+from .hwrepo.release_fabrication_copper_models import FabricationCopperReview
+
+
+@dataclass(frozen=True, slots=True)
+class NativeCopperZoneHoleEvidence:
+    """Retained controls and faults for one and multiple zone holes."""
+
+    single_control: FabricationCopperReview
+    multiple_control: FabricationCopperReview
+    single_fault: FabricationCopperReview
+    multiple_fault: FabricationCopperReview
+    single_artifact_hashes: dict[str, str]
+    multiple_artifact_hashes: dict[str, str]
+    single_d356: Path
+    multiple_d356: Path
+    single_mutated_gerber: Path
+    multiple_mutated_gerber: Path
+
+
+def review_zone_hole_exports(
+    first_output: Path, fault_directory: Path, kicad_version: str
+) -> NativeCopperZoneHoleEvidence:
+    """Validate native hole controls and fill each cutout in copied Gerbers."""
+    single_directory = first_output / "zone-hole"
+    multiple_directory = first_output / "multiple-zone-holes"
+    single_d356 = single_directory / "board.d356"
+    multiple_d356 = multiple_directory / "board.d356"
+    single_gerbers = tuple(sorted(single_directory.glob("*.gbr")))
+    multiple_gerbers = tuple(sorted(multiple_directory.glob("*.gbr")))
+    single_hashes = _review_artifact_hashes(single_directory)
+    multiple_hashes = _review_artifact_hashes(multiple_directory)
+
+    single_control = _review(single_gerbers, single_d356, kicad_version)
+    _require_control(single_control, terminal_count=3)
+    multiple_control = _review(multiple_gerbers, multiple_d356, kicad_version)
+    _require_control(multiple_control, terminal_count=4)
+
+    single_fault_path = _fill_zone_region(single_gerbers, fault_directory, "single-hole")
+    single_fault = _review(
+        _replace_gerber(single_gerbers, _front_copper(single_gerbers), single_fault_path),
+        single_d356,
+        kicad_version,
+    )
+    _require_finding(single_fault, "CROSS_NET_COPPER_CONTACT")
+
+    multiple_fault_path = _fill_zone_region(multiple_gerbers, fault_directory, "multiple-holes")
+    multiple_fault = _review(
+        _replace_gerber(multiple_gerbers, _front_copper(multiple_gerbers), multiple_fault_path),
+        multiple_d356,
+        kicad_version,
+    )
+    _require_finding(multiple_fault, "CROSS_NET_COPPER_CONTACT")
+    cross_net_pairs = {
+        finding.nets
+        for finding in multiple_fault.findings
+        if finding.code == "CROSS_NET_COPPER_CONTACT"
+    }
+    if not {("RETURN", "SIGNAL"), ("RETURN", "SIGNAL_B")}.issubset(cross_net_pairs):
+        raise ValueError(
+            "Filled multiple-zone-holes fault did not localize both terminals: "
+            f"{multiple_fault.findings}"
+        )
+
+    return NativeCopperZoneHoleEvidence(
+        single_control=single_control,
+        multiple_control=multiple_control,
+        single_fault=single_fault,
+        multiple_fault=multiple_fault,
+        single_artifact_hashes=single_hashes,
+        multiple_artifact_hashes=multiple_hashes,
+        single_d356=single_d356,
+        multiple_d356=multiple_d356,
+        single_mutated_gerber=single_fault_path,
+        multiple_mutated_gerber=multiple_fault_path,
+    )
+
+
+def _require_control(report: FabricationCopperReview, *, terminal_count: int) -> None:
+    if (
+        report.status != "MATCHED"
+        or report.terminal_count != terminal_count
+        or report.primitive_count != terminal_count
+        or report.region_count != 1
+    ):
+        raise ValueError(f"Native zone-hole control did not match: {report.findings}")
+
+
+def _fill_zone_region(gerbers: tuple[Path, ...], fault_directory: Path, prefix: str) -> Path:
+    front_copper = _front_copper(gerbers)
+    original = front_copper.read_text(encoding="ascii")
+    start = original.index("G36*\n")
+    end = original.index("G37*\n", start) + len("G37*\n")
+    filled_region = (
+        "G36*\nX0Y0D02*\nG01*\nX20000000Y0D01*\n"
+        "X20000000Y-10000000D01*\nX0Y-10000000D01*\nX0Y0D01*\nG37*\n"
+    )
+    mutated = fault_directory / f"{prefix}-filled-{front_copper.name}"
+    mutated.write_text(original[:start] + filled_region + original[end:], encoding="ascii")
+    return mutated
+
+
+def _front_copper(gerbers: tuple[Path, ...]) -> Path:
+    path = next((item for item in gerbers if "F_Cu" in item.name), None)
+    if path is None:
+        raise ValueError("Native zone-hole output did not contain F.Cu")
+    return path
