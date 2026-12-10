@@ -7775,10 +7775,11 @@ control are documented in the
 
 #### LINT-018 — Test-point and programming-access coverage
 
-- **Status:** Implemented v4. The schematic, PCB pad-surface, and optional
+- **Status:** Implemented v5. The schematic, PCB pad-surface, and optional
   probe envelope checks are reported separately. Each endpoint can require
   front, back, or either exposed board side. Envelope values are project-
-  authored and use deterministic KiCad 10 pad geometry.
+  authored and use deterministic KiCad 10 geometry for circular or oval,
+  undrilled target pads.
 - **Problem:** Required rails, programming signals, or factory measurement
   nodes may lack an accessible, project-approved test point.
 - **Evidence and check:** `test_access` declares each in-scope net as either
@@ -7788,20 +7789,23 @@ control are documented in the
   electrical type, and exact net assignment. The optional, independently
   required PCB stage checks the exact placed footprint/pad, expected net, and
   outer copper plus the corresponding solder-mask layer declaration on the
-  project-selected approach side. An optional circular probe envelope measures
+  project-selected approach side. An optional probe envelope measures
   from that pad center to the nearest fitted, mask-layer-assigned different-net
   pad on each requested side. Native KiCad evidence also measures the target
-  aperture for circular, undrilled pads from the pad size and its resolved
-  solder-mask expansion. The target aperture must fit the project-authored tip
-  diameter plus twice its edge clearance; foreign-pad clearance must fit the
-  authored tip radius plus edge clearance. Requirements
-  round upward to a whole nanometer; measured distances round down to avoid an
-  optimistic floating-point boundary result. For a circular pad, the native
-  probe uses its layer-specific copper size plus KiCad's resolved
+  aperture for circular or oval, undrilled pads from the pad size and its
+  resolved solder-mask expansion. For an oval, the native probe uses the
+  smaller mask-layer pad-size axis plus the resolved expansion as the
+  inscribed-circle diameter. The target aperture must fit the project-authored
+  tip diameter plus twice its edge clearance; foreign-pad clearance must fit
+  the authored tip radius plus edge clearance. Requirements round upward to a
+  whole nanometer; measured distances round down to avoid an optimistic
+  floating-point boundary result. For a circular pad, the native probe uses
+  its layer-specific copper size plus KiCad's resolved
   `PAD.GetSolderMaskExpansion` value in the [KiCad 10 PAD API][kicad10-pad].
-- **Boundary:** The envelope scan skips DNP and same-net pads. Only circular,
-  undrilled target apertures have a deterministic fit measurement; other
-  shapes and drilled pads remain unproven and fail the configured requirement.
+- **Boundary:** The envelope scan skips DNP and same-net pads. Circular and
+  oval, undrilled target apertures have a deterministic fit measurement;
+  rectangular, custom, other shapes and drilled pads remain unproven and fail
+  the configured requirement.
   The check does not inspect exposed tracks, vias, copper-zone mask openings,
   component bodies, fixtures, covers, mechanical reach, or manufacturing test
   coverage. A pass is limited to the measured target aperture and pad-neighbor
@@ -7813,17 +7817,21 @@ control are documented in the
   handling, and CLI/MCP parity. The digest-pinned native fixture lane exercises
   a packaged synthetic PCB through KiCad 10.0.0 or 10.0.5, asserting exact
   front/back obstacle identity and distance, circular mask aperture bounds,
-  same-net/DNP exclusion, unconnected-pad reporting, unavailable-side handling,
-  undersize and exact-boundary aperture controls, unsupported rectangular and
-  drilled target pads, expected rule results, and repeatability across
-  identical loads.
+  a rotated oval's exact inscribed-circle boundary after mask expansion, a
+  narrow-axis oval fault, same-net/DNP exclusion, unconnected-pad reporting,
+  unavailable-side handling, undersize and exact-boundary aperture controls,
+  unsupported rectangular and drilled target pads, expected rule results, and
+  repeatability across identical loads.
+  Focused local validation on 2026-12-10 passed: 20 tests plus 15 subtests for
+  the unit and architecture slice, 5 source-bound receipt and CLI/MCP tests,
+  and both digest-pinned native lanes (2 tests). Ruff and Markdown checks passed.
 - **Done when:** The KiCad 10 schematic and PCB stages are independently
   reported, exact endpoint mapping is source-bound, all fixtures pass, and
   configured probe-envelope rules have reviewable, replayable geometry. The
   supported board-object scope and native API behavior are exercised on
   synthetic fixtures.
-- **Future scope:** Evaluate oval, rectangular, and custom pad aperture fit
-  only when native geometry supports a conservative exact measurement. Tracks,
+- **Future scope:** Evaluate rectangular and custom pad aperture fit only when
+  native geometry supports a conservative exact measurement. Tracks,
   vias, zone openings, and mechanical obstruction remain separate bounded
   checks; do not infer overall physical accessibility from pad spacing.
 

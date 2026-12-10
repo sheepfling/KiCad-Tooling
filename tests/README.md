@@ -374,6 +374,8 @@ KICAD_TEMPLATE_ROOT=/path/to/KiCad-Team-Workflow-Template \
 KICAD_TEMPLATE_ROOT=/path/to/KiCad-Team-Workflow-Template \
   python -I -B -m pytest -q -m "pcb_lint and evidence_lint and template_checkout" \
   tests/test_electrical_test_access_evidence.py
+python -I -B -m pytest -q -m 'design_lint and pcb_lint and evidence_lint' \
+  tests/test_pcb_access_oval_aperture.py
 KICAD_TEMPLATE_ROOT=/path/to/KiCad-Team-Workflow-Template \
   python -I -B -m pytest -q -m "evidence_lint and template_checkout" \
   tests/test_electrical_evidence.py tests/test_electrical_digital_peer_evidence.py

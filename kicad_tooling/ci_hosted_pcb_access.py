@@ -170,6 +170,36 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
                     ),
                 ),
             ),
+            RequiredTestAccess(
+                mode="required",
+                id="oval-aperture-fit-boundary-control",
+                basis="Synthetic rotated oval has an exact inscribed-circle boundary after mask expansion",
+                net="TARGET_APERTURE_OVAL_BOUNDARY",
+                endpoints=(
+                    endpoint(
+                        "J15",
+                        "TARGET_APERTURE_OVAL_BOUNDARY",
+                        approach_side="front",
+                        tip_diameter_mm=0.6,
+                        clearance_mm=0.1,
+                    ),
+                ),
+            ),
+            RequiredTestAccess(
+                mode="required",
+                id="oval-aperture-narrow-axis-fault",
+                basis="Synthetic oval narrow axis is below the declared probe fit diameter",
+                net="TARGET_APERTURE_OVAL_SMALL",
+                endpoints=(
+                    endpoint(
+                        "J16",
+                        "TARGET_APERTURE_OVAL_SMALL",
+                        approach_side="front",
+                        tip_diameter_mm=0.6,
+                        clearance_mm=0.1,
+                    ),
+                ),
+            ),
         ),
     )
     requests = pcb_access_probe_request_set(spec)
@@ -191,6 +221,8 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         "test-access/pcb-probe-envelope/aperture-fit-boundary-control": "PASS",
         "test-access/pcb-probe-envelope/rectangular-aperture-unsupported": "FAIL",
         "test-access/pcb-probe-envelope/drilled-aperture-unsupported": "FAIL",
+        "test-access/pcb-probe-envelope/oval-aperture-fit-boundary-control": "PASS",
+        "test-access/pcb-probe-envelope/oval-aperture-narrow-axis-fault": "FAIL",
     }
     expected_observations = {
         ("j1.1", "front"): ("J4.1", "FOREIGN_FRONT", 400_000, True, "circle", 1_200_000),
@@ -236,6 +268,22 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             True,
             "unsupported",
             None,
+        ),
+        ("j15.1", "front"): (
+            "J14.1",
+            "TARGET_APERTURE_DRILLED",
+            9_500_001,
+            True,
+            "oval",
+            800_000,
+        ),
+        ("j16.1", "front"): (
+            "J15.1",
+            "TARGET_APERTURE_OVAL_BOUNDARY",
+            9_650_000,
+            True,
+            "oval",
+            700_000,
         ),
     }
     try:
@@ -311,7 +359,7 @@ def pcb_access_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
             project=project,
             kicad_version=config.kicad_version,
             fixture_sha256=source_hash,
-            checks="3 PASS, 4 expected FAIL",
+            checks="4 PASS, 5 expected FAIL",
             repeatable="true",
             receipt=(scratch.relative_to(root) / "receipt-first").as_posix(),
         )

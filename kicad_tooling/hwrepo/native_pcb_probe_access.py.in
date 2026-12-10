@@ -18,21 +18,29 @@ def access_probe_observations(
 
     def aperture_geometry(
         pad: NativePad, mask_layer: int
-    ) -> tuple[Literal["circle", "unsupported"], int | None]:
-        """Measure circular, undrilled pad-mask apertures without approximating other shapes."""
-        if pad.GetShape(mask_layer) != native_pcbnew.PAD_SHAPE_CIRCLE:
+    ) -> tuple[Literal["circle", "oval", "unsupported"], int | None]:
+        """Measure circle fit in circular or oval, undrilled pad-mask apertures."""
+        shape = pad.GetShape(mask_layer)
+        if shape == native_pcbnew.PAD_SHAPE_CIRCLE:
+            shape_name: Literal["circle", "oval"] = "circle"
+        elif shape == native_pcbnew.PAD_SHAPE_OVAL:
+            shape_name = "oval"
+        else:
             return "unsupported", None
         drill = pad.GetDrillSize()
         if int(drill.x) > 0 or int(drill.y) > 0:
             return "unsupported", None
         copper_size = pad.GetSize(mask_layer)
-        if int(copper_size.x) != int(copper_size.y):
+        fit_diameter_nm = min(int(copper_size.x), int(copper_size.y))
+        if fit_diameter_nm <= 0 or (
+            shape_name == "circle" and int(copper_size.x) != int(copper_size.y)
+        ):
             return "unsupported", None
         mask_expansion_nm = int(pad.GetSolderMaskExpansion(mask_layer))
-        diameter_nm = int(copper_size.x) + 2 * mask_expansion_nm
-        if diameter_nm <= 0:
+        fit_diameter_nm += 2 * mask_expansion_nm
+        if fit_diameter_nm <= 0:
             return "unsupported", None
-        return "circle", diameter_nm
+        return shape_name, fit_diameter_nm
 
     for request in requests:
         endpoint = request["endpoint"]

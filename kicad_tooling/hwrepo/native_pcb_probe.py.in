@@ -320,7 +320,8 @@ class AccessProbeObservation(TypedDict):
     obstacle: str | None
     obstacle_net: str | None
     distance_nm: int | None
-    target_aperture_shape: Literal["circle", "unsupported"] | None
+    target_aperture_shape: Literal["circle", "oval", "unsupported"] | None
+    # For oval targets, this is the smaller-axis inscribed-circle diameter.
     target_aperture_diameter_nm: int | None
 
 
