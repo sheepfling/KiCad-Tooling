@@ -615,6 +615,7 @@ else:
         manifest_path = self.root / f"examples/projects/{test_visualize.PROJECT}/project.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["release_exports"]["fabrication_drill_review"] = True
+        manifest["release_exports"]["fabrication_copper_review"] = True
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         self.fixture.git(
             "-c",
@@ -681,6 +682,12 @@ else:
                         self.assertEqual(cli.fabrication_drill_review, mcp.fabrication_drill_review)
                         assert mcp.fabrication_drill_review is not None
                         self.assertEqual(mcp.fabrication_drill_review.status, "REVIEW")
+                        self.assertIsNotNone(cli.fabrication_copper_review)
+                        self.assertEqual(
+                            cli.fabrication_copper_review, mcp.fabrication_copper_review
+                        )
+                        assert mcp.fabrication_copper_review is not None
+                        self.assertEqual(mcp.fabrication_copper_review.status, "REVIEW")
                         self.assertEqual(cli.source, mcp.source)
                         self.assertEqual(mcp.source, before)
                         self.assertEqual(set(cli.artifacts_sha256), set(mcp.artifacts_sha256))

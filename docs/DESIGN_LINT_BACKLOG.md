@@ -20383,10 +20383,10 @@ acceptance threads while new lint features proceed:
 
 #### LINT-368 — Compare fabrication copper and drill connectivity to IPC-D-356
 
-- **Priority and status:** P2 release-output verification candidate; a first-party
-  plated and non-plated drill-location review is implemented behind project
-  opt-in. Full copper connectivity comparison remains in the backlog; there is
-  no blocking gate.
+- **Priority and status:** P2 release-output verification; first-party plated
+  and non-plated drill-location comparison and a bounded Gerber copper review
+  are implemented behind project opt-in. Both are non-blocking `REVIEW`
+  evidence. Full production copper coverage remains in the backlog.
 - **Cohort input and trial:** The
   [MIT-licensed Gerber checker][pcb-layout-skill-revision] at pinned commit
   `62921624db3dffdb0afa097f6b270f68acde3c4d`
@@ -20404,13 +20404,12 @@ acceptance threads while new lint features proceed:
   generated. The synthetic output mutation demonstrates that path; it does not
   establish a KiCad exporter defect or a production failure. Release artifact
   hashes bind files after capture but do not check electrical connectivity.
-- **Proposed boundary:** Evaluate a first-party post-export quality gate using
-  one exact source-bound Gerber, drill, and IPC-D-356 set. Keep this separate
-  from design intent: it checks that manufactured connectivity matches the
+- **Proposed boundary:** Evaluate a first-party post-export review using one
+  exact source-bound Gerber, drill, and IPC-D-356 set. Keep this separate from
+  design intent: it checks supported manufactured connectivity against the
   exported netlist and cannot decide whether the schematic netlist itself is
-  correct. Start at `REVIEW`; blocking policy requires an independently
-  validated geometry model and reviewed handling for intentionally disconnected
-  pads, blind/buried vias, plane fills, slots, and multi-layer stacks.
+  correct. Keep all results non-blocking until geometry support and its
+  independent fault/control coverage expand.
 - **Implemented sub-slice:** `release_exports.fabrication_drill_review` adds an
   opt-in `REVIEW` candidate that compares drilled IPC-D-356 `317` records with
   absolute metric Excellon hits whose KiCad file-function header declares
@@ -20426,10 +20425,25 @@ acceptance threads while new lint features proceed:
   mismatches on KiCad 10.0.0 and 10.0.5. See
   [fabrication drill review](FABRICATION_DRILL_REVIEW.md). This is not a copper
   connectivity check and does not block release.
+- **Implemented bounded copper sub-slice:** The project opt-in
+  `release_exports.fabrication_copper_review` captures a typed comparison from
+  retained Gerbers and D356, rechecks the same hashed outputs during source
+  verification, and exposes the same candidate through CLI and MCP. The exact
+  geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
+  straight circular conductor strokes, absolute coordinates, and a contiguous
+  selected copper stack. It reports missing D356 pad flashes, disconnected
+  same-net components, cross-net copper contact, and unlisted copper nets.
+  A plated transition connects layers only when the D356 terminal has matching
+  pad flashes on every selected copper layer. Polygons/zones, arcs, clear
+  polarity, non-circular apertures, incomplete stacks, assembly variants, and
+  partial plated-via spans remain `REVIEW`. See
+  [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
+  review-only and does not authorize fabrication.
 - **Required fixture matrix:** Intact control; omitted plated-via and unplated
   mechanical-hole hits; unexpected plated and unplated drill hits; incorrect
   plated and unplated tool diameters; disconnected copper segment; unintended
   bridge between nets; missing pad copper;
+  connected plated through-via control; partial-via-span REVIEW control;
   coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports
   on the exact supported KiCad 10.0.0 and 10.0.5 images and retain normalized
@@ -20442,8 +20456,8 @@ acceptance threads while new lint features proceed:
   public template at `ed89536f0dbbcb013145af2994fef41b2250143e` all passed; the
   installed-wheel run covered standard and adapted layouts, verification, and
   playtest. The dedicated CLI/MCP native-export parity test passed separately.
-  Copper connectivity, shorts, missing pad copper, and false-result limits are
-  still unimplemented and unmeasured.
+  The bounded X2 copper parser, missing-pad, open-route, and cross-net mutations
+  were not part of this drill-only run.
 - **Native fault-matrix extension (2026-12-10):** The digest-pinned native
   acceptance also inserts an unexpected PTH hit and an unexpected NPTH hit into
   copied Excellon outputs while retaining the unchanged source board and IPC-D-356
@@ -20467,9 +20481,9 @@ acceptance threads while new lint features proceed:
   The installed wheel was checked against the public template at
   `ed89536f0dbbcb013145af2994fef41b2250143e`, including adapted-layout,
   verification, and playtest flows. The focused CLI/MCP fabrication export
-  parity test passed with three scenarios. Gerber copper topology checks remain
-  unimplemented for opens, shorts, missing pad copper, and orientation errors
-  shared by both fabrication outputs.
+  parity test passed with three scenarios. The first-party Gerber copper
+  control and mutation cases are recorded separately below; filled-zone
+  geometry and shared output/netlist orientation errors remain unsupported.
 - **Mirrored-output control (2026-12-10):** A native acceptance case mirrors
   the X coordinates in copied PTH and NPTH Excellon files while preserving the
   source board and D356 reference. It requires localized missing and unexpected
@@ -20477,15 +20491,26 @@ acceptance threads while new lint features proceed:
   passed. This covers a disagreement between one fabrication artifact set and
   its reference; a common mirror/origin transformation shared by D356 and drills
   remains outside the comparison's detection boundary.
+- **Bounded Gerber copper native matrix (2026-12-10):** The first-party review
+  parser accepts native KiCad 10.0.0 and 10.0.5 exports for the tooling-owned
+  round-pad/straight-track board and a second board with a plated through-via.
+  Both intact exports match the D356 terminals and repeat byte-for-byte after
+  timestamp normalization. Output-only mutations detect a removed pad flash,
+  a disconnected same-net route, and a cross-net bridge. Removing the B.Cu via
+  flash while leaving the D356 unchanged produces `UNSUPPORTED_EVIDENCE` and
+  suppresses a false open claim for the unresolved transition. All findings
+  remain `REVIEW`; filled zones and other unsupported geometry are not analyzed.
 - **Limits and stop condition:** The cohort implementation rasterizes at 50
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative
-  image and step-and-repeat support. Do not adopt its runtime wholesale or
-  declare this check a pass/blocker until these limits are bounded against the
-  toolchain's supported production outputs and the dependency/install burden is
-  justified. Defer if source-bound release generation and hashes already rule
-  out the artifact mutation class in the intended workflow, or if independent
-  geometry fixtures expose material false results.
+  image and step-and-repeat support. The first-party analyzer does not adopt
+  that runtime; its own support boundary is exact circular-flash/straight-stroke
+  geometry, with filled zones and other unsupported commands returned as
+  `REVIEW`. Do not promote results to a blocking gate until plane fills, arcs,
+  non-circular apertures, negative image behavior, and real-board false-result
+  limits have independent controls. Defer broader support if source-bound
+  release generation and hashes already rule out the artifact mutation class in
+  the intended workflow or if added geometry introduces material false results.
 - **Input boundary:** The trial uses only a synthetic fixture already owned by
   this tooling repository and generated native outputs. No customer or private
   project source was used or stored.

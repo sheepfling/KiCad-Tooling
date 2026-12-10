@@ -25,6 +25,7 @@ from .project_models import (
     ReleaseExportSettings,
 )
 from .release_contract_models import EvidenceFile
+from .release_fabrication_copper_review import review_fabrication_copper_connectivity
 from .release_fabrication_drill_review import review_plated_drill_locations
 from .release_report_models import ReleaseExportReport
 from .source_state_models import SourceState
@@ -165,7 +166,9 @@ def command_arguments(
                 str(output / "fabrication/board.d356"),
                 board,
             )
-    if settings.fabrication_drill_review and "ipcd356" not in commands:
+    if (
+        settings.fabrication_drill_review or settings.fabrication_copper_review
+    ) and "ipcd356" not in commands:
         commands["ipcd356"] = (
             "pcb",
             "export",
@@ -253,6 +256,18 @@ def export(
             coordinate_origin=settings.coordinate_origin,
             assembly_variant=selected_variant,
         )
+    copper_review = None
+    if settings.fabrication_copper_review:
+        copper_review = review_fabrication_copper_connectivity(
+            tuple((output / "fabrication").glob("*.gbr")),
+            output / "fabrication/board.d356",
+            kicad_version=version.stdout.strip(),
+            coordinate_origin=settings.coordinate_origin,
+            expected_copper_layer_count=sum(
+                layer.endswith(".Cu") for layer in settings.gerber_layers
+            ),
+            assembly_variant=selected_variant,
+        )
     passed = (
         not issues
         and all(command.returncode == 0 and command.error is None for command in commands.values())
@@ -270,6 +285,7 @@ def export(
         settings=settings,
         assembly_variant=selected_variant,
         fabrication_drill_review=drill_review,
+        fabrication_copper_review=copper_review,
         commands={"version": version, **commands},
         artifacts_sha256=files,
         status="PASS" if passed else "FAIL",
@@ -294,7 +310,9 @@ def required_artifacts(settings: ReleaseExportSettings) -> tuple[str, ...]:
         "ipcd356": "fabrication/board.d356",
     }
     extra_names = list(settings.supplier_formats)
-    if settings.fabrication_drill_review and "ipcd356" not in extra_names:
+    if (
+        settings.fabrication_drill_review or settings.fabrication_copper_review
+    ) and "ipcd356" not in extra_names:
         extra_names.append("ipcd356")
     return (*base, *(extras[name] for name in extra_names))
 
@@ -433,4 +451,19 @@ def verify_exports(
             raise ValueError("Fabrication drill review differs from the source-bound exports")
     elif report.fabrication_drill_review is not None:
         raise ValueError("Unexpected fabrication drill review without project opt-in")
+    if settings.fabrication_copper_review:
+        expected_review = review_fabrication_copper_connectivity(
+            tuple((path.parent / "fabrication").glob("*.gbr")),
+            path.parent / "fabrication/board.d356",
+            kicad_version=report.commands["version"].stdout.strip(),
+            coordinate_origin=settings.coordinate_origin,
+            expected_copper_layer_count=sum(
+                layer.endswith(".Cu") for layer in settings.gerber_layers
+            ),
+            assembly_variant=report.assembly_variant,
+        )
+        if report.fabrication_copper_review != expected_review:
+            raise ValueError("Fabrication copper review differs from the source-bound exports")
+    elif report.fabrication_copper_review is not None:
+        raise ValueError("Unexpected fabrication copper review without project opt-in")
     return report

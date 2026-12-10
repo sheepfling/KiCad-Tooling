@@ -70,6 +70,7 @@ from . import purchasing_preference_models as _purchasing_preference_models
 from . import rc_filter_models as _rc_filter_models
 from . import reference_bond_models as _reference_bond_models
 from . import regulator_feedback_models as _regulator_feedback_models
+from . import release_fabrication_copper_models as _release_fabrication_copper_models
 from . import release_model_types as _release_model_types
 from . import release_report_models as _release_report_models
 from . import return_net_models as _return_net_models
@@ -666,6 +667,8 @@ LocalRescueReport = _diagnostics_models.LocalRescueReport
 ReleasePackageReport = _release_report_models.ReleasePackageReport
 ReleaseReadinessReport = _release_report_models.ReleaseReadinessReport
 ReleaseExportReport = _release_report_models.ReleaseExportReport
+FabricationCopperFinding = _release_fabrication_copper_models.FabricationCopperFinding
+FabricationCopperReview = _release_fabrication_copper_models.FabricationCopperReview
 SupplierOffer = _sourcing_models.SupplierOffer
 SourcingSnapshot = _sourcing_models.SourcingSnapshot
 SourcingSnapshotReport = _sourcing_models.SourcingSnapshotReport

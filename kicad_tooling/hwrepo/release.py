@@ -535,6 +535,18 @@ def check(
                             "Review plated and unplated drill locations: " + locations,
                         )
                     )
+                copper_review = export_report.fabrication_copper_review
+                if copper_review is not None and copper_review.status == "REVIEW":
+                    locations = "; ".join(
+                        f"{finding.code} {finding.location}" for finding in copper_review.findings
+                    )
+                    review_candidates.append(
+                        issue(
+                            "FABRICATION_COPPER_REVIEW",
+                            project.id,
+                            "Review exported copper connectivity: " + locations,
+                        )
+                    )
                 verify_board_population(
                     products,
                     manifest.variants,

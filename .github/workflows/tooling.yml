@@ -61,6 +61,7 @@ jobs:
         env:
           KICAD_RUN_NATIVE_PCB_FIXTURES: '1'
           KICAD_RUN_NATIVE_FABRICATION_DRILL_REVIEW: '1'
+          KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW: '1'
           KICAD_RUN_NATIVE_CONNECTOR_FIXTURES: '1'
           KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES: '1'
           KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES: '1'
@@ -205,6 +206,7 @@ jobs:
           PYTEST_MARKEXPR: ${{ steps.lint-scope.outputs.markexpr }}
           PYTEST_PATHS: ${{ steps.lint-scope.outputs.pytestpaths }}
           KICAD_RUN_NATIVE_FABRICATION_DRILL_REVIEW: '1'
+          KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW: '1'
         run: |
           args=(
             --project-root build/acceptance-template

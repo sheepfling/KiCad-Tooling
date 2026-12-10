@@ -69,5 +69,8 @@ copied Excellon outputs; the source board and IPC-D-356 reference remain unchang
 A mirrored drill pair must produce both missing and unexpected findings against the unchanged
 reference. Mirroring the D356 and drill outputs together is outside this check's detection boundary.
 
+See the [fabrication copper connectivity review](FABRICATION_COPPER_REVIEW.md)
+for the separate, bounded Gerber geometry comparison.
+
 [kicad-d356-export]: https://gitlab.com/kicad/code/kicad/-/blob/10.0.5/pcbnew/exporters/export_d356.cpp
 [kicad-excellon-writer]: https://gitlab.com/kicad/code/kicad/-/blob/c90d9b7ebe889a18b8142d89fb4a0b2ea3da6973/pcbnew/exporters/gendrill_Excellon_writer.cpp

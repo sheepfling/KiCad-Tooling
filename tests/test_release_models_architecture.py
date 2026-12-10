@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo import (
     release_report_models,
 )
 from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
+from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
 from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillFinding
 
 pytestmark = pytest.mark.architecture
@@ -40,11 +41,23 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     report_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_report_models.py"
     fabrication_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_models.py"
     review_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_drill_review.py"
+    copper_geometry_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_geometry.py"
+    )
+    copper_models_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_models.py"
+    )
+    copper_review_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_review.py"
+    )
+    ipcd356_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_ipcd356.py"
 
     assert len(type_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(report_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(fabrication_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(review_path.read_text(encoding="utf-8").splitlines()) < 500
+    for path in (copper_geometry_path, copper_models_path, copper_review_path, ipcd356_path):
+        assert len(path.read_text(encoding="utf-8").splitlines()) < 500
     assert _owner_imports(type_path) == {"enum"}
     assert _owner_imports(report_path) == {
         "collections.abc",
@@ -53,11 +66,29 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "policy_issue_models",
         "command_evidence_models",
         "project_models",
+        "release_fabrication_copper_models",
         "release_fabrication_models",
         "release_model_types",
         "source_state_models",
     }
     assert _owner_imports(fabrication_path) == {"typing", "pydantic", "model_primitives"}
+    assert _owner_imports(copper_models_path) == {"typing", "pydantic", "model_primitives"}
+    assert _owner_imports(ipcd356_path) == {"dataclasses", "pathlib", "typing"}
+    assert _owner_imports(copper_geometry_path) == {
+        "dataclasses",
+        "decimal",
+        "pathlib",
+        "release_ipcd356",
+    }
+    assert _owner_imports(copper_review_path) == {
+        "collections",
+        "collections.abc",
+        "pathlib",
+        "typing",
+        "release_fabrication_copper_geometry",
+        "release_fabrication_copper_models",
+        "release_ipcd356",
+    }
     review_tree = ast.parse(review_path.read_text(encoding="utf-8"))
     assert {
         alias.name
@@ -70,6 +101,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "decimal",
         "pathlib",
         "typing",
+        "release_ipcd356",
         "release_fabrication_models",
     }
 
@@ -106,6 +138,23 @@ def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
     assert models.ReleaseExportReport is release_report_models.ReleaseExportReport
     assert models.ReleasePackageReport is release_report_models.ReleasePackageReport
     assert models.ReleaseReadinessReport is release_report_models.ReleaseReadinessReport
+    assert models.FabricationCopperReview is FabricationCopperReview
+    copper_review = FabricationCopperReview(
+        status="REVIEW",
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+        findings=(
+            models.FabricationCopperFinding(
+                code="UNSUPPORTED_EVIDENCE",
+                location="fabrication outputs",
+                message="Synthetic geometry is outside the supported profile.",
+            ),
+        ),
+    )
+    assert (
+        models.FabricationCopperReview.model_validate_json(copper_review.model_dump_json())
+        == copper_review
+    )
 
     readiness = release_report_models.ReleaseReadinessReport(
         release_id="candidate-1",

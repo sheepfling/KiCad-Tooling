@@ -9,10 +9,9 @@ from pathlib import Path
 from typing import Literal
 
 from .release_fabrication_models import FabricationDrillFinding, FabricationDrillReview
+from .release_ipcd356 import parse_ipcd356
 
 SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
-_D356_COORDINATE = re.compile(r"X([+-]\d{6})Y([+-]\d{6})")
-_D356_HOLE = re.compile(r"D(?P<diameter>\d{4})(?P<plating>[PU])")
 _EXCELLON_HIT = re.compile(
     r"^X(?P<x>[+-]?(?:\d+(?:\.\d*)?|\.\d+))Y(?P<y>[+-]?(?:\d+(?:\.\d*)?|\.\d+))$"
 )
@@ -175,57 +174,33 @@ def review_plated_drill_locations(
 def _parse_d356_drill_locations(
     path: Path,
 ) -> tuple[dict[_Point, int], dict[_Point, int]]:
-    try:
-        lines = path.read_text(encoding="ascii").splitlines()
-    except UnicodeError as exc:
-        raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
-    if "P  CODE 00" not in lines or "P  UNITS CUST 0" not in lines:
-        raise ValueError("IPC-D-356 header is outside the supported KiCad 10 format")
     plated_points: dict[_Point, int] = {}
     unplated_points: dict[_Point, int] = {}
-    terminal = False
-    for line_number, line in enumerate(lines, start=1):
-        if line.startswith("999"):
-            terminal = True
-            break
-        if line.startswith("P") or not line.strip():
+    for line_number, record in enumerate(parse_ipcd356(path), start=1):
+        if record.drill_diameter_nm is None:
             continue
-        record = line[:3]
-        if record in {"317", "327", "367"}:
-            hole_field = line[32:38].strip()
-            if not hole_field:
-                continue
-            hole = _D356_HOLE.fullmatch(hole_field)
-            if hole is None:
-                raise ValueError(f"IPC-D-356 drill field at line {line_number} is unsupported")
-            if record == "327":
-                raise ValueError(
-                    f"IPC-D-356 surface feature with a drill at line {line_number} is unsupported"
-                )
-            expected_plating = "P" if record == "317" else "U"
-            if hole.group("plating") != expected_plating:
-                raise ValueError(
-                    f"IPC-D-356 record {record} at line {line_number} has an inconsistent "
-                    "plating code"
-                )
-            match = _D356_COORDINATE.search(line)
-            if match is None:
-                raise ValueError(
-                    f"IPC-D-356 drill record at line {line_number} has no supported coordinates"
-                )
-            # KiCad 10 emits these coordinates in 0.0001 inch units.
-            point = (int(match.group(1)) * 2_540, int(match.group(2)) * 2_540)
-            diameter_nm = int(hole.group("diameter")) * _D356_DIAMETER_QUANTUM_NM
-            if diameter_nm <= 0:
-                raise ValueError(f"IPC-D-356 drill at line {line_number} has a zero diameter")
-            if record == "317":
-                _record_d356_diameter(plated_points, point, diameter_nm, line_number)
-            else:
-                _record_d356_diameter(unplated_points, point, diameter_nm, line_number)
+        if record.code == "327":
+            raise ValueError(
+                f"IPC-D-356 surface feature with a drill at line {line_number} is unsupported"
+            )
+        expected_plating = "P" if record.code == "317" else "U"
+        if record.plating != expected_plating:
+            raise ValueError(
+                f"IPC-D-356 record {record.code} at line {line_number} has an inconsistent "
+                "plating code"
+            )
+        if record.point_nm is None:
+            raise ValueError(
+                f"IPC-D-356 drill record at line {line_number} has no supported coordinates"
+            )
+        if record.code == "317":
+            _record_d356_diameter(
+                plated_points, record.point_nm, record.drill_diameter_nm, line_number
+            )
         else:
-            raise ValueError(f"IPC-D-356 record {record!r} at line {line_number} is unsupported")
-    if not terminal:
-        raise ValueError("IPC-D-356 evidence has no 999 terminator")
+            _record_d356_diameter(
+                unplated_points, record.point_nm, record.drill_diameter_nm, line_number
+            )
     return plated_points, unplated_points
 
 

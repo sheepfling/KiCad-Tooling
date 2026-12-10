@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
@@ -13,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from .ci_hosted_fabrication_support import normalized_fabrication_artifact_hashes
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image
@@ -93,7 +93,9 @@ def fabrication_drill_review_fixture_lane(
     npth_first = _drill_file(first, "NonPlated", "NPTH")
     _drill_file(repeated, "Plated", "PTH")
     _drill_file(repeated, "NonPlated", "NPTH")
-    repeatable = _normalized_artifact_hashes(first) == _normalized_artifact_hashes(repeated)
+    repeatable = normalized_fabrication_artifact_hashes(first.iterdir()) == (
+        normalized_fabrication_artifact_hashes(repeated.iterdir())
+    )
     if not repeatable:
         raise ValueError("Native D356 and Excellon outputs were not repeatable")
 
@@ -234,7 +236,7 @@ def fabrication_drill_review_fixture_lane(
         "kicad_version": kicad_version,
         "image": pinned,
         "fixture_sha256": digest(inputs / "board.kicad_pcb"),
-        "native_artifacts_sha256": _normalized_artifact_hashes(first),
+        "native_artifacts_sha256": normalized_fabrication_artifact_hashes(first.iterdir()),
         "repeatable": repeatable,
         "control": control.model_dump(mode="json"),
         "plated_fault": plated_fault.model_dump(mode="json"),
@@ -310,19 +312,3 @@ def _mirror_excellon_x(contents: str) -> str:
     if not changed:
         raise ValueError("Native drill output had no nonzero X coordinates to mirror")
     return "\n".join(lines) + "\n"
-
-
-def _normalized_artifact_hashes(directory: Path) -> dict[str, str]:
-    hashes: dict[str, str] = {}
-    for path in sorted(directory.iterdir()):
-        if not path.is_file():
-            continue
-        content = path.read_bytes()
-        if path.suffix == ".drl":
-            content = b"\n".join(
-                line
-                for line in content.splitlines()
-                if b"CreationDate" not in line and b"date=" not in line and b" date " not in line
-            )
-        hashes[path.name] = hashlib.sha256(content).hexdigest()
-    return hashes

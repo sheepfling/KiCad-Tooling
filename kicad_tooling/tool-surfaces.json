@@ -2149,7 +2149,7 @@
         "export_project"
       ],
       "alignment": "aligned",
-      "reason": "Both export source-bound native fabrication and assembly evidence. Both accept declared KiCad assembly variants, preserve configured supplier formats, and return the same optional plated and non-plated drill-to-IPC-D-356 review candidate.",
+      "reason": "Both export source-bound native fabrication and assembly evidence. Both accept declared KiCad assembly variants, preserve configured supplier formats, and return the same optional drill-to-IPC-D-356 and bounded Gerber-copper connectivity review candidates.",
       "scope": "core",
       "gaps": [],
       "constraints": [

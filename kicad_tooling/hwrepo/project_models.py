@@ -267,6 +267,7 @@ class ReleaseExportSettings(StrictModel):
     assembly_variant: NonEmptyText | None = None
     supplier_formats: tuple[Literal["odb", "ipc2581", "ipcd356"], ...] = ()
     fabrication_drill_review: bool = False
+    fabrication_copper_review: bool = False
 
     @model_validator(mode="after")
     def unique_supplier_formats(self) -> ReleaseExportSettings:

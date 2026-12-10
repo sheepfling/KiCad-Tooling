@@ -1,0 +1,84 @@
+"""Digest-pinned native controls for Gerber copper-to-netlist review."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.ci_hosted import HostedLog
+from kicad_tooling.ci_hosted_fabrication_copper_review import (
+    fabrication_copper_review_fixture_lane,
+)
+from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
+
+pytestmark = [
+    pytest.mark.evidence_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.native_kicad,
+    pytest.mark.slow,
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW") != "1",
+        reason="native fabrication copper review runs in the digest-pinned package lane",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    "version,image",
+    KICAD_10_NATIVE_TOOLCHAINS,
+    ids=tuple(version for version, _image in KICAD_10_NATIVE_TOOLCHAINS),
+)
+def test_native_fabrication_copper_review_fault_control_and_repeatability(
+    version: str, image: str
+) -> None:
+    root = Path(__file__).parents[1]
+    log = HostedLog(root, f"native-fabrication-copper-review-{version}")
+
+    receipt_path = fabrication_copper_review_fixture_lane(
+        root, kicad_version=version, image=image, log=log
+    )
+    result = json.loads(receipt_path.read_text(encoding="utf-8"))
+
+    assert result["schema_version"] == "1"
+    assert result["status"] == "PASS"
+    assert result["fixture"] == "pcb-return-isolation-bridged.kicad_pcb"
+    assert result["via_fixture"] == "pcb-return-alternate-layer-via.kicad_pcb"
+    assert result["kicad_version"] == version
+    assert result["repeatable"] is True
+    assert result["source_unchanged"] is True
+    assert result["faults_keep_reference_unchanged"] is True
+    assert len(result["reference_d356_sha256"]) == 64
+    assert set(result["mutated_gerber_sha256"]) == {
+        "missing_pad",
+        "open",
+        "bridge",
+        "partial_via_span",
+    }
+    assert result["control"]["status"] == "MATCHED"
+    assert result["control"]["terminal_count"] == 6
+    assert result["control"]["primitive_count"] == 10
+    assert result["via_control"]["status"] == "MATCHED"
+    assert result["via_control"]["terminal_count"] == 3
+    assert result["via_control"]["primitive_count"] == 6
+    assert result["missing_pad_fault"]["status"] == "REVIEW"
+    assert "MISSING_TERMINAL_COPPER" in {
+        finding["code"] for finding in result["missing_pad_fault"]["findings"]
+    }
+    assert result["open_fault"]["status"] == "REVIEW"
+    assert "OPEN_NET_COMPONENTS" in {
+        finding["code"] for finding in result["open_fault"]["findings"]
+    }
+    assert result["bridge_fault"]["status"] == "REVIEW"
+    assert "CROSS_NET_COPPER_CONTACT" in {
+        finding["code"] for finding in result["bridge_fault"]["findings"]
+    }
+    assert result["partial_via_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["partial_via_fault"]["findings"]] == [
+        "UNSUPPORTED_EVIDENCE"
+    ]
+    assert "OPEN_NET_COMPONENTS" not in {
+        finding["code"] for finding in result["partial_via_fault"]["findings"]
+    }

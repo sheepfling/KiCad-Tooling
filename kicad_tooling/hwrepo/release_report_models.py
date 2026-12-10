@@ -16,6 +16,7 @@ from .model_primitives import (
 )
 from .policy_issue_models import PolicyIssue
 from .project_models import ReleaseExportSettings
+from .release_fabrication_copper_models import FabricationCopperReview
 from .release_fabrication_models import FabricationDrillReview
 from .release_model_types import ReleaseClass
 from .source_state_models import SourceState
@@ -33,6 +34,7 @@ class ReleaseExportReport(StrictModel):
     status: Literal["PASS", "FAIL"]
     issues: tuple[NonEmptyText, ...] = ()
     fabrication_drill_review: FabricationDrillReview | None = None
+    fabrication_copper_review: FabricationCopperReview | None = None
 
 
 class ReleaseReadinessReport(StrictModel):

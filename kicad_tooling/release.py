@@ -66,6 +66,13 @@ def format_text(
                 f"({len(report.fabrication_drill_review.findings)} finding(s)); "
                 "this compares drill locations only."
             )
+        if report.fabrication_copper_review is not None:
+            lines.append(
+                "Fabrication copper-connectivity review: "
+                f"{report.fabrication_copper_review.status} "
+                f"({len(report.fabrication_copper_review.findings)} finding(s)); "
+                "unsupported geometry remains REVIEW."
+            )
         return "\n".join(lines)
     lines = [
         f"{report.status}: release {command}",
