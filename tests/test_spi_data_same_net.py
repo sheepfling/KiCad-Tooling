@@ -91,6 +91,14 @@ def test_aliases_pair_only_within_the_same_spi_channel() -> None:
     )
     assert not spi_data_input_output_same_net_candidates(cross_channel)
 
+    case_variant_nets = spi_data_same_net_netlist()
+    nets = dict(case_variant_nets.nets)
+    del nets["SPI_DATA"]
+    nets["SPI_DATA"] = ("U1.1",)
+    nets["spi_data"] = ("U1.2",)
+    split_case_variant = case_variant_nets.model_copy(update={"nets": nets})
+    assert not spi_data_input_output_same_net_candidates(split_case_variant)
+
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_dnp_open_ambiguous_duplicate_and_incomplete_cases_are_skipped() -> None:

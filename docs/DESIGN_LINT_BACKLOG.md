@@ -13286,6 +13286,11 @@ control are documented in the
   inventory, ERC-covered output conflicts, connector exclusion, policy,
   fingerprint ignore, ordering, and repair. No project or cohort source is
   stored.
+- **Exact net identity (2026-12-10):** The data-role predicate and source
+  evidence now require exact native net-name equality. The valid-control suite
+  splits the two pins across names differing only by case and expects no
+  finding; typed source evidence also rejects that split. Case-folded labels
+  can identify distinct native net records.
 - **Fixture note:** [Synthetic fixtures][spi-same-net].
 - **Acceptance:** The scoped package gate passed on 2026-10-23 in
   `build/ci/run-akip_eqj`, including package builds, installed-wheel checks,

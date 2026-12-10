@@ -33,7 +33,7 @@ def spi_data_input_output_same_net_candidates(
             continue
         if len(input_endpoint.nets) != 1 or len(output_endpoint.nets) != 1:
             continue
-        if input_endpoint.nets[0].casefold() != output_endpoint.nets[0].casefold():
+        if input_endpoint.nets[0] != output_endpoint.nets[0]:
             continue
         if input_endpoint.electrical_type == output_endpoint.electrical_type == "output":
             continue

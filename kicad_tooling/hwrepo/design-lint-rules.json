@@ -7939,7 +7939,8 @@
         "tests.test_spi_data_same_net_native_fixture_lane.test_native_spi_data_same_net_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_spi_data_same_net.test_ordering_is_stable_and_separating_the_pair_clears_the_candidate"
+        "tests.test_spi_data_same_net.test_ordering_is_stable_and_separating_the_pair_clears_the_candidate",
+        "tests.test_spi_same_net_candidate_evidence.test_spi_data_source_rejects_case_variant_native_net_names"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_SPI_DATA_SAME_NET_FIXTURES"

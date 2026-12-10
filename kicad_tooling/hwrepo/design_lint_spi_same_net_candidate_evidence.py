@@ -59,7 +59,7 @@ def _require_non_output_conflict(
 
 @dataclass(frozen=True, slots=True)
 class SpiDataRolesSameNetEvidence:
-    """One fitted SPI IC data-input/output pair on a case-insensitive net match."""
+    """One fitted SPI IC data-input/output pair on an exact native net."""
 
     observed: NetlistContract
     group: SpiRoleAssignmentGroup
@@ -73,7 +73,7 @@ class SpiDataRolesSameNetEvidence:
         _require_role_endpoint(self.group, "data_output", self.output_data)
         if self.input_data.nets[0] != self.net:
             raise ValueError("SPI data evidence must preserve the input pin's native net name")
-        if self.input_data.nets[0].casefold() != self.output_data.nets[0].casefold():
+        if self.input_data.nets[0] != self.output_data.nets[0]:
             raise ValueError("SPI data endpoints must resolve to the same native net")
         _require_non_output_conflict(self.input_data, self.output_data)
 
