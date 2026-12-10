@@ -2076,8 +2076,8 @@
         "CLI accepts --cli and --output; MCP selects a fresh directory by view_id and requires allow-checks plus allow-exports."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_3d_export_parity",
-        "tests.test_artifact_parity.ArtifactParityTests.test_assembly_variant_export_and_3d_parity"
+        "tests.test_3d_export_parity.test_3d_export_parity",
+        "tests.test_assembly_variant_parity.test_assembly_variant_export_and_3d_parity"
       ]
     },
     {
@@ -2156,8 +2156,8 @@
         "Both export one project. MCP selects a fixed executable or pinned container, a fresh output ID and requires clean source plus checks/exports permissions."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_native_fabrication_export_parity",
-        "tests.test_artifact_parity.ArtifactParityTests.test_assembly_variant_export_and_3d_parity"
+        "tests.test_fabrication_export_parity.test_native_fabrication_export_parity",
+        "tests.test_assembly_variant_parity.test_assembly_variant_export_and_3d_parity"
       ]
     },
     {
@@ -2200,7 +2200,7 @@
         "MCP manifest inputs must be allowed repository build artifacts; CLI accepts its explicit manifest path."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
+        "tests.test_release_package_parity.test_release_readiness_and_archive_lifecycle_parity",
         "tests.test_release_electrical.ReleaseElectricalTests.test_release_electrical_cli_mcp_roundtrip_and_missing_evidence"
       ]
     },
@@ -2220,7 +2220,7 @@
         "MCP fixes output to a fresh build/packages/<package_id>.zip and requires allow-exports; CLI chooses the archive/output path."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
+        "tests.test_release_package_parity.test_release_readiness_and_archive_lifecycle_parity",
         "tests.test_release_electrical.ReleaseElectricalTests.test_release_electrical_cli_mcp_roundtrip_and_missing_evidence"
       ]
     },
@@ -2240,7 +2240,7 @@
         "MCP archive inputs must be allowed repository build artifacts; CLI accepts its explicit archive path."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
+        "tests.test_release_package_parity.test_release_readiness_and_archive_lifecycle_parity",
         "tests.test_release_electrical.ReleaseElectricalTests.test_release_electrical_cli_mcp_roundtrip_and_missing_evidence"
       ]
     },
@@ -2260,7 +2260,7 @@
         "MCP fixes destination to fresh build/restores/<restore_id> and requires allow-exports; CLI chooses destination."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity"
+        "tests.test_release_package_parity.test_release_readiness_and_archive_lifecycle_parity"
       ]
     },
     {

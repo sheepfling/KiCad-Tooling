@@ -744,6 +744,11 @@ standalone parity work when it closes a demonstrated feature regression.
   after review. Thermal/self-touching contours, arcs, holes, and multiple
   contours remain `REVIEW`. The scoped package runner and both exact-version
   Docker lanes pass; two additional capture-pipeline mutation tests also pass.
+- **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
+  versions capture a 45-degree synthetic QFN outline and keep a diagonal via
+  inside the outline's axis-aligned bounds but outside the actual hull clear;
+  the center via remains the sole candidate. This protects geometric
+  localization without claiming package dimensions or assembly intent.
 - **LINT-366 complete — Carry the four-port PWM return pair through verify
   and CI (2026-12-09):** Adds a deterministic synthetic fault/control
   regression for the existing `connector.repeated_pin_function` and
@@ -20390,6 +20395,13 @@ acceptance threads while new lint features proceed:
   and existing keepout and touch-pad snapshot consumers. Earlier focused runs
   passed the 131-test schema-consumer slice and six hosted fixture cases.
   No private project sources or fixtures were used.
+- **Rotated hull control (2026-12-10):** The native synthetic lane now repeats
+  the overlap fault with the QFN rotated 45 degrees and places a second via at
+  (22.4 mm, 22.4 mm). That via is inside the transformed hull's axis-aligned
+  bounds but outside its actual polygon; it remains clear while the center via
+  remains the sole candidate. The focused Docker test passed on pinned KiCad
+  10.0.0 and 10.0.5. This guards use of the captured hull instead of its
+  bounding box; it does not validate package dimensions or assembly intent.
 
 #### LINT-368 — Compare fabrication copper and drill connectivity to IPC-D-356
 

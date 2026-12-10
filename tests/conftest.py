@@ -26,6 +26,7 @@ pytest_plugins = (
     "tests.contract_coach_support",
     "tests.digital_peer_voltage_lane_support",
     "tests.digital_peer_native_acceptance",
+    "tests.artifact_parity_support",
 )
 
 _ROOT = Path(__file__).resolve().parents[1]

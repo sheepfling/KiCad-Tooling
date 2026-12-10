@@ -19,7 +19,7 @@ from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import ForeignFormat, ForeignPcbReport
-from tests import test_artifact_parity
+from tests.artifact_parity_support import ArtifactParityContext
 from tests.contract_coach_support import fake_executable
 from tests.support import SOURCE_ROOT, initialize_git, reference_root
 
@@ -149,8 +149,8 @@ if "source-drift" in text:
 
     def assert_equivalent(self, cli: ForeignPcbReport, mcp: ForeignPcbReport) -> None:
         self.assertEqual(
-            test_artifact_parity.ArtifactParityTests.semantic(cli, Path(cli.run_directory)),
-            test_artifact_parity.ArtifactParityTests.semantic(mcp, Path(mcp.run_directory)),
+            ArtifactParityContext.semantic(cli, Path(cli.run_directory)),
+            ArtifactParityContext.semantic(mcp, Path(mcp.run_directory)),
         )
         for report in (cli, mcp):
             directory = Path(report.run_directory)
