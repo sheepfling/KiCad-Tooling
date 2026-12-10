@@ -67,9 +67,7 @@ def generic_can_connector_pairs(
     )
     by_bus: dict[tuple[str, str], list[CanGenericEndpointPair]] = {}
     for endpoint in endpoint_pairs:
-        by_bus.setdefault((endpoint.canh_net.casefold(), endpoint.canl_net.casefold()), []).append(
-            endpoint
-        )
+        by_bus.setdefault((endpoint.canh_net, endpoint.canl_net), []).append(endpoint)
 
     findings: list[CanGenericConnectorPair] = []
     for connector_reference in connectors:
@@ -114,9 +112,9 @@ def generic_can_connector_pairs(
                 if len(nets) != 1 or not pin_function_is_generic(function):
                     continue
                 assigned_net = next(iter(nets))
-                if assigned_net.casefold() == canh_net_key:
+                if assigned_net == canh_net_key:
                     canh_assignments.append((pin, function or ""))
-                elif assigned_net.casefold() == canl_net_key:
+                elif assigned_net == canl_net_key:
                     canl_assignments.append((pin, function or ""))
 
             if ambiguous or not canh_assignments or not canl_assignments:
@@ -207,7 +205,7 @@ def _recognized_can_endpoint_pairs(
             continue
         canh_pin, canh_net = by_role["CANH"][0]
         canl_pin, canl_net = by_role["CANL"][0]
-        if canh_net.casefold() == canl_net.casefold():
+        if canh_net == canl_net:
             continue
         endpoint_pairs.append(
             CanGenericEndpointPair(
@@ -233,7 +231,7 @@ def _source_map_covers_pair(
             return False
         if can_function_role(evidence.interface_signal) != expected_role:
             return False
-        if tuple(net.casefold() for net in evidence.nets) != (expected_net.casefold(),):
+        if evidence.nets != (expected_net,):
             return False
     return bool(assignments)
 

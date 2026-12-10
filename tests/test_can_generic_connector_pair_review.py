@@ -100,6 +100,32 @@ def test_generic_contacts_on_exact_fitted_can_pair_emit_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_native_can_nets_remain_distinct_for_pair_review() -> None:
+    observed = generic_can_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["can_h"] = nets.pop("CAN_L")
+    split_case_variant = observed.model_copy(update={"nets": nets})
+
+    finding = _finding(_report(split_case_variant))
+
+    assert finding.evidence["CANH_net"] == ("CAN_H",)
+    assert finding.evidence["CANL_net"] == ("can_h",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_connector_nets_do_not_match_can_endpoint_pair() -> None:
+    observed = generic_can_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["CAN_H"] = ("U1.1",)
+    nets["CAN_L"] = ("U1.2",)
+    nets["can_h"] = ("J1.2",)
+    nets["can_l"] = ("J1.3",)
+    split_connector_nets = observed.model_copy(update={"nets": nets})
+
+    assert not any(item.rule_id == RULE_ID for item in _report(split_connector_nets).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_named_connector_roles_and_source_matched_maps_suppress_review() -> None:
     named = generic_can_connector_pair_netlist(connector_functions=("VBUS", "CANH", "CANL", "GND"))
     stale_map = ConnectorCoverageReport(
