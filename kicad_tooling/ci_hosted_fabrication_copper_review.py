@@ -22,6 +22,10 @@ _FIXTURE_NAME = "pcb-return-isolation-bridged.kicad_pcb"
 _FIXTURE_SHA256 = "df14ee718a74d9d5070cc67ae0748c57fbb1d444f127e8caeeb7f2081617c0cd"
 _VIA_FIXTURE_NAME = "pcb-return-alternate-layer-via.kicad_pcb"
 _VIA_FIXTURE_SHA256 = "f04f0c0551baf6cb132ba6057a3dc6d026d135fb7ef540179da36f52e7dcb18f"
+_ZONE_FIXTURE_NAME = "pcb-return-copper-zone-solid.kicad_pcb"
+_ZONE_FIXTURE_SHA256 = "da67ce09b4746e889e84bbf0e240998df1f76a28f9567f21b337b6ba571b2d37"
+_THERMAL_ZONE_FIXTURE_NAME = "pcb-return-zone-connected.kicad_pcb"
+_THERMAL_ZONE_FIXTURE_SHA256 = "0a625534d91ad4393938fbaf6ccffdb36e33819fe6721c757b8d05d27e70584b"
 
 
 def fabrication_copper_review_fixture_lane(
@@ -37,6 +41,14 @@ def fabrication_copper_review_fixture_lane(
     via_fixture = tooling_checkout_root() / "kicad_tooling/hwrepo/fixtures" / _VIA_FIXTURE_NAME
     if digest(via_fixture) != _VIA_FIXTURE_SHA256:
         raise ValueError("Synthetic plated-via board changed from its reviewed digest")
+    zone_fixture = tooling_checkout_root() / "kicad_tooling/hwrepo/fixtures" / _ZONE_FIXTURE_NAME
+    if digest(zone_fixture) != _ZONE_FIXTURE_SHA256:
+        raise ValueError("Synthetic solid-zone board changed from its reviewed digest")
+    thermal_zone_fixture = (
+        tooling_checkout_root() / "kicad_tooling/hwrepo/fixtures" / _THERMAL_ZONE_FIXTURE_NAME
+    )
+    if digest(thermal_zone_fixture) != _THERMAL_ZONE_FIXTURE_SHA256:
+        raise ValueError("Synthetic thermal-zone board changed from its reviewed digest")
 
     scratch = Path(tempfile.mkdtemp(prefix="fabrication-copper-review-", dir=log.directory))
     inputs, output = scratch / "input", scratch / "output"
@@ -44,6 +56,8 @@ def fabrication_copper_review_fixture_lane(
     output.mkdir()
     shutil.copyfile(fixture, inputs / "board.kicad_pcb")
     shutil.copyfile(via_fixture, inputs / "via-board.kicad_pcb")
+    shutil.copyfile(zone_fixture, inputs / "zone-board.kicad_pcb")
+    shutil.copyfile(thermal_zone_fixture, inputs / "thermal-zone-board.kicad_pcb")
     user: tuple[str, ...] = ()
     if sys.platform != "win32":
         user = ("--user", f"{os.getuid()}:{os.getgid()}")
@@ -61,6 +75,17 @@ def fabrication_copper_review_fixture_lane(
         '--check-zones --output "/output/${run}/via" "/fixtures/via-board.kicad_pcb"\n'
         '  kicad-cli pcb export ipcd356 --output "/output/${run}/via/board.d356" '
         '"/fixtures/via-board.kicad_pcb"\n'
+        '  mkdir -p "/output/${run}/zone"\n'
+        "  kicad-cli pcb export gerbers --layers F.Cu,B.Cu --no-protel-ext "
+        '--check-zones --output "/output/${run}/zone" "/fixtures/zone-board.kicad_pcb"\n'
+        '  kicad-cli pcb export ipcd356 --output "/output/${run}/zone/board.d356" '
+        '"/fixtures/zone-board.kicad_pcb"\n'
+        '  mkdir -p "/output/${run}/thermal-zone"\n'
+        "  kicad-cli pcb export gerbers --layers F.Cu,B.Cu --no-protel-ext "
+        '--check-zones --output "/output/${run}/thermal-zone" '
+        '"/fixtures/thermal-zone-board.kicad_pcb"\n'
+        '  kicad-cli pcb export ipcd356 --output "/output/${run}/thermal-zone/board.d356" '
+        '"/fixtures/thermal-zone-board.kicad_pcb"\n'
         "done\n"
     )
     pinned = pinned_image(image)
@@ -102,8 +127,15 @@ def fabrication_copper_review_fixture_lane(
     first_hashes = _review_artifact_hashes(first)
     via_first, via_repeated = first / "via", repeated / "via"
     via_hashes = _review_artifact_hashes(via_first)
-    if first_hashes != _review_artifact_hashes(repeated) or via_hashes != (
-        _review_artifact_hashes(via_repeated)
+    zone_first, zone_repeated = first / "zone", repeated / "zone"
+    zone_hashes = _review_artifact_hashes(zone_first)
+    thermal_zone_first, thermal_zone_repeated = first / "thermal-zone", repeated / "thermal-zone"
+    thermal_zone_hashes = _review_artifact_hashes(thermal_zone_first)
+    if (
+        first_hashes != _review_artifact_hashes(repeated)
+        or via_hashes != (_review_artifact_hashes(via_repeated))
+        or zone_hashes != _review_artifact_hashes(zone_repeated)
+        or thermal_zone_hashes != _review_artifact_hashes(thermal_zone_repeated)
     ):
         raise ValueError("Native Gerber and IPC-D-356 outputs were not repeatable")
 
@@ -118,6 +150,23 @@ def fabrication_copper_review_fixture_lane(
     via_control = _review(via_gerbers, via_d356, kicad_version)
     if via_control.status != "MATCHED":
         raise ValueError(f"Native plated-via control did not match: {via_control.findings}")
+
+    zone_d356 = zone_first / "board.d356"
+    zone_gerbers = tuple(sorted(zone_first.glob("*.gbr")))
+    zone_control = _review(zone_gerbers, zone_d356, kicad_version)
+    if zone_control.status != "MATCHED" or zone_control.region_count != 1:
+        raise ValueError(f"Native solid-zone control did not match: {zone_control.findings}")
+
+    thermal_zone_d356 = thermal_zone_first / "board.d356"
+    thermal_zone_gerbers = tuple(sorted(thermal_zone_first.glob("*.gbr")))
+    thermal_zone_review = _review(thermal_zone_gerbers, thermal_zone_d356, kicad_version)
+    if thermal_zone_review.status != "REVIEW" or {
+        finding.code for finding in thermal_zone_review.findings
+    } != {"UNSUPPORTED_EVIDENCE"}:
+        raise ValueError(
+            "Native thermal-zone profile did not remain explicitly unsupported: "
+            f"{thermal_zone_review.findings}"
+        )
 
     fault_directory = scratch / "faults"
     fault_directory.mkdir()
@@ -169,6 +218,35 @@ def fabrication_copper_review_fixture_lane(
     )
     _require_finding(partial_via_fault, "UNSUPPORTED_EVIDENCE")
 
+    zone_fcu = next((path for path in zone_gerbers if "F_Cu" in path.name), None)
+    if zone_fcu is None:
+        raise ValueError("Native solid-zone output did not contain F.Cu")
+    zone_original = zone_fcu.read_text(encoding="ascii")
+    region_start = zone_original.index("G36*\n")
+    region_end = zone_original.index("G37*\n", region_start) + len("G37*\n")
+    zone_open_path = fault_directory / f"zone-open-{zone_fcu.name}"
+    zone_open_path.write_text(
+        zone_original[:region_start] + zone_original[region_end:], encoding="ascii"
+    )
+    zone_open_fault = _review(
+        _replace_gerber(zone_gerbers, zone_fcu, zone_open_path), zone_d356, kicad_version
+    )
+    _require_finding(zone_open_fault, "OPEN_NET_COMPONENTS")
+
+    zone_short_path = fault_directory / f"zone-short-{zone_fcu.name}"
+    zone_short_text = zone_original.replace(
+        "%TA.AperFunction,Conductor*%\n%TO.N,RETURN*%",
+        "%TA.AperFunction,Conductor*%\n%TO.N,RETURN_B*%",
+        1,
+    )
+    if zone_short_text == zone_original:
+        raise ValueError("Native zone no longer has its expected net-attributed region")
+    zone_short_path.write_text(zone_short_text, encoding="ascii")
+    zone_short_fault = _review(
+        _replace_gerber(zone_gerbers, zone_fcu, zone_short_path), zone_d356, kicad_version
+    )
+    _require_finding(zone_short_fault, "CROSS_NET_COPPER_CONTACT")
+
     report: dict[str, Any] = {
         "schema_version": "1",
         "status": "PASS",
@@ -176,31 +254,47 @@ def fabrication_copper_review_fixture_lane(
         "fixture_sha256": digest(inputs / "board.kicad_pcb"),
         "via_fixture": _VIA_FIXTURE_NAME,
         "via_fixture_sha256": digest(inputs / "via-board.kicad_pcb"),
+        "zone_fixture": _ZONE_FIXTURE_NAME,
+        "zone_fixture_sha256": digest(inputs / "zone-board.kicad_pcb"),
+        "thermal_zone_fixture": _THERMAL_ZONE_FIXTURE_NAME,
+        "thermal_zone_fixture_sha256": digest(inputs / "thermal-zone-board.kicad_pcb"),
         "kicad_version": kicad_version,
         "image": pinned,
         "native_artifacts_sha256": first_hashes,
         "native_via_artifacts_sha256": via_hashes,
+        "native_zone_artifacts_sha256": zone_hashes,
+        "native_thermal_zone_artifacts_sha256": thermal_zone_hashes,
         "reference_d356_sha256": digest(d356),
         "via_d356_sha256": digest(via_d356),
+        "zone_d356_sha256": digest(zone_d356),
+        "thermal_zone_d356_sha256": digest(thermal_zone_d356),
         "source_gerber_sha256": {path.name: digest(path) for path in gerbers},
         "mutated_gerber_sha256": {
             "missing_pad": digest(missing_pad_path),
             "open": digest(open_path),
             "bridge": digest(bridge_path),
             "partial_via_span": digest(partial_via_path),
+            "zone_open": digest(zone_open_path),
+            "zone_short": digest(zone_short_path),
         },
         "faults_keep_reference_unchanged": True,
         "repeatable": True,
         "source_unchanged": (
             digest(inputs / "board.kicad_pcb") == _FIXTURE_SHA256
             and digest(inputs / "via-board.kicad_pcb") == _VIA_FIXTURE_SHA256
+            and digest(inputs / "zone-board.kicad_pcb") == _ZONE_FIXTURE_SHA256
+            and digest(inputs / "thermal-zone-board.kicad_pcb") == _THERMAL_ZONE_FIXTURE_SHA256
         ),
         "control": control.model_dump(mode="json"),
         "via_control": via_control.model_dump(mode="json"),
+        "zone_control": zone_control.model_dump(mode="json"),
+        "thermal_zone_review": thermal_zone_review.model_dump(mode="json"),
         "missing_pad_fault": missing_pad.model_dump(mode="json"),
         "open_fault": open_fault.model_dump(mode="json"),
         "bridge_fault": bridge_fault.model_dump(mode="json"),
         "partial_via_fault": partial_via_fault.model_dump(mode="json"),
+        "zone_open_fault": zone_open_fault.model_dump(mode="json"),
+        "zone_short_fault": zone_short_fault.model_dump(mode="json"),
     }
     receipt = log.directory / "fabrication-copper-review.json"
     receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -210,6 +304,8 @@ def fabrication_copper_review_fixture_lane(
         kicad_version=kicad_version,
         control=control.status,
         via_control=via_control.status,
+        zone_control=zone_control.status,
+        thermal_zone_review=thermal_zone_review.status,
         missing_pad=missing_pad.findings[0].code,
         open_fault=next(f.code for f in open_fault.findings if f.code == "OPEN_NET_COMPONENTS"),
         bridge_fault=next(
@@ -217,6 +313,12 @@ def fabrication_copper_review_fixture_lane(
         ),
         partial_via_fault=next(
             f.code for f in partial_via_fault.findings if f.code == "UNSUPPORTED_EVIDENCE"
+        ),
+        zone_open_fault=next(
+            f.code for f in zone_open_fault.findings if f.code == "OPEN_NET_COMPONENTS"
+        ),
+        zone_short_fault=next(
+            f.code for f in zone_short_fault.findings if f.code == "CROSS_NET_COPPER_CONTACT"
         ),
         receipt=receipt.relative_to(root).as_posix(),
     )

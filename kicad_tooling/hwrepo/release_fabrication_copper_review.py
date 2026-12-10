@@ -7,13 +7,22 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Literal
 
+from .fabrication_evidence_capture import (
+    CapturedFabricationInputs,
+    capture_fabrication_inputs,
+)
 from .release_fabrication_copper_geometry import (
     CopperGerber,
     CopperPrimitive,
+    CopperRegion,
+    CopperShape,
     GerberInputError,
     Point2,
+    copper_shape_bounds,
+    copper_shapes_touch,
     gerber_identity,
     parse_copper_gerber,
+    point_within_primitive,
     validate_plated_terminals,
 )
 from .release_fabrication_copper_models import (
@@ -36,6 +45,7 @@ def review_fabrication_copper_connectivity(
     coordinate_origin: Literal["absolute", "plot"],
     expected_copper_layer_count: int,
     assembly_variant: str | None = None,
+    _captured: CapturedFabricationInputs | None = None,
 ) -> FabricationCopperReview:
     """Review positive X2 circular copper geometry against netlist terminals.
 
@@ -58,34 +68,47 @@ def review_fabrication_copper_connectivity(
         return _unsupported(kicad_version, coordinate_origin, "project selects no copper layers")
 
     try:
-        copper_paths = tuple(
-            path for path in sorted(gerber_paths) if gerber_identity(path).is_copper
+        captured = _captured or capture_fabrication_inputs(d356_path, gerber_paths)
+        if captured.d356 is None:
+            raise ValueError("IPC-D-356 source was not captured")
+        copper_files = tuple(
+            file
+            for file in captured.gerbers
+            if gerber_identity(file.path, content=file.content).is_copper
         )
-        if len(copper_paths) != expected_copper_layer_count:
+        if len(copper_files) != expected_copper_layer_count:
             raise GerberInputError(
                 "The exported copper layer count differs from the project export settings"
             )
-        layers = tuple(parse_copper_gerber(path) for path in copper_paths)
+        layers = tuple(
+            parse_copper_gerber(file.path, content=file.content) for file in copper_files
+        )
         ordered_layers = tuple(sorted(layers, key=lambda layer: layer.layer_index))
         _validate_layer_stack(ordered_layers, expected_copper_layer_count)
-        records = parse_ipcd356(d356_path)
+        records = parse_ipcd356(captured.d356.path, content=captured.d356.content)
         terminals = validate_plated_terminals(records)
     except (OSError, UnicodeError, ValueError) as exc:
         return _unsupported(kicad_version, coordinate_origin, str(exc))
 
+    captured.assert_unchanged()
+
     primitives = tuple(primitive for layer in ordered_layers for primitive in layer.primitives)
-    if not primitives:
+    regions = tuple(region for layer in ordered_layers for region in layer.regions)
+    shapes: tuple[CopperShape, ...] = (*primitives, *regions)
+    if not shapes:
         return _unsupported(
             kicad_version, coordinate_origin, "the selected copper files contain no primitives"
         )
 
-    groups = _DisjointSet(len(primitives))
-    index = _SpatialIndex(primitives)
+    groups = _DisjointSet(len(shapes))
+    index = _SpatialIndex(shapes)
     cross_net: dict[tuple[str, str, str], None] = {}
-    for primitive_id, primitive in enumerate(primitives):
+    for primitive_id, primitive in enumerate(shapes):
         for other_id in index.candidates_for(primitive):
-            other = primitives[other_id]
-            if other.layer_index != primitive.layer_index or not _shapes_touch(primitive, other):
+            other = shapes[other_id]
+            if other.layer_index != primitive.layer_index or not copper_shapes_touch(
+                primitive, other
+            ):
                 continue
             if other.net == primitive.net:
                 groups.union(primitive_id, other_id)
@@ -110,9 +133,9 @@ def review_fabrication_copper_connectivity(
     for terminal in terminals:
         if terminal.point_nm is None or terminal.net is None:
             continue
-        matches = _matching_pad_ids(index, primitives, terminal, None)
+        matches = _matching_pad_ids(index, shapes, terminal, None)
         if not matches:
-            found_nets = _nearby_pad_nets(index, primitives, terminal)
+            found_nets = _nearby_pad_nets(index, shapes, terminal)
             findings.append(
                 FabricationCopperFinding(
                     code="MISSING_TERMINAL_COPPER",
@@ -127,7 +150,7 @@ def review_fabrication_copper_connectivity(
             continue
         if _is_plated_terminal(terminal):
             by_layer = {
-                layer.layer_index: _matching_pad_ids(index, primitives, terminal, layer.layer_index)
+                layer.layer_index: _matching_pad_ids(index, shapes, terminal, layer.layer_index)
                 for layer in ordered_layers
             }
             if any(not values for values in by_layer.values()):
@@ -156,7 +179,7 @@ def review_fabrication_copper_connectivity(
     primitive_ids_by_net: dict[str, list[int]] = defaultdict(list)
     layers_by_net: dict[str, set[str]] = defaultdict(set)
     expected_nets = {terminal.net for terminal in terminals if terminal.net is not None}
-    for primitive_id, primitive in enumerate(primitives):
+    for primitive_id, primitive in enumerate(shapes):
         primitive_ids_by_net[primitive.net].append(primitive_id)
         layers_by_net[primitive.net].add(primitive.layer)
     for net in sorted(set(primitive_ids_by_net) - expected_nets):
@@ -186,6 +209,7 @@ def review_fabrication_copper_connectivity(
             )
 
     findings = _unique_findings(findings)
+    captured.assert_unchanged()
     return FabricationCopperReview(
         status="REVIEW" if findings else "MATCHED",
         kicad_version=kicad_version,
@@ -193,7 +217,30 @@ def review_fabrication_copper_connectivity(
         layer_names=layer_names,
         terminal_count=len(terminals),
         primitive_count=len(primitives),
+        region_count=len(regions),
         findings=tuple(findings),
+    )
+
+
+def review_captured_fabrication_copper_connectivity(
+    evidence: CapturedFabricationInputs,
+    *,
+    kicad_version: str,
+    coordinate_origin: Literal["absolute", "plot"],
+    expected_copper_layer_count: int,
+    assembly_variant: str | None = None,
+) -> FabricationCopperReview:
+    """Review the exact Gerber and IPC-D-356 bytes held by one capture."""
+    if evidence.d356 is None:
+        return _unsupported(kicad_version, coordinate_origin, "IPC-D-356 source was not captured")
+    return review_fabrication_copper_connectivity(
+        (file.path for file in evidence.gerbers),
+        evidence.d356.path,
+        kicad_version=kicad_version,
+        coordinate_origin=coordinate_origin,
+        expected_copper_layer_count=expected_copper_layer_count,
+        assembly_variant=assembly_variant,
+        _captured=evidence,
     )
 
 
@@ -212,7 +259,7 @@ def _validate_layer_stack(layers: tuple[CopperGerber, ...], expected_count: int)
 
 def _matching_pad_ids(
     index: _SpatialIndex,
-    primitives: tuple[CopperPrimitive, ...],
+    primitives: tuple[CopperPrimitive | CopperRegion, ...],
     terminal: IPCD356Record,
     layer_index: int | None,
 ) -> tuple[int, ...]:
@@ -224,17 +271,20 @@ def _matching_pad_ids(
     for primitive_id in index.candidates_at_point(center2, tolerance2):
         primitive = primitives[primitive_id]
         if (
-            primitive.is_pad_flash
+            isinstance(primitive, CopperPrimitive)
+            and primitive.is_pad_flash
             and primitive.net == terminal.net
             and (layer_index is None or primitive.layer_index == layer_index)
-            and _point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
+            and point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
         ):
             matched.append(primitive_id)
     return tuple(matched)
 
 
 def _nearby_pad_nets(
-    index: _SpatialIndex, primitives: tuple[CopperPrimitive, ...], terminal: IPCD356Record
+    index: _SpatialIndex,
+    primitives: tuple[CopperPrimitive | CopperRegion, ...],
+    terminal: IPCD356Record,
 ) -> tuple[str, ...]:
     if terminal.point_nm is None:
         return ()
@@ -245,8 +295,9 @@ def _nearby_pad_nets(
             {
                 primitive.net
                 for primitive_id in index.candidates_at_point(center2, tolerance2)
-                if (primitive := primitives[primitive_id]).is_pad_flash
-                and _point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
+                if isinstance((primitive := primitives[primitive_id]), CopperPrimitive)
+                and primitive.is_pad_flash
+                and point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
             }
         )
     )
@@ -317,14 +368,14 @@ class _DisjointSet:
 
 
 class _SpatialIndex:
-    def __init__(self, primitives: tuple[CopperPrimitive, ...]) -> None:
+    def __init__(self, primitives: tuple[CopperShape, ...]) -> None:
         self.primitives = primitives
         self.cells: dict[tuple[int, int], list[int]] = defaultdict(list)
         self.large: list[int] = []
         self.inserted_count = 0
 
-    def candidates_for(self, primitive: CopperPrimitive) -> tuple[int, ...]:
-        cells = self._cells_for_bounds(_bounds(primitive))
+    def candidates_for(self, primitive: CopperShape) -> tuple[int, ...]:
+        cells = self._cells_for_bounds(copper_shape_bounds(primitive))
         if cells is None:
             return tuple(range(self.inserted_count))
         candidates = set(self.large)
@@ -333,7 +384,7 @@ class _SpatialIndex:
         return tuple(sorted(candidates))
 
     def insert(self, primitive_id: int) -> None:
-        cells = self._cells_for_bounds(_bounds(self.primitives[primitive_id]))
+        cells = self._cells_for_bounds(copper_shape_bounds(self.primitives[primitive_id]))
         self.inserted_count += 1
         if cells is None:
             self.large.append(primitive_id)
@@ -373,75 +424,3 @@ class _SpatialIndex:
             for cell_x in range(min_cell_x, max_cell_x + 1)
             for cell_y in range(min_cell_y, max_cell_y + 1)
         )
-
-
-def _bounds(primitive: CopperPrimitive) -> tuple[int, int, int, int]:
-    return (
-        min(primitive.start2[0], primitive.end2[0]) - primitive.radius2,
-        min(primitive.start2[1], primitive.end2[1]) - primitive.radius2,
-        max(primitive.start2[0], primitive.end2[0]) + primitive.radius2,
-        max(primitive.start2[1], primitive.end2[1]) + primitive.radius2,
-    )
-
-
-def _shapes_touch(first: CopperPrimitive, second: CopperPrimitive) -> bool:
-    radius2 = first.radius2 + second.radius2
-    return _segments_within(first.start2, first.end2, second.start2, second.end2, radius2)
-
-
-def _point_within_primitive(point2: Point2, primitive: CopperPrimitive, radius2: int) -> bool:
-    return _point_segment_within(point2, primitive.start2, primitive.end2, radius2)
-
-
-def _segments_within(a: Point2, b: Point2, c: Point2, d: Point2, radius2: int) -> bool:
-    if _segments_intersect(a, b, c, d):
-        return True
-    return any(
-        (
-            _point_segment_within(point, start, end, radius2)
-            for point, start, end in ((a, c, d), (b, c, d), (c, a, b), (d, a, b))
-        )
-    )
-
-
-def _segments_intersect(a: Point2, b: Point2, c: Point2, d: Point2) -> bool:
-    o1, o2 = _orientation(a, b, c), _orientation(a, b, d)
-    o3, o4 = _orientation(c, d, a), _orientation(c, d, b)
-    if o1 == 0 and _on_segment(a, b, c):
-        return True
-    if o2 == 0 and _on_segment(a, b, d):
-        return True
-    if o3 == 0 and _on_segment(c, d, a):
-        return True
-    if o4 == 0 and _on_segment(c, d, b):
-        return True
-    first_crosses = (o1 > 0 and o2 < 0) or (o1 < 0 and o2 > 0)
-    second_crosses = (o3 > 0 and o4 < 0) or (o3 < 0 and o4 > 0)
-    return first_crosses and second_crosses
-
-
-def _orientation(a: Point2, b: Point2, c: Point2) -> int:
-    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-
-
-def _on_segment(a: Point2, b: Point2, point: Point2) -> bool:
-    return min(a[0], b[0]) <= point[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= point[1] <= max(
-        a[1], b[1]
-    )
-
-
-def _point_segment_within(point: Point2, start: Point2, end: Point2, radius: int) -> bool:
-    vx, vy = end[0] - start[0], end[1] - start[1]
-    wx, wy = point[0] - start[0], point[1] - start[1]
-    length_squared = vx * vx + vy * vy
-    radius_squared = radius * radius
-    if length_squared == 0:
-        return wx * wx + wy * wy <= radius_squared
-    projection = wx * vx + wy * vy
-    if projection <= 0:
-        return wx * wx + wy * wy <= radius_squared
-    if projection >= length_squared:
-        dx, dy = point[0] - end[0], point[1] - end[1]
-        return dx * dx + dy * dy <= radius_squared
-    cross = vx * wy - vy * wx
-    return cross * cross <= radius_squared * length_squared

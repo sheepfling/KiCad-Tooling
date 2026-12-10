@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 from pathlib import Path
 
 import pytest
@@ -44,11 +45,20 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_geometry_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_geometry.py"
     )
+    copper_regions_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_regions.py"
+    )
     copper_models_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_models.py"
     )
     copper_review_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_review.py"
+    )
+    fabrication_capture_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/fabrication_evidence_capture.py"
+    )
+    fabrication_pipeline_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/fabrication_review_pipeline.py"
     )
     ipcd356_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_ipcd356.py"
 
@@ -56,7 +66,15 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     assert len(report_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(fabrication_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(review_path.read_text(encoding="utf-8").splitlines()) < 500
-    for path in (copper_geometry_path, copper_models_path, copper_review_path, ipcd356_path):
+    for path in (
+        copper_geometry_path,
+        copper_regions_path,
+        copper_models_path,
+        copper_review_path,
+        fabrication_capture_path,
+        fabrication_pipeline_path,
+        ipcd356_path,
+    ):
         assert len(path.read_text(encoding="utf-8").splitlines()) < 500
     assert _owner_imports(type_path) == {"enum"}
     assert _owner_imports(report_path) == {
@@ -74,15 +92,42 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     assert _owner_imports(fabrication_path) == {"typing", "pydantic", "model_primitives"}
     assert _owner_imports(copper_models_path) == {"typing", "pydantic", "model_primitives"}
     assert _owner_imports(ipcd356_path) == {"dataclasses", "pathlib", "typing"}
+    assert _owner_imports(fabrication_capture_path) == {
+        "collections.abc",
+        "dataclasses",
+        "pathlib",
+        "artifact_access",
+        "evidence",
+    }
+    assert _owner_imports(fabrication_pipeline_path) == {
+        "dataclasses",
+        "pathlib",
+        "typing",
+        "fabrication_evidence_capture",
+        "project_models",
+        "release_fabrication_copper_models",
+        "release_fabrication_copper_review",
+        "release_fabrication_drill_review",
+        "release_fabrication_models",
+        "release_report_models",
+    }
     assert _owner_imports(copper_geometry_path) == {
         "dataclasses",
         "decimal",
         "pathlib",
+        "release_fabrication_copper_regions",
         "release_ipcd356",
+    }
+    assert _owner_imports(copper_regions_path) == {
+        "collections.abc",
+        "dataclasses",
+        "pathlib",
+        "typing",
     }
     assert _owner_imports(copper_review_path) == {
         "collections",
         "collections.abc",
+        "fabrication_evidence_capture",
         "pathlib",
         "typing",
         "release_fabrication_copper_geometry",
@@ -99,6 +144,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     assert _owner_imports(review_path) == {
         "collections.abc",
         "decimal",
+        "fabrication_evidence_capture",
         "pathlib",
         "typing",
         "release_ipcd356",
@@ -155,6 +201,14 @@ def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
         models.FabricationCopperReview.model_validate_json(copper_review.model_dump_json())
         == copper_review
     )
+    legacy_copper_payload = copper_review.model_dump(mode="json")
+    legacy_copper_payload["scope"] = "positive_x2_circular_primitives"
+    legacy_copper_payload.pop("region_count")
+    legacy_copper_review = FabricationCopperReview.model_validate_json(
+        json.dumps(legacy_copper_payload)
+    )
+    assert legacy_copper_review.scope == "positive_x2_circular_primitives"
+    assert legacy_copper_review.region_count == 0
 
     readiness = release_report_models.ReleaseReadinessReport(
         release_id="candidate-1",

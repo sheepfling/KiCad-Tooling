@@ -7,7 +7,10 @@ from typing import Literal
 
 import pytest
 
+from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.exports import command_arguments, required_artifacts
+from kicad_tooling.hwrepo.fabrication_review_pipeline import verify_fabrication_review_receipt
 from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
 from kicad_tooling.hwrepo.release_fabrication_copper_review import (
     review_fabrication_copper_connectivity,
@@ -41,12 +44,16 @@ def _review(
     )
 
 
-def _copy_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
+def _copy_fixture(tmp_path: Path, source_directory: Path = _FIXTURES) -> tuple[Path, Path, Path]:
     fcu, bcu, d356 = (
         tmp_path / name for name in ("board-F_Cu.gbr", "board-B_Cu.gbr", "board.d356")
     )
     for source, target in zip(
-        (_FIXTURES / "board-F_Cu.gbr", _FIXTURES / "board-B_Cu.gbr", _FIXTURES / "board.d356"),
+        (
+            source_directory / "board-F_Cu.gbr",
+            source_directory / "board-B_Cu.gbr",
+            source_directory / "board.d356",
+        ),
         (fcu, bcu, d356),
         strict=True,
     ):
@@ -97,10 +104,12 @@ def test_partial_plated_via_layer_evidence_stays_review_without_false_open(tmp_p
     assert "blind or buried via spans" in report.findings[0].message
 
 
-def test_polygon_region_command_is_not_misreported_as_a_supported_match(tmp_path: Path) -> None:
-    fcu, bcu, d356 = _copy_fixture(tmp_path)
+def test_empty_polygon_region_is_not_misreported_as_a_supported_match(tmp_path: Path) -> None:
+    fcu, bcu, d356 = _copy_fixture(tmp_path, _FIXTURES / "zone")
     original = fcu.read_text(encoding="ascii")
-    mutated = original.replace("M02*\n", "G36*\nG37*\nM02*\n", 1)
+    mutated = original.replace(
+        "G37*\n%TD.AperFunction*%", "G37*\nG36*\nG37*\n%TD.AperFunction*%", 1
+    )
     assert mutated != original
     fcu.write_text(mutated, encoding="ascii")
 
@@ -108,7 +117,74 @@ def test_polygon_region_command_is_not_misreported_as_a_supported_match(tmp_path
 
     assert report.status == "REVIEW"
     assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
-    assert "unsupported Gerber command 'G36*'" in report.findings[0].message
+    assert "region is empty or does not close explicitly" in report.findings[0].message
+
+
+def test_solid_connected_native_zone_matches_both_d356_terminals() -> None:
+    zone = _FIXTURES / "zone"
+    report = _review(zone / "board-F_Cu.gbr", zone / "board-B_Cu.gbr", zone / "board.d356")
+
+    assert report.status == "MATCHED"
+    assert report.scope == "positive_x2_circular_primitives_and_single_contour_linear_regions"
+    assert report.terminal_count == 2
+    assert report.primitive_count == 2
+    assert report.region_count == 1
+    assert report.findings == ()
+
+
+def test_removing_native_zone_reports_disconnected_same_net_pads(tmp_path: Path) -> None:
+    zone = _FIXTURES / "zone"
+    fcu, bcu, d356 = _copy_fixture(tmp_path, zone)
+    original = fcu.read_text(encoding="ascii")
+    start = original.index("G36*\n")
+    end = original.index("G37*\n", start) + len("G37*\n")
+    fcu.write_text(original[:start] + original[end:], encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+
+    assert report.status == "REVIEW"
+    open_findings = [
+        finding for finding in report.findings if finding.code == "OPEN_NET_COMPONENTS"
+    ]
+    assert [finding.nets for finding in open_findings] == [("RETURN",)]
+
+
+def test_native_zone_bridge_to_wrong_net_reports_cross_net_contact(tmp_path: Path) -> None:
+    zone = _FIXTURES / "zone"
+    fcu, bcu, d356 = _copy_fixture(tmp_path, zone)
+    original = fcu.read_text(encoding="ascii")
+    mutated = original.replace(
+        "%TA.AperFunction,Conductor*%\n%TO.N,RETURN*%",
+        "%TA.AperFunction,Conductor*%\n%TO.N,RETURN_B*%",
+        1,
+    )
+    assert mutated != original
+    fcu.write_text(mutated, encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+
+    assert report.status == "REVIEW"
+    assert any(
+        finding.nets == ("RETURN", "RETURN_B")
+        for finding in report.findings
+        if finding.code == "CROSS_NET_COPPER_CONTACT"
+    )
+
+
+def test_self_intersecting_native_zone_returns_review(tmp_path: Path) -> None:
+    zone = _FIXTURES / "zone"
+    fcu, bcu, d356 = _copy_fixture(tmp_path, zone)
+    original = fcu.read_text(encoding="ascii")
+    start = original.index("G36*\n") + len("G36*\n")
+    end = original.index("G37*\n", start)
+    bow_tie = "X0Y0D02*\nG01*\nX4000000Y4000000D01*\nX0Y3000000D01*\nX3000000Y0D01*\nX0Y0D01*\n"
+    fcu.write_text(original[:start] + bow_tie + original[end:], encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "region is self-intersecting" in report.findings[0].message
 
 
 def test_review_opt_in_retains_ipcd356_for_release_export_verification() -> None:
@@ -122,6 +198,49 @@ def test_review_opt_in_retains_ipcd356_for_release_export_verification() -> None
         "projects/board/board.kicad_pcb",
     )
     assert "fabrication/board.d356" in required_artifacts(settings)
+
+
+def test_receipt_verification_replays_hashed_copper_inputs(tmp_path: Path) -> None:
+    output = tmp_path / "build/export"
+    fabrication = output / "fabrication"
+    fabrication.mkdir(parents=True)
+    fixture_files = (
+        ("board-F_Cu.gbr", _FIXTURES / "board-F_Cu.gbr"),
+        ("board-B_Cu.gbr", _FIXTURES / "board-B_Cu.gbr"),
+        ("board.d356", _FIXTURES / "board.d356"),
+    )
+    for name, source in fixture_files:
+        (fabrication / name).write_bytes(source.read_bytes())
+    settings = ReleaseExportSettings(gerber_layers=("F.Cu", "B.Cu"), fabrication_copper_review=True)
+    hashes = {f"fabrication/{name}": digest(fabrication / name) for name, _source in fixture_files}
+    report = ReleaseExportReport(
+        project_id="synthetic-board",
+        source=SourceState(commit="a" * 40, clean=True),
+        toolchain_id="kicad-10.0.5",
+        settings=settings,
+        commands={
+            "version": CommandEvidence(
+                argv=("kicad-cli", "version"),
+                started_utc="2026-12-10T00:00:00Z",
+                returncode=0,
+                stdout="10.0.5\n",
+            )
+        },
+        artifacts_sha256=hashes,
+        status="PASS",
+        fabrication_copper_review=_review(
+            fabrication / "board-F_Cu.gbr",
+            fabrication / "board-B_Cu.gbr",
+            fabrication / "board.d356",
+        ),
+    )
+
+    verify_fabrication_review_receipt(output, report, settings)
+
+    changed = fabrication / "board-F_Cu.gbr"
+    changed.write_bytes(changed.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="Missing or changed release export"):
+        verify_fabrication_review_receipt(output, report, settings)
 
 
 def test_cli_summary_exposes_review_findings_without_blocking_export() -> None:

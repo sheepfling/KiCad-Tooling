@@ -26,10 +26,19 @@ class IPCD356Record:
     plating: PlatingCode | None
 
 
-def parse_ipcd356(path: Path) -> tuple[IPCD356Record, ...]:
+def parse_ipcd356(path: Path, *, content: bytes | None = None) -> tuple[IPCD356Record, ...]:
     """Parse KiCad 10's fixed-width 0.0001-inch coordinate records."""
     try:
-        lines = path.read_text(encoding="ascii").splitlines()
+        content = path.read_bytes() if content is None else content
+    except UnicodeError as exc:
+        raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
+    return parse_ipcd356_bytes(content)
+
+
+def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
+    """Parse captured KiCad 10 bytes without reopening their source path."""
+    try:
+        lines = content.decode("ascii").splitlines()
     except UnicodeError as exc:
         raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
     if "P  CODE 00" not in lines or "P  UNITS CUST 0" not in lines:

@@ -734,6 +734,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-368 extension verified — Add bounded solid-zone geometry and
+  single-capture evidence hashing (2026-12-10):** A tooling-owned KiCad 10
+  synthetic zone exports as one closed, simple linear contour and connects two
+  D356 terminals. The parser accepts only this bounded region profile;
+  output-only removal and wrong-net mutations are covered on both supported
+  native versions. Copper, drill, and D356 parsers consume one captured byte
+  snapshot, with receipt hashes tied to that snapshot and file identity checked
+  after review. Thermal/self-touching contours, arcs, holes, and multiple
+  contours remain `REVIEW`. The scoped package runner and both exact-version
+  Docker lanes pass; two additional capture-pipeline mutation tests also pass.
 - **LINT-366 complete — Carry the four-port PWM return pair through verify
   and CI (2026-12-09):** Adds a deterministic synthetic fault/control
   regression for the existing `connector.repeated_pin_function` and
@@ -20430,13 +20440,18 @@ acceptance threads while new lint features proceed:
   retained Gerbers and D356, rechecks the same hashed outputs during source
   verification, and exposes the same candidate through CLI and MCP. The exact
   geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
-  straight circular conductor strokes, absolute coordinates, and a contiguous
-  selected copper stack. It reports missing D356 pad flashes, disconnected
-  same-net components, cross-net copper contact, and unlisted copper nets.
+  straight circular conductor strokes, absolute coordinates, a contiguous
+  selected copper stack, and explicitly closed simple linear regions of at most
+  512 vertices. It reports missing D356 pad flashes, disconnected same-net
+  components, cross-net copper contact, and unlisted copper nets. Export,
+  verification, and parsers consume captured fabrication bytes; receipt
+  artifact hashes come from those same bytes, with file identity and input
+  inventory rechecked after review.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Polygons/zones, arcs, clear
-  polarity, non-circular apertures, incomplete stacks, assembly variants, and
-  partial plated-via spans remain `REVIEW`. See
+  pad flashes on every selected copper layer. Regions with arcs, holes,
+  multiple contours, or self-intersection, clear polarity, non-circular
+  apertures, incomplete stacks, assembly variants, and partial plated-via spans
+  remain `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
   review-only and does not authorize fabrication.
 - **Required fixture matrix:** Intact control; omitted plated-via and unplated
@@ -20444,6 +20459,8 @@ acceptance threads while new lint features proceed:
   plated and unplated tool diameters; disconnected copper segment; unintended
   bridge between nets; missing pad copper;
   connected plated through-via control; partial-via-span REVIEW control;
+  simple solid-zone control; removed-zone open; wrong-net-zone contact;
+  unsupported thermal/self-touching contour; mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports
   on the exact supported KiCad 10.0.0 and 10.0.5 images and retain normalized
@@ -20499,14 +20516,36 @@ acceptance threads while new lint features proceed:
   a disconnected same-net route, and a cross-net bridge. Removing the B.Cu via
   flash while leaving the D356 unchanged produces `UNSUPPORTED_EVIDENCE` and
   suppresses a false open claim for the unresolved transition. All findings
-  remain `REVIEW`; filled zones and other unsupported geometry are not analyzed.
+  remain `REVIEW`; other unsupported geometry remains unanalyzed.
+- **Zone and input-capture extension (2026-12-10):** The native synthetic zone
+  control exports one solid-connected, explicitly closed linear contour. Unit
+  and Docker cases cover the intact zone, output-only removal (same-net open),
+  and output-only wrong-net attribution (cross-net contact). Unit tests reject
+  a self-intersecting contour; native Docker exports of the thermal-relief
+  fixture must remain `UNSUPPORTED_EVIDENCE` on both KiCad versions. A
+  separately captured source snapshot feeds the Gerber,
+  Excellon, and IPC-D-356 parsers and supplies the hashes written into the
+  release receipt; source verification rejects changed bytes, file identity, or
+  selected input inventory. Thermal/self-touching contours remain `REVIEW`.
+  The scoped CI and native results are recorded below.
+- **Zone/capture acceptance (local, 2026-12-10):** The focused package runner
+  passed 57 tests and 11 parity subtests, including the exact KiCad 10.0.0 and
+  10.0.5 copper and drill Docker lanes. It also passed Ruff, both Alphus
+  profiles, rumdl, mdrepo, host and Windows Pyright, wheel/sdist builds, and
+  installed-wheel checks against the separate public template, including
+  standard/adapted verification and playtest. A further two-case capture
+  pipeline suite passed for shared review/hash bytes and mutation-during-review
+  detection. The annotated-tag scope preflight accepts the eight focused test
+  modules and both declared native Docker fixture switches. Only tooling-owned
+  synthetic fixtures and the separate public template checkout were used.
 - **Limits and stop condition:** The cohort implementation rasterizes at 50
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative
   image and step-and-repeat support. The first-party analyzer does not adopt
   that runtime; its own support boundary is exact circular-flash/straight-stroke
-  geometry, with filled zones and other unsupported commands returned as
-  `REVIEW`. Do not promote results to a blocking gate until plane fills, arcs,
+  geometry plus simple single-contour linear regions, with holes, thermal
+  self-touching contours, and other unsupported commands returned as `REVIEW`.
+  Do not promote results to a blocking gate until broad plane fills, arcs,
   non-circular apertures, negative image behavior, and real-board false-result
   limits have independent controls. Defer broader support if source-bound
   release generation and hashes already rule out the artifact mutation class in

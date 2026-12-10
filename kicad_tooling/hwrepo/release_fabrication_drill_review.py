@@ -8,6 +8,10 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
 
+from .fabrication_evidence_capture import (
+    CapturedFabricationInputs,
+    capture_fabrication_inputs,
+)
 from .release_fabrication_models import FabricationDrillFinding, FabricationDrillReview
 from .release_ipcd356 import parse_ipcd356
 
@@ -30,6 +34,7 @@ def review_plated_drill_locations(
     kicad_version: str,
     coordinate_origin: Literal["absolute", "plot"],
     assembly_variant: str | None = None,
+    _captured: CapturedFabricationInputs | None = None,
 ) -> FabricationDrillReview:
     """Review supported IPC-D-356 drill locations and sizes against Excellon."""
     if kicad_version not in SUPPORTED_KICAD_VERSIONS:
@@ -51,10 +56,18 @@ def review_plated_drill_locations(
             "KiCad 10 IPC-D-356 export has no assembly-variant option, so outputs are not comparable.",
         )
     try:
-        netlist_plated, netlist_unplated = _parse_d356_drill_locations(d356_path)
-        classified_files = tuple((path, _drill_file_kind(path)) for path in drill_paths)
-        unknown_files = tuple(path for path, kind in classified_files if kind is None)
+        captured = _captured or capture_fabrication_inputs(d356_path, (), drill_paths)
+        if captured.d356 is None:
+            raise ValueError("IPC-D-356 source was not captured")
+        netlist_plated, netlist_unplated = _parse_d356_drill_locations(
+            captured.d356.path, content=captured.d356.content
+        )
+        classified_files = tuple(
+            (file, _drill_file_kind(file.path, content=file.content)) for file in captured.drills
+        )
+        unknown_files = tuple(file for file, kind in classified_files if kind is None)
         if unknown_files:
+            captured.assert_unchanged()
             return _unsupported(
                 kicad_version,
                 coordinate_origin,
@@ -62,9 +75,10 @@ def review_plated_drill_locations(
                 netlist_count=len(netlist_plated),
                 netlist_unplated_count=len(netlist_unplated),
             )
-        plated_files = tuple(path for path, kind in classified_files if kind == "plated")
-        unplated_files = tuple(path for path, kind in classified_files if kind == "unplated")
+        plated_files = tuple(file for file, kind in classified_files if kind == "plated")
+        unplated_files = tuple(file for file, kind in classified_files if kind == "unplated")
         if not plated_files:
+            captured.assert_unchanged()
             return _unsupported(
                 kicad_version,
                 coordinate_origin,
@@ -73,11 +87,19 @@ def review_plated_drill_locations(
                 netlist_unplated_count=len(netlist_unplated),
             )
         plated_drill_hits: dict[_Point, _ExcellonTool] = {}
-        for path in plated_files:
-            _merge_drill_hits(plated_drill_hits, _parse_excellon_drills(path), path.name)
+        for file in plated_files:
+            _merge_drill_hits(
+                plated_drill_hits,
+                _parse_excellon_drills(file.path, content=file.content),
+                file.name,
+            )
         unplated_drill_hits: dict[_Point, _ExcellonTool] = {}
-        for path in unplated_files:
-            _merge_drill_hits(unplated_drill_hits, _parse_excellon_drills(path), path.name)
+        for file in unplated_files:
+            _merge_drill_hits(
+                unplated_drill_hits,
+                _parse_excellon_drills(file.path, content=file.content),
+                file.name,
+            )
     except OSError as exc:
         return _unsupported(
             kicad_version,
@@ -86,6 +108,8 @@ def review_plated_drill_locations(
         )
     except (UnicodeError, InvalidOperation, ValueError) as exc:
         return _unsupported(kicad_version, coordinate_origin, str(exc))
+
+    captured.assert_unchanged()
 
     missing_plated, unexpected_plated, matched_plated = _compare_locations(
         netlist_plated, plated_drill_hits
@@ -157,6 +181,7 @@ def review_plated_drill_locations(
                 ),
             )
         )
+    captured.assert_unchanged()
     return FabricationDrillReview(
         status="REVIEW" if findings else "MATCHED",
         kicad_version=kicad_version,
@@ -171,12 +196,32 @@ def review_plated_drill_locations(
     )
 
 
+def review_captured_fabrication_drill_locations(
+    evidence: CapturedFabricationInputs,
+    *,
+    kicad_version: str,
+    coordinate_origin: Literal["absolute", "plot"],
+    assembly_variant: str | None = None,
+) -> FabricationDrillReview:
+    """Review the exact Excellon and IPC-D-356 bytes held by one capture."""
+    if evidence.d356 is None:
+        return _unsupported(kicad_version, coordinate_origin, "IPC-D-356 source was not captured")
+    return review_plated_drill_locations(
+        evidence.d356.path,
+        (file.path for file in evidence.drills),
+        kicad_version=kicad_version,
+        coordinate_origin=coordinate_origin,
+        assembly_variant=assembly_variant,
+        _captured=evidence,
+    )
+
+
 def _parse_d356_drill_locations(
-    path: Path,
+    path: Path, *, content: bytes | None = None
 ) -> tuple[dict[_Point, int], dict[_Point, int]]:
     plated_points: dict[_Point, int] = {}
     unplated_points: dict[_Point, int] = {}
-    for line_number, record in enumerate(parse_ipcd356(path), start=1):
+    for line_number, record in enumerate(parse_ipcd356(path, content=content), start=1):
         if record.drill_diameter_nm is None:
             continue
         if record.code == "327":
@@ -204,9 +249,12 @@ def _parse_d356_drill_locations(
     return plated_points, unplated_points
 
 
-def _drill_file_kind(path: Path) -> Literal["plated", "unplated"] | None:
+def _drill_file_kind(
+    path: Path, *, content: bytes | None = None
+) -> Literal["plated", "unplated"] | None:
     try:
-        lines = path.read_text(encoding="ascii").splitlines()
+        raw_content = path.read_bytes() if content is None else content
+        lines = raw_content.decode("ascii").splitlines()
     except UnicodeError as exc:
         raise ValueError(f"Drill file {path.name} is not ASCII text") from exc
     file_functions = tuple(line for line in lines if "TF.FileFunction," in line)
@@ -236,8 +284,14 @@ def _record_d356_diameter(
     locations[point] = diameter_nm
 
 
-def _parse_excellon_drills(path: Path) -> dict[_Point, _ExcellonTool]:
-    lines = path.read_text(encoding="ascii").splitlines()
+def _parse_excellon_drills(
+    path: Path, *, content: bytes | None = None
+) -> dict[_Point, _ExcellonTool]:
+    raw_content = path.read_bytes() if content is None else content
+    try:
+        lines = raw_content.decode("ascii").splitlines()
+    except UnicodeError as exc:
+        raise ValueError(f"Drill file {path.name} is not ASCII text") from exc
     format_header = next((line for line in lines if "FORMAT=" in line), "")
     if (
         not lines

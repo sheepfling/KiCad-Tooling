@@ -16,6 +16,12 @@ from .contracts import (
 )
 from .discovery import load_config, load_registry
 from .evidence import digest, evidence_path, source_state, verify_source
+from .fabrication_evidence_capture import artifact_hashes_for_release
+from .fabrication_review_pipeline import (
+    review_fabrication_outputs,
+    verify_fabrication_review_receipt,
+    verify_fabrication_review_results_unchanged,
+)
 from .generation import csv_cell
 from .kicad_compatibility import require_cli_profile
 from .native_command import execute
@@ -25,8 +31,6 @@ from .project_models import (
     ReleaseExportSettings,
 )
 from .release_contract_models import EvidenceFile
-from .release_fabrication_copper_review import review_fabrication_copper_connectivity
-from .release_fabrication_drill_review import review_plated_drill_locations
 from .release_report_models import ReleaseExportReport
 from .source_state_models import SourceState
 
@@ -242,32 +246,23 @@ def export(
         tuple((output / "fabrication").glob("*.drl")),
         tuple(output / name for name in required_artifacts(settings)),
     )
-    files = {
-        path.relative_to(output).as_posix(): digest(path)
-        for path in sorted(output.rglob("*"))
-        if path.is_file()
-    }
-    drill_review = None
-    if settings.fabrication_drill_review:
-        drill_review = review_plated_drill_locations(
-            output / "fabrication/board.d356",
-            tuple((output / "fabrication").glob("*.drl")),
-            kicad_version=version.stdout.strip(),
-            coordinate_origin=settings.coordinate_origin,
-            assembly_variant=selected_variant,
-        )
-    copper_review = None
-    if settings.fabrication_copper_review:
-        copper_review = review_fabrication_copper_connectivity(
-            tuple((output / "fabrication").glob("*.gbr")),
-            output / "fabrication/board.d356",
-            kicad_version=version.stdout.strip(),
-            coordinate_origin=settings.coordinate_origin,
-            expected_copper_layer_count=sum(
-                layer.endswith(".Cu") for layer in settings.gerber_layers
-            ),
-            assembly_variant=selected_variant,
-        )
+    fabrication_reviews = review_fabrication_outputs(
+        output,
+        copper_enabled=settings.fabrication_copper_review,
+        drill_enabled=settings.fabrication_drill_review,
+        kicad_version=version.stdout.strip(),
+        coordinate_origin=settings.coordinate_origin,
+        expected_copper_layer_count=sum(layer.endswith(".Cu") for layer in settings.gerber_layers),
+        assembly_variant=selected_variant,
+    )
+    issues.extend(fabrication_reviews.issues)
+    files = artifact_hashes_for_release(output, fabrication_reviews.evidence)
+    try:
+        verify_fabrication_review_results_unchanged(output, fabrication_reviews)
+    except (OSError, ValueError) as exc:
+        issues.append(f"Fabrication evidence changed during receipt hashing: {exc}")
+    drill_review = fabrication_reviews.drill
+    copper_review = fabrication_reviews.copper
     passed = (
         not issues
         and all(command.returncode == 0 and command.error is None for command in commands.values())
@@ -439,31 +434,5 @@ def verify_exports(
         )
     ):
         raise ValueError("Release exports lack fabrication or assembly files")
-    if settings.fabrication_drill_review:
-        expected_review = review_plated_drill_locations(
-            path.parent / "fabrication/board.d356",
-            tuple((path.parent / "fabrication").glob("*.drl")),
-            kicad_version=report.commands["version"].stdout.strip(),
-            coordinate_origin=settings.coordinate_origin,
-            assembly_variant=report.assembly_variant,
-        )
-        if report.fabrication_drill_review != expected_review:
-            raise ValueError("Fabrication drill review differs from the source-bound exports")
-    elif report.fabrication_drill_review is not None:
-        raise ValueError("Unexpected fabrication drill review without project opt-in")
-    if settings.fabrication_copper_review:
-        expected_review = review_fabrication_copper_connectivity(
-            tuple((path.parent / "fabrication").glob("*.gbr")),
-            path.parent / "fabrication/board.d356",
-            kicad_version=report.commands["version"].stdout.strip(),
-            coordinate_origin=settings.coordinate_origin,
-            expected_copper_layer_count=sum(
-                layer.endswith(".Cu") for layer in settings.gerber_layers
-            ),
-            assembly_variant=report.assembly_variant,
-        )
-        if report.fabrication_copper_review != expected_review:
-            raise ValueError("Fabrication copper review differs from the source-bound exports")
-    elif report.fabrication_copper_review is not None:
-        raise ValueError("Unexpected fabrication copper review without project opt-in")
+    verify_fabrication_review_receipt(path.parent, report, settings)
     return report

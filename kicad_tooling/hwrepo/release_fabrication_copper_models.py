@@ -29,10 +29,14 @@ class FabricationCopperReview(StrictModel):
     status: Literal["MATCHED", "REVIEW"]
     kicad_version: NonEmptyText
     coordinate_origin: Literal["absolute", "plot"]
-    scope: Literal["positive_x2_circular_primitives"] = "positive_x2_circular_primitives"
+    scope: Literal[
+        "positive_x2_circular_primitives",
+        "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    ] = "positive_x2_circular_primitives_and_single_contour_linear_regions"
     layer_names: tuple[NonEmptyText, ...] = ()
     terminal_count: NonNegativeCount = 0
     primitive_count: NonNegativeCount = 0
+    region_count: NonNegativeCount = 0
     findings: tuple[FabricationCopperFinding, ...] = ()
 
     @model_validator(mode="after")
