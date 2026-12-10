@@ -10,8 +10,12 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .connector_identity import connector_candidate_references, pin_function_is_generic
-from .connector_pin_metadata import connector_pin_metadata_matches_inventory
+from .connector_pin_metadata import (
+    ConnectorPinMetadataIndexes,
+    connector_pin_metadata_matches_inventory,
+)
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .rs485_data_functions import explicit_rs485_transceiver_identity
 from .rs485_generic_connector_models import Rs485GenericConnectorPair, Rs485GenericEndpointPair
 from .rs485_line_functions import rs485_bus_line_label_role, rs485_bus_line_role
@@ -30,10 +34,7 @@ def rs485_generic_connector_pairs(
     transceiver line pair. Generic connector functions prompt a pinout review;
     they do not establish that the connector belongs to the bus.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    assignments = netlist_pin_net_index(observed)
 
     symbols = casefolded_unique_index(observed.component_symbols)
     reference_spellings = casefolded_unique_index(
@@ -41,8 +42,8 @@ def rs485_generic_connector_pairs(
     )
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
-    functions = casefolded_unique_index(observed.pin_functions)
-    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    pin_metadata = ConnectorPinMetadataIndexes(observed)
+    functions = pin_metadata.functions_by_pin_key
     dnp = {reference.casefold() for reference in observed.dnp_components}
     connectors = connector_candidate_references(observed, reviewed_connector_references)
     mapped = source_matched_connector_pin_evidence(observed, connector_coverage)
@@ -59,8 +60,7 @@ def rs485_generic_connector_pairs(
         reference_spellings=reference_spellings,
         components=components,
         inventories=inventories,
-        functions=functions,
-        electrical_types=electrical_types,
+        pin_metadata=pin_metadata,
         assignments=assignments,
         dnp=dnp,
     )
@@ -83,9 +83,7 @@ def rs485_generic_connector_pairs(
         numbers = inventories.get(connector_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            connector_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(connector_key, numbers, pin_metadata):
             continue
         connector_functions = tuple(
             functions.get(f"{connector_key}.{number.casefold()}") for number in numbers
@@ -159,8 +157,7 @@ def _recognized_endpoint_pairs(
     reference_spellings: Mapping[str, str],
     components: Mapping[str, ComponentContract],
     inventories: Mapping[str, tuple[str, ...]],
-    functions: Mapping[str, str],
-    electrical_types: Mapping[str, str],
+    pin_metadata: ConnectorPinMetadataIndexes,
     assignments: Mapping[str, AbstractSet[str]],
     dnp: AbstractSet[str],
 ) -> tuple[Rs485GenericEndpointPair, ...]:
@@ -178,15 +175,13 @@ def _recognized_endpoint_pairs(
         numbers = inventories.get(reference_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            reference_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(reference_key, numbers, pin_metadata):
             continue
 
         by_role: dict[str, list[str]] = {"a": [], "b": []}
         for number in numbers:
             pin = f"{reference}.{number}"
-            role = rs485_bus_line_role(functions[pin.casefold()])
+            role = rs485_bus_line_role(pin_metadata.functions_by_pin_key[pin.casefold()])
             if role is not None:
                 by_role[role].append(pin)
         if len(by_role["a"]) != 1 or len(by_role["b"]) != 1:

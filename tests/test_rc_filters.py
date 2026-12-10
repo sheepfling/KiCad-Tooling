@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint, text_report
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
 from kicad_tooling.hwrepo.design_lint_rc_filter_candidate_evidence import RcFilterCandidate
 from kicad_tooling.hwrepo.design_lint_rc_filter_candidates import rc_filter_candidates
 from kicad_tooling.hwrepo.design_lint_types import Candidate
@@ -149,6 +150,7 @@ def test_explicit_network_and_calculated_corner_pass() -> None:
     assert result.status == "PASS", result.issues
     coverage = result.rc_filter_coverage
     assert coverage.status == "COMPLETE"
+    assert coverage.map_sha256 == component_map_sha256(rc_filter_map())
     assert coverage.netlist_sha256 == "e" * 64
     assert coverage.entries[0].status == "COMPLETE"
     assert coverage.entries[0].calculated_corner_hz == pytest.approx(1591.55, abs=0.02)

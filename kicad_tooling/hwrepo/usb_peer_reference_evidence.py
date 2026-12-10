@@ -5,6 +5,7 @@ from __future__ import annotations
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .usb_peer_reference_types import (
+    UsbPeerPinNetIndex,
     UsbPeerReferenceComponentObservation,
     UsbPeerReferenceComponentPin,
 )
@@ -16,6 +17,8 @@ def usb_reference_net_component_observations(
     phy_reference: str,
     connector_reference_net: str,
     phy_reference_net: str,
+    *,
+    assignments: UsbPeerPinNetIndex,
 ) -> tuple[UsbPeerReferenceComponentObservation, ...]:
     """List non-endpoint components with uniquely assigned pins on both reference nets.
 
@@ -30,11 +33,6 @@ def usb_reference_net_component_observations(
     if len(net_roles) != 2:
         return ()
 
-    pin_net_assignments: dict[str, set[tuple[str, str]]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_net_assignments.setdefault(pin.casefold(), set()).add((net.casefold(), net))
-
     component_pins: dict[str, dict[int, set[tuple[str, str]]]] = {}
     component_names: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
@@ -45,7 +43,7 @@ def usb_reference_net_component_observations(
             reference, separator, _number = pin.rpartition(".")
             if not separator or reference.casefold() in endpoint_references:
                 continue
-            if pin_net_assignments.get(pin.casefold()) != {(net.casefold(), net)}:
+            if assignments.nets_by_pin_key.get(pin.casefold(), frozenset()) != frozenset((net,)):
                 continue
             reference_key = reference.casefold()
             component_names.setdefault(reference_key, set()).add(reference)
@@ -65,7 +63,7 @@ def usb_reference_net_component_observations(
         if len(reference_names) != 1:
             continue
         reference = next(iter(reference_names))
-        assignments = tuple(
+        pin_assignments = tuple(
             UsbPeerReferenceComponentPin(
                 pin=pin,
                 net=net,
@@ -86,7 +84,7 @@ def usb_reference_net_component_observations(
                 value=None if component is None else component.value,
                 footprint=None if component is None else component.footprint,
                 dnp_metadata_listed=reference_key in dnp_references,
-                pin_assignments=assignments,
+                pin_assignments=pin_assignments,
             )
         )
     return tuple(

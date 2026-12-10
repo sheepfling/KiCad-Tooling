@@ -49,6 +49,7 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
     pytest.mark.evidence_lint,
+    pytest.mark.power_lint,
 ]
 
 

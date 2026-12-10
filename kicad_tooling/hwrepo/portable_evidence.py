@@ -6,9 +6,13 @@ from pathlib import Path
 
 from .contracts import read_model
 from .evidence import evidence_path, verify_portable, verify_source
-from .models import ScopedReleasePortableReport
 from .product import load_repository
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    capture_project_configuration_selection,
+)
 from .release_contract_models import EvidenceFile
+from .release_report_models import ScopedReleasePortableReport
 from .source_state_models import SourceState
 from .static_pipeline_models import StaticPipelineReport
 
@@ -18,6 +22,8 @@ def verify_release_portable(
     reference: EvidenceFile,
     source: SourceState,
     project_ids: tuple[str, ...],
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> StaticPipelineReport | ScopedReleasePortableReport:
     """Accept full evidence or an explicitly scoped, exact-project release lane.
 
@@ -76,9 +82,27 @@ def verify_release_portable(
     ):
         raise ValueError("Scoped portable report contains unresolved findings")
 
-    repository = load_repository(root, expected)
+    if project_configuration_selection is None:
+        project_configuration_selection = capture_project_configuration_selection(root, expected)
+    project_configuration_selection.require_scope(
+        expected,
+        label="Portable release verification",
+    )
+    project_configuration_selection.require_current(
+        root,
+        label="Portable release project configuration",
+    )
+    repository = load_repository(
+        root,
+        expected,
+        project_configuration_selection=project_configuration_selection,
+    )
     if repository.issues or checks.product.products != tuple(
         product.id for product in repository.products
     ):
         raise ValueError("Scoped portable report omits dependent product checks")
+    project_configuration_selection.require_current(
+        root,
+        label="Portable release project configuration",
+    )
     return report

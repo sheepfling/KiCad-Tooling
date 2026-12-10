@@ -25,8 +25,13 @@ from .connector_identity import (
     partition_peer_assignments,
     pin_function_is_generic,
 )
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 _GENERIC_ALL_OPEN_PIN_TYPES = frozenset(
     {
@@ -45,6 +50,8 @@ def scan_connector_footprint_peer_pin_assignments(
     observed: NetlistContract,
     declared_references: tuple[str, ...] = (),
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> ConnectorFootprintPeerPinScan:
     """Review split generic contacts only when matching footprint peers share an anchor.
 
@@ -58,12 +65,11 @@ def scan_connector_footprint_peer_pin_assignments(
         observed=observed,
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
+        netlist_sha256=netlist_sha256,
     )
     symbols = {reference.casefold(): item for reference, item in observed.component_symbols.items()}
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     pin_nets = netlist_pin_net_index(observed)
 
     candidate_groups = connector_footprint_peer_candidate_groups(
@@ -203,12 +209,14 @@ def scan_connector_footprint_peer_pin_assignments(
                     ):
                         all_open_peer_pin_group_count += 1
                         generic_all_open_assignments.append((pin_number, assignments))
-                    elif (
-                        not assigned_signatures
-                        and pin_type in {"power_in", "power_out"} | SIGNAL_ELECTRICAL_TYPES
-                        and not pin_function_is_generic(function)
-                        and not is_named_supply_function(function)
-                        and not is_return_function(function)
+                    elif not assigned_signatures and (
+                        (
+                            pin_type in {"power_in", "power_out"} | SIGNAL_ELECTRICAL_TYPES
+                            and not pin_function_is_generic(function)
+                            and not is_named_supply_function(function)
+                            and not is_return_function(function)
+                        )
+                        or (pin_type == "passive" and is_named_supply_function(function))
                     ):
                         named_all_open_assignments.append((pin_number, assignments))
                     elif assigned_signatures:
@@ -224,7 +232,7 @@ def scan_connector_footprint_peer_pin_assignments(
                             len(set(assigned_signatures)) == 1
                             and pin_type
                             in {"passive", "power_in", "power_out"} | SIGNAL_ELECTRICAL_TYPES
-                            and not is_named_supply_function(function)
+                            and (not is_named_supply_function(function) or pin_type == "passive")
                             and not is_return_function(function)
                         ):
                             open_peer_pin_group_count += 1

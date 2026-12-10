@@ -21,6 +21,11 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_missing_metadata_open_outlier"
 
@@ -30,20 +35,15 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
     declared_references: tuple[str, ...] = (),
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
 ) -> tuple[Candidate, ...]:
-    """Review a partially open peer pin when exact assignments and an anchor agree."""
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    """Review a partially open peer pin when exact assignments and scope agree."""
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
     )
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     candidates: list[Candidate] = []
     groups = connector_footprint_peer_candidate_groups(
@@ -79,7 +79,8 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
                     missing_by_reference[reference_key] = missing_fields
                 assignments_by_pin[pin] = tuple(
                     sorted(
-                        pin_nets.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item)
+                        pin_net_index.get(pin.casefold(), frozenset()),
+                        key=lambda item: (item.casefold(), item),
                     )
                 )
 
@@ -115,7 +116,7 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
                 ):
                     continue
 
-                if not _metadata_agrees_where_present(
+                if not connector_peer_metadata_agrees_where_present(
                     scope_references,
                     pin_number,
                     displayed_numbers,
@@ -129,9 +130,9 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
                     pin_number,
                     scope_references,
                     displayed_numbers,
-                    pin_nets,
+                    pin_net_index,
                 )
-                if not anchors:
+                if not anchors and group.part_id is None:
                     continue
 
                 displayed_target = displayed_numbers[group.references[0].casefold()][
@@ -153,7 +154,13 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
                             "Fitted connector aliases with matching value, footprint, and complete "
                             "pin inventory have missing or unnamed native role metadata for this "
                             "pin. It is assigned to one exact net on some peers and unassigned on "
-                            "others, while another pin has one exact common net. Review the exact "
+                            "others, while "
+                            + (
+                                "another pin has one exact common net. "
+                                if anchors
+                                else "the peers share one exact PART_ID. "
+                            )
+                            + "Review the exact "
                             "symbol pinouts and project requirement; these clues do not establish "
                             "a shared role or require the open pin to connect."
                             + (
@@ -177,7 +184,7 @@ def connector_footprint_peer_pin_missing_metadata_open_outliers(
     )
 
 
-def _metadata_agrees_where_present(
+def connector_peer_metadata_agrees_where_present(
     references: tuple[str, ...],
     pin_number: str,
     displayed_numbers: Mapping[str, Mapping[str, str]],

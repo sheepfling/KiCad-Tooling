@@ -16,14 +16,17 @@ def missing_metadata_open_peer_netlist(
     dnp: tuple[str, ...] = (),
     incomplete_inventory: tuple[str, ...] = (),
     ambiguous_pin: str | None = None,
+    same_symbol_identity: bool = False,
+    part_ids: tuple[str | None, str | None] = (None, None),
 ) -> NetlistContract:
-    """Build two distinct connector symbols with one known common pin anchor."""
+    """Build two connector peers with controlled anchors and optional shared symbols."""
     components = {
         reference: ComponentContract(
             value="Synthetic peer metadata connector",
             footprint="Synthetic:Package",
+            part_id=part_ids[index],
         )
-        for reference in ("J1", "J2")
+        for index, reference in enumerate(("J1", "J2"))
     }
     nets: dict[str, tuple[str, ...]] = {}
     for net, pins in (
@@ -42,7 +45,7 @@ def missing_metadata_open_peer_netlist(
 
     pin_functions = {
         "J1.1": "UART_RX",
-        "J2.1": "~",
+        "J2.1": "UART_RX",
         "J1.2": "2",
         "J2.2": "2",
     }
@@ -60,14 +63,20 @@ def missing_metadata_open_peer_netlist(
         else:
             raise ValueError(f"Unsupported synthetic missing-metadata field: {field}")
 
+    component_symbols = {
+        "J1": "Lint:PeerMetadataDivergenceA",
+        "J2": "Lint:PeerMetadataDivergenceB",
+    }
+    if same_symbol_identity:
+        component_symbols = {reference: "Lint:RepeatedPeer" for reference in components}
+        if "pin_function" in missing_fields:
+            pin_functions["J1.1"] = "~"
+
     return NetlistContract(
         components=components,
         nets=nets,
         dnp_components=dnp,
-        component_symbols={
-            "J1": "Lint:PeerMetadataDivergenceA",
-            "J2": "Lint:PeerMetadataDivergenceB",
-        },
+        component_symbols=component_symbols,
         component_pin_numbers={
             reference: ("1", "2")
             for reference in ("J1", "J2")

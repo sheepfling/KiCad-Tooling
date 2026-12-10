@@ -11,6 +11,7 @@ from .pcb_keepout_models import (
     PcbKeepoutCoverageEntry,
     PcbKeepoutMap,
 )
+from .pcb_snapshot_schema import PCB_SNAPSHOT_WITH_RULE_AREAS
 
 
 def pcb_rule_area_geometry_sha256(area: PcbRuleAreaObservation) -> str:
@@ -40,7 +41,7 @@ def pcb_keepout_entries(
         issues: list[str] = []
         area: PcbRuleAreaObservation | None = None
         matches = areas_by_name.get(requirement.name.casefold(), [])
-        if snapshot.schema_version not in {"11", "12", "13", "14", "15"}:
+        if snapshot.schema_version not in PCB_SNAPSHOT_WITH_RULE_AREAS:
             issues.append("Native PCB snapshot schema 11 or newer rule-area evidence is required")
         elif not matches:
             issues.append(f"No native rule area is named {requirement.name!r}")

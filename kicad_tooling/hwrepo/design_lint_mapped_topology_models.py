@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import model_validator
 
 from .model_primitives import Digest, NonEmptyText, NonNegativeCount, StrictModel
+from .usb_data_path_report_source_models import UsbDataPathCandidateReportSourceScan
 
 MappedTopologyRuleId = Literal[
     "bus.usb_data_path_mismatch",
@@ -29,14 +30,21 @@ class DesignLintMappedCheckRun(StrictModel):
     requirement_count: NonNegativeCount = 0
     finding_count: NonNegativeCount = 0
     reason: NonEmptyText | None = None
+    usb_data_path_candidate_source_scan: UsbDataPathCandidateReportSourceScan | None = None
 
     @model_validator(mode="after")
     def execution_matches_map_state(self) -> DesignLintMappedCheckRun:
+        if (
+            self.rule_id != "bus.usb_data_path_mismatch"
+            and self.usb_data_path_candidate_source_scan is not None
+        ):
+            raise ValueError("USB data-path source rows require their mapped rule execution")
         if self.status == "NOT_CONFIGURED" and (
             self.map_sha256 is not None
             or self.requirement_count != 0
             or self.finding_count != 0
             or self.reason is None
+            or self.usb_data_path_candidate_source_scan is not None
         ):
             raise ValueError("Unconfigured mapped checks need a reason and zero map counts")
         if self.status == "EVALUATED" and (

@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_serial_bus_candidates import serial_protocol_bus_candidates
+from kicad_tooling.hwrepo.design_lint_serial_endpoint_role_candidate_evidence import (
+    SerialEndpointRoleCollisionCandidate,
+    SerialEndpointRoleCollisionFindingEvidence,
+)
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.serial_endpoint_role_collision import (
     RULE_ID,
     serial_endpoint_role_collision_candidates,
 )
+from tests.design_lint_candidate_inputs_support import candidate_inputs
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.serial_endpoint_role_collision import (
     serial_endpoint_role_netlist,
@@ -113,3 +121,40 @@ def test_assignment_order_is_stable_and_crossing_the_roles_clears_findings() -> 
     assert not serial_endpoint_role_collision_candidates(
         serial_endpoint_role_netlist(collision=False)
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_candidate_retains_source_digest_and_rejects_stale_projection() -> None:
+    observed = serial_endpoint_role_netlist()
+    digest = "c" * 64
+    candidate = serial_endpoint_role_collision_candidates(
+        observed,
+        netlist_sha256=digest,
+    )[0]
+
+    assert isinstance(candidate, SerialEndpointRoleCollisionCandidate)
+    assert isinstance(candidate.source_evidence, SerialEndpointRoleCollisionFindingEvidence)
+    assert candidate.source_evidence.observed is observed
+    assert candidate.source_evidence.netlist_sha256 == digest
+    assert candidate.evidence == {
+        "connector": ("J1",),
+        "controller": ("U1",),
+        "role": ("RX",),
+        "pins": ("J1.2", "U1.2"),
+        "functions": ("UART1_RX", "UART1_RX"),
+        "pin_types": ("input", "output"),
+        "net": ("UART_RX",),
+    }
+
+    with pytest.raises(ValueError, match="unique current assignment"):
+        replace(candidate.source_evidence, net="STALE_NET")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={"connector": ("J2",)})
+
+    prepared = candidate_inputs(observed, netlist_sha256=digest)
+    routed = next(
+        item for item in serial_protocol_bus_candidates(prepared.bus) if item.rule_id == RULE_ID
+    )
+    assert isinstance(routed, SerialEndpointRoleCollisionCandidate)
+    assert routed.source_evidence.observed is observed
+    assert routed.source_evidence.netlist_sha256 == digest

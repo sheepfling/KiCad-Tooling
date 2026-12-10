@@ -5,8 +5,10 @@ from __future__ import annotations
 from .ci_hosted_digital_peer_context import DigitalPeerFixtureContext
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
-from .hwrepo.models import DesignLintPolicy
+from .hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
+from .hwrepo.evidence import digest
 from .hwrepo.spi_models import (
     SpiAnalysis,
     SpiBusRequirement,
@@ -16,6 +18,25 @@ from .hwrepo.spi_models import (
     SpiPinNetRequirement,
 )
 from .hwrepo.spi_participants import SpiRosterContext
+
+
+def _source_bound_roster(
+    ctx: DigitalPeerFixtureContext,
+    name: str,
+    analysis: SpiAnalysis,
+) -> tuple[SpiRosterContext, ElectricalContractSourceIdentity]:
+    """Materialize one synthetic authored roster and bind it to its exact bytes."""
+    source = ctx.root / "build/ci-hosted/synthetic-spi-rosters" / f"{name}.json"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text(analysis.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    identity = ElectricalContractSourceIdentity(
+        path=source.relative_to(ctx.root).as_posix(),
+        sha256=digest(source),
+    )
+    return (
+        SpiRosterContext(state="required", analysis=analysis, source_identity=identity),
+        identity,
+    )
 
 
 def verify_spi_roster_coverage(ctx: DigitalPeerFixtureContext):
@@ -46,10 +67,11 @@ def verify_spi_roster_coverage(ctx: DigitalPeerFixtureContext):
             SpiBusRequirement(id="MAIN", basis=basis, controller=controller, devices=(device,)),
         ),
     )
+    roster_context, roster_source = _source_bound_roster(ctx, "multi-device", roster)
     reports: dict[str, DesignLintReport] = {}
-    for case, context in (
-        ("unrostered", SpiRosterContext(state="not_configured")),
-        ("rostered", SpiRosterContext(state="required", analysis=roster)),
+    for case, context, current_source in (
+        ("unrostered", SpiRosterContext(state="not_configured"), None),
+        ("rostered", roster_context, roster_source),
     ):
         project_id = f"synthetic-spi-participants-{case}"
         coach = ContractCoachReport(
@@ -58,7 +80,13 @@ def verify_spi_roster_coverage(ctx: DigitalPeerFixtureContext):
             observed=ctx.observed,
             netlist_sha256=ctx.fixture("multi-device").netlists.first.netlist_sha256,
         )
-        reports[case] = evaluate(project_id, coach, DesignLintPolicy(), spi_roster=context)
+        reports[case] = evaluate(
+            project_id,
+            coach,
+            DesignLintPolicy(),
+            spi_roster=context,
+            electrical_contract_source_identity=current_source,
+        )
     unrostered = reports["unrostered"]
     spi_findings = tuple(
         item for item in unrostered.findings if item.rule_id == "bus.spi_unmapped_participant"
@@ -80,6 +108,7 @@ def verify_spi_roster_coverage(ctx: DigitalPeerFixtureContext):
         subjects = ";".join(item.subject for item in rostered_spi_findings)
         raise ValueError(f"The exact SPI roster control still reports candidates: {subjects}")
     for case, report in reports.items():
+        source_identity = roster_source if case == "rostered" else None
         case_spi_findings = tuple(
             item for item in report.findings if item.rule_id == "bus.spi_unmapped_participant"
         )
@@ -99,6 +128,12 @@ def verify_spi_roster_coverage(ctx: DigitalPeerFixtureContext):
             lint_status=report.status,
             findings=";".join(item.subject for item in report.findings) or "none",
             spi_findings=";".join(item.subject for item in case_spi_findings) or "none",
+            spi_roster_source_path=(
+                "not_configured" if source_identity is None else source_identity.path
+            ),
+            spi_roster_source_sha256=(
+                "not_configured" if source_identity is None else source_identity.sha256
+            ),
             pin_functions=";".join(
                 f"{pin}={name}" for (pin, name) in sorted(ctx.observed.pin_functions.items())
             ),
@@ -159,15 +194,14 @@ def verify_spi_composite_alias_coverage(ctx: DigitalPeerFixtureContext) -> None:
             ),
         ),
     )
-    cases = (
-        ("composite-unrostered", SpiRosterContext(state="not_configured"), "REVIEW"),
-        (
-            "composite-rostered",
-            SpiRosterContext(state="required", analysis=roster),
-            "PASS",
-        ),
+    composite_roster_context, composite_roster_source = _source_bound_roster(
+        ctx, "combo-device", roster
     )
-    for case, context, expected_status in cases:
+    cases = (
+        ("composite-unrostered", SpiRosterContext(state="not_configured"), "REVIEW", None),
+        ("composite-rostered", composite_roster_context, "PASS", composite_roster_source),
+    )
+    for case, context, expected_status, source_identity in cases:
         report = evaluate(
             f"synthetic-spi-composite-{case}",
             ContractCoachReport(
@@ -178,6 +212,7 @@ def verify_spi_composite_alias_coverage(ctx: DigitalPeerFixtureContext) -> None:
             ),
             DesignLintPolicy(),
             spi_roster=context,
+            electrical_contract_source_identity=source_identity,
         )
         findings = tuple(
             item for item in report.findings if item.rule_id == "bus.spi_unmapped_participant"
@@ -208,6 +243,12 @@ def verify_spi_composite_alias_coverage(ctx: DigitalPeerFixtureContext) -> None:
             ).netlists.repeat.normalized_sha256,
             lint_status=report.status,
             findings=";".join(item.subject for item in findings) or "none",
+            spi_roster_source_path=(
+                "not_configured" if source_identity is None else source_identity.path
+            ),
+            spi_roster_source_sha256=(
+                "not_configured" if source_identity is None else source_identity.sha256
+            ),
             pin_functions=";".join(
                 f"{pin}={name}" for (pin, name) in sorted(observed.pin_functions.items())
             ),

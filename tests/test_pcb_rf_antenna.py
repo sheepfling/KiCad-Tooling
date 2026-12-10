@@ -229,7 +229,9 @@ def test_schema_without_explicit_footprint_inventory_is_incomplete() -> None:
     )[0]
 
     assert result.status == "INCOMPLETE"
-    assert any("requires PCB snapshot schema 12" in issue for issue in result.issues)
+    assert any(
+        "requires supported PCB snapshot schema 12 through 18" in issue for issue in result.issues
+    )
 
 
 def test_requirement_rejects_ambiguous_disposition_and_feed_combinations() -> None:

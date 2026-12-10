@@ -14,6 +14,9 @@ from kicad_tooling.hwrepo.connector_pins import connector_peer_pin_heuristic_cov
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
 from kicad_tooling.hwrepo.design_lint_connector_candidates import scan_connector_candidates
+from kicad_tooling.hwrepo.design_lint_report_connector_coverage_validation import (
+    validate_connector_peer_pin_coverage,
+)
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintPolicy,
@@ -120,27 +123,16 @@ def test_common_peer_assignments_are_counted_without_a_finding() -> None:
 
 def test_report_rejects_peer_coverage_without_top_level_netlist_hash() -> None:
     report = report_for(peer_netlist())
-    payload = report.model_dump(mode="python")
-    payload["netlist_sha256"] = None
-    payload["digital_peer_voltage_coverage"] = ()
-    payload["component_peer_pin_coverage"] = ()
-    payload["mapped_check_runs"] = ()
-    for field_name in (
-        "usb_peer_reference_coverage",
-        "serial_peer_reference_coverage",
-        "i2c_peer_reference_coverage",
-        "spi_peer_reference_coverage",
-        "can_peer_reference_coverage",
-        "rs485_peer_reference_coverage",
-    ):
-        payload[field_name] = None
-
-    with pytest.raises(
-        ValueError, match="Connector peer-pin coverage must use this report's native netlist"
-    ):
-        DesignLintReport.model_validate(payload)
+    with pytest.raises(ValueError, match="netlist"):
+        validate_connector_peer_pin_coverage(
+            netlist_sha256=None,
+            findings=report.findings,
+            findings_complete=True,
+            connector_peer_pin_coverage=report.connector_peer_pin_coverage,
+        )
 
 
+@pytest.mark.return_path_lint
 def test_split_meaningful_returns_are_reported_and_counted() -> None:
     report = report_for(peer_netlist(split_return=True))
     coverage = report.connector_peer_pin_coverage

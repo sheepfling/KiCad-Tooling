@@ -115,7 +115,7 @@ def _report(
         evaluate_design_lint(
             project_id,
             coach,
-            DesignLintPolicy(),
+            DesignLintPolicy(external_protection_map=requirements),
             external_protection_coverage=coverage,
         ),
         coverage.status,

@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from .design_lint_finding_models import DesignLintRuleOverride
-from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
+from .design_lint_rule_types import DesignLintRuleMode
 from .usb_data_path_models import UsbDataPathMap, usb_data_path_map_sha256
+from .usb_peer_reference_candidate_models import (
+    UsbPeerReferenceCandidatePathKey,
+    UsbPeerReferenceCandidateSource,
+    usb_peer_reference_candidate_path_identity,
+    usb_peer_reference_candidate_source,
+)
+from .usb_peer_reference_decision import usb_peer_reference_policy_state
 from .usb_peer_reference_models import (
     UsbPeerDataInlineComponentCoverage,
     UsbPeerDataLineCoverage,
@@ -27,6 +33,7 @@ from .usb_peer_reference_types import (
     UsbPeerDataShuntBranch,
     UsbPeerReferencePathCoverage,
     UsbPeerReferenceScan,
+    UsbPeerSignalFamily,
     UsbPeerUnsupportedMultiPinPath,
 )
 from .usb_peer_unsupported_models import UsbPeerUnsupportedMultiPinPathCoverage
@@ -172,6 +179,8 @@ def _unsupported_multi_pin_path_entry(
     return UsbPeerUnsupportedMultiPinPathCoverage(
         connector_reference=item.connector_reference,
         phy_reference=item.phy_reference,
+        connector_reference_net=item.connector_reference_net,
+        phy_reference_net=item.phy_reference_net,
         component_reference=item.component_reference,
         component_symbol=item.component_symbol,
         component_footprint=item.component_footprint,
@@ -189,18 +198,52 @@ def _unsupported_multi_pin_path_entry(
     )
 
 
+def _candidate_path_identity(
+    *,
+    connector_reference: str,
+    phy_reference: str,
+    connector_reference_net: str,
+    phy_reference_net: str,
+    connector_signal_family: UsbPeerSignalFamily,
+    phy_signal_family: UsbPeerSignalFamily,
+    port_group: str | None,
+) -> tuple[str, str, str, str, str, str, str | None]:
+    """Return the shared stable key for a live review and its retained path row."""
+    return usb_peer_reference_candidate_path_identity(
+        connector_reference=connector_reference,
+        phy_reference=phy_reference,
+        connector_reference_net=connector_reference_net,
+        phy_reference_net=phy_reference_net,
+        connector_signal_family=connector_signal_family,
+        phy_signal_family=phy_signal_family,
+        port_group=port_group,
+    )
+
+
 def usb_peer_reference_coverage(
     scan: UsbPeerReferenceScan,
-    default_modes: Mapping[DesignLintRuleId, Literal["review", "block", "off"]],
-    overrides: Mapping[str, DesignLintRuleOverride],
+    rule_modes: DesignLintRuleModeIndex,
     netlist_sha256: str,
     usb_data_path_map: UsbDataPathMap | None,
 ) -> UsbPeerReferenceCoverageReport:
     """Bind USB heuristic applicability counts to the native source and policy."""
     rule_id: Literal["bus.usb_peer_reference_review"] = "bus.usb_peer_reference_review"
-    mode = default_modes[rule_id]
-    if override := overrides.get(rule_id):
-        mode = override.mode
+    return usb_peer_reference_coverage_for_mode(
+        scan,
+        rule_modes.mode_for(rule_id),
+        netlist_sha256,
+        usb_data_path_map,
+    )
+
+
+def usb_peer_reference_coverage_for_mode(
+    scan: UsbPeerReferenceScan,
+    mode: DesignLintRuleMode,
+    netlist_sha256: str,
+    usb_data_path_map: UsbDataPathMap | None,
+) -> UsbPeerReferenceCoverageReport:
+    """Rebuild source coverage when replay already has the admitted rule mode."""
+    rule_id: Literal["bus.usb_peer_reference_review"] = "bus.usb_peer_reference_review"
     item = scan.coverage
     recognized_group_count = item.recognized_connector_group_count + item.recognized_phy_group_count
     status: Literal["NO_USB_ENDPOINTS", "INCOMPLETE", "NO_SUPPORTED_PEER_PATHS", "EVALUATED"] = (
@@ -213,6 +256,54 @@ def usb_peer_reference_coverage(
         else "EVALUATED"
     )
     map_sha256 = usb_data_path_map_sha256(usb_data_path_map)
+    path_entries = tuple(_usb_peer_reference_path_entry(entry) for entry in item.path_entries)
+    reviews_by_path = {
+        _candidate_path_identity(
+            connector_reference=review.connector_reference,
+            phy_reference=review.phy_reference,
+            connector_reference_net=review.connector_reference_net,
+            phy_reference_net=review.phy_reference_net,
+            connector_signal_family=review.data_link.connector_signal_family,
+            phy_signal_family=review.data_link.phy_signal_family,
+            port_group=review.data_link.port_group,
+        ): review
+        for review in scan.reviews
+    }
+    candidate_sources: list[UsbPeerReferenceCandidateSource] = []
+    for path in path_entries:
+        if path.reference_disposition != "SEPARATE_REFERENCE_REVIEW":
+            continue
+        identity = _candidate_path_identity(
+            connector_reference=path.connector_reference,
+            phy_reference=path.phy_reference,
+            connector_reference_net=path.connector_reference_net,
+            phy_reference_net=path.phy_reference_net,
+            connector_signal_family=path.data_path.connector_signal_family,
+            phy_signal_family=path.data_path.phy_signal_family,
+            port_group=path.data_path.port_group,
+        )
+        review = reviews_by_path.get(identity)
+        if review is None:
+            raise ValueError("USB candidate review must match a retained path row")
+        path_key = UsbPeerReferenceCandidatePathKey(
+            connector_reference=path.connector_reference,
+            phy_reference=path.phy_reference,
+            connector_reference_net=path.connector_reference_net,
+            phy_reference_net=path.phy_reference_net,
+            connector_signal_family=path.data_path.connector_signal_family,
+            phy_signal_family=path.data_path.phy_signal_family,
+            port_group=path.data_path.port_group,
+        )
+        candidate_sources.append(
+            usb_peer_reference_candidate_source(
+                path=path_key,
+                review=review,
+                reference_policy_state=usb_peer_reference_policy_state(
+                    review,
+                    usb_data_path_map,
+                ),
+            )
+        )
     return UsbPeerReferenceCoverageReport(
         rule_id=rule_id,
         status=status,
@@ -229,7 +320,7 @@ def usb_peer_reference_coverage(
             )
             for entry in item.endpoint_groups
         ),
-        path_entries=tuple(_usb_peer_reference_path_entry(entry) for entry in item.path_entries),
+        path_entries=path_entries,
         recognized_connector_group_count=item.recognized_connector_group_count,
         supported_connector_group_count=item.supported_connector_group_count,
         recognized_phy_group_count=item.recognized_phy_group_count,
@@ -241,6 +332,7 @@ def usb_peer_reference_coverage(
         separate_reference_path_count=item.separate_reference_path_count,
         mapped_separate_reference_path_count=item.mapped_separate_reference_path_count,
         candidate_group_count=item.review_candidate_group_count,
+        candidate_sources=tuple(candidate_sources),
         unsupported_multi_pin_paths=tuple(
             _unsupported_multi_pin_path_entry(candidate)
             for candidate in item.unsupported_multi_pin_paths

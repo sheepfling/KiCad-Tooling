@@ -1,10 +1,12 @@
 # Full-board scan: collect native connectivity and serialize a deterministic snapshot.
 
+
 def main(
     board_path: Path,
     output_path: Path,
     request_path: Path | None = None,
     touch_clearance_request_path: Path | None = None,
+    thermal_via_pad_copper_request_path: Path | None = None,
 ) -> None:
     board = native_pcbnew.LoadBoard(str(board_path))
     if board is None:
@@ -361,9 +363,20 @@ def main(
         filled_polygons,
         board,
     )
+    thermal_via_requests, thermal_via_requests_sha256 = read_thermal_via_pad_copper_requests(
+        thermal_via_pad_copper_request_path
+    )
+    thermal_via_pad_copper_observations = thermal_via_pad_copper_observations_for_requests(
+        thermal_via_requests,
+        pad_rows,
+        pad_geometry,
+        via_rows,
+        via_objects,
+        board,
+    )
 
     output: NativeProbeSnapshot = {
-        "schema_version": "15",
+        "schema_version": "18",
         "board_sha256": sha256(board_path),
         "kicad_version": native_pcbnew.GetBuildVersion(),
         "zones_refilled": zones_refilled,
@@ -380,6 +393,8 @@ def main(
         "access_probe_requests_sha256": access_requests_sha256,
         "touch_pad_clearance_observations": touch_observations,
         "touch_pad_clearance_requests_sha256": touch_requests_sha256,
+        "thermal_via_pad_copper_observations": thermal_via_pad_copper_observations,
+        "thermal_via_pad_copper_requests_sha256": thermal_via_requests_sha256,
         "tracks": sorted(track_rows, key=lambda row: row["uuid"].casefold()),
         "copper_layers": [
             board.GetLayerName(layer) for layer in board.GetEnabledLayers().CuStack()
@@ -390,16 +405,18 @@ def main(
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) not in {3, 4, 5}:
+        if len(sys.argv) not in {3, 4, 5, 6}:
             raise ValueError(
                 "usage: native_pcb_probe.py BOARD.kicad_pcb OUTPUT.json "
-                "[ACCESS_REQUESTS.json|- [TOUCH_CLEARANCE_REQUESTS.json]]"
+                "[ACCESS_REQUESTS.json|- [TOUCH_CLEARANCE_REQUESTS.json|- "
+                "[THERMAL_VIA_PAD_COPPER_REQUESTS.json]]]"
             )
         main(
             Path(sys.argv[1]),
             Path(sys.argv[2]),
             Path(sys.argv[3]) if len(sys.argv) >= 4 and sys.argv[3] != "-" else None,
-            Path(sys.argv[4]) if len(sys.argv) == 5 else None,
+            Path(sys.argv[4]) if len(sys.argv) >= 5 and sys.argv[4] != "-" else None,
+            Path(sys.argv[5]) if len(sys.argv) == 6 else None,
         )
     except Exception as exc:
         print(f"native PCB probe failed: {type(exc).__name__}: {exc}", file=sys.stderr)

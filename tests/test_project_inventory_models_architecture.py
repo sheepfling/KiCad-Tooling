@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo import models, project_inventory_models, project_models
+from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
 
 pytestmark = pytest.mark.architecture
 
@@ -36,10 +37,12 @@ def test_project_inventory_models_have_narrow_dependencies_and_reviewable_size()
 
     assert len(source.splitlines()) < 500
     assert imported_modules == {
+        "pydantic",
         "typing",
         "model_primitives",
         "policy_issue_models",
         "project_models",
+        "report_status",
     }
 
 
@@ -122,3 +125,36 @@ def test_legacy_exports_and_inventory_json_remain_compatible() -> None:
         models.TemplateInventoryReport.model_json_schema()
         == project_inventory_models.TemplateInventoryReport.model_json_schema()
     )
+
+
+def test_template_inventory_status_matches_retained_policy_issues() -> None:
+    issue = PolicyIssue(
+        code="INVENTORY_INPUT",
+        location="repository",
+        message="The selected catalog could not be read.",
+    )
+    passing = project_inventory_models.TemplateInventoryReport(status="PASS")
+    failing = project_inventory_models.TemplateInventoryReport(status="FAIL", issues=(issue,))
+
+    assert (
+        project_inventory_models.TemplateInventoryReport.model_validate_json(
+            passing.model_dump_json()
+        )
+        == passing
+    )
+    assert (
+        project_inventory_models.TemplateInventoryReport.model_validate_json(
+            failing.model_dump_json()
+        )
+        == failing
+    )
+    with pytest.raises(
+        ValueError,
+        match="template inventory status must match whether issues were recorded",
+    ):
+        project_inventory_models.TemplateInventoryReport(status="PASS", issues=(issue,))
+    with pytest.raises(
+        ValueError,
+        match="template inventory status must match whether issues were recorded",
+    ):
+        project_inventory_models.TemplateInventoryReport(status="FAIL")

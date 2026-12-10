@@ -16,11 +16,16 @@ from kicad_tooling.hwrepo.models import (
     PcbRfAntennaPolygon,
     PcbRfModuleAntennaMap,
     PcbRfModuleAntennaRequirement,
-    PcbRuleAreaObservation,
     PcbValidationContract,
     ProjectConfig,
     ProjectKind,
 )
+from kicad_tooling.hwrepo.pcb_connectivity_observations import (
+    PcbRuleAreaObservation,
+    PcbRuleAreaPolygonObservation,
+)
+from kicad_tooling.hwrepo.pcb_keepout_models import PcbKeepoutMap, PcbKeepoutRequirement
+from kicad_tooling.hwrepo.pcb_keepouts import pcb_keepout_entries, pcb_rule_area_geometry_sha256
 from kicad_tooling.hwrepo.pcb_return_path_capture import (
     capture_native_pcb_connectivity,
     expected_probe_sha256,
@@ -97,7 +102,7 @@ def test_native_schema_15_snapshot_records_keepout_footprint_and_empty_touch_evi
     assert command.returncode == 0, command.stderr or command.error
     assert snapshot is not None
     assert snapshot.kicad_version == expected_version
-    assert snapshot.schema_version == "15"
+    assert snapshot.schema_version == "18"
     assert snapshot.touch_pad_clearance_observations == ()
     assert snapshot.touch_pad_clearance_requests_sha256 is None
     assert snapshot.board_sha256
@@ -285,3 +290,88 @@ def test_native_schema_15_snapshot_records_keepout_footprint_and_empty_touch_evi
         "back-module": ("22345678-1234-5678-1234-567812345678",),
         "front-module": ("12345678-1234-5678-1234-567812345678",),
     }
+    front_requirement = next(
+        item for item in requirements.requirements if item.id == "front-module"
+    )
+    assert front_requirement.keepout is not None
+    first_polygon = front_requirement.keepout.local_polygons[0]
+    shifted_polygon = first_polygon.model_copy(
+        update={
+            "outline_nm": tuple((x + 100_000, y) for x, y in first_polygon.outline_nm),
+        }
+    )
+    shifted_keepout = front_requirement.keepout.model_copy(
+        update={
+            "local_polygons": (shifted_polygon, *front_requirement.keepout.local_polygons[1:]),
+        }
+    )
+    shifted_requirement = front_requirement.model_copy(update={"keepout": shifted_keepout})
+    shifted_map = requirements.model_copy(
+        update={
+            "requirements": tuple(
+                shifted_requirement if item.id == front_requirement.id else item
+                for item in requirements.requirements
+            ),
+        }
+    )
+    shifted_entries = pcb_rf_module_antenna_entries(shifted_map, netlist, snapshot)
+    shifted_front = next(item for item in shifted_entries if item.id == "front-module")
+    assert shifted_front.status == "INCOMPLETE"
+    assert any("geometry does not match" in issue for issue in shifted_front.issues)
+
+    # This expectation is authored from the checked-in synthetic board coordinates,
+    # not derived from the native snapshot being verified.
+    expected_keepout = PcbRuleAreaObservation(
+        uuid="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        name="SYNTHETIC_ANTENNA_KEEPOUT",
+        layers=("F.Cu", "B.Cu"),
+        net=None,
+        polygons=(
+            PcbRuleAreaPolygonObservation(
+                outline_nm=(
+                    (10_000_000, 10_000_000),
+                    (10_000_000, 12_000_000),
+                    (13_000_000, 12_000_000),
+                    (13_000_000, 10_000_000),
+                )
+            ),
+        ),
+        forbids_tracks=True,
+        forbids_vias=True,
+        forbids_pads=True,
+        forbids_zone_fills=True,
+        forbids_footprints=False,
+    )
+    requirement = PcbKeepoutRequirement(
+        id="front-antenna-window",
+        basis="Synthetic board-coordinate keepout requirement",
+        name=expected_keepout.name,
+        geometry_sha256=pcb_rule_area_geometry_sha256(expected_keepout),
+        layers=expected_keepout.layers,
+        forbids_tracks=expected_keepout.forbids_tracks,
+        forbids_vias=expected_keepout.forbids_vias,
+        forbids_pads=expected_keepout.forbids_pads,
+        forbids_zone_fills=expected_keepout.forbids_zone_fills,
+        forbids_footprints=expected_keepout.forbids_footprints,
+    )
+    keepout_map = PcbKeepoutMap(
+        basis="Synthetic independently authored native-rule-area expectation",
+        requirements=(requirement,),
+    )
+    (native_control,) = pcb_keepout_entries(keepout_map, snapshot)
+    assert native_control.status == "COMPLETE"
+    assert native_control.observed_geometry_sha256 == native_control.expected_geometry_sha256
+
+    shifted_outline = tuple((x, y + 1_000_000) for x, y in expected_keepout.polygons[0].outline_nm)
+    shifted_expected = expected_keepout.model_copy(
+        update={
+            "polygons": (PcbRuleAreaPolygonObservation(outline_nm=shifted_outline),),
+        }
+    )
+    incorrect_requirement = requirement.model_copy(
+        update={"geometry_sha256": pcb_rule_area_geometry_sha256(shifted_expected)}
+    )
+    wrong_map = keepout_map.model_copy(update={"requirements": (incorrect_requirement,)})
+    (native_fault,) = pcb_keepout_entries(wrong_map, snapshot)
+    assert native_fault.status == "INCOMPLETE"
+    assert any("geometry differs" in issue for issue in native_fault.issues)

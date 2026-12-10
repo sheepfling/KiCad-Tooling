@@ -6,10 +6,10 @@ from collections import Counter
 from collections.abc import Mapping
 
 from .component_peer_pin_scan import (
-    GENERIC_COMPONENT_MIXED_PIN_TYPES,
     PeerPinAssignmentScan,
     scan_component_peer_pin_assignments,
 )
+from .component_peer_pin_types import GENERIC_COMPONENT_MIXED_PIN_TYPES
 from .netlist_contract_models import NetlistContract
 
 

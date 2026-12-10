@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 from .bus_signal_roles import usb_c_cc_role
+from .design_lint_named_rail_candidate_evidence import (
+    USB_C_CC_SIGNAL_NAMED_RAIL_RULE_ID,
+    NamedRailSignalCandidate,
+    UsbCCSignalNamedRailEvidence,
+)
 from .design_lint_rule_types import DesignLintRuleId
-from .design_lint_types import Candidate
-from .named_rail_pin_evidence import assigned_named_rail_ic_pins
+from .named_rail_pin_evidence import NamedRailPinSource, assigned_named_rail_ic_pins
 from .netlist_contract_models import NetlistContract
 
-RULE_ID: DesignLintRuleId = "bus.usb_c_cc_signal_on_named_rail"
+RULE_ID: DesignLintRuleId = USB_C_CC_SIGNAL_NAMED_RAIL_RULE_ID
 
 
 def usb_c_cc_signal_on_named_rail_candidates(
     observed: NetlistContract,
-) -> tuple[Candidate, ...]:
+) -> tuple[NamedRailSignalCandidate, ...]:
     """Review unique fitted IC CC1/CC2 functions on supply/return-like labels.
 
     The exact CC role, fitted U/IC reference, complete pin inventory, and
@@ -28,7 +32,7 @@ def usb_c_cc_signal_on_named_rail_candidates(
             continue
         cc_roles_by_reference.setdefault(reference.casefold(), {}).setdefault(role, []).append(pin)
 
-    candidates: list[Candidate] = []
+    candidates: list[NamedRailSignalCandidate] = []
     for item in assigned_named_rail_ic_pins(observed):
         role = usb_c_cc_role(item.function)
         if role is None:
@@ -44,9 +48,10 @@ def usb_c_cc_signal_on_named_rail_candidates(
         ):
             continue
 
+        pin_source = NamedRailPinSource(observed=observed, evidence=item)
         candidates.append(
-            Candidate(
-                rule_id=RULE_ID,
+            NamedRailSignalCandidate.from_source_evidence(
+                UsbCCSignalNamedRailEvidence(pin=pin_source, role=role),
                 subject=f"{item.pin}: {role} on {item.rail_role} net {item.net_name}",
                 message=(
                     f"The fitted IC USB-C {role} function is assigned to a net whose label "
@@ -56,14 +61,6 @@ def usb_c_cc_signal_on_named_rail_candidates(
                     "or a defect; this check does not trace passive paths or assess PCB copper "
                     "or physical continuity."
                 ),
-                evidence={
-                    "pin": (item.pin,),
-                    "pin_function": (item.function,),
-                    "usb_c_cc_role": (role,),
-                    "assigned_net": (item.net_name,),
-                    "net_label_role_clue": (item.rail_role,),
-                    "component_pin_inventory": item.inventory,
-                },
             )
         )
 

@@ -9,7 +9,9 @@ from dataclasses import replace
 import pytest
 
 from kicad_tooling.hwrepo import (
+    connector_identity,
     connector_peer_pin_all_open,
+    connector_pin_metadata,
     design_lint_connector_all_open_candidate_evidence,
 )
 from kicad_tooling.hwrepo.connector_peer_pin_all_open import (
@@ -112,6 +114,18 @@ def test_all_open_candidate_evidence_has_one_focused_owner() -> None:
     assert not direct_candidates
     assert connector_peer_pin_all_open.ConnectorAllOpenPeerPinCandidate is (
         design_lint_connector_all_open_candidate_evidence.ConnectorAllOpenPeerPinCandidate
+    )
+
+
+def test_connector_identity_reexports_the_canonical_pin_metadata_owner() -> None:
+    assert connector_identity.has_meaningful_pin_function is (
+        connector_pin_metadata.has_meaningful_pin_function
+    )
+    assert connector_identity.native_pin_metadata_is_missing is (
+        connector_pin_metadata.native_pin_metadata_is_missing
+    )
+    assert (
+        connector_identity.pin_function_is_generic is connector_pin_metadata.pin_function_is_generic
     )
 
 

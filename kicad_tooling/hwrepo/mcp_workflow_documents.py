@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from threading import Lock
 from types import MappingProxyType
 from typing import Literal
+
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceError
+from mcp.types import ToolAnnotations
+
+from .contracts import repo_path
+from .layout import workflow_guide
 
 DocumentName = Literal[
     "start-here",
@@ -50,3 +59,41 @@ DOCUMENTS: Mapping[DocumentName, str] = MappingProxyType(
         "cad-sourcing": "docs/workflow/CAD_SOURCING.md",
     }
 )
+
+
+def register_workflow_document_tools(
+    server: MCPServer[None],
+    root: Path,
+    operation: Lock,
+    read_only: ToolAnnotations,
+) -> None:
+    """Register named guide reads and resources against this checkout."""
+
+    def document(name: DocumentName) -> str:
+        with operation:
+            try:
+                return repo_path(root, workflow_guide(root, DOCUMENTS[name])).read_text(
+                    encoding="utf-8"
+                )
+            except (OSError, ValueError) as exc:
+                raise ResourceError(str(exc)) from exc
+
+    def read_document(name: DocumentName) -> str:
+        """Read a named workflow guide from this checkout, including connection instructions."""
+        return document(name)
+
+    server.tool(annotations=read_only)(read_document)
+
+    def resource_reader(name: DocumentName) -> Callable[[], str]:
+        def read() -> str:
+            return document(name)
+
+        return read
+
+    for name in DOCUMENTS:
+        server.resource(
+            f"kicad://docs/{name}",
+            name=name,
+            mime_type="text/markdown",
+            description=f"Repository workflow guide: {name}",
+        )(resource_reader(name))

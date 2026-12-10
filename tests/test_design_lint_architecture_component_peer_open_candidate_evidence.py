@@ -34,7 +34,17 @@ def test_generic_component_peer_open_rules_use_the_typed_source_owner() -> None:
         f"{OWNER}#_current_scan",
         f"{OWNER}#_validate_open_peer_outlier",
         f"{OWNER}#project_generic_component_peer_open_evidence",
+        f"{OWNER}#project_generic_component_peer_open_outlier",
+        f"{OWNER}#generic_component_peer_open_prompt_fields",
         "kicad_tooling/hwrepo/component_peer_pin_scan.py#scan_component_peer_pin_assignments",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_models.py#ComponentPeerOpenAssignmentSource",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_models.py#ComponentPeerOpenAnchorSource",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_models.py#ComponentPeerOpenReportSource",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_models.py#validate_source_rows",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_models.py#validate_optional_coverage_source_rows",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_candidates.py#generic_component_peer_open_source_from_candidate",
+        "kicad_tooling/hwrepo/component_peer_pin_open_report_candidates.py#generic_component_peer_open_candidate_from_source",
+        "kicad_tooling/hwrepo/design_lint_report_component_peer_open_validation.py#validate_component_peer_open_sources",
     }
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
@@ -43,6 +53,30 @@ def test_generic_component_peer_open_rules_use_the_typed_source_owner() -> None:
         assert rule.theme == "components"
         assert rule.implementation_owner in rule.implementation_refs
         assert required_refs <= set(rule.implementation_refs)
+
+    for filename in (
+        "component_peer_pin_types.py",
+        "component_peer_pin_open_report_models.py",
+        "component_peer_pin_open_report_candidates.py",
+        "design_lint_report_component_peer_open_validation.py",
+    ):
+        path = HWREPO / filename
+        assert path.is_file()
+        assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    compatibility_source = (HWREPO / "models.py").read_text(encoding="utf-8")
+    compatibility_tree = ast.parse(compatibility_source, filename="models.py")
+    compatibility_imports = {
+        alias.name
+        for node in compatibility_tree.body
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    assert not {
+        "ComponentPeerOpenAssignmentSource",
+        "ComponentPeerOpenAnchorSource",
+        "ComponentPeerOpenReportSource",
+    }.intersection(compatibility_imports)
 
     for filename, function_name in (
         ("component_peer_pin_all_open.py", "all_open_generic_component_peer_pin_candidates"),

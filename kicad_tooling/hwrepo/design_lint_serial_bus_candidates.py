@@ -14,7 +14,7 @@ def serial_protocol_bus_candidates(inputs: BusCandidateInputs) -> tuple[Candidat
     """Return serial-specific candidates in the established report order."""
     observed = inputs.observed
     return (
-        *serial_signal_candidates(observed),
+        *serial_signal_candidates(observed, netlist_sha256=inputs.netlist_sha256),
         *serial_generic_connector_pair_review_candidates(
             observed,
             inputs.reviewed_connector_references,

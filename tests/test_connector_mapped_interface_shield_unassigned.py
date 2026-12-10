@@ -28,16 +28,25 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import ContractCoachReport, NetlistContract
-from tests.connector_mapped_interface_support import CATALOG_SHA256, interface_coverage
+from tests.connector_mapped_interface_support import (
+    CATALOG_SHA256,
+    interface_catalog_source_identity,
+    interface_coverage,
+    netlist_contract_sha256,
+)
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.return_path_lint,
+]
 
 RULE_ID = "connector.mapped_interface_shield_unassigned"
 PROJECT_ID = "synthetic-mapped-interface-shield"
-NETLIST_SHA256 = "a" * 64
 NATIVE_FAULT_CASE = "mapped-interface-shield-unassigned-fault"
 NATIVE_CONTROL_CASE = "mapped-interface-shield-unassigned-control"
 NATIVE_FIXTURE_CASES = (NATIVE_FAULT_CASE, NATIVE_CONTROL_CASE)
@@ -65,9 +74,15 @@ def _report(
         status="READY_FOR_REVIEW",
         project_id=PROJECT_ID,
         observed=source,
-        netlist_sha256=NETLIST_SHA256,
+        netlist_sha256=netlist_contract_sha256(source),
     )
-    report = evaluate(PROJECT_ID, coach, policy or DesignLintPolicy(), connector_coverage=coverage)
+    report = evaluate(
+        PROJECT_ID,
+        coach,
+        policy or DesignLintPolicy(),
+        connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
+    )
     return report, coverage
 
 
@@ -134,10 +149,11 @@ def test_source_mismatched_or_digestless_coverage_cannot_trigger_review() -> Non
             status="READY_FOR_REVIEW",
             project_id=PROJECT_ID,
             observed=changed_source,
-            netlist_sha256=NETLIST_SHA256,
+            netlist_sha256=netlist_contract_sha256(changed_source),
         ),
         DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
     )
     digestless_report = evaluate(
         PROJECT_ID,
@@ -145,10 +161,13 @@ def test_source_mismatched_or_digestless_coverage_cannot_trigger_review() -> Non
             status="READY_FOR_REVIEW",
             project_id=PROJECT_ID,
             observed=source,
-            netlist_sha256=NETLIST_SHA256,
+            netlist_sha256=netlist_contract_sha256(source),
         ),
         DesignLintPolicy(),
         connector_coverage=coverage.model_copy(update={"interface_catalog_sha256": None}),
+        current_interface_catalog_source_identity=interface_catalog_source_identity(
+            coverage.model_copy(update={"interface_catalog_sha256": None})
+        ),
     )
 
     assert not _findings(stale_report)
@@ -317,6 +336,7 @@ def test_native_mapped_shield_contact_fault_and_control_are_repeatable(
             observed,
             target_role="shield",
             pin_numbers=("1", "2"),
+            netlist_sha256=context.netlist_hashes[case, "first"],
         )
         assert coverage.status == "COMPLETE"
         coach = ContractCoachReport(
@@ -330,6 +350,7 @@ def test_native_mapped_shield_contact_fault_and_control_are_repeatable(
             coach,
             DesignLintPolicy(),
             connector_coverage=coverage,
+            current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
         )
         findings = _findings(report)
         if case == NATIVE_FAULT_CASE:

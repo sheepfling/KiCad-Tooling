@@ -222,6 +222,21 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
             lines.append(f"    {pin}: {', '.join(nets) or '<unconnected>'}")
         for reference, value in sorted(entry.nominal_resistance_ohms.items()):
             lines.append(f"    {reference}: {value:g} Ω nominal")
+        for reference, value in sorted(entry.maximum_tolerance_percent.items()):
+            lines.append(f"    {reference}: ±{value:g}% tolerance")
+            lines.append(f"      Tolerance basis: {entry.tolerance_basis[reference]}")
+        for reference, requirement in sorted(entry.resistor_temperature_requirements.items()):
+            lines.append(
+                f"    {reference}: max |TCR| "
+                f"{requirement.maximum_absolute_temperature_coefficient_ppm_per_c:g} ppm/°C"
+            )
+            lines.append(
+                f"      Resistor temperature: {requirement.minimum_resistor_temperature_c:g}–"
+                f"{requirement.maximum_resistor_temperature_c:g} °C from "
+                f"{requirement.reference_temperature_c:g} °C"
+            )
+            lines.append(f"      TCR basis: {requirement.temperature_coefficient_basis}")
+            lines.append(f"      Temperature basis: {requirement.resistor_temperature_basis}")
         lines.append(f"    Formula: {entry.formula}")
         if (
             entry.calculated_output_minimum_v is not None
@@ -231,6 +246,26 @@ def contract_coverage_report_lines(report: DesignLintReport) -> list[str]:
                 "    Calculated nominal output: "
                 f"{entry.calculated_output_minimum_v:g}–"
                 f"{entry.calculated_output_maximum_v:g} V; target "
+                f"{entry.target_output_minimum_v:g}–{entry.target_output_maximum_v:g} V"
+            )
+        if (
+            entry.calculated_tolerance_output_minimum_v is not None
+            and entry.calculated_tolerance_output_maximum_v is not None
+        ):
+            lines.append(
+                "    Calculated tolerance-bounded output: "
+                f"{entry.calculated_tolerance_output_minimum_v:g}–"
+                f"{entry.calculated_tolerance_output_maximum_v:g} V; target "
+                f"{entry.target_output_minimum_v:g}–{entry.target_output_maximum_v:g} V"
+            )
+        if (
+            entry.calculated_temperature_corner_output_minimum_v is not None
+            and entry.calculated_temperature_corner_output_maximum_v is not None
+        ):
+            lines.append(
+                "    Calculated resistor operating-corner output: "
+                f"{entry.calculated_temperature_corner_output_minimum_v:g}–"
+                f"{entry.calculated_temperature_corner_output_maximum_v:g} V; target "
                 f"{entry.target_output_minimum_v:g}–{entry.target_output_maximum_v:g} V"
             )
         lines.append(

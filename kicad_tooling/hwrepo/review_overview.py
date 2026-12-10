@@ -5,17 +5,21 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
-from .contract_coach import receipt_directory
-from .contracts import read_model, repo_path, write_model
-from .discovery import load_config
+from .contracts import write_model
 from .evidence import digest
-from .project_models import ProjectManifest
+from .project_configuration_sources import capture_project_configuration_by_id
 from .project_source_hashes import hash_project_sources as hashes
-from .review_overview_evidence import ReviewContext, selected_receipt
+from .report_receipt_access import selected_report_receipt_path
+from .review_overview_evidence import ReviewContext
+from .review_overview_freshness import (
+    ReviewOverviewFreshnessEvidence,
+    SelectedReviewOverviewReceipt,
+)
 from .review_overview_html import render_review_overview
 from .review_overview_models import OverviewItem, OverviewKind, ReviewOverviewReport
 from .review_overview_receipts import inspect_receipt
-from .selection import resolve_project
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 _FILES: tuple[tuple[OverviewKind, str], ...] = (
     ("native", "summary.json"),
@@ -41,62 +45,61 @@ def build_review_overview(
 ) -> ReviewOverviewReport:
     """Assess saved receipts without choosing runs or executing engineering tools."""
     root = root.resolve()
-    project = resolve_project(root, project_id)
-    manifest_path = repo_path(root, project.config)
-    manifest = read_model(manifest_path, ProjectManifest)
-    config = load_config(root, project.config)
-    current = hashes(root, config.source_roots)
-    manifest_hash = digest(manifest_path)
-    context = ReviewContext(root, project_id, config, current)
-    selections = {
-        "native": native_summary,
-        "findings": findings_view,
-        "parts": parts_report,
-        "three_d": three_d_report,
-        "simulation": charts_report,
-        "verification": verification_report,
-    }
-    selected: dict[OverviewKind, Path] = {}
+    configuration_sources = capture_project_configuration_by_id(root, project_id)
+    config = configuration_sources.config
+    current = freeze_path_digest_inventory(hashes(root, config.source_roots))
+    manifest_hash = configuration_sources.entry.source.sha256
+    context = ReviewContext(
+        root,
+        project_id,
+        config,
+        current,
+        configuration_sources.toolchains_catalog_source,
+    )
+    selections: tuple[Path | None, ...] = (
+        native_summary,
+        findings_view,
+        parts_report,
+        three_d_report,
+        charts_report,
+        verification_report,
+    )
+    selected: list[SelectedReviewOverviewReceipt] = []
     items: list[OverviewItem] = []
-    for kind, filename in _FILES:
-        requested = selections[kind]
+    for (kind, filename), requested in zip(_FILES, selections, strict=True):
         if requested is None:
             items.append(OverviewItem(kind=kind))
             continue
-        path = selected_receipt(root, requested, filename)
-        selected[kind] = path
-        items.append(inspect_receipt(context, kind, path))
-
-    def verify_inputs() -> None:
-        if (
-            digest(manifest_path) != manifest_hash
-            or read_model(manifest_path, ProjectManifest) != manifest
-            or load_config(root, project.config) != config
-            or hashes(root, config.source_roots) != current
-        ):
-            raise ValueError("Project source or configuration changed during overview export")
-        for item in items:
-            path = selected.get(item.kind)
-            if path is not None and inspect_receipt(context, item.kind, path) != item:
-                raise ValueError(f"Selected {item.kind} receipt changed during overview export")
-
-    verify_inputs()
+        path = selected_report_receipt_path(root, requested, filename)
+        item = inspect_receipt(context, kind, path)
+        selected.append(SelectedReviewOverviewReceipt(kind, path, item))
+        items.append(item)
+    evidence = ReviewOverviewFreshnessEvidence(
+        configuration_sources,
+        context,
+        tuple(selected),
+    )
+    evidence.verify()
     target = output or Path("build/review-overview") / f"{project_id}-{uuid4().hex[:12]}"
-    directory = receipt_directory(root, project_id, target)
-    report = ReviewOverviewReport(
-        project_id=project_id,
-        project_manifest=project.config,
-        project_manifest_sha256=manifest_hash,
-        toolchain_id=config.toolchain_id,
-        kicad_version=config.kicad_version,
-        current_source_hashes=current,
-        items=tuple(items),
-        output_directory=str(directory),
-    )
-    (directory / "index.html").write_text(render_review_overview(root, report), encoding="utf-8")
-    verify_inputs()
-    report = report.model_copy(
-        update={"artifacts_sha256": {"index.html": digest(directory / "index.html")}}
-    )
-    write_model(directory / "overview.json", report)
+    with staged_source_bound_receipt(evidence, project_id, target) as publication:
+        report = ReviewOverviewReport(
+            project_id=project_id,
+            project_manifest=configuration_sources.entry.source.path,
+            project_manifest_sha256=manifest_hash,
+            toolchain_id=config.toolchain_id,
+            kicad_version=config.kicad_version,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
+            current_source_hashes=current,
+            items=tuple(items),
+            output_directory=str(publication.output_directory),
+        )
+        html_path = publication.staging_directory / "index.html"
+        html_path.write_text(render_review_overview(root, report), encoding="utf-8")
+        evidence.verify()
+        report = report.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory({"index.html": digest(html_path)})
+            }
+        )
+        write_model(publication.staging_directory / "overview.json", report)
     return report

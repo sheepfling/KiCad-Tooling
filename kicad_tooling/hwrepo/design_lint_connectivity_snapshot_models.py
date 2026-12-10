@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_serializer, model_validator
 
 from .model_primitives import (
     Digest,
@@ -13,9 +15,9 @@ from .model_primitives import (
     NetName,
     NonEmptyText,
     Reference,
-    RepositoryPath,
     StrictModel,
 )
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 
 
 class NetlistPinConnectivityState(StrictModel):
@@ -40,20 +42,50 @@ class NativePinMetadata(StrictModel):
     electrical_type: NonEmptyText | None = None
 
 
+ConnectivitySnapshotPinRecord: TypeAlias = NetlistPinConnectivityState | NativePinMetadata
+
+
+@dataclass(frozen=True, slots=True)
+class DesignLintConnectivitySnapshotContext:
+    """Exact native toolchain identity for a project inspection snapshot."""
+
+    kicad_version: str
+    toolchain_image: str
+
+
 class DesignLintConnectivitySnapshot(StrictModel):
     """Native, project-bound pin assignments and roles suitable for later comparison."""
 
     schema_version: Literal["1", "2"] = "2"
     project_id: Identifier
-    source_hashes: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
     netlist_sha256: Digest
     kicad_version: NonEmptyText
     toolchain_image: NonEmptyText
     coverage: Literal["COMPLETE", "PARTIAL"]
-    pin_states: Mapping[Reference, NetlistPinConnectivityState] = Field(default_factory=dict)
-    pin_metadata: Mapping[Reference, NativePinMetadata] = Field(default_factory=dict)
+    pin_states: Annotated[
+        Mapping[Reference, NetlistPinConnectivityState],
+        Field(default_factory=dict),
+    ]
+    pin_metadata: Annotated[
+        Mapping[Reference, NativePinMetadata],
+        Field(default_factory=dict),
+    ]
     pin_metadata_coverage: Literal["COMPLETE", "PARTIAL", "UNAVAILABLE"] = "UNAVAILABLE"
     issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def freeze_snapshot_mappings(self) -> Self:
+        object.__setattr__(self, "source_hashes", freeze_path_digest_inventory(self.source_hashes))
+        object.__setattr__(self, "pin_states", MappingProxyType(dict(self.pin_states)))
+        object.__setattr__(self, "pin_metadata", MappingProxyType(dict(self.pin_metadata)))
+        return self
+
+    @field_serializer("pin_states", "pin_metadata", mode="plain")
+    def serialize_pin_records(
+        self, value: Mapping[Reference, ConnectivitySnapshotPinRecord]
+    ) -> dict[Reference, ConnectivitySnapshotPinRecord]:
+        return dict(value)
 
     @model_validator(mode="after")
     def snapshot_is_source_bound_and_consistent(self) -> DesignLintConnectivitySnapshot:

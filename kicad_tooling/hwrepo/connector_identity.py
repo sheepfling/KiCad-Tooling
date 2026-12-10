@@ -10,12 +10,29 @@ from types import MappingProxyType
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_peer_pin_models import SimilarConnectorPinGroup
+from .connector_pin_metadata import (
+    has_meaningful_pin_function,
+    pin_function_is_generic,
+)
+from .connector_pin_metadata import (
+    native_pin_metadata_is_missing as native_pin_metadata_is_missing,  # noqa: PLC0414
+)
+from .connector_pin_roles import PowerFunctionKey as PowerFunctionKey  # noqa: PLC0414
+from .connector_pin_roles import (
+    connector_power_function_key,
+    is_return_function,
+    power_function_key,
+)
+from .connector_pin_roles import (
+    is_named_supply_function as is_named_supply_function,  # noqa: PLC0414
+)
+from .connector_pin_roles import (
+    is_shield_function as is_shield_function,  # noqa: PLC0414
+)
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 _CONNECTOR_REFERENCE = re.compile(r"^(?:J|P|X|CN)[0-9]+$", re.IGNORECASE)
-
-
-_GENERIC_PIN_FUNCTION = re.compile(r"^pin[_\s]*[0-9]+$", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,111 +44,6 @@ class PeerAssignmentPartition:
     peer_assignment_basis: tuple[str, ...]
 
 
-_RETURN_FUNCTIONS = frozenset(
-    {
-        "0v",
-        "gnd",
-        "gnda",
-        "gndd",
-        "gndp",
-        "ground",
-        "agnd",
-        "dgnd",
-        "pgnd",
-        "analogground",
-        "digitalground",
-        "powerground",
-        "signalgnd",
-        "signalground",
-        "vss",
-        "vssa",
-        "vssd",
-        "vssp",
-        "rtn",
-        "return",
-    }
-)
-
-
-_SHIELD_FUNCTIONS = frozenset({"shield", "chassis", "earth", "frame", "fg"})
-
-
-_POWER_FUNCTIONS = MappingProxyType(
-    {
-        "pwr": "pwr",
-        "power": "pwr",
-        "vin": "vin",
-        "vcc": "vcc",
-        "vdd": "vdd",
-        "vbus": "vbus",
-        "supply": "supply",
-        "vsupply": "supply",
-        "vccio": "vccio",
-        "vddio": "vddio",
-        "5v": "5v",
-        "3v3": "3v3",
-        "3.3v": "3v3",
-        "1v8": "1v8",
-        "1.8v": "1v8",
-        "2v5": "2v5",
-        "2.5v": "2v5",
-        "12v": "12v",
-        "24v": "24v",
-    }
-)
-
-_CONNECTOR_POWER_ROLE_MODIFIERS = frozenset(
-    {
-        "detect",
-        "enable",
-        "feedback",
-        "monitor",
-        "n",
-        "neg",
-        "negative",
-        "minus",
-        "sense",
-        "status",
-        "switch",
-        "switched",
-    }
-)
-
-
-def power_function_key(function: str) -> str | None:
-    """Return a narrow supply-pin category, preserving rail identity."""
-    compact = re.sub(r"[\s_/]+", "", function).casefold()
-    if compact.startswith("-"):
-        return None
-    compact = compact.removeprefix("+")
-    return _POWER_FUNCTIONS.get(compact)
-
-
-def connector_power_function_key(function: str) -> str | None:
-    """Return a connector power category only for an unambiguous compound role.
-
-    Compound names such as ``USB_VBUS`` and ``SERIAL_VBUS`` share a review
-    category. Return, shield, polarity, and mode qualifiers keep the name out
-    of this grouping because they can describe a different electrical role.
-    """
-    exact = power_function_key(function)
-    if exact is not None:
-        return exact
-    tokens = tuple(token.casefold() for token in re.split(r"[\s_/]+", function.strip()) if token)
-    categories = tuple(key for token in tokens if (key := power_function_key(token)) is not None)
-    if not categories or is_return_function(function):
-        return None
-    if any(
-        re.sub(r"\d+$", "", token) in (_SHIELD_FUNCTIONS | _CONNECTOR_POWER_ROLE_MODIFIERS)
-        or token.startswith("-")
-        for token in tokens
-    ):
-        return None
-    if len(set(categories)) != 1:
-        return None
-    return categories[0]
-
-
 def _has_compound_power_category(function: str) -> bool:
     """Return whether a compound function contains any recognized rail token."""
     if power_function_key(function) is not None:
@@ -140,51 +52,6 @@ def _has_compound_power_category(function: str) -> bool:
         power_function_key(token) is not None
         for token in re.split(r"[\s_/]+", function.strip())
         if token
-    )
-
-
-def is_named_supply_function(function: str) -> bool:
-    compact = re.sub(r"[\s_/]+", "", function).casefold()
-    compact = compact.removeprefix("+").removeprefix("-")
-    return compact in _POWER_FUNCTIONS
-
-
-def is_return_function(function: str) -> bool:
-    compact = re.sub(r"[\s_./-]+", "", function).casefold()
-    if re.sub(r"\d+$", "", compact) in _RETURN_FUNCTIONS:
-        return True
-
-    tokens = tuple(
-        re.sub(r"\d+$", "", token).casefold()
-        for token in re.findall(r"[A-Z0-9]+", function, re.IGNORECASE)
-    )
-    if any(token in _SHIELD_FUNCTIONS for token in tokens):
-        return False
-    return any(token in _RETURN_FUNCTIONS for token in tokens)
-
-
-def is_shield_function(function: str) -> bool:
-    compact = re.sub(r"[\s_./-]+", "", function).casefold()
-    return re.sub(r"\d+$", "", compact) in _SHIELD_FUNCTIONS
-
-
-def has_meaningful_pin_function(function: str | None) -> bool:
-    """Treat absent roles and KiCad's generic Pin_N labels as unknown metadata."""
-    return function is not None and _GENERIC_PIN_FUNCTION.fullmatch(function.strip()) is None
-
-
-def native_pin_metadata_is_missing(value: str | None) -> bool:
-    """Recognize absent and unnamed values in native pin metadata fields."""
-    return value is None or not value.strip() or value.strip() == "~"
-
-
-def pin_function_is_generic(function: str | None) -> bool:
-    """Return whether native pin metadata does not identify an electrical role."""
-    return (
-        function is None
-        or not function.strip()
-        or _GENERIC_PIN_FUNCTION.fullmatch(function.strip()) is not None
-        or re.fullmatch(r"[0-9]+", function.strip()) is not None
     )
 
 
@@ -288,10 +155,7 @@ def similar_connector_pin_groups(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
     grouped: dict[tuple[str, str], list[tuple[str, str, str, tuple[str, ...]]]] = {}
     for pin in sorted(set(observed.pin_functions) | set(reviewed_connector_pins)):
         function = observed.pin_functions.get(pin)

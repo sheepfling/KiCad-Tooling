@@ -21,6 +21,7 @@ from pydantic import JsonValue
 from kicad_tooling.hwrepo.evidence import digest as file_digest
 from kicad_tooling.hwrepo.repository import ephemeral
 from kicad_tooling.playtest_mcp import PLAYTEST_REPORT_ADAPTER, PlaytestReport, run_mcp_playtest
+from kicad_tooling.playtest_verification import VERIFY_REPORT_ADAPTER, assess_native_verification
 
 ROOT = Path(__file__).resolve().parents[1]
 OMIT = frozenset(
@@ -94,17 +95,20 @@ class Playtest:
         passed = bool(self.records) and all(row["status"] == "PASS" for row in self.records)
         self.save(
             "summary.json",
-            {
-                "status": ("PASS" if passed else "FAIL") if self.complete else "IN_PROGRESS",
-                "completed": self.complete,
-                "started_utc": self.started,
-                "build_authorized": False,
-                "native_requested": self.native,
-                "template_source": str(self.template),
-                "run_directory": str(self.output),
-                "stages": self.records,
-                "scope": "Disposable onboarding and tool execution; no design approval or supplier calls.",
-            },
+            cast(
+                JsonValue,
+                {
+                    "status": ("PASS" if passed else "FAIL") if self.complete else "IN_PROGRESS",
+                    "completed": self.complete,
+                    "started_utc": self.started,
+                    "build_authorized": False,
+                    "native_requested": self.native,
+                    "template_source": str(self.template),
+                    "run_directory": str(self.output),
+                    "stages": self.records,
+                    "scope": "Disposable onboarding and tool execution; no design approval or supplier calls.",
+                },
+            ),
         )
 
     def run(
@@ -114,6 +118,7 @@ class Playtest:
         *,
         expected_exit: int = 0,
         expected_status: str | None = None,
+        expected_outcomes: tuple[tuple[int, str], ...] = (),
         timeout: int = 300,
     ) -> PlaytestReport:
         print(f"playtest: {name} started", flush=True)
@@ -131,31 +136,41 @@ class Playtest:
         (self.output / f"{name}.stderr.log").write_text(result.stderr, encoding="utf-8")
         report: PlaytestReport = {}
         parse_error = None
-        if expected_status is not None:
+        if expected_status is not None or expected_outcomes:
             try:
-                report = PLAYTEST_REPORT_ADAPTER.validate_python(
-                    json.loads(result.stdout), strict=True
-                )
+                document = json.loads(result.stdout)
+                if expected_outcomes:
+                    verified_report = VERIFY_REPORT_ADAPTER.validate_python(document, strict=True)
+                    report = cast(PlaytestReport, verified_report)
+                else:
+                    report = PLAYTEST_REPORT_ADAPTER.validate_python(document, strict=True)
             except (ValueError, TypeError) as exc:
                 parse_error = str(exc)
                 report = {}
+        if expected_outcomes:
+            expected_result = (result.returncode, report.get("status")) in expected_outcomes
+        else:
+            expected_result = result.returncode == expected_exit and (
+                expected_status is None or report.get("status") == expected_status
+            )
         passed = (
-            result.returncode == expected_exit
-            and parse_error is None
-            and (expected_status is None or report.get("status") == expected_status)
-            and report.get("build_authorized") is not True
+            parse_error is None and expected_result and report.get("build_authorized") is not True
         )
-        self.record(
-            name,
-            passed,
-            command=cast(JsonValue, list(command)),
-            returncode=result.returncode,
-            expected_returncode=expected_exit,
-            observed_status=report.get("status"),
-            expected_status=expected_status,
-            parse_error=parse_error,
-            elapsed_seconds=round(time.monotonic() - started, 3),
-        )
+        details: dict[str, JsonValue] = {
+            "command": cast(JsonValue, list(command)),
+            "returncode": result.returncode,
+            "expected_returncode": None if expected_outcomes else expected_exit,
+            "observed_status": report.get("status"),
+            "expected_status": expected_status,
+            "parse_error": parse_error,
+            "elapsed_seconds": round(time.monotonic() - started, 3),
+        }
+        if expected_outcomes:
+            details["expected_outcomes"] = cast(
+                JsonValue,
+                [{"returncode": code, "status": status} for code, status in expected_outcomes],
+            )
+        self.record(name, passed, **details)
         return report
 
     def cli(
@@ -164,7 +179,8 @@ class Playtest:
         root: Path,
         *arguments: str,
         expected_exit: int = 0,
-        expected_status: str = "PASS",
+        expected_status: str | None = "PASS",
+        expected_outcomes: tuple[tuple[int, str], ...] = (),
         timeout: int = 300,
     ) -> PlaytestReport:
         return self.run(
@@ -183,6 +199,7 @@ class Playtest:
             ),
             expected_exit=expected_exit,
             expected_status=expected_status,
+            expected_outcomes=expected_outcomes,
             timeout=timeout,
         )
 
@@ -229,7 +246,7 @@ class Playtest:
         self.record("copy-authored-bytes", original == source_files(reference), files=len(original))
         if any(path.is_file() for path in (reference / "tools").rglob("*")):
             raise ValueError("The project still embeds tools/; use the extracted template checkout")
-        self.save("source-sha256.json", original)
+        self.save("source-sha256.json", cast(JsonValue, original))
         self.run(
             "installed-origin",
             (
@@ -252,8 +269,8 @@ class Playtest:
         self.cli("surface", reference, "surface", "--require-live-mcp")
         self.cli("portable-controller", reference, "verify", "--project", "controller")
         if self.native:
-            self.cli(
-                "native-controller",
+            native_report = self.cli(
+                "native-controller-outcome",
                 reference,
                 "verify",
                 "--project",
@@ -262,7 +279,30 @@ class Playtest:
                 "native",
                 "--runner",
                 "container",
+                expected_status=None,
+                expected_outcomes=((0, "PASS"), (1, "FAIL")),
                 timeout=1200,
+            )
+            assessment = assess_native_verification(
+                native_report,
+                project_root=reference,
+                project_manifest_path=controller["manifest"],
+            )
+            self.record(
+                "native-controller-review-semantics",
+                assessment.outcome != "INVALID",
+                outcome=assessment.outcome,
+                verification_status=assessment.verification_status,
+                design_lint_status=assessment.design_lint_status,
+                native_check_statuses=cast(
+                    JsonValue, {name: status for name, status in assessment.check_statuses}
+                ),
+                source_file_count=assessment.source_file_count,
+                source_bound_file_count=assessment.source_bound_file_count,
+                design_lint_finding_count=assessment.design_lint_finding_count,
+                native_summary_sha256=assessment.native_summary_sha256,
+                reasons=cast(JsonValue, list(assessment.reasons)),
+                build_authorized=False,
             )
         adopted = self.output / "adopted"
         self.cli(

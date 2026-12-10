@@ -263,7 +263,22 @@ def test_missing_metadata_open_review_matches_cli_and_mcp(tmp_path: Path) -> Non
     for observed, expected_count in (
         (missing_metadata_open_peer_netlist(), 1),
         (
+            missing_metadata_open_peer_netlist(
+                anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+                part_ids=("SYNTHETIC-PEER-42", "synthetic-peer-42"),
+            ),
+            1,
+        ),
+        (
             missing_metadata_open_peer_netlist(target_assignments=("SHARED_PORT", "SHARED_PORT")),
+            0,
+        ),
+        (
+            missing_metadata_open_peer_netlist(
+                anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+                part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+                target_assignments=("SHARED_PORT", "SHARED_PORT"),
+            ),
             0,
         ),
     ):

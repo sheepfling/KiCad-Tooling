@@ -6,14 +6,17 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Literal, cast
 
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .signal_pair_models import (
     ComplementaryPinFunctionAlias,
     ComplementaryPinFunctionAliasMap,
+    complementary_pin_function_alias_map_sha256,
 )
 
 _COMPLEMENTARY_FUNCTIONS: Mapping[str, tuple[str, str]] = MappingProxyType(
@@ -129,8 +132,41 @@ class ComplementaryLineGap:
 
 @dataclass(frozen=True, slots=True)
 class ComplementaryPinFunctionAliasResolution:
-    by_symbol: dict[str, tuple[ComplementaryPinFunctionAlias, ...]]
+    by_symbol: Mapping[str, tuple[ComplementaryPinFunctionAlias, ...]]
     issues: tuple[str, ...] = ()
+    authored_map_sha256: Digest | None = None
+    netlist_sha256: Digest | None = None
+    observed: NetlistContract | None = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "by_symbol",
+            MappingProxyType(
+                {symbol: tuple(aliases) for symbol, aliases in self.by_symbol.items()}
+            ),
+        )
+        object.__setattr__(self, "issues", tuple(self.issues))
+
+    def require_source(
+        self,
+        observed: NetlistContract,
+        netlist_sha256: Digest | None,
+    ) -> None:
+        """Reject reuse against another captured netlist or source digest."""
+        if self.observed is not None and self.observed != observed:
+            raise ValueError("Complementary alias resolution must match its observed netlist")
+        if netlist_sha256 is not None and self.netlist_sha256 != netlist_sha256:
+            raise ValueError(
+                "Complementary alias resolution must match the candidate netlist source"
+            )
+
+    def require_current_map(self, specification: ComplementaryPinFunctionAliasMap | None) -> None:
+        """Reject a resolution produced from a different authored alias map."""
+        if self.authored_map_sha256 != complementary_pin_function_alias_map_sha256(specification):
+            raise ValueError(
+                "Complementary alias resolution must match the current authored alias map"
+            )
 
 
 def _complementary_function_key(function: str) -> str:
@@ -174,10 +210,14 @@ def _complementary_alias_sha256(alias: ComplementaryPinFunctionAlias) -> str:
 def resolve_complementary_pin_function_aliases(
     observed: NetlistContract,
     specification: ComplementaryPinFunctionAliasMap | None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> ComplementaryPinFunctionAliasResolution:
     """Resolve opt-in aliases only against the exact native symbol and pin functions."""
     if specification is None:
-        return ComplementaryPinFunctionAliasResolution(by_symbol={})
+        return ComplementaryPinFunctionAliasResolution(
+            by_symbol={}, observed=observed, netlist_sha256=netlist_sha256
+        )
 
     symbols = set(observed.component_symbols.values())
     functions_by_symbol: dict[str, set[str]] = {}
@@ -224,6 +264,9 @@ def resolve_complementary_pin_function_aliases(
     return ComplementaryPinFunctionAliasResolution(
         by_symbol={symbol: tuple(entries) for symbol, entries in resolved.items()},
         issues=tuple(issues),
+        authored_map_sha256=complementary_pin_function_alias_map_sha256(specification),
+        netlist_sha256=netlist_sha256,
+        observed=observed,
     )
 
 
@@ -315,13 +358,16 @@ def usb_ic_superspeed_lane_function_role(function: str) -> tuple[str, str] | Non
 def complementary_signal_gaps(
     observed: NetlistContract,
     alias_resolution: ComplementaryPinFunctionAliasResolution | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[ComplementaryLineGap, ...]:
     """Review built-in and project-scoped complementary pairs in native netlist assignments."""
-    alias_resolution = alias_resolution or ComplementaryPinFunctionAliasResolution(by_symbol={})
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    if alias_resolution is not None:
+        alias_resolution.require_source(observed, netlist_sha256)
+    aliases_by_symbol: Mapping[str, tuple[ComplementaryPinFunctionAlias, ...]] = (
+        {} if alias_resolution is None else alias_resolution.by_symbol
+    )
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     groups: dict[tuple[str, str], dict[ComplementaryPairSide, list[str]]] = {}
     group_aliases: dict[tuple[str, str], ComplementaryPinFunctionAlias] = {}
@@ -337,7 +383,7 @@ def complementary_signal_gaps(
         )
         alias_entry = None
         if role is None and symbol is not None:
-            for candidate in alias_resolution.by_symbol.get(symbol, ()):
+            for candidate in aliases_by_symbol.get(symbol, ()):
                 if compact in {
                     _complementary_function_key(item) for item in candidate.positive_functions
                 }:

@@ -139,3 +139,5 @@ contract; unknown unpinned versions stop before downloading. The build needs a C
 bison and flex and retains stage logs under `build/ci-hosted/`. Normal CLI analysis accepts an
 explicit `--ngspice` executable; MCP uses its fixed startup environment. Neither changes Python
 imports or project search paths. Changing a simulator pin requires rerunning the relevant models.
+Transient cases may add explicit threshold-to-threshold delay requirements; see
+[electrical transient timing checks](ELECTRICAL_TRANSIENT_TIMING.md).

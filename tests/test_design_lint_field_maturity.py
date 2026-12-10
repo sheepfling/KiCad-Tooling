@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import MutableMapping
+from typing import cast
+
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from kicad_tooling.design_lint import catalog_text
 from kicad_tooling.hwrepo.design_lint import rule_catalog
@@ -11,6 +14,7 @@ from kicad_tooling.hwrepo.design_lint_rule_models import (
     DesignLintRuleCatalog,
     DesignLintRuleMetadata,
 )
+from kicad_tooling.hwrepo.model_primitives import Digest, RepositoryPath
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.catalog_lint]
 
@@ -46,6 +50,37 @@ def test_non_field_maturity_cannot_claim_field_validation_evidence() -> None:
 
     with pytest.raises(ValidationError, match="requires field-validated maturity"):
         DesignLintRuleMetadata.model_validate(entry)
+
+
+def test_field_validation_evidence_is_frozen_and_serializes_as_a_mapping() -> None:
+    evidence = {"docs/reviews/public-unit-set.md": "a" * 64}
+    entry = rule_catalog().rules[0].model_dump(mode="python")
+    entry["maturity"] = "field_validated"
+    entry["field_validation_evidence"] = evidence
+
+    validated = DesignLintRuleMetadata.model_validate(entry)
+    evidence["docs/reviews/changed-after-validation.md"] = "b" * 64
+
+    assert dict(validated.field_validation_evidence) == {
+        "docs/reviews/public-unit-set.md": "a" * 64,
+    }
+    with pytest.raises(TypeError):
+        cast(
+            MutableMapping[str, str],
+            validated.field_validation_evidence,
+        )["docs/reviews/changed-after-validation.md"] = "b" * 64
+    assert validated.model_dump(mode="python")["field_validation_evidence"] == {
+        "docs/reviews/public-unit-set.md": "a" * 64,
+    }
+    assert validated.model_dump(mode="json")["field_validation_evidence"] == {
+        "docs/reviews/public-unit-set.md": "a" * 64,
+    }
+    field_schema = DesignLintRuleMetadata.model_json_schema()["properties"][
+        "field_validation_evidence"
+    ]
+    assert {key: value for key, value in field_schema.items() if key != "title"} == (
+        TypeAdapter(dict[RepositoryPath, Digest]).json_schema()
+    )
 
 
 def test_field_validation_evidence_requires_sha256_digests() -> None:

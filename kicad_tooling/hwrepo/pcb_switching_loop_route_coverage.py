@@ -7,6 +7,7 @@ from typing import Literal
 
 from .pcb_connectivity_observations import PcbPadConnectivityObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_snapshot_schema import PCB_SNAPSHOT_WITH_FILLED_ZONE_CONTOURS
 from .pcb_switching_loop_geometry import filled_island_area_twice_nm2
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopEdge,
@@ -85,7 +86,7 @@ def _route_edge_coverage(
         )
     zone_uuid, island_index = next(iter(common_islands))
     contour_area_twice = None
-    if snapshot.schema_version in {"9", "10", "11", "12", "13", "14", "15"}:
+    if snapshot.schema_version in PCB_SNAPSHOT_WITH_FILLED_ZONE_CONTOURS:
         zone = zones.get((zone_uuid, plane_layer.casefold()))
         island = (
             None

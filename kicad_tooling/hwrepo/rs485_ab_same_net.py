@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 from .component_references import is_integrated_circuit_reference
+from .design_lint_rs485_same_net_candidate_evidence import (
+    Rs485AbSameNetCandidate,
+    Rs485AbSameNetFindingEvidence,
+)
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 from .rs485_data_functions import explicit_rs485_transceiver_identity
 from .rs485_line_functions import rs485_bus_line_role
 
@@ -27,10 +34,7 @@ def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments_by_pin = netlist_pin_net_index(observed)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    pin_types = netlist_pin_electrical_type_index(observed)
 
     roles_by_reference: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -80,8 +84,17 @@ def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             continue
 
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485AbSameNetCandidate.from_source_evidence(
+                Rs485AbSameNetFindingEvidence(
+                    observed=observed,
+                    reference=reference,
+                    pin_a=pin_a,
+                    function_a=function_a,
+                    pin_b=pin_b,
+                    function_b=function_b,
+                    net=net_a,
+                    identity_basis=identity,
+                ),
                 subject=f"{reference}: RS-485 A/B bus pins share {net_a}",
                 message=(
                     f"Explicitly identified RS-485 IC {reference} has A pin {pin_a} "
@@ -90,15 +103,6 @@ def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
                     "Native symbol identity and function names are recognition clues; this "
                     "heuristic does not establish the exact part pinout or intended topology."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "A_pin": (pin_a,),
-                    "A_function": (function_a,),
-                    "B_pin": (pin_b,),
-                    "B_function": (function_b,),
-                    "net": (net_a,),
-                    "identity_basis": (identity,),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

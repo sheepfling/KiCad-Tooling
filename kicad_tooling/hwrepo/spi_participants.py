@@ -6,7 +6,10 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
+from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .spi_models import SpiAnalysis
 
 _SPI_DEVICE_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -39,8 +42,17 @@ class SpiRosterContext:
 
     state: SpiRosterState
     analysis: SpiAnalysis | None = None
-    source_path: str | None = None
-    source_sha256: str | None = None
+    source_identity: ElectricalContractSourceIdentity | None = None
+
+    @property
+    def source_path(self) -> RepositoryPath | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.path
+
+    @property
+    def source_sha256(self) -> Digest | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.sha256
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,10 +177,7 @@ def unmapped_spi_participants(
     footprint names, or net labels. A project roster covers references even if
     its separate source-bound comparison reports wrong pin mappings.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     references = {reference.casefold(): reference for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
@@ -193,7 +202,7 @@ def unmapped_spi_participants(
         signal_roles = roles & {"clock", "input", "output"}
         if not signal_roles:
             continue
-        assigned_nets = pin_nets.get(pin.casefold(), set())
+        assigned_nets = pin_nets.get(pin.casefold(), frozenset())
         if len(assigned_nets) != 1:
             continue
         for role in signal_roles:

@@ -24,9 +24,9 @@ from .cross_probe_schematic import (
     schematic_symbol_anchors,
 )
 from .evidence import digest
-from .purchasing import read_components
 from .schematic_geometry_models import SchematicSourceFile, VerifiedSchematicSourceTree
 from .schematic_geometry_source import schematic_root, schematic_scalar, schematic_sheet_references
+from .source_state_models import freeze_path_digest_inventory
 
 
 def _source_bytes(root: Path, name: str, sha256: str) -> bytes:
@@ -113,7 +113,7 @@ def build_cross_probe_request(root: Path, request: CrossProbeBuildRequest) -> Cr
     )
     plan = parts.plan
     assert plan is not None
-    variant_components = tuple(read_components(variant.netlist_path)) if variant is not None else ()
+    variant_components = variant.native_components if variant is not None else ()
     locations = CrossProbeLocationEvidence(
         source_hashes=current,
         board_marker_resolution=board_marker_resolution,
@@ -179,7 +179,11 @@ def build_cross_probe_request(root: Path, request: CrossProbeBuildRequest) -> Cr
     (directory / "index.html").write_text(render_cross_probe(report), encoding="utf-8")
     verify_inputs()
     report = report.model_copy(
-        update={"artifacts_sha256": {path.name: digest(path) for path in directory.iterdir()}}
+        update={
+            "artifacts_sha256": freeze_path_digest_inventory(
+                {path.name: digest(path) for path in directory.iterdir()}
+            )
+        }
     )
     write_model(directory / "cross-probe.json", report)
     return report

@@ -8,6 +8,7 @@ from typing import Literal
 from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivityChange,
     DesignLintConnectivitySnapshot,
+    DesignLintConnectivitySnapshotContext,
     DesignLintPinMetadataChange,
     NativePinMetadata,
     NetlistPinConnectivityState,
@@ -99,6 +100,27 @@ def capture_connectivity_snapshot(
             else "PARTIAL"
         ),
         issue="; ".join(coverage_issues) if coverage_issues else None,
+    )
+
+
+def capture_connectivity_snapshot_if_available(
+    *,
+    project_id: Identifier,
+    observed: NetlistContract | None,
+    source_hashes: Mapping[RepositoryPath, Digest],
+    netlist_sha256: Digest | None,
+    context: DesignLintConnectivitySnapshotContext | None,
+) -> DesignLintConnectivitySnapshot | None:
+    """Capture report evidence when inspection has a complete identity context."""
+    if context is None or observed is None or netlist_sha256 is None or not source_hashes:
+        return None
+    return capture_connectivity_snapshot(
+        project_id=project_id,
+        observed=observed,
+        source_hashes=source_hashes,
+        netlist_sha256=netlist_sha256,
+        kicad_version=context.kicad_version,
+        toolchain_image=context.toolchain_image,
     )
 
 

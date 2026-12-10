@@ -76,6 +76,18 @@ def test_connector_capacitor_only_net_requests_dc_reference_review() -> None:
                 update={
                     "nets": {
                         "ANALOG_IN": ("J1.1", "C1.1"),
+                        "OTHER": ("j1.1",),
+                        "GND": ("J1.2", "C1.2"),
+                    }
+                }
+            ),
+            id="casefold-ambiguous-pin-assignment",
+        ),
+        pytest.param(
+            connector_capacitor_only_netlist().model_copy(
+                update={
+                    "nets": {
+                        "ANALOG_IN": ("J1.1", "C1.1"),
                         "GND": ("J1.2", "C1.2"),
                     },
                     "pin_functions": {"J1.1": "GND"},

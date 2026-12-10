@@ -10,8 +10,14 @@ from itertools import pairwise
 from typing import Literal
 
 from .electrical_chart_models import ElectricalChartCase
-from .electrical_plot import ChartPanel, plot_panels
-from .electrical_simulation_models import FrequencyAnalysis, TransientAnalysis
+from .electrical_plot import ChartPanel, native_unit_matches, plot_panels
+from .electrical_report_models import ElectricalCheck
+from .electrical_simulation_models import (
+    FrequencyAnalysis,
+    TransientAnalysis,
+    TransientDelayMeasure,
+    TransientThresholdCrossing,
+)
 from .waveform_data import WaveformData
 
 DISPLAY_LIMIT = 4000
@@ -30,6 +36,21 @@ class InteractiveTrace:
     statistic: str
     minimum: float | None
     maximum: float | None
+    comparable_limits: bool = True
+    threshold_guides: tuple[InteractiveThresholdGuide, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class InteractiveThresholdGuide:
+    """One authored threshold and the interval where its event is searched."""
+
+    id: str
+    role: Literal["trigger", "target"]
+    edge: Literal["rise", "fall", "cross"]
+    occurrence: int
+    value: float
+    start: float
+    stop: float
 
 
 def display_indices(
@@ -77,15 +98,83 @@ def interactive_trace(
         statistic=panel.measure.statistic,
         minimum=panel.measure.minimum,
         maximum=panel.measure.maximum,
+        comparable_limits=panel.comparable_limits,
     )
 
 
 def case_traces(
     data: WaveformData, case: TransientAnalysis | FrequencyAnalysis
 ) -> tuple[InteractiveTrace, ...]:
-    return tuple(
-        interactive_trace(data.axis, panel, id=panel.measure.id, label=panel.measure.id)
+    traces = tuple(
+        interactive_trace(
+            data.axis,
+            panel,
+            id=panel.measure.id,
+            label=f"{panel.measure.id} · {panel.measure.expression}",
+        )
         for panel in plot_panels(data, case)
+    )
+    if not isinstance(case, TransientAnalysis):
+        return traces
+    event_traces = tuple(
+        trace
+        for measure_index, measure in enumerate(case.delay_measures)
+        for trace in (
+            _threshold_trace(data, case, measure_index, measure, "trigger", measure.trigger),
+            _threshold_trace(data, case, measure_index, measure, "target", measure.target),
+        )
+    )
+    return traces + event_traces
+
+
+def _threshold_trace(
+    data: WaveformData,
+    case: TransientAnalysis,
+    measure_index: int,
+    measure: TransientDelayMeasure,
+    role: Literal["trigger", "target"],
+    crossing: TransientThresholdCrossing,
+) -> InteractiveTrace:
+    """Build a display-only event trace from the aliases retained by ngspice."""
+    name = f"delay_{role}{measure_index}"
+    matches = tuple(series for series in data.series if series.name.casefold() == name)
+    if len(matches) != 1:
+        raise ValueError(f"Missing or ambiguous retained {role} vector {name}.")
+    series = matches[0]
+    if not native_unit_matches(series.unit, crossing.unit):
+        raise ValueError(
+            f"Retained {role} vector {name} has unit {series.unit!r}; "
+            f"the authored crossing declares {crossing.unit}."
+        )
+    if len(series.values) != len(data.axis) or any(value.imag != 0 for value in series.values):
+        raise ValueError(f"Retained {role} vector {name} is not a real transient series.")
+    values = tuple(value.real for value in series.values)
+    indices = display_indices(data.axis, (values,))
+    start = float(crossing.after_s)
+    stop = float(case.stop_s)
+    guide = InteractiveThresholdGuide(
+        id=f"{measure.id}:{role}",
+        role=role,
+        edge=crossing.edge,
+        occurrence=crossing.occurrence,
+        value=float(crossing.threshold),
+        start=start,
+        stop=stop,
+    )
+    return InteractiveTrace(
+        id=f"{measure.id}:{role}",
+        label=f"{measure.id} {role} · {crossing.expression}",
+        unit=crossing.unit,
+        x=tuple(data.axis[index] for index in indices),
+        y=tuple(values[index] for index in indices),
+        phase_deg=None,
+        window_start=start,
+        window_stop=stop,
+        statistic="threshold",
+        minimum=None,
+        maximum=None,
+        comparable_limits=False,
+        threshold_guides=(guide,),
     )
 
 
@@ -134,6 +223,9 @@ def render_interactive_chart(
     traces: tuple[InteractiveTrace, ...],
     evidence: tuple[tuple[str, str], ...],
     downloads: tuple[tuple[str, str], ...],
+    *,
+    checks: tuple[ElectricalCheck, ...] = (),
+    missing_checks: tuple[str, ...] = (),
 ) -> str:
     """Render one offline plot with trace selection, linked cursors, and x zoom."""
     if not traces or any(len(trace.x) < 2 for trace in traces):
@@ -159,6 +251,39 @@ def render_interactive_chart(
     links = " · ".join(
         f'<a href="{escape(href, quote=True)}">{escape(label)}</a>' for label, href in downloads
     )
+    check_rows = "".join(
+        "<tr"
+        + f' data-check-id="{escape(check.id, quote=True)}"'
+        + f' data-check-status="{escape(check.status, quote=True)}">'
+        + f'<th scope="row">{escape(check.id)}</th><td>{escape(check.status)}</td>'
+        + f"<td>{escape(str(check.observed) if check.observed is not None else '—')}</td>"
+        + f"<td>{escape(check.unit or '—')}</td><td>{escape(check.detail)}</td></tr>"
+        for check in checks
+    )
+    missing_rows = "".join(
+        "<tr"
+        + f' data-check-id="{escape(check_id, quote=True)}" data-check-status="NOT_RECORDED">'
+        + f'<th scope="row">{escape(check_id)}</th><td>NOT RECORDED</td>'
+        + "<td>—</td><td>—</td><td>No matching check is present in the saved analysis receipt.</td></tr>"
+        for check_id in missing_checks
+    )
+    check_note = (
+        "Saved acceptance status is shown below."
+        if check_rows or missing_rows
+        else "Acceptance is not recomputed here; consult the retained analysis receipts."
+    )
+    check_section = (
+        "<section><h2>Saved simulation checks</h2>"
+        "<p>Statuses and observed values below are copied from the retained analysis receipt. "
+        "The chart does not recompute acceptance.</p>"
+        "<table><thead><tr><th>Check</th><th>Status</th><th>Observed</th><th>Unit</th>"
+        "<th>Saved detail</th></tr></thead><tbody>"
+        + check_rows
+        + missing_rows
+        + "</tbody></table></section>"
+        if check_rows or missing_rows
+        else ""
+    )
     html = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)}</title><style>
@@ -176,18 +301,21 @@ table{{border-collapse:collapse;width:100%}}th,td{{border-bottom:1px solid #dce5
 code{{overflow-wrap:anywhere}}a{{color:#075d76}}
 </style><main><h1>{escape(title)}</h1>
 <p>Saved ngspice model output. The chart uses bounded display points; the CSV keeps every sample.
-Cursor values are nearest displayed samples. No interpolation or physical validation is implied.</p>
+Cursor values are nearest displayed samples. Authored delay thresholds are guides over their
+search windows; the chart does not locate event times or recalculate acceptance.</p>
 <section><div class="controls"><label>Quantity <select id="unit"></select></label>
 <span id="trace-controls" role="group" aria-label="Visible traces"></span>
 <button id="reset" type="button">Reset zoom</button></div>
 <p class="muted">Drag horizontally to zoom. Use the arrow keys on a plot to move the linked cursor.
 Frequency uses a logarithmic axis; phase is unwrapped and shown in degrees.</p>
+<p class="muted">Dashed guides show comparable scalar limits across their authored windows; they do not test every sample. Peak-to-peak differences and derived complex magnitudes have no absolute limit guide. {check_note}</p>
 <p id="trace-info" class="muted"></p>
 <h2>Magnitude or value</h2><svg id="value-plot" viewBox="0 0 1000 320" tabindex="0"
 role="img" aria-label="Interactive waveform value plot"></svg>
 <div id="phase-section"><h2>Phase (degrees)</h2><svg id="phase-plot" viewBox="0 0 1000 320"
 tabindex="0" role="img" aria-label="Linked phase plot"></svg></div>
 <p id="cursor-readout" aria-live="polite">Move over a plot to inspect saved display samples.</p></section>
+{check_section}
 <section><h2>Source and exports</h2><table><tbody>{details}</tbody></table>
 <p>{links}</p></section>
 <script type="application/json" id="plot-data">{payload}</script><script>"""
@@ -220,7 +348,22 @@ function sampleNear(t,x){let lo=0,hi=t.x.length-1;while(lo<hi){const mid=(lo+hi)
 function visibleValues(traces,field,domain){const values=[];for(const t of traces){const series=t[field];if(!series)continue;
  for(let i=0;i<t.x.length;i++)if(sx(t.x[i])>=domain[0]&&sx(t.x[i])<=domain[1])values.push(series[i]);}
  return values;}
-function draw(plot,field,domain,traces){plot.replaceChildren();const values=visibleValues(traces,field,domain);
+function limitGuides(traces,field,domain){if(field!=='y')return [];const guides=[];
+ for(const t of traces){if(!t.comparable_limits||t.statistic==='pp')continue;
+  if(!t.x.some(x=>sx(x)>=domain[0]&&sx(x)<=domain[1]))continue;
+  const start=Math.max(domain[0],sx(t.window_start),sx(t.x[0]));
+  const stop=Math.min(domain[1],sx(t.window_stop),sx(t.x.at(-1)));if(stop<=start)continue;
+  for(const [kind,value] of [['minimum',t.minimum],['maximum',t.maximum]])
+   if(value!==null&&value!==undefined)guides.push({trace:t,kind,value,start,stop});}
+ for(const t of traces){for(const guide of t.threshold_guides||[]){
+  if(sx(t.x.at(-1))<domain[0]||sx(t.x[0])>domain[1])continue;
+  const start=Math.max(domain[0],sx(guide.start),sx(t.x[0]));
+  const stop=Math.min(domain[1],sx(guide.stop),sx(t.x.at(-1)));if(stop<=start)continue;
+  guides.push({trace:t,kind:'threshold',role:guide.role,id:guide.id,edge:guide.edge,
+   occurrence:guide.occurrence,value:guide.value,start,stop});}}
+ return guides;}
+function draw(plot,field,domain,traces){plot.replaceChildren();const guides=limitGuides(traces,field,domain);
+ const values=[...visibleValues(traces,field,domain),...guides.map(item=>item.value)];
  if(!values.length){plot.append(svg('text',{x:500,y:160,'text-anchor':'middle'},'No displayed samples in this range'));return;}
  let ymin=Math.min(...values),ymax=Math.max(...values);if(ymin===ymax){const pad=Math.max(1,Math.abs(ymin)*.05);ymin-=pad;ymax+=pad;}
  const margin=(ymax-ymin)*.06;ymin-=margin;ymax+=margin;
@@ -234,6 +377,23 @@ function draw(plot,field,domain,traces){plot.replaceChildren();const values=visi
   plot.append(svg('text',{x:L-8,y:yy+4,'text-anchor':'end',fill:'#536878','font-size':12},(ymax-(ymax-ymin)*tick/4).toPrecision(4)));
   plot.append(svg('line',{x1:xx,y1:T,x2:xx,y2:B,stroke:'#e7edf1'}));
   plot.append(svg('text',{x:xx,y:B+23,'text-anchor':'middle',fill:'#536878','font-size':12},ux(domain[0]+(domain[1]-domain[0])*tick/4).toPrecision(4)));}
+ guides.forEach(item=>{const x1=L+(item.start-domain[0])/(domain[1]-domain[0])*(R-L);
+  const x2=L+(item.stop-domain[0])/(domain[1]-domain[0])*(R-L),threshold=item.kind==='threshold';
+  const attrs=threshold?{'class':'authored-threshold','data-guide-id':item.id,
+   'data-guide-role':item.role,'data-guide-edge':item.edge,
+   'data-guide-occurrence':item.occurrence,'data-guide-value':item.value,
+   'data-trace-id':item.trace.id}:
+   {'class':'authored-limit','data-limit-kind':item.kind,'data-limit-value':item.value,
+   'data-trace-id':item.trace.id};
+  plot.append(svg('line',{...attrs,'data-window-start':item.trace.window_start,
+   'data-window-stop':item.trace.window_stop,'data-clipped-start':ux(item.start),
+   'data-clipped-stop':ux(item.stop),x1,y1:py(item.value),x2,y2:py(item.value),
+   stroke:threshold?(item.role==='trigger'?'#a45a00':'#75469a'):
+   (item.kind==='minimum'?'#247046':'#af3939'),'stroke-width':1.5,
+   'stroke-dasharray':threshold?'2 4':'6 4','pointer-events':'none',
+   'aria-label':threshold?'Authored '+item.role+' '+item.edge+' #'+item.occurrence+
+   ' threshold guide at '+item.value+' '+item.trace.unit:
+   'Authored '+item.kind+' guide at '+item.value+' '+item.trace.unit}));});
  const label=data.axis==='frequency'?'Frequency (Hz)':'Time (s)';
  plot.append(svg('text',{x:525,y:313,'text-anchor':'middle',fill:'#193247','font-size':13},label));
  plot.append(svg('text',{x:19,y:156,transform:'rotate(-90 19 156)','text-anchor':'middle',
@@ -249,8 +409,15 @@ function draw(plot,field,domain,traces){plot.replaceChildren();const values=visi
 function render(){const traces=shown(),domain=extent();if(!domain){valuePlot.replaceChildren();phasePlot.replaceChildren();
  document.getElementById('phase-section').hidden=true;traceInfo.textContent='Select a trace to plot.';
  readout.textContent='Select a trace to inspect saved display samples.';return;}
- traceInfo.textContent=traces.map(t=>t.label+': '+t.statistic+' window '+t.window_start+'–'+t.window_stop+
- (data.axis==='frequency'?' Hz':' s')+'; authored limits ['+(t.minimum??'none')+', '+(t.maximum??'none')+'] '+t.unit).join(' | ');
+ traceInfo.textContent=traces.map(t=>{if(t.statistic==='threshold')return t.label+
+  ': authored '+t.threshold_guides.map(g=>g.role+' '+g.edge+' #'+g.occurrence+
+  ' threshold '+g.value+' '+t.unit+' searched from '+g.start+'–'+g.stop+' s').join(', ')+
+  '. The plotted signal does not locate the event time.';
+  return t.label+': '+t.statistic+' window '+t.window_start+'–'+t.window_stop+
+  (data.axis==='frequency'?' Hz':' s')+'; authored limits ['+(t.minimum??'none')+', '+(t.maximum??'none')+'] '+t.unit+
+  (t.statistic==='pp'?'; peak-to-peak limits are a window difference, with no absolute y guide':
+  (!t.comparable_limits?'; limits apply to the saved ngspice measure; displayed magnitude is derived':
+  '; dashed guides show scalar limits over the window; acceptance uses the saved statistic'));}).join(' | ');
  draw(valuePlot,'y',domain,traces);const hasPhase=traces.some(t=>t.phase_deg!==null);
  document.getElementById('phase-section').hidden=!hasPhase;if(hasPhase)draw(phasePlot,'phase_deg',domain,traces);
  if(cursor!==null){const labels=traces.map(t=>{const i=sampleNear(t,cursor);

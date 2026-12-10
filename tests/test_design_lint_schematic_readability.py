@@ -14,13 +14,11 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
 )
 from kicad_tooling.hwrepo.schematic_geometry import scan_wire_ends_on_pin_lines
-from tests.design_lint_fixtures import (
-    coach,
-)
 from tests.design_lint_fixtures.schematic_geometry_fixtures import (
     enclosed_connector_body_wire_fixture,
     symbol_body_wire_fixture,
 )
+from tests.schematic_coverage_support import coach_for_schematic_scan
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -39,8 +37,12 @@ def body_wire_scan():
 
 
 @pytest.fixture
-def empty_native_contract():
-    return coach(NetlistContract(components={}, nets={}))
+def empty_native_contract(body_wire_scan):
+    return coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}),
+        body_wire_scan,
+        project_id="synthetic-body-wire",
+    )
 
 
 @pytest.fixture
@@ -104,9 +106,14 @@ def test_wire_body_review_reports_connector_pin_endpoint_context(
         kicad_version="10.0.6",
         unconnected_pins=frozenset(),
     )
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}),
+        scan,
+        project_id="synthetic-enclosed-connector-body-wire",
+    )
     report = evaluate(
         "synthetic-enclosed-connector-body-wire",
-        empty_native_contract,
+        native,
         review_policy,
         schematic_geometry=scan,
     )

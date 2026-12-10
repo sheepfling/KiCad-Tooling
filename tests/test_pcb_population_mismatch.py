@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.pcb_component_population import (
     compare_schematic_pcb_population,
 )
 from tests.design_lint_fixtures.pcb_component_inventory import (
+    BOARD_SHA256,
     coach,
     complete_report,
     netlist,
@@ -301,8 +302,8 @@ def test_variant_population_findings_carry_variant_exports_and_policy_modes() ->
         project_sha256="7" * 64,
         schematic_path="projects/synthetic/controller.kicad_sch",
         schematic_sha256="8" * 64,
-        board_path="projects/synthetic/controller.kicad_pcb",
-        board_sha256="9" * 64,
+        board_path="synthetic/controller.kicad_pcb",
+        board_sha256=BOARD_SHA256,
         kicad_version="10.0.5",
         image=IMAGE,
         board_variant_probe_path="build/design-lint/variant/native_pcb_variant_probe.py",
@@ -311,10 +312,21 @@ def test_variant_population_findings_carry_variant_exports_and_policy_modes() ->
         board_variant_request_sha256="b" * 64,
         board_variant_command_path="build/design-lint/variant/board-variant-probe.command.json",
         board_variant_command_sha256="c" * 64,
+        board_variant_presence_snapshot_path="build/design-lint/variant/board-variants.json",
+        board_variant_presence_snapshot_sha256="d" * 64,
         evidence=(variant_evidence,),
     )
     coverage = complete_report(base_netlist, base_board).model_copy(
         update={"population_mismatches": mismatch, "variant_population": variant_coverage}
+    )
+    variant_coach = coach(base_netlist).model_copy(
+        update={
+            "source_hashes": {
+                "projects/synthetic/controller.kicad_pro": "7" * 64,
+                "projects/synthetic/controller.kicad_sch": "8" * 64,
+                "synthetic/controller.kicad_pcb": BOARD_SHA256,
+            }
+        }
     )
 
     (candidate,) = tuple(
@@ -323,19 +335,19 @@ def test_variant_population_findings_carry_variant_exports_and_policy_modes() ->
     assert candidate.subject.endswith("in Assembly A")
     assert candidate.evidence["variant"] == ("Assembly A",)
     assert candidate.evidence["variant_project_sha256"] == ("7" * 64,)
-    assert candidate.evidence["variant_board_sha256"] == ("9" * 64,)
+    assert candidate.evidence["variant_board_sha256"] == (BOARD_SHA256,)
     assert candidate.evidence["variant_netlist_sha256"] == ("1" * 64,)
     assert candidate.evidence["variant_board_all_positions_sha256"] == ("3" * 64,)
     review = evaluate(
         "synthetic-component-inventory",
-        coach(base_netlist),
+        variant_coach,
         DesignLintPolicy(),
         pcb_component_inventory_coverage=coverage,
     )
     assert review.status == "REVIEW"
     block = evaluate(
         "synthetic-component-inventory",
-        coach(base_netlist),
+        variant_coach,
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode="block", reason="release check"),)
         ),
@@ -344,7 +356,7 @@ def test_variant_population_findings_carry_variant_exports_and_policy_modes() ->
     assert block.status == "FAIL"
     off = evaluate(
         "synthetic-component-inventory",
-        coach(base_netlist),
+        variant_coach,
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode="off", reason="variant not used"),)
         ),
@@ -362,8 +374,8 @@ def test_named_variant_export_gap_is_reviewable_and_can_be_blocking() -> None:
                 status="BLOCKED",
                 project_path="projects/synthetic/controller.kicad_pro",
                 project_sha256="a" * 64,
-                board_path="projects/synthetic/controller.kicad_pcb",
-                board_sha256="b" * 64,
+                board_path="synthetic/controller.kicad_pcb",
+                board_sha256=BOARD_SHA256,
                 kicad_version="10.0.5",
                 image=IMAGE,
                 issue="PCB source does not contain the declared named variant",

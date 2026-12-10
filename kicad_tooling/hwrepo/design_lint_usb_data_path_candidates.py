@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from .design_lint_types import Candidate
 from .design_lint_usb_data_path_candidate_evidence import (
     UsbDataPathCandidate,
     UsbDataPathFindingEvidence,
@@ -15,8 +14,8 @@ from .usb_data_paths import usb_data_path_mismatches
 def usb_data_path_candidates(
     observed: NetlistContract,
     usb_data_path: UsbDataPathCandidateInputs,
-) -> tuple[Candidate, ...]:
-    found: list[Candidate] = []
+) -> tuple[UsbDataPathCandidate, ...]:
+    found: list[UsbDataPathCandidate] = []
     path_map = usb_data_path.authored_map
     if path_map is None:
         return ()

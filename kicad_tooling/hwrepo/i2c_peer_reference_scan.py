@@ -8,6 +8,11 @@ from typing import Literal
 
 from .i2c_addressing import i2c_signal_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_function_index,
+    netlist_pin_net_index,
+)
 from .peer_reference_assignments import (
     PeerReferencePinAssignment as I2cReferencePinAssignment,
 )
@@ -87,12 +92,10 @@ def scan_i2c_peer_references(
     explicitly assigned passive or power-input return pins participate. This
     scan does not infer compatibility from rail names or trace a translator.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
-    pin_functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
+    pin_functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_electrical_type_index(observed)
     pin_numbers = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -126,6 +129,8 @@ def scan_i2c_peer_references(
             observed,
             pin_nets,
             pin_numbers.get(reference_key, ()),
+            functions_by_pin_key=pin_functions,
+            electrical_types_by_pin_key=electrical_types,
         )
         endpoints.append(
             I2cPeerEndpoint(

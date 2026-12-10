@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_serializer, field_validator, model_validator
 
 from .model_primitives import (
     CapacitancePf,
@@ -158,6 +159,57 @@ class CrystalNetworkCoverageEntry(StrictModel):
     calculated_maximum_load_pf: CapacitancePf | None = None
     issues: tuple[NonEmptyText, ...] = ()
 
+    @field_validator("extra_capacitor_pin_nets")
+    @classmethod
+    def freeze_extra_capacitor_pin_nets(
+        cls,
+        values: Mapping[Identifier, tuple[NonEmptyText, ...]],
+    ) -> Mapping[Identifier, tuple[NonEmptyText, ...]]:
+        """Detach and freeze extra-capacitor pin evidence at the source boundary."""
+        return MappingProxyType(dict(values))
+
+    @field_validator("node_nets")
+    @classmethod
+    def freeze_node_nets(
+        cls,
+        values: Mapping[Reference, tuple[NetName, ...]],
+    ) -> Mapping[Reference, tuple[NetName, ...]]:
+        """Detach and freeze crystal-node net assignments at the source boundary."""
+        return MappingProxyType(dict(values))
+
+    @field_validator("capacitance_pf")
+    @classmethod
+    def freeze_capacitance_pf(
+        cls,
+        values: Mapping[Identifier, CapacitancePf],
+    ) -> Mapping[Identifier, CapacitancePf]:
+        """Detach and freeze measured capacitance values at the source boundary."""
+        return MappingProxyType(dict(values))
+
+    @field_serializer("extra_capacitor_pin_nets")
+    def serialize_extra_capacitor_pin_nets(
+        self,
+        values: Mapping[Identifier, tuple[NonEmptyText, ...]],
+    ) -> dict[Identifier, tuple[NonEmptyText, ...]]:
+        """Keep ordinary mapping values in model output."""
+        return dict(values)
+
+    @field_serializer("node_nets")
+    def serialize_node_nets(
+        self,
+        values: Mapping[Reference, tuple[NetName, ...]],
+    ) -> dict[Reference, tuple[NetName, ...]]:
+        """Keep ordinary mapping values in model output."""
+        return dict(values)
+
+    @field_serializer("capacitance_pf")
+    def serialize_capacitance_pf(
+        self,
+        values: Mapping[Identifier, CapacitancePf],
+    ) -> dict[Identifier, CapacitancePf]:
+        """Keep ordinary mapping values in model output."""
+        return dict(values)
+
 
 class CrystalNetworkCoverageReport(StrictModel):
     """Coverage of authored crystal load-network requirements against native evidence."""
@@ -168,6 +220,7 @@ class CrystalNetworkCoverageReport(StrictModel):
         "not establish oscillator startup, frequency accuracy, drive level, ESR margin, "
         "parasitics, layout quality, or environmental performance."
     )
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     entries: tuple[CrystalNetworkCoverageEntry, ...] = ()
     issue: NonEmptyText | None = None

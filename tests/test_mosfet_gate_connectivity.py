@@ -135,6 +135,15 @@ def test_single_pin_assigned_gate_net_requests_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_case_variant_gate_occurrence_remains_ambiguous() -> None:
+    observed = mosfet_netlist(gate_net_members=())
+    nets = dict(observed.nets)
+    nets["GATE_CONTROL"] = (*nets["GATE_CONTROL"], "q1.2")
+
+    assert findings(lint(observed.model_copy(update={"nets": nets}))) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     "peer",
     (

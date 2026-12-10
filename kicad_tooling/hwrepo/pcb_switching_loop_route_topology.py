@@ -13,6 +13,7 @@ from .pcb_connectivity_observations import (
     PcbTrackObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_snapshot_schema import PCB_SNAPSHOT_WITH_TRACK_ENDPOINT_CONTACTS
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopEdge,
     PcbSwitchingLoopRequirement,
@@ -129,7 +130,7 @@ def resolve_switching_loop_trace_edge(
     endpoint_issue = mapped_endpoint_issue(edge, specification, pads)
     if endpoint_issue is not None:
         return incomplete_route_edge(index, edge, endpoint_issue)
-    if snapshot.schema_version not in {"8", "9", "10", "11", "12", "13", "14", "15"}:
+    if snapshot.schema_version not in PCB_SNAPSHOT_WITH_TRACK_ENDPOINT_CONTACTS:
         return incomplete_route_edge(
             index, edge, "Native track endpoint-contact evidence requires PCB snapshot schema 8+"
         )
@@ -339,7 +340,7 @@ def resolve_switching_loop_trace_edge(
         if track.geometry_kind == "segment":
             track_length_nm = _rounded_segment_length_nm(*ordered)
         elif (
-            snapshot.schema_version == "15"
+            int(snapshot.schema_version) >= 15
             and track.arc_mid_nm is not None
             and track.arc_length_nm is not None
         ):

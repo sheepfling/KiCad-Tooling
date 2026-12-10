@@ -19,7 +19,12 @@ from .ci_hosted_pcb_return_evidence import (
     verify_pcb_return_zone_island_evidence,
 )
 from .hwrepo import pcb_return_path_capture
+from .hwrepo.analysis_state_models import AnalysisNotApplicable
+from .hwrepo.contracts import write_model
+from .hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+from .hwrepo.electrical_report_models import ElectricalAnalysisReport
 from .hwrepo.evidence import digest
+from .hwrepo.pcb_connectivity_snapshot_io import write_pcb_connectivity_snapshot
 from .hwrepo.pcb_return_path_checks import (
     pcb_return_path_checks,
 )
@@ -29,6 +34,9 @@ from .hwrepo.pcb_return_path_models import (
     PcbReturnEndpointRequirement,
     PcbReturnPathsAnalysis,
 )
+from .hwrepo.pcb_return_path_view import build_pcb_return_path_view
+from .hwrepo.project_source_hashes import hash_project_sources
+from .hwrepo.source_state_models import SourceState
 
 
 def verify_pcb_return_fixture_case(
@@ -141,8 +149,24 @@ def verify_pcb_return_fixture_case(
         requirement = PcbReturnPathsAnalysis(
             basis="Synthetic native PCB return-path fixture", domains=domains
         )
-        (command, snapshot) = pcb_return_path_capture.capture_native_pcb_connectivity(
-            ctx.root, fixture_config, receipt
+        receipt.mkdir(parents=True)
+        contract = ElectricalAnalysisContract(
+            project_id=ctx.config.project_id,
+            ngspice_version="not-run in native PCB fixture",
+            grounding=AnalysisNotApplicable(
+                mode="not_applicable",
+                reason="Native PCB fixture covers only authored return copper.",
+            ),
+            pcb_return_paths=requirement,
+            power=AnalysisNotApplicable(mode="not_applicable", reason="Native PCB return fixture."),
+            high_frequency=AnalysisNotApplicable(
+                mode="not_applicable", reason="Native PCB return fixture."
+            ),
+        )
+        requirements_path = receipt / "requirements.json"
+        write_model(requirements_path, contract)
+        command, snapshot = pcb_return_path_capture.capture_native_pcb_connectivity(
+            ctx.root, fixture_config, receipt / "pcb-connectivity"
         )
         if command.returncode != 0 or command.error is not None:
             raise ValueError(
@@ -152,6 +176,16 @@ def verify_pcb_return_fixture_case(
             raise ValueError("Native PCB fixture did not use the pinned read-only probe command")
         if snapshot is None:
             raise ValueError("Native PCB fixture returned no connectivity snapshot")
+        snapshot_path = receipt / "pcb-connectivity/snapshot.json"
+        write_pcb_connectivity_snapshot(snapshot_path, snapshot)
+        probe_path = receipt / "pcb-connectivity/native_pcb_probe.py"
+        command_path = receipt / "pcb-connectivity/native.command.json"
+        artifacts = {
+            "requirements.json": digest(requirements_path),
+            "pcb-connectivity/snapshot.json": digest(snapshot_path),
+            "pcb-connectivity/native_pcb_probe.py": digest(probe_path),
+            "pcb-connectivity/native.command.json": digest(command_path),
+        }
         checks = pcb_return_path_checks(
             requirement,
             snapshot,
@@ -159,6 +193,21 @@ def verify_pcb_return_fixture_case(
             kicad_version=ctx.config.kicad_version,
             image=ctx.config.image,
             probe_sha256=pcb_return_path_capture.expected_probe_sha256(),
+        )
+        analysis_path = receipt / "electrical.json"
+        write_model(
+            analysis_path,
+            ElectricalAnalysisReport(
+                project_id=ctx.config.project_id,
+                source=SourceState(
+                    files_sha256=hash_project_sources(ctx.root, ctx.config.source_roots)
+                ),
+                status="FAIL" if any(check.status == "FAIL" for check in checks) else "PASS",
+                run_directory=str(receipt),
+                artifacts_sha256=artifacts,
+                commands={"pcb-connectivity": command},
+                checks=checks,
+            ),
         )
         by_pad = {item.pad.casefold(): item for item in snapshot.pads}
         first_pad_id, second_pad_id = (
@@ -246,6 +295,35 @@ def verify_pcb_return_fixture_case(
         verify_pcb_return_zone_island_evidence(case_evidence)
         if failures:
             raise ValueError("Native PCB return fixture failed: " + "; ".join(failures))
+        view_reports = tuple(
+            build_pcb_return_path_view(
+                ctx.root,
+                receipt,
+                domain.id,
+                scratch / "views" / domain.id,
+                config_override=fixture_config,
+            )
+            for domain in domains
+        )
+        for report in view_reports:
+            expected_view_status = expected_statuses[
+                f"pcb-return-paths/{report.domain_id}/connectivity"
+            ]
+            if report.connectivity_status != expected_view_status:
+                failures.append(
+                    f"View {report.domain_id} reported {report.connectivity_status}; "
+                    f"expected {expected_view_status}"
+                )
+            if report.native_status != "CURRENT" or report.source_status != "CURRENT":
+                failures.append(f"View {report.domain_id} did not retain current source evidence")
+            if report.board_sha256 != snapshot.board_sha256:
+                failures.append(f"View {report.domain_id} lost native board identity")
+            if report.snapshot_sha256 != artifacts["pcb-connectivity/snapshot.json"]:
+                failures.append(f"View {report.domain_id} lost native snapshot identity")
+            if not (Path(report.output_directory) / "index.html").is_file():
+                failures.append(f"View {report.domain_id} did not save its HTML artifact")
+        if failures:
+            raise ValueError("Native PCB return fixture view failed: " + "; ".join(failures))
     except Exception as exc:
         ctx.log.event(
             f"pcb-return-fixture/{fixture_id}",
@@ -262,6 +340,12 @@ def verify_pcb_return_fixture_case(
             "kicad_version": ctx.config.kicad_version,
             "expected_connectivity": "connected" if expected_connected else "open",
             "receipt": receipt.relative_to(ctx.root).as_posix(),
+            "view_receipts": ",".join(
+                (Path(report.output_directory) / "pcb-return-path-view.json")
+                .relative_to(ctx.root)
+                .as_posix()
+                for report in view_reports
+            ),
         }
         if expected_isolated is not None:
             event_fields["expected_isolation"] = "separate" if expected_isolated else "bridged"
@@ -280,4 +364,10 @@ def verify_pcb_return_fixture_case(
             expected_connectivity="connected" if expected_connected else "open",
             filled_island_count=expected_islands,
             receipt=receipt.relative_to(ctx.root).as_posix(),
+            view_receipts=",".join(
+                (Path(report.output_directory) / "pcb-return-path-view.json")
+                .relative_to(ctx.root)
+                .as_posix()
+                for report in view_reports
+            ),
         )

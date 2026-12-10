@@ -7,14 +7,16 @@ The models module remains a compatibility registry for supported imports.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import stat
-from collections.abc import Iterable, Mapping
+from collections.abc import Generator, Iterable, Mapping
 from collections.abc import Set as AbstractSet
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from typing import TypeVar, cast
+from typing import BinaryIO, NamedTuple, TypeVar, cast
 
 from pydantic import BaseModel, JsonValue, TypeAdapter
 
@@ -31,6 +33,30 @@ from .project_models import (
 )
 
 Model = TypeVar("Model", bound=BaseModel)
+
+
+class FileFingerprint(NamedTuple):
+    """Stable identity fields used to detect mutation across a file read."""
+
+    device: int
+    inode: int
+    size_bytes: int
+    mtime_ns: int
+    ctime_ns: int
+
+
+class StableFileRead(NamedTuple):
+    """Exact bytes and the final stat record from one stable regular-file read."""
+
+    content: bytes
+    stat_result: os.stat_result
+
+
+class StableFileDigest(NamedTuple):
+    """SHA-256 and final stat record from one stable regular-file read."""
+
+    sha256: str
+    stat_result: os.stat_result
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,21 +79,26 @@ def _invalid_number(value: str) -> None:
     raise ValueError(f"Invalid JSON number: {value}")
 
 
+def parse_json_value(document: str) -> JsonValue:
+    """Decode JSON without duplicate object keys or non-finite numbers."""
+    return json.loads(
+        document,
+        object_pairs_hook=_unique_object,
+        parse_constant=_invalid_number,
+    )
+
+
 def parse_model_text(document: str, model: type[Model]) -> Model:
     """Validate in-memory JSON with the same strict rules as a file boundary."""
     # Fail duplicate keys and non-finite numbers before Pydantic's decoder applies
     # strict scalar validation while retaining JSON array/enum semantics.
-    json.loads(document, object_pairs_hook=_unique_object, parse_constant=_invalid_number)
+    parse_json_value(document)
     return model.model_validate_json(document, strict=True)
 
 
 def validate_json_object(document: str) -> None:
     """Check JSON object shape without returning untyped native-settings data."""
-    decoded: JsonValue = json.loads(
-        document,
-        object_pairs_hook=_unique_object,
-        parse_constant=_invalid_number,
-    )
+    decoded = parse_json_value(document)
     if not isinstance(decoded, dict):
         raise TypeError("JSON document must be an object")
 
@@ -86,41 +117,71 @@ def read_model(path: Path, model: type[Model]) -> Model:
         raise ValueError(f"{path}: {exc}") from exc
 
 
-def file_fingerprint(value: os.stat_result) -> tuple[int, int, int, int, int]:
+def file_fingerprint(value: os.stat_result) -> FileFingerprint:
     """Identify one regular-file state across a stable descriptor read."""
-    return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
+    return FileFingerprint(
+        device=value.st_dev,
+        inode=value.st_ino,
+        size_bytes=value.st_size,
+        mtime_ns=value.st_mtime_ns,
+        ctime_ns=value.st_ctime_ns,
+    )
 
 
-def read_regular_bytes(path: Path, maximum: int | None = None) -> tuple[bytes, os.stat_result]:
-    """Read a stable regular file without following a final-component symlink."""
-    if not stat.S_ISREG(path.lstat().st_mode):
+@contextmanager
+def _stable_file_stream(path: Path) -> Generator[BinaryIO, None, None]:
+    """Open one regular file and reject descriptor or path replacement during use."""
+    path_state = path.lstat()
+    if not stat.S_ISREG(path_state.st_mode):
         raise ValueError("Select a regular file without symlinks")
     descriptor = os.open(
         path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     )
     with os.fdopen(descriptor, "rb") as stream:
         before = os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode):
-            raise ValueError("Select a regular file")
+        if not stat.S_ISREG(before.st_mode) or file_fingerprint(path_state) != file_fingerprint(
+            before
+        ):
+            raise ValueError("File changed before reading")
+        yield stream
+        after = os.fstat(stream.fileno())
+        if file_fingerprint(before) != file_fingerprint(after):
+            raise ValueError("File changed while reading; retry from fresh metadata")
+        try:
+            path_after = os.stat(path, follow_symlinks=False)
+        except OSError as exc:
+            raise ValueError("File path changed while reading; retry from fresh metadata") from exc
+        if file_fingerprint(after) != file_fingerprint(path_after):
+            raise ValueError("File path changed while reading; retry from fresh metadata")
+
+
+def read_regular_bytes(path: Path, maximum: int | None = None) -> StableFileRead:
+    """Read a stable regular file without following a final-component symlink."""
+    with _stable_file_stream(path) as stream:
+        before = os.fstat(stream.fileno())
         if maximum is not None and before.st_size > maximum:
             raise ValueError(f"File exceeds the {maximum}-byte limit")
         data = stream.read() if maximum is None else stream.read(maximum + 1)
         after = os.fstat(stream.fileno())
-        if file_fingerprint(before) != file_fingerprint(after):
-            raise ValueError("File changed while reading; retry from fresh metadata")
         if maximum is not None and len(data) > maximum:
             raise ValueError(f"File exceeds the {maximum}-byte limit")
-    return data, after
+    return StableFileRead(content=data, stat_result=after)
+
+
+def digest_regular_file(path: Path) -> StableFileDigest:
+    """Hash a stable regular file without loading its contents into memory."""
+    checksum = hashlib.sha256()
+    with _stable_file_stream(path) as stream:
+        for chunk in iter(lambda: stream.read(65536), b""):
+            checksum.update(chunk)
+        after = os.fstat(stream.fileno())
+    return StableFileDigest(sha256=checksum.hexdigest(), stat_result=after)
 
 
 def _read_external_json(path: Path) -> JsonValue:
     """Decode unowned KiCad JSON only at this I/O boundary."""
     try:
-        return json.loads(
-            path.read_text(encoding="utf-8"),
-            object_pairs_hook=_unique_object,
-            parse_constant=_invalid_number,
-        )
+        return parse_json_value(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as exc:
         raise ValueError(f"{path}: invalid KiCad JSON: {exc}") from exc
 
@@ -224,11 +285,7 @@ def model_json_bytes(model: BaseModel) -> bytes:
 def update_project_manifest_inputs(document: str, additions: Mapping[str, AbstractSet[str]]) -> str:
     """Add reviewed source inputs while preserving a manifest's other JSON fields."""
 
-    decoded: JsonValue = json.loads(
-        document,
-        object_pairs_hook=_unique_object,
-        parse_constant=_invalid_number,
-    )
+    decoded = parse_json_value(document)
     if not isinstance(decoded, dict):
         raise ValueError("Project manifest must be a JSON object")  # noqa: TRY004 - input boundary
     raw = cast(dict[str, JsonValue], decoded)

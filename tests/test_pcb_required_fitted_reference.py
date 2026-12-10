@@ -9,12 +9,17 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_candidate_aggregation import fingerprint
+from kicad_tooling.hwrepo.design_lint_pcb_component_inventory_policy import (
+    bind_required_fitted_reference_map,
+)
 from kicad_tooling.hwrepo.design_lint_pcb_component_inventory_scan import (
     resolve_pcb_component_inventory_modes,
 )
 from kicad_tooling.hwrepo.design_lint_pcb_required_fitted_candidate_evidence import (
     PcbBlockedRequiredFittedReferenceCandidate,
+    PcbBlockedRequiredFittedReferenceReportFields,
     PcbRequiredFittedReferenceCandidate,
+    PcbRequiredFittedReferenceReportFields,
     project_blocked_required_fitted_reference_evidence,
     project_pcb_required_fitted_reference_evidence,
 )
@@ -56,7 +61,7 @@ from tests.design_lint_fixtures.pcb_component_inventory import (
     required_fitted_reference_coverage as _coverage,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
 RULE = "pcb.required_fitted_reference"
 FOOTPRINT = "Synthetic:Probe_Module"
 
@@ -97,6 +102,10 @@ def test_explicit_requirement_catches_both_sources_marked_dnp() -> None:
     coverage = _coverage(observed, board, requirements)
     (candidate,) = pcb_required_fitted_reference_candidates(coverage)
     assert isinstance(candidate, PcbRequiredFittedReferenceCandidate)
+    assert set(candidate.evidence) == (
+        set(PcbRequiredFittedReferenceReportFields.__annotations__)
+        - {"variant", "variant_evidence"}
+    )
     assert candidate.source_evidence.observation == mismatch
     assert candidate.source_evidence.receipt.snapshot_sha256 == SNAPSHOT_SHA256
     assert (
@@ -123,7 +132,7 @@ def test_explicit_requirement_catches_both_sources_marked_dnp() -> None:
 
     report = evaluate(
         "synthetic-required-fitted-reference",
-        coach(observed),
+        coach(observed, project_id="synthetic-required-fitted-reference"),
         DesignLintPolicy(pcb_required_fitted_reference_map=requirements),
         pcb_component_inventory_coverage=coverage,
     )
@@ -143,6 +152,92 @@ def test_matching_fitted_reference_is_a_quiet_control() -> None:
     assert coverage.required_fitted_reference_coverage.status == "COMPLETE"
     assert coverage.required_fitted_reference_coverage.mismatches == ()
     assert pcb_required_fitted_reference_candidates(coverage) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_prepared_fitted_reference_coverage_is_bound_to_the_current_map() -> None:
+    observed = netlist(components={"U1": FOOTPRINT}, dnp=("U1",))
+    board = snapshot(
+        "U1",
+        footprint_by_reference={"U1": FOOTPRINT},
+        dnp_by_reference={"U1": True},
+    )
+    prepared_map = _requirement_map("U1")
+    current_map = _requirement_map("U1", basis="revised approved assembly list")
+    report = _coverage(observed, board, prepared_map)
+
+    assert report.required_fitted_reference_coverage.status == "COMPLETE"
+    assert report.required_fitted_reference_coverage.mismatches
+
+    bound = bind_required_fitted_reference_map(
+        report,
+        requirements=current_map,
+        mode="block",
+    )
+
+    coverage = bound.required_fitted_reference_coverage
+    assert coverage.status == "BLOCKED"
+    assert coverage.mode == "block"
+    assert coverage.map_sha256 == required_fitted_reference_map_sha256(current_map)
+    assert coverage.mismatches == ()
+    assert "does not bind the current" in (coverage.issue or "")
+    assert bound.snapshot_sha256 == report.snapshot_sha256
+    assert bound.board_sha256 == report.board_sha256
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_prepared_fitted_reference_coverage_keeps_matching_map_evidence() -> None:
+    observed = netlist(components={"U1": FOOTPRINT}, dnp=("U1",))
+    board = snapshot(
+        "U1",
+        footprint_by_reference={"U1": FOOTPRINT},
+        dnp_by_reference={"U1": True},
+    )
+    requirements = _requirement_map("U1")
+    report = _coverage(observed, board, requirements)
+
+    bound = bind_required_fitted_reference_map(
+        report,
+        requirements=requirements,
+        mode="block",
+    )
+
+    assert bound is report
+    assert bound.required_fitted_reference_coverage.status == "COMPLETE"
+    assert bound.required_fitted_reference_coverage.mismatches
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_fitted_reference_policy_binding_blocks_missing_and_disables_off() -> None:
+    requirements = _requirement_map("U1")
+
+    missing = bind_required_fitted_reference_map(
+        None,
+        requirements=requirements,
+        mode="block",
+    )
+    assert missing.required_fitted_reference_coverage.status == "BLOCKED"
+    assert missing.required_fitted_reference_coverage.map_sha256 == (
+        required_fitted_reference_map_sha256(requirements)
+    )
+    assert missing.required_fitted_reference_coverage.mismatches == ()
+
+    observed = netlist(components={"U1": FOOTPRINT}, dnp=("U1",))
+    board = snapshot(
+        "U1",
+        footprint_by_reference={"U1": FOOTPRINT},
+        dnp_by_reference={"U1": True},
+    )
+    report = _coverage(observed, board, requirements)
+    disabled = bind_required_fitted_reference_map(
+        report,
+        requirements=requirements,
+        mode="off",
+    )
+    assert disabled.required_fitted_reference_coverage.status == "DISABLED"
+    assert disabled.required_fitted_reference_coverage.mode == "off"
+    assert disabled.required_fitted_reference_coverage.mismatches == ()
+    assert disabled.snapshot_sha256 == report.snapshot_sha256
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE)
@@ -279,6 +374,9 @@ def test_enabled_rule_without_a_map_blocks_instead_of_passing() -> None:
     assert coverage.required_fitted_reference_coverage.status == "BLOCKED"
     (candidate,) = pcb_required_fitted_reference_candidates(coverage)
     assert isinstance(candidate, PcbBlockedRequiredFittedReferenceCandidate)
+    assert set(candidate.evidence) == set(
+        PcbBlockedRequiredFittedReferenceReportFields.__annotations__
+    )
     assert candidate.source_evidence.report == coverage
     assert (
         candidate.evidence
@@ -287,7 +385,7 @@ def test_enabled_rule_without_a_map_blocks_instead_of_passing() -> None:
     assert "no project-authored fitted-reference map" in candidate.evidence["coverage_issue"][0]
     report = evaluate(
         "synthetic-required-fitted-reference",
-        coach(netlist()),
+        coach(netlist(), project_id="synthetic-required-fitted-reference"),
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE, mode="block", reason="map required"),)
         ),
@@ -314,7 +412,7 @@ def test_project_mode_and_exact_ignore_are_applied_to_requirements() -> None:
     )
     report = evaluate(
         "synthetic-required-fitted-reference",
-        coach(observed),
+        coach(observed, project_id="synthetic-required-fitted-reference"),
         review,
         pcb_component_inventory_coverage=coverage,
     )
@@ -335,7 +433,7 @@ def test_project_mode_and_exact_ignore_are_applied_to_requirements() -> None:
     )
     ignored = evaluate(
         "synthetic-required-fitted-reference",
-        coach(observed),
+        coach(observed, project_id="synthetic-required-fitted-reference"),
         ignored_policy,
         pcb_component_inventory_coverage=coverage,
     )
@@ -346,7 +444,7 @@ def test_project_mode_and_exact_ignore_are_applied_to_requirements() -> None:
     changed_coverage = _coverage(observed, board, changed_map, mode="review")
     stale = evaluate(
         "synthetic-required-fitted-reference",
-        coach(observed),
+        coach(observed, project_id="synthetic-required-fitted-reference"),
         ignored_policy,
         pcb_component_inventory_coverage=changed_coverage,
     )

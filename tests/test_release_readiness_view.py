@@ -2,108 +2,82 @@
 
 from __future__ import annotations
 
-import subprocess
+import json
 from pathlib import Path
 from typing import cast
 
 import pytest
-from mcp import Client
 
 from kicad_tooling.git import git_output
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
-from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
     EvidenceFile,
-    ReleaseArtifact,
-    ReleaseArtifactKind,
-    ReleaseClass,
     ReleaseEvidence,
     ReleaseManifest,
-    ReleaseStatus,
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.release_readiness_view import capture_release_readiness
 from kicad_tooling.hwrepo.release_readiness_view_models import ReleaseReadinessViewReport
-from kicad_tooling.hwrepo.review_overview_models import ReviewOverviewReport
 from kicad_tooling.hwrepo.verification_history import compare_verification_history
-from kicad_tooling.hwrepo.verification_history_models import VerificationHistoryReport
-from kicad_tooling.validate import hashes
-from tests.mcp_parity_support import McpParityHarness, parity_workspace, run_mcp_parity
-from tests.test_verification_history import _saved_snapshot
+from kicad_tooling.hwrepo.verification_history_html import render_verification_history
+from kicad_tooling.hwrepo.verification_history_models import (
+    HistoryReadinessChange,
+    readiness_issue_code_comparison_blockers,
+)
+from tests.mcp_parity_support import parity_workspace
+from tests.release_readiness_view_support import _matching_overview, _release
 
 pytestmark = pytest.mark.template_checkout
 
 
-def _release(root: Path) -> Path:
-    subprocess.run(
-        ("git", "-C", str(root), "symbolic-ref", "HEAD", "refs/heads/master"), check=True
-    )
-    subprocess.run(
-        (
-            "git",
-            "-C",
-            str(root),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.invalid",
-            "commit",
-            "-qm",
-            "Synthetic release source",
-        ),
-        check=True,
-    )
-    artifact = root / "build/release-artifacts/drawing.txt"
-    artifact.parent.mkdir(parents=True, exist_ok=True)
-    artifact.write_text("retained drawing", encoding="utf-8")
-    manifest = root / "build/releases/readiness/manifest.json"
-    manifest.parent.mkdir(parents=True, exist_ok=True)
+def _nested_native_manifest(
+    root: Path,
+    *,
+    report_artifact_digest_matches: bool,
+    portable_reference_matches: bool,
+) -> tuple[Path, Path]:
+    manifest_path = _release(root)
+    native_dir = root / "build/native/readiness"
+    native_dir.mkdir(parents=True)
+    artifact = native_dir / "erc.json"
+    artifact.write_text("captured", encoding="utf-8")
+    portable = root / "build/portable/summary.json"
+    portable.parent.mkdir(parents=True)
+    portable.write_text("{}", encoding="utf-8")
+    summary = native_dir / "summary.json"
     write_model(
-        manifest,
-        ReleaseManifest(
-            release_id="readiness",
-            release_class=ReleaseClass.ENGINEERING_REVIEW,
-            status=ReleaseStatus.CANDIDATE,
-            source_commit=git_output(root, "rev-parse", "HEAD"),
-            toolchain_id="kicad-10.0.5",
-            projects=("controller",),
-            libraries=(),
-            interfaces=(),
-            artifacts=(
-                ReleaseArtifact(
-                    id="drawing",
-                    kind=ReleaseArtifactKind.SCHEMATIC_EXPORT,
-                    path=artifact.relative_to(root).as_posix(),
-                    sha256=digest(artifact),
-                    intended_use="Synthetic history test",
-                ),
-            ),
+        summary,
+        ValidationSummary(
+            timestamp_utc="2026-10-30T00:00:00Z",
+            checked_commit=git_output(root, "rev-parse", "HEAD"),
+            checks={},
+            status="FAIL",
+            artifacts_sha256={
+                "erc.json": digest(artifact) if report_artifact_digest_matches else "0" * 64
+            },
         ),
     )
-    return manifest
-
-
-def _matching_overview(root: Path, name: str) -> Path:
-    from kicad_tooling.hwrepo.discovery import load_config
-
-    config = load_config(root, "examples/projects/controller/project.json")
-    overview_path = _saved_snapshot(root, name, hashes(root, config.source_roots), later=True)
-    overview = read_model(overview_path, ReviewOverviewReport)
-    native_item = next(item for item in overview.items if item.kind == "native")
-    assert native_item.selected_path is not None
-    native_path = root / native_item.selected_path
-    native = read_model(native_path, ValidationSummary)
-    commit = git_output(root, "rev-parse", "HEAD")
-    write_model(native_path, native.model_copy(update={"checked_commit": commit}))
-    items = tuple(
-        item.model_copy(update={"source_commit": commit, "report_sha256": digest(native_path)})
-        if item.kind == "native"
-        else item
-        for item in overview.items
+    manifest = read_model(manifest_path, ReleaseManifest)
+    write_model(
+        manifest_path,
+        manifest.model_copy(
+            update={
+                "evidence": ReleaseEvidence(
+                    portable=EvidenceFile(
+                        path=portable.relative_to(root).as_posix(),
+                        sha256=digest(portable) if portable_reference_matches else "1" * 64,
+                    ),
+                    native={
+                        "controller": EvidenceFile(
+                            path=summary.relative_to(root).as_posix(), sha256=digest(summary)
+                        )
+                    },
+                )
+            }
+        ),
     )
-    write_model(overview_path, overview.model_copy(update={"items": items}))
-    return overview_path
+    return manifest_path, artifact
 
 
 def test_capture_links_computed_result_to_source_and_declared_artifact(tmp_path: Path) -> None:
@@ -111,6 +85,11 @@ def test_capture_links_computed_result_to_source_and_declared_artifact(tmp_path:
     manifest = _release(root)
     receipt = capture_release_readiness(root, manifest, Path("build/release-readiness-view/test"))
     assert receipt.source_stable
+    assert receipt.schema_version == "4"
+    assert receipt.manifest_release_id == "readiness"
+    assert receipt.dependency_inventory_complete
+    assert receipt.evidence_references_match is True
+    assert receipt.report_artifact_digests_match is True
     assert receipt.manifest_sha256 == digest(manifest)
     assert receipt.readiness.status == "FAIL"  # No retained native or portable release evidence.
     assert receipt.declared_files_sha256["build/release-artifacts/drawing.txt"]
@@ -119,6 +98,19 @@ def test_capture_links_computed_result_to_source_and_declared_artifact(tmp_path:
         == receipt.artifacts_sha256["index.html"]
     )
     assert "RELEASE_EVIDENCE" in (issue.code for issue in receipt.readiness.issues)
+
+
+def test_schema4_rejects_readiness_for_a_different_manifest_release_id(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    manifest_path = _release(root)
+    receipt = capture_release_readiness(root, manifest_path)
+    payload = receipt.model_dump(mode="python")
+    payload["schema_version"] = "4"
+    payload["manifest_release_id"] = "readiness"
+    payload["readiness"]["release_id"] = "forged-release"
+
+    with pytest.raises(ValueError, match="Readiness release ID must match manifest release ID"):
+        ReleaseReadinessViewReport.model_validate(payload)
 
 
 def test_missing_declared_file_stays_explicit_in_complete_inventory(tmp_path: Path) -> None:
@@ -131,6 +123,7 @@ def test_missing_declared_file_stays_explicit_in_complete_inventory(tmp_path: Pa
 
     assert receipt.source_stable
     assert receipt.dependency_inventory_complete
+    assert receipt.report_artifact_digests_match is True
     assert receipt.declared_files_sha256[artifact.relative_to(root).as_posix()] is None
 
 
@@ -161,6 +154,8 @@ def test_unreadable_nested_report_marks_artifact_enumeration_incomplete(tmp_path
     receipt = capture_release_readiness(root, manifest_path)
 
     assert not receipt.dependency_inventory_complete
+    assert receipt.evidence_references_match is False
+    assert receipt.report_artifact_digests_match is None
     assert receipt.declared_files_sha256[native_report.relative_to(root).as_posix()]
     assert receipt.declared_files_sha256["build/portable/missing.json"] is None
 
@@ -186,6 +181,27 @@ def test_readiness_report_hash_indexes_are_immutable_and_serialize_as_mappings(
     assert isinstance(serialized["source_hashes"], dict)
     assert isinstance(serialized["declared_files_sha256"], dict)
     assert isinstance(serialized["artifacts_sha256"], dict)
+    legacy = {
+        key: value
+        for key, value in serialized.items()
+        if key
+        not in {
+            "evidence_references_match",
+            "report_artifact_digests_match",
+            "manifest_status",
+            "approval",
+            "approval_identity_authentication",
+        }
+    }
+    legacy["schema_version"] = "1"
+    restored_legacy = ReleaseReadinessViewReport.model_validate_json(json.dumps(legacy))
+    assert restored_legacy.evidence_references_match is None
+    assert restored_legacy.report_artifact_digests_match is None
+    schema3 = receipt.model_dump(mode="python")
+    schema3.pop("manifest_release_id")
+    schema3["schema_version"] = "3"
+    restored_schema3 = ReleaseReadinessViewReport.model_validate(schema3)
+    assert restored_schema3.manifest_status is receipt.manifest_status
 
 
 def test_capture_includes_nested_native_artifact_hashes(tmp_path: Path) -> None:
@@ -224,6 +240,8 @@ def test_capture_includes_nested_native_artifact_hashes(tmp_path: Path) -> None:
     )
     receipt = capture_release_readiness(root, manifest_path)
     assert receipt.dependency_inventory_complete
+    assert receipt.evidence_references_match is False  # Portable reference is missing.
+    assert receipt.report_artifact_digests_match is True
     assert receipt.declared_files_sha256[artifact.relative_to(root).as_posix()] == digest(artifact)
     overview = _matching_overview(root, "nested-artifact")
     selected = Path(receipt.output_directory) / "readiness.json"
@@ -240,6 +258,44 @@ def test_capture_includes_nested_native_artifact_hashes(tmp_path: Path) -> None:
     )
     assert changed.readiness_change.before.integrity == "STALE"
     assert not changed.readiness_change.comparison_available
+
+
+def test_readiness_records_stable_report_artifact_digest_mismatch(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    manifest_path, artifact = _nested_native_manifest(
+        root,
+        report_artifact_digest_matches=False,
+        portable_reference_matches=True,
+    )
+
+    receipt = capture_release_readiness(root, manifest_path)
+
+    assert receipt.source_stable
+    assert receipt.dependency_inventory_complete
+    assert receipt.evidence_references_match is True
+    assert receipt.report_artifact_digests_match is False
+    assert receipt.declared_files_sha256[artifact.relative_to(root).as_posix()] == digest(artifact)
+    html = (Path(receipt.output_directory) / "index.html").read_text(encoding="utf-8")
+    assert "source stable: true" in html
+    assert "evidence references match: true" in html
+    assert "report artifact digests match: false" in html
+
+
+def test_readiness_records_stable_evidence_reference_mismatch(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    manifest_path, artifact = _nested_native_manifest(
+        root,
+        report_artifact_digest_matches=True,
+        portable_reference_matches=False,
+    )
+
+    receipt = capture_release_readiness(root, manifest_path)
+
+    assert receipt.source_stable
+    assert receipt.dependency_inventory_complete
+    assert receipt.evidence_references_match is False
+    assert receipt.report_artifact_digests_match is True
+    assert receipt.declared_files_sha256[artifact.relative_to(root).as_posix()] == digest(artifact)
 
 
 def test_history_compares_saved_readiness_and_marks_changed_input_stale(tmp_path: Path) -> None:
@@ -260,8 +316,15 @@ def test_history_compares_saved_readiness_and_marks_changed_input_stale(tmp_path
         candidate_readiness=selected,
     )
     assert comparison.readiness_change.before.integrity == "CURRENT"
+    assert comparison.readiness_change.before.source_stable is True
+    assert comparison.readiness_change.before.artifact_enumeration_complete is True
+    assert comparison.readiness_change.before.evidence_references_match is True
+    assert comparison.readiness_change.before.report_artifact_digests_match is True
     assert comparison.readiness_change.after.status == "FAIL"
     assert comparison.readiness_change.comparison_available
+    history_html = (Path(comparison.output_directory) / "index.html").read_text(encoding="utf-8")
+    assert "evidence references match: passed" in history_html
+    assert "report artifact digests match: passed" in history_html
     artifact = root / "build/release-artifacts/drawing.txt"
     artifact.write_text("changed drawing", encoding="utf-8")
     changed = compare_verification_history(
@@ -275,6 +338,7 @@ def test_history_compares_saved_readiness_and_marks_changed_input_stale(tmp_path
         candidate_readiness=selected,
     )
     assert changed.readiness_change.before.integrity == "STALE"
+    assert changed.readiness_change.before.report_artifact_digests_match is True
     assert not changed.readiness_change.comparison_available
     assert changed.readiness_change.removed_issue_codes == ()
     assert any(
@@ -295,68 +359,61 @@ def test_history_compares_saved_readiness_and_marks_changed_input_stale(tmp_path
     assert not missing.readiness_change.comparison_available
 
 
-class _ReadinessParity(McpParityHarness):
-    async def _case_test_cli_mcp_release_readiness_view_parity(self) -> None:
-        manifest = _release(self.root).relative_to(self.root).as_posix()
-        cli = await self.cli(
-            "kicad_tooling.release_readiness_view",
-            ReleaseReadinessViewReport,
-            "--manifest",
-            manifest,
-            "--output",
-            "build/release-readiness-view/cli",
-        )
-        arguments = {"manifest": manifest, "view_id": "mcp"}
-        async with Client(create_server(self.root), mode="legacy") as client:
-            self.assertTrue(
-                (await client.call_tool("export_release_readiness_view", arguments)).is_error
-            )
-        async with Client(create_server(self.root, allow_exports=True), mode="legacy") as client:
-            mcp = await self.call(
-                client, "export_release_readiness_view", ReleaseReadinessViewReport, arguments
-            )
-        self.receipt_equal(cli, mcp, "output_directory")
+def test_legacy_readiness_checks_do_not_enable_issue_code_comparison(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    manifest = _release(root)
+    overview = _matching_overview(root, "legacy-readiness")
+    saved = capture_release_readiness(root, manifest, Path("build/release-readiness-view/legacy"))
+    selected = Path(saved.output_directory) / "readiness.json"
+    payload = json.loads(selected.read_text(encoding="utf-8"))
+    payload["schema_version"] = "1"
+    for field in ("evidence_references_match", "report_artifact_digests_match"):
+        payload.pop(field, None)
+    for field in ("manifest_status", "approval", "approval_identity_authentication"):
+        payload.pop(field, None)
+    selected.write_text(json.dumps(payload), encoding="utf-8")
 
-    async def _case_test_cli_mcp_history_readiness_parity(self) -> None:
-        manifest = _release(self.root)
-        before = _matching_overview(self.root, "history-before")
-        after = _matching_overview(self.root, "history-after")
-        captured = capture_release_readiness(
-            self.root, manifest, Path("build/release-readiness-view/history")
-        )
-        receipt = Path(captured.output_directory) / "readiness.json"
-        selected = {
-            "baseline": before.relative_to(self.root).as_posix(),
-            "candidate": after.relative_to(self.root).as_posix(),
-            "baseline_release": manifest.relative_to(self.root).as_posix(),
-            "candidate_release": manifest.relative_to(self.root).as_posix(),
-            "baseline_readiness": receipt.relative_to(self.root).as_posix(),
-            "candidate_readiness": receipt.relative_to(self.root).as_posix(),
+    comparison = compare_verification_history(
+        root,
+        "controller",
+        overview,
+        overview,
+        baseline_release=manifest,
+        candidate_release=manifest,
+        baseline_readiness=selected,
+        candidate_readiness=selected,
+    )
+
+    readiness = comparison.readiness_change.before
+    assert readiness.integrity == "CURRENT"
+    checks = readiness.evidence_references_match, readiness.report_artifact_digests_match
+    assert checks == (None, None)
+    assert not comparison.readiness_change.comparison_available
+
+    html = render_verification_history(root, comparison)
+    assert "evidence references match: not recorded" in html
+    assert "report artifact digests match: not recorded" in html
+    assert "one or more evidence checks were not recorded" in html
+
+    failed = readiness.model_copy(
+        update={
+            "source_stable": False,
+            "artifact_enumeration_complete": True,
+            "evidence_references_match": False,
+            "report_artifact_digests_match": True,
         }
-        cli_args = ["--project", "controller"]
-        for key, value in selected.items():
-            cli_args.extend((f"--{key.replace('_', '-')}", value))
-        cli = await self.cli(
-            "kicad_tooling.verification_history",
-            VerificationHistoryReport,
-            *cli_args,
-            "--output",
-            "build/verification-history/readiness-cli",
-        )
-        async with Client(create_server(self.root, allow_exports=True), mode="legacy") as client:
-            mcp = await self.call(
-                client,
-                "export_verification_history",
-                VerificationHistoryReport,
-                {"project_id": "controller", "view_id": "readiness-mcp", **selected},
+    )
+    assert readiness_issue_code_comparison_blockers(failed, failed) == ("CHECKS_NOT_SUCCESSFUL",)
+    failed_report = comparison.model_copy(
+        update={
+            "readiness_change": HistoryReadinessChange(
+                change="UNCHANGED",
+                before=failed,
+                after=failed,
             )
-        self.receipt_equal(cli, mcp, "output_directory")
-        self.assertTrue(cli.readiness_change.comparison_available)
-
-
-def test_cli_mcp_release_readiness_view_parity() -> None:
-    run_mcp_parity(_ReadinessParity, "_case_test_cli_mcp_release_readiness_view_parity")
-
-
-def test_cli_mcp_history_readiness_parity() -> None:
-    run_mcp_parity(_ReadinessParity, "_case_test_cli_mcp_history_readiness_parity")
+        }
+    )
+    failed_html = render_verification_history(root, failed_report)
+    assert "source stability: failed" in failed_html
+    assert "evidence references match: failed" in failed_html
+    assert "one or more evidence checks were unsuccessful" in failed_html

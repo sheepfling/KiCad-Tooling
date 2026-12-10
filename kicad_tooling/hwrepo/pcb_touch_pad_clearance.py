@@ -9,6 +9,7 @@ from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_comparison import schematic_pad_net_assignments
+from .pcb_snapshot_schema import PCB_SNAPSHOT_WITH_TOUCH_PAD_CLEARANCE
 from .pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageEntry,
     PcbTouchPadClearanceCoverageReport,
@@ -39,7 +40,7 @@ def touch_pad_clearance_entries(
             issues.append("source-bound native netlist has no assigned schematic net for this pad")
         elif schematic_net != requirement.expected_pad_net:
             issues.append("authored touch-pad net differs from the native schematic netlist")
-        if snapshot.schema_version not in {"14", "15"} or (
+        if snapshot.schema_version not in PCB_SNAPSHOT_WITH_TOUCH_PAD_CLEARANCE or (
             "touch_pad_clearance_observations" not in snapshot.model_fields_set
         ):
             issues.append("exact native touch-pad clearance observations are unavailable")

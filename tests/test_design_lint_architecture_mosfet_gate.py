@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 from types import MappingProxyType
 
 import pytest
@@ -24,6 +25,11 @@ RULE_OWNERS = MappingProxyType(
             "kicad_tooling/hwrepo/component_mosfet_gate_drive.py#mosfets_with_direct_output_gate_drive"
         ),
     }
+)
+_CONSUMERS = (
+    ("mosfet_gate_connectivity.py", "mosfet_gates_without_peer"),
+    ("mosfet_gate_connectivity.py", "mosfet_gates_without_visible_source_bias"),
+    ("component_mosfet_gate_drive.py", "mosfets_with_direct_output_gate_drive"),
 )
 
 
@@ -48,3 +54,48 @@ def test_mosfet_gate_predicate_has_a_small_theme_owned_module() -> None:
         assert "kicad_tooling/hwrepo/component_mosfet_symbols.py#mosfet_terminal_role" in (
             rule.implementation_refs
         )
+
+
+def test_mosfet_gate_scans_use_the_canonical_pin_occurrence_projection() -> None:
+    for filename, function_name in _CONSUMERS:
+        tree = ast.parse((HWREPO / filename).read_text(encoding="utf-8"), filename=filename)
+        imported_names = {
+            alias.name
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom) and node.module == "netlist_pin_assignments"
+            for alias in node.names
+        }
+        assert {
+            "NetlistPinNetAssignmentsByPin",
+            "netlist_pin_net_assignments",
+        } <= imported_names, filename
+
+        functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+        function = functions[function_name]
+        assignments = [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "nets_by_pin"
+        ]
+        assert len(assignments) == 1, function_name
+        assignment = assignments[0]
+        assert isinstance(assignment.annotation, ast.Name)
+        assert assignment.annotation.id == "NetlistPinNetAssignmentsByPin"
+        assert isinstance(assignment.value, ast.Call)
+        assert isinstance(assignment.value.func, ast.Name)
+        assert assignment.value.func.id == "netlist_pin_net_assignments"
+        assert len(assignment.value.args) == 1
+        assert isinstance(assignment.value.args[0], ast.Name)
+        assert assignment.value.args[0].id == "observed"
+        assert not any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "items"
+            and isinstance(node.func.value, ast.Attribute)
+            and node.func.value.attr == "nets"
+            and isinstance(node.func.value.value, ast.Name)
+            and node.func.value.value.id == "observed"
+            for node in ast.walk(function)
+        ), function_name

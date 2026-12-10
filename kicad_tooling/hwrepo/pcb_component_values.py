@@ -7,6 +7,7 @@ from .pcb_component_inventory_models import PcbComponentValueMismatch
 from .pcb_component_population import PcbVariantPopulationSource
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_snapshot_schema import PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
 
 
 def compare_schematic_pcb_values(
@@ -15,9 +16,9 @@ def compare_schematic_pcb_values(
     variants: tuple[PcbVariantPopulationSource, ...] = (),
 ) -> tuple[PcbComponentValueMismatch, ...]:
     """Compare exact base and named-variant values for components fitted in both CAD sources."""
-    if snapshot.schema_version not in {"13", "14", "15"}:
+    if snapshot.schema_version not in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS:
         raise ValueError(
-            "PCB component value comparison requires native snapshot schema 13 or later"
+            "PCB component value comparison requires supported native snapshot schema 13 through 18"
         )
 
     board_footprints: dict[str, PcbFootprintPlacementObservation] = {}
@@ -26,7 +27,9 @@ def compare_schematic_pcb_values(
         if key in board_footprints:
             raise ValueError("Native PCB has duplicate case-insensitive footprint references")
         if footprint.value is None:
-            raise ValueError("Native PCB snapshot schema 13 or later lacks a footprint value field")
+            raise ValueError(
+                "Native PCB snapshot schema 13 through 18 lacks a footprint value field"
+            )
         board_footprints[key] = footprint
 
     schematic_references: set[str] = set()

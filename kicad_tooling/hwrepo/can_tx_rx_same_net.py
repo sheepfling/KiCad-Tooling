@@ -11,6 +11,10 @@ from .design_lint_can_tx_rx_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID = "bus.can_tx_rx_same_net"
 
@@ -27,14 +31,8 @@ def can_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-    electrical_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    nets_by_pin = netlist_pin_net_index(observed)
+    electrical_types = netlist_pin_electrical_type_index(observed)
     function_counts: dict[str, int] = {}
     for pin in observed.pin_functions:
         function_counts[pin.casefold()] = function_counts.get(pin.casefold(), 0) + 1

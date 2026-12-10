@@ -5,76 +5,8 @@ from __future__ import annotations
 from decimal import Decimal
 from html import escape
 
+from .measured_envelope_plot import render_measured_envelope_plot
 from .physical_voltage_models import PhysicalVoltageReviewReport
-
-
-def _chart(
-    report: PhysicalVoltageReviewReport,
-    times: tuple[Decimal, ...],
-    values: tuple[Decimal, ...],
-) -> str:
-    if not times or not values:
-        return '<p class="muted">No verified retained samples are available to plot.</p>'
-    limit = (
-        report.requirement.limit
-        if report.requirement is not None and report.status in {"PASS", "FAIL"}
-        else None
-    )
-    bounds = [*values]
-    if limit is not None:
-        bounds.extend(value for value in (limit.minimum_v, limit.maximum_v) if value is not None)
-    minimum, maximum = min(bounds), max(bounds)
-    span = maximum - minimum or Decimal(1)
-    padding = span * Decimal("0.08")
-    floor, ceiling = minimum - padding, maximum + padding
-    time_span = times[-1] - times[0]
-    unit = escape(report.measured_unit or "unknown unit")
-
-    def x(value: Decimal) -> float:
-        return 70 + 790 * float((value - times[0]) / time_span)
-
-    def y(value: Decimal) -> float:
-        return 280 - 235 * float((value - floor) / (ceiling - floor))
-
-    marks: list[str] = []
-    if len(values) <= 2000:
-        points = " ".join(
-            f"{x(time):.2f},{y(value):.2f}" for time, value in zip(times, values, strict=True)
-        )
-        marks.append(
-            f'<polyline points="{points}" fill="none" stroke="#186a8a" stroke-width="1.7"/>'
-        )
-    else:
-        bucket = (len(values) + 899) // 900
-        for start in range(0, len(values), bucket):
-            section = values[start : start + bucket]
-            center = x(times[start + len(section) // 2])
-            marks.append(
-                f'<line x1="{center:.2f}" x2="{center:.2f}" y1="{y(min(section)):.2f}" '
-                f'y2="{y(max(section)):.2f}" stroke="#186a8a" stroke-width="1.4"/>'
-            )
-    if limit is not None:
-        for label, value in (("Minimum", limit.minimum_v), ("Maximum", limit.maximum_v)):
-            if value is not None:
-                position = y(value)
-                marks.append(
-                    f'<line x1="70" x2="860" y1="{position:.2f}" y2="{position:.2f}" '
-                    'stroke="#ad4c37" stroke-width="1.5" stroke-dasharray="7 5"/>'
-                    f'<text x="75" y="{position - 5:.2f}" fill="#873a2b" font-size="12">'
-                    f"{label}: {escape(str(value))} V</text>"
-                )
-    return (
-        '<svg role="img" aria-label="Measured voltage and authored minimum and maximum lines" '
-        'viewBox="0 0 910 330" xmlns="http://www.w3.org/2000/svg">'
-        '<rect x="0" y="0" width="910" height="330" fill="#fff"/>'
-        '<path d="M70 35 V280 H860" fill="none" stroke="#657785"/>'
-        + "".join(marks)
-        + f'<text x="68" y="305" font-size="12">{escape(str(times[0]))} s</text>'
-        + f'<text x="860" y="305" text-anchor="end" font-size="12">{escape(str(times[-1]))} s</text>'
-        + f'<text x="10" y="44" font-size="12">{escape(str(ceiling))} {unit}</text>'
-        + f'<text x="10" y="280" font-size="12">{escape(str(floor))} {unit}</text>'
-        + "</svg>"
-    )
 
 
 def render_physical_voltage(
@@ -85,6 +17,29 @@ def render_physical_voltage(
 ) -> str:
     capture = report.capture
     requirement = report.requirement
+    source_freshness = report.source_freshness
+    source_freshness_details = ""
+    if source_freshness is not None:
+        if source_freshness.reason is not None:
+            source_freshness_details += f" · reason {escape(source_freshness.reason.value)}"
+        if (
+            source_freshness.observed_sha256 is not None
+            and source_freshness.observed_sha256 != source_freshness.expected_sha256
+        ):
+            source_freshness_details += (
+                f" · observed SHA-256 <code>{source_freshness.observed_sha256}</code>"
+            )
+    limit = (
+        requirement.limit if requirement is not None and report.status in {"PASS", "FAIL"} else None
+    )
+    chart = render_measured_envelope_plot(
+        "voltage over time",
+        report.measured_unit or "unknown",
+        times,
+        values,
+        limit.minimum_v if limit is not None else None,
+        limit.maximum_v if limit is not None else None,
+    )
     measured_links = (
         '<a href="source.csv">Retained source CSV</a> · '
         '<a href="data.csv">Full precision normalized data</a> · '
@@ -131,7 +86,7 @@ a{{color:#116078}}a:focus-visible{{outline:3px solid #218fa5}}.muted{{color:#607
 <p class="notice">This compares recorded data with an explicitly authored voltage envelope.
 The capture context and origin are project-authored claims; this view does not verify the instrument,
 physical origin, test procedure, electrical safety, or release readiness.</p></header>
-<section><h2>Voltage over time</h2>{_chart(report, times, values)}
+<section><h2>Voltage over time</h2>{chart}
 <p>Observed minimum: <strong>{
         escape(str(report.observed_min)) if report.observed_min is not None else "unavailable"
     }</strong> {escape(report.measured_unit or "")} ·
@@ -141,9 +96,8 @@ maximum: <strong>{
 <p>Authored envelope: <strong>{limits}</strong> · out-of-limit samples:
 <strong>{report.violation_count}</strong></p><p>{measured_links}</p></section>
 <section><h2>Source and capture</h2><p>Project source: <code>{escape(capture.source_csv)}</code>
-· SHA-256 <code>{report.source_sha256}</code> · current bytes: <strong>{
-        "MATCH" if report.source_current else "STALE"
-    }</strong></p>
+· SHA-256 <code>{report.source_sha256}</code> · source freshness:
+<strong>{escape(report.source_freshness_label)}</strong>{source_freshness_details}</p>
 <p>Captured at: {escape(capture.captured_at)} · declared origin: {escape(capture.recorded_origin)}
 · instrument: {escape(capture.instrument)}</p>
 <p>Selected receipt: <code>{escape(report.measured_receipt)}</code> · SHA-256

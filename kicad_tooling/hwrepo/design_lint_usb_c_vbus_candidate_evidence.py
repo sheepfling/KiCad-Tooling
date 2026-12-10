@@ -33,10 +33,9 @@ def project_usb_c_vbus_capacitance_evidence(
         "capacitor_touchpoints": gap.capacitor_touchpoints or ("none",),
         "VBUS_capacitance_scope": (gap.review_scope,),
     }
-    if gap.electrical_contract_path is not None:
-        evidence["electrical_contract_path"] = (gap.electrical_contract_path,)
-    if gap.electrical_contract_sha256 is not None:
-        evidence["electrical_contract_sha256"] = (gap.electrical_contract_sha256,)
+    if gap.roster_source is not None:
+        evidence["electrical_contract_path"] = (gap.roster_source.path,)
+        evidence["electrical_contract_sha256"] = (gap.roster_source.sha256,)
     return CandidateEvidenceProjection(rule_id=_USB_C_VBUS_CAPACITANCE_REVIEW, evidence=evidence)
 
 

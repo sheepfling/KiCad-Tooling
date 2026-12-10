@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -55,6 +56,14 @@ urllib.request.urlopen = offline
 sys.argv = ['easyeda2kicad', *sys.argv[1:]]
 runpy.run_module('easyeda2kicad', run_name='__main__')
 """
+
+
+@dataclass(frozen=True, slots=True)
+class CadSourceCacheSelection:
+    """Validated frozen bundle paired with the cache directory that identifies it."""
+
+    cache_directory: Path
+    bundle: CadSourceBundle
 
 
 def _sha(data: bytes) -> str:
@@ -262,7 +271,9 @@ def _bounded_file(path: Path, maximum: int) -> bytes:
     return path.read_bytes()
 
 
-def _cached(destination: Path, supplier_id: str, expected_mpn: str | None) -> CadSourceBundle:
+def _cached(
+    destination: Path, supplier_id: str, expected_mpn: str | None
+) -> CadSourceCacheSelection:
     if destination.is_symlink():
         raise ValueError("CAD source cache cannot be a link")
     bundle_dir = repo_path(destination, "bundle")
@@ -307,12 +318,12 @@ def _cached(destination: Path, supplier_id: str, expected_mpn: str | None) -> Ca
     )
     if destination.name != key:
         raise ValueError("The frozen CAD source snapshot changed")
-    return bundle
+    return CadSourceCacheSelection(cache_directory=destination, bundle=bundle)
 
 
 def _build(
     parent: Path, supplier_id: str, expected_mpn: str | None, receipt: Path
-) -> tuple[Path, CadSourceBundle]:
+) -> CadSourceCacheSelection:
     converter_digest = _converter_digest()
     source_url = _API.format(supplier_id=supplier_id)
     raw = _download(source_url, _MAX_JSON)
@@ -336,7 +347,7 @@ def _build(
     key = _sha(raw + b"\0" + obj + b"\0" + step + converter_digest.encode("ascii"))
     destination = parent / key
     if destination.exists():
-        return destination, _cached(destination, supplier_id, expected_mpn)
+        return _cached(destination, supplier_id, expected_mpn)
     with tempfile.TemporaryDirectory(prefix=".cad-source-", dir=parent) as temporary:
         stage = Path(temporary) / "snapshot"
         bundle_dir = stage / "bundle"
@@ -368,7 +379,7 @@ def _build(
         )
         write_model(bundle_dir / "bundle.json", bundle)
         stage.rename(destination)
-    return destination, bundle
+    return CadSourceCacheSelection(cache_directory=destination, bundle=bundle)
 
 
 def fetch(
@@ -401,19 +412,22 @@ def fetch(
             if not _DIGEST.fullmatch(key):
                 raise ValueError("CAD source cache index is invalid")
             destination = repo_path(parent, key)
-            bundle = _cached(destination, supplier_id, expected_mpn)
+            selection = _cached(destination, supplier_id, expected_mpn)
         else:
             if not allow_downloads:
                 raise ValueError(
                     "CAD source is not cached; reconnect MCP with --allow-downloads to fetch it"
                 )
-            destination, bundle = _build(parent, supplier_id, expected_mpn, output)
+            selection = _build(parent, supplier_id, expected_mpn, output)
+            destination = selection.cache_directory
             with tempfile.NamedTemporaryFile(
                 mode="w", encoding="ascii", prefix=".current-", dir=parent, delete=False
             ) as stream:
                 stream.write(destination.name + "\n")
                 temporary = Path(stream.name)
             os.replace(temporary, pointer)
+        destination = selection.cache_directory
+        bundle = selection.bundle
         report = CadSourceReport(
             status="READY",
             supplier_id=supplier_id,

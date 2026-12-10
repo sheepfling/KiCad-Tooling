@@ -6,6 +6,7 @@ import ast
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -16,28 +17,16 @@ pytestmark = [
 ]
 
 _CANDIDATE_BUILDERS = {
-    "ignored_core_native_drc_check_candidates",
-    "ignored_dfm_native_drc_check_candidates",
-    "warning_core_native_drc_check_candidates",
-    "warning_dfm_native_drc_check_candidates",
-    "ignored_warning_default_native_drc_check_candidates",
-    "_downgraded_native_drc_check_candidates",
+    "ignored_core_native_drc_check_candidates_from_settings",
+    "ignored_dfm_native_drc_check_candidates_from_settings",
+    "warning_core_native_drc_check_candidates_from_settings",
+    "warning_dfm_native_drc_check_candidates_from_settings",
+    "ignored_warning_default_native_drc_check_candidates_from_settings",
+    "downgraded_signal_integrity_drc_check_candidates_from_settings",
+    "downgraded_electrical_drc_check_candidates_from_settings",
+    "downgraded_miscellaneous_drc_check_candidates_from_settings",
 }
-_RULE_IMPLEMENTATIONS = {
-    "ignored_core_native_drc_check_candidates",
-    "ignored_dfm_native_drc_check_candidates",
-    "warning_core_native_drc_check_candidates",
-    "warning_dfm_native_drc_check_candidates",
-    "ignored_warning_default_native_drc_check_candidates",
-    "downgraded_signal_integrity_drc_check_candidates",
-    "downgraded_electrical_drc_check_candidates",
-    "downgraded_miscellaneous_drc_check_candidates",
-}
-_DELEGATED_RULE_IMPLEMENTATIONS = {
-    "downgraded_signal_integrity_drc_check_candidates",
-    "downgraded_electrical_drc_check_candidates",
-    "downgraded_miscellaneous_drc_check_candidates",
-}
+_RULE_IMPLEMENTATIONS = _CANDIDATE_BUILDERS
 
 
 def test_drc_severity_source_and_candidate_have_a_focused_owner() -> None:
@@ -87,7 +76,7 @@ def test_drc_severity_source_and_candidate_have_a_focused_owner() -> None:
 
 
 def test_all_drc_severity_candidates_use_typed_source_projection() -> None:
-    route = HWREPO / "pcb_drc_global_severity_review.py"
+    route = HWREPO / "pcb_drc_global_severity_candidates.py"
     tree = ast.parse(route.read_text(encoding="utf-8"), filename=route.name)
 
     assert line_count(route) < IMPLEMENTATION_MAX_LINES
@@ -111,7 +100,13 @@ def test_all_drc_severity_candidates_use_typed_source_projection() -> None:
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
         ), name
 
-    source_reader = functions["_source_bound_drc_settings"]
+    source = HWREPO / "pcb_drc_global_severity_review.py"
+    source_tree = ast.parse(source.read_text(encoding="utf-8"), filename=source.name)
+    source_functions = {
+        node.name: node for node in source_tree.body if isinstance(node, ast.FunctionDef)
+    }
+    source_reader = source_functions["_source_bound_drc_settings"]
+    assert line_count(source) < IMPLEMENTATION_MAX_LINES
     assert source_reader.returns is not None
     assert any(
         isinstance(node, ast.Name) and node.id == "SourceBoundPcbDrcSettings"
@@ -120,24 +115,24 @@ def test_all_drc_severity_candidates_use_typed_source_projection() -> None:
 
 
 def test_every_catalog_rule_implementation_reaches_the_typed_candidate_builder() -> None:
-    route = HWREPO / "pcb_drc_global_severity_review.py"
+    route = HWREPO / "pcb_drc_global_severity_candidates.py"
     tree = ast.parse(route.read_text(encoding="utf-8"), filename=route.name)
     functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
 
     assert _RULE_IMPLEMENTATIONS <= functions.keys()
-    for name in _RULE_IMPLEMENTATIONS:
-        function = functions[name]
-        expected_builder = (
-            "_downgraded_native_drc_check_candidates"
-            if name in _DELEGATED_RULE_IMPLEMENTATIONS
-            else "_severity_candidate"
-        )
+    for rule in rule_catalog(theme="pcb", status="active").rules:
+        if not rule.rule_id.startswith("pcb.") or "drc_check" not in rule.rule_id:
+            continue
+        source, function_name = rule.implementation_owner.split("#", maxsplit=1)
+        if source != "kicad_tooling/hwrepo/pcb_drc_global_severity_candidates.py":
+            continue
+        function = functions[function_name]
         assert any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == expected_builder
+            and node.func.id == "_severity_candidate"
             for node in ast.walk(function)
-        ), name
+        ), function_name
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
-        ), name
+        ), function_name

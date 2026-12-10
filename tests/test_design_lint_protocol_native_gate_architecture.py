@@ -56,6 +56,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="i2c-generic-connector-pair",
     ),
     pytest.param(
+        "bus.i3c_generic_connector_pair_review",
+        "KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES",
+        "tests.test_i3c_generic_connector_native_fixture_lane."
+        "test_native_generic_connector_fault_and_named_control",
+        id="i3c-generic-connector-pair",
+    ),
+    pytest.param(
         "bus.spi_generic_connector_triad_review",
         "KICAD_RUN_NATIVE_SPI_GENERIC_CONNECTOR_FIXTURES",
         "tests.test_spi_generic_connector_native_fixture_lane."
@@ -68,6 +75,13 @@ _PROTOCOL_NATIVE_CASES = (
         "tests.test_serial_generic_connector_native_fixture_lane."
         "test_native_generic_connector_fault_and_named_control",
         id="serial-generic-connector-pair",
+    ),
+    pytest.param(
+        "bus.debug_generic_connector_pair_review",
+        "KICAD_RUN_NATIVE_DEBUG_GENERIC_CONNECTOR_FIXTURES",
+        "tests.test_debug_generic_connector_native_fixture_lane."
+        "test_native_debug_connector_fault_and_named_control",
+        id="debug-generic-connector-pair",
     ),
     pytest.param(
         "bus.spi_clock_control_data_same_net",
@@ -96,6 +110,13 @@ _PROTOCOL_NATIVE_CASES = (
         "tests.test_can_unconnected_direction_pins_native_fixture_lane."
         "test_native_open_can_direction_pin_fault_and_connected_control",
         id="can-unconnected-direction-pin",
+    ),
+    pytest.param(
+        "bus.ethernet_generic_connector_pair_review",
+        "KICAD_RUN_NATIVE_ETHERNET_GENERIC_CONNECTOR_FIXTURES",
+        "tests.test_ethernet_generic_connector_native_fixture_lane."
+        "test_native_generic_connector_fault_and_named_control",
+        id="ethernet-generic-connector-pair",
     ),
     pytest.param(
         "bus.ethernet_data_label_mismatch",

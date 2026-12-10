@@ -2,24 +2,36 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping, MutableMapping
 from collections.abc import Set as AbstractSet
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
 from .artifact_access import read_regular_bytes
-from .contract_coach import receipt_directory
 from .contracts import model_json_bytes, repo_path, write_model
-from .discovery import load_config, load_registry
+from .discovery import (
+    ProjectRegistrySnapshot,
+    load_registry_snapshot,
+    require_project_registry_snapshot_current,
+)
 from .evidence import digest
 from .generation import harness_schedule, system_view
-from .layout import CONFIG_NAME, layout, within_roots
+from .layout import CONFIG_NAME, within_roots
 from .model_primitives import Digest, RepositoryPath
 from .product import (
     load_repository,
     validate_product,
+)
+from .product_catalog_inputs import (
+    ProductCatalogInputs,
+    capture_product_catalog_inputs,
+    require_product_catalog_inputs_current,
+)
+from .product_harness_observations import (
+    ProductHarnessObservationCapture,
+    build_product_harness_observations,
 )
 from .product_models import (
     AssemblyKind,
@@ -35,7 +47,20 @@ from .product_occurrences import (
     occurrences_for,
     product_occurrence_index,
 )
-from .product_source_inputs import parse_product_index_document, read_product_source
+from .product_source_inputs import (
+    ProductFileIdentity,
+    ProductIndexDocument,
+    capture_product_source,
+    parse_product_index_document,
+    read_product_source,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    require_product_file_current,
+    require_product_index_document_current,
+)
+from .product_validation_inputs import (
+    ProductSupportingFileCapture,
+    capture_product_supporting_files,
+    require_product_supporting_files_current,
+)
 from .product_visual_html import render_product_visual
 from .product_visual_models import (
     ProductProjectIdentity,
@@ -44,7 +69,14 @@ from .product_visual_models import (
     ProductVisualRelation,
     ProductVisualReport,
 )
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    capture_project_configuration_selection,
+)
+from .project_models import ProjectKind
 from .project_source_hashes import hash_project_sources as hashes
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 
 def _endpoint(
@@ -156,9 +188,12 @@ def project_instances(
 def _project_identities(
     root: Path,
     ids: AbstractSet[str],
+    project_configuration_selection: ProjectConfigurationSelection,
     source_hashes: MutableMapping[RepositoryPath, Digest],
 ) -> tuple[ProductProjectIdentity, ...]:
-    projects = {item.id: item for item in load_registry(root).projects}
+    projects = {
+        item.id: item for item in project_configuration_selection.registry.registry.projects
+    }
     result: list[ProductProjectIdentity] = []
     for project_id in sorted(ids):
         project = projects.get(project_id)
@@ -171,17 +206,27 @@ def _project_identities(
                 )
             )
             continue
-        config_path = repo_path(root, project.config)
-        try:
-            config = load_config(root, project.config)
-            current = hashes(root, config.source_roots)
-            source_hashes[project.config] = digest(config_path)
-            source_hashes.update(current)
+        captured = project_configuration_selection.project(project_id)
+        if captured is None:
             result.append(
                 ProductProjectIdentity(
                     project_id=project_id,
                     config_path=project.config,
-                    config_sha256=source_hashes[project.config],
+                    status="UNAVAILABLE",
+                    issue="Project configuration was not included in the captured selection.",
+                )
+            )
+            continue
+        try:
+            current = hashes(root, captured.config.source_roots)
+            config_source = captured.config_document.test_contract.source
+            source_hashes.update(captured.source_hashes)
+            source_hashes.update(current)
+            result.append(
+                ProductProjectIdentity(
+                    project_id=project_id,
+                    config_path=config_source.path,
+                    config_sha256=config_source.sha256,
                     source_hashes=current,
                     status="CURRENT",
                 )
@@ -198,15 +243,57 @@ def _project_identities(
     return tuple(result)
 
 
+@dataclass(frozen=True, slots=True)
+class ProductVisualFreshnessEvidence:
+    """Retain every selected source and receipt that authorizes a product view."""
+
+    root: Path
+    registry_snapshot: ProjectRegistrySnapshot
+    catalog_inputs: ProductCatalogInputs
+    index_document: ProductIndexDocument
+    product_file: ProductFileIdentity
+    supporting_files: ProductSupportingFileCapture
+    project_configuration_selection: ProjectConfigurationSelection
+    project_ids: frozenset[str]
+    projects: tuple[ProductProjectIdentity, ...]
+    harness_observations: ProductHarnessObservationCapture
+
+    def verify(self) -> None:
+        """Reject changed authored sources, project scopes, or selected receipts."""
+        require_project_registry_snapshot_current(self.root, self.registry_snapshot)
+        require_product_catalog_inputs_current(
+            self.root, self.registry_snapshot, self.catalog_inputs
+        )
+        require_product_index_document_current(self.root, self.index_document)
+        require_product_file_current(self.root, self.product_file)
+        require_product_supporting_files_current(self.root, self.supporting_files)
+        self.project_configuration_selection.require_current(
+            self.root,
+            label="Product visual project configuration",
+        )
+        refreshed_projects = _project_identities(
+            self.root,
+            self.project_ids,
+            self.project_configuration_selection,
+            {},
+        )
+        if refreshed_projects != self.projects:
+            raise ValueError("Product or project source changed during visual export")
+        self.harness_observations.verify()
+
+
 def build_product_visual(
     root: Path,
     product_id: str,
     variant_id: str,
     output: Path | None = None,
+    *,
+    electrical_receipts: Mapping[str, Path] | None = None,
 ) -> ProductVisualReport:
-    """Render the authored variant without treating semantic relations as observed wires."""
+    """Render authored product links and optional, source-bound board endpoint observations."""
     root = root.resolve()
-    configuration = layout(root)
+    registry_snapshot = load_registry_snapshot(root)
+    configuration = registry_snapshot.discovery.repository_configuration.value.layout
     index_path = repo_path(root, configuration.products)
     index_bytes, _ = read_regular_bytes(index_path, maximum=2 * 1024 * 1024)
     index_document = parse_product_index_document(root, configuration.products, index_bytes)
@@ -225,15 +312,41 @@ def build_product_visual(
     ):
         raise ValueError("Indexed product must live in a configured product island")
     product_path = repo_path(root, entry.path)
-    product_source, product_bytes = read_product_source(product_path, entry.path)
+    product_capture = capture_product_source(product_path, entry.path)
+    product_source = product_capture.source
+    product_bytes = product_capture.content
     product = product_source.record
+    supporting_files = capture_product_supporting_files(root, product)
     if product.id != product_id:
         raise ValueError("Indexed product identity differs from its record")
     selected_variants = [item for item in product.variants if item.id == variant_id]
     if len(selected_variants) != 1:
         raise ValueError(f"Select one declared product variant: {variant_id}")
     variant = selected_variants[0]
-    registry = load_registry(root)
+    registry = registry_snapshot.registry
+    project_ids = set(entry.project_ids) | {
+        assembly.project_id for assembly in product.assemblies if assembly.project_id is not None
+    }
+    product_view_project_ids = {
+        project.id
+        for project in registry.projects
+        if project.kind in {ProjectKind.SYSTEM_WIRING, ProjectKind.HARNESS_INTERFACE}
+    }
+    known_project_ids = {project.id for project in registry.projects}
+    project_configuration_selection = capture_project_configuration_selection(
+        root,
+        tuple(sorted(product_view_project_ids | (project_ids & known_project_ids))),
+        registry_snapshot=registry_snapshot,
+    )
+    catalog_inputs = capture_product_catalog_inputs(
+        root,
+        registry_snapshot,
+        retain_parts_bytes=True,
+    )
+    parts_document = catalog_inputs.parts
+    parts_bytes = parts_document.content
+    if parts_bytes is None:
+        raise ValueError("Product visualization requires the captured parts catalog bytes")
     baseline = (
         configuration.discovery,
         configuration.products,
@@ -241,28 +354,41 @@ def build_product_visual(
         registry.catalogs.interfaces,
         entry.path,
     )
-    source_hashes: dict[RepositoryPath, Digest] = {
-        name: (
-            index_document.source.sha256
-            if name == configuration.products
-            else digest(repo_path(root, name))
-        )
-        for name in baseline
-        if name != entry.path
+    captured_hashes: dict[RepositoryPath, Digest] = {
+        registry_snapshot.discovery.source.path: registry_snapshot.discovery.source.sha256,
+        index_document.source.path: index_document.source.sha256,
+        catalog_inputs.parts.source.path: catalog_inputs.parts.source.sha256,
+        catalog_inputs.interfaces.source.path: catalog_inputs.interfaces.source.sha256,
+        product_source.path: product_source.sha256,
     }
-    source_hashes[entry.path] = product_source.sha256
-    parts_path = registry.catalogs.parts
-    parts_bytes, _ = read_regular_bytes(repo_path(root, parts_path), maximum=8 * 1024 * 1024)
-    parts_sha256 = hashlib.sha256(parts_bytes).hexdigest()
-    if parts_sha256 != source_hashes[parts_path]:
-        raise ValueError("Parts catalog changed while building the product view")
-    adapter = repo_path(root, CONFIG_NAME)
-    if adapter.is_file():
-        source_hashes[CONFIG_NAME] = digest(adapter)
+    source_hashes: dict[RepositoryPath, Digest] = {name: captured_hashes[name] for name in baseline}
+    layout_source = registry_snapshot.discovery.repository_configuration.source
+    if layout_source.sha256 is not None:
+        source_hashes[CONFIG_NAME] = layout_source.sha256
+    source_hashes.update(
+        {
+            item.path: item.identity.sha256
+            for item in supporting_files.files
+            if item.identity is not None
+        }
+    )
     # Load shared typed catalogs without validating unrelated product islands.
-    repository = load_repository(root, (), product_index_document=index_document)
+    repository = load_repository(
+        root,
+        (),
+        registry_snapshot=registry_snapshot,
+        product_index_document=index_document,
+        catalog_inputs=catalog_inputs,
+        related_project_configuration_selection=project_configuration_selection,
+    )
     policy_issues = validate_product(
-        root, product, repository.parts, repository.interfaces, repository.projects
+        root,
+        product,
+        repository.parts,
+        repository.interfaces,
+        repository.projects,
+        project_configuration_selection=project_configuration_selection,
+        supporting_files=supporting_files,
     )
     issues = [f"{issue.code} at {issue.location}: {issue.message}" for issue in policy_issues]
     try:
@@ -277,13 +403,26 @@ def build_product_visual(
         issues.append(f"Assembly hierarchy cannot be expanded: {exc}")
     known_paths = {item.path for item in instances}
     relations = _relationships(product, variant, known_paths)
-    project_ids = set(entry.project_ids) | {
-        assembly.project_id for assembly in product.assemblies if assembly.project_id is not None
-    }
-    projects = _project_identities(root, project_ids, source_hashes)
+    projects = _project_identities(
+        root,
+        project_ids,
+        project_configuration_selection,
+        source_hashes,
+    )
     for project in projects:
         if project.issue:
             issues.append(f"Project {project.project_id}: {project.issue}")
+    harness_observations = build_product_harness_observations(
+        root,
+        product,
+        variant,
+        instances,
+        projects,
+        project_ids,
+        registry,
+        electrical_receipts,
+        project_configuration_selection=project_configuration_selection,
+    )
     unresolved = sum(item.population == "UNRESOLVED" for item in relations)
     if unresolved:
         issues.append(f"{unresolved} authored relation(s) have unresolved references.")
@@ -295,51 +434,61 @@ def build_product_visual(
     system_bytes = model_json_bytes(system) if system is not None else None
     schedule_bytes = model_json_bytes(schedule) if schedule is not None else None
 
-    def verify_inputs() -> None:
-        observed: dict[RepositoryPath, Digest] = {
-            name: digest(repo_path(root, name)) for name in baseline
-        }
-        if adapter.is_file():
-            observed[CONFIG_NAME] = digest(adapter)
-        refreshed_projects = _project_identities(root, project_ids, observed)
-        if observed != source_hashes or refreshed_projects != projects:
-            raise ValueError("Product or project source changed during visual export")
-
-    verify_inputs()
-    target = output or Path("build/product-visual") / f"{product_id}-{variant_id}-{uuid4().hex[:8]}"
-    directory = receipt_directory(root, product_id, target)
-    (directory / "product.json").write_bytes(product_bytes)
-    (directory / "product-index.json").write_bytes(index_bytes)
-    (directory / "parts-catalog.json").write_bytes(parts_bytes)
-    if system_bytes is not None:
-        (directory / "system.json").write_bytes(system_bytes)
-    if schedule_bytes is not None:
-        (directory / "harness-schedule.json").write_bytes(schedule_bytes)
-    report = ProductVisualReport(
-        product_id=product_id,
-        product_revision=product.revision,
-        variant_id=variant.id,
-        variant_revision=variant.revision,
-        status="CURRENT" if projection_available else "REVIEW",
-        product_path=entry.path,
-        product_sha256=product_source.sha256,
-        parts_catalog_path=parts_path,
-        parts_catalog_sha256=parts_sha256,
-        source_hashes=source_hashes,
+    freshness = ProductVisualFreshnessEvidence(
+        root=root,
+        registry_snapshot=registry_snapshot,
+        catalog_inputs=catalog_inputs,
+        index_document=index_document,
+        product_file=ProductFileIdentity(path=product_source.path, sha256=product_source.sha256),
+        supporting_files=supporting_files,
+        project_configuration_selection=project_configuration_selection,
+        project_ids=frozenset(project_ids),
         projects=projects,
-        instances=instances,
-        relations=relations,
-        harnesses=schedule.rows if schedule is not None else (),
-        system_projection=system_bytes is not None,
-        harness_projection=schedule_bytes is not None,
-        open_items=product.blocking_issues,
-        issues=tuple(issues),
-        output_directory=str(directory),
+        harness_observations=harness_observations,
     )
-    (directory / "index.html").write_text(render_product_visual(report), encoding="utf-8")
-    verify_inputs()
-    report = report.model_copy(
-        update={"artifacts_sha256": {path.name: digest(path) for path in directory.iterdir()}}
-    )
-    write_model(directory / "product-visual.json", report)
+    freshness.verify()
+    target = output or Path("build/product-visual") / f"{product_id}-{variant_id}-{uuid4().hex[:8]}"
+    with staged_source_bound_receipt(freshness, product_id, target) as publication:
+        directory = publication.staging_directory
+        (directory / "product.json").write_bytes(product_bytes)
+        (directory / "product-index.json").write_bytes(index_bytes)
+        (directory / "parts-catalog.json").write_bytes(parts_bytes)
+        if system_bytes is not None:
+            (directory / "system.json").write_bytes(system_bytes)
+        if schedule_bytes is not None:
+            (directory / "harness-schedule.json").write_bytes(schedule_bytes)
+        report = ProductVisualReport(
+            product_id=product_id,
+            product_revision=product.revision,
+            variant_id=variant.id,
+            variant_revision=variant.revision,
+            status="CURRENT" if projection_available else "REVIEW",
+            product_path=entry.path,
+            product_sha256=product_source.sha256,
+            parts_catalog_path=parts_document.source.path,
+            parts_catalog_sha256=parts_document.source.sha256,
+            source_hashes=source_hashes,
+            projects=projects,
+            harness_board_evidence=harness_observations.projects,
+            harness_endpoint_observations=harness_observations.endpoints,
+            observation_status=harness_observations.observation_status,
+            observed_board_endpoints=harness_observations.observed_board_endpoints,
+            instances=instances,
+            relations=relations,
+            harnesses=schedule.rows if schedule is not None else (),
+            system_projection=system_bytes is not None,
+            harness_projection=schedule_bytes is not None,
+            open_items=product.blocking_issues,
+            issues=tuple(issues),
+            output_directory=str(publication.output_directory),
+        )
+        (directory / "index.html").write_text(render_product_visual(report, root), encoding="utf-8")
+        report = report.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory(
+                    {path.name: digest(path) for path in directory.iterdir()}
+                )
+            }
+        )
+        write_model(directory / "product-visual.json", report)
     return report

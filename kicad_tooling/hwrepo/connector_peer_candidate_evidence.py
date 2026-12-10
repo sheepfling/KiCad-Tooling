@@ -9,7 +9,11 @@ from typing import TypeAlias
 
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_identity import connector_power_function_key, power_function_key
-from .connector_peer_pin_models import SimilarConnectorPinGroup
+from .connector_peer_pin_models import (
+    ConnectorPinFunctionSource,
+    ConnectorRepeatedPinCandidateSource,
+    SimilarConnectorPinGroup,
+)
 from .connector_peer_pin_scan import (
     ConnectorPeerPinAssignmentDivergence,
     ConnectorPeerPinAssignmentOutlier,
@@ -64,12 +68,11 @@ def connector_group_message(group: SimilarConnectorPinGroup) -> str:
     )
 
 
-def connector_group_evidence(
-    group: SimilarConnectorPinGroup,
-    observed: NetlistContract,
-    reviewed_connector_pins: ConnectorMappedPinEvidenceByComponentPin,
+def connector_group_report_evidence(
+    source: ConnectorRepeatedPinCandidateSource,
 ) -> dict[str, tuple[str, ...]]:
-    """Add authored comparison-scope and mapped-role evidence to a lint finding."""
+    """Project only retained native and reviewed role context for a peer group."""
+    group = source.group
     evidence: dict[str, tuple[str, ...]] = {}
     if group.peer_assignment_group is not None:
         evidence.update(
@@ -92,38 +95,38 @@ def connector_group_evidence(
                 "supply_comparison_basis": group.supply_comparison_basis,
             }
         )
-    evidence.update(_connector_group_role_source_evidence(group, observed, reviewed_connector_pins))
+    evidence.update(_connector_group_role_source_evidence(source))
     return evidence
 
 
 def _connector_group_role_source_evidence(
-    group: SimilarConnectorPinGroup,
-    observed: NetlistContract,
-    reviewed_connector_pins: ConnectorMappedPinEvidenceByComponentPin,
+    source: ConnectorRepeatedPinCandidateSource,
 ) -> dict[str, tuple[str, ...]]:
+    group = source.group
+    native_functions = {item.pin: item.function for item in source.native_pin_functions}
+    reviewed_return_pins = {pin.casefold() for pin in source.reviewed_return_pins}
     if group.reviewed_role == "supply" and group.reviewed_voltage_domain is not None:
         domain = str(group.reviewed_voltage_domain)
         sources = [
             f"{pin}: project interface catalog role=supply; "
             f"voltage_domain={domain}; "
-            f"native symbol function={observed.pin_functions.get(pin) or '<unnamed>'}"
-            for pin in sorted(group.pins)
+            f"native symbol function={native_functions.get(pin) or '<unnamed>'}"
+            for pin in sorted(group.pins, key=lambda item: (item.casefold(), item))
         ]
         evidence = {
             "role_classification_sources": tuple(sources),
             "reviewed_voltage_domain": (domain,),
         }
-        evidence.update(_normalized_supply_category_source_evidence(group, observed))
+        evidence.update(_normalized_supply_category_source_evidence(source))
         return evidence
     if group.function != "ground/return":
-        return _normalized_supply_category_source_evidence(group, observed)
+        return _normalized_supply_category_source_evidence(source)
 
     sources: list[str] = []
     has_catalog_role = False
-    for pin in sorted(group.pins):
-        native_function = observed.pin_functions.get(pin) or "<unnamed>"
-        mapped = reviewed_connector_pins.get(pin)
-        if mapped is not None and mapped.role == "return":
+    for pin in sorted(group.pins, key=lambda item: (item.casefold(), item)):
+        native_function = native_functions.get(pin) or "<unnamed>"
+        if pin.casefold() in reviewed_return_pins:
             has_catalog_role = True
             sources.append(
                 f"{pin}: project interface catalog role=return; "
@@ -137,15 +140,15 @@ def _connector_group_role_source_evidence(
 
 
 def _normalized_supply_category_source_evidence(
-    group: SimilarConnectorPinGroup,
-    observed: NetlistContract,
+    source: ConnectorRepeatedPinCandidateSource,
 ) -> dict[str, tuple[str, ...]]:
+    group = source.group
     category = connector_power_function_key(group.function)
     if category is None:
         return {}
 
     pin_functions = tuple(
-        (pin, observed.pin_functions.get(pin) or "<unnamed>") for pin in sorted(group.pins)
+        (item.pin, item.function or "<unnamed>") for item in source.native_pin_functions
     )
     has_compound_function = any(
         power_function_key(function) is None and connector_power_function_key(function) == category
@@ -192,10 +195,43 @@ def project_repeated_connector_pin_evidence(
     """Project a repeated-function record and its role context to stable wire fields."""
     if dict(source.group.pins) != dict(source.pin_assignments):
         raise ValueError("Repeated connector pin assignments changed after source capture")
-    evidence = dict(source.pin_assignments)
-    evidence.update(
-        connector_group_evidence(source.group, source.observed, source.reviewed_connector_pins)
+    return project_repeated_connector_pin_report_source(
+        repeated_connector_pin_report_source_from_scan(source)
     )
+
+
+def repeated_connector_pin_report_source_from_scan(
+    source: RepeatedConnectorPinFindingEvidence,
+) -> ConnectorRepeatedPinCandidateSource:
+    """Retain the exact pin-function and reviewed return-role context for a candidate."""
+    if dict(source.group.pins) != dict(source.pin_assignments):
+        raise ValueError("Repeated connector pin assignments changed after source capture")
+    return ConnectorRepeatedPinCandidateSource(
+        group=source.group,
+        native_pin_functions=tuple(
+            ConnectorPinFunctionSource(pin=pin, function=source.observed.pin_functions.get(pin))
+            for pin in sorted(source.group.pins, key=lambda item: (item.casefold(), item))
+        ),
+        reviewed_return_pins=tuple(
+            sorted(
+                (
+                    pin
+                    for pin in source.group.pins
+                    if (mapped := source.reviewed_connector_pins.get(pin)) is not None
+                    and mapped.role == "return"
+                ),
+                key=lambda item: (item.casefold(), item),
+            )
+        ),
+    )
+
+
+def project_repeated_connector_pin_report_source(
+    source: ConnectorRepeatedPinCandidateSource,
+) -> CandidateEvidenceProjection:
+    """Project the same complete candidate evidence from current or restored rows."""
+    evidence = dict(source.group.pins)
+    evidence.update(connector_group_report_evidence(source))
     return CandidateEvidenceProjection(
         rule_id="connector.repeated_pin_function",
         evidence=evidence,
@@ -239,6 +275,97 @@ ConnectorPeerPinAssignmentSource: TypeAlias = (
 )
 
 
+def connector_peer_pin_assignment_outlier_subject(
+    source: ConnectorPeerPinAssignmentOutlier,
+) -> str:
+    """Return the stable subject for a generic connector assignment outlier."""
+    if source.peer_identity_basis == "part_id":
+        return f"PART_ID {source.peer_identity} pin {source.pin_number}"
+    return f"{source.symbol} pin {source.pin_number}"
+
+
+def connector_peer_pin_assignment_outlier_message(
+    source: ConnectorPeerPinAssignmentOutlier,
+) -> str:
+    """Describe the outlier evidence without asserting the peers should be common."""
+    if source.peer_identity_basis == "part_id":
+        if source.common_anchor_pin_numbers:
+            anchors = ", ".join(source.common_anchor_pin_numbers)
+            message = (
+                "Fitted connector symbol aliases with this native PART_ID assign a "
+                "numeric-only pin-function contact to a minority net. Their value, "
+                "footprint, pin inventory, function, and electrical-type metadata match, "
+                f"and pin(s) {anchors} provide exact common-net anchors. Review the approved "
+                "pinout and intentional per-port isolation; matching identity and anchors "
+                "do not prove the target nets must be common."
+            )
+        else:
+            message = (
+                "Fitted connector symbol aliases with this native PART_ID have an unconnected "
+                "or minority assignment on the same generic pin, and their value, footprint, "
+                "pin inventory, function, and electrical-type metadata match. Review the approved "
+                "pinout and intentional per-port isolation; matching part identity does not prove "
+                "the nets must be common."
+            )
+    else:
+        message = (
+            "The same pin number on fitted instances of this exact connector symbol has "
+            "an unconnected or minority assignment, and at least one peer has no "
+            "meaningful native pin-function role. Review the approved pinout and any "
+            "intentional per-port isolation; matching symbol contacts do not prove that "
+            "their nets must be common."
+        )
+    if source.peer_assignment_group is not None:
+        message += " The comparison is scoped by a source-reviewed peer-assignment group."
+    return message
+
+
+def connector_peer_pin_assignment_divergence_subject(
+    source: ConnectorPeerPinAssignmentDivergence,
+) -> str:
+    """Return the stable subject for one fully assigned peer divergence."""
+    if source.peer_identity_basis == "part_id":
+        return f"PART_ID {source.peer_identity} pin {source.pin_number}"
+    return f"{source.symbol} pin {source.pin_number}"
+
+
+def connector_peer_pin_assignment_divergence_message(
+    source: ConnectorPeerPinAssignmentDivergence,
+) -> str:
+    """Describe assignment differences without declaring whether they should match."""
+    if source.peer_identity_basis == "part_id":
+        if source.common_anchor_pin_numbers:
+            anchors = ", ".join(source.common_anchor_pin_numbers)
+            message = (
+                "Fitted connector symbol aliases with this native PART_ID assign a "
+                "numeric-only pin-function contact to different nets, and their value, "
+                "footprint, pin inventory, function, and electrical-type metadata match. "
+                f"Pin(s) {anchors} provide exact common-net anchors. Review the approved "
+                "pinout to decide whether these assignments should match or are intentionally "
+                "independent; identity and anchors do not establish a required connection."
+            )
+        else:
+            message = (
+                "Fitted connector symbol aliases with this native PART_ID assign a generic pin "
+                "to different nets, and their value, footprint, pin inventory, function, and "
+                "electrical-type metadata match. Review the approved pinout to decide whether "
+                "these assignments should match or are intentionally independent; matching part "
+                "identity does not establish a required connection."
+            )
+    else:
+        message = (
+            "Fitted instances of this exact connector symbol assign the same pin number "
+            "to different nets, and at least one instance has no meaningful native "
+            "pin-function role. KiCad's generic Pin_N placeholder is treated as unknown. "
+            "Review the approved pinout to decide whether these assignments should match "
+            "or are intentionally independent; symbol identity alone does not establish "
+            "a required connection."
+        )
+    if source.peer_assignment_group is not None:
+        message += " The comparison is scoped by a source-reviewed peer-assignment group."
+    return message
+
+
 def project_connector_peer_pin_assignment_evidence(
     source: ConnectorPeerPinAssignmentSource,
 ) -> CandidateEvidenceProjection:
@@ -263,6 +390,8 @@ def project_connector_peer_pin_assignment_evidence(
         evidence["peer_identity_basis"] = ("part_id",)
         evidence["peer_identity"] = (source.peer_identity,)
         evidence["peer_symbols"] = source.peer_symbols
+    if source.common_anchor_pin_numbers:
+        evidence["common_anchor_pin_numbers"] = source.common_anchor_pin_numbers
     if source.peer_assignment_group is not None:
         evidence["peer_assignment_group"] = (source.peer_assignment_group,)
         evidence["peer_assignment_basis"] = source.peer_assignment_basis

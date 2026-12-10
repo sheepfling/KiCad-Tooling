@@ -7,6 +7,8 @@ import json
 from collections import Counter
 from typing import Literal
 
+from pydantic import TypeAdapter
+
 from .design_lint_connectivity_snapshot import (
     compare_connectivity_snapshots,
     compare_pin_metadata_snapshots,
@@ -16,16 +18,30 @@ from .design_lint_connectivity_snapshot_models import (
     DesignLintConnectivitySnapshot,
     DesignLintPinMetadataChange,
 )
-from .design_lint_finding_models import DesignLintFinding
+from .design_lint_reconciliation_identity import (
+    design_lint_report_evidence_sha256,
+    design_lint_report_sha256,
+    ordered_design_lint_findings,
+    same_pcb_component_inventory_evidence,
+)
+from .design_lint_reconciliation_identity import (
+    normalize_per_run_pcb_geometry_snapshot_path as _normalize_per_run_pcb_geometry_snapshot_path,
+)
 from .design_lint_reconciliation_models import (
     DesignLintFindingTransition,
     DesignLintReconciliationReport,
+    DesignLintReportEvidenceChange,
+    DesignLintReportEvidenceField,
 )
 from .design_lint_report_models import DesignLintReport
+from .model_primitives import RepositoryPath
 
-_SEPARATELY_COMPARED_FIELDS = frozenset(
+SEPARATELY_COMPARED_REPORT_FIELDS = frozenset(
     {
         "project_id",
+        "lane",
+        "build_authorized",
+        "review_state",
         "status",
         "source_hashes",
         "netlist_sha256",
@@ -34,6 +50,7 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
         "project_manifest_sha256",
         "policy_path",
         "policy_sha256",
+        "rule_catalog",
         "findings",
         "rule_overrides",
         "stale_ignores",
@@ -41,10 +58,39 @@ _SEPARATELY_COMPARED_FIELDS = frozenset(
     }
 )
 
+MAX_BASELINE_REPORT_BYTES = 10 * 1024 * 1024
+_BASELINE_REPORT_ADAPTER: TypeAdapter[DesignLintReport] = TypeAdapter(DesignLintReport)
+_REPORT_EVIDENCE_FIELD_ADAPTER: TypeAdapter[DesignLintReportEvidenceField] = TypeAdapter(
+    DesignLintReportEvidenceField
+)
 
-def _report_sha256(report: DesignLintReport) -> str:
-    payload = json.dumps(report.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+def normalize_per_run_pcb_geometry_snapshot_path(
+    value: RepositoryPath | None,
+) -> RepositoryPath | None:
+    """Retain the existing import path for the shared path normalizer."""
+    return _normalize_per_run_pcb_geometry_snapshot_path(value)
+
+
+def parse_baseline_design_lint_report(payload: str | bytes) -> DesignLintReport:
+    """Parse one serialized baseline under the shared CLI/MCP input limit."""
+    encoded = payload.encode("utf-8") if isinstance(payload, str) else payload
+    if len(encoded) > MAX_BASELINE_REPORT_BYTES:
+        raise ValueError("Baseline design-lint report exceeds the 10 MiB input limit")
+    return _BASELINE_REPORT_ADAPTER.validate_json(encoded)
+
+
+def _report_evidence_change(
+    baseline: DesignLintReport,
+    current: DesignLintReport,
+    report_field_name: str,
+) -> DesignLintReportEvidenceChange:
+    report_field = _REPORT_EVIDENCE_FIELD_ADAPTER.validate_python(report_field_name)
+    return DesignLintReportEvidenceChange(
+        report_field=report_field,
+        baseline_sha256=design_lint_report_evidence_sha256(baseline, report_field),
+        current_sha256=design_lint_report_evidence_sha256(current, report_field),
+    )
 
 
 def _connectivity_sha256(snapshot: DesignLintConnectivitySnapshot | None) -> str | None:
@@ -81,23 +127,6 @@ def _finding_transitions(
             )
         )
     return tuple(rows)
-
-
-def _ordered_findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
-    """Retain raw report findings even when duplicate keys prevent safe matching."""
-    return tuple(
-        sorted(
-            report.findings,
-            key=lambda item: (
-                item.fingerprint,
-                item.rule_id,
-                item.subject,
-                item.disposition,
-                item.reason or "",
-                json.dumps(item.model_dump(mode="json"), sort_keys=True, separators=(",", ":")),
-            ),
-        )
-    )
 
 
 def _input_issue(report: DesignLintReport, label: str) -> str | None:
@@ -227,8 +256,21 @@ def reconcile_design_lint_reports(
     changed_evidence_fields = tuple(
         name
         for name in DesignLintReport.model_fields
-        if name not in _SEPARATELY_COMPARED_FIELDS
-        and getattr(baseline, name) != getattr(current, name)
+        if name not in SEPARATELY_COMPARED_REPORT_FIELDS
+        and (
+            not same_pcb_component_inventory_evidence(
+                baseline.pcb_component_inventory,
+                current.pcb_component_inventory,
+            )
+            if name == "pcb_component_inventory"
+            else getattr(baseline, name) != getattr(current, name)
+        )
+    )
+    evidence_changes = tuple(
+        sorted(
+            (_report_evidence_change(baseline, current, name) for name in changed_evidence_fields),
+            key=lambda item: item.report_field,
+        )
     )
     if changed_evidence_fields:
         context_changes.append("Report evidence changed: " + ", ".join(changed_evidence_fields))
@@ -286,6 +328,7 @@ def reconcile_design_lint_reports(
     changed = (
         any(item.kind != "PERSISTING" for item in transitions)
         or bool(context_changes)
+        or bool(evidence_changes)
         or bool(connectivity_changes)
         or bool(pin_metadata_changes)
     )
@@ -297,8 +340,8 @@ def reconcile_design_lint_reports(
         status=status,
         baseline_project_id=baseline.project_id,
         current_project_id=current.project_id,
-        baseline_report_sha256=_report_sha256(baseline),
-        current_report_sha256=_report_sha256(current),
+        baseline_report_sha256=design_lint_report_sha256(baseline),
+        current_report_sha256=design_lint_report_sha256(current),
         baseline_status=baseline.status,
         current_status=current.status,
         baseline_native_status=baseline.native_status,
@@ -334,10 +377,11 @@ def reconcile_design_lint_reports(
         current_stale_ignores=tuple(
             sorted(current.stale_ignores, key=lambda item: (item.rule_id, item.fingerprint))
         ),
-        baseline_findings=_ordered_findings(baseline),
-        current_findings=_ordered_findings(current),
+        baseline_findings=ordered_design_lint_findings(baseline),
+        current_findings=ordered_design_lint_findings(current),
         baseline_issues=baseline.issues,
         current_issues=current.issues,
+        evidence_changes=evidence_changes,
         context_changes=tuple(context_changes),
         transitions=transitions,
         issue=issue,

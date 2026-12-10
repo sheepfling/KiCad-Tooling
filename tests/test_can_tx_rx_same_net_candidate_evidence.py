@@ -48,3 +48,14 @@ def test_candidate_report_fields_must_match_the_source_projection() -> None:
 
     with pytest.raises(ValueError, match="typed source projection"):
         replace(candidate, evidence={"net": ("STALE_NET",)})
+
+
+def test_casefold_alias_assigned_to_another_net_is_ambiguous() -> None:
+    (candidate,) = can_tx_rx_same_net_candidates(can_tx_rx_same_net_netlist())
+    source = candidate.source_evidence
+    ambiguous = source.observed.model_copy(
+        update={"nets": {**source.observed.nets, "AUX": ("u1.1",)}}
+    )
+
+    with pytest.raises(ValueError, match="unique native assignments"):
+        replace(source, observed=ambiguous)

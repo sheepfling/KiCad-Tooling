@@ -8,6 +8,10 @@ from .design_lint_component_terminal_candidate_evidence import (
     ComponentTerminalSameNetEvidence,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 
 RULE_ID = "component.mosfet_drain_source_same_net"
 GATE_SOURCE_RULE_ID = "component.mosfet_gate_source_same_net"
@@ -24,10 +28,7 @@ def mosfets_with_drain_source_on_same_net(
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[ComponentTerminalCandidate] = []
     for reference, symbol in sorted(
@@ -91,10 +92,7 @@ def mosfets_with_gate_source_on_same_net(
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[ComponentTerminalCandidate] = []
     for reference, symbol in sorted(
@@ -159,10 +157,7 @@ def mosfets_with_gate_drain_on_same_net(
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[ComponentTerminalCandidate] = []
     for reference, symbol in sorted(

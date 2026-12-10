@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+from .ci_hosted_pcb_fixture_support import SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
 from .ci_hosted_pcb_switching_loop_context import SwitchingLoopContext
 from .hwrepo.evidence import digest
 from .hwrepo.pcb_reference_plane_models import (
@@ -151,7 +152,7 @@ def verify_switching_loop_geometry_cases(ctx: SwitchingLoopContext):
                     )
                 stack = {layer.casefold() for layer in snapshot.copper_layers}
                 if (
-                    snapshot.schema_version not in {"10", "11", "12", "13", "14", "15"}
+                    snapshot.schema_version not in SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
                     or snapshot.board_sha256 != source_hash
                     or snapshot.kicad_version != ctx.config.kicad_version
                     or (snapshot.image != ctx.config.image)

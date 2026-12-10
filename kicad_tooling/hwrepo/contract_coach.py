@@ -14,28 +14,27 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, Protocol, TypeVar
 
-from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
+from kicad_tooling.hwrepo.command_evidence_models import (
+    CommandEvidence,
+    command_evidence_for_timeout,
+)
 from kicad_tooling.hwrepo.contract_coach_models import (
     ContractCoachReport,
     ContractDifference,
 )
+from kicad_tooling.hwrepo.electrical_project_context import (
+    resolve_electrical_project_context,
+)
 from kicad_tooling.hwrepo.native_project_validation_models import ValidationSummary
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.project_models import (
-    HarnessInterfaceValidationContract,
-    PcbOnlyValidationContract,
-    PcbValidationContract,
     ProjectConfig,
     ProjectKind,
-    SchematicValidationContract,
-    SystemWiringValidationContract,
 )
 
 from .connector_identity import similar_connector_pin_groups
 from .contracts import read_model, repo_path, write_model
-from .discovery import load_config
 from .evidence import digest
-from .kicad_compatibility import require_cli_profile
 from .native_netlist_evidence import (
     capture_native_netlist_evidence,
     native_netlist_evidence_matches,
@@ -44,10 +43,12 @@ from .native_netlist_evidence import (
 from .native_report_parsing import read_netlist
 from .native_summary_binding import validate_native_summary_binding
 from .native_toolchain import cli_executable
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .project_source_hashes import hash_project_sources as hashes
 from .return_nets import return_net_groups
-from .selection import resolve_project
-from .source_state_models import SourceHashInventory
 
 Item = TypeVar("Item")
 
@@ -79,24 +80,11 @@ def run_command(root: Path, argv: tuple[str, ...], timeout: int = 180) -> Comman
             stderr=result.stderr,
         )
     except subprocess.TimeoutExpired as exc:
-        stdout_value: str | bytes | None = exc.stdout
-        stderr_value: str | bytes | None = exc.stderr
-        stdout: str = (
-            stdout_value.decode(errors="replace")
-            if isinstance(stdout_value, bytes)
-            else stdout_value or ""
-        )
-        stderr: str = (
-            stderr_value.decode(errors="replace")
-            if isinstance(stderr_value, bytes)
-            else stderr_value or ""
-        )
-        return CommandEvidence(
-            argv=argv,
-            started_utc=started,
-            returncode=124,
-            stdout=stdout,
-            stderr=stderr,
+        return command_evidence_for_timeout(
+            argv,
+            started,
+            stdout=exc.stdout,
+            stderr=exc.stderr,
             error=f"Timed out after {timeout} seconds",
         )
     except OSError as exc:
@@ -239,47 +227,6 @@ class AutoNetlistRunner:
         return self.selected.export(root, config, output)
 
 
-def project_context(
-    root: Path, project_id: str
-) -> tuple[ProjectConfig, NetlistContract, SourceHashInventory]:
-    """Resolve only a schematic-backed island and its complete declared inputs."""
-    project = resolve_project(root, project_id)
-    if project.kind is ProjectKind.PCB_ONLY:
-        raise ValueError(
-            "PCB-only has no authoritative schematic or electrical contract. "
-            "Add and review a schematic, then migrate this island to pcb."
-        )
-    if project.kind not in {ProjectKind.PCB, ProjectKind.SCHEMATIC}:
-        raise ValueError("Contract coaching is for pcb or schematic projects only")
-    config = load_config(root, project.config)
-    require_cli_profile(config)
-    if config.project_id != project_id or config.kind is not project.kind:
-        raise ValueError("Project manifest and resolved configuration disagree")
-    validation: (
-        PcbValidationContract
-        | PcbOnlyValidationContract
-        | SchematicValidationContract
-        | SystemWiringValidationContract
-        | HarnessInterfaceValidationContract
-    ) = config.validation
-    if not isinstance(validation, (PcbValidationContract, SchematicValidationContract)):
-        raise TypeError("Project has no electrical component/net contract")
-    current = hashes(root, config.source_roots)
-    if set(current) != set(config.required_inputs):
-        raise ValueError(
-            "Declared source inventory differs from current design files; "
-            "repair project.json before coaching"
-        )
-    return (
-        config,
-        NetlistContract(
-            components=validation.components,
-            nets=validation.nets,
-        ),
-        current,
-    )
-
-
 def category_differences(
     kind: Literal["component", "net"],
     actual: Mapping[str, Item],
@@ -407,17 +354,40 @@ def blocked_report(
     )
 
 
-def inspect_summary(root: Path, project_id: str, native_summary: Path) -> ContractCoachReport:
+def inspect_summary(
+    root: Path,
+    project_id: str,
+    native_summary: Path,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> ContractCoachReport:
     """Accept a failed contract check only when the export and source are sound."""
     root = root.resolve()
     summary_path = native_summary / "summary.json" if native_summary.is_dir() else native_summary
     kind: ProjectKind | None = None
     try:
-        config, authored, current = project_context(root, project_id)
+        configuration_sources = project_configuration_sources or (
+            capture_project_configuration_by_id(root, project_id)
+        )
+        if configuration_sources.project.id != project_id:
+            raise ValueError("Captured project configuration belongs to another project")
+        context = resolve_electrical_project_context(
+            root,
+            project_id,
+            project_config_document=configuration_sources.config_document,
+        )
+        config = context.project_config
+        authored = context.authored_contract
+        current = context.source_hashes
         kind = config.kind
         initial_evidence = capture_native_netlist_evidence(summary_path)
         summary = read_model(summary_path, ValidationSummary)
-        validate_native_summary_binding(summary, config, current)
+        validate_native_summary_binding(
+            summary,
+            config,
+            current,
+            configuration_sources.toolchains_catalog_source,
+        )
         validate_native_netlist_export(summary_path, summary, initial_evidence)
         netlist_path = summary_path.parent / "netlist.xml"
         netlist_hash = initial_evidence.netlist_sha256
@@ -429,6 +399,7 @@ def inspect_summary(root: Path, project_id: str, native_summary: Path) -> Contra
             )
         if not native_netlist_evidence_matches(summary_path, initial_evidence):
             raise ValueError("Native netlist evidence changed while reading the validation summary")
+        configuration_sources.require_current(root, label="Contract-coach project configuration")
         if hashes(root, config.source_roots) != current:
             raise ValueError("Declared source changed while reading native evidence")
         return ready_report(
@@ -446,6 +417,18 @@ def inspect_summary(root: Path, project_id: str, native_summary: Path) -> Contra
         )
 
 
+def receipt_directory_path(root: Path, output: Path) -> Path:
+    """Resolve and validate a planned receipt path below ignored build/."""
+    root = root.resolve()
+    try:
+        relative = output.relative_to(root) if output.is_absolute() else output
+    except ValueError as exc:
+        raise ValueError("Contract-coach receipts must be under ignored build/") from exc
+    if not relative.parts or relative.parts[0] != "build":
+        raise ValueError("Contract-coach receipts must be under ignored build/")
+    return repo_path(root, relative.as_posix())
+
+
 def receipt_directory(root: Path, project_id: str, output: Path | None) -> Path:
     """Create a fresh write-once receipt only below ignored build/."""
     root = root.resolve()
@@ -453,13 +436,7 @@ def receipt_directory(root: Path, project_id: str, output: Path | None) -> Path:
         parent = repo_path(root, "build/contract-coach")
         parent.mkdir(parents=True, exist_ok=True)
         return Path(tempfile.mkdtemp(prefix=f"{project_id}-", dir=parent))
-    try:
-        relative = output.relative_to(root) if output.is_absolute() else output
-    except ValueError as exc:
-        raise ValueError("Contract-coach receipts must be under ignored build/") from exc
-    if not relative.parts or relative.parts[0] != "build":
-        raise ValueError("Contract-coach receipts must be under ignored build/")
-    directory = repo_path(root, relative.as_posix())
+    directory = receipt_directory_path(root, output)
     directory.mkdir(parents=True, exist_ok=False)
     return directory
 
@@ -469,6 +446,8 @@ def capture(
     project_id: str,
     output: Path,
     runner: NetlistRunner,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ContractCoachReport:
     """Export an observed netlist using exact local KiCad or a digest-pinned image."""
     root = root.resolve()
@@ -483,7 +462,25 @@ def capture(
         output = repo_path(root, relative.as_posix())
         if not output.is_dir():
             raise ValueError("Netlist capture needs a fresh ignored receipt directory")
-        config, authored, current = project_context(root, project_id)
+        if project_configuration_sources is not None:
+            if project_configuration_sources.project.id != project_id:
+                raise ValueError("Netlist capture belongs to a different project")
+            project_configuration_sources.require_current(
+                root,
+                label="Netlist capture configuration",
+            )
+        context = resolve_electrical_project_context(
+            root,
+            project_id,
+            project_config_document=(
+                None
+                if project_configuration_sources is None
+                else project_configuration_sources.config_document
+            ),
+        )
+        config = context.project_config
+        authored = context.authored_contract
+        current = context.source_hashes
         kind = config.kind
         version = runner.version(root, config)
         selected_runner = getattr(runner, "selected_runner", None)
@@ -516,6 +513,11 @@ def capture(
         if hashes(root, config.source_roots) != current:
             raise ValueError(
                 "Declared source changed during netlist capture; rerun against saved source"
+            )
+        if project_configuration_sources is not None:
+            project_configuration_sources.require_current(
+                root,
+                label="Netlist capture configuration",
             )
         return ready_report(
             project_id,

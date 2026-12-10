@@ -23,6 +23,7 @@ RULE_IDS = (
     "connector.footprint_named_signal_output_open_outlier",
     "connector.footprint_named_passive_open_outlier",
     "connector.footprint_named_signal_mode_dependent_open_outlier",
+    "connector.footprint_passive_supply_open_outlier",
 )
 
 
@@ -70,3 +71,22 @@ def test_named_open_roles_use_the_typed_scan_and_coverage_owner() -> None:
     for rule in rules:
         assert rule.implementation_owner in rule.implementation_refs
         assert required_refs <= set(rule.implementation_refs)
+
+
+def test_named_open_report_rows_replay_through_a_separate_typed_owner() -> None:
+    model_path = HWREPO / "connector_footprint_named_open_report_models.py"
+    adapter_path = HWREPO / "connector_footprint_named_open_report_candidates.py"
+    coverage_path = HWREPO / "connector_footprint_peer_coverage_models.py"
+    validation_path = HWREPO / "design_lint_report_connector_peer_pin_validation.py"
+    for path in (model_path, adapter_path, coverage_path, validation_path):
+        assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    model_text = model_path.read_text(encoding="utf-8")
+    adapter_text = adapter_path.read_text(encoding="utf-8")
+    coverage_text = coverage_path.read_text(encoding="utf-8")
+    validation_text = validation_path.read_text(encoding="utf-8")
+    assert "class ConnectorFootprintNamedOpenCandidateSource" in model_text
+    assert "connector_footprint_named_open_report_source" in adapter_text
+    assert "project_connector_named_open_fields" in adapter_text
+    assert "footprint_named_open_outlier_candidate_sources" in coverage_text
+    assert "validate_connector_footprint_named_open_outlier_findings" in validation_text

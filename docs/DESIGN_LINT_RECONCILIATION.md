@@ -20,6 +20,31 @@ The baseline path is relative to `--root`. The CLI reads the current native
 summary and compares it with that saved report. MCP exposes the same typed
 comparison as `reconcile_design_lint`, taking the prior report as serialized
 JSON and the current summary as a repository-relative generated artifact.
+Both surfaces cap the serialized baseline at 10 MiB and validate it before
+starting the current native inspection, so oversized inputs fail consistently
+without running the scan.
+
+To keep the exact current report with the comparison, opt in to the JSON
+readback:
+
+```sh
+kicad-team design-lint \
+  --root . \
+  --project controller \
+  --native-summary build/validation/controller/summary.json \
+  --baseline-report .kicad-team/design-lint-baseline.json \
+  --include-current-report \
+  --format json
+```
+
+The response has `reconciliation` and `current_report` fields. The report is
+the same typed object used for that reconciliation, so this option does not
+run a second inspection or create a receipt. The readback validates the
+canonical current-report digest, the current source and policy identities,
+and each changed-field digest against the nested report. MCP exposes the same
+contract as the separate read-only
+`reconcile_design_lint_with_current_report` tool. The existing compact CLI
+output and `reconcile_design_lint` MCP tool remain the default.
 
 The comparison requires both reports to identify the same project and include
 source hashes, a native netlist hash, and a design-lint catalog digest. It
@@ -31,6 +56,21 @@ changes are also surfaced. A changed or no-longer-reported finding returns
 `REVIEW`; persistent open findings and a current report that remains `REVIEW` or
 `FAIL` also keep the result at `REVIEW`. Missing or mismatched evidence returns
 `BLOCKED`.
+
+Reconciliation schema v4 also returns an `evidence_changes` entry for each
+changed report field not represented by a more specific comparison. Each row
+has a constrained `report_field` and baseline/current SHA-256 digests. The
+digests identify the field payload within the report hashes above; consumers
+must retain or reopen the typed reports to inspect its values. The PCB
+component-inventory field digest normalizes the generated run ID in its
+snapshot path, matching the semantic comparison below.
+
+PCB geometry capture stores a fresh per-run receipt path in each report.
+Reconciliation ignores only the generated run ID in that path when comparing
+report evidence; it still compares the snapshot digest and every other field.
+The exact paths and report hashes remain in the saved reports, so reviewers can
+open either receipt while a path-only change does not appear as changed design
+evidence.
 
 This is a comparison gate, not a finding filter. Persistent `IGNORED` and
 `RULE_OFF` findings remain visible, and a `NO_LONGER_REPORTED` transition does
@@ -132,6 +172,10 @@ The first rules are:
   instances. Tied assigned-net patterns do not nominate an arbitrary outlier
   and are left to `connector.peer_pin_assignment_divergence`. This can
   localize an open generic contact that named-function checks cannot identify.
+  For cross-symbol `PART_ID` aliases, numeric-only pin-function labels can
+  also be reviewed when every target contact has exactly one assigned net and
+  another pin in the same peer scope provides an exact common-net anchor.
+  Numeric open contacts stay with `connector.generic_peer_pin_open_outlier`.
   Digest-pinned native fixtures verify the minimum two-connector open-contact
   case, an explicit no-connect-marker fault, and the common-net control on
   KiCad 10.0.0 and 10.0.5. The marked-open pin still receives a REVIEW prompt:
@@ -158,7 +202,9 @@ The first rules are:
   (absent or generic `Pin_N`), fewer than two peers may have meaningful role
   metadata, and no unique most-common assignment may exist. It covers two-peer, tied, or
   all-distinct assignments that the outlier rule cannot localize to one unique
-  most-common net. Review the external pinout to
+  most-common net. For cross-symbol `PART_ID` aliases it also reviews
+  numeric-only pin-function labels, but only when another pin in that same peer
+  scope supplies an exact common-net anchor. Review the external pinout to
   decide whether those contacts have a common role; the checker does not assume
   they should be joined. It ignores DNP instances, leaves open contacts to the
   outlier and named-pin rules, and supports the same per-project `review`,
@@ -1182,8 +1228,10 @@ have been connected.
 - `power.regulator_feedback_mismatch` runs only when a project supplies
   `design_lint.regulator_feedback_map`. It checks explicitly mapped adjustable
   regulators with a conventional two-resistor feedback divider, then compares
-  the nominal DC output interval with the authored target. It does not infer
-  device roles or reference voltage from a part name.
+  the nominal DC output interval with the authored target. When both mapped
+  resistors have an authored maximum tolerance and basis, it also compares the
+  independent worst-case output interval with that target. It does not infer
+  device roles, tolerances, or reference voltage from a part name.
 - `filter.rc_corner_mismatch` runs only when a project supplies
   `design_lint.rc_filter_map`. It checks the mapped first-order series-R and
   shunt-C topology, nominal values, and corner range. It does not infer a filter

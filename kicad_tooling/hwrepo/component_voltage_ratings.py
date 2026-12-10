@@ -5,24 +5,16 @@ from __future__ import annotations
 from .component_rating_models import ComponentVoltageRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 
 
 def component_voltage_rating_checks(
     spec: ComponentVoltageRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare ratings only when exact native component and pin evidence match."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.known_pin_keys
     components = {
         reference.casefold(): component for reference, component in observed.components.items()
     }
@@ -89,7 +81,7 @@ def component_voltage_rating_checks(
             zip(requirement.pins, requirement.nets, strict=True), start=1
         ):
             pin_key = pin.casefold()
-            actual_nets = pin_nets.get(pin_key, set())
+            actual_nets = pin_nets.get(pin_key, frozenset())
             if pin_key not in known_pins:
                 detail = f"{pin} is absent from the native symbol pin inventory"
                 pin_ok = False

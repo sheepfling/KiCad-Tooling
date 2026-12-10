@@ -8,10 +8,11 @@ from typing import TypeAlias
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .i2c_address_models import (
     I2cAddressCoverageReport,
-    I2cAddressMap,
     I2cResponderAddressCoverageEntry,
+    I2cUnmappedResponderCoverage,
+    UnmappedI2cResponder,
 )
-from .i2c_addressing import UnmappedI2cResponder, format_i2c_address
+from .i2c_addressing import format_i2c_address
 
 
 def _validate_coverage_source(coverage: I2cAddressCoverageReport) -> None:
@@ -69,21 +70,16 @@ class I2cAddressCollisionEvidence:
 
 @dataclass(frozen=True, slots=True)
 class I2cUnmappedResponderEvidence:
-    """A typed native responder hint paired with the map state used to find it."""
+    """A native responder hint retained by its source-bound inventory report."""
 
     responder: UnmappedI2cResponder
-    address_map: I2cAddressMap | None
+    coverage: I2cUnmappedResponderCoverage
 
     def __post_init__(self) -> None:
-        if self.address_map is None:
-            return
-        mapped_references = {
-            item.reference.casefold()
-            for segment in self.address_map.segments
-            for item in segment.responders
-        }
-        if self.responder.reference.casefold() in mapped_references:
-            raise ValueError("Mapped I2C responders cannot be marked as unmapped")
+        if self.coverage.status != "COMPLETE":
+            raise ValueError("Unmapped I2C responder findings require complete inventory coverage")
+        if not any(item is self.responder for item in self.coverage.responders):
+            raise ValueError("I2C unmapped responder must be the exact retained inventory row")
 
 
 I2cAddressFindingEvidence: TypeAlias = (
@@ -155,7 +151,9 @@ def project_i2c_address_evidence(
             "SCL_pins": responder.scl_pins,
             "assigned_net_pairs": tuple(f"{sda} / {scl}" for sda, scl in responder.signal_pairs),
             "address_map": (
-                ("configured",) if source.address_map is not None else ("not_configured",)
+                ("configured",)
+                if source.coverage.address_map_sha256 is not None
+                else ("not_configured",)
             ),
         },
     )

@@ -10,7 +10,7 @@ from typing import Literal, Protocol, TypeVar
 from pydantic import BaseModel
 
 from .command_evidence_models import CommandEvidence
-from .models import Digest
+from .model_primitives import Digest
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 
 PcbRuleMode = Literal["review", "block", "off"]

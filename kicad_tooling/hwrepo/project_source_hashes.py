@@ -6,13 +6,18 @@ import stat
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 from typing import Literal
 
 from .contracts import repo_path
 from .evidence import digest
 from .model_primitives import Digest, RepositoryPath
-from .source_state_models import SourceHashInventory
+from .source_state_models import (
+    SourceHashComparisonMode,
+    SourceHashInventory,
+    SourceInventoryComparisonBasis,
+    SourceInventoryFreshnessResult,
+    freeze_path_digest_inventory,
+)
 
 ProjectSourceInputState = Literal["MISSING", "UNAVAILABLE", "EVALUATED"]
 
@@ -28,12 +33,18 @@ class ProjectSourceInventoryInput:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "source_roots", tuple(self.source_roots))
-        object.__setattr__(self, "inventory", MappingProxyType(dict(self.inventory)))
+        object.__setattr__(self, "inventory", freeze_path_digest_inventory(self.inventory))
+        if self.state not in ("MISSING", "UNAVAILABLE", "EVALUATED"):
+            raise ValueError(f"Unsupported project source inventory state: {self.state}")
         if self.state == "EVALUATED":
+            if not self.source_roots or any(not item for item in self.source_roots):
+                raise ValueError("Evaluated source inventories require non-empty declared roots")
             if self.issue is not None:
                 raise ValueError("Evaluated source inventories cannot have an availability issue")
-        elif self.inventory or self.issue is None:
-            raise ValueError("Unavailable source inventories require an issue and no hashes")
+        elif self.inventory or not self.issue or not self.issue.strip():
+            raise ValueError(
+                "Unavailable source inventories require a non-empty issue and no hashes"
+            )
 
 
 def is_local_kicad_state(path: Path) -> bool:
@@ -73,7 +84,62 @@ def hash_project_sources(
                 if key in result:
                     raise ValueError(f"Overlapping source roots include: {key}")
                 result[key] = digest(path)
-    return result
+    return freeze_path_digest_inventory(result)
+
+
+def compare_source_inventory_freshness(
+    root: Path,
+    current: SourceHashInventory,
+    expected: SourceHashInventory,
+    *,
+    mode: SourceHashComparisonMode,
+) -> SourceInventoryFreshnessResult:
+    """Compare one recorded inventory using explicit scope and freshness states."""
+    return capture_source_inventory_comparison(
+        root, current, expected, mode=mode
+    ).freshness_result()
+
+
+def capture_source_inventory_comparison(
+    root: Path,
+    current: SourceHashInventory,
+    expected: SourceHashInventory,
+    *,
+    mode: SourceHashComparisonMode,
+) -> SourceInventoryComparisonBasis:
+    """Capture enough current path state to replay one freshness comparison."""
+    if mode is SourceHashComparisonMode.EXACT_INVENTORY:
+        return SourceInventoryComparisonBasis(
+            mode=mode,
+            expected_hashes=expected,
+            observed_hashes=current,
+        )
+
+    observed: dict[RepositoryPath, Digest] = {}
+    missing: list[RepositoryPath] = []
+    unavailable: list[RepositoryPath] = []
+    for name in expected:
+        current_digest = current.get(name)
+        if current_digest is not None:
+            observed[name] = current_digest
+            continue
+        try:
+            path = repo_path(root, name)
+            current_digest = digest(path) if path.is_file() else None
+        except (OSError, ValueError):
+            unavailable.append(name)
+            continue
+        if current_digest is None:
+            missing.append(name)
+        else:
+            observed[name] = current_digest
+    return SourceInventoryComparisonBasis(
+        mode=mode,
+        expected_hashes=expected,
+        observed_hashes=observed,
+        missing_paths=tuple(missing),
+        unavailable_paths=tuple(unavailable),
+    )
 
 
 def capture_project_source_inventory(

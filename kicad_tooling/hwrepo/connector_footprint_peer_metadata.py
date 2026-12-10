@@ -10,7 +10,10 @@ from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
 )
-from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScanSource
+from .connector_footprint_peer_pin_types import (
+    ConnectorFootprintPeerPinRoleMetadata,
+    ConnectorFootprintPeerPinScanSource,
+)
 from .connector_identity import native_pin_metadata_is_missing, partition_peer_assignments
 from .design_lint_connector_footprint_peer_metadata_evidence import (
     ConnectorFootprintPeerMetadataCandidate,
@@ -19,6 +22,11 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_metadata_assignment_divergence"
 
@@ -34,19 +42,14 @@ def connector_footprint_peer_pin_metadata_assignment_divergences(
     required as an anchor; the result does not establish that the split nets
     should be connected.
     """
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
     )
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     candidates: list[Candidate] = []
     groups = connector_footprint_peer_candidate_groups(observed, declared_references)
@@ -60,7 +63,7 @@ def connector_footprint_peer_pin_metadata_assignment_divergences(
         pin_numbers = inventory.pin_numbers
         displayed_numbers = inventory.displayed_numbers_by_reference
         for pin_number in pin_numbers:
-            pin_metadata: dict[str, tuple[str, str, str]] = {}
+            pin_metadata: dict[str, ConnectorFootprintPeerPinRoleMetadata] = {}
             for reference in group.references:
                 reference_key = reference.casefold()
                 displayed_pin = displayed_numbers[reference_key][pin_number.casefold()]
@@ -74,13 +77,17 @@ def connector_footprint_peer_pin_metadata_assignment_divergences(
                 ):
                     pin_metadata = {}
                     break
-                pin_metadata[reference_key] = (pin, function_value, electrical_type_value)
+                pin_metadata[reference_key] = ConnectorFootprintPeerPinRoleMetadata(
+                    pin=pin,
+                    function=function_value,
+                    electrical_type=electrical_type_value,
+                )
             if len(pin_metadata) != len(group.references):
                 continue
 
             all_assignments = {
-                pin: tuple(sorted(pin_nets.get(pin.casefold(), ())))
-                for pin, _, _ in pin_metadata.values()
+                metadata.pin: tuple(sorted(pin_net_index.get(metadata.pin.casefold(), frozenset())))
+                for metadata in pin_metadata.values()
             }
             for partition in partition_peer_assignments(
                 all_assignments,
@@ -106,8 +113,14 @@ def connector_footprint_peer_pin_metadata_assignment_divergences(
                 )
                 mismatch_fields = tuple(
                     field
-                    for field, index in (("pin_function", 1), ("pin_electrical_type", 2))
-                    if len({values[index].strip().casefold() for values in scoped_metadata}) > 1
+                    for field, values in (
+                        ("pin_function", (item.function or "" for item in scoped_metadata)),
+                        (
+                            "pin_electrical_type",
+                            (item.electrical_type or "" for item in scoped_metadata),
+                        ),
+                    )
+                    if len({value.strip().casefold() for value in values}) > 1
                 )
                 if not mismatch_fields:
                     continue
@@ -116,7 +129,7 @@ def connector_footprint_peer_pin_metadata_assignment_divergences(
                     pin_number,
                     scope_references,
                     displayed_numbers,
-                    pin_nets,
+                    pin_net_index,
                 )
                 if not anchors:
                     continue

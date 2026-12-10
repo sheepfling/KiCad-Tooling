@@ -6,6 +6,11 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_net_index,
+    netlist_pin_nets_sorted,
+)
 from .power_path_models import PowerPathMap, PowerPathRequirement
 
 
@@ -21,18 +26,9 @@ class PowerPathMismatch:
     issues: tuple[str, ...]
 
 
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
-
-
 def _component_issues(
     observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
     reference: str,
     expected_symbol: str,
     expected_footprint: str,
@@ -80,7 +76,7 @@ def _component_issues(
             if number.casefold() not in actual_numbers:
                 issues.append(f"{pin} is absent from the native pin inventory")
                 continue
-            actual_nets = _pin_nets(observed, pin)
+            actual_nets = netlist_pin_nets_sorted(pin_net_index, pin)
             if actual_nets != (expected_net,):
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")
@@ -104,12 +100,17 @@ def _component_issues(
     return issues
 
 
-def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple[str, ...]:
+def _path_issues(
+    path: PowerPathRequirement,
+    observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
+) -> tuple[str, ...]:
     issues: list[str] = []
     for endpoint in (path.start, path.end):
         issues.extend(
             _component_issues(
                 observed,
+                pin_net_index,
                 endpoint.reference,
                 endpoint.symbol,
                 endpoint.footprint,
@@ -123,6 +124,7 @@ def _path_issues(path: PowerPathRequirement, observed: NetlistContract) -> tuple
         issues.extend(
             _component_issues(
                 observed,
+                pin_net_index,
                 element.reference,
                 element.symbol,
                 element.footprint,
@@ -140,9 +142,12 @@ def power_path_mismatches(
     path_map: PowerPathMap, observed: NetlistContract
 ) -> tuple[PowerPathMismatch, ...]:
     """Compare exact authored path identities and pin/net assignments with a netlist."""
+    if not path_map.paths:
+        return ()
+    pin_net_index = netlist_pin_net_index(observed)
     mismatches: list[PowerPathMismatch] = []
     for path in path_map.paths:
-        issues = _path_issues(path, observed)
+        issues = _path_issues(path, observed, pin_net_index)
         if not issues:
             continue
         mismatches.append(

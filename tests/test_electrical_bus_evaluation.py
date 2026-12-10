@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
+from kicad_tooling.hwrepo.can_termination_models import CanTerminationAnalysis
 from kicad_tooling.hwrepo.electrical_bus_evaluation import (
+    ActiveBusRequirement,
     ElectricalBusEvaluationRequest,
+    Requirement,
     evaluate_electrical_bus_requirements,
 )
 from kicad_tooling.hwrepo.electrical_netlist_evidence import (
@@ -23,6 +27,8 @@ from kicad_tooling.hwrepo.i2c_pullup_models import (
     I2cPullupLineRequirement,
 )
 from kicad_tooling.hwrepo.models import ContractCoachReport
+from kicad_tooling.hwrepo.spi_models import SpiAnalysis
+from kicad_tooling.hwrepo.usb_c_models import UsbCAnalysis
 
 pytestmark = pytest.mark.architecture
 
@@ -84,6 +90,16 @@ def test_concrete_bus_requirement_cannot_claim_no_netlist_was_requested() -> Non
             netlist_evidence=NetlistEvidenceNotRequested(project_id=PROJECT_ID),
             i2c_pullups=_i2c_requirement(),
         )
+
+
+def test_bus_requirement_typevar_is_closed_over_active_requirement_models() -> None:
+    assert Requirement.__bound__ is ActiveBusRequirement
+    assert set(get_args(ActiveBusRequirement)) == {
+        I2cPullupAnalysis,
+        CanTerminationAnalysis,
+        UsbCAnalysis,
+        SpiAnalysis,
+    }
 
 
 def test_unavailable_netlist_fails_only_configured_bus_checks_in_stable_order() -> None:

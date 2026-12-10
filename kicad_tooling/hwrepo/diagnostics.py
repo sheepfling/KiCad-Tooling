@@ -2,351 +2,77 @@
 
 from __future__ import annotations
 
-import csv
-import shlex
-import xml.etree.ElementTree as ET
-from collections import Counter
-from collections.abc import Sequence
 from contextlib import nullcontext
-from pathlib import Path, PureWindowsPath
+from pathlib import Path
 
-from ..platforms import is_windows_host
+from .catalog_source_documents import (
+    CatalogSourceDocument,
+)
 from .contracts import read_model, repo_path
+from .diagnostic_finding_support import (
+    BOM_GUIDE,
+    CHECKS_GUIDE,
+    FIRST_BOARD_GUIDE,
+    IMPORT_GUIDE,
+    finding,
+    quote_argument,
+    report,
+)
+from .diagnostic_input_identity import (
+    DiagnosticFileCapture,
+    NativeSummaryCapture,
+    capture_diagnostic_file,
+    capture_native_summary,
+    closeout_project_diagnostic_inputs,
+)
 from .diagnostic_journal import DiagnosticJournal
-from .diagnostic_operation_models import ImportDiagnosticRequest, ProjectDiagnosticRequest
+from .diagnostic_operation_models import ProjectDiagnosticRequest
+from .diagnostics_bom import (
+    bom_binding_findings,
+    bom_findings,
+    evaluate_bom_findings,
+)
+from .diagnostics_import import (
+    diagnose_import,
+    diagnose_import_request,
+    import_guidance,
+    repository_guidance,
+)
 from .diagnostics_models import DiagnosticFinding, DiagnosticReport
-from .discovery import load_config, load_registry, settings
-from .importing import import_project
-from .layout import workflow_guide
 from .model_inventory import inspect_models
 from .native_project_validation_models import ValidationSummary
-from .part_catalog_models import (
-    PartsCatalog,
-    PartStatus,
+from .part_catalog_models import PartsCatalog
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
 )
-from .project_models import ProjectKind, ProjectManifest, ToolchainsCatalog
-from .project_static_pipeline import run_project_static_pipeline
+from .project_models import ProjectKind
+from .project_static_pipeline import (
+    ProjectStaticPipelineCapture,
+    run_project_static_pipeline,
+    run_project_static_pipeline_capture,
+)
 from .project_static_pipeline_models import (
     ProjectStaticPipelineReport,
     ProjectStaticPipelineRequest,
 )
-from .repository import cad_dependencies, import_source_roots
-from .selection import ProjectSelector, resolve_project_ids
 
-IMPORT_GUIDE = "docs/workflow/IMPORT_WORKFLOW.md"
-CHECKS_GUIDE = "docs/workflow/CHECKS_AND_CI.md"
-FIRST_BOARD_GUIDE = "docs/workflow/FIRST_BOARD.md"
-BOM_GUIDE = "docs/workflow/BOM_POLICY.md"
-
-
-def quote_argument(value: str, windows: bool | None = None) -> str:
-    """Use a copyable argument for the host shell (PowerShell or POSIX)."""
-    use_windows = is_windows_host() if windows is None else windows
-    if use_windows:
-        return "'" + value.replace("'", "''") + "'"
-    return shlex.quote(value)
-
-
-def finding(
-    severity: str, code: str, location: str, observed: str, action: str, guide: str
-) -> DiagnosticFinding:
-    return DiagnosticFinding.model_validate(
-        {
-            "severity": severity,
-            "code": code,
-            "location": location,
-            "observed": observed,
-            "action": action,
-            "guide": guide,
-        }
-    )
-
-
-def report(
-    project_id: str,
-    scope: str,
-    findings: Sequence[DiagnosticFinding],
-    next_command: str,
-    follow_up_command: str | None = None,
-    root: Path | None = None,
-) -> DiagnosticReport:
-    if root is not None:
-        try:
-            findings = [
-                row.model_copy(update={"guide": workflow_guide(root, row.guide)})
-                for row in findings
-            ]
-        except (OSError, ValueError):
-            # Discovery diagnostics must remain readable when the adapter itself is invalid.
-            pass
-    return DiagnosticReport.model_validate(
-        {
-            "project_id": project_id,
-            "scope": scope,
-            "status": "NEEDS_WORK"
-            if any(row.severity == "BLOCKING" for row in findings)
-            else "PASS",
-            "findings": tuple(findings),
-            "next_command": next_command,
-            "follow_up_command": follow_up_command,
-        }
-    )
-
-
-def import_guidance(message: str) -> str:
-    if "matching .kicad_sch or .kicad_pcb" in message:
-        return (
-            "This .kicad_pro has neither a matching schematic nor board. Find the complete "
-            "saved project or choose the correct .kicad_pro. A board without a schematic can "
-            "be imported as pcb_only; do not fabricate a missing design file."
-        )
-    if "Select an existing .kicad_pro" in message:
-        return "Select the actual .kicad_pro file for one complete design, then preview again."
-    if "outside the selected project directory" in message or "is not in the subpath of" in message:
-        return (
-            "Move the referenced sheet and its dependencies into this project, update its "
-            "Sheetfile path in KiCad, then preview the import again. Do not silently drop the sheet."
-        )
-    if "Missing schematic sheet" in message:
-        return (
-            "Find the intended sheet, correct its Sheetfile spelling and case in KiCad, "
-            "and verify the file is present before retrying."
-        )
-    if "Nonportable repository path" in message or "Case-colliding" in message:
-        return (
-            "Rename the source path to a portable, unique spelling and update every KiCad "
-            "reference to it before retrying."
-        )
-    if "Linked source path" in message:
-        return (
-            "Replace the symlink with the actual reviewed project-local asset, or declare a "
-            "shared library dependency, then preview again."
-        )
-    if "Source and destination directories must not overlap" in message:
-        return "Use an external source copy and a distinct destination island, then preview again."
-    if "variable" in message:
-        return (
-            "Resolve the sheet path to a reviewed project-local dependency, update Sheetfile "
-            "in KiCad, and preview again."
-        )
-    return "Repair the named source or project selection, then rerun the dry-run import."
-
-
-def diagnose_import_request(
-    root: Path,
-    request: ImportDiagnosticRequest,
-    journal: DiagnosticJournal | None = None,
-) -> DiagnosticReport:
-    """Preview an import and group omissions without copying the candidate project."""
-    source = request.source
-    project_id = request.project_id
-    toolchain_id = request.toolchain_id
-    if journal is not None:
-        journal.require_scope(root, project_id)
-    root = root.resolve()
-    with journal.stage("import-preview") if journal is not None else nullcontext():
-        preview = import_project(root, source, project_id, toolchain_id, dry_run=True)
-        if journal is not None:
-            journal.save_model("import-preview", preview)
-    findings = [
-        finding(
-            "BLOCKING", "IMPORT", source.as_posix(), issue, import_guidance(issue), IMPORT_GUIDE
-        )
-        for issue in preview.issues
-    ]
-    if preview.status == "PASS":
-        toolchains = read_model(
-            repo_path(root, settings(root).catalogs.toolchains),
-            ToolchainsCatalog,
-        )
-        toolchain = next(item for item in toolchains.toolchains if item.id == toolchain_id)
-        major = toolchain.kicad_version.split(".")[0]
-        copied = frozenset(preview.copied_sha256)
-        source_roots = import_source_roots(copied)
-        source_dir = source.parent.resolve()
-        for name in sorted(copied):
-            path = source_dir / name
-            if path.suffix not in {".kicad_pcb", ".kicad_mod"} and path.name not in {
-                "sym-lib-table",
-                "fp-lib-table",
-            }:
-                continue
-            for issue in cad_dependencies(
-                source_dir,
-                path,
-                source_dir,
-                major,
-                copied,
-                frozenset(source_roots),
-                exposed_inputs=copied,
-            ):
-                guidance = repository_guidance(issue, major)
-                location = f"{source_dir}/{guidance.location}"
-                findings.append(
-                    finding(
-                        "BLOCKING",
-                        "CAD_PATH",
-                        location,
-                        guidance.observed,
-                        guidance.action + " Repair the original source, then preview import again.",
-                        IMPORT_GUIDE,
-                    )
-                )
-    if preview.excluded:
-        counts = Counter(preview.excluded.values())
-        actions = {
-            "generated export": "Regenerate working Gerbers, drills or other exports from the "
-            "imported source under ignored build/; do not commit the old export.",
-            "local state or build output": "Leave caches, preferences and prior build outputs "
-            "behind. Recreate them locally only if needed.",
-            "artifact restricted by repository hygiene; review separately": "Inspect the excluded list for authored documentation or assets. Move needed "
-            "source into an allowed project path under an explicit team policy; keep vendor "
-            "packages and generated media outside the source repository.",
-            "separate nested project; import independently": "Preview and import that separate "
-            "design using its own .kicad_pro and project ID.",
-            "separate sibling project; import independently": "Preview and import that separate "
-            "design using its own .kicad_pro and project ID.",
-            "schematic outside the selected hierarchy": "Check whether this is an unused "
-            "backup or a separate design. Never silently discard a sheet referenced "
-            "by the selected schematic.",
-        }
-        for reason, count in sorted(counts.items()):
-            examples = [name for name, value in preview.excluded.items() if value == reason][:3]
-            findings.append(
-                finding(
-                    "REVIEW",
-                    "IMPORT_EXCLUSIONS",
-                    source.parent.as_posix(),
-                    f"{count} excluded as {reason}; examples: {', '.join(examples)}",
-                    actions.get(
-                        reason, "Review the excluded list in import-preview.json before copying."
-                    ),
-                    IMPORT_GUIDE,
-                )
-            )
-    command = (
-        "python -B -m kicad_tooling.template "
-        + ("diagnose" if any(row.severity == "BLOCKING" for row in findings) else "import-project")
-        + f" --root {quote_argument(str(root))} --source {quote_argument(str(source))} "
-        + f"--project-id {quote_argument(project_id)} "
-        + f"--toolchain {quote_argument(toolchain_id)}"
-    )
-    return report(project_id, "import", findings, command, root=root)
-
-
-def diagnose_import(
-    root: Path,
-    source: Path,
-    project_id: str,
-    toolchain_id: str,
-    journal: DiagnosticJournal | None = None,
-) -> DiagnosticReport:
-    """Compatibility adapter for the former positional import-diagnosis API."""
-    return diagnose_import_request(
-        root,
-        ImportDiagnosticRequest(source=source, project_id=project_id, toolchain_id=toolchain_id),
-        journal,
-    )
-
-
-def repository_guidance(issue: str, kicad_major: str | None = None) -> DiagnosticFinding:
-    if issue.startswith("CAD_PATH: "):
-        location, _, observed = issue.removeprefix("CAD_PATH: ").partition(": ")
-        if "machine-local dependency" in observed:
-            normalized = PureWindowsPath(observed).as_posix().casefold()
-            installed = any(
-                prefix in normalized
-                for prefix in ("/usr/share/kicad/", "/applications/kicad/", "/program files/kicad/")
-            )
-            if installed:
-                variable = (
-                    "FOOTPRINT_DIR"
-                    if "/footprints/" in normalized
-                    else "SYMBOL_DIR"
-                    if "/symbols/" in normalized
-                    else "3DMODEL_DIR"
-                    if "/3dmodels/" in normalized
-                    else None
-                )
-                library = (
-                    f"${{KICAD{kicad_major}_{variable}}}"
-                    if kicad_major is not None and variable is not None
-                    else "the pinned versioned KiCad library variable"
-                )
-                action = (
-                    f"Replace the machine-specific installed-library prefix with {library}, "
-                    "verify the named library exists in the pinned KiCad toolchain, and rerun "
-                    "the portable check. Do not copy standard KiCad libraries into the project."
-                )
-            else:
-                action = (
-                    "Move the actual asset into this project or a declared shared library, update "
-                    "the KiCad reference to a portable path, and verify it opens on another machine."
-                )
-        elif "undocumented path variable" in observed or "invalid versioned" in observed:
-            action = (
-                "Replace the legacy variable with the correct pinned KiCad library variable, "
-                "or use a reviewed project-local asset via KIPRJMOD. Verify the target exists."
-            )
-        elif "case mismatch" in observed:
-            action = (
-                "Make the reference spelling match the file and every parent directory exactly; "
-                "rerun the check on a case-sensitive host."
-            )
-        elif "missing dependency" in observed or "missing embedded model" in observed:
-            action = (
-                "Find and include the intended asset or correct the reference. Do not create "
-                "a placeholder model solely to satisfy this check."
-            )
-        elif any(
-            marker in observed
-            for marker in (
-                "not in this project's required_inputs",
-                "no inventoried inputs",
-                "outside this project's source_roots",
-                "exposes unlisted files",
-            )
-        ):
-            action = (
-                "If this is board-local, add the asset under this project's source_roots and "
-                "required_inputs. If multiple boards use it, move it into a registered "
-                "libraries/<id>/ directory, declare its catalog ID and complete shared "
-                "inventory in each board's project.json, then update the KiCad table."
-            )
-        else:
-            action = "Correct the named KiCad dependency and rerun the selected portable check."
-        return finding(
-            "BLOCKING",
-            "CAD_PATH",
-            location or "KiCad source",
-            observed or issue,
-            action,
-            IMPORT_GUIDE,
-        )
-    code, _, detail = issue.partition(": ")
-    if code in {"TRACKED_GENERATED_OUTPUT", "TRACKED_LOCAL_STATE"}:
-        action = (
-            "Remove this generated/local file from the Git index, keep any needed local copy, "
-            "and confirm the ignore rule and clean CI run."
-        )
-    elif code == "UNREGISTERED_DESIGN":
-        action = "Register or import this separate native project as its own island."
-    elif code == "TRACKED_UNMANAGED_ARTIFACT":
-        action = (
-            "Review whether this is authored source or a generated/vendor artifact. Put needed "
-            "documentation images under docs/assets; keep build outputs under ignored build/, "
-            "and remove prohibited files from the Git index."
-        )
-    elif code == "REPOSITORY_LOAD":
-        action = (
-            "Run 'python -B -m kicad_tooling.template doctor', repair Git or the named registry input, "
-            "then rerun diagnostics."
-        )
-    else:
-        action = "Inspect the named repository input and correct the source or declaration."
-    return finding(
-        "BLOCKING", code or "REPOSITORY", detail or "repository", issue, action, CHECKS_GUIDE
-    )
+__all__ = (
+    "bom_binding_findings",
+    "bom_findings",
+    "diagnose_import",
+    "diagnose_import_request",
+    "diagnose_project",
+    "diagnose_project_request",
+    "finding",
+    "import_guidance",
+    "native_findings",
+    "portable_findings",
+    "quote_argument",
+    "report",
+    "repository_guidance",
+)
 
 
 def portable_findings(
@@ -354,12 +80,20 @@ def portable_findings(
     project_id: str,
     journal: DiagnosticJournal | None = None,
     portable_report: ProjectStaticPipelineReport | None = None,
+    *,
+    project_configuration_sources: ProjectConfigurationSources,
+    project_configuration_selection: ProjectConfigurationSelection,
 ) -> list[DiagnosticFinding]:
-    """Explain captured portable evidence, or run a fresh lane for standalone diagnosis."""
+    """Explain one portable report for the selected project's captured configuration."""
+    project_configuration_selection.require_scope((project_id,), label="Project diagnosis")
+    if project_configuration_selection.project(project_id) is not project_configuration_sources:
+        raise ValueError("Diagnosis stages must share one captured project configuration")
+    project_configuration_sources.require_current(root, label="Project diagnosis configuration")
     if portable_report is None:
         result = run_project_static_pipeline(
             root,
             ProjectStaticPipelineRequest(project_ids=(project_id,)),
+            project_configuration_selection=project_configuration_selection,
         )
         if journal is not None:
             journal.save_model("portable", result)
@@ -367,11 +101,10 @@ def portable_findings(
         if portable_report.projects != (project_id,):
             raise ValueError("Captured portable report does not match the diagnosed project")
         result = portable_report
-    registry = load_registry(root)
-    project = next(item for item in registry.projects if item.id == project_id)
+    project = project_configuration_sources.project
     manifest_path = repo_path(root, project.config)
-    manifest = read_model(manifest_path, ProjectManifest)
-    config = load_config(root, project.config)
+    manifest = project_configuration_sources.entry.manifest
+    config = project_configuration_sources.config
     contract_path = repo_path(manifest_path.parent, manifest.checks).relative_to(root).as_posix()
     findings = [
         finding(
@@ -539,7 +272,26 @@ def portable_findings(
                     "docs/workflow/THREE_D_WORKFLOW.md",
                 )
             )
+    project_configuration_sources.require_current(root, label="Project diagnosis configuration")
     return findings
+
+
+def _stale_portable_capture_finding(
+    root: Path,
+    capture: ProjectStaticPipelineCapture,
+) -> DiagnosticFinding | None:
+    try:
+        capture.require_current(root)
+    except (OSError, ValueError) as exc:
+        return finding(
+            "BLOCKING",
+            "STALE_PORTABLE_REPORT",
+            "repository",
+            str(exc),
+            "Rerun the portable project checks against one stable checkout snapshot before using this report for repair guidance.",
+            CHECKS_GUIDE,
+        )
+    return None
 
 
 def native_findings(
@@ -547,13 +299,26 @@ def native_findings(
     project_id: str,
     root: Path | None = None,
     journal: DiagnosticJournal | None = None,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+    summary_capture: NativeSummaryCapture | None = None,
 ) -> list[DiagnosticFinding]:
     if root is not None:
         root = root.resolve()
-    summary_path = path / "summary.json" if path.is_dir() else path
+    configuration_sources = project_configuration_sources
+    summary_path = (
+        summary_capture.path
+        if summary_capture is not None
+        else (path / "summary.json" if path.is_dir() else path)
+    )
     try:
-        summary = read_model(summary_path, ValidationSummary)
-    except (OSError, ValueError) as exc:
+        if summary_capture is None:
+            summary = read_model(summary_path, ValidationSummary)
+        elif summary_capture.summary is None:
+            raise ValueError(summary_capture.issue or "Native summary could not be captured")
+        else:
+            summary = summary_capture.summary
+    except (OSError, ValueError, TypeError) as exc:
         return [
             finding(
                 "BLOCKING",
@@ -578,6 +343,23 @@ def native_findings(
             )
         ]
     findings: list[DiagnosticFinding] = []
+    captured_native_artifacts = (
+        {}
+        if summary_capture is None
+        else {item.identity.path.name: item for item in summary_capture.consumed_artifacts}
+    )
+    if summary_capture is not None:
+        findings.extend(
+            finding(
+                "BLOCKING",
+                "NATIVE_REPORT",
+                issue.partition(":")[0],
+                issue,
+                "Capture the declared native report files together in a fresh output directory, then rerun diagnosis.",
+                CHECKS_GUIDE,
+            )
+            for issue in summary_capture.artifact_issues
+        )
     if root is not None:
         scope = summary.checks.get("source_scope")
         if scope is None or not scope.source_hashes:
@@ -596,9 +378,14 @@ def native_findings(
             from .project_source_hashes import hash_project_sources as hashes
 
             try:
-                registry = load_registry(root)
-                project = next(item for item in registry.projects if item.id == project_id)
-                config = load_config(root, project.config)
+                if configuration_sources is None:
+                    configuration_sources = capture_project_configuration_by_id(root, project_id)
+                if configuration_sources.project.id != project_id:
+                    raise ValueError(
+                        "Captured project configuration does not match the report scope"
+                    )
+                configuration_sources.require_current(root, label="Native diagnosis configuration")
+                config = configuration_sources.config
                 current = hashes(root, config.source_roots)
                 if current != scope.source_hashes:
                     findings.append(
@@ -629,9 +416,31 @@ def native_findings(
             continue
         observed = check.error or f"{name} status is {check.status}"
         if name in {"erc", "drc"}:
-            from .native_report_parsing import native_report_examples
+            if summary_capture is None:
+                from .native_report_parsing import native_report_examples
 
-            examples = native_report_examples(summary_path.parent / f"{name}.json", name)
+                examples = native_report_examples(summary_path.parent / f"{name}.json", name)
+            else:
+                from .native_report_parsing import native_report_examples_from_bytes
+
+                artifact = captured_native_artifacts.get(f"{name}.json")
+                expected_sha256 = summary.artifacts_sha256.get(f"{name}.json")
+                if artifact is None:
+                    examples = ()
+                elif expected_sha256 != artifact.identity.sha256:
+                    findings.append(
+                        finding(
+                            "BLOCKING",
+                            "STALE_NATIVE_REPORT",
+                            str(artifact.identity.path),
+                            "Native report detail bytes differ from the summary artifact inventory.",
+                            "Capture a fresh native report directory and rerun diagnosis.",
+                            CHECKS_GUIDE,
+                        )
+                    )
+                    examples = ()
+                else:
+                    examples = native_report_examples_from_bytes(artifact.content, name)
             if examples:
                 observed += "; examples: " + "; ".join(examples)
             if "Disabled-check inventory changed" in observed:
@@ -654,12 +463,14 @@ def native_findings(
             guide = IMPORT_GUIDE
         elif name == "netlist":
             contract_path = "the project's declared tests contract"
-            if root is not None:
+            if root is not None and configuration_sources is not None:
                 try:
-                    registry = load_registry(root)
-                    project = next(item for item in registry.projects if item.id == project_id)
-                    manifest_path = repo_path(root, project.config)
-                    manifest = read_model(manifest_path, ProjectManifest)
+                    if configuration_sources.project.id != project_id:
+                        raise ValueError(
+                            "Captured project configuration does not match the report scope"
+                        )
+                    manifest_path = repo_path(root, configuration_sources.project.config)
+                    manifest = configuration_sources.entry.manifest
                     contract_path = (
                         repo_path(manifest_path.parent, manifest.checks)
                         .relative_to(root)
@@ -712,197 +523,103 @@ def native_findings(
     return findings
 
 
-def bom_findings(root: Path, path: Path) -> list[DiagnosticFinding]:
-    """Explain native BOM identity gaps without changing a schematic or catalog."""
-    try:
-        registry = load_registry(root)
-        parts = {
-            part.id: part
-            for part in read_model(repo_path(root, registry.catalogs.parts), PartsCatalog).parts
-        }
-        with path.open(newline="", encoding="utf-8-sig") as stream:
-            reader = csv.DictReader(stream)
-            if reader.fieldnames != ["Reference", "Value", "Footprint", "PartID", "DNP"]:
-                raise ValueError(
-                    "Expected native BOM columns Reference, Value, Footprint, PartID, DNP"
-                )
-            rows = list(reader)
-        if not rows:
-            raise ValueError("Native BOM has no fitted components")
-        if any(
-            None in row or not row["Reference"] or any(value is None for value in row.values())
-            for row in rows
-        ):
-            raise ValueError("Native BOM contains missing or extra cells")
-    except (OSError, ValueError, csv.Error) as exc:
-        return [
-            finding(
-                "BLOCKING",
-                "BOM_INPUT",
-                str(path),
-                str(exc),
-                "Select the native assembly/bom.csv from a successful schematic export.",
-                BOM_GUIDE,
-            )
-        ]
-    missing = [row["Reference"] for row in rows if not row["PartID"]]
-    unknown = [row["Reference"] for row in rows if row["PartID"] and row["PartID"] not in parts]
-    training = [
-        row["Reference"]
-        for row in rows
-        if row["PartID"] in parts and parts[row["PartID"]].status is PartStatus.TRAINING
-    ]
-    findings: list[DiagnosticFinding] = []
-    if missing or unknown:
-        observed = f"{len(missing)} missing PART_ID; {len(unknown)} unknown catalog ID"
-        examples = ", ".join((missing + unknown)[:8])
-        findings.append(
-            finding(
-                "BLOCKING",
-                "BOM_PART_ID",
-                str(path),
-                f"{observed}; references: {examples}",
-                "Assign a stable PART_ID in the schematic for each fitted component and add "
-                "reviewed records to catalog/parts.json. Regenerate the native BOM; never hand-edit "
-                "the exported CSV.",
-                BOM_GUIDE,
-            )
-        )
-    if training:
-        findings.append(
-            finding(
-                "REVIEW",
-                "BOM_TRAINING_PART",
-                str(path),
-                f"{len(training)} references use not-for-manufacture catalog records.",
-                "Replace training placeholders with reviewed sourceable parts before release.",
-                BOM_GUIDE,
-            )
-        )
-    return findings
-
-
-def bom_binding_findings(
-    root: Path, project_id: str, bom: Path, native_report: Path | None
-) -> list[DiagnosticFinding]:
-    """Bind BOM rows to a hashed netlist from this project's current native run."""
-    if native_report is None:
-        return [
-            finding(
-                "BLOCKING",
-                "BOM_BINDING",
-                str(bom),
-                "No project native report was supplied.",
-                "Run native validation for this project and pass its project summary.json "
-                "with --native-report alongside --bom.",
-                BOM_GUIDE,
-            )
-        ]
-    summary_path = native_report / "summary.json" if native_report.is_dir() else native_report
-    try:
-        from .evidence import digest
-        from .native_report_parsing import read_netlist
-        from .project_source_hashes import hash_project_sources as hashes
-
-        summary = read_model(summary_path, ValidationSummary)
-        if summary.project_id != project_id:
-            raise ValueError(f"Native report belongs to {summary.project_id!r}, not {project_id!r}")
-        registry = load_registry(root)
-        project = next(item for item in registry.projects if item.id == project_id)
-        config = load_config(root, project.config)
-        scope = summary.checks.get("source_scope")
-        if (
-            scope is None
-            or not scope.source_hashes
-            or hashes(root, config.source_roots) != scope.source_hashes
-        ):
-            raise ValueError("Native report does not match the current declared design files")
-        netlist_path = summary_path.parent / "netlist.xml"
-        if summary.artifacts_sha256.get("netlist.xml") != digest(netlist_path):
-            raise ValueError("Native netlist is missing or differs from the report inventory")
-        netlist = read_netlist(netlist_path)
-        tree = ET.parse(netlist_path).getroot()
-        expected_references = {
-            component.attrib["ref"]
-            for component in tree.findall("./components/comp")
-            if not {property_.get("name") for property_ in component.findall("property")}
-            & {"exclude_from_bom", "dnp"}
-        }
-        with bom.open(newline="", encoding="utf-8-sig") as stream:
-            rows = list(csv.DictReader(stream))
-        if not rows:
-            raise ValueError("Native BOM has no fitted references")
-        references: list[str] = []
-        for row in rows:
-            reference = row.get("Reference")
-            if reference is None or not reference:
-                raise ValueError("Native BOM has a missing reference")
-            references.append(reference)
-        if len(set(references)) != len(references):
-            raise ValueError("Native BOM repeats a reference")
-        if set(references) != expected_references:
-            raise ValueError(
-                "BOM fitted-reference coverage differs from this project's netlist; "
-                f"missing={sorted(expected_references - set(references))[:8]}, "
-                f"extra={sorted(set(references) - expected_references)[:8]}"
-            )
-        mismatched = [
-            str(reference)
-            for reference, row in zip(references, rows)
-            if (component := netlist.components.get(str(reference))) is None
-            or row.get("Value") != component.value
-            or row.get("Footprint") != component.footprint
-            or (row.get("PartID") or None) != component.part_id
-        ]
-        if mismatched:
-            raise ValueError(
-                "BOM rows differ from this project's native netlist: " + ", ".join(mismatched[:8])
-            )
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
-        StopIteration,
-        csv.Error,
-        ET.ParseError,
-    ) as exc:
-        return [
-            finding(
-                "BLOCKING",
-                "BOM_BINDING",
-                str(bom),
-                str(exc),
-                "Select a fresh BOM from this project's schematic and its matching native "
-                "summary. Do not relabel or hand-edit an export from another board.",
-                BOM_GUIDE,
-            )
-        ]
-    return []
-
-
 def diagnose_project_request(
     root: Path,
     request: ProjectDiagnosticRequest,
     journal: DiagnosticJournal | None = None,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
+    portable_capture: ProjectStaticPipelineCapture | None = None,
 ) -> DiagnosticReport:
     """Give one project a portable check and optional native/BOM follow-up."""
     project_id = request.project_id
     native_report = request.native_report
     bom = request.bom
-    portable_report = request.portable_report
+    configuration_sources = project_configuration_sources
+    configuration_selection = project_configuration_selection
+    parts_catalog: CatalogSourceDocument[PartsCatalog] | None = None
+    portable_capture_for_manifest = portable_capture
+    native_capture: NativeSummaryCapture | None = None
+    bom_capture: DiagnosticFileCapture | None = None
+    bom_capture_issue: str | None = None
+    netlist_capture: DiagnosticFileCapture | None = None
+    netlist_capture_issue: str | None = None
+    findings: list[DiagnosticFinding] = []
     if journal is not None:
         journal.require_scope(root, project_id)
     root = root.resolve()
     try:
         with journal.stage("project-selection") if journal is not None else nullcontext():
-            selected = (
-                resolve_project_ids(root, ProjectSelector(project_ids=(project_id,)))
-                if portable_report is None
-                else (project_id,)
-            )
+            if configuration_selection is None:
+                if configuration_sources is None:
+                    configuration_sources = capture_project_configuration_by_id(root, project_id)
+                configuration_selection = ProjectConfigurationSelection.from_project(
+                    configuration_sources
+                )
+            else:
+                configuration_selection.require_scope((project_id,), label="Project diagnosis")
+                if configuration_sources is None:
+                    configuration_sources = configuration_selection.project(project_id)
+            if configuration_sources is None:
+                raise ValueError("Project configuration capture is unavailable for diagnosis")
+            if configuration_sources.project.id != project_id:
+                raise ValueError(
+                    "Captured project configuration does not match the diagnosis scope"
+                )
+            if configuration_selection.project(project_id) is not configuration_sources:
+                raise ValueError("Diagnosis stages must share one captured project configuration")
+            configuration_sources.require_current(root, label="Project diagnosis configuration")
+            selected = (project_id,)
         with journal.stage("portable") if journal is not None else nullcontext():
-            findings = portable_findings(root, selected[0], journal, portable_report)
+            if portable_capture is None:
+                try:
+                    portable_capture = run_project_static_pipeline_capture(
+                        root,
+                        ProjectStaticPipelineRequest(project_ids=selected),
+                        project_configuration_selection=configuration_selection,
+                    )
+                except (OSError, ValueError, StopIteration) as exc:
+                    findings = [
+                        finding(
+                            "BLOCKING",
+                            "PORTABLE_CAPTURE",
+                            "repository",
+                            str(exc),
+                            "Repair the checkout source inventory so one stable portable-check snapshot can be captured, then rerun diagnosis.",
+                            CHECKS_GUIDE,
+                        )
+                    ]
+            portable_capture_for_manifest = portable_capture
+            if portable_capture is not None:
+                if journal is not None:
+                    journal.save_model("portable", portable_capture.report)
+                if portable_capture.project_configuration_selection is not configuration_selection:
+                    findings = [
+                        finding(
+                            "BLOCKING",
+                            "STALE_PORTABLE_REPORT",
+                            "repository",
+                            "Portable report and diagnosis do not share the same captured project configuration.",
+                            "Rerun the portable project checks with the selected diagnosis configuration before using the report.",
+                            CHECKS_GUIDE,
+                        )
+                    ]
+                    portable_capture = None
+                else:
+                    stale = _stale_portable_capture_finding(root, portable_capture)
+                    if stale is not None:
+                        findings = [stale]
+                        portable_capture = None
+                    else:
+                        findings = portable_findings(
+                            root,
+                            selected[0],
+                            journal,
+                            portable_capture.report,
+                            project_configuration_sources=configuration_sources,
+                            project_configuration_selection=configuration_selection,
+                        )
     except (OSError, ValueError, TypeError) as exc:
         if journal is not None:
             journal.event("discovery", "HANDLED", f"{type(exc).__name__}: {exc}")
@@ -918,11 +635,71 @@ def diagnose_project_request(
         ]
     if native_report is not None:
         with journal.stage("native-report") if journal is not None else nullcontext():
-            findings.extend(native_findings(native_report, project_id, root, journal))
+            native_capture = capture_native_summary(native_report)
+            findings.extend(
+                native_findings(
+                    native_report,
+                    project_id,
+                    root,
+                    journal,
+                    project_configuration_sources=configuration_sources,
+                    summary_capture=native_capture,
+                )
+            )
     if bom is not None:
         with journal.stage("bom") if journal is not None else nullcontext():
-            findings.extend(bom_binding_findings(root, project_id, bom, native_report))
-            findings.extend(bom_findings(root, bom))
+            try:
+                bom_capture = capture_diagnostic_file(bom)
+            except (OSError, ValueError) as exc:
+                bom_capture_issue = f"{type(exc).__name__}: {exc}"
+            if native_capture is not None and native_capture.summary is not None:
+                try:
+                    netlist_capture = capture_diagnostic_file(
+                        native_capture.path.parent / "netlist.xml"
+                    )
+                except (OSError, ValueError) as exc:
+                    netlist_capture_issue = f"{type(exc).__name__}: {exc}"
+            findings.extend(
+                bom_binding_findings(
+                    root,
+                    project_id,
+                    bom,
+                    native_report,
+                    project_configuration_sources=configuration_sources,
+                    native_capture=native_capture,
+                    bom_capture=bom_capture,
+                    bom_capture_issue=bom_capture_issue,
+                    netlist_capture=netlist_capture,
+                    netlist_capture_issue=netlist_capture_issue,
+                )
+            )
+            bom_evaluation = evaluate_bom_findings(
+                root,
+                bom,
+                project_configuration_sources=configuration_sources,
+                bom_capture=bom_capture,
+                bom_capture_issue=bom_capture_issue,
+            )
+            findings.extend(bom_evaluation.findings)
+            parts_catalog = bom_evaluation.parts_catalog
+    input_closeout = closeout_project_diagnostic_inputs(
+        root=root,
+        project_id=project_id,
+        configuration_sources=configuration_sources,
+        portable_capture=portable_capture_for_manifest,
+        native_capture=native_capture,
+        netlist_capture=netlist_capture,
+        netlist_capture_issue=netlist_capture_issue,
+        bom_capture=bom_capture,
+        bom_capture_issue=bom_capture_issue,
+        parts_catalog=parts_catalog,
+        native_report_provided=native_report is not None,
+        bom_provided=bom is not None,
+        existing_findings=findings,
+        checks_guide=CHECKS_GUIDE,
+        bom_guide=BOM_GUIDE,
+    )
+    findings.extend(input_closeout.findings)
     follow_up_command: str | None = None
     if any(row.code in {"STALE_NATIVE_REPORT", "NATIVE_REPORT"} for row in findings):
         next_command = (
@@ -949,7 +726,10 @@ def diagnose_project_request(
             f"python -B -m kicad_tooling.verify --root {quote_argument(str(root))} "
             f"--project {quote_argument(project_id)}"
         )
-    return report(project_id, "project", findings, next_command, follow_up_command, root=root)
+    result = report(project_id, "project", findings, next_command, follow_up_command, root=root)
+    if journal is not None:
+        journal.save_model("input-identity", input_closeout.manifest)
+    return result
 
 
 def diagnose_project(
@@ -960,11 +740,16 @@ def diagnose_project(
     journal: DiagnosticJournal | None = None,
     portable_report: ProjectStaticPipelineReport | None = None,
 ) -> DiagnosticReport:
-    """Compatibility adapter for the former positional project-diagnosis API."""
+    """Compatibility adapter; an unbound legacy report is replaced by a fresh capture."""
+    if portable_report is not None and journal is not None:
+        journal.event(
+            "portable-report",
+            "UNBOUND",
+            "Legacy portable report has no source provenance; diagnosis will rerun the portable lane.",
+        )
     request = ProjectDiagnosticRequest(
         project_id=project_id,
         native_report=native_report,
         bom=bom,
-        portable_report=portable_report,
     )
     return diagnose_project_request(root, request, journal)

@@ -9,8 +9,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TypeAlias
 
-from .connector_identity import power_function_key
+from .connector_identity import PowerFunctionKey, power_function_key
+from .model_primitives import NetName
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 RESISTOR_REFERENCE_PATTERN = re.compile(r"^R[A-Z]*[0-9]+$", re.IGNORECASE)
 VISIBLE_PULLUP_MIN_OHMS = 1_000.0
@@ -29,6 +31,7 @@ class VisibleResistorPath:
 
 
 VisibleResistorPathsByNet: TypeAlias = Mapping[str, tuple[VisibleResistorPath, ...]]
+PositivePowerNetFamiliesByNativeNet: TypeAlias = Mapping[NetName, PowerFunctionKey]
 
 
 # Compatibility name retained for existing bus-analysis callers.
@@ -74,10 +77,7 @@ def direct_resistors(
     identity for non-R references; that path requires complete pins 1 and 2
     with one unique net assignment per pin.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
     component_pins: dict[str, set[str]] = {}
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0], set()).add(pin)
@@ -137,13 +137,15 @@ def positive_power_nets(observed: NetlistContract) -> set[str]:
     return positive_rails
 
 
-def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
+def positive_power_net_families(
+    observed: NetlistContract,
+) -> PositivePowerNetFamiliesByNativeNet:
     """Return recognized positive nets with one stable, narrow naming family."""
-    families: dict[str, str] = {}
+    families: dict[NetName, PowerFunctionKey] = {}
     for net, pins in observed.nets.items():
-        family = power_function_key(net)
+        family: PowerFunctionKey | None = power_function_key(net)
         if family is None:
-            pin_families = {
+            pin_families: set[PowerFunctionKey] = {
                 key
                 for pin in pins
                 if (key := power_function_key(observed.pin_functions.get(pin, ""))) is not None
@@ -152,7 +154,7 @@ def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
                 family = next(iter(pin_families))
         if family is not None:
             families[net] = family
-    return families
+    return MappingProxyType(families)
 
 
 def visible_resistor_pullups(

@@ -19,6 +19,18 @@ python3.11 -m build
 kicad-team --version
 ```
 
+The experimental `pcb-export-lint` extra installs the pinned Gerber X2 parser
+and geometry engine used by the LINT-354 development service:
+
+```sh
+python3.11 -m pip install 'kicad-team-tooling[pcb-export-lint]'
+```
+
+This extra does not add a CLI/MCP command or enable an export release gate.
+LINT-354 remains inactive until its source-bound project authorization,
+multi-layer topology, drill/contact mapping, release evidence, policy, and
+surface-parity work is complete.
+
 The installed command reads distribution metadata and works outside a project
 checkout. It does not invoke Git at runtime. The legacy policy contract version
 in `hwrepo` remains separate from the package version and project KiCad pins.
@@ -85,8 +97,12 @@ an active rule in the packaged catalog;
 its catalogued fault, valid-control, metamorphic, parity, and native regressions are
 selected together with the focused catalog and architecture checks for active rule
 owners, fixture/theme marker completeness, and catalog-to-test selector coverage.
-The cross-rule integrity slice is small and separate from the broader `catalog_lint`
-area. Unrelated design-lint test modules remain excluded. Each optional
+The cross-rule integrity slice includes the closed rule-ID and default-mode policy,
+the active-rule backlog inventory, and documented catalog and metamorphic counts.
+Focused rule and marker-based thematic area tags include these checks through
+`rule_gate_integrity` without collecting the broader `catalog_lint` area. An
+`architecture` tag also includes this slice. Unrelated design-lint test modules
+remain excluded. Each optional
 `Native-Fixture` line must name a switch already covered by the full acceptance job:
 
 ```text

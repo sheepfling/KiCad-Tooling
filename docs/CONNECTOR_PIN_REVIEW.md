@@ -64,12 +64,24 @@ Design lint reports whether each symbol-backed connector candidate has a
 project-owned interface pin map or a reasoned not-applicable decision. The
 candidate scan recognizes numeric `J`, `P`, `X`, and `CN` references and
 symbols from standard `Connector` or `Connector_*` libraries, excluding
-`Connector:TestPoint*`. It can miss custom library aliases and can include
-local jumpers or test headers; `UNASSESSED` never means that every physical
-interface was found. When one custom symbol instance has a project-owned
-interface review, instances using the same exact symbol are also listed for
-inventory disposition. Each peer still needs its own interface map or
-not-applicable review; matching symbol identity does not establish wiring.
+`Connector:TestPoint*`. Coverage also recognizes components whose native
+netlist footprint uses a standard `Connector`, `Connector_*`, `TerminalBlock`,
+or `TerminalBlock_*` library, excluding connector and terminal-block test-point
+aliases; the standard `TestPoint` library is outside those families. The report
+shows the exact candidate footprint identity. These footprint clues expand
+inventory coverage only; electrical connector heuristics retain their existing
+identity boundary. Standard `Battery`, `Display`, `Jumper`, and `Socket`
+footprint libraries also prompt for an explicit inventory disposition. Their
+names do not establish an external interface, and these candidates do not
+activate connector pin heuristics. Use an `interface` review with an exact
+catalog pin map when the component exposes an interface, or `not_applicable`
+with a reason when it is local or internal. Coverage can still miss custom
+library aliases and can include local headers; `UNASSESSED` never means that
+every physical interface was found. When one
+custom symbol instance has a project-owned interface review, instances using
+the same exact symbol are also listed for inventory disposition. Each peer
+still needs its own interface map or not-applicable review; matching symbol
+identity does not establish wiring.
 
 The project manifest can bind a catalogued interface to a schematic component
 and map each interface pin number to the component's pin number. Every other
@@ -107,7 +119,9 @@ Every external or local connector candidate still needs an entry in
 `connector_reviews`; use `not_applicable` for a reviewed component that is not
 an external interface. If the project has no external connectors, the basis
 can say that the complete schematic inventory was reviewed and none are
-present. `service-serial` must exist in the configured interface catalog.
+present. A battery holder, display, jumper, or socket candidate must also be
+accounted for even when it is ultimately marked `not_applicable`.
+`service-serial` must exist in the configured interface catalog.
 Coverage compares catalog pin numbers and the complete pin-number inventory
 exported for each symbol; it does not compare signal names or assert net
 relationships. For exported pins omitted from the review map and unlisted-pin
@@ -252,6 +266,7 @@ power pins that must share the approved `+5V` net:
   "pin_connectivity": {
     "mode": "required",
     "basis": "Approved synthetic connector pinout and electrical-owner review",
+    "scope": "all_reviewed_connector_pins",
     "rules": [
       {
         "id": "shared-port-power",
@@ -260,7 +275,10 @@ power pins that must share the approved `+5V` net:
         "pins": ["J1.1", "J2.1", "J3.1"],
         "net": "+5V"
       }
-    ]
+    ],
+    "connector_pin_review_exceptions": {
+      "J1.9": "Shield contact reviewed under the separate chassis-bond requirement"
+    }
   }
 }
 ```
@@ -270,6 +288,23 @@ These references are synthetic, not a USB or serial connector pinout. The
 share one net. Include a supply-source pin in the rule or use the reviewed
 net name when the source connection matters. A missing pin, a pin on several
 nets, the wrong net, or an unknown component fails the check.
+
+The default `scope` is `selected_pins`, which checks only pins named in rules.
+For production PCB and schematic projects, set it to
+`all_reviewed_connector_pins`. The check then requires a complete,
+source-matched connector inventory review and a relationship rule or exact
+reasoned review exception for every mapped or otherwise inventoried connector
+pin. Connector inventory entries explicitly marked `not_applicable` contribute
+no pins. The connector coverage result reports the current native-netlist and
+project-manifest digests, plus the interface-catalog path and digest when the
+pin mapping uses that catalog. Missing or stale evidence fails closed.
+
+An exception means that the pin was reviewed and has no relationship assertion
+in this section. It does not mean the pin is unconnected, and it does not
+replace a required `unconnected` rule. Use exceptions only when the pin is
+covered under another named review, such as a separately authored chassis-bond
+requirement. Training and development projects may retain the narrower
+`selected_pins` scope.
 
 For intentionally independent outputs, use `"topology": "separate_nets"`
 with the selected pins and no `net` field. This fails if those pins become
@@ -282,7 +317,13 @@ component; absent inventory fails closed as missing evidence, and a stale pin
 reference fails against the available inventory. Pin relationships can cover
 power, returns, and other reviewed connector functions. The separate
 `grounding` section still covers declared ground domains and component
-ground-pin review.
+ground-pin review. Required grounding also checks connected pins in a component's
+native inventory when another pin on that component has a recognized return
+function. If the connected pin has no native function label, either include it
+in its authored ground domain when that is the approved electrical intent, or
+add it to `reviewed_unclassified_pins` with an exact rationale. That exception
+records that the role metadata was reviewed; it does not label the pin as a
+return or as ground.
 
 Use `"topology": "assigned"` when each exact pin must have one schematic net
 assignment but the project does not require those pins to share a net or name a
@@ -312,9 +353,14 @@ explicit without inferring commoning from similar connectors or pin names.
 
 New `kicad-team electrical --init` contracts start with `pin_connectivity`
 pending, so the owner must review it. Older contracts without the section
-remain valid for compatibility, but their electrical report makes no claim
-about connector pin relationships. Review and add the section before relying
-on this check for a production handoff.
+remain parseable, but a production assurance profile treats the missing
+assessment as pending and blocks electrical verification and retained evidence.
+Production PCB and schematic projects without an electrical contract are also
+blocked until one is authored.
+Declare exact `required` rules or a reasoned `not_applicable` decision before a
+production handoff. Training and development projects can still load older
+contracts, but their electrical report makes no claim about connector pin
+relationships.
 
 ## Regression cases and limits
 
@@ -329,6 +375,39 @@ The tooling regressions use only synthetic connector symbols and netlists:
 - The four-port DB9 return fixture is checked both as a common-net contract
   and as assignment-only. Its split-domain case passes assignment-only while
   failing the common-net requirement; the shared control passes both.
+- The production all-reviewed-pin coverage gate is also run against repeated
+  KiCad 10.0.0 and 10.0.5 exports of the synthetic DB9 fault/control pair.
+  All 36 mapped contacts need a relationship rule or an exact reasoned
+  exception; the authored common-return contract fails the split fault and
+  passes the common-net control. This remains schematic netlist evidence and
+  does not establish PCB copper continuity.
+- The native coverage regression also removes the exact review disposition for
+  synthetic contact `J1.8`; coverage fails with `uncovered=['J1.8']` against the
+  full source-bound inventory. A separate retained-replay regression checks
+  that a connector-coverage `FAIL` remains `FAIL` in the replayed checks.
+- A production contract left at the narrower `selected_pins` scope reports
+  `FAIL`, with connector coverage `NOT_CONFIGURED`, until every reviewed
+  connector pin is accounted for.
+- The native inventory fixture pairs a standard connector symbol under `U7`
+  with custom symbols under `A7` and `A8`, using standard
+  `Connector_PinHeader_2.54mm` and `TerminalBlock_Phoenix` footprints.
+  Coverage reports all three while excluding standard and aliased test-point
+  controls. Repeated exact-version Docker exports use KiCad 10.0.0 and 10.0.5.
+  Footprint clues expand inventory coverage only and do not activate electrical
+  heuristics for `A7` or `A8`.
+
+Run that exact-version regression with:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template \
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_ci_hosted_connector_inventory_native.py \
+  -m 'connector_lint and native_kicad and slow'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_pin_coverage_native_fixture_lane.py \
+  -m 'connector_lint and evidence_lint and return_path_lint and native_kicad and slow'
+```
 
 Run native and electrical verification against the exact source intended for
 release:

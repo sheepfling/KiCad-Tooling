@@ -9,12 +9,18 @@ from .contracts import repo_path
 from .design_lint_pcb_drc_global_severity_candidate_evidence import (
     WARNING_DEFAULT_DRC_SUPPORTED_VERSIONS,
     PcbDrcSeverityCandidate,
-    PcbDrcSeverityCategory,
-    PcbDrcSeverityFindingEvidence,
-    PcbDrcSeverityRuleId,
     SourceBoundPcbDrcSettings,
 )
-from .design_lint_types import Candidate
+from .pcb_drc_global_severity_candidates import (
+    downgraded_electrical_drc_check_candidates_from_settings,
+    downgraded_miscellaneous_drc_check_candidates_from_settings,
+    downgraded_signal_integrity_drc_check_candidates_from_settings,
+    ignored_core_native_drc_check_candidates_from_settings,
+    ignored_dfm_native_drc_check_candidates_from_settings,
+    ignored_warning_default_native_drc_check_candidates_from_settings,
+    warning_core_native_drc_check_candidates_from_settings,
+    warning_dfm_native_drc_check_candidates_from_settings,
+)
 from .evidence import digest
 from .pcb_drc_project_settings import (
     PcbDrcCheckSeverity,
@@ -80,54 +86,17 @@ def _source_bound_drc_settings(
     )
 
 
-def _severity_candidate(
-    settings: SourceBoundPcbDrcSettings,
-    configured_check: PcbDrcCheckSeverity,
-    *,
-    category: PcbDrcSeverityCategory,
-    rule_id: PcbDrcSeverityRuleId,
-    subject: str,
-    message: str,
-) -> PcbDrcSeverityCandidate:
-    source = PcbDrcSeverityFindingEvidence(
-        settings=settings,
-        configured_check=configured_check,
-        category=category,
-        rule_id=rule_id,
-    )
-    return PcbDrcSeverityCandidate.from_source_evidence(
-        source,
-        subject=subject,
-        message=message,
-    )
-
-
 def ignored_core_native_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Prompt when source-bound KiCad 10 settings suppress a core PCB DRC check."""
     settings = _source_bound_drc_settings(root, config, source_hashes)
-    if settings is None:
-        return ()
-
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category="core",
-            rule_id="pcb.core_drc_check_ignored",
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Core native DRC check {check.check_id!r} is configured as Ignore; "
-                "confirm that suppressing this check is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity == "ignore"
+    return (
+        ()
+        if settings is None
+        else ignored_core_native_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -135,7 +104,7 @@ def ignored_dfm_native_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review KiCad 10.0 DFM checks documented with Error defaults but set to Ignore."""
     settings = _source_bound_drc_settings(
         root,
@@ -144,25 +113,8 @@ def ignored_dfm_native_drc_check_candidates(
         supported_version_prefix="10.0.",
         parse_severities=configured_dfm_drc_check_severities,
     )
-    if settings is None:
-        return ()
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category="dfm",
-            rule_id="pcb.dfm_drc_check_ignored",
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Documented Error-default DFM DRC check {check.check_id!r} is configured "
-                "as Ignore; "
-                "confirm that suppressing this check is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity == "ignore"
+    return (
+        () if settings is None else ignored_dfm_native_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -170,27 +122,11 @@ def warning_core_native_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review Error-default core PCB checks explicitly downgraded to Warning."""
     settings = _source_bound_drc_settings(root, config, source_hashes)
-    if settings is None:
-        return ()
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category="core",
-            rule_id="pcb.core_drc_check_warning",
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Error-default core DRC check {check.check_id!r} is configured as Warning; "
-                "confirm that lowering its severity is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity == "warning"
+    return (
+        () if settings is None else warning_core_native_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -198,7 +134,7 @@ def warning_dfm_native_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review KiCad 10.0 DFM checks documented with Error defaults but set to Warning."""
     settings = _source_bound_drc_settings(
         root,
@@ -207,25 +143,8 @@ def warning_dfm_native_drc_check_candidates(
         supported_version_prefix="10.0.",
         parse_severities=configured_dfm_drc_check_severities,
     )
-    if settings is None:
-        return ()
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category="dfm",
-            rule_id="pcb.dfm_drc_check_warning",
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Documented Error-default DFM DRC check {check.check_id!r} is configured "
-                "as Warning; "
-                "confirm that lowering its severity is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity == "warning"
+    return (
+        () if settings is None else warning_dfm_native_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -233,15 +152,19 @@ def downgraded_signal_integrity_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review Error-default KiCad 10.0 signal-integrity checks set below Error."""
-    return _downgraded_native_drc_check_candidates(
+    settings = _source_bound_drc_settings(
         root,
         config,
         source_hashes,
-        rule_id="pcb.signal_integrity_drc_check_downgraded",
-        category="signal_integrity",
+        supported_version_prefix="10.0.",
         parse_severities=configured_signal_integrity_drc_check_severities,
+    )
+    return (
+        ()
+        if settings is None
+        else downgraded_signal_integrity_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -249,15 +172,17 @@ def downgraded_electrical_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review Error-default KiCad 10.0 electrical checks set below Error."""
-    return _downgraded_native_drc_check_candidates(
+    settings = _source_bound_drc_settings(
         root,
         config,
         source_hashes,
-        rule_id="pcb.electrical_drc_check_downgraded",
-        category="electrical",
+        supported_version_prefix="10.0.",
         parse_severities=configured_electrical_drc_check_severities,
+    )
+    return (
+        () if settings is None else downgraded_electrical_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -265,15 +190,17 @@ def downgraded_miscellaneous_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review Error-default KiCad 10.0 miscellaneous checks set below Error."""
-    return _downgraded_native_drc_check_candidates(
+    settings = _source_bound_drc_settings(
         root,
         config,
         source_hashes,
-        rule_id="pcb.miscellaneous_drc_check_downgraded",
-        category="miscellaneous",
+        supported_version_prefix="10.0.",
         parse_severities=configured_miscellaneous_drc_check_severities,
+    )
+    return (
+        () if settings is None else downgraded_miscellaneous_drc_check_candidates_from_settings(settings)
     )
 
 
@@ -281,7 +208,7 @@ def ignored_warning_default_native_drc_check_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcSeverityCandidate, ...]:
     """Review Warning-default KiCad DRC checks explicitly disabled as Ignore."""
     if config.kicad_version not in WARNING_DEFAULT_DRC_SUPPORTED_VERSIONS:
         return ()
@@ -292,60 +219,8 @@ def ignored_warning_default_native_drc_check_candidates(
         supported_version_prefix="10.0.",
         parse_severities=configured_warning_default_drc_check_severities,
     )
-    if settings is None:
-        return ()
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category="warning_default",
-            rule_id="pcb.warning_default_drc_check_ignored",
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Warning-default native DRC check {check.check_id!r} is configured as Ignore; "
-                "confirm that disabling this check is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity == "ignore"
-    )
-
-
-def _downgraded_native_drc_check_candidates(
-    root: Path,
-    config: ProjectConfig,
-    source_hashes: SourceHashInventory,
-    *,
-    rule_id: PcbDrcSeverityRuleId,
-    category: PcbDrcSeverityCategory,
-    parse_severities: Callable[[str], tuple[PcbDrcCheckSeverity, ...]],
-) -> tuple[Candidate, ...]:
-    settings = _source_bound_drc_settings(
-        root,
-        config,
-        source_hashes,
-        supported_version_prefix="10.0.",
-        parse_severities=parse_severities,
-    )
-    if settings is None:
-        return ()
-    return tuple(
-        _severity_candidate(
-            settings,
-            check,
-            category=category,
-            rule_id=rule_id,
-            subject=(
-                f"{settings.project_path}#board/design_settings/rule_severities/{check.check_id}"
-            ),
-            message=(
-                f"Error-default {category.replace('_', '-')} DRC check {check.check_id!r} "
-                f"is configured as {check.configured_severity.title()}; confirm lowering its "
-                "severity is intentional."
-            ),
-        )
-        for check in settings.configured_severities
-        if check.configured_severity in {"ignore", "warning"}
+    return (
+        ()
+        if settings is None
+        else ignored_warning_default_native_drc_check_candidates_from_settings(settings)
     )

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from scripts.lint_gate_scope import parse_tag_message
 from tests.design_lint_test_markers import design_lint_markers_for_path
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
@@ -35,6 +36,7 @@ def test_selector_architecture_suites_are_in_the_catalog_gate() -> None:
         assert "catalog_lint" in design_lint_markers_for_path(module)
 
 
+@pytest.mark.rule_gate_integrity
 def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
     environment = os.environ.copy()
     environment.pop("KICAD_TEMPLATE_ROOT", None)
@@ -75,14 +77,73 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
         in result.stdout
     )
     assert (
+        "tests/test_design_lint_fixture_reachability.py::test_active_rule_fixture_modules_have_direct_source_test_routes"
+        in result.stdout
+    )
+    assert (
         "tests/test_design_lint_architecture_pytest_markers.py::test_active_catalog_fixture_references_receive_their_rule_marker"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_catalog.py::test_catalog_ids_match_the_closed_policy_rule_type"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_catalog.py::test_documented_catalog_counts_match_the_active_catalog"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_catalog.py::test_metamorphic_coverage_inventory_matches_the_backlog"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_backlog.py::test_backlog_baseline_lists_every_active_rule_once"
         in result.stdout
     )
     assert (
         "tests/test_design_lint_i2c_missing_pullups.py::test_connecting_one_line_leaves_only_the_other_pullup_missing"
         in result.stdout
     )
-    assert "tests/test_design_lint_backlog.py::" not in result.stdout
+    assert "tests/test_power_paths.py::" not in result.stdout
+
+
+@pytest.mark.rule_gate_integrity
+def test_thematic_area_gate_also_collects_cross_rule_integrity_checks() -> None:
+    scope = parse_tag_message("Lint-Area: interface_lint\n", frozenset())
+    environment = os.environ.copy()
+    environment.pop("KICAD_TEMPLATE_ROOT", None)
+    result = subprocess.run(
+        (
+            sys.executable,
+            "-I",
+            "-m",
+            "pytest",
+            "-q",
+            "-m",
+            scope.pytest_markexpr,
+            "--collect-only",
+        ),
+        cwd=Path(__file__).resolve().parents[1],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (
+        "tests/test_design_lint_architecture.py::test_each_active_rule_declares_a_source_owner_function"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_catalog.py::test_catalog_ids_match_the_closed_policy_rule_type"
+        in result.stdout
+    )
+    assert (
+        "tests/test_design_lint_backlog.py::test_backlog_baseline_lists_every_active_rule_once"
+        in result.stdout
+    )
     assert "tests/test_power_paths.py::" not in result.stdout
 
 

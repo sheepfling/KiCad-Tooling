@@ -70,6 +70,7 @@ def test_version_three_report_defaults_new_footprint_coverage_counts() -> None:
     report = lint_report(peer_netlist(assignments=(("GND", "GND"), ("DATA", "DATA"))))
     payload = report.model_dump(mode="json")
     payload["schema_version"] = "3"
+    payload.pop("status_basis")
     alias = payload["connector_peer_pin_coverage"]["footprint_alias_coverage"]
     for field in (
         "all_open_peer_pin_group_count",

@@ -20,13 +20,15 @@ from kicad_tooling.hwrepo.pcb_component_inventory import (
     compare_fitted_schematic_pcb_inventory,
     evaluate_native_component_inventory_coverage,
 )
-from kicad_tooling.hwrepo.pcb_component_inventory_models import (
-    PcbComponentInventoryCoverageReport,
-)
+from kicad_tooling.hwrepo.pcb_component_inventory_models import PcbComponentInventoryCoverageReport
 from kicad_tooling.hwrepo.pcb_component_population import compare_schematic_pcb_population
 from kicad_tooling.hwrepo.pcb_component_values import compare_schematic_pcb_values
 from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
     PcbRequiredFittedReferenceMap,
+)
+from kicad_tooling.hwrepo.pcb_snapshot_schema import (
+    PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS,
+    PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS,
 )
 from kicad_tooling.hwrepo.pcb_variant_population_capture import PcbVariantPopulationCapture
 
@@ -35,7 +37,9 @@ BOARD_SHA256 = "b" * 64
 SNAPSHOT_SHA256 = "c" * 64
 PROBE_SHA256 = "d" * 64
 IMAGE = "registry.example/kicad:10.0.5@sha256:" + "e" * 64
-SnapshotSchema = Literal["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]
+SnapshotSchema = Literal[
+    "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"
+]
 ReviewMode = Literal["review", "block", "off"]
 
 
@@ -63,6 +67,7 @@ def source_bound_component_inventory(
     """Bind synthetic native snapshots to exact schematic and board inputs."""
     netlist_sha256 = sha256(model_json_bytes(source_netlist)).hexdigest()
     board_sha256 = sha256(board_source).hexdigest()
+    board_path = f"projects/{project_id}/board.kicad_pcb"
     board = board.model_copy(update={"board_sha256": board_sha256})
     snapshot_sha256 = sha256(model_json_bytes(board)).hexdigest()
     coverage = evaluate_native_component_inventory_coverage(
@@ -70,7 +75,7 @@ def source_bound_component_inventory(
         board,
         mode=mode,
         netlist_sha256=netlist_sha256,
-        board_path=f"projects/{project_id}/board.kicad_pcb",
+        board_path=board_path,
         board_sha256=board_sha256,
         snapshot_path=f"build/design-lint/{project_id}.json",
         snapshot_sha256=snapshot_sha256,
@@ -81,7 +86,7 @@ def source_bound_component_inventory(
     coach = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id=project_id,
-        source_hashes={},
+        source_hashes={board_path: board_sha256},
         netlist_sha256=netlist_sha256,
         observed=source_netlist,
     )
@@ -174,7 +179,7 @@ def snapshot(
                 dnp=dnp_by_key.get(reference.casefold(), False),
                 value=(
                     value_by_key.get(reference.casefold(), "synthetic")
-                    if schema_version in {"13", "14", "15"}
+                    if schema_version in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
                     else None
                 ),
                 position_nm=(0, 0),
@@ -185,6 +190,8 @@ def snapshot(
         ),
         touch_pad_clearance_observations=(),
         touch_pad_clearance_requests_sha256=None,
+        thermal_via_pad_copper_observations=(),
+        thermal_via_pad_copper_requests_sha256=None,
     )
 
 
@@ -205,8 +212,8 @@ def complete_report(
         snapshot_path="build/design-lint/native/snapshot.json",
         snapshot_sha256=SNAPSHOT_SHA256,
         snapshot_schema=(
-            cast(Literal["12", "13", "14", "15"], board.schema_version)
-            if board.schema_version in {"12", "13", "14", "15"}
+            cast(Literal["12", "13", "14", "15", "16", "17", "18"], board.schema_version)
+            if board.schema_version in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
             else "12"
         ),
         kicad_version=board.kicad_version,
@@ -219,17 +226,18 @@ def complete_report(
             "DISABLED"
             if value_mode == "off"
             else "COMPLETE"
-            if board.schema_version in {"13", "14", "15"}
+            if board.schema_version in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
             else "BLOCKED"
         ),
         value_mismatches=(
             compare_schematic_pcb_values(observed, board)
-            if value_mode != "off" and board.schema_version in {"13", "14", "15"}
+            if value_mode != "off" and board.schema_version in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
             else ()
         ),
         value_comparison_issue=(
-            "PCB component value comparison needs native footprint snapshot schema 13 or later"
-            if value_mode != "off" and board.schema_version not in {"13", "14", "15"}
+            "PCB component value comparison needs supported native footprint snapshot schema 13 through 18"
+            if value_mode != "off"
+            and board.schema_version not in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
             else None
         ),
     )
@@ -260,10 +268,15 @@ def required_fitted_reference_coverage(
     )
 
 
-def coach(observed: NetlistContract) -> ContractCoachReport:
+def coach(
+    observed: NetlistContract,
+    *,
+    project_id: str = "synthetic-component-inventory",
+) -> ContractCoachReport:
     return ContractCoachReport(
         status="READY_FOR_REVIEW",
-        project_id="synthetic-component-inventory",
+        project_id=project_id,
         observed=observed,
         netlist_sha256=NETLIST_SHA256,
+        source_hashes={"synthetic/controller.kicad_pcb": BOARD_SHA256},
     )

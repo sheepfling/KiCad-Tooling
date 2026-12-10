@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ast
+import tomllib
+from types import MappingProxyType
 
 import pytest
 
@@ -83,6 +85,7 @@ _OWNER_BY_NAME = {
     "DigiKeyHandoffResult": "digikey_handoff_models",
     "SupplierHandoffPlan": "supplier_handoff_models",
     "SupplierHandoffReport": "supplier_handoff_models",
+    "SupplierPartsReviewCapture": "supplier_handoff_models",
 }
 _LEGACY_REGISTRIES = {
     "models",
@@ -113,11 +116,13 @@ def test_purchasing_model_owners_have_bounded_dependencies() -> None:
             "model_primitives",
         },
         "supplier_handoff_models.py": {
-            "collections.abc",
+            "dataclasses",
             "typing",
             "pydantic",
             "model_primitives",
             "digikey_handoff_models",
+            "purchasing_models",
+            "source_state_models",
         },
     }
     expected_classes = {
@@ -136,7 +141,11 @@ def test_purchasing_model_owners_have_bounded_dependencies() -> None:
             "DigiKeyHandoffReply",
             "DigiKeyHandoffResult",
         },
-        "supplier_handoff_models.py": {"SupplierHandoffPlan", "SupplierHandoffReport"},
+        "supplier_handoff_models.py": {
+            "SupplierHandoffPlan",
+            "SupplierHandoffReport",
+            "SupplierPartsReviewCapture",
+        },
     }
     for filename, expected in expected_imports.items():
         path = REPO_ROOT / "kicad_tooling/hwrepo" / filename
@@ -231,6 +240,59 @@ def test_registry_exports_keep_identity_and_typed_serialization() -> None:
     )
 
 
+def test_supplier_handoff_plan_defensively_freezes_source_maps() -> None:
+    source_hashes = {"project.kicad_pro": "a" * 64}
+    preconditions = {"project.kicad_pro": "a" * 64, "optional.json": None}
+    plan = SupplierHandoffPlan(
+        project_id="board-1",
+        parts_report="build/parts/run-1/report.json",
+        report_sha256="b" * 64,
+        payload=DigiKeyHandoffPayload(root=()),
+        payload_sha256="c" * 64,
+        source_hashes=source_hashes,
+        preconditions=preconditions,
+    )
+
+    source_hashes["project.kicad_pro"] = "d" * 64
+    preconditions["optional.json"] = "e" * 64
+
+    assert isinstance(plan.source_hashes, MappingProxyType)
+    assert isinstance(plan.preconditions, MappingProxyType)
+    assert plan.source_hashes == {"project.kicad_pro": "a" * 64}
+    assert plan.preconditions == {"project.kicad_pro": "a" * 64, "optional.json": None}
+    restored = SupplierHandoffPlan.model_validate_json(plan.model_dump_json(by_alias=True))
+    assert restored == plan
+    assert isinstance(restored.source_hashes, MappingProxyType)
+    assert isinstance(restored.preconditions, MappingProxyType)
+
+
+def test_purchasing_report_defensively_freezes_source_maps() -> None:
+    source_hashes = {"project.kicad_pro": "a" * 64}
+    input_hashes = {"catalog/parts.json": "b" * 64}
+    report = PurchasingReport(
+        project_id="board-1",
+        status="BLOCKED",
+        source_hashes=source_hashes,
+        input_hashes=input_hashes,
+        receipt_dir="build/parts/run-1",
+    )
+
+    source_hashes["project.kicad_pro"] = "c" * 64
+    input_hashes["catalog/parts.json"] = "d" * 64
+
+    assert isinstance(report.source_hashes, MappingProxyType)
+    assert isinstance(report.input_hashes, MappingProxyType)
+    assert report.source_hashes == {"project.kicad_pro": "a" * 64}
+    assert report.input_hashes == {"catalog/parts.json": "b" * 64}
+    assert report.model_dump(mode="json")["source_hashes"] == {"project.kicad_pro": "a" * 64}
+    assert report.model_dump(mode="json")["input_hashes"] == {"catalog/parts.json": "b" * 64}
+
+    restored = PurchasingReport.model_validate_json(report.model_dump_json())
+    assert restored == report
+    assert isinstance(restored.source_hashes, MappingProxyType)
+    assert isinstance(restored.input_hashes, MappingProxyType)
+
+
 def test_production_purchasing_consumers_import_from_domain_owners() -> None:
     legacy: list[str] = []
     missing_owner: list[str] = []
@@ -271,3 +333,15 @@ def test_production_purchasing_consumers_import_from_domain_owners() -> None:
 
     assert not legacy
     assert not missing_owner
+
+
+def test_supplier_handoff_owners_map_to_behavior_suite() -> None:
+    policy = tomllib.loads((REPO_ROOT / "quality-gates.toml").read_text(encoding="utf-8"))
+    relationships = {
+        row["source"]: set(row["tests"])
+        for row in policy["checks"]["source_test_coverage"]["relationships"]
+    }
+    behavior_suite = "tests/test_supplier_handoff_parity.py"
+
+    assert relationships["kicad_tooling/hwrepo/supplier_handoff.py"] == {behavior_suite}
+    assert behavior_suite in relationships["kicad_tooling/hwrepo/supplier_handoff_models.py"]

@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint import fingerprint
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintIgnore,
     DesignLintRuleOverride,
@@ -21,10 +21,14 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
-from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_rules_with_conflicting_severities
+from kicad_tooling.hwrepo.pcb_drc_rule_parser import (
+    native_rule_declarations,
+    native_rules_with_conflicting_severities,
+)
 from kicad_tooling.hwrepo.pcb_dru_rule_review import custom_drc_conflicting_severity_candidates
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 from tests.design_lint_fixtures import coach
+from tests.pcb_drc_candidate_identity_support import evaluate_pcb_drc as evaluate
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
 RULE_ID = "pcb.custom_drc_conflicting_severities"
@@ -108,12 +112,17 @@ def test_single_identical_and_invalid_severities_are_quiet(tmp_path: Path) -> No
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_native_parser_preserves_each_direct_severity_in_source_order() -> None:
     parsed = native_rules_with_conflicting_severities(FAULT)
+    (declaration,) = native_rule_declarations(FAULT)
 
     assert len(parsed) == 1
     assert (parsed[0].name, parsed[0].ordinal, parsed[0].severities) == (
         "SyntheticTrackWidth",
         1,
         ("error", "warning"),
+    )
+    assert declaration.severity_clauses == (
+        ("severity", "error"),
+        ("severity", "warning"),
     )
 
 

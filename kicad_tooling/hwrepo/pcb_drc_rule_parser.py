@@ -102,6 +102,7 @@ class NativeDrcRuleDeclaration:
     ordinal: int
     constraint_count: int
     condition: str | None
+    severity_clauses: tuple[tuple[str, ...], ...] = ()
 
 
 NativeDrcRuleSeverity: TypeAlias = Literal["error", "warning", "ignore", "exclusion"]
@@ -311,11 +312,17 @@ def native_rules_with_severity(
     This parser only identifies authored severity declarations. It does not
     execute KiCad expressions or infer that a rule should use another severity.
     """
-    if not source.strip():
-        return ()
+    return native_rules_with_severity_from_declarations(native_rule_declarations(source), severity)
+
+
+def native_rules_with_severity_from_declarations(
+    declarations: tuple[NativeDrcRuleDeclaration, ...],
+    severity: NativeDrcRuleSeverity,
+) -> tuple[NativeDrcRuleWithSeverity, ...]:
+    """Project direct severities from one retained declaration inventory."""
     result: list[NativeDrcRuleWithSeverity] = []
-    for rule in _native_named_rules(source):
-        if any(_atoms(source, child) == ("severity", severity) for child in rule.children):
+    for rule in declarations:
+        if ("severity", severity) in rule.severity_clauses:
             result.append(
                 NativeDrcRuleWithSeverity(
                     name=rule.name,
@@ -342,15 +349,18 @@ def native_rules_with_conflicting_severities(
     source: str,
 ) -> tuple[NativeDrcRuleWithConflictingSeverities, ...]:
     """Return named rules with multiple distinct, supported direct severities."""
-    if not source.strip():
-        return ()
+    return native_rules_with_conflicting_severities_from_declarations(
+        native_rule_declarations(source)
+    )
+
+
+def native_rules_with_conflicting_severities_from_declarations(
+    declarations: tuple[NativeDrcRuleDeclaration, ...],
+) -> tuple[NativeDrcRuleWithConflictingSeverities, ...]:
+    """Apply the canonical conflict predicate to retained direct declarations."""
     result: list[NativeDrcRuleWithConflictingSeverities] = []
-    for rule in _native_named_rules(source):
-        clauses = [
-            _atoms(source, child)
-            for child in rule.children
-            if _atoms(source, child)[:1] == ("severity",)
-        ]
+    for rule in declarations:
+        clauses = rule.severity_clauses
         if len(clauses) < 2:
             continue
         parsed_severities: list[NativeDrcRuleSeverity] = []
@@ -375,17 +385,26 @@ def native_rules_with_conflicting_severities(
 
 def native_ignored_rules(source: str) -> tuple[NativeIgnoredDrcRule, ...]:
     """Return named rules that explicitly contain `(severity ignore)`."""
+    return native_ignored_rules_from_declarations(native_rule_declarations(source))
+
+
+def native_ignored_rules_from_declarations(
+    declarations: tuple[NativeDrcRuleDeclaration, ...],
+) -> tuple[NativeIgnoredDrcRule, ...]:
+    """Project Ignore declarations from a retained source scan."""
     return tuple(
         NativeIgnoredDrcRule(name=rule.name, ordinal=rule.ordinal)
-        for rule in native_rules_with_severity(source, "ignore")
+        for rule in native_rules_with_severity_from_declarations(declarations, "ignore")
     )
 
 
 def native_rule_declarations(source: str) -> tuple[NativeDrcRuleDeclaration, ...]:
-    """Return each named rule's direct constraint count and unambiguous condition.
+    """Return ordered direct rule facts needed by source-bound review routes.
 
     This reads only version-1 source structure. It does not expand text
-    variables or evaluate KiCad's condition language.
+    variables or evaluate KiCad's condition language. Severity clause atoms
+    are retained verbatim so callers can distinguish repeated, unsupported,
+    and conflicting declarations without parsing the same rule tree again.
     """
     result: list[NativeDrcRuleDeclaration] = []
     for rule in _native_named_rules(source):
@@ -400,12 +419,18 @@ def native_rule_declarations(source: str) -> tuple[NativeDrcRuleDeclaration, ...
         constraint_count = sum(
             _atoms(source, child)[:1] == ("constraint",) for child in rule.children
         )
+        severity_clauses = tuple(
+            _atoms(source, child)
+            for child in rule.children
+            if _atoms(source, child)[:1] == ("severity",)
+        )
         result.append(
             NativeDrcRuleDeclaration(
                 name=rule.name,
                 ordinal=rule.ordinal,
                 constraint_count=constraint_count,
                 condition=condition,
+                severity_clauses=severity_clauses,
             )
         )
     return tuple(result)

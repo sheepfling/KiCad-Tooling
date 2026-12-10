@@ -117,6 +117,7 @@ def track_width_report(*, fault: bool) -> JsonObject:
         status="READY_FOR_REVIEW",
         project_id="synthetic-track-width",
         observed=observed,
+        source_hashes={"projects/synthetic/board.kicad_pcb": evidence.board_sha256},
         netlist_sha256=netlist_sha256,
     )
     result = evaluate(

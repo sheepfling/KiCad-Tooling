@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
+
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorCoverageReport,
@@ -9,6 +11,8 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorInventoryReview,
 )
 from kicad_tooling.hwrepo.connector_peer_pin_models import ConnectorPinRole
+from kicad_tooling.hwrepo.contracts import model_json_bytes
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import InterfacePin, InterfaceRecord, NetlistContract
 
 CATALOG_SHA256 = "b" * 64
@@ -68,7 +72,10 @@ def interface_coverage(
     target_role: ConnectorPinRole = "signal",
     unconnected_reason: str | None = None,
     pin_numbers: tuple[str, ...] = ("1", "2", "3"),
+    netlist_sha256: str | None = None,
 ) -> ConnectorCoverageReport:
+    if netlist_sha256 is None:
+        netlist_sha256 = netlist_contract_sha256(source)
     interface = interface_record(target_role=target_role)
     interface = interface.model_copy(
         update={"pins": tuple(pin for pin in interface.pins if str(pin.number) in pin_numbers)}
@@ -91,4 +98,22 @@ def interface_coverage(
         inventory_review=ConnectorInventoryReview(
             basis="Synthetic review covered the complete connector inventory"
         ),
+        netlist_sha256=netlist_sha256,
+    )
+
+
+def netlist_contract_sha256(source: NetlistContract) -> str:
+    """Hash one normalized synthetic contract using the shared canonical JSON form."""
+    return sha256(model_json_bytes(source)).hexdigest()
+
+
+def interface_catalog_source_identity(
+    coverage: ConnectorCoverageReport,
+) -> InterfaceCatalogSourceIdentity | None:
+    """Preserve only the catalog path and digest carried by synthetic coverage."""
+    if coverage.interface_catalog_path is None or coverage.interface_catalog_sha256 is None:
+        return None
+    return InterfaceCatalogSourceIdentity(
+        path=coverage.interface_catalog_path,
+        sha256=coverage.interface_catalog_sha256,
     )

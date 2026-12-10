@@ -13,10 +13,14 @@ from .component_roles import resolve_component_role_map
 from .design_lint_component_unconnected_pin_candidate_evidence import (
     UnconnectedComponentPinCandidate,
 )
-from .design_lint_power_candidate_evidence import PowerCandidate
+from .design_lint_power_candidate_evidence import (
+    PowerCandidate,
+    same_voltage_power_input_candidate,
+)
 from .design_lint_power_decoupling import ic_decoupling_candidates
-from .design_lint_power_inputs import PowerCandidateInputs
+from .design_lint_power_inputs import PowerCandidateInputs, PowerCandidateScanInputs
 from .design_lint_power_regulator_passives import regulator_required_passive_candidates
+from .design_lint_power_series_storage import series_capacitor_balance_candidates
 from .design_lint_types import Candidate
 from .ic_decoupling_models import IcDecouplingMap
 from .net_dc_reference import connector_capacitor_only_nets
@@ -41,27 +45,30 @@ def power_candidates(
 ) -> tuple[Candidate, ...]:
     """Compatibility adapter for the named power candidate input group."""
     return scan_power_candidates(
-        observed,
-        PowerCandidateInputs(
-            component_role_map=component_role_map,
-            power_path_map=power_path_map,
-            power_sequence_map=None,
-            oscillator_output_path_map=None,
-            ic_decoupling_map=ic_decoupling_map,
+        PowerCandidateScanInputs(
+            observed=observed,
+            power=PowerCandidateInputs(
+                component_role_map=component_role_map,
+                power_path_map=power_path_map,
+                power_sequence_map=None,
+                oscillator_output_path_map=None,
+                ic_decoupling_map=ic_decoupling_map,
+            ),
+            reviewed_connector_references=reviewed_connector_references,
+            peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
         ),
-        reviewed_connector_references=reviewed_connector_references,
-        peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
     )
 
 
 def scan_power_candidates(
-    observed: NetlistContract,
-    inputs: PowerCandidateInputs,
-    *,
-    reviewed_connector_references: tuple[str, ...] = (),
-    peer_unconnected_power_output_pins: frozenset[str] = frozenset(),
+    request: PowerCandidateScanInputs,
 ) -> tuple[Candidate, ...]:
     """Build power findings from the prepared power requirements as one group."""
+    observed = request.observed
+    inputs = request.power
+    reviewed_connector_references = request.reviewed_connector_references
+    peer_unconnected_power_output_pins = request.peer_unconnected_power_output_pins
+    netlist_sha256 = request.netlist_sha256
     found: list[Candidate] = []
     component_role_map = inputs.component_role_map
     power_path_map = inputs.power_path_map
@@ -69,6 +76,7 @@ def scan_power_candidates(
     found.extend(
         regulator_required_passive_candidates(observed, inputs.regulator_passive_topology_map)
     )
+    found.extend(series_capacitor_balance_candidates(observed))
     found.extend(
         named_power_pin_net_role_conflicts(
             observed,
@@ -76,25 +84,15 @@ def scan_power_candidates(
         )
     )
     for split in same_voltage_power_inputs_on_different_nets(observed):
-        found.append(
-            PowerCandidate.from_source_evidence(
-                split,
-                subject=(
-                    f"{split.reference} ({split.symbol}): distinct supply inputs on "
-                    f"separate {split.nominal_voltage} V-labeled nets"
-                ),
-                message=(
-                    "Distinct native power-input functions on this fitted IC are assigned "
-                    "to separate net labels with the same explicit nominal-voltage clue. "
-                    "Review whether the split is intentional, such as filtering or a separate "
-                    "supply domain. The labels do not establish actual voltage or require the "
-                    "nets to be joined."
-                ),
-            )
-        )
+        found.append(same_voltage_power_input_candidate(split))
     found.extend(ic_decoupling_candidates(observed, ic_decoupling_map))
     found.extend(positive_supply_pins_on_negative_rails(observed))
-    found.extend(open_drain_control_pullup_voltage_candidates(observed))
+    found.extend(
+        open_drain_control_pullup_voltage_candidates(
+            observed,
+            netlist_sha256=netlist_sha256,
+        )
+    )
     mapped_capacitor_references = tuple(
         reference
         for reference, binding in resolve_component_role_map(

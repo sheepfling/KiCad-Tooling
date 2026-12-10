@@ -14,7 +14,10 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.component_bjt_base_drive import RULE_ID
 from kicad_tooling.hwrepo.models import DesignLintPolicy
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -92,8 +95,7 @@ def test_native_bjt_base_drive_fault_and_series_control_are_deterministic(
         fixture_prefix="bjt-base-drive-fixture",
         project_id_prefix="synthetic-bjt-base-drive",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     results = {

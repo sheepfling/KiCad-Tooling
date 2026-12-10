@@ -9,12 +9,18 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorCoverageReport,
     ConnectorMappedPinEvidence,
 )
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint import evaluate_request
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
     DesignLintPolicy,
     DesignLintRuleOverride,
+)
+from tests.design_lint_evaluation_support import (
+    SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_PATH,
+    SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_SOURCE,
+    SYNTHETIC_CONNECTOR_NETLIST_SHA256,
+    connector_coverage_evaluation_request,
 )
 from tests.design_lint_fixtures.i2c_generic_connector_pair import (
     generic_i2c_connector_pair_netlist,
@@ -37,13 +43,20 @@ def _report(
         status="READY_FOR_REVIEW",
         project_id="synthetic-i2c-generic-connector",
         observed=netlist,
-        netlist_sha256="a" * 64,
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
     )
     policy = DesignLintPolicy(
         rules=() if override is None else (override,),
         ignores=() if ignore is None else (ignore,),
     )
-    return evaluate(coach.project_id, coach, policy, connector_coverage)
+    return evaluate_request(
+        connector_coverage_evaluation_request(
+            coach.project_id,
+            coach,
+            policy,
+            connector_coverage,
+        )
+    )
 
 
 def _finding(report):
@@ -59,10 +72,12 @@ def _source_matched_i2c_pin_map() -> ConnectorCoverageReport:
     )
     return ConnectorCoverageReport(
         status="COMPLETE",
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
+        interface_catalog_path=SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_PATH,
         scope="Synthetic I2C connector inventory",
         project_interfaces=("synthetic-i2c",),
         inventory_review_basis="Synthetic complete connector inventory",
-        interface_catalog_sha256="b" * 64,
+        interface_catalog_sha256=SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_SOURCE.sha256,
         entries=(
             ConnectorCoverageEntry(
                 reference="J1",
@@ -165,6 +180,7 @@ def test_ambiguous_assignments_and_not_applicable_disposition_are_quiet() -> Non
     )
     not_applicable = ConnectorCoverageReport(
         status="COMPLETE",
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
         scope="Synthetic reviewed connector inventory",
         inventory_review_basis="Reviewed connector inventory",
         entries=(ConnectorCoverageEntry(reference="J1", status="NOT_APPLICABLE"),),

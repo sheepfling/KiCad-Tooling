@@ -188,6 +188,12 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_can_generic_connector_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}
         ),
+        "test_ethernet_generic_connector_native_fixture_lane.py": frozenset(
+            {"interface_lint", "native_kicad", "slow"}
+        ),
+        "test_debug_generic_connector_native_fixture_lane.py": frozenset(
+            {"interface_lint", "native_kicad", "slow", "template_checkout"}
+        ),
         "test_spi_generic_connector_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow", "template_checkout"}
         ),
@@ -224,7 +230,13 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_connector_footprint_peer_missing_metadata_open.py": frozenset(
             {"connector_lint", "interface_lint"}
         ),
+        "test_connector_footprint_peer_missing_metadata_all_open.py": frozenset(
+            {"connector_lint", "interface_lint"}
+        ),
         "test_connector_footprint_peer_missing_metadata_open_native_fixture_lane.py": frozenset(
+            {"connector_lint", "interface_lint"}
+        ),
+        "test_connector_footprint_peer_missing_metadata_all_open_native_fixture_lane.py": frozenset(
             {"connector_lint", "interface_lint"}
         ),
         "test_connector_mapped_interface_other_named_rail_native_fixture_lane.py": frozenset(

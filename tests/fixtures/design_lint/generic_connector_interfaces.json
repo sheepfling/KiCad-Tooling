@@ -1,0 +1,13 @@
+{
+  "schema_version": "synthetic-1",
+  "interfaces": [
+    {"id": "synthetic-can", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-debug", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-ethernet", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-i2c", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-i3c", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-rs485", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-uart", "revision": "fixture-1", "pins": []},
+    {"id": "synthetic-spi", "revision": "fixture-1", "pins": []}
+  ]
+}

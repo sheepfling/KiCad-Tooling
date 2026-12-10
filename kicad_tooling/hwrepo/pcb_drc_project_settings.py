@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
@@ -86,6 +87,12 @@ WARNING_DEFAULT_DRC_CHECK_IDS = frozenset(
     }
 )
 SUPPORTED_DRC_EXCLUSION_SCHEMA_VERSION = 2
+_SUPPORTED_DRC_EXCLUSION_KICAD_VERSION = re.compile(r"10\.0\.\d+\Z")
+
+
+def is_supported_pcb_drc_exclusion_version(kicad_version: str) -> bool:
+    """Return whether the persisted exclusion schema is supported for this version."""
+    return _SUPPORTED_DRC_EXCLUSION_KICAD_VERSION.fullmatch(kicad_version) is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -191,11 +198,19 @@ class PcbDrcExclusion:
     comment: str
 
 
-def pcb_drc_exclusions(document: str) -> tuple[PcbDrcExclusion, ...]:
-    """Read KiCad 10.0 project exclusions from strings or marker/comment pairs."""
+@dataclass(frozen=True, slots=True)
+class PcbDrcExclusionSettings:
+    """Retain whether the source authored a list and its normalized exclusion rows."""
+
+    exclusion_list_present: bool
+    exclusions: tuple[PcbDrcExclusion, ...]
+
+
+def pcb_drc_exclusion_settings(document: str) -> PcbDrcExclusionSettings:
+    """Parse supported KiCad project exclusions and preserve list presence."""
     project = parse_model_text(document, _PcbProjectSettings)
     if project.board is None or project.board.design_settings is None:
-        return ()
+        return PcbDrcExclusionSettings(exclusion_list_present=False, exclusions=())
     settings = project.board.design_settings
     if (
         settings.meta is not None
@@ -225,4 +240,14 @@ def pcb_drc_exclusions(document: str) -> tuple[PcbDrcExclusion, ...]:
             raise ValueError("PCB DRC exclusion markers must be unique")
         seen_markers.add(marker)
         exclusions.append(PcbDrcExclusion(marker=marker, comment=comment))
-    return tuple(sorted(exclusions, key=lambda exclusion: (exclusion.marker, exclusion.comment)))
+    return PcbDrcExclusionSettings(
+        exclusion_list_present=settings.drc_exclusions is not None,
+        exclusions=tuple(
+            sorted(exclusions, key=lambda exclusion: (exclusion.marker, exclusion.comment))
+        ),
+    )
+
+
+def pcb_drc_exclusions(document: str) -> tuple[PcbDrcExclusion, ...]:
+    """Read KiCad 10.0 project exclusions from strings or marker/comment pairs."""
+    return pcb_drc_exclusion_settings(document).exclusions

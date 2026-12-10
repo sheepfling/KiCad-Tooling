@@ -97,6 +97,28 @@ CAD download/import and the release/revision/restore lifecycle. Native grounding
 budgets also need authored requirements. Use the template's `docs/workflow/QUALITY_GATES.md`
 checklist and the [quality-gate audit](QUALITY_GATE_AUDIT.md) to plan separate rehearsals.
 
+The runner's `RUNNING`, `RECORDED`, and `RUNNER_ERROR` states describe its own
+execution. The summary uses `RECORDED` or `INCOMPLETE`; neither is an engineering
+pass. Per-stage status labels come from the evaluated tooling, are retained
+verbatim, and remain open to new tool versions. `build_authorized` stays false
+for every rehearsal receipt.
+
+### Rehearsal receipt payload ownership
+
+[`scripts/rehearse_corpus.py`](../scripts/rehearse_corpus.py) validates each
+subprocess response through `ToolReport` and records its stage through
+`RehearsalStageReceipt` in [`rehearsal_models.py`](../kicad_tooling/hwrepo/rehearsal_models.py).
+The runner preserves each tool's `findings` payload and prepared-queue `counts`
+as JSON values because the stage commands expose different report shapes. It
+does not interpret those values to decide whether a project or stage passes.
+Open tool status text, parse errors, return codes, and runner lifecycle status
+remain separate fields with separate owners.
+
+If a future rehearsal operation needs to make a decision from a finding, give
+that projection a stage-owned contract and preserve the source payload for
+inspection. Keep the shared receipt limited to fields whose meaning is stable
+across the stages.
+
 ## Keep a rough-edge log
 
 For each observation, record the project and upstream revision, template commit,

@@ -8,7 +8,14 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from .contracts import lexical_absolute_path, repo_path, repo_path_is_within, write_model
+from .content_digest import digest_bytes
+from .contracts import (
+    lexical_absolute_path,
+    read_regular_bytes,
+    repo_path,
+    repo_path_is_within,
+    write_model,
+)
 from .discovery import project_destination
 from .evidence import digest as file_digest
 from .markdown import imported_project_readme, write_markdown
@@ -21,10 +28,10 @@ from .repository import ephemeral, generated_artifact, unmanaged_artifact
 from .scaffold import prepare_manifest, write_scaffold
 
 
-def schematic_files(source: Path, schematic: Path) -> set[Path]:
-    """Follow native Sheetfile properties without loading or executing project code."""
+def _capture_schematic_files(source: Path, schematic: Path) -> dict[Path, str]:
+    """Capture exact schematic bytes while following their native Sheetfile links."""
     pending = [schematic]
-    visited: set[Path] = set()
+    visited: dict[Path, str] = {}
     while pending:
         path = pending.pop()
         if path in visited:
@@ -32,9 +39,10 @@ def schematic_files(source: Path, schematic: Path) -> set[Path]:
         path = repo_path(source, path.relative_to(source).as_posix())
         if not path.is_file():
             raise ValueError(f"Missing schematic sheet: {path.relative_to(source)}")
-        visited.add(path)
+        content = read_regular_bytes(path).content
+        visited[path] = digest_bytes(content)
         for match in re.finditer(
-            r'\(property\s+"Sheetfile"\s+"([^"\n]+)"', path.read_text(encoding="utf-8")
+            r'\(property\s+"Sheetfile"\s+"([^"\n]+)"', content.decode("utf-8")
         ):
             name = match.group(1).replace("${KIPRJMOD}/", "")
             if "$" in name:
@@ -50,6 +58,26 @@ def schematic_files(source: Path, schematic: Path) -> set[Path]:
                 )
             pending.append(repo_path(source, normalized.relative_to(source).as_posix()))
     return visited
+
+
+def schematic_files(source: Path, schematic: Path) -> set[Path]:
+    """Follow native Sheetfile properties without loading or executing project code."""
+    return set(_capture_schematic_files(source, schematic))
+
+
+def project_kind_for_import(source_project: Path) -> ProjectKind:
+    """Select the native project kind using the importer's established file rules."""
+    source = source_project.parent.resolve()
+    project = repo_path(source, source_project.name)
+    if project.suffix != ".kicad_pro" or not project.is_file():
+        raise ValueError("Select an existing .kicad_pro file, not a directory")
+    schematic = project.with_suffix(".kicad_sch")
+    pcb = project.with_suffix(".kicad_pcb")
+    if schematic.is_file():
+        return ProjectKind.PCB if pcb.is_file() else ProjectKind.SCHEMATIC
+    if pcb.is_file():
+        return ProjectKind.PCB_ONLY
+    raise ValueError("A matching .kicad_sch or .kicad_pcb source is required")
 
 
 def import_project(
@@ -68,26 +96,25 @@ def import_project(
     try:
         source = source_project.parent.resolve()
         project = repo_path(source, source_project.name)
-        if project.suffix != ".kicad_pro" or not project.is_file():
-            raise ValueError("Select an existing .kicad_pro file, not a directory")
+        kind = project_kind_for_import(project)
         schematic = project.with_suffix(".kicad_sch")
         pcb = project.with_suffix(".kicad_pcb")
-        if schematic.is_file():
-            kind = ProjectKind.PCB if pcb.is_file() else ProjectKind.SCHEMATIC
-        elif pcb.is_file():
-            kind = ProjectKind.PCB_ONLY
-        else:
-            raise ValueError("A matching .kicad_sch or .kicad_pcb source is required")
         manifest = prepare_manifest(root, project_id, kind, toolchain_id)
         destination = project_destination(root, manifest.id)
         if source == root or source in destination.parents or destination in source.parents:
             raise ValueError("Source and destination directories must not overlap")
-        sheets: set[Path] = set()
+        source_paths = tuple(sorted(source.rglob("*")))
+        schematic_hashes: dict[Path, str] = {}
         if schematic.is_file():
-            sheets = schematic_files(source, schematic)
-        nested = {path.parent for path in source.rglob("*.kicad_pro") if path.parent != source}
+            schematic_hashes = _capture_schematic_files(source, schematic)
+        sheets = set(schematic_hashes)
+        nested = {
+            path.parent
+            for path in source_paths
+            if path.suffix == ".kicad_pro" and path.is_file() and path.parent != source
+        }
         seen: set[str] = set()
-        for path in sorted(source.rglob("*")):
+        for path in source_paths:
             name = path.relative_to(source).as_posix()
             if ".git" in path.relative_to(source).parts or ephemeral(name):
                 if path.is_file():
@@ -117,7 +144,8 @@ def import_project(
             if reason:
                 excluded[name] = reason
             else:
-                copied[name] = file_digest(path)
+                captured_digest = schematic_hashes.get(path)
+                copied[name] = file_digest(path) if captured_digest is None else captured_digest
         required: set[str] = {
             project.name,
             *(path.relative_to(source).as_posix() for path in sheets),
@@ -145,6 +173,11 @@ def import_project(
             next_step=next_step,
         )
         if dry_run:
+            if tuple(sorted(source.rglob("*"))) != source_paths:
+                raise ValueError("Source tree changed during import preview")
+            for name, expected_digest in copied.items():
+                if file_digest(repo_path(source, name)) != expected_digest:
+                    raise ValueError(f"Source changed during import preview: {name}")
             return report
         if expected_preview is not None and (
             not expected_preview.dry_run

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Literal
+from pathlib import PurePosixPath
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .diagnostics_models import DiagnosticReport
-from .model_primitives import Digest, Identifier, RepositoryPath, StrictModel
+from .model_primitives import Digest, Identifier, StrictModel
 from .project_models import ProjectImportReport, ProjectKind, ToolchainRecord
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_path_digest_inventory,
+)
 
 
 class ImportReviewFile(StrictModel):
@@ -47,11 +51,44 @@ class ImportReviewReport(StrictModel):
     source_kind: ProjectKind | None = None
     toolchain_id: Identifier
     toolchain: ToolchainRecord | None = None
-    repository_inputs_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    repository_inputs_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     preview: ProjectImportReport
     diagnosis: DiagnosticReport
     files: tuple[ImportReviewFile, ...] = ()
     dependencies: tuple[ImportReviewDependency, ...] = ()
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_inventories(self) -> Self:
+        """Keep retained source and rendered-artifact identities immutable."""
+        object.__setattr__(
+            self,
+            "repository_inputs_sha256",
+            freeze_path_digest_inventory(self.repository_inputs_sha256),
+        )
+        object.__setattr__(
+            self,
+            "artifacts_sha256",
+            freeze_path_digest_inventory(self.artifacts_sha256),
+        )
+        return self
+
+    @model_validator(mode="after")
+    def validate_status_against_route(self) -> Self:
+        """Keep the saved disposition aligned with its format and child reports."""
+        source_suffix = PurePosixPath(self.source_project.replace("\\", "/")).suffix
+        source_is_project = source_suffix == ".kicad_pro"
+        expected = (
+            "UNSUPPORTED_FORMAT"
+            if not source_is_project
+            else "PREVIEW_CLEAR"
+            if self.preview.status == "PASS" and self.diagnosis.status == "PASS"
+            else "NEEDS_WORK"
+        )
+        if self.status != expected:
+            raise ValueError(
+                "Import review status must match its source format, preview, and diagnosis"
+            )
+        return self

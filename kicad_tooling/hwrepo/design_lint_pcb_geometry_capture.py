@@ -16,6 +16,8 @@ from .pcb_return_path_capture import (
     expected_probe_sha256,
     native_pcb_command_matches,
 )
+from .pcb_snapshot_schema import PCB_SNAPSHOT_WITH_ACCESS_PROBE_SHAPES
+from .pcb_thermal_via_models import PcbThermalViaPadCopperRequestSet
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceRequestSet
 from .project_models import ProjectKind
 from .project_source_hashes import hash_project_sources as hashes
@@ -28,6 +30,7 @@ def capture_pcb_geometry_source(
     output: Path,
     *,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    thermal_via_pad_copper_requests: PcbThermalViaPadCopperRequestSet | None = None,
 ) -> PcbGeometrySourceEvidence:
     """Capture exact native board geometry and bind it to the authored source/toolchain."""
     if config.kind is not ProjectKind.PCB:
@@ -44,6 +47,7 @@ def capture_pcb_geometry_source(
         config,
         output,
         touch_pad_clearance_requests=touch_pad_clearance_requests,
+        thermal_via_pad_copper_requests=thermal_via_pad_copper_requests,
     )
     command = capture.command
     snapshot = capture.snapshot
@@ -53,7 +57,7 @@ def capture_pcb_geometry_source(
             "build/design-lint/pcb-geometry-*"
         )
     if (
-        snapshot.schema_version not in {"10", "11", "12", "13", "14", "15"}
+        snapshot.schema_version not in PCB_SNAPSHOT_WITH_ACCESS_PROBE_SHAPES
         or snapshot.board_sha256 != board_hash
         or snapshot.kicad_version != config.kicad_version
         or snapshot.image != pinned_image(config.image)
@@ -63,6 +67,7 @@ def capture_pcb_geometry_source(
             command,
             config,
             touch_pad_clearance_probes=touch_pad_clearance_requests is not None,
+            thermal_via_pad_copper_probes=thermal_via_pad_copper_requests is not None,
         )
     ):
         raise ValueError(

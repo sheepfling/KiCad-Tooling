@@ -1,18 +1,23 @@
 # Exact pad-to-filled-zone clearance requests for the read-only native probe.
 
-def read_touch_pad_clearance_requests(
-    path: Path | None,
-) -> tuple[list[TouchPadClearanceRequest], str | None]:
-    if path is None:
-        return [], None
-    raw_bytes = path.read_bytes()
-    raw_value: object = json.loads(raw_bytes)
-    if not isinstance(raw_value, dict) or set(raw_value) != {"schema_version", "requests"}:
-        raise ValueError("Touch-pad probe request file has an invalid object shape")
-    raw = cast(RawTouchClearanceRequestEnvelope, raw_value)
-    if raw["schema_version"] != "1" or not isinstance(raw["requests"], list):
-        raise ValueError("Touch-pad probe request file has an unsupported schema")
-    required = {
+
+class _RawTouchClearanceRequestEnvelope(TypedDict):
+    schema_version: _JsonValue
+    requests: _JsonValue
+
+
+class _RawTouchClearanceRequest(TypedDict):
+    id: _JsonValue
+    pad: _JsonValue
+    expected_pad_net: _JsonValue
+    reference_net: _JsonValue
+    layer: _JsonValue
+    minimum_clearance_nm: _JsonValue
+
+
+_TOUCH_CLEARANCE_REQUEST_ENVELOPE_KEYS = frozenset({"schema_version", "requests"})
+_TOUCH_CLEARANCE_REQUEST_KEYS = frozenset(
+    {
         "id",
         "pad",
         "expected_pad_net",
@@ -20,28 +25,63 @@ def read_touch_pad_clearance_requests(
         "layer",
         "minimum_clearance_nm",
     }
-    raw_requests = cast(list[object], raw["requests"])
+)
+
+
+def _is_raw_touch_clearance_request_envelope(
+    value: object,
+) -> TypeGuard[_RawTouchClearanceRequestEnvelope]:
+    return _has_exact_json_object_keys(value, _TOUCH_CLEARANCE_REQUEST_ENVELOPE_KEYS)
+
+
+def _is_raw_touch_clearance_request(value: object) -> TypeGuard[_RawTouchClearanceRequest]:
+    return _has_exact_json_object_keys(value, _TOUCH_CLEARANCE_REQUEST_KEYS)
+
+
+def read_touch_pad_clearance_requests(
+    path: Path | None,
+) -> tuple[list[TouchPadClearanceRequest], str | None]:
+    if path is None:
+        return [], None
+    raw_bytes = path.read_bytes()
+    raw_value: object = json.loads(raw_bytes)
+    if not _is_raw_touch_clearance_request_envelope(raw_value):
+        raise ValueError("Touch-pad probe request file has an invalid object shape")
+    raw_requests = raw_value["requests"]
+    if raw_value["schema_version"] != "1" or not _is_json_array(raw_requests):
+        raise ValueError("Touch-pad probe request file has an unsupported schema")
     requests: list[TouchPadClearanceRequest] = []
     seen_ids: set[str] = set()
     for row_value in raw_requests:
-        if not isinstance(row_value, dict) or set(row_value) != required:
+        if not _is_raw_touch_clearance_request(row_value):
             raise ValueError("Touch-pad probe request has an invalid shape")
-        row = cast(RawTouchClearanceRequest, row_value)
-        string_fields = {
-            key: row[key]
-            for key in required - {"minimum_clearance_nm"}
-        }
-        if not all(isinstance(value, str) and value for value in string_fields.values()):
+        request_id = row_value["id"]
+        pad = row_value["pad"]
+        expected_pad_net = row_value["expected_pad_net"]
+        reference_net = row_value["reference_net"]
+        layer = row_value["layer"]
+        minimum_clearance = row_value["minimum_clearance_nm"]
+        if (
+            not isinstance(request_id, str)
+            or not request_id
+            or not isinstance(pad, str)
+            or not pad
+            or not isinstance(expected_pad_net, str)
+            or not expected_pad_net
+            or not isinstance(reference_net, str)
+            or not reference_net
+            or not isinstance(layer, str)
+            or not layer
+        ):
             raise ValueError("Touch-pad probe request has invalid values")
-        minimum_clearance = row["minimum_clearance_nm"]
         if type(minimum_clearance) is not int or minimum_clearance <= 0:
             raise ValueError("Touch-pad probe request has invalid values")
         request: TouchPadClearanceRequest = {
-            "id": cast(str, string_fields["id"]),
-            "pad": cast(str, string_fields["pad"]),
-            "expected_pad_net": cast(str, string_fields["expected_pad_net"]),
-            "reference_net": cast(str, string_fields["reference_net"]),
-            "layer": cast(str, string_fields["layer"]),
+            "id": request_id,
+            "pad": pad,
+            "expected_pad_net": expected_pad_net,
+            "reference_net": reference_net,
+            "layer": layer,
             "minimum_clearance_nm": minimum_clearance,
         }
         key = request["id"].casefold()
@@ -61,8 +101,7 @@ def touch_pad_clearance_observations(
 ) -> list[TouchPadClearanceObservation]:
     """Measure exact KiCad pad-shape clearance to matching filled copper zones."""
     layer_ids = {
-        board.GetLayerName(layer).casefold(): layer
-        for layer in board.GetEnabledLayers().CuStack()
+        board.GetLayerName(layer).casefold(): layer for layer in board.GetEnabledLayers().CuStack()
     }
     observations: list[TouchPadClearanceObservation] = []
     for request in requests:

@@ -10,7 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kicad_tooling.hwrepo.cad_source import _download, fetch
+from kicad_tooling.hwrepo.cad_step import _source_hashes
 from kicad_tooling.hwrepo.cad_step import review as check_step
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import CadBundleCheck
 
 UUID = "a" * 32
@@ -117,6 +119,19 @@ class CadSourceTests(unittest.TestCase):
             return fetch(
                 self.root, supplier_id, self.root / f"build/receipt-{self.counter}", **options
             )
+
+    def test_step_source_hashes_use_portable_checkout_paths_and_are_read_only(self):
+        source = self.root / "build/cad-source-cache/source/device.step"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(STEP)
+
+        hashes = _source_hashes(self.root, (source,))
+
+        self.assertEqual(
+            dict(hashes), {"build/cad-source-cache/source/device.step": digest(source)}
+        )
+        with self.assertRaises(TypeError):
+            hashes["build/cad-source-cache/source/device.step"] = "f" * 64
 
     def test_complete_bundle_preserves_authored_model_and_frozen_source_without_step_substitution(
         self,

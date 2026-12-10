@@ -1,71 +1,95 @@
 # Native connector-inventory candidate regression
 
-This synthetic pair checks that connector coverage can discover a standard
-connector library identity under a nonstandard `U` reference after native
-netlist export. The fault contains `U7` with
-`Connector_Generic:Conn_01x02` and `U8` with `Connector:TestPoint_Alt`; the
-report returns exactly `U7` as `UNDECLARED`. The control contains only the
-test-point symbol; with an explicit inventory-review basis, coverage is
-`COMPLETE` with no candidates.
+This synthetic pair checks source-bound connector inventory discovery from
+native netlists. The fault contains eight inventory candidates:
 
-The embedded symbol definitions are minimal tooling-authored shapes carrying
-the standard library IDs. They test the identity KiCad writes to native
-`libsource` and the shared parser consumes; they do not validate the official
-symbol geometry, pinout, installed library contents, or whether the project
-should use a connector under a `U` reference. No external or proprietary project
-source is included.
+- `U7` uses the standard `Connector_Generic:Conn_01x02` symbol library.
+  Both generic passive pins are left open. Source-bound connector inventory
+  retains their exact pin numbers, functions, electrical types, and empty net
+  assignments; this is coverage evidence, not a claim that either pin must
+  connect.
+- `A7` uses a custom `Vendor:ExternalPort` symbol under an unusual reference,
+  with the standard `Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical`
+  footprint. Its pin 1 is a generic native `power_in` left unassigned and pin 2
+  is a generic native `power_out` left unassigned.
+- `A8` uses the same custom symbol under an unusual reference, with the
+  standard
+  `TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal`
+  footprint. Its generic `power_in` pin 1 is assigned in the synthetic
+  schematic as a connected control.
+- `A9` uses a separate custom symbol with one open generic `input`, one open
+  `bidirectional`, and one open generic `passive` pin, paired with the standard
+  `Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical` footprint. The
+  directional and passive contacts are separate review candidates. Pin 3
+  carries an explicit schematic no-connect marker; source-bound geometry
+  reports that intent as review context but does not suppress the passive-pin
+  prompt.
+- `BAT1`, `DS1`, `JP1`, and `U9` use standard `Battery`, `Display`, `Jumper`,
+  and `Socket` footprints with the same minimal custom symbol. These four
+  families are inventory-review candidates only; their footprint identities do
+  not establish an external interface or activate connector pin heuristics.
+
+The fault also contains `U8` with the `TestPoint:TestPoint_Pad_D1.0mm`
+footprint. The control contains `U8` and the same four contact-family
+components. Test-point footprints and custom `Connector_TestPoint*` and
+`TerminalBlock_TestPoint*` aliases are excluded. The control explicitly marks
+`BAT1`, `DS1`, `JP1`, and `U9` as reviewed local components (`not_applicable`),
+which makes coverage `COMPLETE` while preserving the four auditable
+dispositions.
+
+For other electrical checks, `connector_candidate_references` still returns
+only `U7` in the fault. Four focused REVIEW rules consume the source-bound
+inventory report to localize the open `A7.1` `power_in`, `A7.2` `power_out`,
+`A9.1`/`A9.2` directional, and `A9.3` passive contacts. Each carries the exact
+footprint identity and current normalized-netlist digest; none infers an
+interface role, pinout, or required connectivity. The connected `A8.1` input
+control stays quiet. The separate complete-inventory control has no
+footprint-only open-pin candidates. The embedded symbol definitions are minimal
+tooling-authored shapes. No external or
+proprietary project source is included.
+
+The standard `Socket`, `Battery`, `Jumper`, and `Display` libraries remain
+outside automatic connector identity and electrical heuristics. Exact sample
+footprints from each family are present in both pinned KiCad images; their
+library names alone do not establish an off-board interface. Coverage asks for
+an exact project interface map or a reasoned `not_applicable` decision.
 
 SHA-256 of the version-controlled schematic inputs:
 
-- Fault: `db0fe26dee3a199bc07999f0665f6da5addd5ab49d6d5d773254ce6cde6ddab1`
-- Control: `43fe30b4501b9efeb98a2eccdb1a9aec46b56086c871564fb3f7a5ebc542ab18`
+- Fault: `749e0d839b09946c50b6c7d1d2c0dba1e83f6f7c39562f4c4e80d019ac1a1f83`
+- Control: `699c7b137004141f156f03cdd1c5873313572b7038ba39c714e88d2f43fdce8c`
 
-The package acceptance lane exports both schematics twice using the exact
+The acceptance lane exports both schematics twice using the digest-pinned
 KiCad 10.0.0 and 10.0.5 images selected by the public template checkout. It
-checks the reported version, exact exported library identities, normalized
-netlist repeatability, candidate references, and coverage report digests. The
-lane does not run ERC because this check concerns inventory coverage.
+checks the reported version, presence of the referenced standard footprint
+files, native symbol and footprint identities, normalized-netlist
+repeatability, inventory candidates, connector-recognition boundary, and
+coverage-report digests. The coverage report binds the normalized typed
+netlist digest. Raw XML hashes may differ across versions or repeated exports
+because KiCad includes timestamps.
 
-## KiCad 10.0.0
+The exact image pins used by the acceptance lane are:
 
-- Image: `ghcr.io/kicad/kicad:10.0.0`
-- Image digest SHA-256:
-  `9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3`
-- Fault normalized netlist SHA-256:
-  `296accdb51487e304f982723db189196afd35e533ef46cff6a1cf9be38365a3b`
-- Control normalized netlist SHA-256:
-  `60fe767e2aea9871be56b20ffcbfa3cbed095e8fdf102198072f44bd79917ffe`
-- Fault/control coverage report SHA-256:
-  `fc6d10e41d24b8c18b3fe2b5245764513bc7da248a7d993cd4839c9b02f8415f` /
-  `9e324160dadbee850d5f786f9c4668718ea1e9254c0f9b232c28fdc108101d19`
-- Fault raw netlist SHA-256, first/repeat:
-  `5fc93e9490ea69a13eef5aaa0176bd27ab82bd9da702e45188d3d73f84db337e` /
-  `5fc93e9490ea69a13eef5aaa0176bd27ab82bd9da702e45188d3d73f84db337e`
-- Control raw netlist SHA-256, first/repeat:
-  `65a010787774cc9268227da0d433823fd2000425b43bbd3989f5cd20bb317617` /
-  `65a010787774cc9268227da0d433823fd2000425b43bbd3989f5cd20bb317617`
+- KiCad 10.0.0:
+  `ghcr.io/kicad/kicad:10.0.0@sha256:9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3`
+- KiCad 10.0.5:
+  `ghcr.io/kicad/kicad:10.0.5@sha256:fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`
 
-## KiCad 10.0.5
-
-- Image: `ghcr.io/kicad/kicad:10.0.5`
-- Image digest SHA-256:
-  `fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`
-- Fault normalized netlist SHA-256:
-  `296accdb51487e304f982723db189196afd35e533ef46cff6a1cf9be38365a3b`
-- Control normalized netlist SHA-256:
-  `60fe767e2aea9871be56b20ffcbfa3cbed095e8fdf102198072f44bd79917ffe`
-- Fault/control coverage report SHA-256:
-  `fc6d10e41d24b8c18b3fe2b5245764513bc7da248a7d993cd4839c9b02f8415f` /
-  `9e324160dadbee850d5f786f9c4668718ea1e9254c0f9b232c28fdc108101d19`
-- Fault raw netlist SHA-256, first/repeat:
-  `e3c314c965f46388029dbc69deeff9efc7dcfcbb4e548099add2d0ebcef735c1` /
-  `b397cc3ceea4133cbfafcf0a94fcb18b9eeeaf6bc4b6c83693a1be7504908ba2`
-- Control raw netlist SHA-256, first/repeat:
-  `1b33070803a1f9fbf4e350457ae61b2bcc31360f26f7318e89266df936960130` /
-  `f693d97e486fb684b023400655057c44ddeea3afce4012c9913a0f398a7508e9`
-- KiCad 10.0.5 raw exports include timestamps and differ across repetitions;
-  their parsed netlists normalize to the hashes above.
-
-Reproduce through the package acceptance test with
-`KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The selected template projects bind
-the image pins and exact KiCad versions; receipts stay under ignored `build/`.
+Both versions produce identical normalized netlists and coverage reports.
+The fault inventory candidates are
+`A7,A8,A9,BAT1,DS1,JP1,U7,U9` with status `UNDECLARED`; the footprint-only
+open-power-input candidate is `A7.1`, and the open-power-output
+candidate is `A7.2`. Both carry the exact
+`Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical` evidence. The
+connected `A8.1` pin produces no input candidate. The open directional signal
+candidates are `A9.1`, `A9.2`, and `A9.3` (the latter under the passive-pin
+rule), carrying the exact
+`Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical` evidence. The
+control inventory retains four explicit `NOT_APPLICABLE` entries and has
+status `COMPLETE`; footprint-only open-pin heuristics stay quiet for these
+families. The pytest lane records current source, netlist, and coverage hashes
+and retains its Docker command receipt in the temporary acceptance checkout.
+This lane does not run ERC or validate official symbol/footprint geometry,
+electrical pinout, board copper, or manufacturing readiness. Reproduce with
+`KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and `KICAD_TEMPLATE_ROOT` pointing to a
+separate public KiCad template checkout.

@@ -19,7 +19,8 @@ from .contract_coach import run_command
 from .contracts import repo_path, write_model
 from .electrical import regular_input_bytes
 from .electrical_report_models import ElectricalCheck
-from .waveform_data import read_waveform
+from .electrical_simulation_evidence import SimulationCaseExecution
+from .waveform_data import parse_waveform_bytes, read_waveform
 
 # Analysis/control directives are generated here, never inherited from a model file.
 MODEL_DIRECTIVES = frozenset(
@@ -116,6 +117,23 @@ def simulation_deck(root: Path, case: TransientAnalysis | FrequencyAnalysis) -> 
                 ),
             )
         )
+    if isinstance(case, TransientAnalysis):
+        for index, measure in enumerate(case.delay_measures):
+            trigger = measure.trigger
+            target = measure.target
+            commands.extend(
+                (
+                    f"let delay_trigger{index} = {trigger.expression}",
+                    f"let delay_target{index} = {target.expression}",
+                    (
+                        f"meas tran delay{index} trig delay_trigger{index} "
+                        f"val={trigger.threshold:.17g} {trigger.edge}={trigger.occurrence} "
+                        f"td={trigger.after_s:.17g} targ delay_target{index} "
+                        f"val={target.threshold:.17g} {target.edge}={target.occurrence} "
+                        f"td={target.after_s:.17g}"
+                    ),
+                )
+            )
     commands.extend(("write waveforms.raw all", "quit", ".endc", ".end"))
     return (
         f"* Reviewed electrical case {case.id}\n{expanded_deck(root, case)}\n"
@@ -164,6 +182,46 @@ def measured_checks(
                 f"limits [{measure.minimum}, {measure.maximum}] {measure.unit}.",
             )
         )
+    if isinstance(case, TransientAnalysis):
+        for index, measure in enumerate(case.delay_measures):
+            matches = re.findall(
+                rf"^\s*delay{index}\s*=\s*(\S+)",
+                command.stdout,
+                re.MULTILINE | re.IGNORECASE,
+            )
+            try:
+                if len(matches) != 1:
+                    raise ValueError("Missing or duplicate transient delay measurement")
+                value = float(matches[0])
+                if not math.isfinite(value):
+                    raise ValueError("Non-finite transient delay measurement")
+            except ValueError as exc:
+                results.append(
+                    ElectricalCheck(id=f"{case.id}/{measure.id}", status="FAIL", detail=str(exc))
+                )
+                continue
+            passed = (
+                value >= 0
+                and (measure.minimum_s is None or value >= measure.minimum_s)
+                and (measure.maximum_s is None or value <= measure.maximum_s)
+            )
+            trigger = measure.trigger
+            target = measure.target
+            results.append(
+                ElectricalCheck(
+                    id=f"{case.id}/{measure.id}",
+                    status="PASS" if passed else "FAIL",
+                    observed=value,
+                    unit="s",
+                    detail=(
+                        f"{trigger.edge} #{trigger.occurrence} of {trigger.expression} at "
+                        f"{trigger.threshold:g} {trigger.unit} to {target.edge} "
+                        f"#{target.occurrence} of {target.expression} at "
+                        f"{target.threshold:g} {target.unit}; delay limits "
+                        f"[{measure.minimum_s}, {measure.maximum_s}] s. Basis: {measure.basis}"
+                    ),
+                )
+            )
     # ngspice may return zero after a control-language error.
     if re.search(
         r"(?im)^\s*(?:fatal\s+)?error\b|simulation interrupted|timestep too small",
@@ -185,6 +243,21 @@ def waveform_checks(
     """Reject truncated/non-finite raw data and windows outside actual samples."""
     expected_scale = "time" if isinstance(case, TransientAnalysis) else "frequency"
     axis = read_waveform(path, expected_axis=expected_scale).axis
+    return _waveform_coverage_checks(axis, case)
+
+
+def waveform_checks_from_bytes(
+    content: bytes, case: TransientAnalysis | FrequencyAnalysis
+) -> tuple[ElectricalCheck, ...]:
+    """Check coverage from already captured receipt-bound waveform bytes."""
+    expected_scale = "time" if isinstance(case, TransientAnalysis) else "frequency"
+    axis = parse_waveform_bytes(content, expected_axis=expected_scale).axis
+    return _waveform_coverage_checks(axis, case)
+
+
+def _waveform_coverage_checks(
+    axis: tuple[float, ...], case: TransientAnalysis | FrequencyAnalysis
+) -> tuple[ElectricalCheck, ...]:
     results: list[ElectricalCheck] = []
     for measure in case.measures:
         tolerance = max(abs(measure.stop), 1e-15) * 1e-8
@@ -240,19 +313,21 @@ def simulator_version(output: Path, cli: str, expected: str) -> CommandEvidence:
     return command
 
 
-def run_case(
+def execute_case(
     root: Path,
     output: Path,
     cli: str,
     case: TransientAnalysis | FrequencyAnalysis,
     timeout: int = 120,
-) -> tuple[CommandEvidence, tuple[ElectricalCheck, ...]]:
+) -> SimulationCaseExecution:
+    """Run one authored case and retain its command, checks, and output paths together."""
     directory = output / case.id
     directory.mkdir(exist_ok=False)
     deck = directory / "simulation.cir"
     deck.write_text(simulation_deck(root, case), encoding="utf-8")
     command = run_command(directory, (cli, "-n", "-b", str(deck)), timeout=timeout)
-    write_model(directory / "ngspice.command.json", command)
+    command_file = directory / "ngspice.command.json"
+    write_model(command_file, command)
     checks = list(measured_checks(case, command))
     raw = directory / "waveforms.raw"
     if not raw.is_file() or raw.stat().st_size == 0:
@@ -270,4 +345,24 @@ def run_case(
             checks.append(
                 ElectricalCheck(id=f"{case.id}/waveforms", status="FAIL", detail=str(exc))
             )
-    return command, tuple(checks)
+    return SimulationCaseExecution(
+        case=case,
+        case_directory=directory,
+        deck_file=deck,
+        command_file=command_file,
+        waveform_file=raw,
+        command=command,
+        checks=tuple(checks),
+    )
+
+
+def run_case(
+    root: Path,
+    output: Path,
+    cli: str,
+    case: TransientAnalysis | FrequencyAnalysis,
+    timeout: int = 120,
+) -> tuple[CommandEvidence, tuple[ElectricalCheck, ...]]:
+    """Compatibility adapter returning the historical command/check pair."""
+    execution = execute_case(root, output, cli, case, timeout)
+    return execution.command, execution.checks

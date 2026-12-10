@@ -6,6 +6,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .contracts import write_model
+from .design_lint_inspection_models import DesignLintInspectionRequest
+from .design_lint_project_inspection import inspect_design_lint_request
 from .discovery import load_config, load_registry
 from .evidence import digest
 from .governance_lint import lint
@@ -17,6 +19,10 @@ from .native_project_check_models import (
 from .native_project_validation import validate_project
 from .native_project_validation_models import CheckEvidence, NativeProjectValidationRequest
 from .product import check as check_product
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_manifest,
+)
 from .project_models import ProjectKind, ProjectRecord
 from .repository import check_repository
 
@@ -31,9 +37,18 @@ def selected_projects(root: Path, requested: Sequence[str] | None) -> tuple[Proj
     return tuple(available[identifier] for identifier in identifiers)
 
 
-def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
+def run_native_project_check(
+    root: Path,
+    request: NativeProjectCheckRequest,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> CheckAllSummary:
     """Run native checks for the authored selection and save its report artifacts."""
     root = root.resolve()
+    if project_configuration_sources is not None and request.project_ids != (
+        project_configuration_sources.project.id,
+    ):
+        raise ValueError("A shared project configuration requires a single matching project ID")
     output = request.output
     if output.exists():
         raise FileExistsError(f"Refusing to overwrite retained evidence: {output}")
@@ -48,7 +63,23 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
         and repository.status == "PASS"
         and product_policy.status == "PASS"
     ):
+        captures: list[ProjectConfigurationSources] = []
         for project in selected_projects(root, requested):
+            if project_configuration_sources is not None:
+                configuration_sources = project_configuration_sources
+                if configuration_sources.entry.source.path != Path(project.config).as_posix():
+                    raise ValueError("Selected native project differs from its captured manifest")
+            else:
+                try:
+                    configuration_sources = capture_project_configuration_by_manifest(
+                        root,
+                        project.config,
+                    )
+                except (OSError, ValueError):
+                    configuration_sources = None
+            if configuration_sources is not None:
+                configuration_sources.require_current(root, label="Native project check")
+                captures.append(configuration_sources)
             report = validate_project(
                 root,
                 NativeProjectValidationRequest(
@@ -56,16 +87,24 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
                     cli=request.cli,
                     config_path=Path(project.config),
                 ),
+                project_configuration_sources=configuration_sources,
             )
-            try:
-                config = load_config(root, project.config)
-            except (OSError, ValueError):
-                config = None  # validate retained the malformed-input finding.
+            config = configuration_sources.config if configuration_sources is not None else None
+            if config is None:
+                try:
+                    config = load_config(root, project.config)
+                except (OSError, ValueError):
+                    config = None  # validate retained the malformed-input finding.
             if config is not None and config.kind in {ProjectKind.PCB, ProjectKind.SCHEMATIC}:
-                from .design_lint import inspect_summary
-
                 project_output = output / project.id
-                lint_report = inspect_summary(root, project.id, project_output / "summary.json")
+                lint_report = inspect_design_lint_request(
+                    root,
+                    DesignLintInspectionRequest(
+                        project_id=project.id,
+                        native_summary=project_output / "summary.json",
+                    ),
+                    project_configuration_sources=configuration_sources,
+                )
                 lint_path = project_output / "design-lint.json"
                 write_model(lint_path, lint_report)
                 report = report.model_copy(
@@ -98,8 +137,13 @@ def run_native_project_check(root: Path, request: NativeProjectCheckRequest) -> 
                     id=project.id,
                     status=report.status,
                     summary=f"{project.id}/summary.json",
+                    summary_sha256=digest(output / project.id / "summary.json"),
                 )
             )
+            if configuration_sources is not None:
+                configuration_sources.require_current(root, label="Native project check")
+        for configuration_sources in captures:
+            configuration_sources.require_current(root, label="Native project check")
     result = CheckAllSummary(
         governance=governance,
         repository=repository,

@@ -155,6 +155,15 @@
       ]
     },
     {
+      "module": "kicad_tooling.ci_source_test_coverage",
+      "commands": [],
+      "options": [
+        "--coverage-data-file",
+        "--junitxml",
+        "--root"
+      ]
+    },
+    {
       "module": "kicad_tooling.connectivity_view",
       "commands": [],
       "options": [
@@ -162,6 +171,17 @@
         "--net",
         "--output",
         "--receipt",
+        "--root"
+      ]
+    },
+    {
+      "module": "kicad_tooling.connectivity_atlas",
+      "commands": [],
+      "options": [
+        "--format",
+        "--native-summary",
+        "--output",
+        "--project",
         "--root"
       ]
     },
@@ -201,6 +221,7 @@
         "--catalog",
         "--default-mode",
         "--format",
+        "--include-current-report",
         "--maturity",
         "--native-summary",
         "--project",
@@ -209,6 +230,17 @@
         "--rule-id-prefix",
         "--status",
         "--theme"
+      ]
+    },
+    {
+      "module": "kicad_tooling.pcb_export_lint",
+      "commands": [],
+      "options": [
+        "--electrical-receipt",
+        "--export-receipt",
+        "--format",
+        "--project",
+        "--root"
       ]
     },
     {
@@ -383,11 +415,16 @@
       "options": [
         "--alignment",
         "--baseline",
+        "--baseline-capture",
         "--candidate",
+        "--candidate-capture",
         "--channel",
         "--format",
+        "--interpolation",
+        "--max-gap-s",
         "--output",
         "--project",
+        "--requirement",
         "--root"
       ]
     },
@@ -461,6 +498,17 @@
       ]
     },
     {
+      "module": "kicad_tooling.pcb_return_path_view",
+      "commands": [],
+      "options": [
+        "--domain-id",
+        "--format",
+        "--output",
+        "--receipt",
+        "--root"
+      ]
+    },
+    {
       "module": "kicad_tooling.physical_voltage",
       "commands": [],
       "options": [
@@ -499,6 +547,7 @@
       "module": "kicad_tooling.product_visual",
       "commands": [],
       "options": [
+        "--electrical-receipt",
         "--format",
         "--output",
         "--product",
@@ -519,6 +568,23 @@
       ]
     },
     {
+      "module": "kicad_tooling.quality_gates",
+      "commands": [],
+      "options": [
+        "--applies-to",
+        "--category",
+        "--ci-enforcement",
+        "--domain",
+        "--format",
+        "--plugin",
+        "--policy-section",
+        "--profile",
+        "--rollout",
+        "--root",
+        "--selector"
+      ]
+    },
+    {
       "module": "kicad_tooling.release",
       "commands": [
         "check",
@@ -533,6 +599,7 @@
         "--assembly-variant",
         "--cli",
         "--destination",
+        "--expected-source-commit",
         "--format",
         "--json",
         "--manifest",
@@ -611,11 +678,38 @@
       ]
     },
     {
+      "module": "kicad_tooling.supplier_timeline",
+      "commands": [],
+      "options": [
+        "--as-of",
+        "--format",
+        "--max-age-days",
+        "--output",
+        "--parts-receipt",
+        "--project",
+        "--root",
+        "--snapshot"
+      ]
+    },
+    {
       "module": "kicad_tooling.surface",
       "commands": [],
       "options": [
         "--format",
         "--require-live-mcp",
+        "--root"
+      ]
+    },
+    {
+      "module": "kicad_tooling.thermal_review",
+      "commands": [],
+      "options": [
+        "--capture",
+        "--format",
+        "--measured-receipt",
+        "--output",
+        "--project",
+        "--requirement",
         "--root"
       ]
     },
@@ -683,6 +777,19 @@
         "--format",
         "--output",
         "--project",
+        "--root"
+      ]
+    },
+    {
+      "module": "kicad_tooling.verification_timeline",
+      "commands": [],
+      "options": [
+        "--format",
+        "--output",
+        "--point",
+        "--project",
+        "--readiness",
+        "--release",
         "--root"
       ]
     },
@@ -884,9 +991,14 @@
       "parameters": [
         "alignment",
         "baseline",
+        "baseline_capture",
         "candidate",
+        "candidate_capture",
         "channel",
+        "interpolation",
+        "max_gap_s",
         "project_id",
+        "requirement",
         "view_id"
       ]
     },
@@ -1004,6 +1116,14 @@
       ]
     },
     {
+      "name": "export_connectivity_atlas",
+      "parameters": [
+        "native_summary",
+        "project_id",
+        "view_id"
+      ]
+    },
+    {
       "name": "export_connectivity_view",
       "parameters": [
         "net",
@@ -1052,6 +1172,14 @@
       ]
     },
     {
+      "name": "export_pcb_return_path_view",
+      "parameters": [
+        "domain_id",
+        "receipt",
+        "view_id"
+      ]
+    },
+    {
       "name": "export_physical_voltage_review",
       "parameters": [
         "capture",
@@ -1072,6 +1200,7 @@
     {
       "name": "export_product_visual",
       "parameters": [
+        "electrical_receipts",
         "product_id",
         "variant_id",
         "view_id"
@@ -1118,6 +1247,37 @@
       ]
     },
     {
+      "name": "export_supplier_timeline",
+      "parameters": [
+        "as_of",
+        "max_age_days",
+        "parts_receipt",
+        "points",
+        "project_id",
+        "view_id"
+      ]
+    },
+    {
+      "name": "export_thermal_review",
+      "parameters": [
+        "capture",
+        "measured_receipt",
+        "project_id",
+        "requirement",
+        "view_id"
+      ]
+    },
+    {
+      "name": "export_variant_parts_review",
+      "parameters": [
+        "assembly_variant",
+        "findings_view",
+        "parts_report",
+        "project_id",
+        "view_id"
+      ]
+    },
+    {
       "name": "export_verification_history",
       "parameters": [
         "baseline",
@@ -1131,11 +1291,9 @@
       ]
     },
     {
-      "name": "export_variant_parts_review",
+      "name": "export_verification_timeline",
       "parameters": [
-        "assembly_variant",
-        "findings_view",
-        "parts_report",
+        "points",
         "project_id",
         "view_id"
       ]
@@ -1207,6 +1365,14 @@
       "name": "inspect_design_lint",
       "parameters": [
         "native_summary",
+        "project_id"
+      ]
+    },
+    {
+      "name": "inspect_pcb_export_connectivity",
+      "parameters": [
+        "electrical_receipt",
+        "export_receipt",
         "project_id"
       ]
     },
@@ -1409,6 +1575,14 @@
       ]
     },
     {
+      "name": "reconcile_design_lint_with_current_report",
+      "parameters": [
+        "baseline_report_json",
+        "native_summary",
+        "project_id"
+      ]
+    },
+    {
       "name": "rescue_project",
       "parameters": [
         "project_id"
@@ -1470,12 +1644,13 @@
         "export_assembly_clearance"
       ],
       "alignment": "aligned",
-      "reason": "Both measure a verified static board GLB against a project-authored rectangular free-space box, compare retained board and enclosure mesh surfaces, and retain the same nested 3D assembly viewer.",
+      "reason": "Both measure a verified static board GLB against a project-authored rectangular free-space box, compare retained board and enclosure surfaces, classify board components against supported closed enclosure material, and retain the same nested 3D assembly viewer.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id. The clearance contract is project-owned and binds the exact placement contract.",
-        "Margins apply only to the authored box. Surface gap and intersection do not prove solid containment, interior clearance, or fit."
+        "Closed-solid containment is bounded and fails closed for open, non-manifold, inconsistently oriented, self-intersecting, oversized, or ambiguous meshes.",
+        "BOARD_OUTSIDE_SOLID does not distinguish an enclosure cavity from exterior space or prove clearance or fit; fit_certified remains false."
       ],
       "parity_tests": [
         "tests.test_assembly_clearance.test_cli_mcp_assembly_clearance_parity"
@@ -1510,15 +1685,15 @@
         "export_product_visual"
       ],
       "alignment": "aligned",
-      "reason": "Both project one selected authored product variant through the canonical assembly, system and harness services into a source-bound offline review.",
+      "reason": "Both project one selected authored product variant and optional explicitly selected per-project electrical receipts through shared typed services into a source-bound offline review.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id. Broken references remain visible with issues and no canonical system or harness projection.",
-        "All lines are authored product relations, not observed wiring or build approval."
+        "Board endpoint rows use only exact project/reference/pin joins to current retained native snapshots; net names stay scoped per project, and do not establish harness continuity or build approval."
       ],
       "parity_tests": [
-        "tests.test_product_visual.test_cli_mcp_product_visual_parity"
+        "tests.test_product_visual_parity.test_cli_mcp_product_visual_parity"
       ]
     },
     {
@@ -1570,11 +1745,12 @@
         "compare_parts_bom"
       ],
       "alignment": "aligned",
-      "reason": "Both compare two explicit source-bound parts plans and retain reference, population, identity, revision, finding, and grouped quantity differences.",
+      "reason": "Both compare two explicit source-bound parts plans, retaining reference, population, identity, and finding differences. Grouped quantity differences are emitted only when both plans cover every fitted reference.",
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP requires exports. The selected receipts must belong to the same project and retain their exact netlists. Parts receipts do not record a variant identity, so the comparison labels that scope as unknown."
+        "MCP requires exports. The selected receipts must belong to the same project and retain their exact netlists. Parts receipts do not record a variant identity, so the comparison labels that scope as unknown.",
+        "If either saved plan omits a fitted reference from its consistent purchasing lines, reference changes remain available and grouped quantity comparison is marked INCOMPLETE_PLAN with no quantity deltas."
       ],
       "parity_tests": [
         "tests.test_bom_compare.test_cli_mcp_bom_compare_parity"
@@ -1594,7 +1770,7 @@
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id. Both named variants must have complete saved native population evidence for the same source and pinned image.",
-        "Grouped quantities omit unresolved fitted references and do not claim a controlled part revision, purchasing approval, or assembly readiness."
+        "Schema-2 quantity_scope distinguishes all fitted references from identified references only. Unresolved fitted references remain visible in reference changes but do not contribute to grouped quantities; partial native capture rejects the comparison. The report does not claim a controlled part revision, purchasing approval, or assembly readiness."
       ],
       "parity_tests": [
         "tests.test_board_variant_compare.test_cli_mcp_board_variant_comparison_parity"
@@ -1841,7 +2017,7 @@
         "check_project"
       ],
       "alignment": "aligned",
-      "reason": "Both dispatch the same portable/native/electrical project verification, preserve repeated pin plus cross-symbol return, named supply, numbered supply rail, and missing connector return hints on failed native contract checks, run design lint on PCB and schematic native checks including complementary-pair assignment review, run the source-bound terminal-rule compilation probe when a PCB project has a .kicad_dru file, and flag full electrical analysis omitted by a passing portable/native PCB or schematic check. CLI text names open lint rule/subject pairs as REVIEW or BLOCK; MCP returns the complete typed report.",
+      "reason": "Both dispatch the same portable/native/electrical project verification, preserve repeated pin plus cross-symbol return, named supply, numbered supply rail, and missing connector return hints on failed native contract checks, run design lint on PCB and schematic native checks including complementary-pair assignment review, run the source-bound terminal-rule compilation probe when a PCB project has a .kicad_dru file, and flag full electrical analysis omitted by a passing portable/native PCB or schematic check. CLI text names open lint rule/subject pairs as REVIEW or BLOCK; MCP returns the complete typed report. Project-verification report schema 2 requires stable portable capture and the stages selected by depth; schema 1 receipts remain readable. Schema-v2 native summaries retain the selected manifest, checks contract, and toolchain-catalog identities separately from repository SourceState; their optional typed source-capture comparison keeps stable, changed, invalid, and unavailable outcomes explicit and reserves LOCAL_UNBOUND for a successful capture without a commit.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -1861,12 +2037,13 @@
         "check_scope"
       ],
       "alignment": "aligned",
-      "reason": "CLI and MCP run the same portable project/product/tag selection, optional project shards and bounded project-test concurrency through static_pipeline.",
+      "reason": "CLI and MCP run the same typed portable pipeline; selected-project reports include a full checkout-input comparison, PASS requires a stable inventory, and the project-test report distinguishes executed suites from no suites run without requiring suites.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP uses a fresh fixed receipt directory; CLI can choose output and text formatting.",
-        "A shard is a partial focused lane, never full acceptance or release evidence."
+        "A shard is a partial focused lane, never full acceptance or release evidence.",
+        "Older ProjectStaticPipelineReport values may omit source_capture and cannot establish checkout stability."
       ],
       "parity_tests": [
         "tests.test_mcp_parity_projects.test_scope_check_parity"
@@ -1902,14 +2079,17 @@
       "mcp": [
         "inspect_design_lint",
         "list_design_lint_rules",
-        "reconcile_design_lint"
+        "reconcile_design_lint",
+        "reconcile_design_lint_with_current_report"
       ],
       "alignment": "aligned",
-      "reason": "Both evaluate the same source-bound heuristic findings and project-owned decisions, including source-matched return-role review across connector symbols and generic supply-role review when connector contacts share the same exact authored voltage_domain. Source-matched peer_assignment_group entries scope generic or signal connector comparisons only when every participating connector has current review evidence; return and supply comparisons remain cross-group by default, with separate source-matched return_comparison_group and supply_comparison_group fields available to partition those role comparisons when all relevant entries are complete and current. Partial or stale group evidence preserves the broad comparison. The surfaces also provide prompts for differing generic peer connector pins with incomplete role metadata across exact-symbol groups or guarded cross-symbol PART_ID aliases that match value, footprint, pin inventories, and per-pin native metadata, and matching power/return pins on repeated non-connector symbols that use different nets; and named power/return pin functions assigned to opposing recognized net roles; checks for supported two-pin resistor/capacitor/inductor symbols whose pins share one net, exact two-pin Device:Fuse and Device:Polyfuse symbols bypassed by one net, exact Device:FerriteBead family symbols bypassed by one net, exact Switch:SW_SPST two-pin switches bypassed by one net, and exact Device:Crystal family terminals assigned to one net; flag connector/capacitor-only nets without a visible local DC anchor, report connector interface inventory and return-distribution coverage, numbered positive-supply rails, name-based complementary-pair review prompts, opt-in project aliases bound to exact native symbol identities with stale-map blocking, independently configurable opt-in schematic wire/pin/label/crossing/T-junction and coincident free-text anchor review rules across source-hashed hierarchical sheet instances, mapped I2C address and likely unlisted-responder coverage prompts, unconnected bus pins and open bidirectional pins on exact-symbol fitted component peers, plus a default-off prompt for generic component pins left open across comparable peers with a shared-net anchor, I2C pull-up hints resolved only by exact source-bound mapped-array requirements with passing authored checks, and address hints, active-low SPI chip-select bias hints, source-hashed review prompts for assigned UART TX/RX pairs omitted from project serial-peer maps and unmapped UART-like peers across voltage-named rails, with bounded endpoint, direct-link, rail-comparison, exact-map suppression, and review-group coverage counts, and direct UART peers, including connector endpoints, whose explicit native reference pins use separate nets and exact bonded maps verify the named passive bond before suppressing the serial prompt, direct USB 2.0 D+/D− connector-to-PHY links whose explicit reference pins use separate nets, connected reset/enable/boot input bias prompts resolved only by exact source-bound control-input requirements with passing endpoint and driver checks, CAN termination, external-protection, crystal load-network, regulator feedback, RC filter, PHY-specific USB data-path topology and project-authored common/separate reference-pin decisions, exact series power-path and power-sequence dependency maps, source-hashed project-local CubeMX IOC comparisons against explicit STM32 package-pin, symbol-pin, net, signal, and label maps, and unmapped-device review prompts, PCB decoupling placement with optional project-set capacitor-return-to-native-connected-via distance limits, PCB track-width and explicitly mapped adjacent reference-plane centerline coverage, switching-loop geometry and return-plane, differential-pair native DRC rule coverage, and RF-module identity/feed/placement-relative antenna keepout checks, and include the digest-bound rule catalog with predicates, limitations, supported evidence, and fault/control regressions. Schematic geometry reports bind the root, canonical source-tree digest, child source hashes, and exact sheet-instance paths. PCB geometry measurements bind exact mapped pins, native pad centers, fitted footprints, connectivity, copper stack, KiCad version, board source, and probe digest. PCB track-width measurements bind exact native segment UUIDs, layers, integer widths and endpoints to the same KiCad version, board source and probe digest. PCB reference-plane measurements bind mapped net/layer scopes to exact rational centerline coverage over each immediately adjacent same-net filled-zone layer, always list tracks excluded below the authored minimum, and support the per-requirement review_excluded_short_tracks option; mapped endpoint-via centers in reference-zone holes remain context without claiming hole ownership or return-current continuity. PCB snapshot schema 8 records track geometry kind and pad/via/track endpoint contacts; schema 9 adds canonical filled-zone island outlines and holes; Current source-bound KiCad 10 captures use schema 13. Schema 11 added explicit rule-area evidence; schema 12 adds source-bound footprint identity, fitted state, board origin, canonical microdegree orientation, and board side. Schema 13 adds native footprint value fields; both retain target aperture shape and diameter in access-probe observations. A synthetic native via-antipad fixture repeats exact 2799/4000 centerline coverage with 0.75 fault and 0.5 control thresholds on KiCad 10.0.0 and 10.0.5. An opt-in switching-loop edge map can resolve unique native trace chains, report per-edge centerlines and lengths, and identify filled-island contour area while leaving component internals and full routed-loop area unsupported. Differential-pair coverage binds the project-authored pair and bounds to its native rule file, ignored-check evidence, board, and DRC receipt. Mapped PCB signal-path entries additionally bind exact authored pad-to-pad nets and skew bundles to active native KiCad DRC length/skew rules and source-bound board connectivity evidence. Named PCB keepout coverage also compares each project-reviewed canonical rule-area signature, copper-layer set, and restriction flags with native schema 11 or 12 evidence. RF antenna coverage binds each explicitly mapped module identity, fitted disposition, feed pad/net, and transformed keepout geometry to native schema 12 footprint placement, schematic netlist, and board evidence. A deterministic review heuristic also reports fitted CAN peers that share an exact CANH/CANL net pair but use separate explicit reference-pin nets; it does not assert that the references must be common. A default-REVIEW named peer power-input all-open prompt covers comparable fitted non-connector peers whose same explicit, unrecognized power_in pin function has no assignment on every peer; symbol or guarded PART_ID identity does not establish a required connection.",
+      "reason": "Both evaluate the same source-bound heuristic findings and project-owned decisions, including source-matched return-role review across connector symbols and generic supply-role review when connector contacts share the same exact authored voltage_domain. Source-matched peer_assignment_group entries scope generic or signal connector comparisons only when every participating connector has current review evidence; return and supply comparisons remain cross-group by default, with separate source-matched return_comparison_group and supply_comparison_group fields available to partition those role comparisons when all relevant entries are complete and current. Partial or stale group evidence preserves the broad comparison. The surfaces also provide prompts for differing generic peer connector pins with incomplete role metadata across exact-symbol groups or guarded cross-symbol PART_ID aliases that match value, footprint, pin inventories, and per-pin native metadata, and matching power/return pins on repeated non-connector symbols that use different nets; and named power/return pin functions assigned to opposing recognized net roles; checks for supported two-pin resistor/capacitor/inductor symbols whose pins share one net, exact two-pin Device:Fuse and Device:Polyfuse symbols bypassed by one net, exact Device:FerriteBead family symbols bypassed by one net, exact Switch:SW_SPST two-pin switches bypassed by one net, and exact Device:Crystal family terminals assigned to one net; flag connector/capacitor-only nets without a visible local DC anchor, report connector interface inventory and return-distribution coverage, numbered positive-supply rails, name-based complementary-pair review prompts, opt-in project aliases bound to exact native symbol identities with stale-map blocking, independently configurable opt-in schematic wire/pin/label/crossing/T-junction and coincident free-text anchor review rules across source-hashed hierarchical sheet instances, mapped I2C address and likely unlisted-responder coverage prompts, unconnected bus pins and open bidirectional pins on exact-symbol fitted component peers, plus a default-off prompt for generic component pins left open across comparable peers with a shared-net anchor, I2C pull-up hints resolved only by exact source-bound mapped-array requirements with passing authored checks, and address hints, active-low SPI chip-select bias hints, source-hashed review prompts for assigned UART TX/RX pairs omitted from project serial-peer maps and unmapped UART-like peers across voltage-named rails, with bounded endpoint, direct-link, rail-comparison, exact-map suppression, and review-group coverage counts, and direct UART peers, including connector endpoints, whose explicit native reference pins use separate nets and exact bonded maps verify the named passive bond before suppressing the serial prompt, direct USB 2.0 D+/D− connector-to-PHY links whose explicit reference pins use separate nets, connected reset/enable/boot input bias prompts resolved only by exact source-bound control-input requirements with passing endpoint and driver checks, CAN termination, external-protection, crystal load-network, regulator feedback, RC filter, PHY-specific USB data-path topology and project-authored common/separate reference-pin decisions, exact series power-path and power-sequence dependency maps, source-hashed project-local CubeMX IOC comparisons against explicit STM32 package-pin, symbol-pin, net, signal, and label maps, and unmapped-device review prompts, PCB decoupling placement with optional project-set capacitor-return-to-native-connected-via distance limits, PCB track-width and explicitly mapped adjacent reference-plane centerline coverage, switching-loop geometry and return-plane, differential-pair native DRC rule coverage, and RF-module identity/feed/placement-relative antenna keepout checks, and include the digest-bound rule catalog with predicates, limitations, supported evidence, and fault/control regressions. Schematic geometry reports bind the root, canonical source-tree digest, child source hashes, and exact sheet-instance paths. PCB geometry measurements bind exact mapped pins, native pad centers, fitted footprints, connectivity, copper stack, KiCad version, board source, and probe digest. PCB track-width measurements bind exact native segment UUIDs, layers, integer widths and endpoints to the same KiCad version, board source and probe digest. PCB reference-plane measurements bind mapped net/layer scopes to exact rational centerline coverage over each immediately adjacent same-net filled-zone layer, always list tracks excluded below the authored minimum, and support the per-requirement review_excluded_short_tracks option; mapped endpoint-via centers in reference-zone holes remain context without claiming hole ownership or return-current continuity. PCB snapshot schema 8 records track geometry kind and pad/via/track endpoint contacts; schema 9 adds canonical filled-zone island outlines and holes; Current source-bound KiCad 10 captures use schema 18. Schema 11 added explicit rule-area evidence; schema 12 adds source-bound footprint identity, fitted state, board origin, canonical microdegree orientation, and board side. Schema 13 adds native footprint value fields; schema 14 adds touch-pad clearance requests and observations; schema 15 adds arc midpoints and centerline lengths; schema 16 adds thermal-via pad-copper observations; schema 17 adds via copper containment; schema 18 adds via-copper edge-clearance measurements. These schemas retain target aperture shape and diameter in access-probe observations. A synthetic native via-antipad fixture repeats exact 2799/4000 centerline coverage with 0.75 fault and 0.5 control thresholds on KiCad 10.0.0 and 10.0.5. An opt-in switching-loop edge map can resolve unique native trace chains, report per-edge centerlines and lengths, and identify filled-island contour area while leaving component internals and full routed-loop area unsupported. Differential-pair coverage binds the project-authored pair and bounds to its native rule file, ignored-check evidence, board, and DRC receipt. Mapped PCB signal-path entries additionally bind exact authored pad-to-pad nets and skew bundles to active native KiCad DRC length/skew rules and source-bound board connectivity evidence. Named PCB keepout coverage also compares each project-reviewed canonical rule-area signature, copper-layer set, and restriction flags with native schema 11 or 12 evidence. RF antenna coverage binds each explicitly mapped module identity, fitted disposition, feed pad/net, and transformed keepout geometry to native schema 12 footprint placement, schematic netlist, and board evidence. A deterministic review heuristic also reports fitted CAN peers that share an exact CANH/CANL net pair but use separate explicit reference-pin nets; it does not assert that the references must be common. A default-REVIEW named peer power-input all-open prompt covers comparable fitted non-connector peers whose same explicit, unrecognized power_in pin function has no assignment on every peer; symbol or guarded PART_ID identity does not establish a required connection. An optional default-OFF passive-supply connector peer prompt reviews recognized supply functions on native passive pins when exact footprint/value aliases assign the function to separate nets but share another net; it adds pin-type and peer-context evidence to the general repeated-function prompt but does not require the supply nets to be joined.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP accepts only a repository-relative generated native summary; CLI accepts a path to the same evidence.",
+        "Both surfaces cap serialized baseline reports at 10 MiB and reject oversized input before current native inspection.",
+        "Reconciliation schema v4 returns typed report-field evidence changes with baseline/current digests; the PCB component-inventory digest normalizes only the generated run ID.",
         "Both surfaces block source-bound lint when the hash-valid native netlist contains no component records.",
         "The standalone rule catalog can be listed without selecting a project or native evidence.",
         "Connector review coverage requires project-owned connector inventory basis and per-candidate interface or not-applicable decisions; the prefix scan is not exhaustive.",
@@ -1924,12 +2104,12 @@
         "i2c_peer_reference_coverage binds fitted single-port IC peers sharing exact native SDA/SCL net pairs to explicit return-pin assignments and the source netlist; it reports split-reference review groups and counts groups already covered by repeated-component return review. It does not require common grounding, trace translated segments, or prove physical continuity.",
         "spi_peer_reference_coverage binds fitted single-clock IC peers sharing an exact native SCK/SCLK net to their explicit return-pin assignments and the source netlist; it counts common, incomplete, split, and component-peer-covered groups. A known split remains reviewable when another peer is incomplete. It does not require common returns, infer SPI membership from data/select pins, trace isolation, or prove physical continuity.",
         "rs485_peer_reference_coverage binds exact project-mapped RS-485 endpoints to native line-pair and reference-pin assignments, reports common, incomplete, and split groups, and leaves common, bonded, or isolated policy to project review; it does not prove continuity or require a common return.",
-        "pcb.schematic_component_inventory compares fitted, footprint-assigned schematic references and exact assigned footprint IDs against native PCB footprint snapshot schema 12 or 13. Missing evidence blocks coverage; absent placements and differing IDs are review prompts because off-board intent and alternate-footprint equivalence are project-specific.",
+        "pcb.schematic_component_inventory compares fitted, footprint-assigned schematic references and exact assigned footprint IDs against native PCB footprint snapshot schema 12 through 18. Missing evidence blocks coverage; absent placements and differing IDs are review prompts because off-board intent and alternate-footprint equivalence are project-specific.",
         "pcb.required_fitted_reference checks project-authored exact references and identities for the base assembly and any explicitly named variants. Each variant requirement is compared with the same-name source-bound native schematic and board population exports; missing variant evidence blocks. A configured map defaults to BLOCK; project REVIEW/OFF overrides and exact fingerprint ignores use the shared policy. Matching DNP states do not satisfy a required-fitted entry, and peer similarity never creates requirements.",
-        "pcb.schematic_pcb_value_mismatch compares trimmed schematic and native PCB footprint value text for fitted, footprint-assigned references using source-bound snapshot schema 13; it is a configurable REVIEW prompt and does not infer part identity, electrical equivalence, or assembly intent.",
-        "pcb.schematic_pcb_pad_net_mismatch compares source-bound schematic netlist pin assignments with same-numbered native PCB pads for exact matching schematic/board footprint IDs using snapshot schema 12 or 13. It reports assigned/unassigned or differing net names and board assignments on schematic-unconnected pins; it does not infer peer-pin bonds or prove physical copper continuity.",
+        "pcb.schematic_pcb_value_mismatch compares trimmed schematic and native PCB footprint value text for fitted, footprint-assigned references using source-bound snapshot schemas 13 through 18; it is a configurable REVIEW prompt and does not infer part identity, electrical equivalence, or assembly intent.",
+        "pcb.schematic_pcb_pad_net_mismatch compares source-bound schematic netlist pin assignments with same-numbered native PCB pads for exact matching schematic/board footprint IDs using snapshot schemas 12 through 18. It reports assigned/unassigned or differing net names and board assignments on schematic-unconnected pins; it does not infer peer-pin bonds or prove physical copper continuity.",
         "connector_peer_pin_coverage reports bounded exact-symbol and guarded PART_ID-alias pin assignments, candidate and fitted counts, alias eligibility and skip reasons, function metadata, repeated-role groups, emitted findings, and the native netlist digest; it does not assert that peer pins must share nets.",
-        "component_peer_pin_coverage reports source-bound applicability for power-output, signal-output, signal-input, bidirectional, generic all-open, mixed-open, assignment-outlier, named power-input open-assignment, named power-input all-open, and named power-input divergence peers grouped by exact symbol or the same PART_ID across distinct symbols. The default-off generic peer prompts require a shared exact-net anchor; mixed-open applies to passive, tri_state, open_collector, and open_emitter targets and additionally requires at least three peers, two or more assigned target pins that agree on one exact net, and at least one open peer. The named power-input open prompt requires matching explicit non-generic functions and native power_in types, plus at least one assigned and one open peer. The named power-input all-open prompt requires matching explicit non-generic functions and native power_in types, complete peer pin inventories, and no assignment on every target peer; it does not establish that a pin must be connected. The named power-input divergence prompt requires matching explicit non-generic functions and native power_in types, one unambiguous net per peer, and at least two distinct net assignments. Native input, output, and bidirectional targets remain with their existing peer checks to avoid duplicate findings. Coverage counts shared-PART_ID candidates and eligible groups, names references in groups excluded because values or footprints mismatch, and reports pin-inventory, native-type, function, assignment-ambiguity, deduplicated-candidate, and emitted-finding counts. These comparisons do not assert that peer pins must share nets.",
+        "component_peer_pin_coverage reports source-bound applicability for power-output, signal-output, signal-input, bidirectional, generic all-open, mixed-open, assignment-outlier, named power-input open-assignment, named power-input all-open, and named power-input divergence peers grouped by exact symbol or the same PART_ID across distinct symbols. The default-off generic peer prompts require a shared exact-net anchor; mixed-open applies to passive, tri_state, open_collector, and open_emitter targets and additionally requires at least three peers, two or more assigned target pins that agree on one exact net, and at least one open peer. The named power-input open prompt requires matching explicit non-generic functions and native power_in types, plus at least one assigned and one open peer. The named power-input all-open prompt requires matching explicit non-generic functions and native power_in types, complete peer pin inventories, and no assignment on every target peer; it does not establish that a pin must be connected. The named power-input divergence prompt requires matching explicit non-generic functions and native power_in types, one unambiguous net per peer, and at least two distinct net assignments. Native input, output, and bidirectional targets remain with their existing peer checks to avoid duplicate findings. Coverage counts shared-PART_ID candidates and eligible groups, names references in groups excluded because values or footprints mismatch, and reports pin-inventory, native-type, function, assignment-ambiguity, deduplicated-candidate, and emitted-finding counts. These comparisons do not assert that peer pins must share nets. Opt-in PCB thermal-via coverage binds exact pad, footprint, net, fitted state, authored center-distance radius, required layer spans, and minimum connected-via multiplicities to source-bound native connectivity evidence; it reports coverage only and does not estimate heat transfer or thermal adequacy.",
         "component.generic_peer_pin_assignment_outlier is a default-off review prompt for at least three fitted component peers with a generic passive or open-style pin, one exact-net shared anchor on another pin, and one strict-majority assignment exceeding half the peers with a differing assignment. It requires complete pin inventories, one unambiguous assignment per peer, and matching exact-symbol or guarded PART_ID identity; it asks for review and does not infer a required connection.",
         "bus.i2c_peer_reference_review is a default-REVIEW prompt for fitted U/IC endpoints sharing one exact native SDA/SCL pair while using separate explicit return nets. An equivalent component.peer_power_pin_assignment_divergence finding suppresses a duplicate prompt; exact bus pairing does not establish required grounding or board-level continuity.",
         "component.peer_power_input_assignment_divergence is a default-REVIEW prompt for fitted non-connector instances with one exact native symbol when the same generic power_in pin is assigned to different nets. It requires complete identical pin inventories and one unambiguous assignment per peer; it asks whether the split is intentional and does not assert that the rails must be common.",
@@ -1944,11 +2124,13 @@
         "component.unconnected_power_input uses native power_in electrical type only to prompt review for an unassigned generic non-connector pin; named pins, DNP components, and connector candidates use their existing specific handling.",
         "component.unconnected_power_output uses native power_out electrical type only to prompt review for an unassigned generic non-connector pin; named pins, DNP components, and connector candidates use their existing specific handling, while comparable open peers remain with the peer-output rule.",
         "Mapped path endpoints must match the source netlist and share a native PCB copper component; bundle selectors must resolve to exactly the project-mapped endpoint pads. Native DRC remains the route length and skew measurement source.",
-        "pcb.keepout_intent_coverage compares exact project-mapped named rule-area geometry, copper layers, and track/via/pad/zone-fill/footprint restrictions against source-bound native snapshot schema 11, 12, or 13; the signature must come from an independent approved requirement.",
-        "pcb.rf_module_antenna_keepout_coverage compares exact schematic/PCB module identity, fitted disposition, authored feed assignment, and placement-transformed local keepout geometry against native snapshot schema 12 or 13; onboard, external, and DNP dispositions are explicit.",
+        "pcb.keepout_intent_coverage compares exact project-mapped named rule-area geometry, copper layers, and track/via/pad/zone-fill/footprint restrictions against source-bound native snapshot schemas 11 through 18; the signature must come from an independent approved requirement.",
+        "pcb.rf_module_antenna_keepout_coverage compares exact schematic/PCB module identity, fitted disposition, authored feed assignment, and placement-transformed local keepout geometry against native snapshot schemas 12 through 18; onboard, external, and DNP dispositions are explicit.",
         "Every active rule declares a typed implementation theme and source owner in the shared CLI and MCP catalog.",
         "Reconciliation reads a project-relative baseline JSON file in CLI and serialized DesignLintReport JSON in MCP; both call the same typed comparison service, retain ignored and rule-off findings, and surface removed findings for review.",
-        "DesignLintReport includes an exact-version, source-hashed native pin-connectivity and pin-role metadata snapshot. Reconciliation reports per-pin net/peer changes and native function/electrical-type changes as REVIEW; incomplete inventories or pin metadata make the corresponding comparison PARTIAL, and older baselines without pin-role metadata require refresh for complete role comparison. Different KiCad versions or toolchain images block comparison. Net-label and pin-role changes are review evidence, not electrical fault verdicts."
+        "DesignLintReport includes an exact-version, source-hashed native pin-connectivity and pin-role metadata snapshot. Reconciliation reports per-pin net/peer changes and native function/electrical-type changes as REVIEW; incomplete inventories or pin metadata make the corresponding comparison PARTIAL, and older baselines without pin-role metadata require refresh for complete role comparison. Different KiCad versions or toolchain images block comparison. Net-label and pin-role changes are review evidence, not electrical fault verdicts.",
+        "CLI JSON and MCP structured content preserve the typed report; CLI text prints each finding mode alongside its disposition.",
+        "The opt-in reconciliation readback returns the exact current DesignLintReport from the same inspection and validates its report, source, policy, and changed-field digests."
       ],
       "parity_tests": [
         "tests.test_design_lint_mcp_parity_report.test_design_lint_parity",
@@ -2009,7 +2191,30 @@
         "tests.test_design_lint_mcp_parity_rs485_reference.test_rs485_peer_reference_cli_mcp_parity",
         "tests.test_design_lint_mcp_parity_power_pin_roles.test_named_power_pin_net_role_review_cli_mcp_parity",
         "tests.test_peer_power_assignment_cli_mcp.test_named_peer_power_input_all_open_matches_between_cli_and_mcp",
-        "tests.test_design_lint_mcp_parity_reconciliation.test_design_lint_reconciliation_cli_mcp_parity"
+        "tests.test_design_lint_mcp_parity_reconciliation.test_design_lint_reconciliation_cli_mcp_parity",
+        "tests.test_design_lint_mcp_parity_reconciliation.test_design_lint_reconciliation_readback_cli_mcp_parity"
+      ]
+    },
+    {
+      "id": "pcb-export-connectivity",
+      "cli": [
+        "kicad_tooling.pcb_export_lint"
+      ],
+      "mcp": [
+        "inspect_pcb_export_connectivity"
+      ],
+      "alignment": "aligned",
+      "reason": "CLI and MCP call the same typed source-bound PCB export connectivity service and preserve its policy-resolved report.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "Five rule IDs are independently configurable through the project's design_lint rule overrides and exact fingerprint ignores; all default off.",
+        "Enabled checks require current release-export and electrical receipts that bind the exact board, native snapshot, copper Gerbers, drill files, and IPC-D-356 export.",
+        "The analysis is a deterministic exported-connectivity review and does not establish manufacturing approval or replace native DRC or electrical review."
+      ],
+      "parity_tests": [
+        "tests.test_pcb_export_lint_mcp_parity.test_pcb_export_lint_configuration_and_blocking_match_cli_and_mcp",
+        "tests.test_pcb_export_lint_mcp_parity.test_enabled_return_domain_fault_control_and_modes_match_cli_mcp"
       ]
     },
     {
@@ -2045,7 +2250,8 @@
       "gaps": [],
       "constraints": [
         "MCP writes draft maps and plans to fresh ignored receipts; assignments and source hashes remain explicit.",
-        "MCP apply requires a retained reviewed plan plus unchanged board, manifest and model hashes; CLI consumes an explicitly reviewed map."
+        "MCP apply requires a retained finalized PLAN receipt plus unchanged board, manifest, model and review-receipt bytes; CLI consumes its sibling locked map.",
+        "Both reports separate source-operation status from receipt_error; APPLIED with receipt_error means source edits may already be present and must be inspected before retrying."
       ],
       "parity_tests": [
         "tests.test_mcp_planning.McpPlanningTests.test_model_map_cli_and_mcp_match_draft_content_and_authority",
@@ -2143,14 +2349,14 @@
         "export_project"
       ],
       "alignment": "aligned",
-      "reason": "Both export source-bound native fabrication and assembly evidence. Both accept declared KiCad assembly variants; fabrication exports retain configured supplier formats and review artifacts.",
+      "reason": "Both export source-bound native fabrication and assembly evidence. Both accept declared KiCad assembly variants; fabrication exports retain configured supplier formats and review artifacts. Schema-v2 export reports retain the selected project configuration identity separately from repository SourceState.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "Both export one project. MCP selects a fixed executable or pinned container, a fresh output ID and requires clean source plus checks/exports permissions."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_native_fabrication_export_parity",
+        "tests.test_artifact_parity_fabrication.NativeFabricationParityTests.test_native_fabrication_export_parity",
         "tests.test_artifact_parity.ArtifactParityTests.test_assembly_variant_export_and_3d_parity"
       ]
     },
@@ -2170,11 +2376,13 @@
       "constraints": [
         "MCP exposes engineering_review only; manufacture/prototype release authority is an explicit administrative exception.",
         "MCP uses fixed runners and fresh ignored receipts; both accept multiple projects, product variants and source-bound portable evidence.",
-        "Declared electrical contracts require successful source-bound simulation evidence; CLI --ngspice selects the host executable, MCP uses its fixed startup environment."
+        "Declared electrical contracts require successful source-bound simulation evidence; CLI --ngspice selects the host executable, MCP uses its fixed startup environment.",
+        "A failure after candidate-output creation writes a source-bound schema 3 build/releases/<release_id>/preparation-failure.json with hashed retained files and explicit inventory-complete and bounded-stability states; CLI and MCP return operation errors that name the receipt, without a candidate manifest."
       ],
       "parity_tests": [
         "tests.test_review_scope_parity.ReviewScopeParityTests.test_actual_cli_and_mcp_prepare_same_project_variant_scope",
         "tests.test_review_scope_parity.ReviewScopeParityTests.test_saved_portable_and_valid_native_evidence_support_same_package_lifecycle",
+        "tests.test_release_preparation_failure_parity.ReleasePreparationFailureParityTests.test_cli_and_mcp_retain_same_failed_candidate_disposition",
         "tests.test_release_electrical.ReleaseElectricalTests.test_release_electrical_cli_mcp_roundtrip_and_missing_evidence"
       ]
     },
@@ -2191,7 +2399,8 @@
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP manifest inputs must be allowed repository build artifacts; CLI accepts its explicit manifest path."
+        "MCP manifest inputs must be allowed repository build artifacts; CLI accepts its explicit manifest path.",
+        "The typed readiness report retains the SourceState captured before checks; policy FAIL results are reports, while invalid inputs remain command/tool errors."
       ],
       "parity_tests": [
         "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
@@ -2207,7 +2416,7 @@
         "package_release"
       ],
       "alignment": "aligned",
-      "reason": "Both retain electrical requirements, logs and waveform dependencies with native evidence and verify the restored source.",
+      "reason": "Both retain electrical requirements, logs and waveform dependencies with native evidence and verify the restored source. The schema-v3 package index records source stability, dependency enumeration, evidence-reference integrity and report-declared artifact-digest results alongside role-tagged configuration identities; restore recaptures and verifies these claims from the restored checkout.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -2227,11 +2436,12 @@
         "verify_package"
       ],
       "alignment": "aligned",
-      "reason": "Both verify package contents, including a temporary restore when required.",
+      "reason": "Both verify package contents, including a temporary restore when required; the typed result retains the archive digest, source identity and separate artifact-inventory outcomes.",
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP archive inputs must be allowed repository build artifacts; CLI accepts its explicit archive path."
+        "MCP archive inputs must be allowed repository build artifacts; CLI accepts its explicit archive path.",
+        "Temporary verification restores do not expose a lasting restored_to destination."
       ],
       "parity_tests": [
         "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
@@ -2247,14 +2457,17 @@
         "restore_package"
       ],
       "alignment": "aligned",
-      "reason": "Both restore the same retained package format without granting manufacturing approval.",
+      "reason": "Both restore the same retained package format without granting manufacturing approval; the typed result includes the restored checkout location. Schema-v3 restore rechecks artifact enumeration, evidence references and report-declared digests, then checks each packaged project configuration identity against a fresh capture from the restored checkout before publishing the destination.",
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP fixes destination to fresh build/restores/<restore_id> and requires allow-exports; CLI chooses destination."
+        "MCP fixes destination to fresh build/restores/<restore_id> and requires allow-exports; CLI chooses destination.",
+        "Invalid archives return a transport error and leave the requested destination absent.",
+        "A configuration-identity, evidence-reference, or report-digest mismatch fails restore before the requested destination is published."
       ],
       "parity_tests": [
-        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity"
+        "tests.test_artifact_parity.ArtifactParityTests.test_release_readiness_and_archive_lifecycle_parity",
+        "tests.test_artifact_parity.ArtifactParityTests.test_failed_restore_is_a_transport_error_and_writes_no_destination"
       ]
     },
     {
@@ -2318,7 +2531,9 @@
         "CLI --require-live-mcp can require the SDK; MCP always has the SDK available and exposes no mode argument."
       ],
       "exception": "Both return this same checked capability inventory.",
-      "parity_tests": []
+      "parity_tests": [
+        "tests.test_surface_cli_mcp_parity.SurfaceInventoryCliMcpParityTests.test_cli_and_mcp_inventory_reports_match"
+      ]
     },
     {
       "id": "mcp-launcher",
@@ -2353,19 +2568,38 @@
       "parity_tests": []
     },
     {
+      "id": "alphus-quality-gate-catalog",
+      "cli": [
+        "kicad_tooling.quality_gates"
+      ],
+      "mcp": [],
+      "alignment": "cli_only",
+      "reason": "The developer-facing catalog joins public Alphus metadata to this repository's configured selectors and CI policy.",
+      "scope": "administration",
+      "gaps": [],
+      "constraints": [
+        "Public Alphus morphology is omitted explicitly; catalog membership does not enable enforcement."
+      ],
+      "exception": "Quality-gate catalog inspection is a repository maintenance operation and has no project-level MCP counterpart.",
+      "parity_tests": []
+    },
+    {
       "id": "ci-planning-and-tooling",
       "cli": [
         "kicad_tooling.ci_matrix",
         "kicad_tooling.fault_probe",
-        "kicad_tooling.native_deps"
+        "kicad_tooling.native_deps",
+        "kicad_tooling.ci_source_test_coverage"
       ],
       "mcp": [],
       "alignment": "cli_only",
-      "reason": "Hosted matrix serialization, disposable fault probes and dependency preparation are CI infrastructure operations.",
+      "reason": "Hosted matrix serialization, disposable fault probes, dependency preparation, and revision-bound pytest coverage evidence are CI infrastructure operations.",
       "scope": "administration",
       "gaps": [],
-      "constraints": [],
-      "exception": "These modes prepare/test CI infrastructure; board change-impact planning and grouped native checks have core MCP counterparts.",
+      "constraints": [
+        "The source-test adapter consumes CI JUnit/coverage artifacts and writes its receipt under ignored build/."
+      ],
+      "exception": "MCP has no CI-runner artifact ingestion endpoint; board change-impact planning and grouped native checks have core MCP counterparts.",
       "parity_tests": []
     },
     {
@@ -2408,7 +2642,7 @@
         "check_native_scope"
       ],
       "alignment": "aligned",
-      "reason": "Both run check_all for the selected native scope and preserve per-project failures.",
+      "reason": "Both run check_all for the selected native scope and preserve per-project failures. Schema-v2 receipts bind each result to the exact per-project summary bytes; CLI and MCP runs therefore retain separately verified artifact digests while the remaining typed report fields stay parity-equal.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -2480,7 +2714,7 @@
         "convert_pcb"
       ],
       "alignment": "aligned",
-      "reason": "Both retain guarded native conversion evidence and a separate import preview.",
+      "reason": "Both retain the schema-2 ForeignPcbReport toolchain snapshot, guarded conversion evidence, and a separate import preview; schema-1 receipts remain readable.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -2538,7 +2772,7 @@
         "analyze_electrical"
       ],
       "alignment": "aligned",
-      "reason": "Both run reviewed grounding, exact PCB return-pad copper connectivity and net-tie requirements, connected copper-zone identities, filled-island counts, per-pad island indexes and islands without observed pad anchors, geometry-derived via identities with layer spans, positions, dimensions, types, multiplicities and per-pad component membership, and retain native track segment/arc kind plus pad/via copper contacts at each endpoint. They also check connector pin relationships and per-contact current-rating requirements, I2C direct resistor and explicitly mapped array channel requirements, CAN, USB-C, SPI, UART peer reference policies including exact passive bond components between distinct reference nets, mapped direct digital-peer voltage limits, exact component voltage-rating, power-rating, and stress requirements, state-aware exact three-pin MOSFET VDS/VGS intervals, RS-485 topology, power source/load membership contracts, numbered return-net coverage, and power/frequency using source-bound native evidence. A mapped bond checks schematic component and pin-to-net assignments; it does not prove physical conduction or PCB copper continuity.",
+      "reason": "Both run reviewed grounding, exact PCB return-pad copper connectivity and net-tie requirements, connected copper-zone identities, filled-island counts, per-pad island indexes and islands without observed pad anchors, geometry-derived via identities with layer spans, positions, dimensions, types, multiplicities and per-pad component membership, and retain native track segment/arc kind plus pad/via copper contacts at each endpoint. They also check connector pin relationships and per-contact current-rating requirements, production-scope coverage of every source-reviewed connector pin by an exact relationship or reasoned exception, I2C direct resistor and explicitly mapped array channel requirements, CAN, USB-C, SPI, UART peer reference policies including exact passive bond components between distinct reference nets, mapped direct digital-peer voltage limits, exact component voltage-rating, power-rating, and stress requirements, state-aware exact three-pin MOSFET VDS/VGS intervals, RS-485 topology, power source/load membership contracts, numbered return-net coverage, and power/frequency using source-bound native evidence. A mapped bond checks schematic component and pin-to-net assignments; it does not prove physical conduction or PCB copper continuity. Schema-v2 electrical receipts retain the selected project configuration identity separately from repository SourceState.",
       "scope": "core",
       "gaps": [],
       "constraints": [
@@ -2627,7 +2861,7 @@
         "MCP previews require exports, applications require edits, and external official CAD downloads additionally require allow-downloads. Repository, installed and verified cached assets remain usable without network."
       ],
       "parity_tests": [
-        "tests.test_parts_extensions.PartsExtensionsTests.test_auto_cad_cli_protocol_parity"
+        "tests.test_auto_cad_parity.AutoCadParityTests.test_auto_cad_cli_protocol_parity"
       ]
     },
     {
@@ -2647,7 +2881,7 @@
         "Preparation is local under exports. Submission requires a separate supplier-submissions host flag; CLI also needs its explicit submit flag. Neither surface places an order or retries uncertain delivery."
       ],
       "parity_tests": [
-        "tests.test_parts_extensions.PartsExtensionsTests.test_supplier_prepare_and_submit_cli_protocol_parity"
+        "tests.test_supplier_handoff_parity.SupplierHandoffParityTests.test_supplier_prepare_and_submit_cli_protocol_parity"
       ]
     },
     {
@@ -2660,11 +2894,12 @@
         "export_electrical_chart_suite"
       ],
       "alignment": "aligned",
-      "reason": "Both export offline interactive and static charts plus full precision CSV from retained, hashed individual or suite electrical analysis receipts.",
+      "reason": "Both export offline interactive and static charts plus full precision CSV from retained, hashed individual or suite electrical analysis receipts. Interactive cases show comparable authored limit guides and exact saved measurement, delay, and waveform coverage checks.",
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP requires exports and checkout build receipts; the CLI accepts an explicit fresh output path. Matplotlib is an optional pinned charts dependency."
+        "MCP requires exports and checkout build receipts; the CLI accepts an explicit fresh output path. Matplotlib is an optional pinned charts dependency.",
+        "Limit guides appear only for comparable scalar criteria and are clipped to the authored window and zoom range. Peak-to-peak and derived complex magnitudes have no absolute guide; saved acceptance status is not recomputed."
       ],
       "parity_tests": [
         "tests.test_new_workflow_parity.NewWorkflowParityTests.test_saved_electrical_charts_and_suite_match_cli"
@@ -2717,15 +2952,19 @@
         "compare_measured_runs"
       ],
       "alignment": "aligned",
-      "reason": "Both overlay two explicit hash-verified measured receipts with selected channel and time alignment, retaining full source CSVs and offline interaction.",
+      "reason": "Both overlay two explicit hash-verified measured receipts with selected channel and time alignment, retaining full source CSVs and offline interaction. Optional linear interpolation creates a bounded descriptive candidate-minus-baseline layer; an optional shared voltage envelope still checks exact samples per run.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id. Selected channel units must match exactly; each saved artifact and report is verified before plotting.",
-        "Historical project sources are labeled. Traces are not interpolated and no acceptance limit or condition equivalence is inferred."
+        "Historical project sources are labeled. Interpolation requires both a linear policy and positive maximum adjacent-sample gap; it uses only the shared time interval, never extrapolates, and is descriptive only.",
+        "Voltage checks require both captures to select the compared channel and the same authored requirement scope, exact V units, and matching condition maps. They continue to check exact retained samples, independent of any interpolated difference; no physical origin or approval is inferred.",
+        "Schema v2 source identities retain typed CURRENT, CHANGED, MISSING, or UNAVAILABLE freshness with the expected digest and an observed digest when readable; v1 receipts remain readable."
       ],
       "parity_tests": [
-        "tests.test_measured_comparison.test_cli_mcp_measured_comparison_parity"
+        "tests.test_measured_comparison.test_cli_mcp_measured_comparison_parity",
+        "tests.test_measured_interpolation.test_cli_mcp_measured_interpolation_parity",
+        "tests.test_measured_acceptance_comparison.test_cli_mcp_voltage_acceptance_comparison_parity"
       ]
     },
     {
@@ -2757,14 +2996,15 @@
         "export_release_readiness_view"
       ],
       "alignment": "aligned",
-      "reason": "Both save the same computed release check with selected manifest, checkout input, and declared artifact hashes.",
+      "reason": "Both save the same computed release check and preserve source stability, dependency enumeration, evidence-reference integrity and report-declared artifact-digest matches as separate outcomes.",
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP requires exports and a fresh view_id. A saved check is historical evidence and never authorizes a build or approval."
+        "MCP requires exports and a fresh view_id. A saved check is historical evidence and never authorizes a build or approval.",
+        "Readiness schema 4 records the manifest release ID and enforces equality with the computed readiness release ID; history rechecks that identity against the selected manifest."
       ],
       "parity_tests": [
-        "tests.test_release_readiness_view.test_cli_mcp_release_readiness_view_parity"
+        "tests.test_release_readiness_view_parity.test_cli_mcp_release_readiness_view_parity"
       ]
     },
     {
@@ -2782,11 +3022,56 @@
       "constraints": [
         "MCP requires exports and a fresh view_id; neither surface chooses a revision or reruns a check.",
         "Saved overview freshness is capture-time state; every snapshot is separately labeled against the live source at comparison time.",
-        "Release manifest status, computed readiness, and artifact presence are separate from packaging and approval."
+        "Release manifest status, computed readiness, and artifact presence are separate from packaging and approval.",
+        "Schema 5 reports artifact and approval deltas only when both selected release manifests were read and parsed; an unselected or missing manifest is not an empty inventory or a change."
       ],
       "parity_tests": [
-        "tests.test_verification_history.test_cli_mcp_verification_history_parity",
-        "tests.test_release_readiness_view.test_cli_mcp_history_readiness_parity"
+        "tests.test_verification_history_parity.test_cli_mcp_verification_history_parity",
+        "tests.test_release_readiness_view_parity.test_cli_mcp_history_readiness_parity"
+      ]
+    },
+    {
+      "id": "verification-timeline",
+      "cli": [
+        "kicad_tooling.verification_timeline"
+      ],
+      "mcp": [
+        "export_verification_timeline"
+      ],
+      "alignment": "aligned",
+      "reason": "Both render adjacent evidence and readiness transitions from the same explicitly ordered saved overview points through one typed service.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "MCP requires exports and a fresh view_id; neither surface chooses a revision or reruns a check.",
+        "Timeline order is the supplied point order; dates are not inferred.",
+        "Commit ancestry is reported only when Git proves it for both recorded source commits.",
+        "Missing, stale, unavailable, and NOT_RUN stages remain distinct; history does not grant approval.",
+        "Schema 2 validates readiness transition summaries against retained states; schema 1 remains readable."
+      ],
+      "parity_tests": [
+        "tests.test_verification_timeline.test_cli_mcp_verification_timeline_parity"
+      ]
+    },
+    {
+      "id": "thermal-review",
+      "cli": [
+        "kicad_tooling.thermal_review"
+      ],
+      "mcp": [
+        "export_thermal_review"
+      ],
+      "alignment": "aligned",
+      "reason": "Both compare one retained measured temperature channel with one project-authored capture and limit contract through the same typed service.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "MCP requires exports and a fresh view_id. This first slice accepts exact degC values only and never converts units.",
+        "Capture source bytes, measurement artifacts, conditions, and selected requirement are rechecked before the offline plot is saved. Schema v2 receipts retain typed CURRENT, CHANGED, MISSING, or UNAVAILABLE source freshness with reason and digest evidence; v1 receipts remain readable.",
+        "Capture origin, instrument, and thermal interpretation remain project-authored claims; the view does not certify thermal margin or approval."
+      ],
+      "parity_tests": [
+        "tests.test_thermal_review.test_cli_mcp_thermal_review_parity"
       ]
     },
     {
@@ -2806,6 +3091,25 @@
       ],
       "parity_tests": [
         "tests.test_connectivity_view.test_cli_mcp_connectivity_view_parity"
+      ]
+    },
+    {
+      "id": "connectivity-atlas",
+      "cli": [
+        "kicad_tooling.connectivity_atlas"
+      ],
+      "mcp": [
+        "export_connectivity_atlas"
+      ],
+      "alignment": "aligned",
+      "reason": "Both render all connected and unconnected pin membership from one source-bound native project summary and netlist.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "MCP requires exports and a fresh view_id. The atlas records netlist membership only and infers no conductive path, power topology, external wiring, PCB copper continuity, or approval."
+      ],
+      "parity_tests": [
+        "tests.test_connectivity_atlas.test_cli_mcp_connectivity_atlas_parity"
       ]
     },
     {
@@ -2989,10 +3293,30 @@
       "scope": "core",
       "gaps": [],
       "constraints": [
-        "MCP requires exports and a fresh view_id; CLI chooses a fresh ignored build directory. Exact units and conditions must match. Missing limits, stale evidence, and unsupported kinds are visible, and no physical origin or approval is inferred."
+        "MCP requires exports and a fresh view_id; CLI chooses a fresh ignored build directory. Exact units and conditions must match. Missing limits, stale evidence, and unsupported kinds are visible, and no physical origin or approval is inferred.",
+        "Schema v2 receipts retain typed CURRENT, CHANGED, MISSING, or UNAVAILABLE source freshness with its reason, expected digest, and observed digest when readable; v1 receipts remain readable."
       ],
       "parity_tests": [
         "tests.test_physical_voltage.test_cli_mcp_physical_voltage_parity"
+      ]
+    },
+    {
+      "id": "pcb-return-path-view",
+      "cli": [
+        "kicad_tooling.pcb_return_path_view"
+      ],
+      "mcp": [
+        "export_pcb_return_path_view"
+      ],
+      "alignment": "aligned",
+      "reason": "Both visualize one explicitly authored PCB return domain from the same hash-bound native copper snapshot and typed connectivity check.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "MCP requires exports and a fresh view_id; CLI chooses a fresh ignored build directory. Stale native copper remains labeled, pad circles mark centers, and captured connectivity does not establish manufactured continuity, current capacity, thermal performance, or approval."
+      ],
+      "parity_tests": [
+        "tests.test_pcb_return_path_view.test_cli_mcp_pcb_return_path_view_parity"
       ]
     },
     {
@@ -3004,12 +3328,12 @@
         "export_review_handoff_packet"
       ],
       "alignment": "aligned",
-      "reason": "Both package the same explicit overview snapshots, selected findings, and project-owned reviewer notes through one typed service.",
+      "reason": "Both package the same selected overview snapshots, findings, project-owned reviewer notes, and retained current-source comparison identity through one typed service.",
       "scope": "core",
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id; CLI chooses a fresh ignored build directory. Notes stay project-owned and are read-only here; no approval is inferred.",
-        "Evidence is retained only when selected receipt hashes still match; absent drawings and outdated fingerprints remain visible."
+        "The packet retains the exact current-source identity used to classify each saved snapshot as current, historical, or unknown. Evidence is copied only when selected receipt hashes still match; absent drawings and outdated fingerprints remain visible."
       ],
       "parity_tests": [
         "tests.test_review_handoff.test_cli_mcp_review_handoff_parity"
@@ -3029,10 +3353,32 @@
       "gaps": [],
       "constraints": [
         "MCP requires exports and a fresh view_id; CLI chooses a fresh ignored build directory. As-of date and maximum age are explicit. Packaging is never assumed and currencies are never converted.",
-        "Availability, lead times and offer prices are recorded observations; neither surface places an order or authorizes purchasing."
+        "Availability, lead times and offer prices are recorded observations; neither surface places an order or authorizes purchasing.",
+        "Report schema version 2 preserves parts-source freshness status, reason, and path while retaining a validated current-source boolean."
       ],
       "parity_tests": [
         "tests.test_supplier_analysis.test_cli_mcp_supplier_analysis_parity"
+      ]
+    },
+    {
+      "id": "supplier-timeline",
+      "cli": [
+        "kicad_tooling.supplier_timeline"
+      ],
+      "mcp": [
+        "export_supplier_timeline"
+      ],
+      "alignment": "aligned",
+      "reason": "Both build the same explicitly ordered, currency-scoped supplier offer history from one source-bound BOM and saved snapshots using the shared typed service.",
+      "scope": "core",
+      "gaps": [],
+      "constraints": [
+        "As-of date, maximum age, and point order are explicit. At least three distinct saved snapshots are required; no dates or live supplier state are inferred.",
+        "Prices stay within one currency and use only explicit packaging terms. Availability and lead times are historical recorded claims; neither surface authorizes purchasing or build.",
+        "Report schema version 2 preserves parts-source freshness status, reason, and path while retaining a validated current-source boolean."
+      ],
+      "parity_tests": [
+        "tests.test_supplier_timeline.test_cli_mcp_supplier_timeline_parity"
       ]
     }
   ]

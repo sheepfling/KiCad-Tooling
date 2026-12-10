@@ -17,10 +17,11 @@ from .hwrepo.contract_coach import ContainerNetlistRunner
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.pcb_component_inventory import evaluate_native_component_inventory_coverage
+from .hwrepo.pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 from .hwrepo.project_models import ProjectKind
 
 _FIXTURE_HASHES = MappingProxyType(
@@ -109,9 +110,9 @@ def pcb_schematic_pcb_pad_net_fixture_lane(
                     expected_board_sha256=board_hash,
                     purpose=f"{case} schematic-to-PCB pad net comparison",
                 )
-                if observed_snapshot.schema_version not in {"12", "13", "14", "15"}:
+                if observed_snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
                     raise ValueError(
-                        "Native pad net comparison requires snapshot schema 12, 13, or 14"
+                        "Native pad net comparison requires supported snapshot schema 12 through 18"
                     )
                 if retained_netlist is None:
                     retained_netlist = observed_netlist

@@ -15,6 +15,7 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 def _component_peer_pin_assignment_outliers(
@@ -100,10 +101,7 @@ def component_peer_power_pin_assignment_divergences(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     functions_by_pin: dict[str, str] = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
@@ -265,7 +263,7 @@ def component_peer_power_pin_assignment_divergences(
                     continue
                 role = "supply"
             assignments: dict[str, tuple[str, ...]] = {
-                pin: tuple(sorted(pin_nets.get(pin.casefold(), ()))) for pin in pins
+                pin: tuple(sorted(pin_net_index.get(pin.casefold(), frozenset()))) for pin in pins
             }
             if any(len(nets) != 1 for nets in assignments.values()):
                 continue

@@ -105,7 +105,7 @@ def install_fixture(root: Path, version: str = "47") -> ElectricalAnalysisContra
     )
     sweep = FrequencyAnalysis(
         id="passband",
-        basis="Synthetic 50 ohm/10 pF first-order low-pass",
+        basis="SYNTHETIC EXAMPLE ONLY. Synthetic 50 ohm/10 pF first-order low-pass.",
         deck=next(iter(signal_model)),
         source_sha256=source,
         model_sha256=signal_model,
@@ -126,7 +126,7 @@ def install_fixture(root: Path, version: str = "47") -> ElectricalAnalysisContra
     )
     waveform = TransientAnalysis(
         id="edges",
-        basis="Synthetic 1 MHz source with 1 ns rise and fall times",
+        basis="SYNTHETIC EXAMPLE ONLY. Synthetic 1 MHz source with 1 ns rise and fall times.",
         deck=sweep.deck,
         source_sha256=source,
         model_sha256=signal_model,
@@ -153,6 +153,7 @@ def install_fixture(root: Path, version: str = "47") -> ElectricalAnalysisContra
             domains=(GroundDomain(net="PILOT_B", pins=("R1.2", "R2.2")),),
         ),
         pcb_return_paths=NA,
+        pin_connectivity=NA,
         power=PowerAnalysis(
             rails=(
                 PowerRail(
@@ -177,7 +178,7 @@ def install_fixture(root: Path, version: str = "47") -> ElectricalAnalysisContra
             steady_state=(steady,),
         ),
         high_frequency=HighFrequencyAnalysis(
-            basis="Synthetic model only",
+            basis="SYNTHETIC EXAMPLE ONLY. Synthetic RC model; no PCB parasitic extraction.",
             frequency_hz=1e6,
             rise_time_s=1e-9,
             sweeps=(sweep,),

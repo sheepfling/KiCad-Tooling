@@ -31,6 +31,7 @@ class PlaytestProject(TypedDict):
     id: str
     toolchain_id: str
     project: str
+    manifest: str
 
 
 class PlaytestReport(TypedDict, total=False):

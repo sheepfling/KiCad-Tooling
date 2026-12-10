@@ -38,7 +38,7 @@ class McpTests(McpTestCase):
         )
         async with Client(create_server(self.root, allow_checks=True), mode="legacy") as client:
             with patch(
-                "kicad_tooling.hwrepo.mcp_server.verify_request", return_value=failed
+                "kicad_tooling.hwrepo.mcp_verification_tools.verify_request", return_value=failed
             ) as verify:
                 data = self.structured(
                     await client.call_tool(
@@ -60,7 +60,7 @@ class McpTests(McpTestCase):
                 ),
             )
             with patch(
-                "kicad_tooling.hwrepo.mcp_server.verify_request", return_value=failed
+                "kicad_tooling.hwrepo.mcp_verification_tools.verify_request", return_value=failed
             ) as verify:
                 rejected = await client.call_tool(
                     "check_project",
@@ -77,7 +77,9 @@ class McpTests(McpTestCase):
             for runner in ("local", "container"):
                 for options in ({}, {"depth": "portable"}):
                     with self.subTest(runner=runner, options=options):
-                        with patch("kicad_tooling.hwrepo.mcp_server.verify_request") as verify:
+                        with patch(
+                            "kicad_tooling.hwrepo.mcp_verification_tools.verify_request"
+                        ) as verify:
                             rejected = await client.call_tool(
                                 "check_project",
                                 {
@@ -106,7 +108,9 @@ class McpTests(McpTestCase):
                         create_server(self.root, allow_checks=True),
                         mode="legacy",
                     ) as client:
-                        with patch("kicad_tooling.hwrepo.mcp_server.verify_request") as verify:
+                        with patch(
+                            "kicad_tooling.hwrepo.mcp_verification_tools.verify_request"
+                        ) as verify:
                             result = await client.call_tool(
                                 "check_project",
                                 {

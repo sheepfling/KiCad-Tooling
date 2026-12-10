@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from collections.abc import Set as AbstractSet
-
 from .bus_signal_pairs import usb_data_function_identity
-from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references
 from .design_lint_types import Candidate
+from .design_lint_usb_peer_data_crossing_candidate_evidence import (
+    USB_PEER_DATA_PAIR_CROSSED_RULE_ID,
+    UsbPeerDataCrossingCandidate,
+    UsbPeerDataCrossingEvidence,
+    usb_data_path_map_matches_peer_pair,
+    usb_peer_data_crossing_shunts,
+)
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .usb_data_path_models import UsbDataPathMap
 from .usb_peer_endpoint_analysis import (
@@ -16,54 +20,16 @@ from .usb_peer_endpoint_analysis import (
     pin_net_index,
     usb_endpoints,
 )
-from .usb_peer_path_analysis import d_designated_shunt_branches
 
-RULE_ID = "bus.usb_peer_data_pair_crossed"
-
-
-def _crossed_net_shunts(
-    connector_pins: tuple[str, ...],
-    phy_pins: tuple[str, ...],
-    net: str,
-    endpoint_reference_nets: AbstractSet[str],
-    net_members: Mapping[str, AbstractSet[str]],
-    observed: NetlistContract,
-) -> bool:
-    endpoint_pins = {pin.casefold() for pin in (*connector_pins, *phy_pins)}
-    members = net_members.get(net.casefold(), set())
-    if not endpoint_pins <= members:
-        return False
-    return (
-        d_designated_shunt_branches(
-            observed,
-            net,
-            members - endpoint_pins,
-            endpoint_reference_nets,
-        )
-        is not None
-    )
-
-
-def _mapped_pair(
-    path_map: UsbDataPathMap | None,
-    connector_reference: str,
-    phy_reference: str,
-    port_group: str | None,
-) -> bool:
-    if path_map is None:
-        return False
-    return any(
-        item.connector_reference.casefold() == connector_reference.casefold()
-        and item.phy_reference.casefold() == phy_reference.casefold()
-        and item.data_port_group == port_group
-        for item in path_map.interfaces
-    )
+RULE_ID = USB_PEER_DATA_PAIR_CROSSED_RULE_ID
 
 
 def usb_peer_data_pair_crossing_candidates(
     observed: NetlistContract,
     path_map: UsbDataPathMap | None = None,
     declared_connector_references: tuple[str, ...] = (),
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Find direct cross-polarity USB 2.0 connector-to-PHY assignments.
 
@@ -96,8 +62,6 @@ def usb_peer_data_pair_crossing_candidates(
         assignments,
         connector=False,
     )
-    symbols = casefolded_unique_index(observed.component_symbols)
-    components = casefolded_unique_index(observed.components)
     findings: list[Candidate] = []
 
     for connector in connectors:
@@ -106,7 +70,7 @@ def usb_peer_data_pair_crossing_candidates(
                 connector.signal_family != "USB 2.0 data"
                 or phy.signal_family != "USB 2.0 data"
                 or connector.port_group != phy.port_group
-                or _mapped_pair(
+                or usb_data_path_map_matches_peer_pair(
                     path_map,
                     connector.reference,
                     phy.reference,
@@ -129,59 +93,36 @@ def usb_peer_data_pair_crossing_candidates(
                 connector.reference_net.casefold(),
                 phy.reference_net.casefold(),
             }
-            if not _crossed_net_shunts(
+            positive_shunts = usb_peer_data_crossing_shunts(
                 connector.positive_pins,
                 phy.negative_pins,
                 connector.positive_net,
                 reference_nets,
                 assignments.pin_keys_by_net_key,
                 observed,
-            ) or not _crossed_net_shunts(
+            )
+            negative_shunts = usb_peer_data_crossing_shunts(
                 connector.negative_pins,
                 phy.positive_pins,
                 connector.negative_net,
                 reference_nets,
                 assignments.pin_keys_by_net_key,
                 observed,
-            ):
+            )
+            if positive_shunts is None or negative_shunts is None:
                 continue
 
-            connector_component = components.get(connector.reference.casefold())
-            phy_component = components.get(phy.reference.casefold())
-            connector_identity = (
-                f"{connector.reference}: {symbols.get(connector.reference.casefold(), connector.symbol)}; "
-                f"{connector_component.footprint if connector_component is not None else connector.footprint}"
+            source_evidence = UsbPeerDataCrossingEvidence(
+                observed=observed,
+                netlist_sha256=netlist_sha256,
+                path_map=path_map,
+                declared_connector_references=declared_connector_references,
+                connector=connector,
+                phy=phy,
+                connector_positive_shunts=positive_shunts,
+                connector_negative_shunts=negative_shunts,
             )
-            phy_identity = (
-                f"{phy.reference}: {symbols.get(phy.reference.casefold(), phy.symbol)}; "
-                f"{phy_component.footprint if phy_component is not None else phy.footprint}"
-            )
-            findings.append(
-                Candidate(
-                    rule_id=RULE_ID,
-                    subject=f"{connector.reference} / {phy.reference}: USB 2.0 data pair is crossed",
-                    message=(
-                        "The connector D+ pins share a native net with PHY D− pins, and connector "
-                        "D− pins share a net with PHY D+ pins. Review the endpoint pin map and "
-                        "intended path. Native function names identify a candidate; this check does "
-                        "not verify physical routing or device behavior."
-                    ),
-                    evidence={
-                        "connector": (connector_identity,),
-                        "phy": (phy_identity,),
-                        "connector_positive_pins": connector.positive_pins,
-                        "connector_positive_net": (connector.positive_net,),
-                        "phy_negative_pins": phy.negative_pins,
-                        "connector_negative_pins": connector.negative_pins,
-                        "connector_negative_net": (connector.negative_net,),
-                        "phy_positive_pins": phy.positive_pins,
-                        "connector_reference_net": (connector.reference_net,),
-                        "phy_reference_net": (phy.reference_net,),
-                        "connector_port_group": (connector.port_group or "unindexed",),
-                        "phy_port_group": (phy.port_group or "unindexed",),
-                    },
-                )
-            )
+            findings.append(UsbPeerDataCrossingCandidate.from_source_evidence(source_evidence))
 
     return tuple(
         sorted(

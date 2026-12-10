@@ -16,9 +16,7 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
 )
 from kicad_tooling.hwrepo.schematic_geometry import scan_wire_ends_on_pin_lines
-from tests.design_lint_fixtures import (
-    coach,
-)
+from tests.schematic_coverage_support import coach_for_schematic_scan
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -38,7 +36,11 @@ def test_pin_tip_on_wire_interior_has_independent_project_policy() -> None:
     )
     assert scan.findings == ()
     assert len(scan.pin_tip_on_wire_interiors) == 1
-    native = coach(NetlistContract(components={}, nets={"unconnected-(R1-Pad1)": ("R1.1",)}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={"unconnected-(R1-Pad1)": ("R1.1",)}),
+        scan,
+        project_id="synthetic-wire-middle",
+    )
 
     default = evaluate("synthetic-wire-middle", native, DesignLintPolicy(), schematic_geometry=scan)
     assert default.status == "PASS"
@@ -111,7 +113,11 @@ def test_wire_endpoint_near_pin_tip_has_independent_project_policy() -> None:
     assert scan.findings == ()
     assert scan.pin_tip_on_wire_interiors == ()
     assert len(scan.wire_endpoints_near_pin_tips) == 1
-    native = coach(NetlistContract(components={}, nets={"unconnected-(R1-Pad1)": ("R1.1",)}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={"unconnected-(R1-Pad1)": ("R1.1",)}),
+        scan,
+        project_id="synthetic-wire-end-near-pin-tip",
+    )
 
     default = evaluate(
         "synthetic-wire-end-near-pin-tip", native, DesignLintPolicy(), schematic_geometry=scan
@@ -191,7 +197,12 @@ def test_wire_endpoint_near_pin_tip_has_independent_project_policy() -> None:
         ignored_policy,
         schematic_geometry=changed_scan,
     )
-    assert stale.status == "REVIEW"
+    assert stale.status == "BLOCKED"
+    assert stale.schematic_geometry.status == "BLOCKED"
+    assert stale.schematic_geometry.issue == (
+        "Schematic geometry source bindings differ from current native source hashes: "
+        f"{scan.source_path}"
+    )
     assert len(stale.stale_ignores) == 1
 
 
@@ -208,7 +219,11 @@ def test_label_near_wire_endpoint_has_independent_project_policy() -> None:
     assert scan.findings == ()
     assert scan.pin_tip_on_wire_interiors == ()
     assert len(scan.labels_near_wire_endpoints) == 1
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}),
+        scan,
+        project_id="synthetic-label-near-endpoint",
+    )
 
     default = evaluate(
         "synthetic-label-near-endpoint", native, DesignLintPolicy(), schematic_geometry=scan
@@ -288,7 +303,11 @@ def test_unmarked_wire_crossing_has_independent_review_and_ignore_policy() -> No
         unconnected_pins=frozenset(),
     )
     assert len(scan.unmarked_wire_crossings) == 1
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}),
+        scan,
+        project_id="synthetic-wire-crossing",
+    )
 
     default = evaluate(
         "synthetic-wire-crossing", native, DesignLintPolicy(), schematic_geometry=scan
@@ -368,7 +387,11 @@ def test_unmarked_t_junction_has_independent_review_and_ignore_policy() -> None:
         unconnected_pins=frozenset({"R1.2"}),
     )
     assert len(scan.unmarked_t_junctions) == 1
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}),
+        scan,
+        project_id="synthetic-t-junction",
+    )
     review_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(

@@ -33,56 +33,63 @@ def project_connector_footprint_peer_pin_evidence(
         "assignments": _formatted_assignments(source),
     }
 
-    if isinstance(source, ConnectorFootprintPeerPinDivergence):
-        if not source.common_anchor_pin_numbers or any(
-            not nets for nets in source.assignments.values()
-        ):
-            raise ValueError("Footprint-peer divergence requires assigned peers and an anchor")
-        if len(set(source.assignments.values())) < 2:
-            raise ValueError("Footprint-peer divergence requires different assignments")
-        evidence.update(
-            {
-                "symbols": source.symbols,
-                "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
-            }
-        )
-        rule_id = "connector.footprint_peer_pin_assignment_divergence"
-    elif isinstance(source, ConnectorFootprintPeerPinOpenOutlier):
-        if not pin_function_is_generic(source.pin_function):
-            raise ValueError("Generic footprint-peer open evidence requires a generic pin function")
-        expected_open_pins = tuple(pin for pin, nets in source.assignments.items() if not nets)
-        if (
-            not source.common_anchor_pin_numbers
-            or not expected_open_pins
-            or not any(source.assignments.values())
-            or source.open_pins != expected_open_pins
-        ):
-            raise ValueError("Footprint-peer open evidence must match anchored open assignments")
-        evidence.update(
-            {
-                "open_pins": source.open_pins,
-                "symbols": source.symbols,
-                "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
-            }
-        )
-        rule_id = "connector.footprint_peer_pin_open_outlier"
-    else:
-        if not pin_function_is_generic(source.pin_function):
-            raise ValueError("Generic footprint-peer all-open evidence requires a generic pin")
-        if (
-            not source.common_anchor_pin_numbers
-            or not source.assignments
-            or any(source.assignments.values())
-        ):
-            raise ValueError("Footprint-peer all-open evidence requires open peers and an anchor")
-        evidence.update(
-            {
-                "open_pins": tuple(source.assignments),
-                "symbols": source.symbols,
-                "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
-            }
-        )
-        rule_id = "connector.footprint_peer_pin_all_open"
+    match source:
+        case ConnectorFootprintPeerPinDivergence():
+            if not source.common_anchor_pin_numbers or any(
+                not nets for nets in source.assignments.values()
+            ):
+                raise ValueError("Footprint-peer divergence requires assigned peers and an anchor")
+            if len(set(source.assignments.values())) < 2:
+                raise ValueError("Footprint-peer divergence requires different assignments")
+            evidence.update(
+                {
+                    "symbols": source.symbols,
+                    "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
+                }
+            )
+            rule_id = "connector.footprint_peer_pin_assignment_divergence"
+        case ConnectorFootprintPeerPinOpenOutlier():
+            if not pin_function_is_generic(source.pin_function):
+                raise ValueError(
+                    "Generic footprint-peer open evidence requires a generic pin function"
+                )
+            expected_open_pins = tuple(pin for pin, nets in source.assignments.items() if not nets)
+            if (
+                not source.common_anchor_pin_numbers
+                or not expected_open_pins
+                or not any(source.assignments.values())
+                or source.open_pins != expected_open_pins
+            ):
+                raise ValueError(
+                    "Footprint-peer open evidence must match anchored open assignments"
+                )
+            evidence.update(
+                {
+                    "open_pins": source.open_pins,
+                    "symbols": source.symbols,
+                    "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
+                }
+            )
+            rule_id = "connector.footprint_peer_pin_open_outlier"
+        case ConnectorFootprintPeerPinAllOpen():
+            if not pin_function_is_generic(source.pin_function):
+                raise ValueError("Generic footprint-peer all-open evidence requires a generic pin")
+            if (
+                not source.common_anchor_pin_numbers
+                or not source.assignments
+                or any(source.assignments.values())
+            ):
+                raise ValueError(
+                    "Footprint-peer all-open evidence requires open peers and an anchor"
+                )
+            evidence.update(
+                {
+                    "open_pins": tuple(source.assignments),
+                    "symbols": source.symbols,
+                    "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
+                }
+            )
+            rule_id = "connector.footprint_peer_pin_all_open"
 
     evidence.update(_peer_assignment_scope(source))
     return CandidateEvidenceProjection(rule_id=rule_id, evidence=evidence)
@@ -118,6 +125,51 @@ class ConnectorFootprintPeerPinCandidate(Candidate):
             raise ValueError("Connector footprint-peer rule must match its source evidence")
         if self.evidence != projection.evidence:
             raise ValueError("Connector footprint-peer evidence must match its typed projection")
+
+
+def connector_footprint_peer_pin_candidate(
+    source_evidence: ConnectorFootprintPeerPinCandidateEvidence,
+) -> ConnectorFootprintPeerPinCandidate:
+    """Build a generic footprint-peer candidate from its typed source record."""
+    item = source_evidence
+    scope_note = (
+        " The comparison is scoped to a source-reviewed peer-assignment group."
+        if item.peer_assignment_group is not None
+        else ""
+    )
+    subject = f"{item.value} [{item.footprint}] pin {item.pin_number}"
+    match item:
+        case ConnectorFootprintPeerPinDivergence():
+            message = (
+                "Fitted connector instances with distinct native symbols share the same value, "
+                "footprint, complete pin inventory, and matching pin-function and electrical-type "
+                "metadata. Their generic contacts use different assigned nets while another "
+                "contact shares a net. Review the approved pinout and intended port isolation; "
+                "these similarity clues do not prove the contacts should be common." + scope_note
+            )
+        case ConnectorFootprintPeerPinOpenOutlier():
+            message = (
+                "Fitted connector instances with distinct native symbols share the same value, "
+                "footprint, complete pin inventory, and matching pin-function and electrical-type "
+                "metadata. This generic contact is assigned on some peers and unassigned on others, "
+                "while a separate contact has one common assigned net. Review the approved pinout "
+                "for an intentional open or a missing connection; similarity does not prove that "
+                "this contact must connect." + scope_note
+            )
+        case ConnectorFootprintPeerPinAllOpen():
+            message = (
+                "Fitted connector instances with distinct native symbols share the same value, "
+                "footprint, complete pin inventory, and matching pin-function and electrical-type "
+                "metadata. This generic contact is unassigned on every compared peer, while a "
+                "separate contact has one common assigned net. Review the approved pinout for an "
+                "intentionally unused contact or a missing connection; these similarity clues do "
+                "not establish that the contact must connect." + scope_note
+            )
+    return ConnectorFootprintPeerPinCandidate.from_source_evidence(
+        item,
+        subject=subject,
+        message=message,
+    )
 
 
 def _formatted_assignments(

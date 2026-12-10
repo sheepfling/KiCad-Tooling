@@ -23,7 +23,7 @@ def _inventory_report(
     )
     report = evaluate(
         "synthetic-pcb-component-inventory-hash-seed",
-        coach(observed),
+        coach(observed, project_id="synthetic-pcb-component-inventory-hash-seed"),
         DesignLintPolicy(),
         pcb_component_inventory_coverage=complete_report(observed, board),
     )

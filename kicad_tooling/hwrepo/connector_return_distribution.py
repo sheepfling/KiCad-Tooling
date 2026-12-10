@@ -12,6 +12,7 @@ from .connector_return_distribution_models import (
     ConnectorReturnDistributionMap,
     ConnectorReturnDistributionRequirement,
 )
+from .design_lint_component_map_identity import component_map_sha256
 
 
 def _required_returns(signal_count: int, maximum_ratio: float) -> int:
@@ -143,16 +144,19 @@ def scan_connector_return_distribution_map(
     if connector_coverage is None:
         return ConnectorReturnDistributionCoverageReport(
             status="BLOCKED",
+            map_sha256=component_map_sha256(requirement_map),
             issue="Source-bound connector interface coverage is unavailable for return-distribution review",
         )
     if netlist_sha256 is None:
         return ConnectorReturnDistributionCoverageReport(
             status="BLOCKED",
+            map_sha256=component_map_sha256(requirement_map),
             issue="Source-bound native netlist hash is unavailable for return-distribution review",
         )
     if connector_coverage.interface_catalog_sha256 is None:
         return ConnectorReturnDistributionCoverageReport(
             status="BLOCKED",
+            map_sha256=component_map_sha256(requirement_map),
             netlist_sha256=netlist_sha256,
             issue="Hash-bound interface catalog is unavailable for role-based contact review",
         )
@@ -178,6 +182,7 @@ def scan_connector_return_distribution_map(
 
     return ConnectorReturnDistributionCoverageReport(
         status="INCOMPLETE" if any(item.status == "INCOMPLETE" for item in entries) else "COMPLETE",
+        map_sha256=component_map_sha256(requirement_map),
         netlist_sha256=netlist_sha256,
         interface_catalog_sha256=connector_coverage.interface_catalog_sha256,
         entries=tuple(entries),

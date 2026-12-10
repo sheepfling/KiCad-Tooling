@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .findings_view_models import ReviewDrawing
 from .model_primitives import Digest, FiniteMeasure, Identifier, RepositoryPath, StrictModel
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_variant_source_artifact_hash_indexes,
+)
 
 
 class CrossProbeLocation(StrictModel):
@@ -52,15 +55,19 @@ class CrossProbeReport(StrictModel):
     parts_report_sha256: Digest
     findings_view: RepositoryPath
     findings_view_sha256: Digest
-    source_hashes: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
     variant_scope: Literal["NOT_RECORDED", "NAMED_OBSERVED"] = "NOT_RECORDED"
     assembly_variant: str | None = None
     variant_lint_report: RepositoryPath | None = None
     variant_lint_report_sha256: Digest | None = None
-    variant_evidence_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    variant_evidence_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     variant_board_only: tuple[Identifier, ...] = ()
     entries: tuple[CrossProbeEntry, ...]
     drawings: tuple[ReviewDrawing, ...] = ()
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> CrossProbeReport:
+        return freeze_variant_source_artifact_hash_indexes(self)

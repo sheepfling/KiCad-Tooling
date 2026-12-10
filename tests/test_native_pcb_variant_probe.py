@@ -95,3 +95,83 @@ def test_native_probe_rejects_request_bound_to_another_board(
     with pytest.raises(ValueError, match="different PCB source"):
         probe_main(monkeypatch, {"Assembly A"})([str(board), str(request), str(output)])
     assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "variants",
+    [[], ["Assembly A", "assembly a"]],
+    ids=["empty", "duplicate-casefolded-name"],
+)
+def test_native_probe_rejects_invalid_variant_inventory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    variants: list[str],
+) -> None:
+    board = tmp_path / "board.kicad_pcb"
+    board.write_text("synthetic pcb source", encoding="utf-8")
+    request = tmp_path / "request.json"
+    request.write_text(
+        json.dumps(
+            {
+                "schema_version": "1",
+                "board_sha256": hashlib.sha256(board.read_bytes()).hexdigest(),
+                "project_sha256": "a" * 64,
+                "variants": variants,
+            }
+        ),
+        encoding="utf-8",
+    )
+    output = tmp_path / "output.json"
+
+    with pytest.raises(ValueError, match="Variant request"):
+        probe_main(monkeypatch, set(variants))([str(board), str(request), str(output)])
+    assert not output.exists()
+
+
+def test_native_probe_rejects_duplicate_request_fields(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    board = tmp_path / "board.kicad_pcb"
+    board.write_text("synthetic pcb source", encoding="utf-8")
+    board_sha256 = hashlib.sha256(board.read_bytes()).hexdigest()
+    project_sha256 = "a" * 64
+    request = tmp_path / "request.json"
+    request.write_text(
+        f'{{"schema_version":"1","board_sha256":"{board_sha256}",'
+        f'"project_sha256":"{project_sha256}","variants":["Assembly A"],'
+        '"variants":["Assembly B"]}',
+        encoding="utf-8",
+    )
+    output = tmp_path / "output.json"
+
+    with pytest.raises(ValueError, match="duplicate JSON key"):
+        probe_main(monkeypatch, {"Assembly A", "Assembly B"})(
+            [str(board), str(request), str(output)]
+        )
+    assert not output.exists()
+
+
+def test_native_probe_rejects_nonlist_variant_inventory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    board = tmp_path / "board.kicad_pcb"
+    board.write_text("synthetic pcb source", encoding="utf-8")
+    request = tmp_path / "request.json"
+    request.write_text(
+        json.dumps(
+            {
+                "schema_version": "1",
+                "board_sha256": hashlib.sha256(board.read_bytes()).hexdigest(),
+                "project_sha256": "a" * 64,
+                "variants": "Assembly A",
+            }
+        ),
+        encoding="utf-8",
+    )
+    output = tmp_path / "output.json"
+
+    with pytest.raises(TypeError, match="names are not a list"):
+        probe_main(monkeypatch, {"Assembly A"})([str(board), str(request), str(output)])
+    assert not output.exists()

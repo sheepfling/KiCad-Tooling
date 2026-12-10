@@ -2,36 +2,75 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from pathlib import Path
+from typing import Literal, get_args
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import rule_catalog
-from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
-    DesignLintConnectivitySnapshot,
-    NetlistPinConnectivityState,
+from kicad_tooling.hwrepo.design_lint_finding_identity import finding_fingerprint
+from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from kicad_tooling.hwrepo.design_lint_reconciliation import (
+    MAX_BASELINE_REPORT_BYTES,
+    SEPARATELY_COMPARED_REPORT_FIELDS,
+    parse_baseline_design_lint_report,
+    reconcile_design_lint_reports,
 )
-from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lint_reports
+from kicad_tooling.hwrepo.design_lint_reconciliation_models import (
+    DesignLintReportEvidenceField,
+)
 from kicad_tooling.hwrepo.design_lint_reconciliation_text import reconciliation_text
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
+from kicad_tooling.hwrepo.mcp_workflow import reconcile_design_lint as reconcile_design_lint_mcp
 from kicad_tooling.hwrepo.models import DesignLintFinding
+from kicad_tooling.hwrepo.pcb_component_inventory_models import (
+    PcbComponentInventoryCoverageReport,
+)
+from tests.design_lint_reconciliation_support import reconciliation_report
 
 pytestmark = pytest.mark.design_lint
 
 
+def test_reconciliation_field_type_covers_every_report_field_not_compared_separately() -> None:
+    assert set(get_args(DesignLintReportEvidenceField)) == (
+        set(DesignLintReport.model_fields) - SEPARATELY_COMPARED_REPORT_FIELDS
+    )
+
+
+def test_oversized_baseline_is_rejected_before_report_validation_or_native_inspection() -> None:
+    payload = " " * (MAX_BASELINE_REPORT_BYTES + 1)
+
+    with pytest.raises(ValueError, match="exceeds the 10 MiB input limit"):
+        parse_baseline_design_lint_report(payload)
+    with pytest.raises(ValueError, match="exceeds the 10 MiB input limit"):
+        reconcile_design_lint_mcp(
+            Path("/missing-project"),
+            "missing-project",
+            "missing-summary.json",
+            payload,
+        )
+
+
 def _finding(
-    fingerprint: str,
+    identity_seed: str,
     *,
+    rule_id: DesignLintRuleId = "connector.repeated_pin_function",
     disposition: Literal["OPEN", "IGNORED", "RULE_OFF"] = "OPEN",
     reason: str | None = None,
     message: str = "Repeated connector pin functions use different nets",
 ) -> DesignLintFinding:
+    subject = f"J1.7 / J2.7 [{identity_seed}]"
+    evidence = {"pins": ("J1.7", "J2.7"), "nets": ("RETURN_A", "RETURN_B")}
     return DesignLintFinding(
-        rule_id="connector.repeated_pin_function",
-        fingerprint=fingerprint,
-        subject="J1.7 / J2.7",
+        rule_id=rule_id,
+        fingerprint=finding_fingerprint(
+            rule_id=rule_id,
+            subject=subject,
+            evidence=evidence,
+        ),
+        subject=subject,
         message=message,
-        evidence={"pins": ("J1.7", "J2.7"), "nets": ("RETURN_A", "RETURN_B")},
+        evidence=evidence,
         mode="review" if disposition != "RULE_OFF" else "off",
         disposition=disposition,
         reason=reason,
@@ -46,32 +85,16 @@ def _report(
     project_id: str = "synthetic-board",
     catalog: bool = True,
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"] = "REVIEW",
+    rule_overrides: tuple[DesignLintRuleOverride, ...] = (),
 ) -> DesignLintReport:
-    sources = {"schematic.kicad_sch": source_sha256} if source_sha256 else {}
-    snapshot = (
-        DesignLintConnectivitySnapshot(
-            project_id=project_id,
-            source_hashes=sources,
-            netlist_sha256=netlist_sha256,
-            kicad_version="10.0.5",
-            toolchain_image="registry.example/kicad@sha256:" + "c" * 64,
-            coverage="COMPLETE",
-            pin_states={
-                "J1.7": NetlistPinConnectivityState(net="RETURN_A", peers=("J2.7",)),
-                "J2.7": NetlistPinConnectivityState(net="RETURN_A", peers=("J1.7",)),
-            },
-        )
-        if sources and netlist_sha256 is not None
-        else None
-    )
-    return DesignLintReport(
-        status=status,
-        project_id=project_id,
-        source_hashes=sources,
-        netlist_sha256=netlist_sha256,
-        connectivity_snapshot=snapshot,
-        rule_catalog=rule_catalog() if catalog else None,
+    return reconciliation_report(
         findings=findings,
+        source_sha256=source_sha256,
+        netlist_sha256=netlist_sha256,
+        project_id=project_id,
+        catalog=catalog,
+        status=status,
+        rule_overrides=rule_overrides,
     )
 
 
@@ -88,32 +111,51 @@ def test_reconciliation_preserves_persistent_new_removed_and_reclassified_findin
         disposition="IGNORED",
         reason="Reviewed harness-only return",
     )
+    off_reason = "Rule intentionally disabled for this project"
     added = _finding(
         "4" * 64,
+        rule_id="component.peer_power_output_unconnected",
         disposition="RULE_OFF",
-        reason="Rule intentionally disabled for this project",
+        reason=off_reason,
     )
     baseline = _report(findings=(removed, persistent, reclassified_before))
     current = _report(
         findings=(reclassified_after, added, persistent),
         source_sha256="c" * 64,
+        rule_overrides=(
+            DesignLintRuleOverride(
+                rule_id=added.rule_id,
+                mode="off",
+                reason=off_reason,
+            ),
+        ),
     )
 
     report = reconcile_design_lint_reports(baseline, current)
 
     assert report.status == "REVIEW"
     assert report.changed_source_paths == ("schematic.kicad_sch",)
-    assert tuple(item.kind for item in report.transitions) == (
+    assert {item.kind for item in report.transitions} == {
         "PERSISTING",
         "NO_LONGER_REPORTED",
         "RECLASSIFIED",
         "NEW",
+    }
+    expected_order = {
+        persistent.fingerprint: "PERSISTING",
+        removed.fingerprint: "NO_LONGER_REPORTED",
+        reclassified_before.fingerprint: "RECLASSIFIED",
+        added.fingerprint: "NEW",
+    }
+    assert tuple(item.kind for item in report.transitions) == tuple(
+        expected_order[fingerprint] for fingerprint in sorted(expected_order)
     )
-    assert report.transitions[0].current == persistent
-    assert report.transitions[2].baseline == reclassified_before
-    assert report.transitions[2].current == reclassified_after
-    assert report.transitions[3].current == added
-    assert report.transitions[1].baseline == removed
+    transitions = {item.kind: item for item in report.transitions}
+    assert transitions["PERSISTING"].current == persistent
+    assert transitions["RECLASSIFIED"].baseline == reclassified_before
+    assert transitions["RECLASSIFIED"].current == reclassified_after
+    assert transitions["NEW"].current == added
+    assert transitions["NO_LONGER_REPORTED"].baseline == removed
 
 
 def test_unchanged_report_keeps_ignored_finding_visible() -> None:
@@ -318,6 +360,14 @@ def test_coverage_change_requires_review_even_when_findings_and_sources_match(
     assert result.changed_source_paths == ()
     assert any(field in change for change in result.context_changes)
     assert field in reconciliation_text(result)
+    evidence_change = next(
+        change for change in result.evidence_changes if change.report_field == field
+    )
+    assert evidence_change.baseline_sha256 != evidence_change.current_sha256
+    assert (
+        f"Evidence field {field} SHA-256: {evidence_change.baseline_sha256} -> "
+        f"{evidence_change.current_sha256}" in reconciliation_text(result)
+    )
 
 
 def test_other_report_context_changes_are_not_silently_unchanged() -> None:
@@ -329,3 +379,68 @@ def test_other_report_context_changes_are_not_silently_unchanged() -> None:
 
     assert result.status == "REVIEW"
     assert any("next_actions" in change for change in result.context_changes)
+
+
+def test_per_run_pcb_geometry_path_does_not_change_semantic_reconciliation() -> None:
+    inventory = PcbComponentInventoryCoverageReport(
+        status="COMPLETE",
+        mode="review",
+        netlist_sha256="b" * 64,
+        board_path="projects/controller/kicad/controller.kicad_pcb",
+        board_sha256="c" * 64,
+        snapshot_path="build/design-lint/pcb-geometry-aaaaaaaaaaaa/snapshot.json",
+        snapshot_sha256="d" * 64,
+        snapshot_schema="15",
+        kicad_version="10.0.5",
+        image="ghcr.io/kicad/kicad:10.0.5@sha256:" + "e" * 64,
+        probe_sha256="f" * 64,
+    )
+    baseline = _report(status="PASS").model_copy(update={"pcb_component_inventory": inventory})
+    current = baseline.model_copy(
+        update={
+            "pcb_component_inventory": inventory.model_copy(
+                update={
+                    "snapshot_path": "build/design-lint/pcb-geometry-bbbbbbbbbbbb/snapshot.json"
+                }
+            )
+        }
+    )
+
+    report = reconcile_design_lint_reports(baseline, current)
+
+    assert report.status == "UNCHANGED"
+    assert report.context_changes == ()
+    assert report.evidence_changes == ()
+
+    changed_snapshot = current.model_copy(
+        update={
+            "pcb_component_inventory": inventory.model_copy(
+                update={
+                    "snapshot_path": "build/design-lint/pcb-geometry-bbbbbbbbbbbb/snapshot.json",
+                    "snapshot_sha256": "a" * 64,
+                }
+            )
+        }
+    )
+    changed_report = reconcile_design_lint_reports(baseline, changed_snapshot)
+
+    assert changed_report.status == "REVIEW"
+    assert any("pcb_component_inventory" in item for item in changed_report.context_changes)
+    inventory_change = next(
+        item
+        for item in changed_report.evidence_changes
+        if item.report_field == "pcb_component_inventory"
+    )
+    assert inventory_change.baseline_sha256 != inventory_change.current_sha256
+
+
+def test_legacy_reconciliation_schema_restores_without_typed_evidence_changes() -> None:
+    current = reconcile_design_lint_reports(_report(status="PASS"), _report(status="PASS"))
+    legacy_payload = current.model_dump(mode="python")
+    legacy_payload["schema_version"] = "3"
+    legacy_payload.pop("evidence_changes")
+
+    restored = type(current).model_validate(legacy_payload)
+
+    assert restored.schema_version == "3"
+    assert restored.evidence_changes == ()

@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, TypeAlias
 
 from pydantic import Field, model_validator
 
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from .contracts import repo_path
-from .electrical_netlist_evidence import (
-    ElectricalNetlistEvidence,
-    NetlistEvidenceNotRequested,
-    NetlistEvidenceObserved,
-)
+from .electrical_netlist_evidence import ElectricalNetlistEvidence
 from .electrical_pcb_evidence import (
     ElectricalPcbEvidence,
     PcbEvidenceNotRequested,
@@ -25,7 +21,8 @@ from .evidence import digest
 from .model_primitives import Digest, Identifier, StrictModel
 from .pcb_return_path_checks import pcb_return_path_checks
 from .pcb_return_path_models import PcbReturnPathsAnalysis
-from .pcb_test_access_models import TestAccessAnalysis
+from .pcb_test_access_board import capture_pcb_test_access_board
+from .pcb_test_access_models import PcbAccessAnalysis, TestAccessAnalysis
 from .project_models import ProjectConfig, ProjectKind
 from .test_access import (
     evaluate_test_access_checks,
@@ -34,11 +31,11 @@ from .test_access import (
     pcb_probe_envelope_checks,
 )
 
-PcbReturnPathsRequirement = Annotated[
+PcbReturnPathsRequirement: TypeAlias = Annotated[
     PcbReturnPathsAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
-TestAccessRequirement = Annotated[
+TestAccessRequirement: TypeAlias = Annotated[
     TestAccessAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
@@ -58,15 +55,11 @@ class ElectricalPcbReturnEvaluationRequest(StrictModel):
     def project_and_capture_match(self) -> ElectricalPcbReturnEvaluationRequest:
         if self.config.project_id != self.project_id or self.evidence.project_id != self.project_id:
             raise ValueError("PCB return requirements and evidence belong to another project")
-        if isinstance(self.requirement, PcbReturnPathsAnalysis) and isinstance(
-            self.evidence, PcbEvidenceNotRequested
-        ):
-            raise ValueError(  # noqa: TRY004 - valid evidence state conflicts with requested work
-                "Configured PCB return requirements need a requested capture"
-            )
+        if self.requirement.mode == "required" and self.evidence.state == "NOT_REQUESTED":
+            raise ValueError("Configured PCB return requirements need a requested capture")
         if (
-            isinstance(self.requirement, PcbReturnPathsAnalysis)
-            and isinstance(self.evidence, PcbEvidenceObserved)
+            self.requirement.mode == "required"
+            and self.evidence.state == "OBSERVED"
             and self.expected_probe_sha256 is None
         ):
             raise ValueError("PCB return evidence needs the expected native probe digest")
@@ -91,13 +84,12 @@ class ElectricalTestAccessEvaluationRequest(StrictModel):
             raise ValueError("Test-access netlist evidence belongs to another project")
         if self.pcb_evidence.project_id != self.project_id:
             raise ValueError("Test-access PCB evidence belongs to another project")
-        if isinstance(self.requirement, TestAccessAnalysis):
-            if isinstance(self.netlist_evidence, NetlistEvidenceNotRequested):
-                raise ValueError(  # noqa: TRY004 - valid evidence state conflicts with requested work
-                    "Configured test-access requirements need a netlist capture"
-                )
-            if pcb_access_probe_request_set(self.requirement) is not None and isinstance(
-                self.pcb_evidence, PcbEvidenceNotRequested
+        if self.requirement is not None and self.requirement.mode == "required":
+            if self.netlist_evidence.state == "NOT_REQUESTED":
+                raise ValueError("Configured test-access requirements need a netlist capture")
+            if (
+                pcb_access_probe_request_set(self.requirement) is not None
+                and self.pcb_evidence.state == "NOT_REQUESTED"
             ):
                 raise ValueError("Configured probe envelopes need a requested PCB capture")
         return self
@@ -108,18 +100,13 @@ def evaluate_pcb_return_paths(
 ) -> tuple[ElectricalCheck, ...]:
     """Evaluate return paths while retaining unavailable and wrong-source states."""
     requirement = request.requirement
-    if isinstance(requirement, AnalysisPending | AnalysisNotApplicable):
-        return (
-            ElectricalCheck(
-                id="pcb-return-paths",
-                status=(
-                    "NOT_CONFIGURED"
-                    if isinstance(requirement, AnalysisPending)
-                    else "NOT_APPLICABLE"
-                ),
-                detail=requirement.reason,
-            ),
-        )
+    match requirement:
+        case AnalysisPending(reason=reason):
+            return (ElectricalCheck(id="pcb-return-paths", status="NOT_CONFIGURED", detail=reason),)
+        case AnalysisNotApplicable(reason=reason):
+            return (ElectricalCheck(id="pcb-return-paths", status="NOT_APPLICABLE", detail=reason),)
+        case PcbReturnPathsAnalysis():
+            pass
     if request.config.kind is not ProjectKind.PCB:
         return (
             ElectricalCheck(
@@ -128,20 +115,28 @@ def evaluate_pcb_return_paths(
                 detail="PCB return-path requirements need an authoritative PCB project.",
             ),
         )
-    if isinstance(request.evidence, PcbEvidenceUnavailable):
-        return (
-            ElectricalCheck(
-                id="pcb-return-paths/native-probe",
-                status="NOT_RUN",
-                detail=request.evidence.reason,
-            ),
-        )
-    assert isinstance(request.evidence, PcbEvidenceObserved)
+    match request.evidence:
+        case PcbEvidenceUnavailable(reason=reason):
+            return (
+                ElectricalCheck(
+                    id="pcb-return-paths/native-probe", status="NOT_RUN", detail=reason
+                ),
+            )
+        case PcbEvidenceNotRequested():
+            return (
+                ElectricalCheck(
+                    id="pcb-return-paths/native-probe",
+                    status="NOT_RUN",
+                    detail="KiCad native PCB probing was not requested.",
+                ),
+            )
+        case PcbEvidenceObserved(snapshot=snapshot):
+            pass
     assert request.expected_probe_sha256 is not None
     board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
     return pcb_return_path_checks(
         requirement,
-        request.evidence.snapshot,
+        snapshot,
         board_sha256=digest(board_path),
         kicad_version=request.config.kicad_version,
         image=request.config.image,
@@ -154,34 +149,43 @@ def evaluate_electrical_test_access(
 ) -> tuple[ElectricalCheck, ...]:
     """Evaluate schematic, pad-access, and probe-envelope stages in report order."""
     requirement = request.requirement
-    if isinstance(requirement, AnalysisPending | AnalysisNotApplicable):
-        status = "NOT_CONFIGURED" if isinstance(requirement, AnalysisPending) else "NOT_APPLICABLE"
-        return (
-            ElectricalCheck(id="test-access/schematic", status=status, detail=requirement.reason),
-            ElectricalCheck(
-                id="test-access/pcb-accessibility", status=status, detail=requirement.reason
-            ),
-        )
-    if requirement is None:
-        detail_schematic = (
-            "No test_access requirement or explicit not-applicable decision is "
-            "recorded in tests/electrical.json."
-        )
-        detail_pcb = (
-            "No PCB test-access requirements or explicit not-applicable decision "
-            "is recorded in tests/electrical.json."
-        )
-        return (
-            ElectricalCheck(
-                id="test-access/schematic", status="NOT_CONFIGURED", detail=detail_schematic
-            ),
-            ElectricalCheck(
-                id="test-access/pcb-accessibility", status="NOT_CONFIGURED", detail=detail_pcb
-            ),
-        )
+    match requirement:
+        case AnalysisPending(reason=reason):
+            return (
+                ElectricalCheck(id="test-access/schematic", status="NOT_CONFIGURED", detail=reason),
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility", status="NOT_CONFIGURED", detail=reason
+                ),
+            )
+        case AnalysisNotApplicable(reason=reason):
+            return (
+                ElectricalCheck(id="test-access/schematic", status="NOT_APPLICABLE", detail=reason),
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility", status="NOT_APPLICABLE", detail=reason
+                ),
+            )
+        case None:
+            detail_schematic = (
+                "No test_access requirement or explicit not-applicable decision is "
+                "recorded in tests/electrical.json."
+            )
+            detail_pcb = (
+                "No PCB test-access requirements or explicit not-applicable decision "
+                "is recorded in tests/electrical.json."
+            )
+            return (
+                ElectricalCheck(
+                    id="test-access/schematic", status="NOT_CONFIGURED", detail=detail_schematic
+                ),
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility", status="NOT_CONFIGURED", detail=detail_pcb
+                ),
+            )
+        case TestAccessAnalysis():
+            pass
 
     checks: list[ElectricalCheck] = []
-    if isinstance(request.netlist_evidence, NetlistEvidenceObserved):
+    if request.netlist_evidence.state == "OBSERVED":
         checks.extend(evaluate_test_access_checks(requirement, request.netlist_evidence.observed))
     else:
         checks.append(
@@ -193,29 +197,40 @@ def evaluate_electrical_test_access(
         )
 
     pcb_accessibility = requirement.pcb_accessibility
-    if isinstance(pcb_accessibility, AnalysisPending | AnalysisNotApplicable):
-        checks.append(
-            ElectricalCheck(
-                id="test-access/pcb-accessibility",
-                status=(
-                    "NOT_CONFIGURED"
-                    if isinstance(pcb_accessibility, AnalysisPending)
-                    else "NOT_APPLICABLE"
-                ),
-                detail=pcb_accessibility.reason,
+    match pcb_accessibility:
+        case AnalysisPending(reason=reason):
+            checks.append(
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility",
+                    status="NOT_CONFIGURED",
+                    detail=reason,
+                )
             )
-        )
-    elif request.config.kind is not ProjectKind.PCB:
-        checks.append(
-            ElectricalCheck(
-                id="test-access/pcb-accessibility/source",
-                status="FAIL",
-                detail="PCB access evidence is required, but this project has no PCB project kind.",
+        case AnalysisNotApplicable(reason=reason):
+            checks.append(
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility",
+                    status="NOT_APPLICABLE",
+                    detail=reason,
+                )
             )
-        )
-    else:
-        board_path = repo_path(request.root, request.config.project).with_suffix(".kicad_pcb")
-        checks.extend(pcb_accessibility_checks(requirement, pcb_accessibility, board_path))
+        case PcbAccessAnalysis():
+            if request.config.kind is not ProjectKind.PCB:
+                checks.append(
+                    ElectricalCheck(
+                        id="test-access/pcb-accessibility/source",
+                        status="FAIL",
+                        detail="PCB access evidence is required, but this project has no PCB project kind.",
+                    )
+                )
+            else:
+                board_path = repo_path(request.root, request.config.project).with_suffix(
+                    ".kicad_pcb"
+                )
+                board_source = capture_pcb_test_access_board(board_path)
+                checks.extend(
+                    pcb_accessibility_checks(requirement, pcb_accessibility, board_source)
+                )
 
     if pcb_access_probe_request_set(requirement) is not None:
         if request.config.kind is not ProjectKind.PCB:
@@ -226,19 +241,24 @@ def evaluate_electrical_test_access(
                     detail="Probe-envelope evidence requires an authoritative PCB project.",
                 )
             )
-        elif isinstance(request.pcb_evidence, PcbEvidenceObserved):
-            checks.extend(pcb_probe_envelope_checks(requirement, request.pcb_evidence.snapshot))
         else:
-            detail = (
-                request.pcb_evidence.reason
-                if isinstance(request.pcb_evidence, PcbEvidenceUnavailable)
-                else "KiCad native PCB probing did not produce evidence."
-            )
-            checks.append(
-                ElectricalCheck(
-                    id="test-access/pcb-probe-envelope/native-probe",
-                    status="NOT_RUN",
-                    detail=detail,
-                )
-            )
+            match request.pcb_evidence:
+                case PcbEvidenceObserved(snapshot=snapshot):
+                    checks.extend(pcb_probe_envelope_checks(requirement, snapshot))
+                case PcbEvidenceUnavailable(reason=reason):
+                    checks.append(
+                        ElectricalCheck(
+                            id="test-access/pcb-probe-envelope/native-probe",
+                            status="NOT_RUN",
+                            detail=reason,
+                        )
+                    )
+                case PcbEvidenceNotRequested():
+                    checks.append(
+                        ElectricalCheck(
+                            id="test-access/pcb-probe-envelope/native-probe",
+                            status="NOT_RUN",
+                            detail="KiCad native PCB probing did not produce evidence.",
+                        )
+                    )
     return tuple(checks)

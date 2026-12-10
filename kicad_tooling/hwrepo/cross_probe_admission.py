@@ -11,26 +11,33 @@ from .artifact_access import artifact_file, read_regular_bytes
 from .contracts import parse_model_text
 from .cross_probe_operation_models import CrossProbeBuildRequest
 from .cross_probe_variant import VariantObservation, read_variant_observation
-from .discovery import load_config
 from .evidence import digest
 from .findings_view_evidence import verified_findings_drawing
 from .findings_view_models import FindingsViewReport
-from .model_primitives import RepositoryPath
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
 from .parts_receipts import read_parts_receipt
-from .project_models import ProjectConfig
-from .project_source_hashes import hash_project_sources as hashes
-from .purchasing_models import PurchasingReport
-from .review_overview_evidence import (
-    ReviewContext,
-    read_receipt,
-    recorded_directory,
-    selected_receipt,
-    source_mismatch,
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
 )
-from .selection import resolve_project
-from .source_state_models import SourceHashInventory
+from .project_models import ProjectConfig
+from .project_source_hashes import (
+    compare_source_inventory_freshness,
+)
+from .project_source_hashes import (
+    hash_project_sources as hashes,
+)
+from .purchasing_models import PurchasingReport
+from .report_receipt_access import (
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
+from .source_state_models import (
+    SourceHashComparisonMode,
+    SourceHashInventory,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,8 +45,7 @@ class CrossProbeAdmittedInputs:
     """Receipts and observations admitted for one current project source snapshot."""
 
     request: CrossProbeBuildRequest
-    project_config_path: RepositoryPath
-    config: ProjectConfig
+    project_configuration_sources: ProjectConfigurationSources
     source_hashes: SourceHashInventory
     parts_path: Path
     parts: PurchasingReport
@@ -54,6 +60,8 @@ class CrossProbeAdmittedInputs:
 
     def __post_init__(self) -> None:
         """Keep admitted source and drawing indexes stable through publication."""
+        if self.request.project_id != self.project_configuration_sources.project.id:
+            raise ValueError("Cross-probe configuration must belong to its requested project")
         object.__setattr__(self, "source_hashes", MappingProxyType(dict(self.source_hashes)))
         object.__setattr__(
             self,
@@ -63,37 +71,56 @@ class CrossProbeAdmittedInputs:
             ),
         )
 
+    @property
+    def config(self) -> ProjectConfig:
+        """Use the config projected from the admitted registry and catalog snapshot."""
+        return self.project_configuration_sources.config
+
 
 def admit_cross_probe_inputs(
     root: Path, request: CrossProbeBuildRequest
 ) -> CrossProbeAdmittedInputs:
     """Verify selected receipts and retain the exact evidence accepted for export."""
     root = root.resolve()
-    project = resolve_project(root, request.project_id)
-    config = load_config(root, project.config)
+    project_configuration_sources = capture_project_configuration_by_id(root, request.project_id)
+    config = project_configuration_sources.config
     current = hashes(root, config.source_roots)
-    context = ReviewContext(root, request.project_id, config, current)
-    parts_path, parts, parts_sha = read_parts_receipt(
-        root, request.parts_report, request.project_id
-    )
-    findings_path = selected_receipt(root, request.findings_view, "review.json")
-    findings, findings_sha = read_receipt(findings_path, FindingsViewReport)
+    parts_receipt = read_parts_receipt(root, request.parts_report, request.project_id)
+    parts_path = parts_receipt.path
+    parts = parts_receipt.report
+    parts_sha = parts_receipt.sha256
+    findings_path = selected_report_receipt_path(root, request.findings_view, "review.json")
+    findings_receipt = read_report_receipt(findings_path, FindingsViewReport)
+    findings = findings_receipt.report
+    findings_sha = findings_receipt.sha256
     if (
         findings.project_id != request.project_id
-        or not recorded_directory(root, findings.output_directory, findings_path.parent)
+        or not bind_report_receipt_directory(
+            root, findings.output_directory, findings_path.parent
+        ).matches
         or dict(parts.source_hashes) != current
         or dict(findings.source_hashes) != current
     ):
         raise ValueError("Parts and drawings must match the current project and source scope")
-    mismatch = source_mismatch(context, parts.input_hashes, exact_scope=False)
-    if mismatch:
-        raise ValueError(f"Parts catalog or input is stale: {mismatch}")
+    freshness = compare_source_inventory_freshness(
+        root,
+        current,
+        parts.input_hashes,
+        mode=SourceHashComparisonMode.EXPECTED_PATHS,
+    )
+    if freshness.message is not None:
+        raise ValueError(f"Parts catalog or input is stale: {freshness.message}")
     summary_path = artifact_file(root, findings.native_summary)
     if digest(summary_path) != findings.native_summary_sha256:
         raise ValueError("Findings native summary changed")
     summary_bytes, _ = read_regular_bytes(summary_path, maximum=8 * 1024 * 1024)
     summary = parse_model_text(summary_bytes.decode("utf-8"), ValidationSummary)
-    validate_native_summary_binding(summary, config, current)
+    validate_native_summary_binding(
+        summary,
+        config,
+        current,
+        project_configuration_sources.toolchains_catalog_source,
+    )
     variant = (
         None
         if request.assembly_variant is None
@@ -112,10 +139,12 @@ def admit_cross_probe_inputs(
     }
     if len(drawing_bytes) != len(findings.drawings):
         raise ValueError("Findings receipt repeats a drawing filename")
+    project_configuration_sources.require_current(root, label="Cross-probe project configuration")
+    if hashes(root, config.source_roots) != current:
+        raise ValueError("Project source changed while admitting cross-probe inputs")
     return CrossProbeAdmittedInputs(
         request=request,
-        project_config_path=project.config,
-        config=config,
+        project_configuration_sources=project_configuration_sources,
         source_hashes=current,
         parts_path=parts_path,
         parts=parts,
@@ -133,11 +162,12 @@ def admit_cross_probe_inputs(
 def verify_cross_probe_inputs(root: Path, admitted: CrossProbeAdmittedInputs) -> None:
     """Re-read the admitted receipts and sources before and after publication."""
     root = root.resolve()
-    if (
-        hashes(root, admitted.config.source_roots) != admitted.source_hashes
-        or load_config(root, admitted.project_config_path) != admitted.config
-    ):
-        raise ValueError("Project source or configuration changed during cross-probe export")
+    admitted.project_configuration_sources.require_current(
+        root,
+        label="Cross-probe project configuration",
+    )
+    if hashes(root, admitted.config.source_roots) != admitted.source_hashes:
+        raise ValueError("Project source changed during cross-probe export")
     if (
         digest(admitted.parts_path) != admitted.parts_sha256
         or digest(admitted.findings_path) != admitted.findings_sha256

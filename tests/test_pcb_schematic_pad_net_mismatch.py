@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import MutableMapping
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -23,7 +25,10 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.hwrepo.pcb_component_inventory import (
     evaluate_native_component_inventory_coverage,
 )
-from kicad_tooling.hwrepo.pcb_pad_net_comparison import compare_schematic_pcb_pad_nets
+from kicad_tooling.hwrepo.pcb_pad_net_comparison import (
+    compare_schematic_pcb_pad_nets,
+    schematic_pad_net_assignments,
+)
 from kicad_tooling.hwrepo.pcb_return_path_capture import NativePcbConnectivityCapture
 from kicad_tooling.validate import hashes
 from tests.design_lint_fixtures.pcb_component_inventory import (
@@ -40,6 +45,21 @@ from tests.synthetic_design_lint_project import synthetic_design_lint_project
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
 RULE_ID = "pcb.schematic_pcb_pad_net_mismatch"
 FOOTPRINT = "Synthetic:Probe_Module"
+
+
+def test_schematic_pad_net_projection_preserves_state_and_is_read_only() -> None:
+    observed = netlist(
+        components={"U1": FOOTPRINT},
+        nets={"Signal/Exact": ("U1.1",)},
+        unconnected_nets={"unconnected-(U1-NC-Pad2)": ("U1.2",)},
+        component_pin_numbers={"U1": ("1", "2")},
+    )
+
+    assignments = schematic_pad_net_assignments(observed)
+
+    assert assignments == {("u1", "1"): "Signal/Exact", ("u1", "2"): None}
+    with pytest.raises(TypeError):
+        cast(MutableMapping[tuple[str, str], str | None], assignments)[("u1", "1")] = "OTHER"
 
 
 def _coverage(observed, board, *, mode="review", pad_net_mode="review"):
@@ -90,7 +110,7 @@ def test_connected_pin_board_pad_net_differences_are_reviewable_and_configurable
 
         reviewed = evaluate(
             "synthetic-pad-nets",
-            coach(observed),
+            coach(observed, project_id="synthetic-pad-nets"),
             DesignLintPolicy(),
             pcb_component_inventory_coverage=coverage,
         )
@@ -100,7 +120,7 @@ def test_connected_pin_board_pad_net_differences_are_reviewable_and_configurable
 
         blocked = evaluate(
             "synthetic-pad-nets",
-            coach(observed),
+            coach(observed, project_id="synthetic-pad-nets"),
             DesignLintPolicy(
                 rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode="block", reason="release"),)
             ),
@@ -111,7 +131,7 @@ def test_connected_pin_board_pad_net_differences_are_reviewable_and_configurable
 
         disabled = evaluate(
             "synthetic-pad-nets",
-            coach(observed),
+            coach(observed, project_id="synthetic-pad-nets"),
             DesignLintPolicy(
                 rules=(
                     DesignLintRuleOverride(
@@ -137,7 +157,7 @@ def test_connected_pin_board_pad_net_differences_are_reviewable_and_configurable
         )
         ignored_report = evaluate(
             "synthetic-pad-nets",
-            coach(observed),
+            coach(observed, project_id="synthetic-pad-nets"),
             ignored,
             pcb_component_inventory_coverage=coverage,
         )
@@ -148,7 +168,7 @@ def test_connected_pin_board_pad_net_differences_are_reviewable_and_configurable
         )
         stale = evaluate(
             "synthetic-pad-nets",
-            coach(observed),
+            coach(observed, project_id="synthetic-pad-nets"),
             ignored,
             pcb_component_inventory_coverage=changed,
         )
@@ -382,7 +402,7 @@ def test_pad_net_only_policy_captures_and_compares_native_pad_assignments(
         coach_report,
         policy,
         native_summary,
-    )[-1]
+    ).component_inventory
 
     assert coverage.status == "COMPLETE"
     assert coverage.pad_net_comparison_status == "COMPLETE"

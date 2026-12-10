@@ -111,6 +111,88 @@ def test_common_part_id_aliases_are_a_quiet_control_and_split_groups_allow_isola
     )
 
 
+@pytest.mark.parametrize(
+    ("target_nets", "rule_id", "localized_evidence"),
+    (
+        (("RETURN_A", "RETURN_A", "RETURN_B"), RULE_ID, "outlier_pins"),
+        (("RETURN_A", "RETURN_B", "RETURN_C"), DIVERGENCE_RULE_ID, "missing_pin_function_pins"),
+    ),
+    ids=("numeric-minority", "numeric-tie"),
+)
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_outlier")
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")
+def test_anchored_numeric_part_id_assignments_are_reviewed(
+    target_nets: tuple[str | None, ...], rule_id: str, localized_evidence: str
+) -> None:
+    references = ("J1", "J2", "J3")
+    observed = connector_netlist(
+        references=references,
+        symbols={
+            "J1": "Synthetic:PortLeft",
+            "J2": "Synthetic:PortRight",
+            "J3": "Synthetic:PortUpper",
+        },
+        pin_two_nets=target_nets,
+        pin_functions={
+            f"{reference}.{number}": number for reference in references for number in ("1", "2")
+        },
+    )
+
+    report = lint_report(observed)
+    findings = [item for item in report.findings if item.rule_id in {RULE_ID, DIVERGENCE_RULE_ID}]
+
+    assert report.status == "REVIEW"
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.rule_id == rule_id
+    assert finding.evidence["peer_identity_basis"] == ("part_id",)
+    assert finding.evidence["common_anchor_pin_numbers"] == ("1",)
+    if localized_evidence == "outlier_pins":
+        assert finding.evidence[localized_evidence] == ("J3.2",)
+    else:
+        assert finding.evidence[localized_evidence] == ("J1.2", "J2.2", "J3.2")
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_outlier")
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")
+def test_numeric_part_id_assignments_need_a_common_anchor_and_open_pins_are_not_duplicated() -> (
+    None
+):
+    references = ("J1", "J2", "J3")
+    symbols = {
+        "J1": "Synthetic:PortLeft",
+        "J2": "Synthetic:PortRight",
+        "J3": "Synthetic:PortUpper",
+    }
+    numeric_functions = {
+        f"{reference}.{number}": number for reference in references for number in ("1", "2")
+    }
+
+    unanchored = lint_report(
+        connector_netlist(
+            references=references,
+            symbols=symbols,
+            pin_two_nets=("RETURN_A", "RETURN_B", "RETURN_C"),
+            pin_one_nets=("ANCHOR_A", "ANCHOR_B", "ANCHOR_C"),
+            pin_functions=numeric_functions,
+        )
+    )
+    assert not any(item.rule_id in {RULE_ID, DIVERGENCE_RULE_ID} for item in unanchored.findings)
+
+    open_pin = lint_report(
+        connector_netlist(
+            references=references,
+            symbols=symbols,
+            pin_two_nets=("RETURN_A", "RETURN_A", None),
+            pin_functions=numeric_functions,
+        )
+    )
+    assert not any(item.rule_id in {RULE_ID, DIVERGENCE_RULE_ID} for item in open_pin.findings)
+    assert any(
+        item.rule_id == "connector.generic_peer_pin_open_outlier" for item in open_pin.findings
+    )
+
+
 def test_dnp_and_ambiguous_pin_assignments_do_not_trigger_alias_findings() -> None:
     dnp_report = lint_report(
         connector_netlist(
@@ -135,19 +217,25 @@ def test_dnp_and_ambiguous_pin_assignments_do_not_trigger_alias_findings() -> No
 
 
 @pytest.mark.parametrize(
-    ("pin_two_nets", "rule_id"),
+    ("pin_two_nets", "rule_id", "numeric_functions"),
     (
-        (("GND", None), RULE_ID),
-        (("RETURN_A", "RETURN_B"), DIVERGENCE_RULE_ID),
+        (("GND", None), RULE_ID, False),
+        (("RETURN_A", "RETURN_B"), DIVERGENCE_RULE_ID, False),
+        (("RETURN_A", "RETURN_B"), DIVERGENCE_RULE_ID, True),
     ),
-    ids=("outlier", "divergence"),
+    ids=("outlier", "divergence", "numeric-divergence"),
 )
 def test_part_id_alias_findings_are_stable_under_mapping_order(
-    pin_two_nets: tuple[str | None, ...], rule_id: str
+    pin_two_nets: tuple[str | None, ...], rule_id: str, numeric_functions: bool
 ) -> None:
     source = connector_netlist(
         symbols={"J1": "Synthetic:PortLeft", "J2": "Synthetic:PortRight"},
         pin_two_nets=pin_two_nets,
+        pin_functions=(
+            {f"J{reference}.{number}": number for reference in (1, 2) for number in ("1", "2")}
+            if numeric_functions
+            else None
+        ),
     )
     reordered = source.model_copy(
         update={
@@ -230,6 +318,9 @@ def test_part_id_alias_findings_obey_project_policy_and_ignore_lifecycle() -> No
     assert stale.stale_ignores == ignore_policy.ignores
 
 
+@pytest.mark.parity_lint
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_outlier")
+@pytest.mark.design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")
 def test_part_id_connector_alias_assignment_matches_between_cli_and_mcp(
     tmp_path: Path,
 ) -> None:
@@ -268,15 +359,35 @@ def test_part_id_connector_alias_assignment_matches_between_cli_and_mcp(
     async def inspect_mcp() -> tuple[DesignLintReport, ...]:
         async with Client(create_server(root), mode="legacy") as client:
             reports: list[DesignLintReport] = []
-            for assignments, expected_rule_id in (
-                (("GND", None), RULE_ID),
-                (("GND", "GND"), None),
-                (("RETURN_A", "RETURN_B"), DIVERGENCE_RULE_ID),
+            for references, assignments, expected_rule_id, numeric_functions in (
+                (("J1", "J2"), ("GND", None), RULE_ID, False),
+                (("J1", "J2"), ("GND", "GND"), None, False),
+                (("J1", "J2"), ("RETURN_A", "RETURN_B"), DIVERGENCE_RULE_ID, False),
+                (
+                    ("J1", "J2", "J3"),
+                    ("RETURN_A", "RETURN_A", "RETURN_B"),
+                    RULE_ID,
+                    True,
+                ),
             ):
+                symbols = {
+                    reference: f"Synthetic:PortAlias{index}"
+                    for index, reference in enumerate(references, start=1)
+                }
                 observed = connector_netlist(
-                    symbols={"J1": "Synthetic:PortLeft", "J2": "Synthetic:PortRight"},
-                    part_ids={"J1": "SYNTHETIC-PORT-001", "J2": "synthetic-port-001"},
+                    references=references,
+                    symbols=symbols,
+                    part_ids={reference: "SYNTHETIC-PORT-001" for reference in references},
                     pin_two_nets=assignments,
+                    pin_functions=(
+                        {
+                            f"{reference}.{number}": number
+                            for reference in references
+                            for number in ("1", "2")
+                        }
+                        if numeric_functions
+                        else None
+                    ),
                 )
                 netlist_path.write_text(peer_pin_netlist_xml(observed), encoding="utf-8")
                 write_model(
@@ -320,7 +431,7 @@ def test_part_id_connector_alias_assignment_matches_between_cli_and_mcp(
                 reports.append(mcp_report)
             return tuple(reports)
 
-    fault, control, divergence = asyncio.run(inspect_mcp())
+    fault, control, divergence, numeric_outlier = asyncio.run(inspect_mcp())
     finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
     assert finding.evidence["peer_identity_basis"] == ("part_id",)
     assert finding.evidence["outlier_pins"] == ("J2.2",)
@@ -330,3 +441,6 @@ def test_part_id_connector_alias_assignment_matches_between_cli_and_mcp(
     )
     assert divergence_finding.evidence["peer_identity_basis"] == ("part_id",)
     assert divergence_finding.evidence["missing_pin_function_pins"] == ("J1.2", "J2.2")
+    numeric_finding = next(item for item in numeric_outlier.findings if item.rule_id == RULE_ID)
+    assert numeric_finding.evidence["common_anchor_pin_numbers"] == ("1",)
+    assert numeric_finding.evidence["outlier_pins"] == ("J3.2",)

@@ -7,23 +7,44 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from .connector_coverage_models import ConnectorCoverageReport
+from .electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+    electrical_contract_source_matches,
+)
 from .external_protection_models import (
+    ExistingProtectionContractScope,
     ExternalProtectionCoverageEntry,
     ExternalProtectionCoverageReport,
     ExternalProtectionDeviceRequirement,
     ExternalProtectionMap,
+    external_protection_map_binding_issue,
+    external_protection_map_sha256,
     external_protection_netlist_binding_issue,
 )
-from .models import Digest
+from .model_primitives import Digest, NetName, Reference
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
 class ExternalProtectionCoverageRequest:
-    """Supplied coverage and the current netlist identity for admission."""
+    """Supplied coverage and current source identities for admission."""
 
     coverage: ExternalProtectionCoverageReport | None
     current_netlist_sha256: Digest | None
+    current_map_sha256: Digest | None
+    current_electrical_contract_source: ElectricalContractSourceIdentity | None
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalProtectionEvaluationRequest:
+    """Typed project and native inputs for external-protection evaluation."""
+
+    requirements: ExternalProtectionMap | None
+    observed: NetlistContract
+    connector_coverage: ConnectorCoverageReport | None
+    netlist_sha256: Digest | None
+    existing_contract_scope: ExistingProtectionContractScope
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,10 +67,19 @@ def resolve_external_protection_coverage(
         request.current_netlist_sha256,
     )
     if issue is None:
+        issue = external_protection_map_binding_issue(coverage, request.current_map_sha256)
+    if issue is None:
+        issue = _external_protection_contract_binding_issue(
+            coverage,
+            request.current_electrical_contract_source,
+        )
+    if issue is None:
         return ExternalProtectionCoverageResolution(coverage=coverage, binding_issue=None)
     blocked_coverage = ExternalProtectionCoverageReport(
         status="BLOCKED",
         scope=coverage.scope,
+        authored_map_configured=coverage.authored_map_configured,
+        map_sha256=coverage.map_sha256,
         netlist_sha256=coverage.netlist_sha256,
         electrical_contract_path=coverage.electrical_contract_path,
         electrical_contract_sha256=coverage.electrical_contract_sha256,
@@ -58,6 +88,29 @@ def resolve_external_protection_coverage(
     return ExternalProtectionCoverageResolution(
         coverage=blocked_coverage,
         binding_issue=issue,
+    )
+
+
+def _external_protection_contract_binding_issue(
+    coverage: ExternalProtectionCoverageReport,
+    current: ElectricalContractSourceIdentity | None,
+) -> str | None:
+    if coverage.status not in {"COMPLETE", "INCOMPLETE", "UNDECLARED"}:
+        return None
+    contract_disposition_present = any(
+        entry.status == "HANDLED_BY_EXISTING_CONTRACT" for entry in coverage.entries
+    )
+    contract_identity_present = coverage.electrical_contract_path is not None
+    if not contract_disposition_present and not contract_identity_present:
+        return None
+    if electrical_contract_source_matches(
+        coverage.electrical_contract_path,
+        coverage.electrical_contract_sha256,
+        current,
+    ):
+        return None
+    return (
+        "External-protection coverage uses a different or unavailable electrical-contract source."
     )
 
 
@@ -119,16 +172,57 @@ def evaluate(
     requirements: ExternalProtectionMap | None,
     observed: NetlistContract,
     connector_coverage: ConnectorCoverageReport | None,
-    netlist_sha256: str | None,
+    netlist_sha256: Digest | None,
     *,
-    handled_by_existing_contract: Mapping[str, str] | None = None,
+    handled_by_existing_contract: Mapping[Reference, NetName] | None = None,
     electrical_contract_path: str | None = None,
-    electrical_contract_sha256: str | None = None,
+    electrical_contract_sha256: Digest | None = None,
 ) -> ExternalProtectionCoverageReport:
-    """Compare explicit connector protection decisions with native netlist evidence."""
+    """Compatibility adapter for callers using map and source identity arguments."""
+    if (electrical_contract_path is None) != (electrical_contract_sha256 is None):
+        raise ValueError("Electrical contract path and digest must be bound together")
+    if electrical_contract_path is None:
+        source = None
+    else:
+        if electrical_contract_sha256 is None:
+            raise ValueError("Electrical contract path and digest must be bound together")
+        source = ElectricalContractSourceIdentity(
+            path=electrical_contract_path,
+            sha256=electrical_contract_sha256,
+        )
+    scope = ExistingProtectionContractScope.from_pin_nets(
+        handled_by_existing_contract or {},
+        electrical_contract_source=source,
+    )
+    return evaluate_request(
+        ExternalProtectionEvaluationRequest(
+            requirements=requirements,
+            observed=observed,
+            connector_coverage=connector_coverage,
+            netlist_sha256=netlist_sha256,
+            existing_contract_scope=scope,
+        )
+    )
+
+
+def evaluate_request(
+    request: ExternalProtectionEvaluationRequest,
+) -> ExternalProtectionCoverageReport:
+    """Compare typed connector protection decisions with native netlist evidence."""
+    requirements = request.requirements
+    observed = request.observed
+    connector_coverage = request.connector_coverage
+    netlist_sha256 = request.netlist_sha256
+    existing_contract_scope = request.existing_contract_scope
+    authored_map_configured = requirements is not None
+    map_sha256 = None if requirements is None else external_protection_map_sha256(requirements)
     handled = {
-        pin.casefold(): (pin, net) for pin, net in (handled_by_existing_contract or {}).items()
+        assignment.connector_pin.casefold(): assignment
+        for assignment in existing_contract_scope.assignments
     }
+    source = existing_contract_scope.electrical_contract_source
+    electrical_contract_path = None if source is None else source.path
+    electrical_contract_sha256 = None if source is None else source.sha256
     requirements_by_pin = (
         {}
         if requirements is None
@@ -159,10 +253,7 @@ def evaluate(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     devices = (
         {}
@@ -184,14 +275,9 @@ def evaluate(
                 (),
                 requirements_by_pin[pin_key].connector_pin
                 if pin_key in requirements_by_pin
-                else next(
-                    (
-                        pin
-                        for pin, _ in (handled_by_existing_contract or {}).items()
-                        if pin.casefold() == pin_key
-                    ),
-                    pin_key,
-                ),
+                else handled[pin_key].connector_pin
+                if pin_key in handled
+                else pin_key,
             ),
         )
         requirement = requirements_by_pin.get(pin_key)
@@ -202,7 +288,7 @@ def evaluate(
                         connector_reference=connector_reference,
                         connector_pin=display_pin,
                         interface_signal=interface_signal,
-                        signal_net=handled[pin_key][1],
+                        signal_net=handled[pin_key].signal_net,
                         observed_nets=observed_nets,
                         status="HANDLED_BY_EXISTING_CONTRACT",
                         basis="Protection disposition is owned by the existing USB-C electrical contract.",
@@ -314,6 +400,8 @@ def evaluate(
     if not entries:
         return ExternalProtectionCoverageReport(
             status="NOT_REQUESTED",
+            authored_map_configured=authored_map_configured,
+            map_sha256=map_sha256,
             netlist_sha256=netlist_sha256,
             electrical_contract_path=electrical_contract_path,
             electrical_contract_sha256=electrical_contract_sha256,
@@ -321,6 +409,8 @@ def evaluate(
     if netlist_sha256 is None:
         return ExternalProtectionCoverageReport(
             status="BLOCKED",
+            authored_map_configured=authored_map_configured,
+            map_sha256=map_sha256,
             electrical_contract_path=electrical_contract_path,
             electrical_contract_sha256=electrical_contract_sha256,
             issue="Source-bound native netlist hash is unavailable for protection coverage",
@@ -333,6 +423,8 @@ def evaluate(
         status = "COMPLETE"
     return ExternalProtectionCoverageReport(
         status=status,
+        authored_map_configured=authored_map_configured,
+        map_sha256=map_sha256,
         netlist_sha256=netlist_sha256,
         electrical_contract_path=electrical_contract_path,
         electrical_contract_sha256=electrical_contract_sha256,

@@ -32,7 +32,10 @@ output freshness. When checkout inputs can be inventoried, new verification runs
 include `verification-artifacts.json`. It binds the summary to a run-start
 inventory of non-ephemeral checkout inputs, records whether those inputs stayed
 stable during the run, and hashes the top-level journal and stage files. The
-overview links matching stage files. It marks changed inputs or outputs stale.
+overview carries the selected manifest path, parsed value, exact bytes, and
+digest together while deriving source identity and checking links. It links
+matching stage files and marks changed inputs or outputs stale, including a
+manifest that changes between capture and link verification.
 Receipts without the manifest retain unknown freshness. The native and
 electrical stage receipts retain their detailed evidence.
 

@@ -65,6 +65,22 @@ def test_fitted_capacitor_to_return_controls_review() -> None:
     }
 
 
+def test_casefolded_capacitor_pin_assignments_keep_fitted_rail_coverage() -> None:
+    source = ic_power_decoupling_fixture(capacitor_net="+3V3").model_copy(
+        update={"nets": {"+3V3": ("U1.1", "c1.1"), "GND": ("U1.2", "c1.2")}}
+    )
+
+    report = evaluate(
+        "synthetic-decoupling-casefolded-pins",
+        coach(source),
+        DesignLintPolicy(),
+    )
+
+    assert "power.ic_rail_without_fitted_capacitor" not in {
+        item.rule_id for item in report.findings
+    }
+
+
 def test_custom_decoupling_capacitor_requires_exact_project_role() -> None:
     rule_id = "power.ic_rail_without_fitted_capacitor"
     source = custom_ic_decoupling_capacitor_fixture()

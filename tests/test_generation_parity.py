@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import pytest
 from mcp import Client
 
 from kicad_tooling.hwrepo.mcp_server import create_server
@@ -55,6 +56,7 @@ class GenerationParityTests(unittest.IsolatedAsyncioTestCase):
             check=False,
         )
 
+    @pytest.mark.parity_lint
     async def test_cli_and_mcp_generate_identical_scoped_files(self) -> None:
         selections = (
             (),

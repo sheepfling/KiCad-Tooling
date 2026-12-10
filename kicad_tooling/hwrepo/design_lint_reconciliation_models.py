@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -17,6 +16,74 @@ from .design_lint_finding_models import (
     DesignLintRuleOverride,
 )
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_path_digest_inventory,
+)
+
+DesignLintReportEvidenceField = Literal[
+    "can_peer_reference_coverage",
+    "component_peer_pin_coverage",
+    "connectivity_snapshot",
+    "connector_coverage",
+    "connector_peer_pin_coverage",
+    "connector_return_distribution",
+    "control_candidate_source_scan",
+    "control_input_bias_coverage",
+    "crystal_network_coverage",
+    "digital_peer_voltage_coverage",
+    "external_protection_coverage",
+    "i2c_address_coverage",
+    "i2c_peer_reference_coverage",
+    "i2c_pullup_candidate_scan",
+    "i2c_pullup_heuristic_coverage",
+    "mapped_check_runs",
+    "native_netlist_evidence",
+    "next_actions",
+    "oscillator_output_path_candidate_source_scan",
+    "led_current_range_candidate_source_scan",
+    "pcb_component_inventory",
+    "pcb_decoupling",
+    "pcb_differential_pair_rules",
+    "power_path_candidate_source_scan",
+    "power_sequence_candidate_source_scan",
+    "pcb_keepout_coverage",
+    "pcb_protection_path",
+    "pcb_reference_plane",
+    "pcb_rf_module_antenna_coverage",
+    "pcb_signal_path_rules",
+    "pcb_switching_loop",
+    "pcb_thermal_via_coverage",
+    "pcb_touch_pad_clearance_coverage",
+    "pcb_track_width",
+    "rc_filter_coverage",
+    "regulator_feedback_coverage",
+    "schema_version",
+    "schematic_geometry",
+    "schematic_geometry_source",
+    "same_voltage_power_input_sources",
+    "serial_peer_reference_coverage",
+    "signal_divider_coverage",
+    "status_basis",
+    "stm32_pin_map_coverage",
+    "usb_peer_reference_coverage",
+    "rs485_peer_reference_coverage",
+    "spi_peer_reference_coverage",
+]
+
+
+class DesignLintReportEvidenceChange(StrictModel):
+    """Hash-bound change for one typed field in both input reports."""
+
+    report_field: DesignLintReportEvidenceField
+    baseline_sha256: Digest
+    current_sha256: Digest
+
+    @model_validator(mode="after")
+    def field_digest_changed(self) -> DesignLintReportEvidenceChange:
+        if self.baseline_sha256 == self.current_sha256:
+            raise ValueError("Report evidence change must have different field digests")
+        return self
 
 
 class DesignLintFindingTransition(StrictModel):
@@ -56,7 +123,7 @@ class DesignLintFindingTransition(StrictModel):
 class DesignLintReconciliationReport(StrictModel):
     """Finding deltas with both source-bound reports' evidence preserved."""
 
-    schema_version: Literal["1", "2", "3"] = "3"
+    schema_version: Literal["1", "2", "3", "4"] = "4"
     lane: Literal["DESIGN_LINT_RECONCILIATION"] = "DESIGN_LINT_RECONCILIATION"
     status: Literal["UNCHANGED", "REVIEW", "BLOCKED"]
     build_authorized: Literal[False] = False
@@ -76,8 +143,8 @@ class DesignLintReconciliationReport(StrictModel):
     current_policy_path: RepositoryPath | None = None
     baseline_policy_sha256: Digest | None = None
     current_policy_sha256: Digest | None = None
-    baseline_source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    current_source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    baseline_source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
+    current_source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
     changed_source_paths: tuple[RepositoryPath, ...] = ()
     baseline_netlist_sha256: Digest | None = None
     current_netlist_sha256: Digest | None = None
@@ -101,9 +168,35 @@ class DesignLintReconciliationReport(StrictModel):
     current_findings: tuple[DesignLintFinding, ...] = ()
     baseline_issues: tuple[NonEmptyText, ...] = ()
     current_issues: tuple[NonEmptyText, ...] = ()
+    evidence_changes: tuple[DesignLintReportEvidenceChange, ...] = ()
     context_changes: tuple[NonEmptyText, ...] = ()
     transitions: tuple[DesignLintFindingTransition, ...] = ()
     issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def freeze_source_identities(self) -> DesignLintReconciliationReport:
+        object.__setattr__(
+            self,
+            "baseline_source_hashes",
+            freeze_path_digest_inventory(self.baseline_source_hashes),
+        )
+        object.__setattr__(
+            self,
+            "current_source_hashes",
+            freeze_path_digest_inventory(self.current_source_hashes),
+        )
+        return self
+
+    @model_validator(mode="after")
+    def evidence_change_fields_are_unique_and_ordered(
+        self,
+    ) -> DesignLintReconciliationReport:
+        fields = tuple(item.report_field for item in self.evidence_changes)
+        if fields != tuple(sorted(set(fields))):
+            raise ValueError("Report evidence changes must have unique, sorted field names")
+        if self.schema_version != "4" and fields:
+            raise ValueError("Typed report evidence changes require reconciliation schema v4")
+        return self
 
     @model_validator(mode="after")
     def status_matches_review_evidence(self) -> DesignLintReconciliationReport:
@@ -115,6 +208,7 @@ class DesignLintReconciliationReport(StrictModel):
         changed = (
             changed
             or bool(self.context_changes)
+            or bool(self.evidence_changes)
             or bool(self.connectivity_changes)
             or bool(self.pin_metadata_changes)
         )

@@ -9,18 +9,14 @@ from .design_lint_signal_label_role_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 RULE_ID = "bus.can_line_polarity_label_mismatch"
 
 
 def can_line_polarity_label_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Find fitted CAN pins whose line function conflicts with a recognized net name."""
-    pins_by_net: dict[str, set[str]] = {}
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pins_by_net.setdefault(net, set()).add(pin)
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = netlist_exact_pin_net_index(observed)
 
     roles = {
         pin: role
@@ -34,7 +30,7 @@ def can_line_polarity_label_candidates(observed: NetlistContract) -> tuple[Candi
         if not separator or reference.casefold() in dnp_references:
             continue
         pin_role = roles[pin]
-        assigned_nets = nets_by_pin.get(pin, set())
+        assigned_nets = nets_by_pin.get(pin, frozenset())
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
@@ -45,7 +41,7 @@ def can_line_polarity_label_candidates(observed: NetlistContract) -> tuple[Candi
         # The complementary-pair rule already owns a same-symbol CANH/CANL short.
         same_symbol_opposite = any(
             other_pin != pin and other_pin.rpartition(".")[0] == reference and role == net_role
-            for other_pin in pins_by_net.get(net, ())
+            for other_pin in observed.nets.get(net, ())
             if (role := roles.get(other_pin)) is not None
         )
         if same_symbol_opposite:

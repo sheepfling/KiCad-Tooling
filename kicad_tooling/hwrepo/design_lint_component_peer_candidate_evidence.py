@@ -10,10 +10,10 @@ from typing import Literal, TypeAlias
 from .component_peer_pin_identity import component_peer_pin_identity_context
 from .component_peer_pin_models import ComponentPeerPinRuleId
 from .component_peer_pin_scan import (
-    GENERIC_COMPONENT_PIN_TYPES,
     PeerPinAssignmentOutlier,
     PeerPowerPinAssignmentDivergence,
 )
+from .component_peer_pin_types import GENERIC_COMPONENT_PIN_TYPES
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
 
@@ -27,18 +27,52 @@ def project_generic_peer_pin_evidence(
         raise ValueError("Generic peer-pin evidence requires majority, outlier, and anchor data")
 
     identity = component_peer_pin_identity_context(source)
+    evidence = {
+        **source.assignments,
+        **identity.evidence,
+        "pin_number": (source.pin_number,),
+        "pin_function": (source.pin_function or "",),
+        "pin_electrical_type": (source.electrical_type,),
+        "majority_net": (source.majority_net,),
+        "outlier_pins": source.outlier_pins,
+        "shared_anchor_contacts": source.shared_anchor_contacts,
+    }
+    if source.peer_identity_basis == "part_id":
+        evidence.update(
+            {
+                "peer_component_references": tuple(
+                    item.reference for item in source.peer_components
+                ),
+                "peer_component_values": tuple(item.value for item in source.peer_components),
+                "peer_component_footprints": tuple(
+                    item.footprint for item in source.peer_components
+                ),
+            }
+        )
     return CandidateEvidenceProjection(
         rule_id="component.generic_peer_pin_assignment_outlier",
-        evidence={
-            **source.assignments,
-            **identity.evidence,
-            "pin_number": (source.pin_number,),
-            "pin_function": (source.pin_function or "",),
-            "pin_electrical_type": (source.electrical_type,),
-            "majority_net": (source.majority_net,),
-            "outlier_pins": source.outlier_pins,
-            "shared_anchor_contacts": source.shared_anchor_contacts,
-        },
+        evidence=evidence,
+    )
+
+
+def generic_peer_pin_assignment_outlier_candidate(
+    source: PeerPinAssignmentOutlier,
+) -> GenericPeerPinCandidate:
+    """Render the stable review finding from its typed peer-pin source facts."""
+    identity = component_peer_pin_identity_context(source)
+    return GenericPeerPinCandidate.from_source_evidence(
+        source,
+        subject=(
+            f"{identity.subject_identity} pin {source.pin_number}: generic peer assignment "
+            "differs from its strict majority"
+        ),
+        message=(
+            f"Fitted components with {identity.identity_description} share another exact-net anchor, "
+            f"but this generic {source.electrical_type} pin has a strict majority "
+            "assignment and one or more different peer assignments. Review whether "
+            "the outlier is intentional; the shared anchor and repeated identity are "
+            f"comparison clues only, and {identity.independent_net_note}."
+        ),
     )
 
 
@@ -79,7 +113,7 @@ class PeerPinFunctionEvidence:
     """One exact native pin-function observation used by a peer comparison."""
 
     pin: str
-    function: str
+    function: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,9 +142,10 @@ class NamedPowerInputDivergenceEvidence:
     """Named power-input peers with different assigned nets."""
 
     outlier: PeerPinAssignmentOutlier
+    pin_functions: tuple[PeerPinFunctionEvidence, ...]
 
     def __post_init__(self) -> None:
-        _require_named_power_input(self.outlier)
+        _require_named_power_input(self.outlier, self.pin_functions)
         if any(not nets for nets in self.outlier.assignments.values()):
             raise ValueError("Named power-input divergence requires assigned peers")
         if len({nets for nets in self.outlier.assignments.values()}) < 2:
@@ -122,9 +157,10 @@ class NamedPowerInputOpenEvidence:
     """Named power-input peers with both open and assigned pins."""
 
     outlier: PeerPinAssignmentOutlier
+    pin_functions: tuple[PeerPinFunctionEvidence, ...]
 
     def __post_init__(self) -> None:
-        _require_named_power_input(self.outlier)
+        _require_named_power_input(self.outlier, self.pin_functions)
         assignments = tuple(self.outlier.assignments.values())
         if not any(not nets for nets in assignments) or not any(assignments):
             raise ValueError("Named power-input open evidence requires open and assigned peers")
@@ -135,9 +171,10 @@ class NamedPowerInputAllOpenEvidence:
     """Named power-input peers whose matching pins are all open."""
 
     outlier: PeerPinAssignmentOutlier
+    pin_functions: tuple[PeerPinFunctionEvidence, ...]
 
     def __post_init__(self) -> None:
-        _require_named_power_input(self.outlier)
+        _require_named_power_input(self.outlier, self.pin_functions)
         if not self.outlier.assignments or any(self.outlier.assignments.values()):
             raise ValueError("Named all-open evidence requires every peer pin to be open")
 
@@ -157,9 +194,21 @@ PowerInputPeerRuleId: TypeAlias = Literal[
 ]
 
 
-def _require_named_power_input(outlier: PeerPinAssignmentOutlier) -> None:
+def _require_named_power_input(
+    outlier: PeerPinAssignmentOutlier,
+    pin_functions: tuple[PeerPinFunctionEvidence, ...],
+) -> None:
     if outlier.electrical_type.casefold() != "power_in" or not outlier.pin_function:
         raise ValueError("Named peer power-input evidence requires its native pin function")
+    expected_pins = tuple(pin.casefold() for pin in outlier.assignments)
+    observed_pins = tuple(item.pin.casefold() for item in pin_functions)
+    if observed_pins != expected_pins:
+        raise ValueError("Named power-input functions must cover the exact peer assignments")
+    if any(
+        item.function is None or item.function.casefold() != outlier.pin_function.casefold()
+        for item in pin_functions
+    ):
+        raise ValueError("Named power-input functions must match the native peer function")
 
 
 def _named_power_input_evidence(
@@ -206,7 +255,7 @@ def project_power_input_peer_evidence(
                 "pin_number": (outlier.pin_number,),
                 "pin_electrical_type": ("power_in",),
                 "pin_functions": tuple(
-                    f"{item.pin}={item.function}" for item in source.pin_functions
+                    f"{item.pin}={item.function or ''}" for item in source.pin_functions
                 ),
             },
         )
@@ -255,6 +304,26 @@ class PowerInputPeerCandidate(Candidate):
         projection = project_power_input_peer_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
             raise ValueError("Power-input evidence must match its typed source projection")
+
+
+def generic_power_input_assignment_divergence_candidate(
+    source: GenericPowerInputDivergenceEvidence,
+) -> PowerInputPeerCandidate:
+    """Render the shared review finding from its exact typed source facts."""
+    outlier = source.outlier
+    return PowerInputPeerCandidate.from_source_evidence(
+        source,
+        subject=(
+            f"{outlier.symbol} pin {outlier.pin_number}: generic peer power-input "
+            "assignments differ"
+        ),
+        message=(
+            "Fitted non-connector components with this exact native symbol assign the "
+            "same generic power_in pin to different nets. Review whether these supply "
+            "domains are intentionally separate or a connection is missing; matching "
+            "symbol identity and electrical type do not prove that the rails must be common."
+        ),
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from kicad_tooling.ci import project_static_pipeline
 from kicad_tooling.hwrepo.contracts import read_model, write_model
@@ -150,6 +151,27 @@ class IslandTests(unittest.TestCase):
         self.assertEqual(
             project_static_pipeline(self.root, ("arduino-uno-status-led",)).status, "FAIL"
         )
+
+    def test_project_test_timeout_retains_timeout_state_and_partial_output(self) -> None:
+        self.write_test("examples/projects/controller", True)
+        timeout = subprocess.TimeoutExpired(
+            ("synthetic-unittest",),
+            120,
+            output=b"partial stdout",
+            stderr=b"partial stderr",
+        )
+        with patch(
+            "kicad_tooling.hwrepo.project_tests.subprocess.run",
+            side_effect=timeout,
+        ):
+            report = run_tests(self.root, ("controller",))
+
+        command = report.commands["project-controller"]
+        self.assertEqual(report.status, "FAIL")
+        self.assertEqual(command.returncode, 124)
+        self.assertEqual(command.stdout, "partial stdout")
+        self.assertEqual(command.stderr, "partial stderr")
+        self.assertIn("timed out", command.error or "")
 
     def test_parallel_island_suites_keep_stable_results_and_order(self) -> None:
         self.write_test("examples/projects/controller", True)

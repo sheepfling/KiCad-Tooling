@@ -40,9 +40,14 @@ def pcb_decoupling_lint_report(*, capacitor_distance_nm: int) -> JsonObject:
     observed = NetlistContract(components={}, nets={})
     netlist_sha256 = hashlib.sha256(observed.model_dump_json().encode("utf-8")).hexdigest()
     coverage = pcb_decoupling_coverage_report(mapped, snapshot, netlist_sha256=netlist_sha256)
+    source_bound_coach = coach(
+        observed,
+        netlist_sha256,
+        project_id="synthetic-pcb-decoupling-distance-boundary",
+    ).model_copy(update={"source_hashes": {coverage.board_path: coverage.board_sha256}})
     report = evaluate(
         "synthetic-pcb-decoupling-distance-boundary",
-        coach(observed, netlist_sha256),
+        source_bound_coach,
         DesignLintPolicy(pcb_decoupling_map=mapped),
         pcb_decoupling_coverage=coverage,
     )

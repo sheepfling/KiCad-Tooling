@@ -6,11 +6,30 @@ import hashlib
 import json
 import sys
 from collections.abc import Callable, Iterable
-from math import floor, isfinite
+from math import floor, isfinite, isqrt
 from pathlib import Path
-from typing import Literal, Protocol, TypedDict, cast, overload
+from typing import Literal, Protocol, TypeAlias, TypedDict, TypeGuard, cast, overload
 
 import pcbnew as _pcbnew  # type: ignore[import-not-found]
+
+_JsonValue: TypeAlias = (
+    str | int | float | bool | None | list["_JsonValue"] | dict[str, "_JsonValue"]
+)
+
+
+def _is_json_object(value: object) -> TypeGuard[dict[str, _JsonValue]]:
+    """Narrow a JSON-decoded object whose keys are strings by JSON definition."""
+    return isinstance(value, dict)
+
+
+def _has_exact_json_object_keys(value: object, expected_keys: frozenset[str]) -> bool:
+    if not _is_json_object(value):
+        return False
+    return set(value) == set(expected_keys)
+
+
+def _is_json_array(value: object) -> TypeGuard[list[_JsonValue]]:
+    return isinstance(value, list)
 
 
 class NativePoint(Protocol):
@@ -24,6 +43,10 @@ class NativeUuid(Protocol):
 
 class NativeLineChain(Protocol):
     def PointCount(self) -> int: ...
+
+    def SegmentCount(self) -> int: ...
+
+    def IsClosed(self) -> bool: ...
 
     def CPoint(self, index: int) -> NativePoint: ...
 
@@ -47,7 +70,11 @@ class NativePolygonSet(Protocol):
 
     def AddHole(self, hole: NativeLineChain, error: int) -> None: ...
 
-    def Collide(self, shape: object) -> bool: ...
+    def Collide(self, shape: NativeShape) -> bool: ...
+
+    def PointInside(
+        self, point: NativePoint, accuracy: int = 0, use_bbox_cache: bool = False
+    ) -> bool: ...
 
 
 class NativeBoard(Protocol):
@@ -73,7 +100,7 @@ class NativePad(Protocol):
 
     def GetParentFootprint(self) -> NativeFootprint: ...
 
-    def GetNumber(self) -> object: ...
+    def GetNumber(self) -> str: ...
 
     def GetLayerSet(self) -> NativeLayerSet: ...
 
@@ -91,13 +118,15 @@ class NativePad(Protocol):
 
     def GetEffectiveShape(self, layer: int) -> NativeShape | None: ...
 
+    def GetEffectivePolygon(self, layer: int) -> NativePolygonSet | None: ...
+
 
 class NativeShape(Protocol):
     def Distance(self, point: NativePoint) -> float: ...
 
     def IsNull(self) -> bool: ...
 
-    def Collide(self, other: object, clearance: int) -> bool: ...
+    def Collide(self, other: NativePoint | NativePolygonSet, clearance: int) -> bool: ...
 
     def GetClearance(self, other: NativePolygonSet) -> int: ...
 
@@ -169,7 +198,7 @@ class NativeZone(Protocol):
 
     def GetLayer(self) -> int: ...
 
-    def GetFilledPolysList(self, layer: int) -> object: ...
+    def GetFilledPolysList(self, layer: int) -> NativePolygonSet: ...
 
     def Outline(self) -> NativePolygonSet: ...
 
@@ -216,6 +245,10 @@ class NativeZoneFiller(Protocol):
     def Fill(self, zones: list[NativeZone]) -> bool: ...
 
 
+class NativePolygonSetFactory(Protocol):
+    def __call__(self, source: NativeLineChain | NativePolygonSet) -> NativePolygonSet: ...
+
+
 class NativePcbnew(Protocol):
     F_Cu: int
     B_Cu: int
@@ -223,7 +256,7 @@ class NativePcbnew(Protocol):
     B_Mask: int
     PAD_SHAPE_CIRCLE: int
     PCB_VIA: type[NativeVia]
-    SHAPE_POLY_SET: Callable[[object], NativePolygonSet]
+    SHAPE_POLY_SET: NativePolygonSetFactory
     ZONE_FILLER: Callable[[NativeBoard], NativeZoneFiller]
 
     def GetBuildVersion(self) -> str: ...
@@ -289,17 +322,6 @@ class AccessProbeRequest(TypedDict):
     side: Literal["front", "back"]
 
 
-class RawAccessRequestEnvelope(TypedDict, total=False):
-    schema_version: object
-    requests: object
-
-
-class RawAccessProbeRequest(TypedDict, total=False):
-    endpoint: object
-    net: object
-    side: object
-
-
 class AccessProbeObservation(TypedDict):
     endpoint: str
     side: Literal["front", "back"]
@@ -319,20 +341,6 @@ class TouchPadClearanceRequest(TypedDict):
     reference_net: str
     layer: str
     minimum_clearance_nm: int
-
-
-class RawTouchClearanceRequestEnvelope(TypedDict, total=False):
-    schema_version: object
-    requests: object
-
-
-class RawTouchClearanceRequest(TypedDict, total=False):
-    id: object
-    pad: object
-    expected_pad_net: object
-    reference_net: object
-    layer: object
-    minimum_clearance_nm: object
 
 
 class TouchPadClearanceObservation(TypedDict):
@@ -417,7 +425,7 @@ class TrackObservation(TypedDict):
 
 
 class NativeProbeSnapshot(TypedDict):
-    schema_version: Literal["15"]
+    schema_version: Literal["18"]
     board_sha256: str
     kicad_version: str
     zones_refilled: bool
@@ -431,6 +439,8 @@ class NativeProbeSnapshot(TypedDict):
     access_probe_requests_sha256: str | None
     touch_pad_clearance_observations: list[TouchPadClearanceObservation]
     touch_pad_clearance_requests_sha256: str | None
+    thermal_via_pad_copper_observations: list[ThermalViaPadCopperObservation]
+    thermal_via_pad_copper_requests_sha256: str | None
     tracks: list[TrackObservation]
     copper_layers: list[str]
 
@@ -441,7 +451,7 @@ def sha256(path: Path) -> str:
 
 def pad_reference(pad: NativePad) -> str:
     footprint = pad.GetParentFootprint()
-    number = str(pad.GetNumber()).strip()
+    number = pad.GetNumber().strip()
     if not number:
         return ""
     return f"{footprint.GetReference()}.{number}"

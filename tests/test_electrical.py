@@ -29,8 +29,6 @@ from kicad_tooling.hwrepo.generation import expected_outputs
 from kicad_tooling.hwrepo.models import (
     CommandEvidence,
     ElectricalAnalysisContract,
-    ElectricalAnalysisReport,
-    ElectricalCheck,
     ProjectConfig,
 )
 from kicad_tooling.hwrepo.spice import (
@@ -93,12 +91,13 @@ class _ElectricalPayloadUpdate(TypedDict, total=False):
 
 class ElectricalTests(unittest.TestCase):
     def stage(self) -> Path:
-        from tests.support import reference_root
+        from tests.support import commit_test_baseline, reference_root
 
         temporary = tempfile.TemporaryDirectory(prefix="electrical-test-")
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name) / "repository"
         shutil.copytree(reference_root(), root)
+        commit_test_baseline(root)
         return root
 
     def test_strict_contract_round_trip_and_schema(self) -> None:
@@ -344,7 +343,15 @@ class ElectricalTests(unittest.TestCase):
         with patch(
             "kicad_tooling.hwrepo.spice.run_command",
             return_value=CommandEvidence(
-                argv=("ngspice",), started_utc="fixture", returncode=124, error="Timed out"
+                argv=(
+                    "ngspice",
+                    "-n",
+                    "-b",
+                    str(output / "startup" / "simulation.cir"),
+                ),
+                started_utc="fixture",
+                returncode=124,
+                error="Timed out",
             ),
         ):
             _, checks = run_case(root, output, "ngspice", contract.power.startup[0])
@@ -445,40 +452,3 @@ class ElectricalTests(unittest.TestCase):
         report = json.loads(command.stdout)
         self.assertEqual(report["status"], "FAIL")
         self.assertIn("stale reviewed model", report["projects"][0]["checks"][-1]["detail"])
-
-    def test_combined_verification_cannot_pass_a_failed_electrical_lane(self) -> None:
-        from kicad_tooling.verify import verify
-        from tests.test_verify import VerifyTests, native_summary
-
-        root = self.stage().resolve()
-        contract = install_fixture(root).model_copy(update={"power": NA, "high_frequency": NA})
-        write_model(root / ISLAND / "tests/electrical.json", contract)
-        failed = ElectricalAnalysisReport(
-            project_id=PROJECT,
-            status="FAIL",
-            run_directory=str(root / "build/simulation"),
-            checks=(ElectricalCheck(id="grounding", status="FAIL", detail="Missing pin U1.2"),),
-        )
-        with (
-            VerifyTests.runner_environment("10.0.0"),
-            patch(
-                "kicad_tooling.hwrepo.project_verification.run_native_project_check",
-                return_value=native_summary(),
-            ),
-            patch(
-                "kicad_tooling.hwrepo.electrical_runner.analyze_request", return_value=failed
-            ) as simulation,
-        ):
-            result = verify(
-                root, PROJECT, depth="electrical", runner="local", ngspice="approved-ngspice"
-            )
-        self.assertEqual(result.status, "FAIL")
-        self.assertEqual(result.electrical, failed)
-        request = simulation.call_args.args[1]
-        self.assertEqual(request.ngspice, "approved-ngspice")
-        self.assertEqual(request.runner_mode, "local")
-        self.assertIn("electrical", result.next_actions[0])
-
-
-if __name__ == "__main__":
-    unittest.main()

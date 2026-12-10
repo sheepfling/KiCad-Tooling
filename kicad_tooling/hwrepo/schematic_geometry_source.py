@@ -5,8 +5,11 @@ from __future__ import annotations
 import hashlib
 import math
 import posixpath
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import PurePosixPath
+from types import MappingProxyType
+from typing import TypeAlias
 
 from .contracts import repo_path_is_within
 from .kicad_sexpr import (
@@ -21,6 +24,8 @@ from .kicad_sexpr import (
 from .schematic_geometry_models import SchematicInstanceReferenceResolution
 from .schematic_geometry_types import SchematicSheetReference
 from .source_state_models import SourceHashInventory
+
+SchematicLibrarySymbolSpansByName: TypeAlias = Mapping[str, _Span]
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,7 +230,10 @@ def schematic_property_aliases(source: str, parent: _Span, names: tuple[str, ...
     return values[0] if values else ""
 
 
-def schematic_library_symbols(source: str, root: _Span) -> dict[str, _Span]:
+def schematic_library_symbols(
+    source: str,
+    root: _Span,
+) -> SchematicLibrarySymbolSpansByName:
     sections = schematic_nodes(source, root, "lib_symbols")
     if len(sections) != 1:
         raise ValueError("Expected one embedded lib_symbols section")
@@ -235,4 +243,4 @@ def schematic_library_symbols(source: str, root: _Span) -> dict[str, _Span]:
         if len(atoms) != 2 or not atoms[1] or atoms[1] in result:
             raise ValueError("Malformed or duplicate embedded symbol identity")
         result[atoms[1]] = symbol
-    return result
+    return MappingProxyType(result)

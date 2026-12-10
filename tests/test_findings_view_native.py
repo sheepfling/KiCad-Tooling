@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ import pytest
 from kicad_tooling.hwrepo.contracts import read_kicad_drc_findings, read_kicad_erc_report
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.findings_view_mapping import drc_finding, erc_finding
-from kicad_tooling.hwrepo.findings_view_models import ReviewDrawing
+from kicad_tooling.hwrepo.findings_view_models import ReviewDrawing, ReviewDrawingCapture
 from kicad_tooling.hwrepo.findings_view_sheets import bind_schematic_drawings
 from kicad_tooling.hwrepo.findings_view_svg import prepare_drawing, schematic_title_identity
 from kicad_tooling.hwrepo.schematic_geometry_source import schematic_root, schematic_scalar
@@ -149,27 +150,27 @@ def test_native_reused_sheet_svg_titles_bind_distinct_instances(tmp_path: Path) 
         for name in ("repeated-sheet-root.kicad_sch", "repeated-channel.kicad_sch")
     }
     drawings = tuple(
-        (
-            ReviewDrawing(
+        ReviewDrawingCapture(
+            drawing=ReviewDrawing(
                 kind="schematic",
                 file=f"schematic-{index}.svg",
                 source_artifact=f"schematic/{path.name}",
-                sha256=digest(path),
+                sha256=hashlib.sha256(picture.content).hexdigest(),
                 width_mm=picture.width,
                 height_mm=picture.height,
                 mapping_supported=picture.can_map_mm,
             ),
-            picture.content,
+            content=picture.content,
         )
         for index, path in enumerate(files, 1)
         for picture in (prepare_drawing(path.read_bytes(), "schematic"),)
     )
-    bound, bindings, tree_hash, issues = bind_schematic_drawings(
+    binding = bind_schematic_drawings(
         project, "repeated-sheet-root.kicad_sch", version, sources, drawings
     )
-    assert not issues and tree_hash is not None
-    assert len(bindings) == 3
-    matched = {drawing.sheet_path: drawing for drawing, _ in bound}
+    assert not binding.issues and binding.source_tree_sha256 is not None
+    assert len(binding.source_bindings) == 3
+    matched = {item.drawing.sheet_path: item.drawing for item in binding.drawings}
     assert matched[("InstanceA",)].schematic_source == "repeated-channel.kicad_sch"
     assert matched[("InstanceB",)].schematic_source == "repeated-channel.kicad_sch"
     assert (
@@ -202,7 +203,7 @@ def test_native_reused_sheet_svg_titles_bind_distinct_instances(tmp_path: Path) 
     )
     by_instance = {
         drawing.sheet_instance_path: drawing
-        for drawing, _ in bound
+        for drawing in (item.drawing for item in binding.drawings)
         if drawing.sheet_instance_path is not None
     }
     finding = erc_finding(child, erc, "repeated-sheet-root.kicad_sch", by_instance, sources)

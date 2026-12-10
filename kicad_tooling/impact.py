@@ -3,54 +3,32 @@
 from __future__ import annotations
 
 import argparse
-import re
 from pathlib import Path
 
-from .git import run_git_bytes, run_git_text
-from .hwrepo.impact import plan_paths
+from .hwrepo.impact_models import ImpactPlan
+from .hwrepo.impact_planning import (
+    changed_paths as _changed_paths,
+)
+from .hwrepo.impact_planning import (
+    impact_plan_request_from_options,
+)
+from .hwrepo.impact_planning import (
+    plan_impact as _plan_impact,
+)
+from .hwrepo.impact_planning import (
+    resolve_commit as _resolve_commit,
+)
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import ImpactPlan
-from .hwrepo.selection import ProjectSelector, resolve_project_ids
-from .hwrepo.sharding import shard_projects
 
 
 def resolve_commit(root: Path, value: str) -> str:
-    """Resolve a commit-ish after Git's option boundary before using it in a diff."""
-    result = run_git_text(
-        root,
-        "rev-parse",
-        "--verify",
-        "--end-of-options",
-        value + "^{commit}",
-        check=False,
-    )
-    commit = result.stdout.strip()
-    if result.returncode or re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit) is None:
-        raise ValueError(f"Cannot resolve commit reference {value!r}: {result.stderr.strip()}")
-    return commit
+    """Compatibility export for the commit resolver owned by the planner service."""
+    return _resolve_commit(root, value)
 
 
 def changed_paths(root: Path, base: str, head: str) -> tuple[str, ...]:
-    """Include both sides of renames; commit IDs prevent caller-controlled Git options."""
-    base_commit = resolve_commit(root, base)
-    head_commit = resolve_commit(root, head)
-    result = run_git_bytes(
-        root,
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--name-only",
-        "-z",
-        "--no-renames",
-        base_commit,
-        head_commit,
-        "--",
-        check=False,
-    )
-    if result.returncode:
-        detail = result.stderr.decode("utf-8", errors="replace").strip()
-        raise ValueError(f"Cannot determine changed paths: {detail}")
-    return tuple(path for path in result.stdout.decode("utf-8").split("\0") if path)
+    """Compatibility export for changed-path collection owned by the planner service."""
+    return _changed_paths(root, base, head)
 
 
 def build_plan(
@@ -66,56 +44,19 @@ def build_plan(
     exclude_tag: str | None = None,
     shard: str | None = None,
 ) -> ImpactPlan:
-    """Share CLI selection semantics with protocol clients without executing checks."""
-    selectors = (select_project, select_tag, select_product)
-    manual_selection = any(value is not None for value in selectors)
-    modes = sum(
-        (base is not None, paths is not None, full, *(value is not None for value in selectors))
+    """Compatibility adapter that maps the established CLI API into a typed request."""
+    request = impact_plan_request_from_options(
+        base=base,
+        head=head,
+        paths=paths,
+        full=full,
+        select_project=select_project,
+        select_tag=select_tag,
+        select_product=select_product,
+        exclude_tag=exclude_tag,
+        shard=shard,
     )
-    if modes != 1:
-        raise ValueError(
-            "Choose exactly one of base, paths, full or a manual project/tag/product selector"
-        )
-    if exclude_tag and not manual_selection:
-        raise ValueError("exclude_tag requires a manual project, tag or product selection")
-    if manual_selection:
-        if not (select_project or select_tag or select_product):
-            raise ValueError("Manual selector value must not be empty")
-        selector_name = (
-            "project"
-            if select_project is not None
-            else "tag"
-            if select_tag is not None
-            else "product"
-        )
-        selector_value = select_project or select_tag or select_product
-        selector = ProjectSelector(
-            project_ids=(select_project,) if select_project else (),
-            tags=(select_tag,) if select_tag else (),
-            product_ids=(select_product,) if select_product else (),
-            excluded_tags=(exclude_tag,) if exclude_tag else (),
-        )
-        plan = ImpactPlan(
-            scope="focused",
-            projects=resolve_project_ids(root, selector),
-            changed_paths=(),
-            reasons=(f"Manual {selector_name} selector: {selector_value}",),
-        )
-    else:
-        selected_paths = changed_paths(root, base, head) if base is not None else paths or ()
-        plan = plan_paths(root, selected_paths)
-        if full:
-            plan = plan.model_copy(update={"reasons": ("Full run requested",)})
-    if shard is not None:
-        projects = shard_projects(plan.projects, shard)
-        plan = plan.model_copy(
-            update={
-                "scope": "focused",
-                "projects": projects,
-                "reasons": (*plan.reasons, f"Partial project shard {shard}"),
-            }
-        )
-    return plan
+    return _plan_impact(root, request)
 
 
 def main() -> int:

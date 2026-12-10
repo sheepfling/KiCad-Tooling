@@ -8,6 +8,7 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeAlias
 
 from .command_evidence_models import CommandEvidence
 from .contract_coach import pinned_image, run_command
@@ -19,14 +20,21 @@ from .native_container_context import (
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_test_access_models import PcbAccessProbeRequestSet
+from .pcb_thermal_via_models import PcbThermalViaPadCopperRequestSet
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceRequestSet
 from .project_models import ProjectConfig
+
+_JsonValue: TypeAlias = (
+    str | int | float | bool | None | list["_JsonValue"] | dict[str, "_JsonValue"]
+)
+_JsonObject: TypeAlias = dict[str, _JsonValue]
 
 NATIVE_PROBE_SOURCE_PARTS = (
     "native_pcb_probe.py.in",
     "native_pcb_probe_access.py.in",
     "native_pcb_probe_geometry.py.in",
     "native_pcb_probe_touch_clearance.py.in",
+    "native_pcb_probe_thermal_vias.py.in",
     "native_pcb_probe_scan.py.in",
 )
 
@@ -51,12 +59,20 @@ def native_probe_source() -> str:
     )
 
 
+def _decode_native_snapshot_payload(raw: str) -> _JsonObject:
+    decoded: _JsonValue = json.loads(raw)
+    if not isinstance(decoded, dict):
+        raise TypeError("Native PCB connectivity evidence must have an object root")
+    return decoded
+
+
 def capture_native_pcb_connectivity_result(
     root: Path,
     config: ProjectConfig,
     output: Path,
     access_probe_requests: PcbAccessProbeRequestSet | None = None,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    thermal_via_pad_copper_requests: PcbThermalViaPadCopperRequestSet | None = None,
 ) -> NativePcbConnectivityCapture:
     """Run the read-only KiCad 10 pcbnew probe in the project's digest-pinned image."""
     if not config.kicad_version.startswith("10."):
@@ -92,12 +108,24 @@ def capture_native_pcb_connectivity_result(
         touch_request_path = output / "touch-pad-clearance-requests.json"
         write_model(touch_request_path, touch_pad_clearance_requests)
         touch_request_hash = digest(touch_request_path)
+    thermal_via_pad_copper_request_path: Path | None = None
+    thermal_via_pad_copper_request_hash: str | None = None
+    if thermal_via_pad_copper_requests is not None:
+        thermal_via_pad_copper_request_path = output / "thermal-via-pad-copper-requests.json"
+        write_model(thermal_via_pad_copper_request_path, thermal_via_pad_copper_requests)
+        thermal_via_pad_copper_request_hash = digest(thermal_via_pad_copper_request_path)
     if in_container_image is not None:
 
         def work_path(path: Path) -> str:
             return f"/work/{path.relative_to(root).as_posix()}"
 
-        if touch_request_path is not None:
+        if thermal_via_pad_copper_request_path is not None:
+            probe_arguments = (
+                work_path(request_path) if request_path is not None else "-",
+                work_path(touch_request_path) if touch_request_path is not None else "-",
+                work_path(thermal_via_pad_copper_request_path),
+            )
+        elif touch_request_path is not None:
             probe_arguments = (
                 work_path(request_path) if request_path is not None else "-",
                 work_path(touch_request_path),
@@ -118,7 +146,15 @@ def capture_native_pcb_connectivity_result(
             *probe_arguments,
         )
     else:
-        if touch_request_path is not None:
+        if thermal_via_pad_copper_request_path is not None:
+            probe_arguments = (
+                "/output/access-probe-requests.json" if request_path is not None else "-",
+                "/output/touch-pad-clearance-requests.json"
+                if touch_request_path is not None
+                else "-",
+                "/output/thermal-via-pad-copper-requests.json",
+            )
+        elif touch_request_path is not None:
             probe_arguments = (
                 "/output/access-probe-requests.json" if request_path is not None else "-",
                 "/output/touch-pad-clearance-requests.json",
@@ -170,19 +206,30 @@ def capture_native_pcb_connectivity_result(
         raise ValueError("Native PCB probe request changed while evidence was captured")
     if touch_request_path is not None and digest(touch_request_path) != touch_request_hash:
         raise ValueError("Native touch-pad probe request changed while evidence was captured")
+    if (
+        thermal_via_pad_copper_request_path is not None
+        and digest(thermal_via_pad_copper_request_path) != thermal_via_pad_copper_request_hash
+    ):
+        raise ValueError(
+            "Native thermal-via pad-copper request changed while evidence was captured"
+        )
     raw = snapshot_path.read_text(encoding="utf-8")
-    observed = json.loads(raw)
-    if observed.get("board_sha256") != source_hash:
-        raise ValueError("Native PCB connectivity evidence is bound to a different board source")
+    observed = _decode_native_snapshot_payload(raw)
     observed["image"] = image
     observed["probe_sha256"] = probe_hash
-    if observed.get("access_probe_requests_sha256") != request_hash:
-        raise ValueError("Native PCB probe evidence is bound to different access requests")
-    if observed.get("touch_pad_clearance_requests_sha256") != touch_request_hash:
-        raise ValueError("Native PCB probe evidence is bound to different touch-pad requests")
     snapshot = PcbConnectivitySnapshot.model_validate_json(
         json.dumps(observed, ensure_ascii=False, sort_keys=True), strict=True
     )
+    if snapshot.board_sha256 != source_hash:
+        raise ValueError("Native PCB connectivity evidence is bound to a different board source")
+    if snapshot.access_probe_requests_sha256 != request_hash:
+        raise ValueError("Native PCB probe evidence is bound to different access requests")
+    if snapshot.touch_pad_clearance_requests_sha256 != touch_request_hash:
+        raise ValueError("Native PCB probe evidence is bound to different touch-pad requests")
+    if snapshot.thermal_via_pad_copper_requests_sha256 != thermal_via_pad_copper_request_hash:
+        raise ValueError(
+            "Native PCB probe evidence is bound to different thermal-via pad-copper requests"
+        )
     return NativePcbConnectivityCapture(command=command, snapshot=snapshot)
 
 
@@ -192,6 +239,7 @@ def capture_native_pcb_connectivity(
     output: Path,
     access_probe_requests: PcbAccessProbeRequestSet | None = None,
     touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+    thermal_via_pad_copper_requests: PcbThermalViaPadCopperRequestSet | None = None,
 ) -> tuple[CommandEvidence, PcbConnectivitySnapshot | None]:
     """Compatibility adapter returning the original native command/snapshot pair."""
     result = capture_native_pcb_connectivity_result(
@@ -200,6 +248,7 @@ def capture_native_pcb_connectivity(
         output,
         access_probe_requests=access_probe_requests,
         touch_pad_clearance_requests=touch_pad_clearance_requests,
+        thermal_via_pad_copper_requests=thermal_via_pad_copper_requests,
     )
     return result.command, result.snapshot
 
@@ -214,6 +263,7 @@ def native_pcb_command_matches(
     *,
     access_probes: bool = False,
     touch_pad_clearance_probes: bool = False,
+    thermal_via_pad_copper_probes: bool = False,
 ) -> bool:
     """Reject retained snapshots detached from the read-only pinned probe invocation."""
     try:
@@ -244,7 +294,17 @@ def native_pcb_command_matches(
             return False
         board_argument = "/work/" + Path(config.project).with_suffix(".kicad_pcb").as_posix()
         expected_tail = [board_argument, str(snapshot_path)]
-        if touch_pad_clearance_probes:
+        if thermal_via_pad_copper_probes:
+            expected_tail.extend(
+                (
+                    str(probe_path.parent / "access-probe-requests.json") if access_probes else "-",
+                    str(probe_path.parent / "touch-pad-clearance-requests.json")
+                    if touch_pad_clearance_probes
+                    else "-",
+                    str(probe_path.parent / "thermal-via-pad-copper-requests.json"),
+                )
+            )
+        elif touch_pad_clearance_probes:
             expected_tail.extend(
                 (
                     str(probe_path.parent / "access-probe-requests.json") if access_probes else "-",
@@ -285,7 +345,15 @@ def native_pcb_command_matches(
     except (IndexError, ValueError):
         return False
     board_argument = "/work/" + Path(config.project).with_suffix(".kicad_pcb").as_posix()
-    if touch_pad_clearance_probes:
+    if thermal_via_pad_copper_probes:
+        expected_tail = (
+            board_argument,
+            "/output/snapshot.json",
+            "/output/access-probe-requests.json" if access_probes else "-",
+            "/output/touch-pad-clearance-requests.json" if touch_pad_clearance_probes else "-",
+            "/output/thermal-via-pad-copper-requests.json",
+        )
+    elif touch_pad_clearance_probes:
         expected_tail = (
             board_argument,
             "/output/snapshot.json",

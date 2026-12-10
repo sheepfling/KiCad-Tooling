@@ -14,7 +14,7 @@ pytestmark = pytest.mark.architecture
 _REPOSITORY_ROOT = Path(__file__).parents[1]
 
 
-def test_command_evidence_has_a_small_primitive_only_owner() -> None:
+def test_command_evidence_has_a_small_typed_model_owner() -> None:
     path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/command_evidence_models.py"
     source = path.read_text(encoding="utf-8")
     imports = ast.walk(ast.parse(source))
@@ -27,7 +27,13 @@ def test_command_evidence_has_a_small_primitive_only_owner() -> None:
     }
 
     assert len(source.splitlines()) < 500
-    assert imported_modules == {"model_primitives"}
+    assert imported_modules == {
+        "collections.abc",
+        "model_primitives",
+        "pydantic",
+        "types",
+        "typing",
+    }
 
 
 def test_internal_services_import_command_evidence_from_its_owner() -> None:

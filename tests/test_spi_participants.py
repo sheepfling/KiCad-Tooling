@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -16,6 +23,7 @@ from kicad_tooling.hwrepo.models import (
     SpiAnalysis,
 )
 from kicad_tooling.hwrepo.spi_participants import SpiRosterContext, unmapped_spi_participants
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -26,6 +34,24 @@ _CONTRACT_SHA256 = "b" * 64
 
 
 from tests.spi_participant_support import coach, spi_netlist, spi_roster
+
+
+def _evaluate(
+    project_id: str,
+    report_coach: ContractCoachReport,
+    policy: DesignLintPolicy,
+    *,
+    spi_roster: SpiRosterContext | None = None,
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None = None,
+) -> DesignLintReport:
+    request = empty_design_lint_evaluation_request(project_id, report_coach, policy)
+    return evaluate_request(
+        replace(
+            request,
+            spi_roster=spi_roster,
+            electrical_contract_source_identity=electrical_contract_source_identity,
+        )
+    )
 
 
 def test_unlisted_participant_is_order_stable_and_roster_entry_clears_it() -> None:
@@ -40,14 +66,20 @@ def test_unlisted_participant_is_order_stable_and_roster_entry_clears_it() -> No
         context = SpiRosterContext(
             state="required",
             analysis=analysis,
-            source_path="projects/synthetic-spi-roster/electrical.json",
-            source_sha256=roster_hash,
+            source_identity=ElectricalContractSourceIdentity(
+                path="projects/synthetic-spi-roster/electrical.json",
+                sha256=roster_hash,
+            ),
         )
-        report = evaluate(
+        report = _evaluate(
             "synthetic-spi-roster",
             coach(netlist, netlist_hash),
             DesignLintPolicy(),
             spi_roster=context,
+            electrical_contract_source_identity=ElectricalContractSourceIdentity(
+                path="projects/synthetic-spi-roster/electrical.json",
+                sha256=roster_hash,
+            ),
         )
         return netlist_hash, roster_hash, report
 
@@ -89,7 +121,7 @@ def test_unlisted_participant_is_order_stable_and_roster_entry_clears_it() -> No
 
 
 def test_unmapped_spi_ic_without_roster_is_review_candidate() -> None:
-    report = evaluate(
+    report = _evaluate(
         "synthetic-spi-roster",
         coach(spi_netlist()),
         DesignLintPolicy(),
@@ -112,14 +144,20 @@ def test_unlisted_spi_peer_is_found_when_roster_covers_another_device() -> None:
     context = SpiRosterContext(
         state="required",
         analysis=spi_roster(device_references=("U2",)),
-        source_path="projects/synthetic-spi-roster/electrical.json",
-        source_sha256=_CONTRACT_SHA256,
+        source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-spi-roster/electrical.json",
+            sha256=_CONTRACT_SHA256,
+        ),
     )
-    report = evaluate(
+    report = _evaluate(
         "synthetic-spi-roster",
         coach(spi_netlist()),
         DesignLintPolicy(),
         spi_roster=context,
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-spi-roster/electrical.json",
+            sha256=_CONTRACT_SHA256,
+        ),
     )
     findings = [item for item in report.findings if item.rule_id == "bus.spi_unmapped_participant"]
     assert tuple(item.subject for item in findings) == ("U3: SPI roster coverage",)
@@ -139,13 +177,13 @@ def test_dnp_non_ic_and_incomplete_signal_patterns_are_excluded() -> None:
 
 def test_candidate_obeys_review_block_off_and_exact_ignore_decisions() -> None:
     observed = spi_netlist()
-    review = evaluate("synthetic-spi-roster", coach(observed), DesignLintPolicy())
+    review = _evaluate("synthetic-spi-roster", coach(observed), DesignLintPolicy())
     finding = next(
         item for item in review.findings if item.rule_id == "bus.spi_unmapped_participant"
     )
     assert finding.mode == "review"
 
-    blocked = evaluate(
+    blocked = _evaluate(
         "synthetic-spi-roster",
         coach(observed),
         DesignLintPolicy(
@@ -160,7 +198,7 @@ def test_candidate_obeys_review_block_off_and_exact_ignore_decisions() -> None:
     )
     assert blocked.status == "FAIL"
 
-    disabled = evaluate(
+    disabled = _evaluate(
         "synthetic-spi-roster",
         coach(observed),
         DesignLintPolicy(
@@ -179,7 +217,7 @@ def test_candidate_obeys_review_block_off_and_exact_ignore_decisions() -> None:
     assert disabled.status == "PASS"
     assert disabled_finding.disposition == "RULE_OFF"
 
-    ignored = evaluate(
+    ignored = _evaluate(
         "synthetic-spi-roster",
         coach(observed),
         DesignLintPolicy(
@@ -199,3 +237,21 @@ def test_candidate_obeys_review_block_off_and_exact_ignore_decisions() -> None:
         and item.fingerprint == finding.fingerprint
     )
     assert ignored_finding.disposition == "IGNORED"
+
+
+@pytest.mark.architecture
+def test_unmapped_spi_participants_use_the_canonical_native_pin_index() -> None:
+    source_path = Path(__file__).resolve().parents[1] / "kicad_tooling/hwrepo/spi_participants.py"
+    tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=source_path.name)
+    function = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "unmapped_spi_participants"
+    )
+
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "netlist_pin_net_index"
+        for node in ast.walk(function)
+    )

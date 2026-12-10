@@ -13,6 +13,7 @@ from .control_input_models import ControlInputBiasHeuristicCoverage
 from .digital_peer_voltage_types import DigitalPeerVoltageLintContext
 from .discovery import ProjectConfig
 from .electrical import load_analysis
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .evidence import digest
 from .i2c_pullup_heuristics import (
     i2c_pullup_heuristic_coverage as resolve_i2c_pullup_heuristic_coverage,
@@ -22,7 +23,7 @@ from .netlist_contract_models import NetlistContract
 from .rs485_peer_reference_types import Rs485PeerReferenceContext
 from .serial_participants import SerialPeerRosterContext
 from .spi_participants import SpiRosterContext
-from .usb_c_ports import UsbCPortRosterContext
+from .usb_c_ports import UsbCPortRosterContext, UsbCPortRosterSourceIdentity
 
 ElectricalAnalysisState: TypeAlias = (
     electrical_contracts.AnalysisNotApplicable | electrical_contracts.AnalysisPending
@@ -36,6 +37,10 @@ def spi_roster_context(root: Path, config: ProjectConfig) -> SpiRosterContext:
     path = repo_path(root, config.electrical)
     relative_path = path.relative_to(root).as_posix()
     expected_digest = digest(path)
+    source_identity = ElectricalContractSourceIdentity(
+        path=relative_path,
+        sha256=expected_digest,
+    )
     contract = load_analysis(root, config)
     if digest(path) != expected_digest:
         raise ValueError("Electrical contract changed during SPI roster inspection")
@@ -52,8 +57,7 @@ def spi_roster_context(root: Path, config: ProjectConfig) -> SpiRosterContext:
     return SpiRosterContext(
         state=state,
         analysis=analysis,
-        source_path=relative_path,
-        source_sha256=expected_digest,
+        source_identity=source_identity,
     )
 
 
@@ -64,6 +68,10 @@ def serial_peer_roster_context(root: Path, config: ProjectConfig) -> SerialPeerR
     path = repo_path(root, config.electrical)
     relative_path = path.relative_to(root).as_posix()
     expected_digest = digest(path)
+    source_identity = ElectricalContractSourceIdentity(
+        path=relative_path,
+        sha256=expected_digest,
+    )
     contract = load_analysis(root, config)
     if digest(path) != expected_digest:
         raise ValueError("Electrical contract changed during serial-peer map inspection")
@@ -80,8 +88,7 @@ def serial_peer_roster_context(root: Path, config: ProjectConfig) -> SerialPeerR
     return SerialPeerRosterContext(
         state=state,
         analysis=analysis,
-        source_path=relative_path,
-        source_sha256=expected_digest,
+        source_identity=source_identity,
     )
 
 
@@ -92,6 +99,10 @@ def rs485_peer_reference_context(root: Path, config: ProjectConfig) -> Rs485Peer
     path = repo_path(root, config.electrical)
     relative_path = path.relative_to(root).as_posix()
     expected_digest = digest(path)
+    source_identity = ElectricalContractSourceIdentity(
+        path=relative_path,
+        sha256=expected_digest,
+    )
     contract = load_analysis(root, config)
     if digest(path) != expected_digest:
         raise ValueError("Electrical contract changed during RS-485 peer inspection")
@@ -113,8 +124,7 @@ def rs485_peer_reference_context(root: Path, config: ProjectConfig) -> Rs485Peer
     return Rs485PeerReferenceContext(
         state=state,
         analysis=analysis,
-        source_path=relative_path,
-        source_sha256=expected_digest,
+        source_identity=source_identity,
     )
 
 
@@ -127,6 +137,10 @@ def digital_peer_voltage_context(
     path = repo_path(root, config.electrical)
     relative_path = path.relative_to(root).as_posix()
     expected_digest = digest(path)
+    source_identity = ElectricalContractSourceIdentity(
+        path=relative_path,
+        sha256=expected_digest,
+    )
     contract = load_analysis(root, config)
     if digest(path) != expected_digest:
         raise ValueError("Electrical contract changed during digital-peer voltage inspection")
@@ -148,8 +162,7 @@ def digital_peer_voltage_context(
     return DigitalPeerVoltageLintContext(
         state=state,
         analysis=analysis,
-        source_path=relative_path,
-        source_sha256=expected_digest,
+        source_identity=source_identity,
     )
 
 
@@ -268,6 +281,5 @@ def usb_c_port_roster_context(root: Path, config: ProjectConfig) -> UsbCPortRost
     return UsbCPortRosterContext(
         state=state,
         analysis=analysis,
-        source_path=relative_path,
-        source_sha256=expected_digest,
+        source=UsbCPortRosterSourceIdentity(path=relative_path, sha256=expected_digest),
     )

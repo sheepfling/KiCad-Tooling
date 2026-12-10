@@ -22,6 +22,7 @@ from kicad_tooling.hwrepo.models import (
     InterfaceRecord,
     NetlistContract,
 )
+from tests.connector_mapped_interface_support import interface_catalog_source_identity
 
 INTERFACE_ID = "synthetic-distinct-signal-port"
 INTERFACE_CATALOG_SHA256 = "c" * 64
@@ -90,6 +91,7 @@ def signal_sharing_coverage(
         inventory_review=ConnectorInventoryReview(
             basis="Synthetic review covered the complete connector inventory"
         ),
+        netlist_sha256=sha256(model_json_bytes(observed)).hexdigest(),
     )
 
 
@@ -113,5 +115,8 @@ def signal_sharing_report(
         coach,
         policy if policy is not None else DesignLintPolicy(),
         connector_coverage=current_coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(
+            current_coverage
+        ),
     )
     return report, current_coverage

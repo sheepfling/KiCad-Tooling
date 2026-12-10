@@ -37,6 +37,7 @@ def _assert_db9_contract_results(results: Mapping[str, Mapping[str, str]], versi
         "ground-contract-common-control": "PASS",
         "ground-contract-isolated-fault": "PASS",
         "ground-contract-isolated-control": "FAIL",
+        "ground-contract-partial-coverage": "FAIL",
         "pin-connectivity-contract-common-fault": "FAIL",
         "pin-connectivity-contract-common-control": "PASS",
         "pin-connectivity-contract-isolated-fault": "PASS",
@@ -181,6 +182,7 @@ def test_db9_return_lane_exports_only_fault_and_control(
         "ground-contract-common-control",
         "ground-contract-isolated-fault",
         "ground-contract-isolated-control",
+        "ground-contract-partial-coverage",
         "pin-connectivity-contract-common-fault",
         "pin-connectivity-contract-common-control",
         "pin-connectivity-contract-isolated-fault",
@@ -232,7 +234,13 @@ def test_native_db9_return_contracts_are_source_bound_and_repeatable(
         f"{prefix}four-db9-control",
         *(
             f"{prefix}ground-contract-{case}"
-            for case in ("common-fault", "common-control", "isolated-fault", "isolated-control")
+            for case in (
+                "common-fault",
+                "common-control",
+                "isolated-fault",
+                "isolated-control",
+                "partial-coverage",
+            )
         ),
         *(
             f"{prefix}pin-connectivity-contract-{case}"

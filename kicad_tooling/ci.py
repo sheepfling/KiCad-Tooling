@@ -3,74 +3,31 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
-import sys
-from collections.abc import Callable, Sequence
-from datetime import UTC, datetime
+from collections.abc import Sequence
 from pathlib import Path
-from typing import TypeVar
 
-from pydantic import BaseModel
-
-from . import package_version
 from .ci_matrix import build_matrix
 from .hwrepo.cli_output import summary
+from .hwrepo.command_evidence_models import CommandEvidence
 from .hwrepo.contracts import read_model, repo_path, write_model
-from .hwrepo.documentation import check as documentation_check
-from .hwrepo.evidence import source_state
-from .hwrepo.governance_lint import lint
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import CommandEvidence
 from .hwrepo.pipeline_journal import PipelineJournal
-from .hwrepo.product import check as product_check
-from .hwrepo.project_static_pipeline import (
-    checked_project_tests,
-    generation_report,
-    run_project_static_pipeline,
-)
+from .hwrepo.portable_pipeline import run_portable_pipeline
 from .hwrepo.project_static_pipeline_models import (
     ProjectStaticPipelineReport,
     ProjectStaticPipelineRequest,
 )
 from .hwrepo.release_contract_models import ReleaseManifest
-from .hwrepo.repository import check_repository
+from .hwrepo.repository_static_pipeline import run_command as _run_command
 from .hwrepo.selection import ProjectSelector, resolve_project_ids
 from .hwrepo.sharding import shard_projects
-from .hwrepo.static_pipeline_models import StaticPipelineReport
+from .hwrepo.static_pipeline_models import RepositoryStaticPipelineRequest, StaticPipelineReport
 from .metrics import format_metrics
-
-_Result = TypeVar("_Result", bound=BaseModel)
-
-
-def phase(journal: PipelineJournal | None, name: str, action: Callable[[], _Result]) -> _Result:
-    return action() if journal is None else journal.stage(name, action)
 
 
 def run_command(root: Path, *argv: str) -> CommandEvidence:
-    """Execute one quality tool and preserve its typed outcome for the CI report."""
-    started = datetime.now(UTC).isoformat()
-    try:
-        result = subprocess.run(
-            argv,
-            cwd=root,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
-        return CommandEvidence(
-            argv=argv,
-            started_utc=started,
-            returncode=result.returncode,
-            stdout=result.stdout,
-            stderr=result.stderr,
-        )
-    except OSError as exc:
-        return CommandEvidence(
-            argv=argv,
-            started_utc=started,
-            returncode=127,
-            error=str(exc),
-        )
+    """Compatibility adapter for recorded portable quality-tool commands."""
+    return _run_command(root, *argv)
 
 
 def project_static_pipeline(
@@ -80,7 +37,7 @@ def project_static_pipeline(
     journal: PipelineJournal | None = None,
 ) -> ProjectStaticPipelineReport:
     """Compatibility adapter for the typed selected-project service."""
-    return run_project_static_pipeline(
+    return run_portable_pipeline(
         root,
         ProjectStaticPipelineRequest(project_ids=selected, workers=workers),
         journal,
@@ -93,64 +50,13 @@ def static_pipeline(
     workers: int = 1,
     journal: PipelineJournal | None = None,
 ) -> StaticPipelineReport | ProjectStaticPipelineReport:
-    """Run all project policy checks or the fast lane for selected projects."""
-    if selected is not None:
-        return run_project_static_pipeline(
-            root,
-            ProjectStaticPipelineRequest(project_ids=tuple(selected), workers=workers),
-            journal,
-        )
-    before = phase(journal, "source-before", lambda: source_state(root))
-    registry = phase(journal, "registry", lambda: lint(root))
-    repository = phase(journal, "repository", lambda: check_repository(root))
-    documentation = phase(journal, "documentation", lambda: documentation_check(root))
-    rumdl = phase(
-        journal,
-        "rumdl",
-        lambda: run_command(
-            root,
-            sys.executable,
-            "-I",
-            "-m",
-            "kicad_tooling.markdown_check",
-            "check",
-            ".",
-            "--no-cache",
-        ),
+    """Compatibility adapter for the shared typed operation and both scopes."""
+    request = (
+        RepositoryStaticPipelineRequest(workers=workers)
+        if selected is None
+        else ProjectStaticPipelineRequest(project_ids=tuple(selected), workers=workers)
     )
-    mdrepo = phase(
-        journal, "mdrepo", lambda: run_command(root, sys.executable, "-m", "mdrepo", "check", ".")
-    )
-    product = phase(journal, "product", lambda: product_check(root))
-    generation = phase(journal, "generation", lambda: generation_report(root))
-    project_tests = phase(
-        journal, "project-tests", lambda: checked_project_tests(root, workers=workers)
-    )
-    passed = (
-        registry.status == "PASS"
-        and repository.status == "PASS"
-        and documentation.status == "PASS"
-        and rumdl.returncode == 0
-        and mdrepo.returncode == 0
-        and product.status == "PASS"
-        and generation.status == "PASS"
-        and project_tests.status == "PASS"
-    )
-    after = phase(journal, "source-after", lambda: source_state(root))
-    return StaticPipelineReport(
-        status="PASS" if passed else "FAIL",
-        source=before.model_copy(update={"clean": before.clean and after == before}),
-        registry=registry,
-        repository=repository,
-        documentation=documentation,
-        rumdl=rumdl,
-        mdrepo=mdrepo,
-        product=product,
-        generation=generation,
-        scope="repository_static",
-        tooling_version=package_version(),
-        project_tests=project_tests,
-    )
+    return run_portable_pipeline(root, request, journal)
 
 
 def positive_worker_count(value: str) -> int:

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 from .purchasing_models import PurchasingPlan
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_variant_source_artifact_hash_indexes,
+)
 
 
 class VariantPopulationIssue(StrictModel):
@@ -31,11 +34,15 @@ class VariantPartsReviewReport(StrictModel):
     lint_report_sha256: Digest
     parts_catalog: RepositoryPath
     parts_catalog_sha256: Digest
-    source_hashes: Mapping[RepositoryPath, Digest]
-    variant_evidence_sha256: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
+    variant_evidence_sha256: SerializedPathDigestInventory
     plan: PurchasingPlan
     unresolved: tuple[VariantPopulationIssue, ...]
     navigation_report: RepositoryPath
     navigation_report_sha256: Digest
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> VariantPartsReviewReport:
+        return freeze_variant_source_artifact_hash_indexes(self)

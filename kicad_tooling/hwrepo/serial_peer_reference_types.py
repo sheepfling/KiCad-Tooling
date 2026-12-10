@@ -8,6 +8,11 @@ from typing import Literal, Protocol
 
 from kicad_tooling.hwrepo.serial_peer_models import SerialPeerRequirement
 
+from .netlist_pin_assignments import (
+    NetlistPinElectricalTypeIndex,
+    NetlistPinFunctionIndex,
+    NetlistPinNetIndex,
+)
 from .reference_bond_models import ReferenceBondRequirement
 from .serial_participants import SerialNativePeerLink
 
@@ -59,14 +64,14 @@ class SerialReferenceDomain:
 class SerialPeerPinIndex:
     """Named indexes derived together from one observed netlist."""
 
-    pin_nets: Mapping[str, frozenset[str]]
+    pin_nets: NetlistPinNetIndex
     references: Mapping[str, str]
     symbols: Mapping[str, str]
     footprints: Mapping[str, str]
     pin_numbers: Mapping[str, tuple[str, ...]]
     dnp_references: frozenset[str]
-    functions_by_pin_key: Mapping[str, str]
-    electrical_types_by_pin_key: Mapping[str, str]
+    functions_by_pin_key: NetlistPinFunctionIndex
+    electrical_types_by_pin_key: NetlistPinElectricalTypeIndex
 
 
 @dataclass(frozen=True, slots=True)

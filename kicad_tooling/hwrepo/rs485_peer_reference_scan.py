@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .rs485_models import (
     Rs485EndpointPinRequirement,
     Rs485EndpointRequirement,
@@ -43,7 +44,7 @@ def scan_rs485_peer_references(
             pairs=(),
         )
 
-    pin_nets = _pin_nets(observed)
+    pin_nets = netlist_pin_net_index(observed)
     components = {
         reference.casefold(): component for reference, component in observed.components.items()
     }
@@ -143,14 +144,6 @@ def scan_rs485_peer_references(
         recognized_endpoint_count=len(recognized),
         pairs=tuple(pair_groups),
     )
-
-
-def _pin_nets(observed: NetlistContract) -> dict[str, set[str]]:
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-    return pin_nets
 
 
 def _assigned_net(pin_nets: Mapping[str, AbstractSet[str]], pin: str) -> str | None:

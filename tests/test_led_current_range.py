@@ -9,9 +9,14 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_candidates import (
+    ComponentTopologyCandidateInputs,
+    scan_component_candidates,
+)
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 from kicad_tooling.hwrepo.design_lint_led_current_candidate_evidence import (
     LedCurrentRangeCandidate,
+    LedCurrentRangeReportFields,
 )
 from kicad_tooling.hwrepo.design_lint_led_current_candidates import led_current_range_candidates
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
@@ -27,7 +32,12 @@ from kicad_tooling.hwrepo.models import (
 )
 from tests.design_lint_fixtures.led_current import led_current_map, led_current_netlist
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.power_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.power_lint,
+    pytest.mark.evidence_lint,
+]
 
 RULE_ID: DesignLintRuleId = "component.mapped_led_current_range_mismatch"
 
@@ -63,6 +73,30 @@ def _report(
 
 def _finding(report: DesignLintReport) -> DesignLintFinding:
     return next(item for item in report.findings if item.rule_id == RULE_ID)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(("resistor_value", "expected_count"), (("100R", 1), ("470R", 0)))
+def test_component_scan_result_owns_led_current_finding_count(
+    resistor_value: str,
+    expected_count: int,
+) -> None:
+    netlist = led_current_netlist(resistor_value=resistor_value)
+    digest = hashlib.sha256(netlist.model_dump_json().encode()).hexdigest()
+    result = scan_component_candidates(
+        ComponentTopologyCandidateInputs(
+            observed=netlist,
+            component_role_map=None,
+            power_path_map=None,
+            oscillator_output_path_map=None,
+            led_current_map=led_current_map(),
+            netlist_sha256=digest,
+            reviewed_connector_references=(),
+        )
+    )
+
+    assert result.led_current_range_finding_count == expected_count
+    assert sum(item.rule_id == RULE_ID for item in result.candidates) == expected_count
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -117,6 +151,20 @@ def test_candidate_retains_copied_map_and_netlist_sources() -> None:
         replace(candidate.source_evidence, entry=altered_entry)
     with pytest.raises(ValueError, match="must match its retained source projection"):
         replace(candidate, evidence={"forged": ("value",)})
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_led_current_finding_uses_the_complete_typed_report_field_contract() -> None:
+    netlist = led_current_netlist(resistor_value="100R")
+    digest = hashlib.sha256(netlist.model_dump_json().encode()).hexdigest()
+    (candidate,) = led_current_range_candidates(netlist, led_current_map(), digest)
+
+    assert isinstance(candidate, LedCurrentRangeCandidate)
+    assert set(candidate.evidence) == set(LedCurrentRangeReportFields.__required_keys__)
+    assert all(
+        isinstance(values, tuple) and all(isinstance(value, str) for value in values)
+        for values in candidate.evidence.values()
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -21,6 +21,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "cohort-cross-symbol-connectors/cross-symbol-compound-fault.kicad_sch",
         "cross-symbol-compound-control": fixture_root
         / "cohort-cross-symbol-connectors/cross-symbol-compound-control.kicad_sch",
+        "power-control-qualifiers-fault": fixture_root
+        / "connector-power-control-qualifiers/fault.kicad_sch",
+        "power-control-qualifiers-control": fixture_root
+        / "connector-power-control-qualifiers/control.kicad_sch",
         "cross-symbol-open": fixture_root
         / "cohort-cross-symbol-connectors/cross-symbol-open.kicad_sch",
         "mapped-supply-fault": fixture_root
@@ -41,8 +45,14 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "four-db9-neutral-control": fixture_root
         / "four-port-db9-returns/numeric-function-neutral-control.kicad_sch",
         "ret-numbered-fault": fixture_root / "four-port-db9-returns/ret-numbered-fault.kicad_sch",
+        "rs-protocol-numbers-fault": fixture_root
+        / "four-port-db9-returns/rs-protocol-numbers-fault.kicad_sch",
         "ret-unindexed-fault": fixture_root / "four-port-db9-returns/ret-unindexed-fault.kicad_sch",
+        "avss-dvss-fault": fixture_root / "four-port-db9-returns/avss-dvss-fault.kicad_sch",
+        "avss-dvss-control": fixture_root / "four-port-db9-returns/avss-dvss-control.kicad_sch",
         "ret-control": fixture_root / "four-port-db9-returns/ret-control.kicad_sch",
+        "vmot-rail": fixture_root / "four-port-db9-returns/vmot-rail.kicad_sch",
+        "vminus-rail": fixture_root / "four-port-db9-returns/vminus-rail.kicad_sch",
         "vss-control": fixture_root / "four-port-db9-returns/vss-control.kicad_sch",
         "peer-power-fault": fixture_root / "generic-peer-power-pin/fault.kicad_sch",
         "peer-power-control": fixture_root / "generic-peer-power-pin/control.kicad_sch",
@@ -129,6 +139,14 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-peer-missing-metadata-open-native/fault.kicad_sch",
         "footprint-alias-peer-missing-metadata-open-control": fixture_root
         / "connector-footprint-peer-missing-metadata-open-native/control.kicad_sch",
+        "footprint-alias-peer-missing-metadata-open-part-id-fault": fixture_root
+        / "connector-footprint-peer-missing-metadata-open-part-id-native/fault.kicad_sch",
+        "footprint-alias-peer-missing-metadata-open-part-id-control": fixture_root
+        / "connector-footprint-peer-missing-metadata-open-part-id-native/control.kicad_sch",
+        "footprint-alias-peer-missing-metadata-all-open-fault": fixture_root
+        / "connector-footprint-peer-missing-metadata-all-open-native/fault.kicad_sch",
+        "footprint-alias-peer-missing-metadata-all-open-control": fixture_root
+        / "connector-footprint-peer-missing-metadata-all-open-native/control.kicad_sch",
         "footprint-alias-part-id-peer-missing-metadata-fault": fixture_root
         / "connector-part-id-peer-missing-metadata-native/fault.kicad_sch",
         "footprint-alias-part-id-peer-missing-metadata-control": fixture_root
@@ -169,6 +187,20 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "generic-peer-pin-assignment-native/two-peer-no-connect-fault.kicad_sch",
         "two-peer-common-control": fixture_root
         / "generic-peer-pin-assignment-native/two-peer-common-control.kicad_sch",
+        "numeric-peer-open-fault": fixture_root
+        / "connector-numeric-peer-open-native/fault.kicad_sch",
+        "numeric-peer-open-control": fixture_root
+        / "connector-numeric-peer-open-native/control.kicad_sch",
+        "numeric-peer-open-no-connect-ambiguity": fixture_root
+        / "connector-numeric-peer-open-native/no-connect-ambiguity.kicad_sch",
+        "numeric-peer-open-part-id-fault": fixture_root
+        / "connector-numeric-peer-open-native/part-id-fault.kicad_sch",
+        "numeric-peer-open-part-id-control": fixture_root
+        / "connector-numeric-peer-open-native/part-id-control.kicad_sch",
+        "numeric-peer-part-id-assignment-outlier-fault": fixture_root
+        / "connector-numeric-peer-open-native/part-id-assignment-outlier-fault.kicad_sch",
+        "numeric-peer-part-id-assignment-divergence-fault": fixture_root
+        / "connector-numeric-peer-open-native/part-id-assignment-divergence-fault.kicad_sch",
         "all-open-generic-peer-fault": fixture_root
         / "generic-peer-pin-all-open-native/fault.kicad_sch",
         "all-open-generic-peer-control": fixture_root
@@ -286,6 +318,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "cross-symbol-control": "5b9f1a9d18b4e57495d090e815ff192c44f61b8a164ef03622e3d962ac553baf",
         "cross-symbol-compound-fault": "2b652ee590c3f8b80d423fc6476842f7578c8c95cf39805c269fa7f2be8436ec",
         "cross-symbol-compound-control": "18764715954a9d3dfdce2d0e14828eacf5c3d2b78653fe3e1a6061432c238ed0",
+        "power-control-qualifiers-fault": "04588997fb19c40bc1d7f35b1e2f1c4d4cdf29e1abbb701025ebb1cf373e6875",
+        "power-control-qualifiers-control": "e49a2c92c6b7e5e2203f3c486f505298948da48f30eedc95a0f4008257956fff",
         "cross-symbol-open": "180c28fd280b71febe0c636e799217f0d86a3659c45e280cb86a768b7a03533a",
         "mapped-supply-fault": "0991c6df2403df88ff33d5c359b14487b6aa385023bd864573ce236478449213",
         "mapped-supply-control": "c45d390f138ebb9e440a1c6b0fea822f858ce9e31bfa229b28aaddc248adca3b",
@@ -300,8 +334,13 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "four-db9-neutral-fault": "8b54babacd735da898cbd477b641a57085ff03b74bf0d9aa665fc8625a36f65f",
         "four-db9-neutral-control": "49e3bca48e79e4b46ce4eba8298026b5c730fca56b119a3ec407dfaafbcf54cd",
         "ret-numbered-fault": "6633ad46ad3084141df7e82232cb0bb38f8f374bd2262ee980b4a7866b77de92",
+        "rs-protocol-numbers-fault": "d541094a1526bb55ee71a2d55d522c85da0521a197a4e9e04fb669dc0e7540b4",
         "ret-unindexed-fault": "2f3dfe64f45cded7cc24f921882ce6ba472d30f7d6a49a8ebb20d4fbca7e1fc7",
+        "avss-dvss-fault": "d940d010b06c87b840c51d9df02fff953f1add2d4c2e84df2a55e8e196588c87",
+        "avss-dvss-control": "3cae7122cd6505cb027e7b856a6a6afc715021baf669874e4c9cb6977edbede8",
         "ret-control": "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7f3c3d70efa",
+        "vmot-rail": "b8f6402249d6eb69b311366fc6c37192e2c0bd430c787fbe765c8d9f5f48a694",
+        "vminus-rail": "e8409c1cd2d25ef00762a4379ae58b3bc69a9be373e32c57dc94742601097478",
         "vss-control": "436eaa0d1379af45404e5633640bbc080352719c9db58246f7616f8c1f860b38",
         "peer-power-fault": "4e2382aede1643770a466a9c902b1e960f8a8ab0d1bc676a03db33dfe6e582a8",
         "peer-power-control": "e50d57b2739dc49d3b164e0ea141f48835967fdc1982d3cfdd702f671dc7d197",
@@ -347,6 +386,10 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-peer-missing-metadata-control": "407e25454fabe943a4f2b9ad5fd58c8d8af48b836cef20258b32d216902db923",
         "footprint-alias-peer-missing-metadata-open-fault": "ac23a42151b013689a6c90c66ba36da980f9798c670a553ab90983efb413e73e",
         "footprint-alias-peer-missing-metadata-open-control": "ea9380576e3dd2aaa3710935c28c7b38b14399a5954ecc939d1538dd1722d0f0",
+        "footprint-alias-peer-missing-metadata-open-part-id-fault": "b729d6717979ab61a961fe1080313315f0383c3c000fcdf07cb3bcbf4fcf8aec",
+        "footprint-alias-peer-missing-metadata-open-part-id-control": "594d33a94fe7dacf71dab1b91d753925270b5691259c984a1b6bda3776db9942",
+        "footprint-alias-peer-missing-metadata-all-open-fault": "3708760c08331871b2f63e66c8a4ba41b00156fea9076d4dccd25adf9a20b696",
+        "footprint-alias-peer-missing-metadata-all-open-control": "92e142612cefc40094cdc359811874a97cce0ca8d208575b3a7df9d82aa51f55",
         "footprint-alias-part-id-peer-missing-metadata-fault": "5684bcf7293542cbc8bf2b05e68a3a7c9f6d0db6f0b7aaac0590721f1b58907b",
         "footprint-alias-part-id-peer-missing-metadata-control": "880e000dc1646fe5a8a4183b60ac36150d6e965e9dd7b8055ac286e0a0e1f75c",
         "footprint-alias-named-power-input-divergence-fault": "d4dfd83d6e8c9859411e613b6f9313ae65efd25c33056541bf35b0e484b70aea",
@@ -367,6 +410,13 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "two-peer-open-fault": "3de502ac74b394afb21cdaef8130026f11f7aa6050018a571dc65b10ae864350",
         "two-peer-no-connect-fault": "8801b0ff24e9f012e6f2df10247cdc04668db40d3233eb5d2111d279cfdf7256",
         "two-peer-common-control": "ae23ddb802c9a0f5cf30e89699a2cf6f48b3d15b6e18967387e756dcdf6fa3df",
+        "numeric-peer-open-fault": "fecaec12fc64b0cbc9bbe8c90a0a604868782128b2ae206b71f52ad3e8d3496d",
+        "numeric-peer-open-control": "9db45f6376dc7c10e7dea042a3912ab4afca4ae3e7554b10a6ab847dd96701eb",
+        "numeric-peer-open-no-connect-ambiguity": "2abc2eb0203e003e91fb42e1be6a9975a53d1387fc26752ed16c232ac4757847",
+        "numeric-peer-open-part-id-control": "329fdda52919463f4a3788f27353ae3510e51aaa48dcba93f3ac1dcc7d010115",
+        "numeric-peer-open-part-id-fault": "ad5df0aaf379b4db0386be2ed632c4c197b39c68db75d0028f05dc0b4c68387f",
+        "numeric-peer-part-id-assignment-outlier-fault": "0b3639c981cb8b8009172e0fea01a05e9b368edb10dc7cf38a8e8a717555084e",
+        "numeric-peer-part-id-assignment-divergence-fault": "32d70ecb8ac5a5152429b09f05750c7176d8f0cbea968921a0ffec98795cc436",
         "all-open-generic-peer-fault": "ef324858a679dd53b4207be2abc9a2d2cf90517af9c86a845c52d4604bcdc9cf",
         "all-open-generic-peer-control": "c0cb38abf69437308aba70428c2ef05ae83a51aeb9fab592fe6fef33fb3a0713",
         "all-open-generic-signal-peer-fault": "77adf18dff325f85bf7675d42a25ad1603aa6debb67a96b586646598fac75d37",

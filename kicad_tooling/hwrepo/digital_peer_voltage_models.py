@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -17,6 +18,84 @@ from .model_primitives import (
     StrictModel,
 )
 from .serial_logic_models import SerialLogicInputLimits, SerialLogicOutputLimits
+
+
+class DigitalPeerVoltageRailEvidence(StrictModel):
+    """Parsed label clue retained for one report-bound peer finding."""
+
+    net: NetName
+    label_value: NonEmptyText
+
+    @model_validator(mode="after")
+    def label_value_is_canonical_voltage(self) -> DigitalPeerVoltageRailEvidence:
+        _parse_voltage_label(self.label_value)
+        return self
+
+
+class DigitalPeerVoltageLinkEvidence(StrictModel):
+    """Exact output-to-input native pin assignments for one reviewed link."""
+
+    net: NetName
+    output_pin: Reference
+    output_function: NonEmptyText
+    output_type: NonEmptyText
+    input_pin: Reference
+    input_function: NonEmptyText
+    input_type: NonEmptyText
+
+
+class DigitalPeerVoltageReviewEvidence(StrictModel):
+    """Source projection for one grouped SPI or serial voltage review."""
+
+    interface: Literal["SPI", "serial"]
+    output_reference: Identifier
+    input_reference: Identifier
+    output_rail: DigitalPeerVoltageRailEvidence
+    input_rail: DigitalPeerVoltageRailEvidence
+    links: Annotated[tuple[DigitalPeerVoltageLinkEvidence, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def review_links_match_endpoints(self) -> DigitalPeerVoltageReviewEvidence:
+        if self.output_reference.casefold() == self.input_reference.casefold():
+            raise ValueError("Digital-peer voltage endpoints must be distinct components")
+        if _parse_voltage_label(self.output_rail.label_value) == _parse_voltage_label(
+            self.input_rail.label_value
+        ):
+            raise ValueError("Digital-peer voltage review requires different label values")
+        link_keys = tuple(
+            (item.net.casefold(), item.output_pin.casefold(), item.input_pin.casefold())
+            for item in self.links
+        )
+        if len(set(link_keys)) != len(link_keys):
+            raise ValueError("Digital-peer voltage review links must be unique")
+        if any(
+            item.output_pin.rsplit(".", 1)[0].casefold() != self.output_reference.casefold()
+            or item.input_pin.rsplit(".", 1)[0].casefold() != self.input_reference.casefold()
+            for item in self.links
+        ):
+            raise ValueError("Digital-peer voltage links must match their reviewed endpoints")
+        return self
+
+
+class DigitalPeerVoltageScopeEvidence(StrictModel):
+    """Authored voltage-map state and exact source identity for one finding."""
+
+    state: Literal["not_configured", "pending", "not_applicable", "required"]
+    source_path: RepositoryPath | None = None
+    source_sha256: Digest | None = None
+
+    @model_validator(mode="after")
+    def source_identity_is_paired(self) -> DigitalPeerVoltageScopeEvidence:
+        if (self.source_path is None) != (self.source_sha256 is None):
+            raise ValueError("Digital-peer voltage source path and hash must be recorded together")
+        return self
+
+
+class DigitalPeerVoltageFindingEvidence(StrictModel):
+    """Typed native and authored evidence retained for one report candidate."""
+
+    peer: DigitalPeerVoltageReviewEvidence
+    scope: DigitalPeerVoltageScopeEvidence
 
 
 class DigitalPeerVoltageRuleCoverage(StrictModel):
@@ -37,6 +116,8 @@ class DigitalPeerVoltageRuleCoverage(StrictModel):
     different_voltage_link_count: NonNegativeCount = 0
     mapped_mismatch_link_count: NonNegativeCount = 0
     candidate_group_count: NonNegativeCount = 0
+    # None preserves the schema-v1-v16 count-only representation.
+    candidate_sources: tuple[DigitalPeerVoltageFindingEvidence, ...] | None = None
 
     @model_validator(mode="after")
     def counts_match_scope(self) -> DigitalPeerVoltageRuleCoverage:
@@ -56,6 +137,31 @@ class DigitalPeerVoltageRuleCoverage(StrictModel):
             self.different_voltage_link_count - self.mapped_mismatch_link_count
         ):
             raise ValueError("Candidate groups must be supported by uncovered mismatched links")
+        if self.candidate_sources is not None:
+            if len(self.candidate_sources) != self.candidate_group_count:
+                raise ValueError("Digital-peer voltage candidate sources must match their count")
+            interface = "SPI" if self.rule_id == "bus.spi_peer_voltage_review" else "serial"
+            source_keys = tuple(
+                (
+                    item.peer.output_reference.casefold(),
+                    item.peer.input_reference.casefold(),
+                    item.peer.output_rail.net.casefold(),
+                    item.peer.output_rail.label_value,
+                    item.peer.input_rail.net.casefold(),
+                    item.peer.input_rail.label_value,
+                )
+                for item in self.candidate_sources
+            )
+            if len(set(source_keys)) != len(source_keys):
+                raise ValueError("Digital-peer voltage candidate sources must be unique")
+            if any(
+                item.peer.interface != interface
+                or item.scope.state != self.authored_map_state
+                or item.scope.source_path != self.authored_map_path
+                or item.scope.source_sha256 != self.authored_map_sha256
+                for item in self.candidate_sources
+            ):
+                raise ValueError("Digital-peer voltage sources must match their coverage scope")
 
         expected_status = (
             "NO_SUPPORTED_ENDPOINTS"
@@ -70,6 +176,19 @@ class DigitalPeerVoltageRuleCoverage(StrictModel):
         if self.status != expected_status:
             raise ValueError("Digital-peer voltage coverage status does not match its counts")
         return self
+
+
+def _parse_voltage_label(value: str) -> Decimal:
+    """Parse the canonical display label retained by the voltage candidate."""
+    if not value.endswith(" V"):
+        raise ValueError("Digital-peer voltage label values must use the canonical V suffix")
+    try:
+        voltage = Decimal(value[:-2])
+    except InvalidOperation as exc:
+        raise ValueError("Digital-peer voltage label values must be decimal numbers") from exc
+    if not voltage.is_finite() or f"{format(voltage.normalize(), 'f')} V" != value:
+        raise ValueError("Digital-peer voltage label values must be finite and canonical")
+    return voltage
 
 
 class DigitalLogicOutputLimits(SerialLogicOutputLimits):

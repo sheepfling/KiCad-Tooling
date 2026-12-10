@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from .command_evidence_models import CommandEvidence
 from .documentation_models import DocumentationPolicyReport
@@ -13,12 +13,20 @@ from .model_primitives import NonEmptyText, StrictModel
 from .product_models import ProductPolicyReport
 from .project_static_pipeline_models import GenerationReport, ProjectTestsReport
 from .repository_policy_models import RepositoryPolicyReport
-from .source_state_models import SourceState
+from .source_state_models import SourceState, SourceStateCaptureComparison
+
+
+class RepositoryStaticPipelineRequest(StrictModel):
+    """Run full-repository portable checks with a bounded project-test worker count."""
+
+    scope: Literal["repository_static"] = "repository_static"
+    workers: Annotated[int, Field(ge=1)] = 1
 
 
 class StaticPipelineReport(StrictModel):
     status: Literal["PASS", "FAIL"]
     source: SourceState | None = None
+    source_capture: SourceStateCaptureComparison | None = None
     scope: Literal["static_only", "repository_static"] = "static_only"
     tooling_version: NonEmptyText | None = None
     build_authorized: Literal[False] = False
@@ -44,4 +52,32 @@ class StaticPipelineReport(StrictModel):
             raise ValueError(
                 "Project repository reports must identify the installed tooling version"
             )
+        if self.scope == "repository_static" and self.source_capture is not None:
+            if self.source_capture.status == "STABLE" and self.source is None:
+                raise ValueError("Stable repository source capture requires its source identity")
+            if (
+                self.source_capture.status == "STABLE"
+                and self.source != self.source_capture.before.source
+            ):
+                raise ValueError(
+                    "Stable repository source capture identity must match the report source"
+                )
+            if self.status == "PASS" and self.source_capture.status != "STABLE":
+                raise ValueError("Repository pipeline cannot pass without stable source capture")
+            evidence_passes = (
+                self.registry.status == "PASS"
+                and self.repository.status == "PASS"
+                and self.documentation.status == "PASS"
+                and self.rumdl.returncode == 0
+                and self.mdrepo.returncode == 0
+                and self.product.status == "PASS"
+                and self.generation.status == "PASS"
+                and self.project_tests.status == "PASS"
+                and self.source_capture.status == "STABLE"
+            )
+            if (self.status == "PASS") != evidence_passes:
+                raise ValueError(
+                    "Repository pipeline status must match all retained stage, command, "
+                    "and stable source evidence"
+                )
         return self

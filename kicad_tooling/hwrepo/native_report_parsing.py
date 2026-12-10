@@ -12,7 +12,16 @@ from pydantic import JsonValue
 
 from .connector_identity import similar_connector_pin_groups
 from .kicad_compatibility import require_cli_profile
-from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_contract_models import (
+    ComponentContract,
+    NativeLibraryName,
+    NativeLibraryPartIdentity,
+    NativeLibraryPartName,
+    NativeLibraryPartPinIndex,
+    NativeLibraryPinMetadata,
+    NativePinNumber,
+    NetlistContract,
+)
 from .project_models import (
     PcbValidationContract,
     ProjectConfig,
@@ -81,7 +90,18 @@ def check_report(
 def native_report_examples(path: Path, kind: str) -> tuple[str, ...]:
     """Read a few rule descriptions from KiCad JSON for the repair coach."""
     try:
-        data = _mapping(json.loads(path.read_text(encoding="utf-8")), "KiCad report")
+        from .contracts import read_regular_bytes
+
+        content, _ = read_regular_bytes(path)
+        return native_report_examples_from_bytes(content, kind)
+    except (OSError, ValueError, TypeError):
+        return ()
+
+
+def native_report_examples_from_bytes(content: bytes, kind: str) -> tuple[str, ...]:
+    """Read a few rule descriptions from already captured KiCad report bytes."""
+    try:
+        data = _mapping(json.loads(content.decode("utf-8")), "KiCad report")
         if kind == "erc":
             sheets = _sequence(data.get("sheets"), "ERC sheets")
             groups = tuple(
@@ -110,28 +130,48 @@ def native_report_examples(path: Path, kind: str) -> tuple[str, ...]:
 
 def read_netlist(path: Path) -> NetlistContract:
     """Parse actual KiCad names, including hierarchical nets and unassigned footprints."""
-    tree = ET.parse(path).getroot()
-    library_pins: dict[tuple[str, str], dict[str, str]] = {}
-    library_pin_types: dict[tuple[str, str], dict[str, str]] = {}
-    library_pin_numbers: dict[tuple[str, str], tuple[str, ...]] = {}
+    return read_netlist_bytes(path.read_bytes())
+
+
+def read_netlist_bytes(content: bytes) -> NetlistContract:
+    """Parse a previously captured netlist without reopening its source path."""
+    tree = ET.fromstring(content)
+    library_parts: dict[NativeLibraryPartIdentity, NativeLibraryPartPinIndex] = {}
     for part in tree.findall("./libparts/libpart"):
-        identity = (part.get("lib", ""), part.get("part", ""))
-        if all(identity):
-            library_elements = part.findall("./pins/pin")
-            library_pins[identity] = {
-                pin.attrib["num"]: name
-                for pin in library_elements
-                if "num" in pin.attrib
-                if (name := pin.get("name", "").strip()) and name != "~"
-            }
-            library_pin_numbers[identity] = tuple(
-                sorted({pin.attrib["num"] for pin in library_elements if pin.get("num")})
+        library_name = part.get("lib", "")
+        part_name = part.get("part", "")
+        if not library_name.strip() or not part_name.strip():
+            continue
+        identity = NativeLibraryPartIdentity(
+            library_name=NativeLibraryName(library_name),
+            part_name=NativeLibraryPartName(part_name),
+        )
+        pin_metadata_by_number: dict[NativePinNumber, NativeLibraryPinMetadata] = {}
+        for pin in part.findall("./pins/pin"):
+            number = pin.get("num", "").strip()
+            if not number:
+                continue
+            pin_number = NativePinNumber(number)
+            previous = pin_metadata_by_number.get(pin_number)
+            function = pin.get("name", "").strip()
+            electrical_type = pin.get("type", "").strip()
+            pin_metadata_by_number[pin_number] = NativeLibraryPinMetadata(
+                function=(
+                    function
+                    if function and function != "~"
+                    else previous.function
+                    if previous is not None
+                    else None
+                ),
+                electrical_type=(
+                    electrical_type.casefold()
+                    if electrical_type
+                    else previous.electrical_type
+                    if previous is not None
+                    else None
+                ),
             )
-            library_pin_types[identity] = {
-                pin.attrib["num"]: pin.get("type", "").strip().casefold()
-                for pin in library_elements
-                if pin.get("num") and pin.get("type", "").strip()
-            }
+        library_parts[identity] = NativeLibraryPartPinIndex(pins_by_number=pin_metadata_by_number)
     components: dict[str, ComponentContract] = {}
     dnp_components: list[str] = []
     component_symbols: dict[str, str] = {}
@@ -160,23 +200,36 @@ def read_netlist(path: Path) -> NetlistContract:
         )
         source = comp.find("libsource")
         if source is not None:
-            identity = (source.get("lib", ""), source.get("part", ""))
-            if all(identity):
-                component_symbols[ref] = ":".join(identity)
-                available = library_pins.get(identity, {})
-                available_types = library_pin_types.get(identity, {})
-                numbers = set(library_pin_numbers.get(identity, ()))
-                numbers.update(
-                    pin.attrib["num"]
-                    for pin in comp.findall("./units/unit/pins/pin")
-                    if pin.get("num")
+            library_name = source.get("lib", "")
+            part_name = source.get("part", "")
+            if not library_name.strip() or not part_name.strip():
+                continue
+            identity = NativeLibraryPartIdentity(
+                library_name=NativeLibraryName(library_name),
+                part_name=NativeLibraryPartName(part_name),
+            )
+            component_symbols[ref] = f"{identity.library_name}:{identity.part_name}"
+            library_part = library_parts.get(identity)
+            numbers: set[str] = set()
+            if library_part is not None:
+                numbers.update(str(number) for number in library_part.pin_numbers)
+            numbers.update(
+                number
+                for pin in comp.findall("./units/unit/pins/pin")
+                if (number := pin.get("num", "").strip())
+            )
+            component_pin_numbers[ref] = tuple(sorted(numbers))
+            for number in sorted(numbers):
+                pin_metadata = (
+                    library_part.pins_by_number.get(NativePinNumber(number))
+                    if library_part is not None
+                    else None
                 )
-                component_pin_numbers[ref] = tuple(sorted(numbers))
-                for number in sorted(numbers):
-                    if function := available.get(number):
-                        pin_functions[f"{ref}.{number}"] = function
-                    if electrical_type := available_types.get(number):
-                        pin_electrical_types[f"{ref}.{number}"] = electrical_type
+                if pin_metadata is not None:
+                    if pin_metadata.function:
+                        pin_functions[f"{ref}.{number}"] = pin_metadata.function
+                    if pin_metadata.electrical_type:
+                        pin_electrical_types[f"{ref}.{number}"] = pin_metadata.electrical_type
     nets: dict[str, tuple[str, ...]] = {}
     for net in tree.findall("./nets/net"):
         name = net.attrib["name"].lstrip("/")
@@ -184,7 +237,8 @@ def read_netlist(path: Path) -> NetlistContract:
             raise ValueError("Duplicate normalized net name")
         pins: list[str] = []
         for node in net.findall("node"):
-            pin = f"{node.attrib['ref']}.{node.attrib['pin']}"
+            pin_number = node.attrib["pin"].strip()
+            pin = f"{node.attrib['ref']}.{pin_number}"
             pins.append(pin)
             if pin not in pin_functions and (function := node.get("pinfunction", "")):
                 normalized = function.removesuffix(f"_{node.attrib['pin']}").strip()
@@ -212,6 +266,14 @@ def check_netlist(
 ) -> NetlistContract:
     """Compare a native export with reviewed expectations, never an empty scaffold."""
     contract = read_netlist(path)
+    return check_netlist_contract(contract, validation)
+
+
+def check_netlist_contract(
+    contract: NetlistContract,
+    validation: PcbValidationContract | SchematicValidationContract,
+) -> NetlistContract:
+    """Compare one already parsed netlist observation with reviewed expectations."""
     groups = return_net_groups(contract)
     shown_groups = groups[:5]
     review = (

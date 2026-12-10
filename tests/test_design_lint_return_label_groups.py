@@ -136,6 +136,67 @@ def test_numbered_return_labels_use_numbered_rule_without_unroled_hint() -> None
     assert UNINDEXED_RETURN_RULE not in rules
 
 
+def test_four_port_db9_style_numbered_returns_are_reviewable_and_configurable() -> None:
+    observed = NetlistContract(
+        components={},
+        nets={f"0V PWM {port}": (f"J{port}.7", f"J{port}.9") for port in range(1, 5)},
+        pin_functions={pin: "GND" for port in range(1, 5) for pin in (f"J{port}.7", f"J{port}.9")},
+    )
+
+    review = evaluate("synthetic-four-port-returns", coach(observed), DesignLintPolicy())
+    finding = _finding(review, NUMBERED_RETURN_RULE)
+    blocked = evaluate(
+        "synthetic-four-port-returns",
+        coach(observed),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id=NUMBERED_RETURN_RULE,
+                    mode="block",
+                    reason="Synthetic reviewed contract requires this check to block",
+                ),
+            )
+        ),
+    )
+    disabled = evaluate(
+        "synthetic-four-port-returns",
+        coach(observed),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id=NUMBERED_RETURN_RULE,
+                    mode="off",
+                    reason="Synthetic project reviewed intentional channel isolation",
+                ),
+            )
+        ),
+    )
+    ignored = evaluate(
+        "synthetic-four-port-returns",
+        coach(observed),
+        DesignLintPolicy(
+            ignores=(
+                DesignLintIgnore(
+                    rule_id=NUMBERED_RETURN_RULE,
+                    fingerprint=finding.fingerprint,
+                    reason="Synthetic project review accepts isolated channel returns",
+                ),
+            )
+        ),
+    )
+
+    assert review.status == "REVIEW"
+    assert finding.evidence == {
+        f"0V PWM {port}": (f"J{port}.7", f"J{port}.9") for port in range(1, 5)
+    }
+    assert blocked.status == "FAIL"
+    assert _finding(blocked, NUMBERED_RETURN_RULE).disposition == "OPEN"
+    assert disabled.status == "PASS"
+    assert _finding(disabled, NUMBERED_RETURN_RULE).disposition == "RULE_OFF"
+    assert ignored.status == "PASS"
+    assert _finding(ignored, NUMBERED_RETURN_RULE).disposition == "IGNORED"
+
+
 def test_mixed_numbered_and_unindexed_return_groups_keep_both_hints() -> None:
     numbered = NetlistContract(
         components={},

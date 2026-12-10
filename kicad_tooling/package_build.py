@@ -45,7 +45,17 @@ def build_distributions(
     wheels.mkdir()
     stage(
         "wheel",
-        (build_python, "-m", "build", "--wheel", "--no-isolation", "--outdir", str(wheels), "."),
+        (
+            build_python,
+            "-I",
+            "-m",
+            "build",
+            "--wheel",
+            "--no-isolation",
+            "--outdir",
+            str(wheels),
+            ".",
+        ),
         output,
         cwd=root,
     )
@@ -55,7 +65,17 @@ def build_distributions(
     sdists.mkdir()
     stage(
         "sdist",
-        (build_python, "-m", "build", "--sdist", "--no-isolation", "--outdir", str(sdists), "."),
+        (
+            build_python,
+            "-I",
+            "-m",
+            "build",
+            "--sdist",
+            "--no-isolation",
+            "--outdir",
+            str(sdists),
+            ".",
+        ),
         output,
         cwd=root,
     )
@@ -75,6 +95,7 @@ def build_distributions(
             "sdist-wheel",
             (
                 build_python,
+                "-I",
                 "-m",
                 "build",
                 "--wheel",

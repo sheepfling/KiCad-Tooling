@@ -20,6 +20,23 @@ from .pcb_connectivity_observations import (
     PcbViaObservation,
     PcbZoneObservation,
 )
+from .pcb_connectivity_thermal_via_validation import validate_thermal_via_pad_copper_snapshot
+from .pcb_snapshot_schema import (
+    PCB_SNAPSHOT_SCHEMA_ACCESS_APERTURES,
+    PCB_SNAPSHOT_SCHEMA_ACCESS_PROBES,
+    PCB_SNAPSHOT_SCHEMA_COPPER_STACK,
+    PCB_SNAPSHOT_SCHEMA_FILLED_ZONE_CONTOURS,
+    PCB_SNAPSHOT_SCHEMA_FOOTPRINT_VALUES,
+    PCB_SNAPSHOT_SCHEMA_FOOTPRINTS,
+    PCB_SNAPSHOT_SCHEMA_PAD_CENTERS,
+    PCB_SNAPSHOT_SCHEMA_RULE_AREAS,
+    PCB_SNAPSHOT_SCHEMA_TOUCH_PAD_CLEARANCE,
+    PCB_SNAPSHOT_SCHEMA_TRACK_ARC_METRICS,
+    PCB_SNAPSHOT_SCHEMA_TRACK_ENDPOINT_CONTACTS,
+    PCB_SNAPSHOT_SCHEMA_TRACKS,
+    PCB_SNAPSHOT_SCHEMA_VIAS,
+)
+from .pcb_thermal_via_models import PcbThermalViaPadCopperObservation
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceObservation
 
 
@@ -50,7 +67,7 @@ class PcbConnectivitySnapshot(StrictModel):
     """Retained, deterministic native connectivity evidence for an exact board."""
 
     schema_version: Literal[
-        "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"
+        "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18"
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText
@@ -69,6 +86,8 @@ class PcbConnectivitySnapshot(StrictModel):
     footprints: tuple[PcbFootprintPlacementObservation, ...] = ()
     touch_pad_clearance_observations: tuple[PcbTouchPadClearanceObservation, ...] = ()
     touch_pad_clearance_requests_sha256: Digest | None = None
+    thermal_via_pad_copper_observations: tuple[PcbThermalViaPadCopperObservation, ...] = ()
+    thermal_via_pad_copper_requests_sha256: Digest | None = None
 
     @model_validator(mode="after")
     def validate_snapshot_contract(self) -> PcbConnectivitySnapshot:
@@ -88,6 +107,14 @@ class PcbConnectivitySnapshot(StrictModel):
         _validate_rule_area_contract(self, schema_version)
         _validate_footprint_contract(self, schema_version)
         _validate_touch_pad_observations(self, index, schema_version)
+        validate_thermal_via_pad_copper_snapshot(
+            schema_version=schema_version,
+            observations=self.thermal_via_pad_copper_observations,
+            requests_sha256=self.thermal_via_pad_copper_requests_sha256,
+            model_fields_set=self.model_fields_set,
+            pads_by_reference=index.pads_by_reference,
+            via_ids=index.vias_by_id.keys(),
+        )
         _validate_net_tie_members(self, index)
         return self
 
@@ -113,7 +140,7 @@ def _validate_initial_identity_uniqueness(snapshot: PcbConnectivitySnapshot) -> 
 def _validate_touch_pad_request_contract(
     snapshot: PcbConnectivitySnapshot, schema_version: int
 ) -> None:
-    if schema_version >= 14:
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_TOUCH_PAD_CLEARANCE:
         if (
             "touch_pad_clearance_observations" not in snapshot.model_fields_set
             or "touch_pad_clearance_requests_sha256" not in snapshot.model_fields_set
@@ -131,7 +158,7 @@ def _validate_touch_pad_request_contract(
 
 
 def _validate_v3_inventory_contract(snapshot: PcbConnectivitySnapshot, schema_version: int) -> None:
-    if schema_version < 3:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_VIAS:
         return
     if "vias" not in snapshot.model_fields_set:
         raise ValueError("Native PCB schema v3 requires an explicit via inventory")
@@ -232,7 +259,7 @@ def _validate_zone_relationships(
             mapped_islands_by_zone.setdefault(key, set()).add(island.island_index)
         if mapped_zone_keys != connected_zone_keys:
             raise ValueError("Native PCB connected zones need exact filled-island evidence")
-    if schema_version >= 3:
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_VIAS:
         for key, zone in index.zones_by_identity.items():
             expected_unanchored = set(range(zone.filled_island_count)) - (
                 mapped_islands_by_zone.get(key, set())
@@ -247,7 +274,7 @@ def _validate_zone_relationships(
 def _validate_snapshot_inventory_contract(
     snapshot: PcbConnectivitySnapshot, schema_version: int
 ) -> None:
-    if schema_version >= 4:
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_ACCESS_PROBES:
         if "access_probe_observations" not in snapshot.model_fields_set:
             raise ValueError("Native PCB schema v4+ requires explicit probe observations")
         if "access_probe_requests_sha256" not in snapshot.model_fields_set:
@@ -256,16 +283,16 @@ def _validate_snapshot_inventory_contract(
             snapshot.access_probe_requests_sha256 is not None
         ):
             raise ValueError("Native PCB probe observations need matching request evidence")
-    if schema_version >= 5 and any(
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_PAD_CENTERS and any(
         "positions_nm" not in item.model_fields_set or not item.positions_nm
         for item in snapshot.pads
     ):
         raise ValueError("Native PCB schema v5+ requires physical pad-center positions")
-    if schema_version >= 6 and "tracks" not in snapshot.model_fields_set:
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_TRACKS and "tracks" not in snapshot.model_fields_set:
         raise ValueError(
             f"Native PCB schema v{snapshot.schema_version} requires an explicit track inventory"
         )
-    if schema_version >= 7:
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_COPPER_STACK:
         if "copper_layers" not in snapshot.model_fields_set or len(snapshot.copper_layers) < 2:
             raise ValueError(
                 f"Native PCB schema v{snapshot.schema_version} requires the actual copper stack inventory"
@@ -279,7 +306,7 @@ def _validate_track_relationships(
     index: _PcbConnectivityIndex,
     schema_version: int,
 ) -> None:
-    if schema_version < 8:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_TRACK_ENDPOINT_CONTACTS:
         return
     for track in snapshot.tracks:
         if any(
@@ -301,7 +328,7 @@ def _validate_track_relationships(
             raise ValueError(
                 f"Native PCB schema v{snapshot.schema_version} track geometry kind cannot be unavailable"
             )
-        if schema_version >= 15:
+        if schema_version >= PCB_SNAPSHOT_SCHEMA_TRACK_ARC_METRICS:
             _validate_track_arc_fields(track)
         if any(
             pad.casefold() not in index.pads_by_reference
@@ -343,7 +370,7 @@ def _validate_track_arc_fields(track: PcbTrackObservation) -> None:
 
 
 def _validate_filled_zone_contours(snapshot: PcbConnectivitySnapshot, schema_version: int) -> None:
-    if schema_version < 9:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_FILLED_ZONE_CONTOURS:
         return
     for zone in snapshot.zones:
         if "filled_islands" not in zone.model_fields_set:
@@ -380,7 +407,7 @@ def _validate_access_probe_relationships(
                 )
             if obstacle.net != item.obstacle_net:
                 raise ValueError("Native PCB probe obstacle net differs from its pad inventory")
-        if schema_version >= 10 and any(
+        if schema_version >= PCB_SNAPSHOT_SCHEMA_ACCESS_APERTURES and any(
             field not in item.model_fields_set
             for field in ("target_aperture_shape", "target_aperture_diameter_nm")
         ):
@@ -388,7 +415,7 @@ def _validate_access_probe_relationships(
 
 
 def _validate_rule_area_contract(snapshot: PcbConnectivitySnapshot, schema_version: int) -> None:
-    if schema_version < 11:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_RULE_AREAS:
         return
     if "rule_areas" not in snapshot.model_fields_set:
         raise ValueError(
@@ -409,7 +436,7 @@ def _validate_footprint_contract(
     snapshot: PcbConnectivitySnapshot,
     schema_version: int,
 ) -> None:
-    if schema_version < 12:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_FOOTPRINTS:
         return
     if "footprints" not in snapshot.model_fields_set:
         raise ValueError(
@@ -420,7 +447,7 @@ def _validate_footprint_contract(
         raise ValueError("Native PCB evidence contains duplicate footprint references")
     if any(item.side not in snapshot.copper_layers for item in snapshot.footprints):
         raise ValueError("Native PCB footprint side is outside the copper stack")
-    if schema_version >= 13 and any(
+    if schema_version >= PCB_SNAPSHOT_SCHEMA_FOOTPRINT_VALUES and any(
         "value" not in item.model_fields_set or item.value is None for item in snapshot.footprints
     ):
         raise ValueError("Native PCB schema v13 requires explicit footprint value fields")
@@ -438,7 +465,7 @@ def _validate_touch_pad_observations(
     index: _PcbConnectivityIndex,
     schema_version: int,
 ) -> None:
-    if schema_version < 14:
+    if schema_version < PCB_SNAPSHOT_SCHEMA_TOUCH_PAD_CLEARANCE:
         return
     for observation in snapshot.touch_pad_clearance_observations:
         if observation.status != "MEASURED":

@@ -9,6 +9,7 @@ from .can_termination_models import (
 from .capacitance_values import parse_capacitance_pf
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index, netlist_pin_evidence_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -32,10 +33,7 @@ def can_termination_checks(
         reference.casefold(): (reference, item) for reference, item in observed.components.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
     component_pins: dict[str, set[str]] = {}
     for pin in set(observed.pin_functions) | set(pin_nets):
         component_pins.setdefault(pin.rsplit(".", 1)[0].casefold(), set()).add(pin)
@@ -352,11 +350,11 @@ def _can_midpoint_capacitor_check(
                 f"{', '.join(sorted(expected_numbers))}"
             )
 
+    pin_evidence = netlist_pin_evidence_index(observed)
     native_pins = {
-        pin.casefold()
-        for pin in set(observed.pin_functions)
-        | {pin for pins in observed.nets.values() for pin in pins}
-        if pin.rsplit(".", 1)[0].casefold() == reference_key
+        pin
+        for pin in pin_evidence.function_or_net_assignment_pin_keys
+        if pin.rsplit(".", 1)[0] == reference_key
     }
     extra_pins = native_pins - expected_pins
     if extra_pins:
@@ -364,10 +362,7 @@ def _can_midpoint_capacitor_check(
             f"{requirement.reference} has unexpected mapped pins: " + ", ".join(sorted(extra_pins))
         )
 
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = pin_evidence.net_assignments
     for pin, expected_net in (
         (requirement.midpoint_pin, midpoint_net),
         (requirement.reference_pin, requirement.reference_net),

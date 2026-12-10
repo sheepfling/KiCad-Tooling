@@ -3,23 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
 from .component_peer_pin_identity import component_peer_pin_identity_context
 from .component_peer_pin_scan import (
-    GENERIC_COMPONENT_MIXED_PIN_TYPES,
-    GENERIC_COMPONENT_PIN_TYPES,
     PeerPinAssignmentOutlier,
     PeerPinAssignmentScan,
     scan_component_peer_pin_assignments,
 )
+from .component_peer_pin_types import (
+    GENERIC_COMPONENT_MIXED_PIN_TYPES,
+    GENERIC_COMPONENT_PIN_TYPES,
+    ComponentPeerOpenRuleId,
+)
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-
-ComponentPeerOpenRuleId = Literal[
-    "component.generic_peer_pin_all_open",
-    "component.generic_peer_pin_mixed_open",
-]
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,8 +128,15 @@ def project_generic_component_peer_open_evidence(
     source: GenericComponentPeerOpenEvidence,
 ) -> CandidateEvidenceProjection:
     """Project source-validated open-peer evidence to the established report fields."""
-    _validate_open_peer_outlier(source.scan_evidence.rule_id, source.outlier)
-    outlier = source.outlier
+    return project_generic_component_peer_open_outlier(source.scan_evidence.rule_id, source.outlier)
+
+
+def project_generic_component_peer_open_outlier(
+    rule_id: ComponentPeerOpenRuleId,
+    outlier: PeerPinAssignmentOutlier,
+) -> CandidateEvidenceProjection:
+    """Project one validated open-peer observation into its stable finding evidence."""
+    _validate_open_peer_outlier(rule_id, outlier)
     identity = component_peer_pin_identity_context(outlier)
     evidence = dict(outlier.assignments)
     evidence.update(identity.evidence)
@@ -144,7 +148,7 @@ def project_generic_component_peer_open_evidence(
         }
     )
     open_pins = tuple(pin for pin, nets in outlier.assignments.items() if not nets)
-    if source.scan_evidence.rule_id == "component.generic_peer_pin_all_open":
+    if rule_id == "component.generic_peer_pin_all_open":
         evidence["unassigned_pins"] = open_pins
         evidence["shared_anchor_contacts"] = outlier.shared_anchor_contacts
     else:
@@ -159,9 +163,50 @@ def project_generic_component_peer_open_evidence(
         )
         evidence["shared_anchor_contacts"] = outlier.shared_anchor_contacts
     return CandidateEvidenceProjection(
-        rule_id=source.scan_evidence.rule_id,
+        rule_id=rule_id,
         evidence=evidence,
     )
+
+
+def generic_component_peer_open_prompt_fields(
+    rule_id: ComponentPeerOpenRuleId,
+    outlier: PeerPinAssignmentOutlier,
+) -> tuple[str, str]:
+    """Build stable subject and message text from the same peer-pin facts."""
+    _validate_open_peer_outlier(rule_id, outlier)
+    identity = component_peer_pin_identity_context(outlier)
+    function = outlier.pin_function or ""
+    subject = (
+        f"{identity.subject_identity} pin {outlier.pin_number} ({function or 'generic'}): "
+        + (
+            "all fitted peers leave this pin open"
+            if rule_id == "component.generic_peer_pin_all_open"
+            else "some fitted peers leave it open"
+        )
+    )
+    if rule_id == "component.generic_peer_pin_all_open":
+        message = (
+            f"A generic {outlier.electrical_type} pin is unassigned on every fitted non-connector "
+            f"peer with {identity.identity_description}, while another pin has the same exact net "
+            "assignment across the group. Review the approved part requirements for an "
+            "intentionally unused pin or a missing connection. Matching symbol or part identity "
+            "and shared peer wiring do not establish that this pin must connect."
+        )
+        return subject, message
+
+    assignments = outlier.assignments
+    open_pins = tuple(pin for pin, nets in assignments.items() if not nets)
+    assigned_pins = tuple(pin for pin, nets in assignments.items() if nets)
+    assigned_net = next(iter({assignments[pin][0] for pin in assigned_pins}))
+    message = (
+        "Among fitted non-connector peers with "
+        f"{identity.identity_description}, at least two matching generic pins share exact net "
+        f"{assigned_net!r} while {len(open_pins)} peer pin(s) are unassigned. Another pin shares "
+        "an exact single-net anchor across the group. Review whether the open assignments are "
+        "intentional or a connection is missing; peer identity and assignment consensus do not "
+        f"establish that the pins must connect, and {identity.independent_net_note}."
+    )
+    return subject, message
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,7 +8,7 @@ import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.electrical_runner import analyze
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     ElectricalAnalysisContract,
     ValidationSummary,
@@ -19,6 +19,7 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_simulation_support import ISLAND, PROJECT
+from tests.support import captured_source_state
 from tests.test_digital_peer_voltages import requirement as digital_peer_requirement
 
 pytestmark = [
@@ -83,7 +84,7 @@ def test_digital_peer_voltage_result_replays_from_bound_native_netlist(
         check=True,
         capture_output=True,
     )
-    workspace.source = source_state(workspace.root)
+    workspace.source = captured_source_state(workspace.root)
     native_summary = workspace.root / "build/native/controller/summary.json"
     native_netlist = native_summary.parent / "netlist.xml"
     native_netlist.write_text(digital_peer_netlist_xml(), encoding="utf-8")

@@ -3,14 +3,21 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisPending
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.contracts import read_model, write_model
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.design_lint_peer_evaluation import PeerDesignLintScanInputs
 from kicad_tooling.hwrepo.design_lint_project_contexts import serial_peer_roster_context
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     ComponentIdentity,
@@ -26,14 +33,34 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.serial_participants import (
     SerialPeerRosterContext,
+    SerialPeerRosterState,
     unmapped_serial_peers,
 )
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 from tests.serial_participant_support import coach, serial_netlist, serial_peers
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.interface_lint,
 ]
+
+
+def _evaluate(
+    project_id: str,
+    report_coach: ContractCoachReport,
+    policy: DesignLintPolicy,
+    *,
+    serial_peer_roster: SerialPeerRosterContext | None = None,
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None = None,
+) -> DesignLintReport:
+    request = empty_design_lint_evaluation_request(project_id, report_coach, policy)
+    return evaluate_request(
+        replace(
+            request,
+            peer_scan_inputs=PeerDesignLintScanInputs(serial_peer_roster=serial_peer_roster),
+            electrical_contract_source_identity=electrical_contract_source_identity,
+        )
+    )
 
 
 def test_unmapped_endpoints_are_deterministic_and_exact_mapped_pairs_clear() -> None:
@@ -44,11 +71,20 @@ def test_unmapped_endpoints_are_deterministic_and_exact_mapped_pairs_clear() -> 
     context = SerialPeerRosterContext(
         state="required",
         analysis=analysis,
-        source_path="projects/synthetic-serial-roster/electrical.json",
-        source_sha256=analysis_hash,
+        source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-serial-roster/electrical.json",
+            sha256=analysis_hash,
+        ),
     )
-    report = evaluate(
-        "synthetic-serial-roster", coach(source), DesignLintPolicy(), serial_peer_roster=context
+    report = _evaluate(
+        "synthetic-serial-roster",
+        coach(source),
+        DesignLintPolicy(),
+        serial_peer_roster=context,
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-serial-roster/electrical.json",
+            sha256=analysis_hash,
+        ),
     )
     findings = [item for item in report.findings if item.rule_id == rule_id]
     assert tuple(item.subject for item in findings) == (
@@ -70,11 +106,15 @@ def test_unmapped_endpoints_are_deterministic_and_exact_mapped_pairs_clear() -> 
             "component_pin_numbers": dict(reversed(tuple(source.component_pin_numbers.items()))),
         }
     )
-    reordered_report = evaluate(
+    reordered_report = _evaluate(
         "synthetic-serial-roster",
         coach(reordered),
         DesignLintPolicy(),
         serial_peer_roster=context,
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-serial-roster/electrical.json",
+            sha256=analysis_hash,
+        ),
     )
     reordered_findings = [item for item in reordered_report.findings if item.rule_id == rule_id]
     assert tuple((item.fingerprint, item.evidence) for item in reordered_findings) == tuple(
@@ -91,15 +131,27 @@ def test_unmapped_endpoints_are_deterministic_and_exact_mapped_pairs_clear() -> 
     ),
 )
 def test_missing_map_and_pending_states_prompt_without_asserting_intent(
-    state: str, expected_text: str
+    state: SerialPeerRosterState, expected_text: str
 ) -> None:
     source = serial_netlist(dnp=("J4",))
-    context = SerialPeerRosterContext(state=state)
-    report = evaluate(
+    active = state != "not_configured"
+    source_path = "projects/synthetic-serial-roster/electrical.json" if active else None
+    source_sha256 = "a" * 64 if active else None
+    current_source = (
+        ElectricalContractSourceIdentity(path=source_path, sha256=source_sha256)
+        if active and source_path is not None and source_sha256 is not None
+        else None
+    )
+    context = SerialPeerRosterContext(
+        state=state,
+        source_identity=current_source,
+    )
+    report = _evaluate(
         "synthetic-serial-roster",
         coach(source),
         DesignLintPolicy(),
         serial_peer_roster=context,
+        electrical_contract_source_identity=current_source,
     )
     finding = next(
         item
@@ -117,18 +169,25 @@ def test_authored_external_peers_clear_singleton_uart_coverage_prompts() -> None
         / "fixtures/design_lint/serial-peer-native/peer-map-with-offboard-endpoints.json"
     )
     analysis = read_model(map_path, SerialPeerAnalysis)
+    source_sha256 = hashlib.sha256(map_path.read_bytes()).hexdigest()
     context = SerialPeerRosterContext(
         state="required",
         analysis=analysis,
-        source_path=map_path.as_posix(),
-        source_sha256=hashlib.sha256(map_path.read_bytes()).hexdigest(),
+        source_identity=ElectricalContractSourceIdentity(
+            path=map_path.as_posix(),
+            sha256=source_sha256,
+        ),
     )
 
-    report = evaluate(
+    report = _evaluate(
         "synthetic-serial-roster",
         coach(source),
         DesignLintPolicy(),
         serial_peer_roster=context,
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path=map_path.as_posix(),
+            sha256=source_sha256,
+        ),
     )
 
     findings = tuple(item for item in report.findings if item.rule_id == "bus.serial_unmapped_peer")
@@ -142,11 +201,11 @@ def test_authored_external_peers_clear_singleton_uart_coverage_prompts() -> None
 
 def test_rule_mode_and_exact_ignore_remain_project_configurable() -> None:
     source = serial_netlist(dnp=("J4",))
-    review = evaluate("synthetic-serial-roster", coach(source), DesignLintPolicy())
+    review = _evaluate("synthetic-serial-roster", coach(source), DesignLintPolicy())
     finding = next(item for item in review.findings if item.rule_id == "bus.serial_unmapped_peer")
     assert finding.mode == "review"
 
-    blocked = evaluate(
+    blocked = _evaluate(
         "synthetic-serial-roster",
         coach(source),
         DesignLintPolicy(
@@ -161,7 +220,7 @@ def test_rule_mode_and_exact_ignore_remain_project_configurable() -> None:
     )
     assert blocked.status == "FAIL"
 
-    ignored = evaluate(
+    ignored = _evaluate(
         "synthetic-serial-roster",
         coach(source),
         DesignLintPolicy(

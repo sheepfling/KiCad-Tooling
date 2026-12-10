@@ -62,5 +62,6 @@ class _MeasuredSeriesParity(McpParityHarness):
             )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_measured_series_parity() -> None:
     run_mcp_parity(_MeasuredSeriesParity, "_case_test_cli_mcp_measured_series_parity")

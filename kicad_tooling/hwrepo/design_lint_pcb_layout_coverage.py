@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from .contract_coach_models import ContractCoachReport
@@ -12,8 +12,7 @@ from .design_lint_pcb_coverage_common import (
     geometry_coverage_report,
     map_sha256,
 )
-from .discovery import ProjectConfig
-from .models import Digest
+from .model_primitives import Digest
 from .pcb_drc_models import (
     PcbSignalPathRuleCoverageReport,
     PcbSignalPathRuleMap,
@@ -34,31 +33,47 @@ from .pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
     PcbTouchPadClearanceMap,
 )
+from .project_configuration_sources import ProjectConfigurationSources
+
+
+@dataclass(frozen=True, slots=True)
+class PcbLayoutCoverageModes:
+    """Policy modes admitted by the path, keepout, and RF coverage service."""
+
+    signal_path: PcbRuleMode
+    keepout: PcbRuleMode
+    rf_antenna: PcbRuleMode
+    touch_pad_clearance: PcbRuleMode
+
+
+@dataclass(frozen=True, slots=True)
+class PcbLayoutCoverageReports:
+    """Layout coverage reports keyed by their review theme."""
+
+    signal_path: PcbSignalPathRuleCoverageReport
+    keepout: PcbKeepoutCoverageReport
+    rf_antenna: PcbRfModuleAntennaCoverageReport
+    touch_pad_clearance: PcbTouchPadClearanceCoverageReport
 
 
 def layout_coverage_reports(
     *,
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources | None,
     coach: ContractCoachReport,
     native_summary: Path,
     signal_path_map: PcbSignalPathRuleMap | None,
     keepout_map: PcbKeepoutMap | None,
     rf_antenna_map: PcbRfModuleAntennaMap | None,
     touch_pad_clearance_map: PcbTouchPadClearanceMap | None,
-    modes: Mapping[str, PcbRuleMode],
+    rule_modes: PcbLayoutCoverageModes,
     evidence: PcbGeometrySourceEvidence,
-) -> tuple[
-    PcbSignalPathRuleCoverageReport,
-    PcbKeepoutCoverageReport,
-    PcbRfModuleAntennaCoverageReport,
-    PcbTouchPadClearanceCoverageReport,
-]:
+) -> PcbLayoutCoverageReports:
     """Build layout and RF coverage from the already verified native snapshot."""
     if coach.netlist_sha256 is None:
         raise ValueError("Source-bound native netlist hash is unavailable for PCB coverage")
     netlist_sha256: Digest = coach.netlist_sha256
-    signal_path_mode = modes["pcb.signal_path_rule_coverage"]
+    signal_path_mode = rule_modes.signal_path
     signal_path_report = PcbSignalPathRuleCoverageReport()
     if signal_path_map is not None:
         if signal_path_mode == "off":
@@ -68,10 +83,12 @@ def layout_coverage_reports(
         else:
             if coach.observed is None:
                 raise ValueError("Source-bound native netlist is unavailable for mapped paths")
+            if project_configuration_sources is None:
+                raise ValueError("Source-bound PCB DRC requires captured project configuration")
             pcb_command_path = evidence.command_path
             signal_path_report = scan_source_bound_signal_path_map(
                 root,
-                config,
+                project_configuration_sources,
                 signal_path_map,
                 coach.observed,
                 dict(coach.source_hashes),
@@ -85,7 +102,7 @@ def layout_coverage_reports(
                 signal_path_mode,
             )
 
-    keepout_mode = modes["pcb.keepout_intent_coverage"]
+    keepout_mode = rule_modes.keepout
     keepout_report = PcbKeepoutCoverageReport()
     if keepout_map is not None:
         if keepout_mode == "off":
@@ -103,7 +120,7 @@ def layout_coverage_reports(
                 netlist_sha256,
             )
 
-    rf_mode = modes["pcb.rf_module_antenna_keepout_coverage"]
+    rf_mode = rule_modes.rf_antenna
     rf_antenna_report = PcbRfModuleAntennaCoverageReport()
     if rf_antenna_map is not None:
         if rf_mode == "off":
@@ -125,7 +142,7 @@ def layout_coverage_reports(
                 netlist_sha256,
             )
 
-    touch_pad_clearance_mode = modes["pcb.touch_pad_reference_clearance"]
+    touch_pad_clearance_mode = rule_modes.touch_pad_clearance
     touch_pad_clearance_report = PcbTouchPadClearanceCoverageReport()
     if touch_pad_clearance_map is not None:
         authored_sha256 = map_sha256(touch_pad_clearance_map)
@@ -168,9 +185,9 @@ def layout_coverage_reports(
                 requirement_count=len(entries),
                 entries=entries,
             )
-    return (
-        signal_path_report,
-        keepout_report,
-        rf_antenna_report,
-        touch_pad_clearance_report,
+    return PcbLayoutCoverageReports(
+        signal_path=signal_path_report,
+        keepout=keepout_report,
+        rf_antenna=rf_antenna_report,
+        touch_pad_clearance=touch_pad_clearance_report,
     )

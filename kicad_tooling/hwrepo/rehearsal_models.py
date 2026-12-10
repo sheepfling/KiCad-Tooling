@@ -2,40 +2,65 @@
 
 from __future__ import annotations
 
-from typing import NotRequired
+from typing import Annotated, Literal, NotRequired, TypeAlias
 
-from pydantic import JsonValue, TypeAdapter
+from pydantic import AfterValidator, JsonValue, TypeAdapter
 from typing_extensions import TypedDict
+
+from .model_primitives import (
+    Digest,
+    Identifier,
+    NonNegativeCount,
+    NonNegativeMeasure,
+    PositiveCount,
+    RepositoryPath,
+)
+
+
+def _preserve_nonblank_status(value: str) -> str:
+    """Reject blank labels without normalizing an upstream tool's status."""
+
+    if not value.strip():
+        raise ValueError("observed tool status must contain a non-whitespace character")
+    return value
+
+
+ObservedToolStatus: TypeAlias = Annotated[str, AfterValidator(_preserve_nonblank_status)]
+RehearsalStageName: TypeAlias = Literal[
+    "initialize", "preview", "import", "diagnose", "verify", "native", "parts", "3d"
+]
+RehearsalExecutionStatus: TypeAlias = Literal["RUNNING", "RECORDED", "RUNNER_ERROR"]
+RehearsalSummaryStatus: TypeAlias = Literal["RECORDED", "INCOMPLETE"]
 
 
 class CorpusFixture(TypedDict):
     """One queue entry ready for a disposable project rehearsal."""
 
-    id: str
+    id: Identifier
     ready: bool
-    group_id: str
-    relative_path: str
+    group_id: Identifier
+    relative_path: RepositoryPath
     repository: str
 
 
 class CorpusGroup(TypedDict):
     """Source snapshot and integrity receipt shared by queue entries."""
 
-    id: str
-    inventory_path: str
-    inventory_sha256: str
-    source_kind: str
-    directory: str
+    id: Identifier
+    inventory_path: RepositoryPath
+    inventory_sha256: Digest
+    source_kind: Literal["git_snapshot", "generated_actions_artifact"]
+    directory: RepositoryPath
     revision: str
 
 
 class CorpusInventoryItem(TypedDict):
     """One exact inventoried file or preserved symlink."""
 
-    path: str
-    kind: NotRequired[str]
+    path: RepositoryPath
+    kind: NotRequired[Literal["file", "symlink"]]
     target: NotRequired[str]
-    sha256: NotRequired[str]
+    sha256: NotRequired[Digest]
 
 
 class CorpusInventory(TypedDict):
@@ -54,25 +79,25 @@ class CorpusQueue(TypedDict):
 
 
 class ToolReport(TypedDict):
-    """Common required status plus command-specific JSON report fields."""
+    """Projection of heterogeneous reports; preserve the open status label."""
 
-    status: NotRequired[str]
-    run_directory: NotRequired[str]
+    status: NotRequired[ObservedToolStatus]
+    run_directory: NotRequired[RepositoryPath]
     findings: NotRequired[JsonValue]
-    copied_sha256: NotRequired[dict[str, str]]
-    directory: NotRequired[str]
+    copied_sha256: NotRequired[dict[RepositoryPath, Digest]]
+    directory: NotRequired[RepositoryPath]
 
 
 class RehearsalStageReceipt(TypedDict):
     """One captured subprocess attempt without duplicating its full report."""
 
-    stage: str
+    stage: RehearsalStageName
     command: list[str]
     returncode: int
-    status: str | None
+    status: ObservedToolStatus | None
     parse_error: str | None
-    elapsed_seconds: float
-    run_directory: str | None
+    elapsed_seconds: NonNegativeMeasure
+    run_directory: RepositoryPath | None
     findings: JsonValue
 
 
@@ -87,9 +112,9 @@ class RehearsalResult(TypedDict):
 
     fixture: CorpusFixture
     source_revision: str
-    build_authorized: bool
+    build_authorized: Literal[False]
     stages: list[RehearsalStage]
-    status: str
+    status: RehearsalExecutionStatus
     copied_bytes_match: NotRequired[bool]
     error: NotRequired[str]
 
@@ -97,10 +122,10 @@ class RehearsalResult(TypedDict):
 class RehearsalSummary(TypedDict):
     """Top-level durable summary written after the selected runs finish."""
 
-    status: str
-    completed: int
-    selected: int
-    build_authorized: bool
+    status: RehearsalSummaryStatus
+    completed: NonNegativeCount
+    selected: PositiveCount
+    build_authorized: Literal[False]
     results: list[RehearsalResult]
     not_exercised: list[str]
 
@@ -108,3 +133,6 @@ class RehearsalSummary(TypedDict):
 CORPUS_QUEUE_ADAPTER = TypeAdapter(CorpusQueue)
 CORPUS_INVENTORY_ADAPTER = TypeAdapter(CorpusInventory)
 TOOL_REPORT_ADAPTER = TypeAdapter(ToolReport)
+REHEARSAL_STAGE_RECEIPT_ADAPTER = TypeAdapter(RehearsalStageReceipt)
+REHEARSAL_RESULT_ADAPTER = TypeAdapter(RehearsalResult)
+REHEARSAL_SUMMARY_ADAPTER = TypeAdapter(RehearsalSummary)

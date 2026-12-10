@@ -9,6 +9,7 @@ import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.discovery import load_config
+from kicad_tooling.hwrepo.electrical_chart_models import ElectricalChartSourceRequirements
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.findings_view import build_findings_view
 from kicad_tooling.hwrepo.models import (
@@ -32,6 +33,7 @@ from kicad_tooling.hwrepo.review_overview_models import (
 )
 from kicad_tooling.hwrepo.source_state_models import SourceState
 from kicad_tooling.validate import hashes
+from tests.electrical_simulation_support import install_fixture
 from tests.findings_view_support import add_native_review, select_schematic_geometry_toolchain
 from tests.mcp_parity_support import parity_native_evidence, parity_workspace
 from tests.synthetic_design_lint_project import synthetic_design_lint_project
@@ -90,7 +92,8 @@ def saved_receipts(tmp_path: Path) -> tuple[Path, dict[str, Path]]:
 
     analysis = root / "build/electrical/saved"
     analysis.mkdir(parents=True)
-    (analysis / "requirements.json").write_text("{}", encoding="utf-8")
+    electrical_contract = install_fixture(root)
+    write_model(analysis / "requirements.json", electrical_contract)
     write_model(
         analysis / "electrical.json",
         ElectricalAnalysisReport(
@@ -115,6 +118,11 @@ def saved_receipts(tmp_path: Path) -> tuple[Path, dict[str, Path]]:
             source_analysis_status="PASS",
             source_receipt=str(analysis),
             source_report_sha256=digest(analysis / "electrical.json"),
+            source_requirements=ElectricalChartSourceRequirements(
+                requirements_sha256=digest(analysis / "requirements.json"),
+                grounding_mode=electrical_contract.grounding.mode,
+                power_mode=electrical_contract.power.mode,
+            ),
             run_directory=str(charts),
             cases=(
                 ElectricalChartCase(
@@ -191,6 +199,8 @@ def test_overview_keeps_original_status_and_freshness_separate(
     assert (
         read_model(Path(report.output_directory) / "overview.json", ReviewOverviewReport) == report
     )
+    with pytest.raises(TypeError):
+        report.artifacts_sha256["other.html"] = "0" * 64  # type: ignore[index]
     html = (Path(report.output_directory) / "index.html").read_text(encoding="utf-8")
     assert "Current means recorded bytes matched" in html
     assert "snapshot hash only" in html
@@ -271,6 +281,41 @@ def test_mixed_revisions_changed_artifacts_and_missing_selection(
     assert not any(link.path.endswith("board.glb") for link in items["three_d"].links)
 
 
+@pytest.mark.parametrize("mismatch", ("digest", "mode"))
+def test_simulation_requirement_context_must_match_source_bytes_and_modes(
+    saved_receipts: tuple[Path, dict[str, Path]],
+    mismatch: str,
+) -> None:
+    root, paths = saved_receipts
+    report = read_model(paths["simulation"], ElectricalChartsReport)
+    assert report.source_requirements is not None
+    source_requirements = report.source_requirements
+    if mismatch == "digest":
+        source_requirements = source_requirements.model_copy(
+            update={"requirements_sha256": "f" * 64}
+        )
+    else:
+        source_requirements = source_requirements.model_copy(update={"grounding_mode": "pending"})
+    write_model(
+        paths["simulation"],
+        report.model_copy(update={"source_requirements": source_requirements}),
+    )
+
+    overview = build_review_overview(
+        root,
+        "controller",
+        charts_report=paths["simulation"],
+        output=Path("build/review-overview/requirement-context-mismatch"),
+    )
+
+    item = next(item for item in overview.items if item.kind == "simulation")
+    assert item.freshness == "STALE"
+    assert any(
+        "Chart requirement context" in issue or "Chart requirement modes" in issue
+        for issue in item.issues
+    )
+
+
 def test_changed_project_input_keeps_unaffected_receipts_distinct(
     saved_receipts: tuple[Path, dict[str, Path]],
 ) -> None:
@@ -340,6 +385,34 @@ def test_existing_receipt_change_is_detected_even_when_source_is_stable(
     assert any("pcb.svg" in issue for issue in native.issues)
     assert not any(link.path.endswith("pcb.svg") for link in native.links)
     assert report.items[1].freshness == "STALE"
+
+
+def test_native_overview_binds_the_current_toolchain_catalog_identity(
+    saved_receipts: tuple[Path, dict[str, Path]],
+) -> None:
+    root, paths = saved_receipts
+    original = build_review_overview(
+        root,
+        "controller",
+        native_summary=paths["native"],
+        output=Path("build/review-overview/catalog-original"),
+    )
+    assert original.toolchains_catalog_source is not None
+    assert original.items[0].freshness == "CURRENT"
+
+    catalog_path = root / original.toolchains_catalog_source.path
+    catalog_path.write_bytes(catalog_path.read_bytes() + b"\n")
+    updated = build_review_overview(
+        root,
+        "controller",
+        native_summary=paths["native"],
+        output=Path("build/review-overview/catalog-updated"),
+    )
+
+    assert updated.toolchains_catalog_source is not None
+    assert updated.toolchains_catalog_source.sha256 != original.toolchains_catalog_source.sha256
+    assert updated.items[0].freshness == "STALE"
+    assert any("toolchain-catalog source differs" in issue for issue in updated.items[0].issues)
 
 
 def test_configured_nested_layout_uses_registered_project_paths(tmp_path: Path) -> None:

@@ -11,6 +11,8 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionRequirement,
 )
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, text_report
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
@@ -129,6 +131,7 @@ def connector_coverage(
         inventory_review=ConnectorInventoryReview(
             basis="Synthetic review covered the complete connector inventory"
         ),
+        netlist_sha256="e" * 64,
     )
 
 
@@ -161,6 +164,10 @@ def lint_report(
         coach,
         policy or DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path="catalog/interfaces.json",
+            sha256="f" * 64,
+        ),
     )
 
 
@@ -181,6 +188,9 @@ def test_ratio_adds_a_distinct_finding_with_explicit_pin_evidence() -> None:
     result = lint_report(
         roles,
         policy=DesignLintPolicy(connector_return_distribution_map=distribution_map()),
+    )
+    assert result.connector_return_distribution.map_sha256 == component_map_sha256(
+        distribution_map()
     )
     assert coverage.status == "COMPLETE"
     assert result.status == "REVIEW"

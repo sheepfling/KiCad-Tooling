@@ -19,14 +19,16 @@ from .hwrepo.contract_coach import (
 )
 from .hwrepo.contracts import read_model
 from .hwrepo.layout import default_project_root
-from .hwrepo.part_picker import create_picker, resume_selection, selection
-from .hwrepo.part_picker_view import picker_text, save_picker, save_selection, selection_text
+from .hwrepo.part_picker import resume_selection, selection
+from .hwrepo.part_picker_publication import prepare_picker_receipt
+from .hwrepo.part_picker_view import picker_text, selection_text
 from .hwrepo.parts_operation_models import PartsPreparationRequest
 from .hwrepo.parts_workflow import (
     init_preferences,
     load_preferences,
     local_path,
     new_receipt,
+    planned_receipt,
     prepare_request,
     text_report,
 )
@@ -506,8 +508,8 @@ def main() -> int:
                     + path.relative_to(root).as_posix()
                 )
             return 0
-        output = new_receipt(root, args.project, args.output)
         if args.picker:
+            output = planned_receipt(root, args.project, args.output)
             runner = (
                 LocalNetlistRunner(args.cli)
                 if args.runner == "local"
@@ -515,25 +517,25 @@ def main() -> int:
                 if args.runner == "container"
                 else AutoNetlistRunner(args.cli)
             )
-            picker = create_picker(root, args.project, output, runner, args.native_summary)
-            save_picker(output, picker)
+            picker = prepare_picker_receipt(root, args.project, output, runner, args.native_summary)
             print(
                 picker.model_dump_json(indent=2) if args.format == "json" else picker_text(picker)
             )
             return 0 if picker.status == "READY" else 1
         if mutation:
+            output = new_receipt(root, args.project, args.output)
             if args.selection is not None:
                 with reviewed_source_map(root, args.selection, args.expected_sha256) as source_map:
                     result = selection(root, args.project, source_map, output, apply=args.apply)
             else:
                 result = resume_selection(root, args.project, output)
-            save_selection(output, result)
             print(
                 result.model_dump_json(indent=2)
                 if args.format == "json"
                 else selection_text(result)
             )
             return 1 if result.status == "BLOCKED" else 0
+        output = planned_receipt(root, args.project, args.output)
         report = prepare_request(
             root,
             PartsPreparationRequest(

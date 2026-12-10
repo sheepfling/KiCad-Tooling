@@ -64,12 +64,36 @@ class PcbReferencePlaneFindingEvidence:
             )
         )
 
+    @property
+    def excluded_endpoint_via_clearance_via_ids(self) -> tuple[str, ...]:
+        """Return via identities whose centered round clearances were opted out."""
+        return tuple(
+            sorted(
+                {
+                    via_id
+                    for item in self.entry.tracks
+                    for via_id in item.excluded_endpoint_via_clearance_via_ids
+                },
+                key=str.casefold,
+            )
+        )
+
 
 def project_pcb_reference_plane_evidence(
     source: PcbReferencePlaneFindingEvidence,
 ) -> CandidateEvidenceProjection:
     """Preserve per-track centerline coverage and endpoint-via context."""
     entry = source.entry
+    metric = (
+        "Exact rational share of each native straight-track centerline "
+        "inside the union of filled same-net zones on each immediately "
+        "adjacent copper layer, measured independently per layer"
+    )
+    if entry.exclude_centered_endpoint_via_clearances:
+        metric += (
+            "; project-opted centered endpoint-via clearance intervals are excluded "
+            "only when the native hole geometry matches the documented shape predicate"
+        )
     measurements = tuple(
         f"{item.track_uuid}: {item.signal_layer} over {item.reference_layer}; "
         f"covered {item.covered_fraction_numerator}/"
@@ -78,7 +102,9 @@ def project_pcb_reference_plane_evidence(
         f"zones {', '.join(item.reference_zone_uuids) or 'none'}; "
         f"endpoint vias {', '.join(item.endpoint_via_ids) or 'none'}; "
         "endpoint via centers in reference holes "
-        f"{', '.join(item.endpoint_via_ids_with_center_in_reference_holes) or 'none'}"
+        f"{', '.join(item.endpoint_via_ids_with_center_in_reference_holes) or 'none'}; "
+        "excluded centered endpoint-via clearances "
+        f"{', '.join(item.excluded_endpoint_via_clearance_via_ids) or 'none'}"
         for item in entry.tracks
     )
     return CandidateEvidenceProjection(
@@ -90,18 +116,20 @@ def project_pcb_reference_plane_evidence(
             "minimum_track_length_um": (str(entry.minimum_track_length_um),),
             "minimum_referenced_fraction": (str(entry.minimum_referenced_fraction),),
             "review_excluded_short_tracks": (str(entry.review_excluded_short_tracks).lower(),),
+            "exclude_centered_endpoint_via_clearances": (
+                str(entry.exclude_centered_endpoint_via_clearances).lower(),
+            ),
             "measured_tracks": measurements,
             "below_threshold_track_uuids": source.below_threshold_track_uuids,
             "endpoint_via_hole_candidates": source.endpoint_via_hole_candidates,
+            "excluded_endpoint_via_clearance_via_ids": (
+                source.excluded_endpoint_via_clearance_via_ids
+            ),
             "excluded_short_track_uuids": entry.excluded_short_track_uuids,
             "coverage_status": (entry.status,),
             "basis": (entry.basis,),
             "issues": entry.issues,
-            "metric": (
-                "Exact rational share of each native straight-track centerline "
-                + "inside the union of filled same-net zones on each immediately "
-                + "adjacent copper layer, measured independently per layer",
-            ),
+            "metric": (metric,),
         },
     )
 

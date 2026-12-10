@@ -124,7 +124,7 @@ class _McpParityProjectsCases(McpParityHarness):
         )
         async with Client(create_server(self.root, allow_checks=True), mode="legacy") as client:
             result = await client.call_tool("check_scope", {"project_ids": ["controller"]})
-        self.assertFalse(result.is_error, result.content)
+        self.assertFalse(result.is_error, str(result.content))
         self.assertIsNotNone(result.structured_content)
         mcp = ProjectStaticPipelineReport.model_validate_json(
             json.dumps(result.structured_content["report"]),
@@ -149,7 +149,7 @@ class _McpParityProjectsCases(McpParityHarness):
             result = await client.call_tool(
                 "check_scope", {"tags": ["training"], "shard": "1/2", "jobs": 2}
             )
-        self.assertFalse(result.is_error, result.content)
+        self.assertFalse(result.is_error, str(result.content))
         self.assertIsNotNone(result.structured_content)
         mcp = ProjectStaticPipelineReport.model_validate_json(
             json.dumps(result.structured_content["report"]),
@@ -186,10 +186,30 @@ class _McpParityProjectsCases(McpParityHarness):
                         "project_ids": ["controller"],
                     },
                 )
-        self.assertFalse(result.is_error, result.content)
+        self.assertFalse(result.is_error, str(result.content))
         self.assertIsNotNone(result.structured_content)
         mcp = CheckAllSummary.model_validate_json(json.dumps(result.structured_content["report"]))
-        self.assertEqual(cli, mcp)
+        cli_summary_path = self.root / "build/native-cli/controller/summary.json"
+        mcp_summary_path = (
+            Path(result.structured_content["run_directory"]) / "controller/summary.json"
+        )
+        self.assertEqual(cli.projects[0].summary_sha256, digest(cli_summary_path))
+        self.assertEqual(mcp.projects[0].summary_sha256, digest(mcp_summary_path))
+        cli_without_digests = cli.model_copy(
+            update={
+                "projects": tuple(
+                    item.model_copy(update={"summary_sha256": None}) for item in cli.projects
+                )
+            }
+        )
+        mcp_without_digests = mcp.model_copy(
+            update={
+                "projects": tuple(
+                    item.model_copy(update={"summary_sha256": None}) for item in mcp.projects
+                )
+            }
+        )
+        self.assertEqual(cli_without_digests, mcp_without_digests)
         self.assertEqual(mcp.status, "FAIL")
         self.assertTrue(any(item.status == "FAIL" for item in mcp.projects))
         self.assertEqual(result.structured_content["status"], cli.status)

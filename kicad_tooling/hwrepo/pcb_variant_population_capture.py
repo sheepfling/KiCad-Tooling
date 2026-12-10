@@ -4,30 +4,46 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import json
-import os
-import shutil
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from pydantic import JsonValue
-
-from .command_evidence_models import CommandEvidence
-from .contract_coach import pinned_image, run_command
-from .contracts import kicad_variant_names, repo_path, write_model
+from . import pcb_variant_native_command
+from .contract_coach import pinned_image
+from .contracts import (
+    kicad_variant_names,
+    repo_path,
+    write_model,
+)
 from .evidence import digest
 from .model_primitives import Digest, RepositoryPath
-from .native_report_parsing import read_netlist
+from .native_netlist_evidence import (
+    capture_native_netlist_observation,
+)
+from .native_netlist_evidence_models import NativeNetlistObservation
 from .pcb_component_inventory_models import (
     PcbVariantPopulationCoverage,
     PcbVariantPopulationEvidence,
+    PcbVariantProbeReceipt,
 )
-from .pcb_component_population import PcbVariantPopulationSource, PcbVariantPositionReceipt
+from .pcb_component_population import (
+    PcbVariantNetlistReceipt,
+    PcbVariantPopulationSource,
+    PcbVariantPositionReceipt,
+)
+from .pcb_variant_capture_freshness import (
+    verify_variant_capture_outputs,
+)
+from .pcb_variant_native_command import (
+    require_variant_export,
+    run_variant_export,
+)
 from .pcb_variant_position_export import read_pcb_variant_position_export
+from .pcb_variant_presence_probe import capture_variant_presence_probe
 from .project_models import ProjectConfig
 from .project_source_hashes import hash_project_sources as hashes
 from .source_state_models import SourceHashInventory
+
+run_variant_native_command = pcb_variant_native_command.run_variant_native_command
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +66,7 @@ class PcbVariantPopulationCapture:
             evidence_by_variant = {item.variant.casefold(): item for item in self.coverage.evidence}
             for source in self.sources:
                 receipt = source.position_receipt
+                netlist_receipt = source.netlist_receipt
                 evidence = evidence_by_variant[source.variant.casefold()]
                 if (
                     receipt is None
@@ -58,6 +75,14 @@ class PcbVariantPopulationCapture:
                 ):
                     raise ValueError(
                         "Complete variant source must match its all-position export receipt"
+                    )
+                if (
+                    netlist_receipt is None
+                    or netlist_receipt.path != evidence.netlist_path
+                    or netlist_receipt.sha256 != evidence.netlist_sha256
+                ):
+                    raise ValueError(
+                        "Complete variant source must match its captured netlist receipt"
                     )
         elif self.sources:
             raise ValueError("Incomplete variant capture cannot expose parsed source records")
@@ -95,7 +120,8 @@ def capture_variant_population(
     board_relative = board.relative_to(root).as_posix()
     source_identity: dict[RepositoryPath, Digest] = {}
     evidence: list[PcbVariantPopulationEvidence] = []
-    probe_paths: dict[str, str] = {}
+    netlist_observations: list[NativeNetlistObservation] = []
+    probe_receipt = PcbVariantProbeReceipt()
 
     try:
         before = hashes(root, config.source_roots)
@@ -116,87 +142,21 @@ def capture_variant_population(
 
         image = pinned_image(config.image)
         output.mkdir(parents=True, exist_ok=False)
-        probe_path = output / "native_pcb_variant_probe.py"
-        probe_path.write_bytes(Path(__file__).with_name("pcb_variant_probe.py.in").read_bytes())
-        request_path = output / "board-variant-request.json"
-        request_path.write_text(
-            json.dumps(
-                {
-                    "schema_version": "1",
-                    "board_sha256": source_identity[board_relative],
-                    "project_sha256": source_identity[project_relative],
-                    "variants": variants,
-                },
-                ensure_ascii=False,
-                sort_keys=True,
-                separators=(",", ":"),
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-        presence_path = output / "board-variants.json"
-        probe_command_path = output / "board-variant-probe.command.json"
-        probe_command = run_variant_native_command(
+        probe_capture = capture_variant_presence_probe(
             root,
             output,
             image,
-            "/usr/bin/python3",
-            (
-                "-I",
-                "-B",
-                f"/output/{probe_path.name}",
-                f"/work/{board_relative}",
-                f"/output/{request_path.name}",
-                f"/output/{presence_path.name}",
-            ),
+            board_path=board_relative,
+            project_path=project_relative,
+            source_identity=source_identity,
+            variants=variants,
         )
-        write_model(probe_command_path, probe_command)
-        _require_export(probe_command, presence_path, ", ".join(variants), "PCB variant probe")
-        for name, path in (
-            ("probe_path", probe_path),
-            ("probe_sha256", probe_path),
-            ("request_path", request_path),
-            ("request_sha256", request_path),
-            ("command_path", probe_command_path),
-            ("command_sha256", probe_command_path),
-        ):
-            probe_paths[name] = (
-                path.relative_to(root).as_posix() if name.endswith("_path") else digest(path)
-            )
-        raw_probe_result: JsonValue = json.loads(presence_path.read_text(encoding="utf-8"))
-        expected_variant_rows = [{"name": name, "present_on_board": True} for name in variants]
-        if not isinstance(raw_probe_result, dict):
-            raise TypeError("Native PCB variant probe returned malformed or unbound evidence")
-        probe_result: dict[str, JsonValue] = raw_probe_result
-        variant_rows_value = probe_result.get("variants")
-        if (
-            set(probe_result) != {"schema_version", "board_sha256", "project_sha256", "variants"}
-            or probe_result.get("schema_version") != "1"
-            or probe_result.get("board_sha256") != source_identity[board_relative]
-            or probe_result.get("project_sha256") != source_identity[project_relative]
-            or not isinstance(variant_rows_value, list)
-        ):
-            raise ValueError("Native PCB variant probe returned malformed or unbound evidence")
-        variant_rows: list[JsonValue] = variant_rows_value
-        rows_match = len(variant_rows) == len(expected_variant_rows)
-        missing: list[str] = []
-        for row_value, expected in zip(variant_rows, expected_variant_rows, strict=False):
-            raw_row: JsonValue = row_value
-            if not isinstance(raw_row, dict):
-                rows_match = False
-                continue
-            row: dict[str, JsonValue] = raw_row
-            if set(row) != {"name", "present_on_board"} or row != expected:
-                rows_match = False
-            if row.get("name") == expected["name"] and row.get("present_on_board") is False:
-                missing.append(str(expected["name"]))
-        if not rows_match:
-            if missing:
-                raise ValueError(
-                    "PCB source does not contain the declared named variant(s) "
-                    f"{', '.join(missing)}; refusing to compare a default-variant fallback"
-                )
-            raise ValueError("Native PCB variant names do not match the project variant list")
+        probe_receipt = probe_capture.receipt
+        if probe_capture.issue is not None:
+            raise ValueError(probe_capture.issue)
+        probe_snapshot = probe_capture.snapshot
+        if probe_snapshot is None:
+            raise ValueError("Native PCB variant presence snapshot has no parsed response")
         sources: list[PcbVariantPopulationSource] = []
         for variant in variants:
             token = hashlib.sha256(variant.encode("utf-8")).hexdigest()[:12]
@@ -207,7 +167,7 @@ def capture_variant_population(
             all_command_path = output / f"variant-{token}.board-all.command.json"
             fitted_command_path = output / f"variant-{token}.board-fitted.command.json"
 
-            netlist_command = _run_export(
+            netlist_command = run_variant_export(
                 root,
                 output,
                 image,
@@ -225,10 +185,12 @@ def capture_variant_population(
                 ),
             )
             write_model(netlist_command_path, netlist_command)
-            _require_export(netlist_command, netlist_path, variant, "schematic netlist")
-            observed_netlist = read_netlist(netlist_path)
+            require_variant_export(netlist_command, netlist_path, variant, "schematic netlist")
+            netlist_observation = capture_native_netlist_observation(netlist_path)
+            netlist_observations.append(netlist_observation)
+            observed_netlist = netlist_observation.netlist
 
-            all_command = _run_export(
+            all_command = run_variant_export(
                 root,
                 output,
                 image,
@@ -250,9 +212,9 @@ def capture_variant_population(
                 ),
             )
             write_model(all_command_path, all_command)
-            _require_export(all_command, all_positions_path, variant, "all PCB positions")
+            require_variant_export(all_command, all_positions_path, variant, "all PCB positions")
 
-            fitted_command = _run_export(
+            fitted_command = run_variant_export(
                 root,
                 output,
                 image,
@@ -275,7 +237,12 @@ def capture_variant_population(
                 ),
             )
             write_model(fitted_command_path, fitted_command)
-            _require_export(fitted_command, fitted_positions_path, variant, "fitted PCB positions")
+            require_variant_export(
+                fitted_command,
+                fitted_positions_path,
+                variant,
+                "fitted PCB positions",
+            )
 
             all_position_export = read_pcb_variant_position_export(all_positions_path)
             fitted_position_export = read_pcb_variant_position_export(fitted_positions_path)
@@ -300,7 +267,7 @@ def capture_variant_population(
             evidence_row = PcbVariantPopulationEvidence(
                 variant=variant,
                 netlist_path=netlist_relative,
-                netlist_sha256=digest(netlist_path),
+                netlist_sha256=netlist_observation.capture.sha256,
                 netlist_command_path=netlist_command_relative,
                 netlist_command_sha256=digest(netlist_command_path),
                 board_all_positions_path=all_relative,
@@ -321,6 +288,10 @@ def capture_variant_population(
                     fitted_board_references=fitted_references,
                     board_values=board_values,
                     board_value_status=board_value_status,
+                    netlist_receipt=PcbVariantNetlistReceipt(
+                        path=netlist_relative,
+                        sha256=netlist_observation.capture.sha256,
+                    ),
                     position_receipt=PcbVariantPositionReceipt(
                         path=all_relative,
                         sha256=all_position_export.source_sha256,
@@ -330,6 +301,7 @@ def capture_variant_population(
 
         if hashes(root, config.source_roots) != before:
             raise ValueError("Project sources changed during variant population capture")
+        verify_variant_capture_outputs(root, probe_receipt, netlist_observations, evidence)
         coverage = PcbVariantPopulationCoverage(
             status="COMPLETE",
             project_path=project_relative,
@@ -340,12 +312,30 @@ def capture_variant_population(
             board_sha256=source_identity[board_relative],
             kicad_version=kicad_version,
             image=image,
-            board_variant_probe_path=probe_paths["probe_path"],
-            board_variant_probe_sha256=probe_paths["probe_sha256"],
-            board_variant_request_path=probe_paths["request_path"],
-            board_variant_request_sha256=probe_paths["request_sha256"],
-            board_variant_command_path=probe_paths["command_path"],
-            board_variant_command_sha256=probe_paths["command_sha256"],
+            board_variant_probe_path=(
+                probe_receipt.probe.path if probe_receipt.probe is not None else None
+            ),
+            board_variant_probe_sha256=(
+                probe_receipt.probe.sha256 if probe_receipt.probe is not None else None
+            ),
+            board_variant_request_path=(
+                probe_receipt.request.path if probe_receipt.request is not None else None
+            ),
+            board_variant_request_sha256=(
+                probe_receipt.request.sha256 if probe_receipt.request is not None else None
+            ),
+            board_variant_command_path=(
+                probe_receipt.command.path if probe_receipt.command is not None else None
+            ),
+            board_variant_command_sha256=(
+                probe_receipt.command.sha256 if probe_receipt.command is not None else None
+            ),
+            board_variant_presence_snapshot_path=(
+                probe_receipt.snapshot.path if probe_receipt.snapshot is not None else None
+            ),
+            board_variant_presence_snapshot_sha256=(
+                probe_receipt.snapshot.sha256 if probe_receipt.snapshot is not None else None
+            ),
             evidence=tuple(evidence),
         )
         return PcbVariantPopulationCapture(tuple(sources), coverage)
@@ -362,78 +352,34 @@ def capture_variant_population(
                 board_sha256=source_identity.get(board_relative),
                 kicad_version=kicad_version,
                 image=config.image,
-                board_variant_probe_path=probe_paths.get("probe_path"),
-                board_variant_probe_sha256=probe_paths.get("probe_sha256"),
-                board_variant_request_path=probe_paths.get("request_path"),
-                board_variant_request_sha256=probe_paths.get("request_sha256"),
-                board_variant_command_path=probe_paths.get("command_path"),
-                board_variant_command_sha256=probe_paths.get("command_sha256"),
+                board_variant_probe_path=(
+                    probe_receipt.probe.path if probe_receipt.probe is not None else None
+                ),
+                board_variant_probe_sha256=(
+                    probe_receipt.probe.sha256 if probe_receipt.probe is not None else None
+                ),
+                board_variant_request_path=(
+                    probe_receipt.request.path if probe_receipt.request is not None else None
+                ),
+                board_variant_request_sha256=(
+                    probe_receipt.request.sha256 if probe_receipt.request is not None else None
+                ),
+                board_variant_command_path=(
+                    probe_receipt.command.path if probe_receipt.command is not None else None
+                ),
+                board_variant_command_sha256=(
+                    probe_receipt.command.sha256 if probe_receipt.command is not None else None
+                ),
+                board_variant_presence_snapshot_path=(
+                    probe_receipt.snapshot.path if probe_receipt.snapshot is not None else None
+                ),
+                board_variant_presence_snapshot_sha256=(
+                    probe_receipt.snapshot.sha256 if probe_receipt.snapshot is not None else None
+                ),
                 evidence=tuple(evidence),
                 issue=str(exc),
             ),
         )
-
-
-def _run_export(
-    root: Path,
-    output: Path,
-    image: str,
-    command: tuple[str, ...],
-) -> CommandEvidence:
-    return run_variant_native_command(root, output, image, "kicad-cli", command)
-
-
-def run_variant_native_command(
-    root: Path,
-    output: Path,
-    image: str,
-    entrypoint: str,
-    command: tuple[str, ...],
-) -> CommandEvidence:
-    user: tuple[str, ...] = ()
-    if sys.platform != "win32":
-        user = ("--user", f"{os.getuid()}:{os.getgid()}")
-    docker = shutil.which("docker") if sys.platform == "win32" else None
-    return run_command(
-        root,
-        (
-            docker or "docker",
-            "run",
-            "--rm",
-            "--platform",
-            "linux/amd64",
-            "--network",
-            "none",
-            "--read-only",
-            "--tmpfs",
-            "/tmp:rw,nosuid,nodev,size=64m",
-            *user,
-            "-e",
-            "HOME=/tmp",
-            "-v",
-            f"{root}:/work:ro",
-            "-v",
-            f"{output}:/output:rw",
-            "-w",
-            "/work",
-            "--entrypoint",
-            entrypoint,
-            image,
-            *command,
-        ),
-        timeout=600,
-    )
-
-
-def _require_export(
-    command: CommandEvidence,
-    output: Path,
-    variant: str,
-    label: str,
-) -> None:
-    if command.returncode != 0 or command.error is not None or not output.is_file():
-        detail = command.error or command.stderr.strip() or "output file is missing"
-        raise ValueError(f"KiCad {label} export for {variant!r} failed: {detail[:300]}")
 
 
 def position_references(path: Path) -> tuple[str, ...]:

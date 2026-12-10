@@ -110,7 +110,7 @@ def test_extra_board_reference_is_reported_without_classifying_its_intent() -> N
 
     report = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         DesignLintPolicy(
             rules=(
                 DesignLintRuleOverride(rule_id=RULE, mode="review", reason="inspect board extras"),
@@ -131,7 +131,7 @@ def test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore() -> N
 
     default = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         DesignLintPolicy(),
         pcb_component_inventory_coverage=coverage,
     )
@@ -143,7 +143,7 @@ def test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore() -> N
     )
     reviewed = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         review_policy,
         pcb_component_inventory_coverage=coverage,
     )
@@ -153,7 +153,7 @@ def test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore() -> N
 
     blocked = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE, mode="block", reason="approved board"),)
         ),
@@ -176,7 +176,7 @@ def test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore() -> N
     )
     ignored = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         ignored_policy,
         pcb_component_inventory_coverage=coverage,
     )
@@ -188,7 +188,7 @@ def test_board_only_review_is_opt_in_and_supports_policy_and_exact_ignore() -> N
     )
     stale = evaluate(
         "synthetic-board-only-footprints",
-        coach(observed),
+        coach(observed, project_id="synthetic-board-only-footprints"),
         ignored_policy,
         pcb_component_inventory_coverage=changed,
     )

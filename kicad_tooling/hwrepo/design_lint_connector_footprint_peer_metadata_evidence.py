@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Literal, TypeAlias
 
 from .connector_footprint_peer_anchors import connector_footprint_peer_common_anchor_pin_numbers
@@ -14,6 +15,7 @@ from .connector_footprint_peer_groups import (
     ConnectorFootprintPeerGroup,
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
+    connector_footprint_peer_references_share_exact_symbol,
 )
 from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScanSource
 from .connector_identity import (
@@ -23,21 +25,29 @@ from .connector_identity import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 ConnectorFootprintPeerMetadataKind: TypeAlias = Literal[
     "known_split",
     "known_open",
     "missing_split",
     "missing_open",
+    "missing_all_open",
 ]
 
-_RULE_IDS: Mapping[ConnectorFootprintPeerMetadataKind, DesignLintRuleId] = {
-    "known_split": "connector.footprint_peer_pin_metadata_assignment_divergence",
-    "known_open": "connector.footprint_peer_pin_metadata_open_outlier",
-    "missing_split": "connector.footprint_peer_pin_missing_metadata_assignment_divergence",
-    "missing_open": "connector.footprint_peer_pin_missing_metadata_open_outlier",
-}
+_RULE_IDS: Mapping[ConnectorFootprintPeerMetadataKind, DesignLintRuleId] = MappingProxyType(
+    {
+        "known_split": "connector.footprint_peer_pin_metadata_assignment_divergence",
+        "known_open": "connector.footprint_peer_pin_metadata_open_outlier",
+        "missing_split": "connector.footprint_peer_pin_missing_metadata_assignment_divergence",
+        "missing_open": "connector.footprint_peer_pin_missing_metadata_open_outlier",
+        "missing_all_open": "connector.footprint_peer_pin_missing_metadata_all_open",
+    }
+)
 
 
 def _scope_references(scope: PeerAssignmentPartition) -> tuple[str, ...]:
@@ -117,10 +127,8 @@ class ConnectorFootprintPeerMetadataEvidence:
     ) -> ConnectorFootprintPeerMetadataEvidence:
         """Capture typed metadata rows from one existing native scan partition."""
         observed = source.observed
-        functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-        electrical_types = {
-            pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-        }
+        functions = netlist_pin_function_index(observed)
+        electrical_types = netlist_pin_native_electrical_type_index(observed)
         symbols = {
             reference.casefold(): value for reference, value in observed.component_symbols.items()
         }
@@ -156,11 +164,16 @@ def _validate_current_metadata_evidence(
     source = evidence.source
     observed = source.observed
     pin_nets = netlist_pin_net_index(observed)
-    include_part_id_peers = evidence.kind in {"missing_split", "missing_open"}
+    include_part_id_peers = evidence.kind in {
+        "missing_split",
+        "missing_open",
+        "missing_all_open",
+    }
     current_groups = connector_footprint_peer_candidate_groups(
         observed,
         source.declared_references,
         include_part_id_peers=include_part_id_peers,
+        include_same_symbol_peers=evidence.kind == "missing_all_open",
     )
     if evidence.group not in current_groups:
         raise ValueError("Connector peer metadata identity must match the current fitted group")
@@ -193,10 +206,8 @@ def _validate_current_metadata_evidence(
     if observation_references != scope_references or len(scope_references) < 2:
         raise ValueError("Connector peer metadata must retain the exact scoped peer set")
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     symbols = {
         reference.casefold(): value for reference, value in observed.component_symbols.items()
     }
@@ -247,6 +258,8 @@ def _validate_current_metadata_evidence(
             all(len(nets) == 1 for nets in assignments)
             and len({nets[0] for nets in assignments if nets}) > 1
         )
+    elif evidence.kind == "missing_all_open":
+        valid_assignments = not any(assignments)
     else:
         assigned = tuple(nets for nets in assignments if nets)
         valid_assignments = (
@@ -258,7 +271,7 @@ def _validate_current_metadata_evidence(
     if not valid_assignments:
         raise ValueError("Connector peer metadata assignments no longer match this finding state")
 
-    if evidence.kind == "missing_open":
+    if evidence.kind in {"missing_open", "missing_all_open"}:
         for field in ("pin_function", "pin_electrical_type"):
             if len(_non_missing_metadata_values(evidence.observations, field)) > 1:
                 raise ValueError("Missing metadata open findings require agreement where present")
@@ -270,7 +283,16 @@ def _validate_current_metadata_evidence(
         inventory.displayed_numbers_by_reference,
         pin_nets,
     )
-    if current_anchors != evidence.common_anchor_pin_numbers or not current_anchors:
+    exact_symbol_scope = (
+        evidence.kind == "missing_all_open"
+        and connector_footprint_peer_references_share_exact_symbol(observed, scope_references)
+    )
+    exact_part_id_scope = (
+        evidence.kind in {"missing_open", "missing_all_open"} and evidence.group.part_id is not None
+    )
+    if current_anchors != evidence.common_anchor_pin_numbers or not (
+        current_anchors or exact_symbol_scope or exact_part_id_scope
+    ):
         raise ValueError("Connector peer metadata anchor pins must match current native nets")
 
 
@@ -302,7 +324,7 @@ def project_connector_footprint_peer_metadata_evidence(
         if source.group.part_id is not None:
             evidence["part_id"] = (source.group.part_id,)
 
-    missing = source.kind in {"missing_split", "missing_open"}
+    missing = source.kind in {"missing_split", "missing_open", "missing_all_open"}
     evidence["peer_pin_metadata"] = tuple(
         f"{item.pin}: function={_metadata_evidence_value(item.function, missing_state=missing)}; "
         f"electrical_type={_metadata_evidence_value(item.electrical_type, missing_state=missing)}"
@@ -313,7 +335,9 @@ def project_connector_footprint_peer_metadata_evidence(
         f"{item.pin}={item.assignments[0] if item.assignments else '<unassigned>'}"
         for item in source.observations
     )
-    symbols_key = "symbols" if source.kind == "missing_open" else "peer_symbols"
+    symbols_key = (
+        "symbols" if source.kind in {"missing_open", "missing_all_open"} else "peer_symbols"
+    )
     evidence[symbols_key] = tuple(f"{item.reference}={item.symbol}" for item in source.observations)
     evidence["common_anchor_pin_numbers"] = source.common_anchor_pin_numbers
     if source.scope.peer_assignment_group is not None:

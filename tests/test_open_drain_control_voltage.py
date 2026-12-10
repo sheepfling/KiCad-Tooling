@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
@@ -10,6 +12,9 @@ from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     DesignLintRuleOverride,
     NetlistContract,
+)
+from kicad_tooling.hwrepo.power_open_drain_control_voltage_candidate_evidence import (
+    OpenDrainControlVoltageCandidate,
 )
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.open_drain_control_voltage import (
@@ -48,6 +53,52 @@ def test_open_collector_control_pullup_to_different_supply_requests_review() -> 
     assert "absolute maximum" in finding.message
     assert "do not establish actual voltage" in finding.message
     assert "does not require level translation" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_voltage_looking_path_suffix_remains_an_open_drain_signal() -> None:
+    (finding,) = _findings(open_drain_control_voltage_netlist(signal_net="SDIO_CMD/3V3"))
+
+    assert finding.evidence["signal_net"] == ("SDIO_CMD/3V3",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_source_path_and_netlist_identity() -> None:
+    observed = open_drain_control_voltage_netlist()
+
+    (finding,) = tuple(
+        item for item in candidates(observed, netlist_sha256="a" * 64) if item.rule_id == RULE_ID
+    )
+
+    assert isinstance(finding, OpenDrainControlVoltageCandidate)
+    assert finding.source_evidence.observed == observed
+    assert finding.source_evidence.netlist_sha256 == "a" * 64
+    assert finding.source_evidence.signal_net == "RESET_SIGNAL"
+    assert finding.source_evidence.pullup_paths[0].references == ("R1",)
+    assert finding.source_evidence.pullup_paths[0].rail_net == "+5V"
+
+    with pytest.raises(ValueError, match="match its retained source"):
+        replace(
+            finding,
+            evidence={**finding.evidence, "pullup_rail_label": ("+1V8: 1.8 V",)},
+        )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_source_rejects_stale_netlist_assignments_and_resistor_paths() -> None:
+    (finding,) = _findings(open_drain_control_voltage_netlist())
+    assert isinstance(finding, OpenDrainControlVoltageCandidate)
+    source = finding.source_evidence
+
+    with pytest.raises(ValueError, match="retained signal net"):
+        replace(source, observed=source.observed.model_copy(update={"nets": {}}))
+
+    stale_path = replace(
+        source.pullup_paths[0],
+        resistance_ohms=source.pullup_paths[0].resistance_ohms + 1,
+    )
+    with pytest.raises(ValueError, match="match the retained native netlist"):
+        replace(source, pullup_paths=(stale_path,))
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

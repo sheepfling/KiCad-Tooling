@@ -3,22 +3,23 @@
 from __future__ import annotations
 
 import hashlib
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contracts import repo_path
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .evidence import digest
-from .pcb_drc_project_settings import PcbDrcExclusion, pcb_drc_exclusions
+from .pcb_drc_exclusion_report_source_capture import capture_pcb_drc_exclusion_report_source_scan
+from .pcb_drc_exclusion_report_source_models import PcbDrcExclusionReportSourceScan
+from .pcb_drc_project_settings import (
+    PcbDrcExclusion,
+    is_supported_pcb_drc_exclusion_version,
+)
 from .project_models import (
     ProjectConfig,
     ProjectKind,
 )
 from .source_state_models import SourceHashInventory
 
-_SUPPORTED_KICAD_VERSION = re.compile(r"10\.0\.\d+\Z")
 _PCB_DRC_EXCLUSION_RULE_ID: DesignLintRuleId = "pcb.drc_exclusion_present"
 
 
@@ -115,43 +116,41 @@ def source_bound_pcb_drc_exclusion_candidates(
     root: Path,
     config: ProjectConfig,
     source_hashes: SourceHashInventory,
-) -> tuple[Candidate, ...]:
+) -> tuple[PcbDrcExclusionCandidate, ...]:
     """Prompt to recheck each saved per-violation DRC exclusion in KiCad 10.0."""
     if config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
         return ()
-    if _SUPPORTED_KICAD_VERSION.fullmatch(config.kicad_version) is None:
+    if not is_supported_pcb_drc_exclusion_version(config.kicad_version):
         return ()
-
-    root = root.resolve()
-    relative = str(config.project)
-    settings_file = repo_path(root, relative)
-    expected_hash = source_hashes.get(relative)
-    if not settings_file.exists():
-        if expected_hash is not None:
-            raise ValueError("Source-bound KiCad project settings disappeared during inspection")
-        return ()
-    if not settings_file.is_file():
-        raise ValueError("KiCad project settings path is not a regular file")
-    if expected_hash is None:
-        raise ValueError("KiCad project settings are outside source-bound project inputs")
-    if digest(settings_file) != expected_hash:
-        raise ValueError("KiCad project settings differ from source-bound project inputs")
-
-    try:
-        document = settings_file.read_text(encoding="utf-8")
-        exclusions = pcb_drc_exclusions(document)
-    except (OSError, UnicodeError, ValueError, TypeError) as exc:
-        raise ValueError(f"{relative}: could not read supported PCB DRC exclusions: {exc}") from exc
-    if digest(settings_file) != expected_hash:
-        raise ValueError("KiCad project settings changed during design-lint inspection")
-
-    candidates: list[Candidate] = []
-    for exclusion in exclusions:
-        source_evidence = PcbDrcExclusionFindingEvidence(
-            source_path=relative,
-            source_sha256=expected_hash,
-            kicad_version=config.kicad_version,
-            exclusion=exclusion,
+    scan = capture_pcb_drc_exclusion_report_source_scan(root, config, source_hashes)
+    if scan.state in {
+        "MISSING_FROM_SOURCE_INVENTORY",
+        "SOURCE_CHANGED",
+        "INVALID_PATH",
+        "MALFORMED",
+    }:
+        raise ValueError(
+            f"could not read supported PCB DRC exclusions: {scan.detail or scan.state}"
         )
-        candidates.append(PcbDrcExclusionCandidate.from_source_evidence(source_evidence))
-    return tuple(candidates)
+    return pcb_drc_exclusion_candidates_from_report_source(scan)
+
+
+def pcb_drc_exclusion_candidates_from_report_source(
+    scan: PcbDrcExclusionReportSourceScan,
+) -> tuple[PcbDrcExclusionCandidate, ...]:
+    """Project exactly the exclusion rows retained by one report source scan."""
+    if scan.state != "SOURCE_BOUND" or scan.source_sha256 is None:
+        return ()
+    if not is_supported_pcb_drc_exclusion_version(scan.kicad_version):
+        return ()
+    return tuple(
+        PcbDrcExclusionCandidate.from_source_evidence(
+            PcbDrcExclusionFindingEvidence(
+                source_path=scan.project_path,
+                source_sha256=scan.source_sha256,
+                kicad_version=scan.kicad_version,
+                exclusion=exclusion,
+            )
+        )
+        for exclusion in scan.exclusions
+    )

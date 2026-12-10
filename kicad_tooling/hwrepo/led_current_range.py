@@ -14,7 +14,7 @@ from .led_current_models import (
     LedCurrentRequirement,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .netlist_pin_assignments import netlist_pin_evidence_index, netlist_pin_inventory_contains
 from .resistor_paths import direct_resistors, resistance_ohms
 
 
@@ -72,16 +72,8 @@ def evaluate_led_current_requirement(
         requirement.resistor.outer_pin,
         requirement.resistor.led_side_pin,
     )
-    pin_index = netlist_pin_net_index(observed)
+    pin_evidence = netlist_pin_evidence_index(observed)
     observed_pin_nets: dict[str, tuple[str, ...]] = {}
-    pin_evidence = {
-        pin.casefold()
-        for pin in (
-            *observed.pin_functions,
-            *observed.pin_electrical_types,
-            *(item for net_pins in observed.nets.values() for item in net_pins),
-        )
-    }
     for pin in mapped_pins:
         inventory = netlist_pin_inventory_contains(observed, pin)
         if inventory is None:
@@ -90,10 +82,10 @@ def evaluate_led_current_requirement(
         elif not inventory:
             issues.append(f"{pin} is absent from the native component-pin inventory")
             incomplete = True
-        if pin.casefold() not in pin_evidence:
+        if pin.casefold() not in pin_evidence.observed_pin_evidence_keys:
             issues.append(f"{pin} has no native pin evidence")
             incomplete = True
-        observed_pin_nets[pin] = tuple(sorted(pin_index.get(pin.casefold(), ())))
+        observed_pin_nets[pin] = tuple(sorted(pin_evidence.net_assignments.get(pin.casefold(), ())))
 
     expected_pin_functions = (
         (requirement.anode_pin, requirement.expected_anode_function),

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from .design_lint_report_models import DesignLintReport
+from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport, PcbSignalPathRuleCoverageReport
 
 
-def pcb_drc_rule_coverage_report_lines(report: DesignLintReport) -> list[str]:
+def pcb_drc_rule_coverage_report_lines(
+    *,
+    pair_rules: PcbDifferentialPairRuleCoverageReport,
+    signal_paths: PcbSignalPathRuleCoverageReport,
+) -> list[str]:
     """Render differential-pair and signal-path native DRC coverage."""
     lines: list[str] = []
-    pair_rules = report.pcb_differential_pair_rules
 
     lines.append(
         "PCB differential-pair DRC rule coverage: "
@@ -61,8 +64,6 @@ def pcb_drc_rule_coverage_report_lines(report: DesignLintReport) -> list[str]:
 
     if pair_rules.issue is not None:
         lines.append(f"  Coverage issue: {pair_rules.issue}")
-
-    signal_paths = report.pcb_signal_path_rules
 
     lines.append(
         "PCB signal-path DRC rule coverage: "

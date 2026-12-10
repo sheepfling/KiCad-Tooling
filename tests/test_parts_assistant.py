@@ -12,16 +12,17 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 from urllib.parse import urlencode
 
 import pytest
 
-from kicad_tooling.hwrepo.contract_coach import project_context
+from kicad_tooling.hwrepo.auto_cad_models import AutoCadItem, AutoCadReport
+from kicad_tooling.hwrepo.contract_coach import NetlistRunner
+from kicad_tooling.hwrepo.electrical_project_context import resolve_electrical_project_context
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
-    AutoCadItem,
-    AutoCadReport,
     CadBundleCheck,
     CadImportReport,
     CadSourceBundle,
@@ -33,7 +34,6 @@ from kicad_tooling.hwrepo.models import (
     PartCadComponent,
     PartPickerItem,
     PartPickerReport,
-    PartSelectionAssignment,
     PartSelectionMap,
     PartSelectionReport,
     PurchasingLine,
@@ -41,104 +41,11 @@ from kicad_tooling.hwrepo.models import (
     PurchasingPreferences,
     PurchasingReport,
 )
-from kicad_tooling.hwrepo.parts_assistant import Assistant, Form, create_server, render_html
+from kicad_tooling.hwrepo.parts_assistant import Assistant, create_server
+from kicad_tooling.hwrepo.parts_operation_models import PartsPreparationRequest
 from kicad_tooling.hwrepo.parts_workflow import input_hashes
 from tests.parts_assistant_fixtures import projected_order_preparation
 from tests.support import reference_root
-
-
-class FormTests(unittest.TestCase):
-    def test_form_rejects_duplicate_unknown_and_invalid_quantities(self) -> None:
-        with self.assertRaisesRegex(ValueError, "more than once"):
-            Form.decode(b"boards=1&boards=2")
-        for body in (
-            b"boards=1",
-            b"boards=1&spare_percent=0&spare_minimum=0&path=x",
-            b"boards=-1&spare_percent=0&spare_minimum=0",
-            b"boards=0&spare_percent=0&spare_minimum=0",
-            b"boards=1&spare_percent=101&spare_minimum=0",
-        ):
-            with self.subTest(body=body), self.assertRaises(ValueError):
-                Form.decode(body).quantities()
-        with self.assertRaises(ValueError):
-            Form.decode(b"path=/private/secret").assignments()
-        with self.assertRaises(ValueError):
-            Form.decode(b"part...%2FR1=identity").assignments()
-        with self.assertRaises(ValueError):
-            Form.decode(b"plan=anything").empty()
-
-    def test_form_converts_to_immutable_typed_values(self) -> None:
-        self.assertEqual(
-            Form.decode(b"part.R1=resistor-1k").assignments(),
-            (PartSelectionAssignment(reference="R1", part_id="resistor-1k"),),
-        )
-        self.assertEqual(
-            Form.decode(b"boards=4&spare_percent=10&spare_minimum=2").quantities(),
-            PurchasingPreferences(boards=4, spare_percent=10, spare_minimum=2),
-        )
-
-    def test_cad_source_form_accepts_only_exact_ids_and_bounded_expected_mpn(self) -> None:
-        self.assertEqual(Form.decode(b"id=C2040&expected_mpn=").cad_source(), ("C2040", None))
-        self.assertEqual(
-            Form.decode(b"id=C2040&expected_mpn=NE555P").cad_source(), ("C2040", "NE555P")
-        )
-        for body in (
-            "id=C2040",
-            "id=C2040&expected_mpn=&path=/tmp/model",
-            "id=C2040&expected_mpn=&refresh=true",
-            "id=&expected_mpn=",
-            "id=c2040&expected_mpn=",
-            "id=C0&expected_mpn=",
-            "id=C02040&expected_mpn=",
-            "id=C../2040&expected_mpn=",
-            "id=../C2040&expected_mpn=",
-            "id=https://example.test/C2040&expected_mpn=",
-            "id=C2040%0A&expected_mpn=",
-            "id=" + "C" + "1" * 32 + "&expected_mpn=",
-            "id=C2040&expected_mpn=%20NE555P",
-            "id=C2040&expected_mpn=NE555P%0A",
-            "id=C2040&expected_mpn=%7F",
-            "id=C2040&expected_mpn=" + "a" * 201,
-        ):
-            with self.subTest(body=body), self.assertRaises(ValueError):
-                Form.decode(body.encode()).cad_source()
-
-    def test_page_has_no_source_html_injection_or_download_json_workflow(self) -> None:
-        html = render_html("board<script>alert(1)</script>", PurchasingPreferences(), "nonce-safe")
-        self.assertNotIn("<script>alert(1)</script>", html)
-        self.assertIn("board&lt;script&gt;", html)
-        self.assertNotIn("innerHTML", html)
-        self.assertNotIn("Download selection", html)
-        self.assertIn("element('pre',report.diff)", html)
-        self.assertIn("$('scan').click()", html)
-        self.assertIn("Add matched models", html)
-        self.assertIn("filter(issue=>!shownIssues.has(issue))", html)
-        self.assertIn("CAD matching checks pads and preserves library model settings", html)
-        self.assertNotIn("confirms its library alignment", html)
-        self.assertIn("element('button','Send BOM to DigiKey')", html)
-        self.assertIn("action('digikey','handoff-status'", html)
-        self.assertIn("No API key is needed", html)
-        self.assertIn("link.rel='noopener noreferrer'", html)
-        self.assertIn("['boards','spare_percent','spare_minimum'].forEach", html)
-        self.assertIn("clearOrderView();", html)
-        self.assertIn("new URLSearchParams({review:report.receipt_dir})", html)
-        self.assertIn("Find CAD for a part", html)
-        self.assertIn("Add CAD to this project", html)
-        self.assertIn("Check STEP alignment", html)
-        self.assertIn("renderStepViews(parent)", html)
-        self.assertIn("['top','turned','bottom','angled']", html)
-        self.assertIn("Expected manufacturer part number (optional)", html)
-        self.assertIn("action('source-cad','source-status'", html)
-        self.assertIn("action('import-cad','source-status'", html)
-        self.assertIn("Checks compare files and pin numbers.", html)
-        self.assertIn("WRL model included", html)
-        self.assertIn(
-            "STEP export is not verified; review actual fit, dimensions and polarity.", html
-        )
-        self.assertIn("Source and review limits", html)
-        self.assertIn("Update PCB from Schematic (F8)", html)
-        self.assertIn("element('p','KiCad symbol: '+report.symbol_id)", html)
-        self.assertLess(html.index('id="source-heading"'), html.index('id="cad-heading"'))
 
 
 def _loopback_bind_available() -> bool:
@@ -255,7 +162,9 @@ class AssistantHttpTests(unittest.TestCase):
             receipt_directory=str(self.root / "build/provider-review"),
         )
 
-    def cad_import_report(self, *, status: str = "PLAN") -> CadImportReport:
+    def cad_import_report(
+        self, *, status: Literal["PLAN", "APPLIED", "BLOCKED"] = "PLAN"
+    ) -> CadImportReport:
         return CadImportReport(
             status=status,
             project_id="controller",
@@ -309,6 +218,12 @@ class AssistantHttpTests(unittest.TestCase):
 
     def test_cad_source_creates_fresh_typed_review_without_importing(self) -> None:
         source, planned = self.cad_source_report(), self.cad_import_report()
+        bundle_directory = source.bundle_directory
+        if not isinstance(bundle_directory, str):
+            raise TypeError("source report must include a bundle directory")
+        plan_path = planned.plan_path
+        if not isinstance(plan_path, str):
+            raise TypeError("import plan must include its plan path")
         with (
             patch("kicad_tooling.hwrepo.cad_source.fetch", return_value=source) as fetch,
             patch("kicad_tooling.hwrepo.cad_library.plan", return_value=planned) as plan,
@@ -323,13 +238,11 @@ class AssistantHttpTests(unittest.TestCase):
         self.assertEqual(review["import_plan"]["diff"], planned.diff)
         self.assertEqual(fetch.call_args.args[:2], (self.root, "C2040"))
         self.assertEqual(fetch.call_args.kwargs, {"expected_mpn": "TEST-1"})
-        self.assertEqual(
-            plan.call_args.args[:3], (self.root, "controller", Path(source.bundle_directory))
-        )
+        self.assertEqual(plan.call_args.args[:3], (self.root, "controller", Path(bundle_directory)))
         self.assertNotEqual(fetch.call_args.args[2], plan.call_args.args[3])
         self.assertTrue(fetch.call_args.args[2].is_relative_to(self.root / "build/parts"))
         self.assertTrue(plan.call_args.args[3].is_relative_to(self.root / "build/parts"))
-        self.assertEqual(self.state.sourced_plan, Path(planned.plan_path))
+        self.assertEqual(self.state.sourced_plan, Path(plan_path))
         self.assertEqual(self.state.sourcing_review_id, review["review_id"])
         self.assertNotEqual(review["review_id"], planned.plan_path)
         apply.assert_not_called()
@@ -648,7 +561,7 @@ class AssistantHttpTests(unittest.TestCase):
         receipt.mkdir(parents=True)
         csv = receipt / "bom.csv"
         csv.write_text("Reference,Quantity\nR1,2\n", encoding="utf-8")
-        _, _, source_hashes = project_context(self.root, "controller")
+        source_hashes = resolve_electrical_project_context(self.root, "controller").source_hashes
         report = PurchasingReport(
             project_id="controller",
             status="NEEDS_PARTS",
@@ -675,7 +588,7 @@ class AssistantHttpTests(unittest.TestCase):
         receipt.mkdir(parents=True)
         csv = receipt / "bom.csv"
         csv.write_text("original", encoding="utf-8")
-        _, _, source_hashes = project_context(self.root, "controller")
+        source_hashes = resolve_electrical_project_context(self.root, "controller").source_hashes
         self.state.order = PurchasingReport(
             project_id="controller",
             status="NEEDS_PARTS",
@@ -695,7 +608,7 @@ class AssistantHttpTests(unittest.TestCase):
         csv.write_text(
             "PartNumber,Quantity,CustomerReference\nRC0603FR-071KL,8,RES-1\n", encoding="utf-8"
         )
-        _, _, source_hashes = project_context(self.root, "controller")
+        source_hashes = resolve_electrical_project_context(self.root, "controller").source_hashes
         plan = PurchasingPlan(
             status="READY_FOR_ORDER_REVIEW",
             preferences=PurchasingPreferences(boards=3),
@@ -779,7 +692,29 @@ class AssistantHttpTests(unittest.TestCase):
         assert template.plan is not None
         projected = projected_order_preparation(template, template.plan)
 
-        with patch("kicad_tooling.hwrepo.parts_assistant.prepare", side_effect=projected):
+        def prepare_typed(
+            root: Path,
+            request: PartsPreparationRequest,
+            *,
+            runner: NetlistRunner | None = None,
+        ) -> PurchasingReport:
+            assert request.boards is not None
+            assert request.spare_percent is not None
+            assert request.spare_minimum is not None
+            assert runner is not None
+            return projected(
+                root,
+                request.project_id,
+                request.output,
+                runner,
+                boards=request.boards,
+                spare_percent=request.spare_percent,
+                spare_minimum=request.spare_minimum,
+            )
+
+        with patch(
+            "kicad_tooling.hwrepo.parts_assistant.prepare_request", side_effect=prepare_typed
+        ):
             first = json.loads(
                 self.request("POST", "order", "boards=1&spare_percent=0&spare_minimum=0")[2]
             )
@@ -848,10 +783,7 @@ class AssistantHttpTests(unittest.TestCase):
             self.assertEqual(self.request("GET", "download/digikey.csv")[0], 200)
             self.assertEqual(self.handoff()[2], body)
             send.assert_called_once()
-            with (
-                patch("kicad_tooling.hwrepo.parts_assistant.prepare", return_value=report),
-                patch("kicad_tooling.hwrepo.parts_assistant.save_report"),
-            ):
+            with patch("kicad_tooling.hwrepo.parts_assistant.prepare_request", return_value=report):
                 self.assertEqual(
                     self.request("POST", "order", "boards=3&spare_percent=0&spare_minimum=0")[0],
                     200,

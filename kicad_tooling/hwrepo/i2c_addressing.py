@@ -5,17 +5,20 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
 from types import MappingProxyType
 
+from .design_lint_component_map_identity import component_map_sha256
 from .i2c_address_models import (
     I2cAddressBitEvidence,
     I2cAddressCoverageReport,
     I2cAddressMap,
     I2cResponderAddressCoverageEntry,
     I2cResponderAddressRequirement,
+    I2cUnmappedResponderCoverage,
+    UnmappedI2cResponder,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 _I2C_ADDRESS_DEVICE_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
 _I2C_ADDRESS_PIN_ROLES = MappingProxyType(
@@ -33,16 +36,6 @@ def format_i2c_address(address: int | None) -> str:
     return "dynamic or unresolved" if address is None else f"0x{address:02X}"
 
 
-@dataclass(frozen=True, slots=True)
-class UnmappedI2cResponder:
-    """Likely I2C IC candidate not listed in the project-authored address map."""
-
-    reference: str
-    sda_pins: tuple[str, ...]
-    scl_pins: tuple[str, ...]
-    signal_pairs: tuple[tuple[str, str], ...]
-
-
 def i2c_signal_role(function: str) -> str | None:
     """Normalize the bounded native SDA/SCL function aliases used by I2C checks."""
     role_key = re.sub(r"[^a-z0-9]", "", function.casefold())
@@ -52,6 +45,8 @@ def i2c_signal_role(function: str) -> str | None:
 def unmapped_i2c_responders(
     observed: NetlistContract,
     specification: I2cAddressMap | None,
+    *,
+    pin_nets: NetlistPinNetIndex | None = None,
 ) -> tuple[UnmappedI2cResponder, ...]:
     """Find U/IC references with assigned SDA/SCL functions missing from the map.
 
@@ -60,10 +55,7 @@ def unmapped_i2c_responders(
     whether a part is an addressable responder, or whether the function metadata
     is correct.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    assignments = pin_nets if pin_nets is not None else netlist_pin_net_index(observed)
 
     mapped_references: set[str] = (
         {
@@ -88,7 +80,7 @@ def unmapped_i2c_responders(
         ):
             continue
         role = i2c_signal_role(function)
-        assigned_nets = pin_nets.get(pin.casefold(), set())
+        assigned_nets = assignments.get(pin.casefold(), frozenset())
         if role is None or len(assigned_nets) != 1:
             continue
         functions_by_reference.setdefault(canonical_reference, {}).setdefault(role, []).append(
@@ -127,6 +119,20 @@ def unmapped_i2c_responders(
     return tuple(findings)
 
 
+def scan_unmapped_i2c_responder_coverage(
+    observed: NetlistContract,
+    specification: I2cAddressMap | None,
+    netlist_sha256: str,
+) -> I2cUnmappedResponderCoverage:
+    """Capture the native responder hints with their map and netlist identities."""
+    return I2cUnmappedResponderCoverage(
+        status="COMPLETE",
+        address_map_sha256=(None if specification is None else component_map_sha256(specification)),
+        netlist_sha256=netlist_sha256,
+        responders=unmapped_i2c_responders(observed, specification),
+    )
+
+
 def _format_nets(nets: tuple[str, ...]) -> str:
     return ", ".join(nets) if nets else "unconnected"
 
@@ -137,7 +143,7 @@ def _address_entry(
     segment_scl: str,
     requirement: I2cResponderAddressRequirement,
     component_references: AbstractSet[str],
-    nets_by_pin: Mapping[str, AbstractSet[str]],
+    nets_by_pin: NetlistPinNetIndex,
     symbols_by_reference: Mapping[str, str],
     pin_functions: Mapping[str, str],
     known_pins: AbstractSet[str],
@@ -258,10 +264,7 @@ def scan_i2c_address_map(
     netlist_sha256: str,
 ) -> I2cAddressCoverageReport:
     """Resolve configured static addresses without guessing device pin roles."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
     symbols_by_reference = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
@@ -274,7 +277,7 @@ def scan_i2c_address_map(
     known_pins = {
         *(pin.casefold() for pin in observed.pin_functions),
         *(pin.casefold() for pin in observed.pin_electrical_types),
-        *(pin.casefold() for pins in observed.nets.values() for pin in pins),
+        *nets_by_pin,
     }
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
 
@@ -306,7 +309,13 @@ def scan_i2c_address_map(
     )
     return I2cAddressCoverageReport(
         status=status,
+        map_sha256=component_map_sha256(specification),
         netlist_sha256=netlist_sha256,
         entries=entries,
+        unmapped_responder_coverage=scan_unmapped_i2c_responder_coverage(
+            observed,
+            specification,
+            netlist_sha256,
+        ),
         issues=issues,
     )

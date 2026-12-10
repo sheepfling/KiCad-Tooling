@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint, text_report
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
 from kicad_tooling.hwrepo.design_lint_regulator_candidate_evidence import (
     RegulatorFeedbackCandidate,
 )
@@ -252,6 +253,7 @@ def test_exact_network_and_reference_bounds_pass() -> None:
     assert result.status == "PASS", result.issues
     coverage = result.regulator_feedback_coverage
     assert coverage.status == "COMPLETE"
+    assert coverage.map_sha256 == component_map_sha256(regulator_feedback_map())
     assert coverage.netlist_sha256 == "d" * 64
     entry = coverage.entries[0]
     assert entry.status == "COMPLETE"

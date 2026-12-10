@@ -19,3 +19,8 @@ class UsbDataPathCandidateInputs:
         if self.map_sha256 is not None and self.map_sha256 != expected:
             raise ValueError("USB data-path map digest must match its authored map")
         object.__setattr__(self, "map_sha256", expected)
+
+    def require_current_map(self, authored_map: UsbDataPathMap | None) -> None:
+        """Require the prepared map to remain the one admitted by policy."""
+        if self.authored_map != authored_map:
+            raise ValueError("Prepared USB data-path candidates must match the admitted policy map")

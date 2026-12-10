@@ -9,7 +9,6 @@ from typing import cast
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import NetlistContract, ProjectConfig, ProjectKind
@@ -17,6 +16,7 @@ from kicad_tooling.hwrepo.pcb_drc_global_severity_review import (
     warning_core_native_drc_check_candidates,
 )
 from tests.design_lint_fixtures import coach
+from tests.pcb_drc_candidate_identity_support import evaluate_pcb_drc as evaluate
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
 

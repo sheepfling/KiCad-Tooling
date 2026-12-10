@@ -11,6 +11,7 @@ from .governance_lint_inputs import GovernanceLintSharedInputs
 from .product import load_repository
 from .product_models import ProductRecord
 from .product_source_inputs import ProductRecordInput
+from .project_configuration_sources import ProjectConfigurationSelection
 from .project_models import ProjectRecord
 
 
@@ -33,6 +34,7 @@ def resolve_governance_lint_project_scope(
     requested: tuple[str, ...],
     registry_snapshot: ProjectRegistrySnapshot,
     shared_inputs: GovernanceLintSharedInputs,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> GovernanceLintProjectScope:
     """Resolve selected projects, dependent products, and catalog record IDs."""
     project_entries = registry_snapshot.by_id
@@ -65,6 +67,7 @@ def resolve_governance_lint_project_scope(
             product_index_document=shared_inputs.product_index,
             parts_catalog=shared_inputs.parts_document.value,
             interfaces_catalog=shared_inputs.interfaces_document.value,
+            project_configuration_selection=project_configuration_selection,
         )
         product_record_inputs = related.record_inputs
         dependent_ids = set(requested)

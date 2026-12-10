@@ -16,11 +16,20 @@ from tests.design_lint_fixtures.connector_footprint_peer_scope_cases import (
 from tests.design_lint_fixtures.connector_named_power_peer_cases import (
     named_connector_power_peer_cases,
 )
+from tests.design_lint_fixtures.connector_numeric_peer_open import (
+    numeric_peer_open_fixture_contracts,
+)
+from tests.design_lint_fixtures.connector_peer_missing_metadata_open import (
+    missing_metadata_open_peer_netlist,
+)
 from tests.design_lint_fixtures.connector_peer_pin_cases import peer_pin_case_contracts
 from tests.design_lint_fixtures.connector_power_cases import (
     connector_power_case_contracts,
     generic_component_power_input_cases,
     named_connector_power_pin_cases,
+)
+from tests.design_lint_fixtures.connector_power_control_qualifiers import (
+    connector_power_control_qualifier_cases,
 )
 from tests.design_lint_fixtures.connector_return_cases import (
     pwm_return_case_contracts,
@@ -47,11 +56,45 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
     observed.update(ret_return_label_case_contracts())
     observed.update(return_positive_rail_case_contracts())
     observed.update(peer_pin_case_contracts())
+    observed.update(numeric_peer_open_fixture_contracts())
     observed.update(connector_footprint_peer_scope_cases())
     observed.update(connector_same_voltage_power_input_cases())
+    observed.update(
+        {
+            "footprint-alias-peer-missing-metadata-all-open-fault": (
+                missing_metadata_open_peer_netlist(
+                    target_assignments=(None, None),
+                    anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+                    part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+                )
+            ),
+            "footprint-alias-peer-missing-metadata-all-open-control": (
+                missing_metadata_open_peer_netlist(
+                    target_assignments=(None, None),
+                    anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+                    missing_fields=(),
+                    part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+                )
+            ),
+            "footprint-alias-peer-missing-metadata-open-part-id-fault": (
+                missing_metadata_open_peer_netlist(
+                    anchor_assignments=("ANCHOR_J1", "ANCHOR_J2"),
+                    part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+                )
+            ),
+            "footprint-alias-peer-missing-metadata-open-part-id-control": (
+                missing_metadata_open_peer_netlist(
+                    target_assignments=("SHARED_PORT", "SHARED_PORT"),
+                    anchor_assignments=("ANCHOR_J1", "ANCHOR_J2"),
+                    part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+                )
+            ),
+        }
+    )
     observed.update(named_connector_peer_fixture_contracts())
     observed.update(named_connector_power_peer_cases())
     observed.update(connector_power_case_contracts())
+    observed.update(connector_power_control_qualifier_cases())
     observed.update(named_connector_power_pin_cases())
     observed.update(named_component_supply_pin_cases())
     observed.update(named_component_return_pin_cases())
@@ -76,6 +119,7 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
             ),
         }
     )
+    observed.update({})
     observed.update(
         {
             "peer-generic-power-input-fault": generic_peer_power_input_netlist(),

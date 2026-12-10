@@ -51,6 +51,7 @@ _NATIVE_KICAD_MODULES = frozenset(
         "tests/test_spi_generic_connector_native_fixture_lane.py",
         "tests/test_spi_peer_reference_native_fixture_lane.py",
         "tests/test_native_connector_return_lint.py",
+        "tests/test_connector_compound_power_qualifiers_native.py",
         "tests/test_pcb_access_native_fixture_lane.py",
         "tests/test_pcb_reference_plane_native_fixture_lane.py",
         "tests/test_pcb_switching_loop_native_fixture_lane.py",
@@ -78,6 +79,7 @@ _NATIVE_KICAD_MODULES = frozenset(
 _SLOW_MODULES = frozenset(
     {
         "tests/test_design_lint_determinism.py",
+        "tests/test_connector_compound_power_qualifiers_native.py",
         "tests/test_design_lint_determinism_generic_peer_pins.py",
         "tests/test_design_lint_determinism_power_input_peers.py",
         "tests/test_design_lint_determinism_spi_signal_named_rail.py",

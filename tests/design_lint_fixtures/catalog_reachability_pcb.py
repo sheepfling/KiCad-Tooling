@@ -21,8 +21,13 @@ from kicad_tooling.hwrepo.pcb_component_inventory_models import (
     PcbPopulationMismatch,
 )
 from kicad_tooling.hwrepo.pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
+from kicad_tooling.hwrepo.pcb_required_fitted_reference_checks import (
+    required_fitted_reference_map_sha256,
+)
 from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
+    PcbRequiredFittedReference,
     PcbRequiredFittedReferenceCoverage,
+    PcbRequiredFittedReferenceMap,
     PcbRequiredFittedReferenceMismatch,
 )
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
@@ -68,6 +73,17 @@ def pcb_rule_ids() -> set[str]:
     """Emit representative PCB inventory and custom-rule candidates."""
     netlist_sha256 = "f" * 64
     observed = NetlistContract(components={}, nets={})
+    required_fitted_reference_map = PcbRequiredFittedReferenceMap(
+        basis="synthetic active-rule reachability",
+        requirements=(
+            PcbRequiredFittedReference(
+                reference="U5",
+                footprint="Package_QFP:TQFP-48",
+                basis="required for synthetic rule reachability",
+            ),
+        ),
+    )
+    required_fitted_map_sha256 = required_fitted_reference_map_sha256(required_fitted_reference_map)
     coach = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-pcb-inventory",
@@ -76,6 +92,7 @@ def pcb_rule_ids() -> set[str]:
         source_hashes={
             "projects/synthetic/board.kicad_pcb": "a" * 64,
             "projects/synthetic/project.kicad_pcb": "a" * 64,
+            "projects/synthetic/kicad/controller.kicad_pcb": "b" * 64,
         },
     )
     inventory = PcbComponentInventoryCoverageReport(
@@ -130,7 +147,7 @@ def pcb_rule_ids() -> set[str]:
         required_fitted_reference_coverage=PcbRequiredFittedReferenceCoverage(
             status="COMPLETE",
             mode="block",
-            map_sha256="f" * 64,
+            map_sha256=required_fitted_map_sha256,
             requirement_count=1,
             mismatches=(
                 PcbRequiredFittedReferenceMismatch(
@@ -248,10 +265,22 @@ def pcb_rule_ids() -> set[str]:
         message="Synthetic source-bound courtyard-to-edge rule coverage is incomplete.",
         evidence={"source_path": ("projects/synthetic/controller.kicad_dru",)},
     )
+    explicit_thermal_pad_scope = Candidate(
+        rule_id="pcb.explicit_thermal_pad_scope_unreviewed",
+        subject="U1.9: EP (Synthetic:QFN)",
+        message="Synthetic explicit exposed-pad scope review prompt.",
+        evidence={"pin": ("U1.9",)},
+    )
+    thermal_via_coverage = Candidate(
+        rule_id="pcb.thermal_via_coverage",
+        subject="U1.9: thermal-via requirement",
+        message="Synthetic mapped thermal-via coverage is incomplete.",
+        evidence={"requirement_id": ("u1-thermal-pad",)},
+    )
     report = evaluate(
         coach.project_id,
         coach,
-        DesignLintPolicy(),
+        DesignLintPolicy(pcb_required_fitted_reference_map=required_fitted_reference_map),
         pcb_component_inventory_coverage=inventory,
         pcb_dru_rule_candidates=(
             ignored_rule,
@@ -262,6 +291,8 @@ def pcb_rule_ids() -> set[str]:
             casefold_custom_rule_names,
             conflicting_custom_rule_severity,
             mechanical_edge_rule,
+            explicit_thermal_pad_scope,
+            thermal_via_coverage,
         ),
         pcb_native_drc_candidates=(
             ignored_core_check,

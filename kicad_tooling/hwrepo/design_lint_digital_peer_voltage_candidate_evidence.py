@@ -6,6 +6,13 @@ from dataclasses import dataclass
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .digital_peer_voltage_models import (
+    DigitalPeerVoltageFindingEvidence,
+    DigitalPeerVoltageLinkEvidence,
+    DigitalPeerVoltageRailEvidence,
+    DigitalPeerVoltageReviewEvidence,
+    DigitalPeerVoltageScopeEvidence,
+)
 from .digital_peer_voltage_scan import format_nominal_voltage
 from .digital_peer_voltage_types import (
     DigitalPeerVoltageLintContext,
@@ -16,12 +23,43 @@ _SPI_PEER_VOLTAGE: DesignLintRuleId = "bus.spi_peer_voltage_review"
 _SERIAL_PEER_VOLTAGE: DesignLintRuleId = "bus.serial_peer_voltage_review"
 
 
-@dataclass(frozen=True, slots=True)
-class DigitalPeerVoltageFindingEvidence:
-    """One grouped native peer review and the authored-map scope used to assess it."""
-
-    peer: DigitalPeerVoltageReview
-    scope: DigitalPeerVoltageLintContext
+def digital_peer_voltage_finding_evidence(
+    peer: DigitalPeerVoltageReview,
+    scope: DigitalPeerVoltageLintContext,
+) -> DigitalPeerVoltageFindingEvidence:
+    """Capture the exact source fields used by a peer-voltage report candidate."""
+    return DigitalPeerVoltageFindingEvidence(
+        peer=DigitalPeerVoltageReviewEvidence(
+            interface=peer.interface,
+            output_reference=peer.output_reference,
+            input_reference=peer.input_reference,
+            output_rail=DigitalPeerVoltageRailEvidence(
+                net=peer.output_rail.net,
+                label_value=format_nominal_voltage(peer.output_rail.voltage_v),
+            ),
+            input_rail=DigitalPeerVoltageRailEvidence(
+                net=peer.input_rail.net,
+                label_value=format_nominal_voltage(peer.input_rail.voltage_v),
+            ),
+            links=tuple(
+                DigitalPeerVoltageLinkEvidence(
+                    net=item.net,
+                    output_pin=item.output_pin,
+                    output_function=item.output_function,
+                    output_type=item.output_type,
+                    input_pin=item.input_pin,
+                    input_function=item.input_function,
+                    input_type=item.input_type,
+                )
+                for item in peer.links
+            ),
+        ),
+        scope=DigitalPeerVoltageScopeEvidence(
+            state=scope.state,
+            source_path=scope.source_path,
+            source_sha256=scope.source_sha256,
+        ),
+    )
 
 
 def project_digital_peer_voltage_evidence(
@@ -37,9 +75,9 @@ def project_digital_peer_voltage_evidence(
         "output_component": (peer.output_reference,),
         "input_component": (peer.input_reference,),
         "output_supply_net": (peer.output_rail.net,),
-        "output_supply_label_value": (format_nominal_voltage(peer.output_rail.voltage_v),),
+        "output_supply_label_value": (peer.output_rail.label_value,),
         "input_supply_net": (peer.input_rail.net,),
-        "input_supply_label_value": (format_nominal_voltage(peer.input_rail.voltage_v),),
+        "input_supply_label_value": (peer.input_rail.label_value,),
         assignment_key: tuple(
             f"{link.net}: {link.output_pin} ({link.output_function}, {link.output_type}) -> "
             f"{link.input_pin} ({link.input_function}, {link.input_type})"

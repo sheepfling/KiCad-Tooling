@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Annotated, Literal, TypeAlias
 
 from pydantic import Field, StringConstraints, model_validator
 
 from .model_primitives import (
-    Digest,
     ElectricalPositive,
     FiniteMeasure,
     Identifier,
     NonEmptyText,
     NonNegativeMeasure,
+    PositiveCount,
     RepositoryPath,
     StrictModel,
 )
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 
 # Electrical analysis uses explicit engineering limits and model-review bindings.
 SpiceExpression = Annotated[
@@ -72,13 +72,47 @@ class SimulationMeasure(StrictModel):
         return self
 
 
+class TransientThresholdCrossing(StrictModel):
+    """One explicitly selected threshold event in a transient waveform."""
+
+    expression: SpiceExpression
+    threshold: FiniteMeasure
+    unit: Literal["V", "A"]
+    edge: Literal["rise", "fall", "cross"] = "rise"
+    occurrence: PositiveCount = 1
+    after_s: NonNegativeMeasure = 0
+
+
+class TransientDelayMeasure(StrictModel):
+    """Project-authored acceptable time between two transient threshold events."""
+
+    id: Identifier
+    basis: NonEmptyText
+    trigger: TransientThresholdCrossing
+    target: TransientThresholdCrossing
+    minimum_s: NonNegativeMeasure | None = None
+    maximum_s: NonNegativeMeasure | None = None
+
+    @model_validator(mode="after")
+    def bounded_delay(self) -> TransientDelayMeasure:
+        if self.minimum_s is None and self.maximum_s is None:
+            raise ValueError("A transient delay needs at least one acceptance limit")
+        if (
+            self.minimum_s is not None
+            and self.maximum_s is not None
+            and self.minimum_s > self.maximum_s
+        ):
+            raise ValueError("Transient delay minimum exceeds maximum")
+        return self
+
+
 class SimulationModel(StrictModel):
     id: Identifier
     basis: NonEmptyText
     deck: RepositoryPath
     # All paths are repository-relative. Includes must be explicitly inventoried.
-    model_sha256: Mapping[RepositoryPath, Digest]
-    source_sha256: Mapping[RepositoryPath, Digest]
+    model_sha256: SerializedPathDigestInventory
+    source_sha256: SerializedPathDigestInventory
     measures: Annotated[tuple[SimulationMeasure, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
@@ -87,6 +121,8 @@ class SimulationModel(StrictModel):
             raise ValueError("Bind the deck, all model dependencies, and reviewed design sources")
         if len({item.id for item in self.measures}) != len(self.measures):
             raise ValueError("Measurement IDs must be unique")
+        object.__setattr__(self, "model_sha256", freeze_path_digest_inventory(self.model_sha256))
+        object.__setattr__(self, "source_sha256", freeze_path_digest_inventory(self.source_sha256))
         return self
 
 
@@ -94,16 +130,23 @@ class TransientAnalysis(SimulationModel):
     analysis: Literal["tran"] = "tran"
     step_s: ElectricalPositive
     stop_s: ElectricalPositive
+    delay_measures: tuple[TransientDelayMeasure, ...] = ()
 
     @model_validator(mode="after")
     def transient_windows(self) -> TransientAnalysis:
         if self.step_s >= self.stop_s:
             raise ValueError("Transient step must be smaller than stop")
+        all_ids = tuple(measure.id for measure in (*self.measures, *self.delay_measures))
+        if len(all_ids) != len(set(all_ids)):
+            raise ValueError("Transient measure IDs must be unique")
         for measure in self.measures:
             if measure.stop > self.stop_s or measure.stop - measure.start < self.step_s:
                 raise ValueError(
                     "Transient measurement window is outside the run or below its step"
                 )
+        for measure in self.delay_measures:
+            if measure.trigger.after_s >= self.stop_s or measure.target.after_s >= self.stop_s:
+                raise ValueError("Transient crossing search starts at or after the run stop")
         return self
 
 

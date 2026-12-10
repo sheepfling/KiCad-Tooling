@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo import electrical_evidence
-from kicad_tooling.hwrepo.electrical import SimulationCase
-from kicad_tooling.hwrepo.models import ElectricalCheck
+from kicad_tooling.hwrepo import electrical_simulation_replay
+from kicad_tooling.hwrepo.electrical_artifact_access import ElectricalArtifactBytes
+from kicad_tooling.hwrepo.electrical_report_models import ElectricalAnalysisReport
+from kicad_tooling.hwrepo.model_primitives import RepositoryPath
 from tests.electrical_evidence_support import (
     ElectricalEvidenceWorkspace,
     reject_omitted_electrical_checks,
@@ -140,18 +141,24 @@ def test_native_netlist_evidence_changed_during_electrical_replay_is_rejected(
     with pytest.raises(ValueError):
         workspace.verify()
     target.write_bytes(original_bytes)
-    original = electrical_evidence.waveform_checks
+    original = electrical_simulation_replay.read_electrical_artifact
     changed = False
 
-    def mutate_after_read(path: Path, case: SimulationCase) -> tuple[ElectricalCheck, ...]:
+    def mutate_after_waveform_read(
+        directory: Path, report: ElectricalAnalysisReport, artifact_name: RepositoryPath
+    ) -> ElectricalArtifactBytes:
         nonlocal changed
-        checks = original(path, case)
-        if not changed:
+        artifact = original(directory, report, artifact_name)
+        if artifact_name.endswith("/waveforms.raw") and not changed:
             changed = True
             target.write_bytes(target.read_bytes() + b" ")
-        return checks
+        return artifact
 
-    monkeypatch.setattr(electrical_evidence, "waveform_checks", mutate_after_read)
+    monkeypatch.setattr(
+        electrical_simulation_replay,
+        "read_electrical_artifact",
+        mutate_after_waveform_read,
+    )
     with pytest.raises(ValueError, match="(Native netlist evidence changed|Evidence hash differs)"):
         workspace.verify()
     assert changed

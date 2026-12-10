@@ -34,11 +34,13 @@ from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
 from kicad_tooling.hwrepo.power_decoupling import PowerRailCapacitorGap
 from kicad_tooling.hwrepo.power_pin_paths import PowerInputSourcePathGap
 from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
+from kicad_tooling.hwrepo.power_series_capacitor_balance import series_capacitor_balance_reviews
 from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map, ic_decoupling_netlist
 from tests.design_lint_fixtures.power_pin_net_roles import (
     positive_supply_on_return_netlist,
     supply_pin_on_rail_netlist,
 )
+from tests.design_lint_fixtures.series_storage_balance import series_capacitor_netlist
 from tests.test_regulator_feedback import regulator_netlist
 from tests.test_regulator_required_passives import topology_map
 
@@ -171,6 +173,18 @@ from tests.test_regulator_required_passives import topology_map
                 "negative_rail_key": ("5V",),
             },
             id="named-negative-rail",
+        ),
+        pytest.param(
+            series_capacitor_balance_reviews(series_capacitor_netlist())[0],
+            "power.series_capacitor_balance_review",
+            {
+                "series_cells": ("C1=1000000000000pF", "C2=1000000000000pF"),
+                "series_nets": ("PACK_NEG", "MID", "PACK_POS"),
+                "cells_without_visible_shunts": ("C1", "C2"),
+                "visible_shunts_by_cell": ("C1=<none>", "C2=<none>"),
+                "minimum_capacitance_pf": ("100000000000",),
+            },
+            id="series-capacitor-balance-review",
         ),
     ],
 )

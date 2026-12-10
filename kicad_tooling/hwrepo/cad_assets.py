@@ -13,10 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from . import kicad_sexpr as sx
-from .contracts import lexical_absolute_path, read_model, repo_path, repo_path_is_within
-from .discovery import load_config, load_registry
+from .contracts import lexical_absolute_path, repo_path, repo_path_is_within
+from .discovery import load_registry
 from .model_population import validate_shared_model_roots
-from .project_models import ProjectManifest
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 
 
 class MissingFootprintError(ValueError):
@@ -188,13 +191,8 @@ def _safe_file(path: Path, roots: tuple[Path, ...]) -> Path:
     absolute = lexical_absolute_path(path)
     if not any(absolute.is_relative_to(root) for root in roots):
         raise ValueError(f"CAD asset escapes its declared source directory: {path}")
-    current = absolute
-    while True:
-        if current.is_symlink():
-            raise ValueError(f"Linked CAD asset is not an independent source: {path}")
-        if current.parent == current:
-            break
-        current = current.parent
+    if any(candidate.is_symlink() for candidate in (absolute, *absolute.parents)):
+        raise ValueError(f"Linked CAD asset is not an independent source: {path}")
     if not absolute.is_file():
         raise ValueError(f"CAD source is missing: {absolute}")
     return absolute
@@ -230,15 +228,17 @@ def _standard_locations(major: str, explicit: Path | None) -> tuple[tuple[Path, 
 
 
 def _library(
-    root: Path, project_id: str, nickname: str, explicit: Path | None
+    root: Path,
+    project_id: str,
+    nickname: str,
+    explicit: Path | None,
+    project_configuration_sources: ProjectConfigurationSources,
 ) -> tuple[_Library, str]:
-    registry = load_registry(root)
-    record = next((item for item in registry.projects if item.id == project_id), None)
-    if record is None:
-        raise ValueError(f"Unknown project {project_id!r}")
-    config = load_config(root, record.config)
-    manifest_path = repo_path(root, record.config)
-    manifest = read_model(manifest_path, ProjectManifest)
+    if project_configuration_sources.project.id != project_id:
+        raise ValueError("CAD library resolution belongs to another project")
+    registry = project_configuration_sources.registry.registry
+    config = project_configuration_sources.config
+    manifest = project_configuration_sources.entry.manifest
     validate_shared_model_roots(root, registry, manifest)
     roots = tuple(repo_path(root, name) for name in config.source_roots)
     project_dir = repo_path(root, config.project).parent
@@ -381,10 +381,15 @@ def _model_signature(
 
 
 def resolve_footprint(
-    root: Path, project_id: str, footprint_id: str, library_root: Path | None = None
+    root: Path,
+    project_id: str,
+    footprint_id: str,
+    library_root: Path | None = None,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ResolvedFootprint:
     """Read one exact footprint and every model paired by its authored expressions."""
     root = root.resolve()
+    sources = project_configuration_sources or capture_project_configuration_by_id(root, project_id)
     pieces = footprint_id.split(":")
     if len(pieces) != 2 or any(
         not value or any(char in value for char in "/\\$") or value in {".", ".."}
@@ -392,7 +397,7 @@ def resolve_footprint(
     ):
         raise ValueError("Choose an exact KiCad library:footprint identity")
     nickname, name = pieces
-    library, major = _library(root, project_id, nickname, library_root)
+    library, major = _library(root, project_id, nickname, library_root, sources)
     member = library.path / (name + ".kicad_mod")
     if not member.exists() and not member.is_symlink():
         if library.provenance.startswith("Project-declared"):
@@ -407,9 +412,7 @@ def resolve_footprint(
         raise ValueError("Resolved footprint's name differs from requested identity")
     if sx.sexpr_scalar(source, parent, "layer") != "F.Cu":
         raise ValueError("Library footprint must use the standard front-side coordinate system")
-    registry = load_registry(root)
-    record = next(item for item in registry.projects if item.id == project_id)
-    project_dir = repo_path(root, record.project).parent
+    project_dir = repo_path(root, sources.project.project).parent
     models: list[ResolvedModel] = []
     for model in sx.sexpr_nodes(source, parent, "model"):
         expression = source[model.start : model.end]

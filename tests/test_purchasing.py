@@ -19,7 +19,8 @@ from kicad_tooling.hwrepo.models import (
     PurchasingPreferences,
     PurchasingReport,
 )
-from kicad_tooling.hwrepo.purchasing import plan, read_components, write_csvs
+from kicad_tooling.hwrepo.purchasing import plan, read_components
+from kicad_tooling.hwrepo.purchasing_review_csv import write_csvs
 
 
 def part(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
@@ -12,6 +14,9 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
 )
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_spi_clock_select_label_candidate_evidence import (
+    SpiClockSelectLabelMismatchCandidate,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.spi_clock_select_label_mismatch import (
     spi_clock_select_label_mismatch_candidates,
@@ -65,10 +70,26 @@ def test_crossed_spi_clock_select_labels_are_reviewed() -> None:
     assert findings[0].evidence["net_role"] == ("chip_select",)
     assert findings[1].evidence["pin_role"] == ("chip_select",)
     assert findings[1].evidence["net_role"] == ("clock",)
+    assert isinstance(findings[0], SpiClockSelectLabelMismatchCandidate)
+    assert findings[0].source_evidence.observed == source
+    assert findings[0].source_evidence.group.reference == "U1"
     assert _report(source).status == "REVIEW"
     assert tuple(item.subject for item in _findings(_report(source))) == tuple(
         item.subject for item in candidates(source) if item.rule_id == RULE_ID
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_source_rejects_changed_netlist_and_report_projection() -> None:
+    candidate = spi_clock_select_label_mismatch_candidates(spi_clock_select_label_netlist())[0]
+    source = candidate.source_evidence
+
+    changed_netlist = source.observed.model_copy(update={"nets": {"SPI1_SCK": ("U1.1",)}})
+    with pytest.raises(ValueError, match="current assignment group"):
+        replace(source, observed=changed_netlist)
+
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("SPI1_SCK",)})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
+
 from .connector_comparison_scope_types import ConnectorComparisonScopes
+from .connector_footprint_peer_anchors import connector_footprint_peer_common_anchor_pin_numbers
+from .connector_footprint_peer_groups import complete_connector_footprint_peer_pin_inventory
 from .connector_identity import (
     connector_candidate_references,
     has_meaningful_pin_function,
@@ -15,6 +20,31 @@ from .connector_peer_pin_scan import (
     unique_peer_pin_majority,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index, netlist_pin_net_index
+
+
+def _numeric_part_id_common_anchors(
+    observed: NetlistContract,
+    assignments: Mapping[str, tuple[str, ...]],
+    target_pin_number: str,
+) -> tuple[str, ...]:
+    """Return exact common-net anchor pins for one numeric PART_ID peer scope."""
+    references = tuple(
+        sorted(
+            {pin.rpartition(".")[0] for pin in assignments},
+            key=lambda item: (item.casefold(), item),
+        )
+    )
+    inventory = complete_connector_footprint_peer_pin_inventory(observed, references)
+    if inventory is None:
+        return ()
+    return connector_footprint_peer_common_anchor_pin_numbers(
+        inventory.pin_numbers,
+        target_pin_number,
+        references,
+        inventory.displayed_numbers_by_reference,
+        netlist_pin_net_index(observed),
+    )
 
 
 def connector_peer_pin_assignment_outliers(
@@ -36,10 +66,7 @@ def connector_peer_pin_assignment_outliers(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    exact_pin_net_index = netlist_exact_pin_net_index(observed)
 
     grouped: dict[tuple[str, str], dict[str, tuple[str, ...]]] = {}
     symbols: dict[str, str] = {}
@@ -56,7 +83,7 @@ def connector_peer_pin_assignment_outliers(
         for pin_number in pin_numbers:
             pin = f"{reference}.{pin_number}"
             grouped.setdefault((symbol.casefold(), pin_number), {})[pin] = tuple(
-                sorted(pin_nets.get(pin, ()))
+                sorted(exact_pin_net_index.get(pin, frozenset()))
             )
             symbols[symbol.casefold()] = symbol
 
@@ -116,7 +143,21 @@ def connector_peer_pin_assignment_outliers(
     for group in part_id_scan.pin_groups:
         if any(len(nets) > 1 for nets in group.assignments.values()):
             continue
-        if has_meaningful_pin_function(group.pin_function):
+        numeric_function = re.fullmatch(r"[0-9]+", group.pin_function.strip()) is not None
+        common_anchors: tuple[str, ...] = ()
+        if numeric_function:
+            # Open numeric contacts are covered by the dedicated numeric-peer
+            # rule; this rule handles only fully assigned net outliers.
+            if any(not nets for nets in group.assignments.values()):
+                continue
+            common_anchors = _numeric_part_id_common_anchors(
+                observed,
+                dict(group.assignments),
+                group.pin_number,
+            )
+            if not common_anchors:
+                continue
+        elif has_meaningful_pin_function(group.pin_function):
             continue
         signatures = tuple(group.assignments.values())
         if len(set(signatures)) == 1:
@@ -153,6 +194,7 @@ def connector_peer_pin_assignment_outliers(
                 peer_identity_basis="part_id",
                 peer_identity=group.part_id,
                 peer_symbols=group.symbols,
+                common_anchor_pin_numbers=common_anchors,
             )
         )
 
@@ -216,10 +258,7 @@ def connector_peer_pin_assignment_divergences(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     grouped: dict[tuple[str, str], dict[str, tuple[str, ...]]] = {}
     symbols: dict[str, str] = {}
@@ -236,7 +275,7 @@ def connector_peer_pin_assignment_divergences(
         for pin_number in pin_numbers:
             pin = f"{reference}.{pin_number}"
             grouped.setdefault((symbol.casefold(), pin_number.casefold()), {})[pin] = tuple(
-                sorted(pin_nets.get(pin.casefold(), ()))
+                sorted(pin_net_index.get(pin.casefold(), frozenset()))
             )
             symbols[symbol.casefold()] = symbol
 
@@ -295,7 +334,17 @@ def connector_peer_pin_assignment_divergences(
             continue
         if len(set(assignments.values())) < 2 or unique_peer_pin_majority(assignments) is not None:
             continue
-        if has_meaningful_pin_function(group.pin_function):
+        numeric_function = re.fullmatch(r"[0-9]+", group.pin_function.strip()) is not None
+        common_anchors: tuple[str, ...] = ()
+        if numeric_function:
+            common_anchors = _numeric_part_id_common_anchors(
+                observed,
+                dict(assignments),
+                group.pin_number,
+            )
+            if not common_anchors:
+                continue
+        elif has_meaningful_pin_function(group.pin_function):
             continue
         missing_function_pins = tuple(sorted(assignments, key=lambda item: (item.casefold(), item)))
         part_id_results.append(
@@ -309,6 +358,7 @@ def connector_peer_pin_assignment_divergences(
                 peer_identity_basis="part_id",
                 peer_identity=group.part_id,
                 peer_symbols=group.symbols,
+                common_anchor_pin_numbers=common_anchors,
             )
         )
 

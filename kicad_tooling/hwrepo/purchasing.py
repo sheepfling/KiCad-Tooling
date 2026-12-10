@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import csv
-import io
 import re
 import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
@@ -70,8 +68,13 @@ def _excluded(properties: Mapping[str, str], name: str, reference: str) -> bool:
 
 def read_components(netlist_path: Path) -> tuple[PurchasingComponent, ...]:
     """Adapt an unfiltered KiCad XML netlist, rejecting ambiguous component data."""
+    return read_components_bytes(netlist_path.read_bytes())
+
+
+def read_components_bytes(content: bytes) -> tuple[PurchasingComponent, ...]:
+    """Adapt components from one already captured native-netlist byte stream."""
     try:
-        root = ET.parse(netlist_path).getroot()
+        root = ET.fromstring(content)
     except ET.ParseError as error:
         raise ValueError(f"Malformed native netlist: {error}") from error
     sections = root.findall("components")
@@ -363,116 +366,3 @@ def plan(
         findings=tuple(findings),
         excluded_references=excluded,
     )
-
-
-def safe_spreadsheet_cell(value: str) -> str:
-    """Validate source text before placing it in a spreadsheet-readable export."""
-    if any(ord(character) < 32 or ord(character) == 127 for character in value):
-        raise ValueError("CSV text contains a control character; correct the source metadata")
-    if value.lstrip().startswith(("=", "+", "-", "@")):
-        raise ValueError("CSV text could be a spreadsheet formula; correct the source metadata")
-    return value
-
-
-def review_csv_text(rows: tuple[tuple[str, ...], ...]) -> str:
-    stream = io.StringIO(newline="")
-    writer = csv.writer(stream, lineterminator="\n")
-    for row in rows:
-        writer.writerow(tuple(safe_spreadsheet_cell(value) for value in row))
-    return stream.getvalue()
-
-
-def write_csvs(output_dir: Path, purchase_plan: PurchasingPlan) -> tuple[str, ...]:
-    """Write fresh CSVs after all cells validate; never create a partial order file."""
-    components = {component.reference: component for component in purchase_plan.components}
-    covered: set[str] = set()
-    review_rows: list[tuple[str, ...]] = [
-        (
-            "Reference",
-            "Value",
-            "Footprint",
-            "PART_ID",
-            "Manufacturer",
-            "MPN",
-            "DNP",
-            "Exclude from BOM",
-            "Per Board",
-            "Required",
-            "Spares",
-            "Order Quantity",
-            "Issue Codes",
-        )
-    ]
-    for line in purchase_plan.lines:
-        covered.update(line.references)
-        issue_codes = "; ".join(
-            finding.code
-            for finding in purchase_plan.findings
-            if not finding.references or set(line.references) & set(finding.references)
-        )
-        review_rows.append(
-            (
-                "; ".join(line.references),
-                components[line.references[0]].value,
-                line.footprint,
-                line.part_id,
-                line.manufacturer,
-                line.mpn,
-                "no",
-                "no",
-                str(line.per_board),
-                str(line.required),
-                str(line.spares),
-                str(line.quantity),
-                issue_codes,
-            )
-        )
-    for component in purchase_plan.components:
-        if component.reference in covered:
-            continue
-        issue_codes = "; ".join(
-            finding.code
-            for finding in purchase_plan.findings
-            if not finding.references or component.reference in finding.references
-        )
-        review_rows.append(
-            (
-                component.reference,
-                component.value,
-                component.footprint,
-                component.part_id or "",
-                "",
-                "",
-                "yes" if component.dnp else "no",
-                "yes" if component.exclude_from_bom else "no",
-                "",
-                "",
-                "",
-                "",
-                issue_codes,
-            )
-        )
-    contents = {"bom.csv": review_csv_text(tuple(review_rows))}
-    if purchase_plan.status == "READY_FOR_ORDER_REVIEW":
-        if purchase_plan.findings or not purchase_plan.lines:
-            raise ValueError("Ready purchasing plan cannot have findings or no order lines")
-        order_rows = (("Part Number", "Quantity", "Customer Reference"),) + tuple(
-            (line.order_number, str(line.quantity), line.part_id) for line in purchase_plan.lines
-        )
-        contents["digikey.csv"] = review_csv_text(order_rows)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for name in contents:
-        if (output_dir / name).exists() or (output_dir / name).is_symlink():
-            raise ValueError(f"Refusing to replace existing purchasing output: {name}")
-    written: list[Path] = []
-    try:
-        for name, content in contents.items():
-            path = output_dir / name
-            with path.open("x", newline="", encoding="utf-8") as stream:
-                written.append(path)
-                stream.write(content)
-    except OSError:
-        for path in written:
-            path.unlink(missing_ok=True)
-        raise
-    return tuple(contents)

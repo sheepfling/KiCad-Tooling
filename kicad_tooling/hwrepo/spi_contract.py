@@ -15,23 +15,15 @@ from kicad_tooling.hwrepo.spi_models import (
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 from .spi_bias_array_paths import spi_bias_array_checks
 
 
 def spi_checks(spec: SpiAnalysis, observed: NetlistContract) -> tuple[ElectricalCheck, ...]:
     """Compare authored SPI roles and membership with exact native pin/net evidence."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.known_pin_keys
     components = {
         reference.casefold(): (reference, component)
         for reference, component in observed.components.items()

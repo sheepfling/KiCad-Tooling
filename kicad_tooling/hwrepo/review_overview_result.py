@@ -5,7 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from .review_overview_evidence import ReviewContext, checked_link
-from .review_overview_models import OverviewItem, OverviewKind, OverviewLink
+from .review_overview_models import (
+    OverviewItem,
+    OverviewKind,
+    OverviewLink,
+    OverviewOutcomeText,
+)
 from .source_state_models import SourceHashInventory
 
 
@@ -14,7 +19,7 @@ def receipt_result(
     kind: OverviewKind,
     path: Path,
     report_hash: str,
-    status: str,
+    status: OverviewOutcomeText,
     *,
     source_hashes: SourceHashInventory | None = None,
     source_commit: str | None = None,

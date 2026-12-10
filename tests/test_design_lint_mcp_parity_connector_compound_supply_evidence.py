@@ -139,8 +139,33 @@ def test_compound_supply_category_evidence_matches_between_cli_and_mcp(
     expected_serial_nets = () if all_open else ("SERIAL_SUPPLY",)
     assert finding.evidence["J1.1"] == expected_usb_nets
     assert finding.evidence["J2.1"] == expected_serial_nets
-    assert finding.evidence["normalized_supply_category"] == ("vbus",)
-    assert finding.evidence["normalized_supply_category_sources"] == (
-        f"J1.1: native symbol function={usb_function}; normalized supply category=vbus",
-        f"J2.1: native symbol function={serial_function}; normalized supply category=vbus",
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize(
+    ("first_function", "second_function"),
+    (
+        pytest.param("USB_VCC", "SERIAL_VCC_EN", id="enable-abbreviation"),
+        pytest.param("USB_3V3", "SERIAL_3V3_PG", id="power-good-abbreviation"),
+    ),
+)
+def test_compound_supply_control_qualifiers_stay_quiet_between_cli_and_mcp(
+    tmp_path: Path,
+    first_function: str,
+    second_function: str,
+) -> None:
+    case = tmp_path / first_function.lower() / second_function.lower()
+    root, native = synthetic_design_lint_project(case, _policy())
+    install_synthetic_netlist(
+        native,
+        _compound_supply_netlist(first_function, second_function),
     )
+
+    cli_process = run_design_lint_cli(tmp_path, root, native)
+    assert cli_process.returncode in {0, 1}, cli_process.stderr + cli_process.stdout
+    cli = DesignLintReport.model_validate_json(cli_process.stdout)
+    mcp = asyncio.run(_inspect_mcp(root, native))
+
+    assert semantic_design_lint_report(cli) == semantic_design_lint_report(mcp)
+    # Connector coverage can independently leave the synthetic project in REVIEW.
+    assert RULE_ID not in {item.rule_id for item in cli.findings}

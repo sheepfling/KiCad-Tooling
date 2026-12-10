@@ -99,6 +99,15 @@ def test_unsupported_or_unfitted_topologies_remain_unclassified(
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_case_variant_gate_occurrence_remains_ambiguous() -> None:
+    observed = netlist()
+    nets = dict(observed.nets)
+    nets["GATE"] = (*nets["GATE"], "q1.2")
+
+    assert findings(lint(observed.model_copy(update={"nets": nets}))) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_rule_defaults_off_and_policy_can_block_disable_or_ignore() -> None:
     fault = netlist()
     default = lint(fault, mode=None)

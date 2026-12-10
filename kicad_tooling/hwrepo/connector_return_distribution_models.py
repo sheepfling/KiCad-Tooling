@@ -106,6 +106,7 @@ class ConnectorReturnDistributionCoverageReport(StrictModel):
         "Counts explicitly role-classified connector contacts for project-scoped signal/return "
         "ratios. It does not assert net equality, electrical capacity, or PCB continuity."
     )
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     interface_catalog_sha256: Digest | None = None
     entries: tuple[ConnectorReturnDistributionEntry, ...] = ()
@@ -113,6 +114,8 @@ class ConnectorReturnDistributionCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def source_bound_when_configured(self) -> ConnectorReturnDistributionCoverageReport:
+        if self.status != "NOT_REQUESTED" and self.map_sha256 is None:
+            raise ValueError("Configured return-distribution coverage must bind its authored map")
         if self.status in {"COMPLETE", "INCOMPLETE"} and (
             self.netlist_sha256 is None or self.interface_catalog_sha256 is None
         ):

@@ -31,6 +31,18 @@ from .connector_footprint_named_signal_divergence import (
 from .connector_footprint_named_signal_mode_dependent_open import (
     footprint_named_signal_mode_dependent_open_outlier_candidates,
 )
+from .connector_footprint_passive_return_divergence import (
+    evaluate_footprint_passive_return_assignment_divergence,
+)
+from .connector_footprint_passive_supply_all_open import (
+    evaluate_footprint_passive_supply_all_open,
+)
+from .connector_footprint_passive_supply_divergence import (
+    evaluate_footprint_passive_supply_assignment_divergence,
+)
+from .connector_footprint_passive_supply_open import (
+    footprint_passive_supply_open_outlier_candidates,
+)
 from .connector_footprint_peer_metadata import (
     connector_footprint_peer_pin_metadata_assignment_divergences,
 )
@@ -39,6 +51,9 @@ from .connector_footprint_peer_metadata_open import (
 )
 from .connector_footprint_peer_missing_metadata import (
     connector_footprint_peer_pin_missing_metadata_assignment_divergences,
+)
+from .connector_footprint_peer_missing_metadata_all_open import (
+    connector_footprint_peer_pin_missing_metadata_all_open,
 )
 from .connector_footprint_peer_missing_metadata_open import (
     connector_footprint_peer_pin_missing_metadata_open_outliers,
@@ -71,9 +86,10 @@ from .connector_footprint_signal_output import (
 )
 from .connector_identity import pin_function_is_generic
 from .design_lint_connector_footprint_candidate_evidence import (
-    ConnectorFootprintPeerPinCandidate,
+    connector_footprint_peer_pin_candidate,
 )
 from .design_lint_types import Candidate
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
@@ -82,12 +98,15 @@ def connector_footprint_peer_pin_candidates(
     declared_references: tuple[str, ...] = (),
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
     connector_coverage: ConnectorCoverageReport | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Create review prompts when footprint-similar connector pin assignments differ."""
     scan = scan_connector_footprint_peer_pin_assignments(
         observed,
         declared_references,
         peer_assignment_groups,
+        netlist_sha256=netlist_sha256,
     )
     metadata_divergences = connector_footprint_peer_pin_metadata_assignment_divergences(
         observed,
@@ -106,29 +125,18 @@ def connector_footprint_peer_pin_candidates(
         declared_references,
         peer_assignment_groups,
     )
+    missing_metadata_all_open = connector_footprint_peer_pin_missing_metadata_all_open(
+        observed,
+        declared_references,
+        peer_assignment_groups,
+    )
     metadata_open_outliers = connector_footprint_peer_pin_metadata_open_outliers(
         observed,
         declared_references,
         peer_assignment_groups,
     )
     divergence_candidates = tuple(
-        ConnectorFootprintPeerPinCandidate.from_source_evidence(
-            item,
-            subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
-            message=(
-                "Fitted connector instances with distinct native symbols share the same value, "
-                "footprint, complete pin inventory, and matching pin-function and electrical-type "
-                "metadata. Their generic contacts use different assigned nets while another "
-                "contact shares a net. Review the approved pinout and intended port isolation; "
-                "these similarity clues do not prove the contacts should be common."
-                + (
-                    " The comparison is scoped to a source-reviewed peer-assignment group."
-                    if item.peer_assignment_group is not None
-                    else ""
-                )
-            ),
-        )
-        for item in scan.divergences
+        connector_footprint_peer_pin_candidate(item) for item in scan.divergences
     )
     named_signal_divergence = evaluate_footprint_named_signal_assignment_divergence(scan)
     named_power_input_divergence = evaluate_footprint_named_power_input_assignment_divergence(scan)
@@ -139,10 +147,14 @@ def connector_footprint_peer_pin_candidates(
         scan
     )
     named_passive_divergence = evaluate_footprint_named_passive_assignment_divergence(scan)
+    passive_supply_divergence = evaluate_footprint_passive_supply_assignment_divergence(scan)
+    passive_return_divergence = evaluate_footprint_passive_return_assignment_divergence(scan)
+    passive_supply_all_open = evaluate_footprint_passive_supply_all_open(scan)
     return (
         *metadata_divergences,
         *missing_metadata_divergences,
         *missing_metadata_open_outliers,
+        *missing_metadata_all_open,
         *metadata_open_outliers,
         *divergence_candidates,
         *reviewed_unanchored_connector_alias_divergences(scan, connector_coverage),
@@ -156,6 +168,10 @@ def connector_footprint_peer_pin_candidates(
         *named_signal_all_open.candidates,
         *named_power_output_divergence.candidates,
         *named_passive_divergence.candidates,
+        *passive_supply_divergence.candidates,
+        *passive_return_divergence.candidates,
+        *passive_supply_all_open.candidates,
+        *footprint_passive_supply_open_outlier_candidates(scan, connector_coverage),
         *_footprint_peer_pin_open_candidates(scan),
         *footprint_named_power_input_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_signal_input_open_outlier_candidates(scan, connector_coverage),
@@ -172,23 +188,7 @@ def _footprint_peer_pin_open_candidates(
 ) -> tuple[Candidate, ...]:
     """Review generic pin contacts left open on a subset of footprint peers."""
     return tuple(
-        ConnectorFootprintPeerPinCandidate.from_source_evidence(
-            item,
-            subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
-            message=(
-                "Fitted connector instances with distinct native symbols share the same value, "
-                "footprint, complete pin inventory, and matching pin-function and electrical-type "
-                "metadata. This generic contact is assigned on some peers and unassigned on others, "
-                "while a separate contact has one common assigned net. Review the approved pinout "
-                "for an intentional open or a missing connection; similarity does not prove that "
-                "this contact must connect."
-                + (
-                    " The comparison is scoped to a source-reviewed peer-assignment group."
-                    if item.peer_assignment_group is not None
-                    else ""
-                )
-            ),
-        )
+        connector_footprint_peer_pin_candidate(item)
         for item in scan.open_outliers
         if pin_function_is_generic(item.pin_function)
     )
@@ -199,22 +199,6 @@ def _footprint_peer_pin_all_open_candidates(
 ) -> tuple[Candidate, ...]:
     """Create opt-in review prompts for generic contacts open on every alias peer."""
     return tuple(
-        ConnectorFootprintPeerPinCandidate.from_source_evidence(
-            item,
-            subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
-            message=(
-                "Fitted connector instances with distinct native symbols share the same value, "
-                "footprint, complete pin inventory, and matching pin-function and electrical-type "
-                "metadata. This generic contact is unassigned on every compared peer, while a "
-                "separate contact has one common assigned net. Review the approved pinout for an "
-                "intentionally unused contact or a missing connection; these similarity clues do "
-                "not establish that the contact must connect."
-                + (
-                    " The comparison is scoped to a source-reviewed peer-assignment group."
-                    if item.peer_assignment_group is not None
-                    else ""
-                )
-            ),
-        )
+        connector_footprint_peer_pin_candidate(item)
         for item in scan.all_open
     )

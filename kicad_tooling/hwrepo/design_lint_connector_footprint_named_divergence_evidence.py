@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Literal, TypeAlias
 
 from .connector_footprint_peer_assignments import (
@@ -33,14 +35,96 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_output_assignment_divergence",
     "connector.footprint_named_signal_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence",
+    "connector.footprint_passive_supply_assignment_divergence",
+    "connector.footprint_passive_return_assignment_divergence",
+]
+ConnectorFootprintNamedStandardDivergenceRuleId: TypeAlias = Literal[
+    "connector.footprint_named_power_input_assignment_divergence",
+    "connector.footprint_named_power_output_assignment_divergence",
+    "connector.footprint_named_signal_assignment_divergence",
+    "connector.footprint_named_passive_assignment_divergence",
+    "connector.footprint_passive_supply_assignment_divergence",
 ]
 
-_RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = {
-    "connector.footprint_named_power_input_assignment_divergence": frozenset({"power_in"}),
-    "connector.footprint_named_power_output_assignment_divergence": frozenset({"power_out"}),
-    "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
-    "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
-}
+_RULE_ELECTRICAL_TYPES: Mapping[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = (
+    MappingProxyType(
+        {
+            "connector.footprint_named_power_input_assignment_divergence": frozenset({"power_in"}),
+            "connector.footprint_named_power_output_assignment_divergence": frozenset(
+                {"power_out"}
+            ),
+            "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
+            "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
+            "connector.footprint_passive_supply_assignment_divergence": frozenset({"passive"}),
+            "connector.footprint_passive_return_assignment_divergence": frozenset({"passive"}),
+        }
+    )
+)
+
+_SUPPLY_FUNCTION_RULE = "connector.footprint_passive_supply_assignment_divergence"
+_RETURN_FUNCTION_RULE = "connector.footprint_passive_return_assignment_divergence"
+
+
+def connector_footprint_named_divergence_subject(
+    value: str,
+    footprint: str,
+    pin_number: str,
+    pin_function: str,
+) -> str:
+    """Format the stable subject shared by named footprint-divergence findings."""
+    return f"{value} [{footprint}] pin {pin_number} ({pin_function})"
+
+
+def connector_footprint_named_divergence_message(
+    rule_id: ConnectorFootprintNamedStandardDivergenceRuleId,
+    peer_assignment_group: str | None,
+) -> str:
+    """Render the existing rule-specific review prompt for scan and report routes."""
+    match rule_id:
+        case "connector.footprint_named_signal_assignment_divergence":
+            message = (
+                "Fitted connectors with distinct native symbols share the same value, footprint, "
+                "complete pin inventory, and matching per-pin metadata. This explicitly named "
+                "signal contact is assigned to different nets while a separate contact has one "
+                "common assigned net. Review the approved pinout and intended isolation; these "
+                "similarity clues do not prove the assignments are wrong or should be joined."
+            )
+        case "connector.footprint_named_power_input_assignment_divergence":
+            message = (
+                "Fitted connectors with distinct native symbols share the same value, footprint, "
+                "complete pin inventory, and matching per-pin metadata. This explicitly named "
+                "power-input contact is assigned to different nets while a separate contact has "
+                "one common assigned net. Review the approved pinout and intended power-domain "
+                "separation; similarity does not prove the assignments are wrong or should be "
+                "joined."
+            )
+        case "connector.footprint_named_power_output_assignment_divergence":
+            message = (
+                "Fitted connectors with distinct native symbols share the same value, footprint, "
+                "complete pin inventory, and matching per-pin metadata. This explicitly named "
+                "power-output contact is assigned to different nets while a separate contact has "
+                "one common assigned net. Review the approved pinout and intended output-domain "
+                "separation; similarity does not prove the assignments are wrong or should be "
+                "joined."
+            )
+        case "connector.footprint_named_passive_assignment_divergence":
+            message = (
+                "Fitted connectors with distinct native symbols share the same value, footprint, "
+                "complete pin inventory, and matching per-pin metadata. This explicitly named "
+                "passive contact is assigned to different nets while a separate contact has one "
+                "common assigned net. Review the approved pinout and intended domain separation; "
+                "similarity does not prove the assignments are wrong or should be joined."
+            )
+        case "connector.footprint_passive_supply_assignment_divergence":
+            message = (
+                "Fitted connector aliases with complete matching pin metadata assign this named "
+                "passive supply contact to different nets while another contact shares one net. "
+                "Review whether the separate sources, switches, filters, or power domains are "
+                "intentional; the name and peer match do not prove the nets should be joined."
+            )
+    if peer_assignment_group is not None:
+        message += " The comparison is scoped to a source-reviewed peer-assignment group."
+    return message
 
 
 def _group_and_inventory(
@@ -89,10 +173,13 @@ def _group_and_inventory(
     return peer_group, references, inventory
 
 
-def _validate_current_divergence(
+def validate_current_connector_footprint_named_divergence(
     source: ConnectorFootprintPeerPinScanSource,
     divergence: ConnectorFootprintPeerPinNamedDivergence,
+    *,
+    require_common_anchor: bool = True,
 ) -> None:
+    """Match one named peer divergence and optional anchor requirement to native source."""
     peer_group, references, inventory = _group_and_inventory(source, divergence)
     observed = source.observed
     pin_nets = netlist_pin_net_index(observed)
@@ -206,8 +293,8 @@ def _validate_current_divergence(
         for reference in references
     }
     expected_assignments = {
-        pin.rpartition(".")[0].casefold(): connector_footprint_peer_pin_assignments(pin_nets, pin)
-        for pin in divergence.assignments
+        pin.rpartition(".")[0].casefold(): tuple(nets)
+        for pin, nets in divergence.assignments.items()
     }
     if current_assignments != expected_assignments or any(
         len(nets) != 1 for nets in current_assignments.values()
@@ -242,7 +329,9 @@ def _validate_current_divergence(
             )
         )
     )
-    if current_anchors != divergence.common_anchor_pin_numbers or not current_anchors:
+    if current_anchors != divergence.common_anchor_pin_numbers or (
+        require_common_anchor and not current_anchors
+    ):
         raise ValueError("Connector named divergence anchors must match the current native nets")
 
 
@@ -257,13 +346,20 @@ class ConnectorFootprintNamedDivergenceEvidence:
         expected_type = _RULE_ELECTRICAL_TYPES[self.rule_id]
         if self.divergence.pin_electrical_type.strip().casefold() not in expected_type:
             raise ValueError("Connector divergence rule must match native electrical type")
+        is_supply_function = is_named_supply_function(self.divergence.pin_function)
+        is_return = is_return_function(self.divergence.pin_function)
         if (
             pin_function_is_generic(self.divergence.pin_function)
-            or is_named_supply_function(self.divergence.pin_function)
-            or is_return_function(self.divergence.pin_function)
+            or (is_return and self.rule_id != _RETURN_FUNCTION_RULE)
+            or (is_supply_function and self.rule_id != _SUPPLY_FUNCTION_RULE)
+            or (self.rule_id == _SUPPLY_FUNCTION_RULE and not is_supply_function)
+            or (self.rule_id == _RETURN_FUNCTION_RULE and not is_return)
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
-        _validate_current_divergence(self.divergence.source, self.divergence)
+        validate_current_connector_footprint_named_divergence(
+            self.divergence.source,
+            self.divergence,
+        )
 
 
 def project_connector_footprint_named_divergence(

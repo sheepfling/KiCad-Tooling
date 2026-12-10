@@ -17,6 +17,7 @@ pytestmark = [
 from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
+from kicad_tooling.hwrepo.design_lint_text_report import text_report
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import ValidationSummary
@@ -53,6 +54,11 @@ class _DesignLintMcpParityReportCases(DesignLintMcpParityReportHarness):
             self.assertEqual(
                 vendor_pair_finding.evidence["alias_symbol"],
                 ("Synthetic:VendorDifferentialDevice",),
+            )
+            assert (
+                f"{vendor_pair_finding.disposition} [{vendor_pair_finding.rule_id}] "
+                f"(mode: {vendor_pair_finding.mode}) {vendor_pair_finding.subject}"
+                in text_report(uncovered)
             )
             source_text = netlist.read_text(encoding="utf-8")
             control_text = source_text

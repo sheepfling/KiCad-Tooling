@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import get_args
 
-from .verification_history_evidence import SavedSnapshot
-from .verification_history_models import HistoryStageChange, StageState
+from .verification_history_models import HistoryStageChange, StageName, StageState
+from .verification_history_snapshot_models import SavedSnapshot
 
-_STAGES = (
+_STAGES: tuple[StageName, ...] = (
     "verification",
     "portable",
     "doctor",
@@ -18,7 +18,7 @@ _STAGES = (
 )
 
 
-def _state(snapshot: SavedSnapshot, stage: str) -> StageState:
+def _state(snapshot: SavedSnapshot, stage: StageName) -> StageState:
     report = snapshot.verification
     if report is not None:
         value = report if stage == "verification" else getattr(report, stage)
@@ -38,11 +38,17 @@ def _state(snapshot: SavedSnapshot, stage: str) -> StageState:
     return "UNAVAILABLE"
 
 
+def stage_states(snapshot: SavedSnapshot) -> tuple[tuple[StageName, StageState], ...]:
+    """Return all saved stage states without converting missing evidence to NOT_RUN."""
+    return tuple((name, _state(snapshot, name)) for name in _STAGES)
+
+
 def stage_changes(before: SavedSnapshot, after: SavedSnapshot) -> tuple[HistoryStageChange, ...]:
     """A missing or changed summary never becomes a recorded NOT_RUN stage."""
     result: list[HistoryStageChange] = []
-    for name in _STAGES:
-        previous, current = _state(before, name), _state(after, name)
+    for (name, previous), (_, current) in zip(
+        stage_states(before), stage_states(after), strict=True
+    ):
         result.append(
             HistoryStageChange(
                 name=name,

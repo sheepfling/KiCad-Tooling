@@ -15,6 +15,8 @@ from kicad_tooling.hwrepo.connector_footprint_peer_unanchored_coverage_review im
 )
 from kicad_tooling.hwrepo.design_lint_connector_unanchored_coverage_evidence import (
     ConnectorUnanchoredCoverageCandidate,
+    connector_coverage_entries_by_reference,
+    connector_coverage_reference_key,
     project_connector_unanchored_coverage_evidence,
 )
 from tests.connector_footprint_peer_support import peer_netlist
@@ -54,6 +56,23 @@ def test_coverage_candidate_keeps_exact_optional_report_and_projection() -> None
         candidate.evidence
         == project_connector_unanchored_coverage_evidence(candidate.source_evidence).evidence
     )
+
+
+def test_one_cohort_keeps_split_and_partial_open_sources_together() -> None:
+    candidate = _candidate(assignments=(("PORT_A", "PORT_B"), ("DATA_A", None)))
+
+    assert tuple(item.pin_number for item in candidate.source_evidence.divergences) == ("1",)
+    assert tuple(item.pin_number for item in candidate.source_evidence.partial_opens) == ("2",)
+
+
+def test_coverage_entry_index_uses_named_casefolded_reference_keys() -> None:
+    observed = peer_netlist(assignments=(("PORT_A", "PORT_B"), ("DATA_A", "DATA_B")))
+    coverage = reviewed_coverage(observed, (None, None))
+
+    entries = connector_coverage_entries_by_reference(coverage)
+
+    assert connector_coverage_reference_key("J1") == "j1"
+    assert entries[connector_coverage_reference_key("j1")][0].reference == "J1"
 
 
 def test_coverage_candidate_rejects_a_changed_native_assignment_source() -> None:

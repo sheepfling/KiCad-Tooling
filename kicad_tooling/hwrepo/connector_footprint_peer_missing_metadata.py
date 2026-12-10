@@ -7,7 +7,10 @@ from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
 )
-from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScanSource
+from .connector_footprint_peer_pin_types import (
+    ConnectorFootprintPeerPinRoleMetadata,
+    ConnectorFootprintPeerPinScanSource,
+)
 from .connector_identity import native_pin_metadata_is_missing, partition_peer_assignments
 from .design_lint_connector_footprint_peer_metadata_evidence import (
     ConnectorFootprintPeerMetadataCandidate,
@@ -16,6 +19,11 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_missing_metadata_assignment_divergence"
 
@@ -26,19 +34,14 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
 ) -> tuple[Candidate, ...]:
     """Review a split pin when a fitted footprint-alias peer lacks its role metadata."""
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
     )
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     candidates: list[Candidate] = []
     for group in connector_footprint_peer_candidate_groups(
@@ -53,7 +56,7 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
         displayed_numbers = inventory.displayed_numbers_by_reference
         for pin_number in pin_numbers:
             missing_by_reference: dict[str, tuple[str, ...]] = {}
-            metadata_by_reference: dict[str, tuple[str, str, str]] = {}
+            metadata_by_reference: dict[str, ConnectorFootprintPeerPinRoleMetadata] = {}
             assignments_by_pin: dict[str, tuple[str, ...]] = {}
             for reference in group.references:
                 reference_key = reference.casefold()
@@ -71,16 +74,22 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                 )
                 if missing_fields:
                     missing_by_reference[reference_key] = missing_fields
-                metadata_by_reference[reference_key] = (
-                    pin,
-                    "<missing>"
-                    if native_pin_metadata_is_missing(function)
-                    else (function or "").strip(),
-                    "<missing>"
-                    if native_pin_metadata_is_missing(electrical_type)
-                    else (electrical_type or "").strip(),
+                metadata_by_reference[reference_key] = ConnectorFootprintPeerPinRoleMetadata(
+                    pin=pin,
+                    function=(
+                        "<missing>"
+                        if native_pin_metadata_is_missing(function)
+                        else (function or "").strip()
+                    ),
+                    electrical_type=(
+                        "<missing>"
+                        if native_pin_metadata_is_missing(electrical_type)
+                        else (electrical_type or "").strip()
+                    ),
                 )
-                assignments_by_pin[pin] = tuple(sorted(pin_nets.get(pin.casefold(), ())))
+                assignments_by_pin[pin] = tuple(
+                    sorted(pin_net_index.get(pin.casefold(), frozenset()))
+                )
 
             if not missing_by_reference:
                 continue
@@ -105,7 +114,7 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                     )
                 )
                 scope_missing = tuple(
-                    f"{metadata_by_reference[reference.casefold()][0]}: {field}"
+                    f"{metadata_by_reference[reference.casefold()].pin}: {field}"
                     for reference in scope_references
                     for field in missing_by_reference.get(reference.casefold(), ())
                 )
@@ -119,11 +128,11 @@ def connector_footprint_peer_pin_missing_metadata_assignment_divergences(
                     anchor_assignments = tuple(
                         tuple(
                             sorted(
-                                pin_nets.get(
+                                pin_net_index.get(
                                     (
                                         f"{reference}.{displayed_numbers[reference.casefold()][anchor_number.casefold()]}"
                                     ).casefold(),
-                                    (),
+                                    frozenset(),
                                 )
                             )
                         )

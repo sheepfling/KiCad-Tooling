@@ -20,7 +20,12 @@ from tests.design_lint_fixtures.connector_mapped_named_rail import (
     mapped_named_rail_report,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+]
 
 RULE_ID = "connector.mapped_interface_shield_on_supply_rail"
 

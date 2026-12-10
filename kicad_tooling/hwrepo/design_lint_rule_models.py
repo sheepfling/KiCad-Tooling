@@ -10,6 +10,11 @@ from pydantic import Field, field_validator, model_validator
 
 from .design_lint_rule_types import DesignLintRuleId, DesignLintTheme
 from .model_primitives import Digest, NonEmptyText, RepositoryPath, StrictModel
+from .source_state_models import (
+    PathDigestInventory,
+    SerializedPathDigestInventory,
+    freeze_path_digest_inventory,
+)
 
 
 class DesignLintRuleMetadata(StrictModel):
@@ -21,7 +26,7 @@ class DesignLintRuleMetadata(StrictModel):
     implementation_owner: NonEmptyText = "legacy"
     status: Literal["active", "prototype", "retired"]
     maturity: Literal["synthetic_validated", "cohort_candidate", "field_validated"]
-    field_validation_evidence: dict[RepositoryPath, Digest] = Field(default_factory=dict)
+    field_validation_evidence: SerializedPathDigestInventory = Field(default_factory=dict)
     default_mode: Literal["review", "block", "off"]
     evidence_adapter: NonEmptyText
     predicate: NonEmptyText
@@ -39,7 +44,7 @@ class DesignLintRuleMetadata(StrictModel):
     @classmethod
     def evidence_paths_are_repository_relative(
         cls, value: Mapping[RepositoryPath, Digest]
-    ) -> dict[RepositoryPath, Digest]:
+    ) -> PathDigestInventory:
         for path in value:
             parsed = PurePosixPath(path)
             if (
@@ -52,7 +57,7 @@ class DesignLintRuleMetadata(StrictModel):
                 raise ValueError(
                     "Field-validation evidence paths must be normalized repository-relative paths"
                 )
-        return dict(value)
+        return freeze_path_digest_inventory(value)
 
     @model_validator(mode="after")
     def active_rule_has_regressions(self) -> DesignLintRuleMetadata:

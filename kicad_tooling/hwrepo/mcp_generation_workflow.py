@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import generation
+from .mcp_response_models import McpGenerationReport
 from .mcp_workflow_paths import fresh_output
-from .models import McpGenerationReport
 from .selection import ProjectSelector, resolve_project_ids
 
 

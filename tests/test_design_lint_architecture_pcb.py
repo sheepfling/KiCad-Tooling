@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import ast
+from dataclasses import FrozenInstanceError, fields, is_dataclass
+from pathlib import Path
+from typing import get_type_hints
 
 import pytest
 
@@ -10,6 +13,29 @@ from kicad_tooling.hwrepo import (
     pcb_return_path_capture,
     pcb_return_path_checks,
     pcb_return_paths,
+)
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan import scan_pcb_geometry
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_result import (
+    PcbGeometryCoverageReports,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_layout_coverage import (
+    PcbLayoutCoverageModes,
+    PcbLayoutCoverageReports,
+    layout_coverage_reports,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_measurement_coverage import (
+    PcbMeasurementCoverageModes,
+    PcbMeasurementCoverageReports,
+    measurement_coverage_reports,
+)
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.project_models import (
+    ComponentIdentity,
+    IgnoredChecks,
+    ProjectConfig,
+    ProjectKind,
+    SchematicValidationContract,
 )
 from tests.lint_architecture_support import (
     FACADE_MAX_LINES,
@@ -46,6 +72,123 @@ PCB_RETURN_PATH_MODULES = (
 )
 PCB_SHARED_PAD_MODULES = ("pcb_pad_review.py", "pcb_pad_union_find.py")
 # Lower this baseline alongside each registry extraction; never raise it.
+
+
+def test_pcb_geometry_scan_result_uses_typed_named_coverage_fields() -> None:
+    assert is_dataclass(PcbGeometryCoverageReports)
+    assert PcbGeometryCoverageReports.__module__ == (
+        "kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_result"
+    )
+    assert "__slots__" in vars(PcbGeometryCoverageReports)
+    result_module = HWREPO / "design_lint_pcb_geometry_scan_result.py"
+    assert _line_count(result_module) < IMPLEMENTATION_MAX_LINES
+    assert tuple(field.name for field in fields(PcbGeometryCoverageReports)) == (
+        "decoupling",
+        "protection_path",
+        "track_width",
+        "reference_plane",
+        "switching_loop",
+        "signal_path",
+        "keepout",
+        "rf_antenna",
+        "touch_pad_clearance",
+        "component_inventory",
+        "thermal_via",
+    )
+    hints = get_type_hints(PcbGeometryCoverageReports)
+
+    assert tuple(hints) == tuple(field.name for field in fields(PcbGeometryCoverageReports))
+    assert all(isinstance(annotation, type) for annotation in hints.values())
+
+
+def test_pcb_coverage_phase_services_use_typed_mode_and_report_records() -> None:
+    measurement_fields = (
+        "decoupling",
+        "protection_path",
+        "track_width",
+        "reference_plane",
+        "switching_loop",
+        "thermal_via",
+    )
+    layout_fields = (
+        "signal_path",
+        "keepout",
+        "rf_antenna",
+        "touch_pad_clearance",
+    )
+    service_contracts = (
+        (
+            measurement_coverage_reports,
+            PcbMeasurementCoverageModes,
+            PcbMeasurementCoverageReports,
+            measurement_fields,
+            "kicad_tooling.hwrepo.design_lint_pcb_measurement_coverage",
+        ),
+        (
+            layout_coverage_reports,
+            PcbLayoutCoverageModes,
+            PcbLayoutCoverageReports,
+            layout_fields,
+            "kicad_tooling.hwrepo.design_lint_pcb_layout_coverage",
+        ),
+    )
+
+    for service, modes_type, reports_type, expected_fields, owner in service_contracts:
+        assert modes_type.__module__ == owner
+        assert reports_type.__module__ == owner
+        assert is_dataclass(modes_type) and is_dataclass(reports_type)
+        assert modes_type.__dataclass_params__.frozen
+        assert reports_type.__dataclass_params__.frozen
+        assert "__slots__" in vars(modes_type)
+        assert "__slots__" in vars(reports_type)
+        assert tuple(field.name for field in fields(modes_type)) == expected_fields
+        assert tuple(field.name for field in fields(reports_type)) == expected_fields
+        service_hints = get_type_hints(service)
+        assert service_hints["rule_modes"] is modes_type
+        assert service_hints["return"] is reports_type
+
+
+def test_pcb_geometry_scan_no_map_result_preserves_not_applicable_inventory(
+    tmp_path: Path,
+) -> None:
+    kind = ProjectKind.SCHEMATIC
+    config = ProjectConfig(
+        schema_version="1",
+        kind=kind,
+        assurance_profile="training",
+        not_for_manufacture=True,
+        project_id="synthetic-schematic",
+        component_identity=ComponentIdentity(required=False, part_ids=()),
+        toolchain_id="synthetic-kicad-10",
+        kicad_version="10.0.5",
+        image="example.invalid/kicad:10.0.5",
+        project="projects/schematic/schematic.kicad_pro",
+        source_roots=("projects/schematic",),
+        required_inputs=(),
+        validation=SchematicValidationContract(
+            kind=kind,
+            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
+        ),
+    )
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id=config.project_id,
+        project_kind=kind,
+    )
+
+    result = scan_pcb_geometry(
+        tmp_path,
+        config,
+        coach,
+        DesignLintPolicy(),
+        tmp_path / "native" / "summary.json",
+    )
+
+    assert isinstance(result, PcbGeometryCoverageReports)
+    assert result.component_inventory.status == "NOT_APPLICABLE"
+    assert result.component_inventory.mode is None
+    with pytest.raises(FrozenInstanceError):
+        result.__setattr__("component_inventory", result.component_inventory)
 
 
 def test_pcb_switching_loop_review_stays_split_by_responsibility() -> None:

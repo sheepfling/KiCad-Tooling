@@ -27,6 +27,8 @@ For reviewable pattern warnings, exact ignores, and per-project rule modes,
 see [design lint](docs/DESIGN_LINT.md).
 For the planned lint and heuristic work, priorities, and completion evidence,
 see the [design lint backlog](docs/DESIGN_LINT_BACKLOG.md).
+For contributors adding a reusable design-lint rule, see the
+[rule authoring path](docs/DESIGN_LINT_RULE_AUTHORING.md).
 For the product architecture, feature-development path, and staged reorganization, see the
 [architecture backlog](docs/ARCHITECTURE_BACKLOG.md).
 For proposed user-facing workflows and visualization priorities, see the

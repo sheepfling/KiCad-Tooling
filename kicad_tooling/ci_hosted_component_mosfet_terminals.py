@@ -16,9 +16,9 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintFinding, DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 
 RULE_ID = "component.mosfet_drain_source_same_net"

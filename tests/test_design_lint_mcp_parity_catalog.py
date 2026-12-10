@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+import subprocess
+import sys
+
 import pytest
 
 pytestmark = [
@@ -114,6 +118,40 @@ class _DesignLintMcpParityCatalogCases(McpParityHarness):
         self.assertIn("contains no component records", mcp.issues[0])
         self.assertFalse(mcp.findings)
         self.assertIsNone(mcp.netlist_sha256)
+        self.assertFalse(mcp.build_authorized)
+        self.assertTrue(mcp.status_basis.causes)
+        self.assertEqual(DesignLintReport.model_validate_json(mcp.model_dump_json()), mcp)
+
+        text_process = await asyncio.to_thread(
+            subprocess.run,
+            (
+                sys.executable,
+                "-I",
+                "-B",
+                "-m",
+                "kicad_tooling.design_lint",
+                "--root",
+                str(self.root),
+                "--project",
+                "controller",
+                "--native-summary",
+                str(native),
+                "--format",
+                "text",
+            ),
+            cwd=self.base,
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=60,
+        )
+        self.assertEqual(text_process.returncode, 1, text_process.stderr)
+        self.assertIn("Design lint: BLOCKED", text_process.stdout)
+        self.assertIn(
+            "Findings: unavailable or incomplete because evaluation is blocked",
+            text_process.stdout,
+        )
+        self.assertIn(mcp.issues[0], text_process.stdout)
 
 
 def test_design_lint_rule_catalog_cli_mcp_parity() -> None:

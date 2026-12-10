@@ -3,15 +3,27 @@
 from __future__ import annotations
 
 from .bus_signal_pairs import usb_data_function_identity
-from .design_lint_types import Candidate
+from .design_lint_usb_data_same_net_candidate_evidence import (
+    USB_DATA_SAME_NET_RULE_ID,
+    UsbDataSameNetCandidate,
+    UsbDataSameNetFindingEvidence,
+)
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 from .usb_peer_endpoint_analysis import IC_REFERENCE
 
-RULE_ID = "bus.usb_dp_dm_same_net"
+RULE_ID = USB_DATA_SAME_NET_RULE_ID
 
 
-def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
+def usb_data_same_net_candidates(
+    observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
+) -> tuple[UsbDataSameNetCandidate, ...]:
     """Find one explicit USB 2.0 D+/D- pin pair on the same exact net.
 
     Function labels are only a bounded recognition clue. The check requires
@@ -29,13 +41,10 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
         for reference, numbers in observed.component_pin_numbers.items()
     }
     nets_by_pin = netlist_pin_net_index(observed)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    pin_types = netlist_pin_electrical_type_index(observed)
 
     roles_by_reference: dict[
-        str, dict[tuple[str | None, str], list[tuple[str, tuple[str, ...]]]]
+        str, dict[tuple[str | None, str], list[tuple[str, str, tuple[str, ...]]]]
     ] = {}
     invalid_inventory_references: set[str] = set()
     for pin, function in observed.pin_functions.items():
@@ -55,10 +64,10 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             sorted(nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item))
         )
         roles_by_reference.setdefault(reference_key, {}).setdefault((port_group, side), []).append(
-            (f"{fitted[reference_key]}.{number}", assignments)
+            (f"{fitted[reference_key]}.{number}", function, assignments)
         )
 
-    findings: list[Candidate] = []
+    findings: list[UsbDataSameNetCandidate] = []
     for reference_key, roles in sorted(roles_by_reference.items()):
         if reference_key in dnp or reference_key in invalid_inventory_references:
             continue
@@ -71,8 +80,8 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             negative_pins = roles.get((port_group, "negative"), ())
             if len(positive_pins) != 1 or len(negative_pins) != 1:
                 continue
-            positive_pin, positive_assignments = positive_pins[0]
-            negative_pin, negative_assignments = negative_pins[0]
+            positive_pin, positive_function, positive_assignments = positive_pins[0]
+            negative_pin, negative_function, negative_assignments = negative_pins[0]
             if len(positive_assignments) != 1 or len(negative_assignments) != 1:
                 continue
             net = positive_assignments[0]
@@ -87,26 +96,21 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
                 continue
 
             reference = fitted[reference_key]
-            port_label = "unindexed" if port_group is None else port_group
             findings.append(
-                Candidate(
-                    rule_id=RULE_ID,
-                    subject=(f"{reference}: USB data port {port_label} D+/D- pins share {net}"),
-                    message=(
-                        f"The explicit USB 2.0 D+ pin {positive_pin} and D- pin {negative_pin} "
-                        f"on {reference} share one schematic net ({net}). Review whether this "
-                        "is intentional. Function names are clues only; this check does not "
-                        "prove the part implements USB or establish the intended topology."
-                    ),
-                    evidence={
-                        "component": (reference,),
-                        "USB_port_group": (port_label,),
-                        "D+_pin": (positive_pin,),
-                        "D-_pin": (negative_pin,),
-                        "D+_electrical_type": (pin_types.get(positive_pin.casefold(), "unknown"),),
-                        "D-_electrical_type": (pin_types.get(negative_pin.casefold(), "unknown"),),
-                        "net": (net,),
-                    },
+                UsbDataSameNetCandidate.from_source_evidence(
+                    UsbDataSameNetFindingEvidence(
+                        observed=observed,
+                        netlist_sha256=netlist_sha256,
+                        component=reference,
+                        port_group=port_group,
+                        positive_pin=positive_pin,
+                        positive_function=positive_function,
+                        positive_electrical_type=pin_types.get(positive_pin.casefold(), "unknown"),
+                        negative_pin=negative_pin,
+                        negative_function=negative_function,
+                        negative_electrical_type=pin_types.get(negative_pin.casefold(), "unknown"),
+                        net=net,
+                    )
                 )
             )
 

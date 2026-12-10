@@ -14,7 +14,7 @@ listed increment is not implemented. `Partial` means the named foundation exists
 but the remaining work is not complete. `Done` means the documented first slice
 and done criteria have focused coverage; later enhancements can still be added.
 This inventory reflects the working
-checkout on 2026-10-30, including uncommitted work; it does not claim a release.
+checkout on 2026-11-11, including uncommitted work; it does not claim a release.
 
 ## Ordered opportunities
 
@@ -63,11 +63,11 @@ not turn a set of links into a release or electrical approval.
 **Foundation:** The working checkout has an offline
 [findings explorer](FINDINGS_VIEW.md) with zoom, filtering, linked findings,
 source-bound PCB DRC markers, supported root schematic geometry markers, and
-KiCad 10.0.6 repeated-child-sheet geometry markers with exact source-instance
-and SVG title binding. Exact native 10.0.6 fault/control exports now calibrate
-ERC item positions to those UUID-bound drawings. ERC for other versions,
-schematic parity, ambiguous sheets, and other unsupported locations are retained
-without guessed placement.
+root-sheet ERC markers calibrated on KiCad 10.0.0, 10.0.5, and 10.0.6. KiCad
+10.0.6 also supports repeated child-sheet markers with exact source-instance
+and SVG title binding. Repeated child sheets on 10.0.0 and 10.0.5, ERC for
+other versions, schematic parity, ambiguous sheets, and other unsupported
+locations are retained without guessed placement.
 
 **First slice:** Add exact sheet-instance selection and mapping for hierarchical
 schematics, then support ERC markers only after the native coordinate conversion
@@ -79,11 +79,12 @@ ambiguous locations, and exact-version native SVG/report comparisons; CLI and
 MCP return equivalent evidence and dispositions. Keep current limitations
 visible until each specific mapping is supported.
 
-**Current slice:** ERC items from exact KiCad 10.0.6 reports now map only when
-the source, coordinate unit, UUID sheet path, drawing frame, and source hash all
-match. A native fault/control test checks the 100:1 report-to-SVG conversion;
-saved-receipt and CLI/MCP tests retain unmapped wrong-sheet findings. Versions
-10.0.0 and 10.0.5 remain uncalibrated for ERC marker placement.
+**Current slice:** ERC items from exact KiCad 10.0.0, 10.0.5, and 10.0.6
+reports map to a uniquely verified root-sheet drawing when the source,
+coordinate unit, sheet path, drawing frame, and source hash all match. KiCad
+10.0.6 additionally maps UUID-bound repeated child sheets. Native fault/control
+tests check the 100:1 report-to-SVG conversion; saved-receipt and CLI/MCP tests
+retain unmapped wrong-sheet findings.
 
 ### F-03 — Measured time-series import and plots
 
@@ -108,8 +109,15 @@ hash, explicit mappings, full-precision normalized data, static PNG/SVG plots,
 and any validation error. `measured-comparison` now overlays two explicit saved
 receipts with absolute or elapsed time alignment, exact unit matching, source
 freshness, retained full CSVs, show/hide controls, and hover values from a
-bounded extrema-preserving display. Interpolation and acceptance comparisons
-remain future work.
+bounded extrema-preserving display. Optional V-14 linear interpolation aligns
+the union of original sample times inside the common window when the caller
+selects a positive maximum bracket gap. It never extrapolates, labels gap-excluded
+points, retains both source grids, and writes a separate descriptive difference
+plot/CSV; per-run acceptance still checks exact original samples. The optional
+voltage-envelope comparison
+joins those receipts to exact per-run capture contexts and one shared authored
+requirement, applies existing exact-sample checks, and shows results only when
+scope, units, and conditions match. Interpolation remains display-only.
 
 ### F-04 — Cross-probe BOM and design
 
@@ -185,8 +193,16 @@ the original exports. Missing or corrupt GLBs are excluded; GLBs with external
 resources stay downloadable without an offline viewer. A representative small
 board fixture and failure cases are covered by focused tests. An opt-in real
 browser check opens that GLB offline and exercises the view, zoom, and keyboard
-controls. Native board and browser interaction on a real project remain to be
-exercised.
+controls. `KiCAD-Test@ed89536` now passes native CLI/MCP acceptance for all
+three registered PCB examples: controller uses pinned KiCad 10.0.0, while
+Arduino UNO and Raspberry Pi use 10.0.5. The retained GLBs from the controller
+and Arduino receipts open in Chrome with the same controls. The CLI/MCP receipts for
+each board agree on source, toolchain, and model inventory. In each pair, the
+GLB scene and geometry buffers and timestamp-normalized STEP body match. Each
+output retains its own exact hashes because generated
+timestamps and some rendered text pixels vary between independent runs. Across
+all three boards, eight footprints lack component models, so these are bare-PCB
+previews with model coverage `REVIEW`.
 
 **First slice:** Open the retained, hash-checked GLB in a local offline viewer
 with rotate, pan, zoom, fit, and orientation controls. Report missing models
@@ -238,18 +254,30 @@ and optional authored current-budget checks. It marks the saved analysis source
 as current, stale, unknown, or unavailable against the selected checkout.
 An exact [connectivity view](CONNECTIVITY_VIEW.md) adds one bounded component
 hop around a selected net, retaining ambiguous pins, unconnected terminals,
-and other observed net labels without inferring a conductive path. Observed
-current and PCB copper paths remain open.
+and other observed net labels without inferring a conductive path. The
+whole-design [connectivity atlas](CONNECTIVITY_ATLAS.md) makes every connected
+and unconnected pin searchable from one current native netlist, while preserving
+component membership without implying conduction between its pins. The
+[PCB return-path view](PCB_RETURN_PATH_VIEW.md) adds a layer-aware view for one
+explicitly authored return domain, with native tracks, via spans, filled-island
+contours, and separate open copper groups. [Power-tree view](POWER_TREE_VIEW.md)
+now also overlays exact native copper groups for an authored power rail when
+the same electrical receipt retains a source-bound PCB snapshot. The power-tree
+rail projection still has synthetic CLI/MCP controls only; the current public
+template checkout has no authored power-rail endpoint map, so representative
+project acceptance is still open. The power-tree and return-path views do not
+assess current capacity or manufactured continuity.
 
 ### F-09 — Product, assembly, and harness views
 
 **Current slice:** [Product visual review](PRODUCT_VISUAL.md) renders one
 selected variant's expanded hierarchy, authored relation cards, interface
-endpoints, and canonical harness schedule. Omitted instances and unresolved
-references remain visible, while broken source contracts prevent a canonical
-system or harness projection. The receipt retains product and cross-project
-source identities. Observed wiring and interactive system-wide tracing remain
-future work.
+endpoints, canonical harness schedule, and optionally selected, source-bound
+board pad/net observations. Omitted instances, unresolved references, missing
+receipts, stale evidence, and external terminals remain visible. Net names stay
+scoped to their own board; a selected-variant trace now follows authored
+electrical relations through shared terminal IDs. Observed product-level wiring
+remains future work (V-19).
 
 **First slice:** Visualize one product variant's authored assembly hierarchy and
 interface or harness connections, using the existing product view and harness
@@ -276,7 +304,11 @@ before showing stage deltas. A new saved
 [release readiness view](RELEASE_READINESS_VIEW.md) captures computed policy
 issues with manifest, checkout, and declared-file hashes. History can compare
 two explicitly selected readiness receipts and mark changed inputs stale.
-Broader release lifecycle visualization remains open.
+The offline [verification timeline](VERIFICATION_TIMELINE.md) now displays two
+or more explicitly ordered snapshots and adjacent evidence, stage, finding,
+artifact, and readiness changes. Git ancestry is labeled only when the selected
+checkout proves it for both source commits; dates and approval are never
+inferred.
 
 **First slice:** Compare two explicitly chosen revision snapshots and show
 changes in checks, findings, source, and available release artifacts. Keep
@@ -316,8 +348,33 @@ the project repository's control.
 saved voltage channel against an optional project-authored envelope. It plots
 the series and applicable bounds, shows capture and requirement conditions,
 and distinguishes missing limits, mismatches, unsupported types, and stale
-inputs. See [physical voltage review](PHYSICAL_VOLTAGE.md). Thermal and signal
-integrity cases still need representative inputs and defined decisions.
+inputs. See [physical voltage review](PHYSICAL_VOLTAGE.md). The source-bound
+[thermal review](THERMAL_REVIEW.md) also compares one measured temperature
+channel against exact `degC` limits and matching conditions. Generic high-frequency
+contracts already bind design and model hashes, frequency, rise time, waveform
+voltage checks, and authored threshold-delay checks. High-frequency chart pages
+also show the exact contract basis, reference frequency, and rise time from the
+requirements file whose hash they retain. Interactive transient charts
+also show the retained trigger and target vectors with authored threshold guides
+over each search interval, labeled by role, edge direction, and selected
+occurrence. Each case chart lists its exact bound design-source and model-input
+paths and hashes alongside the requirements and waveform hashes, and reports
+their `CURRENT`/`CHANGED`/`MISSING`/`UNAVAILABLE` state at chart export. It does
+not recompute saved delay status. Interactive trace controls identify each
+exact authored simulator expression. However, no project contract in the current
+public template checkout selects a high-frequency case. The similarly named
+`passive-signal-reference` is a schematic-only training fixture: its drawing
+requires a separate controlled contract for source pinout/voltage limits and
+receiver/load details, and its native expectations include `simulation_model_issue`.
+It has no physical PCB or bound simulation case, so it is not V-11 evidence. The
+only high-frequency model is the explicitly synthetic 50-ohm/10-pF RC template,
+with no PCB parasitic extraction; it is not signal-integrity acceptance evidence.
+V-11 remains partial until a
+project owner supplies a representative signal/model and the decision contract:
+signal and observation point, source/load/stimulus and operating conditions,
+edge polarity and reference, voltage and timing thresholds/windows, units, and
+the intended modeled-versus-measured evidence boundary. Joining exact power
+sequence endpoints to those vectors is a separate follow-on (V-18).
 
 **First slice:** Select one concrete measurement or model type and display its
 data, units, conditions, source, and explicitly authored limits. Report absent
@@ -366,17 +423,73 @@ increments need their own source contract and tests before their views can
 claim coverage. V-01 and V-03 have exact native fixture controls; acceptance
 of any user's design remains project-specific.
 
-| ID   | Priority | Depends on | Next review outcome                                                                                                                                                                          | Evidence needed to finish                                                                                                                                                                                                           |
-| ---- | -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V-01 | P1       | F-04/F-05  | Done: [variant parts review](VARIANT_PARTS_REVIEW.md) links one BOM to design drawings.                                                                                                      | Native 10.0.5 fitted/DNP controls and synthetic different-variant, identity, stale-evidence, and CLI/MCP controls passed.                                                                                                           |
-| V-02 | P1       | F-07       | In progress: [assembly clearance](ASSEMBLY_CLEARANCE.md) measures authored box margins and board/enclosure mesh surface gap or intersection. Solid fit and interior containment remain open. | Synthetic intersection, separation, low-gap, and unassessed controls pass. Native 10.0.0 board geometry parses, but its model coverage is REVIEW; a project-owned representative enclosure and native end-to-end acceptance remain. |
-| V-03 | P1       | F-02       | Done: [ERC markers](FINDINGS_VIEW.md) cover root sheets on KiCad 10.0.0 and 10.0.5.                                                                                                          | Exact SVG/report fault and control exports plus source-bound view tests passed; repeated child sheets stay unmapped.                                                                                                                |
-| V-04 | P2       | F-03/F-12  | Compare measured runs against an authored limit and matching conditions.                                                                                                                     | Project-owned measurement conditions, alignment and interpolation rules, limit units, and valid/failing controls.                                                                                                                   |
-| V-05 | P2       | F-08       | Trace a selected power or return relationship through observed board copper.                                                                                                                 | Source-bound native copper connectivity, layer/zone/via identity, explicit authored intent, and open/connected controls.                                                                                                            |
-| V-06 | P2       | F-09       | Follow one system interface from product harness to observed board endpoints.                                                                                                                | Cross-project endpoint and net identity, variant-specific harness records, ambiguity handling, and broken-reference controls.                                                                                                       |
-| V-07 | P2       | F-10       | Inspect a release timeline with evidence changes and readiness transitions.                                                                                                                  | Explicit retained revision and release receipts, source ancestry, missing-stage handling, and no inferred approval.                                                                                                                 |
-| V-08 | P3       | F-12       | Review a thermal or signal-integrity result against authored limits.                                                                                                                         | Representative measured or modeled input, units and conditions, a review decision contract, and failing/control cases.                                                                                                              |
-| V-09 | P3       | F-14       | Compare dated supplier offers across more than two snapshots.                                                                                                                                | Saved offer history with quantity and currency scopes, age limits, unavailable values, and no implied live stock.                                                                                                                   |
+Fresh parity audit across the V-11, V-12, and V-14 workflows plus adjacent
+findings, product, 3D, assembly-clearance, and public-surface regressions passed
+86 tests with Chrome enabled and no skips. This validates reusable mechanics;
+it does not close the project-input prerequisites below.
+
+| ID   | Priority | Depends on | Next review outcome                                                                                                                                                                                                                                           | Evidence needed to finish                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---- | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V-01 | P1       | F-04/F-05  | Done: [variant parts review](VARIANT_PARTS_REVIEW.md) links one BOM to design drawings.                                                                                                                                                                       | Native 10.0.5 fitted/DNP controls and synthetic different-variant, identity, stale-evidence, and CLI/MCP controls passed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| V-02 | P1       | F-07       | Done: [assembly clearance](ASSEMBLY_CLEARANCE.md) reports authored box margins, mesh surface gap, and conservative board containment in closed enclosure material. Physical fit remains uncertified.                                                          | Synthetic intersection, separation, low-gap, unassessed, solid-material, hollow-cavity, open, inconsistent-orientation, self-intersection, and ambiguous-winding controls passed; CLI/MCP report and viewer parity passed. Project-owned fixture `KiCAD-Test-assembly-clearance@714bad9` passed native 10.0.0 end-to-end export with model coverage READY and clear-shell/filled-solid outcomes. `fit_certified=false` remains explicit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| V-03 | P1       | F-02       | Done: [ERC markers](FINDINGS_VIEW.md) cover verified root sheets on KiCad 10.0.0, 10.0.5, and 10.0.6, plus UUID-bound repeated child sheets on 10.0.6.                                                                                                        | Exact root-sheet native fault/control exports passed for all three versions; repeated-child fault/control exports passed on 10.0.6. Unsupported and ambiguous sheets remain unmapped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| V-04 | P2       | F-03/F-12  | Done: compare two measured runs against one authored voltage envelope under matching capture conditions.                                                                                                                                                      | Exact source, capture, and requirement hashes; explicit absolute/elapsed alignment; exact-sample limits; mismatch, stale, passing, and failing cases; CLI/MCP HTML parity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| V-05 | P2       | F-08       | Done: [PCB return-path view](PCB_RETURN_PATH_VIEW.md) draws one explicit return domain over retained native copper.                                                                                                                                           | Source-bound report, requirement, board, probe, command, and snapshot hashes; layer/zone/via identity; synthetic connected/open/stale/unreviewed controls and CLI/MCP parity passed. Rendered native fixture views for all 15 cases on KiCad 10.0.0 and 10.0.5; checked current evidence and saved HTML hashes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| V-06 | P2       | F-09       | Done: [product visual](PRODUCT_VISUAL.md) maps selected-variant harness endpoints to exact board-local pads.                                                                                                                                                  | Cross-project equal-label, variant, broken-reference, ambiguity, stale, and missing-pad controls plus CLI/MCP parity passed. `KiCAD-Test@ed89536` passed native 10.0.5 acceptance for both boards; CLI/MCP reports and HTML match, UNO J1.1=`/D13_STATUS`, J1.2=`/GND`, and cable terminals remain `EXTERNAL`. `analysis_status=NOT_CONFIGURED`; no electrical approval or product continuity is implied.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| V-07 | P2       | F-10       | Done: [verification timeline](VERIFICATION_TIMELINE.md) shows explicitly ordered saved review points and adjacent evidence/readiness transitions.                                                                                                             | Synthetic two- and three-point cases, Git-proven and unknown ancestry, stale/missing stage handling, readiness deltas, and CLI/MCP HTML and typed-report parity passed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| V-08 | P3       | F-12       | Done: [thermal review](THERMAL_REVIEW.md) compares one retained temperature channel against matching authored conditions and `degC` limits. Signal-integrity review remains separate.                                                                         | Synthetic pass/fail, inclusive-bound, missing-limit, unsupported-kind, unit/condition mismatch, stale-source, and CLI/MCP HTML and typed-report parity cases passed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| V-09 | P3       | F-14       | Done: [supplier offer timeline](SUPPLIER_TIMELINE.md) shows ordered currency-scoped histories across three or more saved snapshots.                                                                                                                           | Three-point and gap cases, separate currencies, package-adjusted quantities, stale/future dates, source freshness, retained hashes, and CLI/MCP HTML and typed-report parity passed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| V-10 | P2       | F-03       | Done: interactive time and AC charts show comparable authored limit guides and exact saved measurement/coverage checks.                                                                                                                                       | Guides clip to the authored window and zoom range; peak-to-peak and derived complex magnitudes omit absolute guides; saved and absent checks are visible; CLI/MCP HTML artifacts match.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| V-11 | P3       | F-12/V-10  | Partial: source-bound high-frequency cases and interactive transient charts show authored basis, reference frequency and rise time, each trace's exact expression, saved waveforms and checks, retained trigger/target vectors, and labeled threshold guides. | Generic checks bind exact design/model inputs and simulator version. Chart export verifies retained waveform and requirements hashes, classifies inputs as current, changed, missing, or unavailable, and shows saved results plus authored high-frequency context. Fresh validation: chart/delay/browser tests 27 passed with Chrome enabled; CLI/MCP chart/suite parity 1 passed, 2 deselected; Ruff, Pyright, Rumdl, and diff checks passed. The chart fixtures label synthetic models `SYNTHETIC EXAMPLE ONLY`, and HTML regressions require that basis to survive CLI/MCP rendering. These exercises are synthetic mechanics only. At `KiCAD-Test@ed89536`, no project contract authors a high-frequency case; the template RC is synthetic and has no PCB parasitics. Project acceptance needs the signal, stimulus/conditions, edge/reference, threshold/window, and evidence-boundary decisions listed under F-12. Eye diagrams, jitter, S-parameters, crosstalk, and compliance claims remain out of scope. |
+| V-12 | P2       | F-08/V-05  | Partial: [power-tree view](POWER_TREE_VIEW.md) joins authored rail endpoints to exact native PCB pads and captured copper groups when the same receipt contains a current source-bound snapshot.                                                              | Synthetic connected, open, stale, missing-snapshot, wrong-net, DNP, footprint, and CLI/MCP report/HTML parity controls passed. Chrome also verified desktop three-column and mobile single-column layouts, a scrollable copper table, no page overflow, and no network requests from the synthetic source-bound fixture. `KiCAD-Test@ed89536` contains no authored `power_connectivity` endpoint map, so representative project acceptance remains open until the project supplies one. Exact reference/pad lookup is unique; schematic membership can still be ambiguous. Do not infer topology from names or claim current capacity or manufactured continuity.                                                                                                                                                                                                                                                                                                                                                    |
+| V-13 | P2       | F-09/V-06  | Done: [product visual review](PRODUCT_VISUAL.md) traces all reachable authored electrical branches for one selected variant.                                                                                                                                  | Included branches preserve direction and relation IDs, highlight the matching harness row, and link selected board observations with project-scoped nets. Omitted, non-electrical, unresolved, stale, missing, ambiguous, and external cases remain visible without inferred traversal or continuity. Variant omission and native two-board receipt controls plus CLI/MCP typed-report and HTML parity passed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| V-14 | P3       | F-03/V-04  | Partial: `measured-comparison` adds a linear candidate-minus-baseline layer on the union of both runs' sample times, with an explicit maximum gap, hover cursor, and keyboard stepping through bounded displayed points.                                      | Synthetic mechanics cover irregular grids, exact/interpolated values, maximum-gap exclusions, no extrapolation, a gap-broken difference plot, pointer and keyboard inspection in Chrome, and CLI/MCP report/HTML parity. Fresh focused validation: 17 measured comparison/interpolation/acceptance and CLI/MCP parity tests passed with Chrome enabled. The full precision source grids remain retained; exact-sample voltage acceptance is unchanged. `KiCAD-Test@ed89536` contains no project-owned measured-run pair, so acceptance needs one; interpolated values remain descriptive only.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| V-15 | P2       | F-07/V-02  | Planned: accept assembly clearance against a representative project-owned board/enclosure CAD model and reviewed placement/free-space requirements.                                                                                                           | Generic authored boxes, native model coverage, and board/enclosure mesh comparison already exist. The current native fixture demonstrates the workflow but is not representative hardware acceptance. `KiCAD-Test@ed89536` contains no STEP/STP, GLB/GLTF, 3MF, or WRL assembly model; acceptance needs reviewed board/enclosure CAD and placement/free-space requirements. Require hash-bound placement, clear/interference controls, and CLI/MCP parity; report only modeled geometry assessed and keep `fit_certified=false`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| V-16 | P3       | F-02/V-03  | Planned: adopt schematic finding placement on an additional exact KiCad release through a project's toolchain policy.                                                                                                                                         | Native root-sheet fault/control coverage exists for 10.0.0, 10.0.5, and 10.0.6; repeated-child coverage exists on 10.0.6. `KiCAD-Test@ed89536` selects toolchains 10.0.0 and 10.0.5 only. Remaining work is project adoption with an approved 10.0.6 image digest and source/sheet identity acceptance. Keep unsupported hierarchy cases unmapped.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| V-17 | P2       | F-08       | Done: [connectivity atlas](CONNECTIVITY_ATLAS.md) searches every exact connected and unconnected pin membership from one current native netlist.                                                                                                              | The focused suite passed 7 tests, including Chrome search and connected/unconnected/DNP filters, malformed reference and size-bound controls, stale-source and changed-netlist rejection, and CLI/MCP report and HTML parity. The `KiCAD-Test@ed89536` controller receipt passed on KiCad 10.0.0 (2 nets, 4 pins) with identical CLI/MCP reports and HTML. A separate `arduino-uno-status-led` native receipt records source commit `7582cfc2`, has source hashes matching the current checkout, and passed the same CLI/MCP check on KiCad 10.0.5 (3 nets, 6 pins). The atlas records membership only and infers no conduction, power topology, external wiring, PCB copper continuity, or approval.                                                                                                                                                                                                                                                                                                                |
+| V-18 | P2       | F-12/V-10  | Planned: [power-sequence timing view](ELECTRICAL_TRANSIENT_TIMING.md) aligns mapped stage-output and power-good traces with dependency-delay checks on one authored transient case.                                                                           | `power_sequence_map` currently validates schematic endpoints and topology; transient delay checks independently use authored simulator expressions and thresholds. Before implementation, a project owner must define exact stage-to-vector identity, operating conditions, rail-ready and power-good thresholds/windows, and the modeled-versus-measured boundary. Acceptance needs a representative project map and source/model-bound transient run, plus missing/ambiguous mapping, stale-input, failing, valid-control, and CLI/MCP parity coverage. Never infer simulator vectors from names or claim PCB or physical startup approval.                                                                                                                                                                                                                                                                                                                                                                        |
+| V-19 | P3       | F-09/V-13  | Planned: compare authored product/harness branches with explicit project-owned observations of assembled inter-board or cable connections.                                                                                                                    | [Product visual review](PRODUCT_VISUAL.md) traces authored electrical relations and can link board-local native netlist observations; those do not observe wiring across boards or cables. A project owner must define a source-bound physical-continuity capture contract mapping product/variant and harness terminals to an observation, with fixture or instrument, method, conditions, limits, and provenance. Acceptance needs representative product-owned observations, unknown/missing/ambiguous and failing controls, and CLI/MCP parity. Never promote authored harness intent or separate board net names into observed continuity.                                                                                                                                                                                                                                                                                                                                                                      |
+| V-20 | P2       | F-06       | Planned: render reviewed component models for the selected populated board variant in the offline project viewer.                                                                                                                                             | Model inventory and assignment workflows already expose missing and unresolved assets. Project acceptance needs owner-approved, source-bound model assets and reference-to-model assignments for a populated variant, with license/source provenance, supported orientations, and missing/stale/ambiguous controls. Exercise the real viewer and CLI/MCP receipts through the pinned native toolchain. Read-only inventory found no assigned models across all three registered PCB examples (controller: 2 footprints; Arduino UNO: 3; Raspberry Pi: 3). The accepted Arduino preview contains board geometry and graphics only. This increment does not certify fit or collision clearance.                                                                                                                                                                                                                                                                                                                        |
+
+## Acceptance sequence for open visualization rows
+
+The generic implementations can use synthetic regression fixtures, but project
+acceptance needs the following project-owned inputs. A read-only audit of the
+clean `KiCAD-Test@ed89536` checkout found no high-frequency project case, no
+`power_connectivity` or `power_sequence_map`, no measured-run CSV/TSV pair, no
+board/enclosure exchange model, and no product-level continuity capture. Its
+toolchain catalog selects KiCad 10.0.0 and 10.0.5. The system-wiring schematic
+is explicitly a communication blockout, not electrical or physical connection
+evidence.
+
+1. **V-11 — signal-integrity review:** the generic source/model-bound chart
+   slice is implemented, but project acceptance remains open. Supply a representative
+   reviewed model or measured capture plus the decision contract in F-12: signal
+   and observation point, source/load/stimulus and conditions, edge and reference,
+   voltage/timing thresholds and windows, units, and the modeled-versus-measured
+   boundary. Keep the synthetic template RC out of acceptance evidence.
+2. **V-20 — populated board models:** provide owner-approved model assets and exact source-bound
+   assignments for the selected board population, including provenance, orientation, and
+   supported-variant decisions. All three registered PCB examples lack model assignments (eight
+   footprints total: controller, Arduino UNO, and Raspberry Pi). The accepted viewer preview
+   contains only the PCB and authored graphics.
+3. **V-12 and V-15 — P2 project inputs:** author the `power_connectivity`
+   endpoint map and provide reviewed board/enclosure CAD with placement and
+   free-space requirements. Then validate the existing native copper and
+   clearance views against those project records.
+4. **V-18 — sequence timing contract:** define an exact stage-endpoint-to-vector
+   mapping and authored rail-ready/power-good thresholds under one reviewed
+   operating condition. Then join it to a source/model-bound transient receipt;
+   schematic map topology alone does not describe startup timing.
+5. **V-14 and V-16 — P3 project inputs:** provide a measured-run pair with
+   channel/time mappings and conditions for V-14; for V-16, adopt the additional
+   KiCad release through the project toolchain policy with its image digest and
+   source/sheet acceptance evidence.
+6. **V-19 — observed product wiring:** define and supply product/variant-scoped
+   physical continuity or equivalent reviewed connection observations with
+   terminal identity, fixture/instrument, conditions, and provenance. Existing
+   board-local netlist snapshots and authored harness relations cannot satisfy
+   this prerequisite.
 
 ## Shared delivery criteria
 

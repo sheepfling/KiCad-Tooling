@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .contract_coach_models import ContractCoachReport
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 from .netlist_contract_models import NetlistContract
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 
 
 class NetlistEvidenceNotRequested(StrictModel):
@@ -24,7 +25,7 @@ class NetlistEvidenceUnavailable(StrictModel):
 
     state: Literal["UNAVAILABLE"] = "UNAVAILABLE"
     project_id: Identifier
-    expected_source_sha256: Mapping[RepositoryPath, Digest]
+    expected_source_sha256: SerializedPathDigestInventory
     report: ContractCoachReport
     reason: NonEmptyText
 
@@ -39,6 +40,11 @@ class NetlistEvidenceUnavailable(StrictModel):
             and dict(self.report.source_hashes) == dict(self.expected_source_sha256)
         ):
             raise ValueError("Current source-bound netlist evidence cannot be marked unavailable")
+        object.__setattr__(
+            self,
+            "expected_source_sha256",
+            freeze_path_digest_inventory(self.expected_source_sha256),
+        )
         return self
 
 
@@ -47,7 +53,7 @@ class NetlistEvidenceObserved(StrictModel):
 
     state: Literal["OBSERVED"] = "OBSERVED"
     project_id: Identifier
-    expected_source_sha256: Mapping[RepositoryPath, Digest]
+    expected_source_sha256: SerializedPathDigestInventory
     report: ContractCoachReport
 
     @model_validator(mode="after")
@@ -60,6 +66,11 @@ class NetlistEvidenceObserved(StrictModel):
             raise ValueError("Electrical netlist evidence needs an observation and its digest")
         if dict(self.report.source_hashes) != dict(self.expected_source_sha256):
             raise ValueError("Netlist evidence does not match the current declared project sources")
+        object.__setattr__(
+            self,
+            "expected_source_sha256",
+            freeze_path_digest_inventory(self.expected_source_sha256),
+        )
         return self
 
     @property

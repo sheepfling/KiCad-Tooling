@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo import release, release_board_variant_selection, releasing
+from kicad_tooling.hwrepo import (
+    release,
+    release_board_variant_selection,
+    release_preparation,
+    release_scope,
+)
 
 pytestmark = pytest.mark.architecture
 
@@ -78,10 +83,10 @@ def test_readiness_uses_explicit_typed_choice_while_retaining_mapping_adapter() 
 
 
 def test_preparation_uses_owner_directly_and_rechecks_sources_before_publication() -> None:
-    tree = _tree(releasing)
-    imports = {
+    scope_tree = _tree(release_scope)
+    scope_imports = {
         alias.name
-        for node in tree.body
+        for node in scope_tree.body
         if isinstance(node, ast.ImportFrom) and node.module == "release_board_variant_selection"
         for alias in node.names
     }
@@ -89,16 +94,57 @@ def test_preparation_uses_owner_directly_and_rechecks_sources_before_publication
         "ReleaseBoardVariantSelection",
         "resolve_release_board_variants",
         "require_release_board_variant_sources_current",
-    } <= imports
-    assert "selected_board_variants" not in imports
-    prepare = next(
+    } <= scope_imports
+    assert "selected_board_variants" not in scope_imports
+    capture_scope = next(
         node
-        for node in tree.body
+        for node in scope_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "resolve_selected_release_scope"
+    )
+    assert "resolve_release_board_variants" in _calls(capture_scope)
+    assert "require_release_board_variant_sources_current" in _calls(capture_scope)
+
+    preparation_tree = _tree(release_preparation)
+    preparation_imports = {
+        alias.name
+        for node in preparation_tree.body
+        if isinstance(node, ast.ImportFrom) and node.module == "release_board_variant_selection"
+        for alias in node.names
+    }
+    assert "require_release_board_variant_sources_current" in preparation_imports
+    public_entrypoint = next(
+        node
+        for node in preparation_tree.body
         if isinstance(node, ast.FunctionDef) and node.name == "prepare_request"
     )
-    assert "require_release_board_variant_sources_current" in _calls(prepare)
-    assert "source_state" in _calls(prepare)
-    assert "write_model" in _calls(prepare)
+    assert "_prepare_request" in _calls(public_entrypoint)
+    prepare = next(
+        node
+        for node in preparation_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_prepare_request"
+    )
+    assert {
+        "capture_source_state",
+        "require_release_board_variant_sources_current",
+        "write_model",
+    } <= _calls(prepare)
+    manifest_write = next(
+        node
+        for node in ast.walk(prepare)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "write_model"
+        and len(node.args) >= 1
+        and ast.unparse(node.args[0]) == "output / 'manifest.json'"
+    )
+    last_variant_recheck = max(
+        node.lineno
+        for node in ast.walk(prepare)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "require_release_board_variant_sources_current"
+    )
+    assert last_variant_recheck < manifest_write.lineno
 
 
 def test_architecture_suite_guards_new_owner_and_behavior_suite_size() -> None:

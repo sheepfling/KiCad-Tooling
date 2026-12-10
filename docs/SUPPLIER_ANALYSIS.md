@@ -1,5 +1,7 @@
 # Compare dated supplier offers for a reviewed BOM
 
+For a history across three or more snapshots, see [supplier offer timeline](SUPPLIER_TIMELINE.md).
+
 `supplier-analysis` compares two explicitly selected, manually captured
 `SourcingSnapshot` JSON files against one saved, source-bound parts receipt.
 Snapshots must be generated artifacts inside the checkout's `build/` tree.
@@ -53,6 +55,14 @@ exports are enabled. Both write a fresh ignored `build/supplier-analysis/`
 receipt with an offline `index.html`, `supplier-analysis.json`, and exact
 copies of the selected parts report and snapshots. The report includes hashes
 of the copied evidence and the parts source identity.
+
+Report schema version 3 records parts-source freshness as `CURRENT`, `STALE`,
+or `UNAVAILABLE`, with the comparison reason and path when applicable. The
+`parts_source_current` boolean remains as a validated compatibility field.
+One-sided offers are labeled `NOT_RECORDED_BEFORE` or `NOT_RECORDED_AFTER`.
+Because these are manually captured snapshots without a complete-coverage
+contract, absence from one snapshot does not establish that an offer was added
+or removed. Versions 1 and 2 remain readable with their original change labels.
 
 Offer freshness, local catalog matching, prices, availability, and lead times
 are review evidence only. No live availability, currency exchange, purchasing

@@ -7,7 +7,10 @@ from typing import Literal, TypeAlias
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .return_nets import is_return_like_net_name
+from .spi_participants import is_spi_data_output_function
 from .spi_role_assignments import (
     SpiRoleAssignmentGroup,
     SpiRolePinAssignment,
@@ -18,6 +21,8 @@ from .spi_role_assignments import (
 SPI_DATA_ROLES_SAME_NET_RULE_ID: DesignLintRuleId = "bus.spi_data_input_output_same_net"
 SPI_CLOCK_DATA_SAME_NET_RULE_ID: DesignLintRuleId = "bus.spi_clock_control_data_same_net"
 SPI_CLOCK_SELECT_SAME_NET_RULE_ID: DesignLintRuleId = "bus.spi_clock_chip_select_same_net"
+SPI_SHARED_DATA_OUTPUTS_RULE_ID: DesignLintRuleId = "bus.spi_data_outputs_share_net"
+SPI_SHARED_DATA_OUTPUT_TYPES = frozenset({"output", "tri_state", "bidirectional", "passive"})
 
 SpiControlRole = Literal["clock", "chip_select"]
 SpiDataRole = Literal["data_input", "data_output"]
@@ -118,6 +123,90 @@ class SpiClockSelectSameNetEvidence:
         _require_non_output_conflict(self.clock, self.chip_select)
 
 
+@dataclass(frozen=True, slots=True)
+class SpiSharedDataOutputEndpoint:
+    """One recognized output-role pin tied to its current SPI component/channel group."""
+
+    group: SpiRoleAssignmentGroup
+    assignment: SpiRolePinAssignment
+
+    @property
+    def reference(self) -> str:
+        return self.group.reference
+
+
+@dataclass(frozen=True, slots=True)
+class SpiSharedDataOutputsEvidence:
+    """One multi-device SPI data-output net retained against the native netlist."""
+
+    observed: NetlistContract
+    netlist_sha256: Digest | None
+    endpoints: tuple[SpiSharedDataOutputEndpoint, ...]
+    net: str
+
+    def __post_init__(self) -> None:
+        if not self.net.strip() or is_return_like_net_name(self.net):
+            raise ValueError("SPI shared-output evidence requires a non-return signal net")
+        if len(self.endpoints) < 2:
+            raise ValueError("SPI shared-output evidence requires multiple device endpoints")
+        references = tuple(endpoint.reference.casefold() for endpoint in self.endpoints)
+        if len(set(references)) != len(references):
+            raise ValueError("SPI shared-output evidence requires one endpoint per device")
+
+        output_count = 0
+        for selected in self.endpoints:
+            _require_current_group(self.observed, selected.group)
+            if selected.assignment not in selected.group.roles.get("data_output", ()):
+                raise ValueError("SPI shared-output pin must retain its current output role")
+            if not is_spi_data_output_function(selected.assignment.function):
+                raise ValueError("SPI shared-output function must remain a recognized data output")
+            if not selected.assignment.in_component_inventory:
+                raise ValueError("SPI shared-output pin must belong to the native pin inventory")
+            if selected.assignment.nets != (self.net,):
+                raise ValueError("SPI shared-output pin must retain one exact native net")
+            if selected.assignment.electrical_type == "input":
+                raise ValueError("Native SPI input pins are receivers, not shared data outputs")
+            if selected.assignment.electrical_type not in SPI_SHARED_DATA_OUTPUT_TYPES:
+                raise ValueError("SPI shared-output pin has an unsupported native electrical type")
+            if selected.assignment.electrical_type == "output":
+                output_count += 1
+        if output_count >= 2:
+            raise ValueError("Two native SPI outputs are left to ERC")
+
+    @property
+    def components(self) -> tuple[str, ...]:
+        return tuple(sorted((item.reference for item in self.endpoints), key=str.casefold))
+
+    @property
+    def pins(self) -> tuple[str, ...]:
+        return tuple(sorted((item.assignment.pin for item in self.endpoints), key=str.casefold))
+
+    @property
+    def functions(self) -> tuple[str, ...]:
+        return tuple(
+            sorted((item.assignment.function for item in self.endpoints), key=str.casefold)
+        )
+
+    @property
+    def electrical_types(self) -> tuple[str, ...]:
+        return tuple(
+            sorted((item.assignment.electrical_type for item in self.endpoints), key=str.casefold)
+        )
+
+    @property
+    def subject(self) -> str:
+        return f"{', '.join(self.components)}: SPI data-output pins share {self.net}"
+
+    @property
+    def message(self) -> str:
+        return (
+            f"Fitted IC SPI MISO/SDO/CIPO pins {', '.join(self.pins)} share one schematic net "
+            f"({self.net}) with native pin types {', '.join(self.electrical_types)}. Review whether "
+            "the shared data path is intentional. Tri-state and other shared-bus designs can be "
+            "valid; pin-function names do not prove bus membership or driver behavior."
+        )
+
+
 SpiSameNetEvidence: TypeAlias = (
     SpiDataRolesSameNetEvidence | SpiClockDataSameNetEvidence | SpiClockSelectSameNetEvidence
 )
@@ -177,6 +266,22 @@ def project_spi_same_net_evidence(
     )
 
 
+def project_spi_shared_data_outputs_evidence(
+    source: SpiSharedDataOutputsEvidence,
+) -> CandidateEvidenceProjection:
+    """Project the typed multi-device source group into established report fields."""
+    return CandidateEvidenceProjection(
+        rule_id=SPI_SHARED_DATA_OUTPUTS_RULE_ID,
+        evidence={
+            "components": source.components,
+            "functions": source.functions,
+            "pins": source.pins,
+            "pin_types": source.electrical_types,
+            "net": (source.net,),
+        },
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class SpiSameNetCandidate(Candidate):
     """Candidate whose SPI role pair remains bound to its native netlist."""
@@ -205,3 +310,35 @@ class SpiSameNetCandidate(Candidate):
         projection = project_spi_same_net_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
             raise ValueError("SPI same-net fields must match their typed source projection")
+
+
+@dataclass(frozen=True, slots=True)
+class SpiSharedDataOutputsCandidate(Candidate):
+    """Candidate whose multi-device output group remains bound to its source netlist."""
+
+    source_evidence: SpiSharedDataOutputsEvidence
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        source_evidence: SpiSharedDataOutputsEvidence,
+    ) -> SpiSharedDataOutputsCandidate:
+        projection = project_spi_shared_data_outputs_evidence(source_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=source_evidence.subject,
+            message=source_evidence.message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_spi_shared_data_outputs_evidence(self.source_evidence)
+        if (
+            self.rule_id != projection.rule_id
+            or self.subject != self.source_evidence.subject
+            or self.message != self.source_evidence.message
+            or self.evidence != projection.evidence
+        ):
+            raise ValueError("SPI shared-output fields must match their typed source projection")

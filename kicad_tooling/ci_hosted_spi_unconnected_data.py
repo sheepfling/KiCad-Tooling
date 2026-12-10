@@ -18,9 +18,9 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 

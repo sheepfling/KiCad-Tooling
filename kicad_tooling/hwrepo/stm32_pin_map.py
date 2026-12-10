@@ -10,6 +10,11 @@ from dataclasses import dataclass
 from typing import TypeVar
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_net_index,
+    netlist_pin_nets_sorted,
+)
 from .stm32_pin_map_models import (
     Stm32CubeMxPinMap,
     Stm32PinMapMismatch,
@@ -123,9 +128,11 @@ def stm32_pin_map_mismatches(
     ioc_sha256: str,
     map_sha256: str,
     netlist_sha256: str,
+    pin_nets: NetlistPinNetIndex | None = None,
 ) -> tuple[Stm32PinMapMismatch, ...]:
     """Compare authored package mapping against exact component, net and IOC observations."""
     mismatches: list[Stm32PinMapMismatch] = []
+    assignments = pin_nets if pin_nets is not None else netlist_pin_net_index(observed)
     component = _lookup(observed.components, pin_map.reference)
     observed_symbol = _lookup(observed.component_symbols, pin_map.reference)
     observed_numbers = _lookup(observed.component_pin_numbers, pin_map.reference)
@@ -159,13 +166,7 @@ def stm32_pin_map_mismatches(
             )
 
         pin_reference = f"{pin_map.reference}.{requirement.symbol_pin}"
-        observed_nets = tuple(
-            sorted(
-                net
-                for net, pins in observed.nets.items()
-                if any(pin.casefold() == pin_reference.casefold() for pin in pins)
-            )
-        )
+        observed_nets = netlist_pin_nets_sorted(assignments, pin_reference)
         if observed_nets != (requirement.expected_net,):
             issues.append(
                 f"{pin_reference} is on {', '.join(observed_nets) or 'unconnected'}; "

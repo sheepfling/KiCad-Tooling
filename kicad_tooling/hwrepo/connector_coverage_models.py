@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Literal, TypeAlias
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_serializer, field_validator, model_validator
 
 from .connector_peer_pin_models import ConnectorPinRole
 from .model_primitives import (
@@ -31,6 +32,7 @@ class ConnectorMappedPinEvidence(StrictModel):
 
 
 ConnectorMappedPinEvidenceByComponentPin: TypeAlias = Mapping[Reference, ConnectorMappedPinEvidence]
+ConnectorReviewTextMap: TypeAlias = Mapping[NonEmptyText, NonEmptyText]
 
 
 class ConnectorUnreviewedPinEvidence(StrictModel):
@@ -42,6 +44,13 @@ class ConnectorUnreviewedPinEvidence(StrictModel):
     nets: tuple[NetName, ...] = ()
 
 
+class ConnectorFootprintCandidateEvidence(StrictModel):
+    """Native footprint-library identity that brought a component into coverage."""
+
+    library: NonEmptyText
+    footprint: NonEmptyText
+
+
 class ConnectorInterfaceReview(StrictModel):
     """Project-owned pinout and intentional-open decisions for one connector."""
 
@@ -49,15 +58,28 @@ class ConnectorInterfaceReview(StrictModel):
     disposition: Literal["interface", "not_applicable"]
     basis: NonEmptyText
     interface_id: Identifier | None = None
-    pin_map: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
-    unlisted_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
-    unconnected_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
+    pin_map: ConnectorReviewTextMap = Field(default_factory=dict)
+    unlisted_pin_reasons: ConnectorReviewTextMap = Field(default_factory=dict)
+    unconnected_pin_reasons: ConnectorReviewTextMap = Field(default_factory=dict)
     peer_assignment_group: Identifier | None = None
     peer_assignment_basis: NonEmptyText | None = None
     return_comparison_group: Identifier | None = None
     return_comparison_basis: NonEmptyText | None = None
     supply_comparison_group: Identifier | None = None
     supply_comparison_basis: NonEmptyText | None = None
+
+    @field_validator("pin_map", "unlisted_pin_reasons", "unconnected_pin_reasons")
+    @classmethod
+    def freeze_review_maps(cls, value: ConnectorReviewTextMap) -> ConnectorReviewTextMap:
+        """Copy and freeze project-authored pin decisions at model admission."""
+        return MappingProxyType(dict(value))
+
+    @field_serializer("pin_map", "unlisted_pin_reasons", "unconnected_pin_reasons", mode="plain")
+    def serialize_review_maps(
+        self, value: ConnectorReviewTextMap
+    ) -> dict[NonEmptyText, NonEmptyText]:
+        """Keep the version-1 contract's ordinary JSON-object fields."""
+        return dict(value)
 
     @model_validator(mode="after")
     def complete_disposition(self) -> ConnectorInterfaceReview:
@@ -120,8 +142,9 @@ class ConnectorCoverageEntry(StrictModel):
     return_comparison_basis: NonEmptyText | None = None
     supply_comparison_group: Identifier | None = None
     supply_comparison_basis: NonEmptyText | None = None
-    interface_pin_map: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
-    unlisted_pin_reasons: Mapping[NonEmptyText, NonEmptyText] = Field(default_factory=dict)
+    footprint_candidate_evidence: ConnectorFootprintCandidateEvidence | None = None
+    interface_pin_map: ConnectorReviewTextMap = Field(default_factory=dict)
+    unlisted_pin_reasons: ConnectorReviewTextMap = Field(default_factory=dict)
     mapped_pins: tuple[ConnectorMappedPinEvidence, ...] = ()
     unreviewed_component_pin_evidence: tuple[ConnectorUnreviewedPinEvidence, ...] = ()
     interface_pins_unmapped: tuple[NonEmptyText, ...] = ()
@@ -129,6 +152,19 @@ class ConnectorCoverageEntry(StrictModel):
     component_pins_unaccounted: tuple[NonEmptyText, ...] = ()
     component_pins_unknown: tuple[NonEmptyText, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
+
+    @field_validator("interface_pin_map", "unlisted_pin_reasons")
+    @classmethod
+    def freeze_coverage_maps(cls, value: ConnectorReviewTextMap) -> ConnectorReviewTextMap:
+        """Copy and freeze the authored map projection retained by coverage."""
+        return MappingProxyType(dict(value))
+
+    @field_serializer("interface_pin_map", "unlisted_pin_reasons", mode="plain")
+    def serialize_coverage_maps(
+        self, value: ConnectorReviewTextMap
+    ) -> dict[NonEmptyText, NonEmptyText]:
+        """Keep coverage report fields as ordinary dictionaries."""
+        return dict(value)
 
     @model_validator(mode="after")
     def complete_comparison_groups(self) -> ConnectorCoverageEntry:
@@ -162,8 +198,12 @@ class ConnectorCoverageEntry(StrictModel):
 class ConnectorCoverageReport(StrictModel):
     """Coverage of explicitly identified or heuristically discovered connector candidates."""
 
-    status: Literal["COMPLETE", "INCOMPLETE", "UNDECLARED", "UNASSESSED", "SCOPE_UNREVIEWED"]
+    status: Literal[
+        "COMPLETE", "INCOMPLETE", "UNDECLARED", "UNASSESSED", "SCOPE_UNREVIEWED", "BLOCKED"
+    ]
     scope: NonEmptyText
+    netlist_sha256: Digest | None = None
+    project_manifest_sha256: Digest | None = None
     project_interfaces: tuple[Identifier, ...] = ()
     unbound_interface_ids: tuple[Identifier, ...] = ()
     inventory_review_basis: NonEmptyText | None = None
@@ -171,6 +211,7 @@ class ConnectorCoverageReport(StrictModel):
     interface_catalog_sha256: Digest | None = None
     entries: tuple[ConnectorCoverageEntry, ...] = ()
     catalog_issues: tuple[NonEmptyText, ...] = ()
+    issue: NonEmptyText | None = None
 
     @model_validator(mode="after")
     def inventory_review_matches_status(self) -> ConnectorCoverageReport:
@@ -180,4 +221,26 @@ class ConnectorCoverageReport(StrictModel):
             self.inventory_review_basis is not None
         ):
             raise ValueError(f"{self.status} connector coverage cannot include an inventory basis")
+        if self.status == "BLOCKED" and self.issue is None:
+            raise ValueError("Blocked connector coverage must explain the evidence gap")
+        if self.status == "BLOCKED" and self.entries:
+            raise ValueError("Blocked connector coverage cannot retain source-derived entries")
         return self
+
+    @property
+    def uses_interface_catalog(self) -> bool:
+        """Whether coverage depends on an authored project interface catalog."""
+        return (
+            self.interface_catalog_path is not None
+            or self.interface_catalog_sha256 is not None
+            or bool(self.project_interfaces)
+            or any(
+                entry.interface_id is not None or bool(entry.interface_pin_map)
+                for entry in self.entries
+            )
+        )
+
+    @property
+    def reviewed_connector_references(self) -> tuple[str, ...]:
+        """Return connector references with an explicitly reviewed interface identity."""
+        return tuple(entry.reference for entry in self.entries if entry.interface_id is not None)

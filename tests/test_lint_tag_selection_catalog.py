@@ -136,6 +136,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_I3C_UNCONNECTED_PIN_FIXTURES",
         ),
         (
+            "bus.i3c_generic_connector_pair_review",
+            "KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES",
+        ),
+        (
             "bus.usb_dp_dm_same_net",
             "KICAD_RUN_NATIVE_USB_DP_DM_SAME_NET_FIXTURES",
         ),
@@ -357,6 +361,10 @@ from scripts.lint_gate_scope import (
         (
             "power.regulator_required_passive_topology_mismatch",
             "KICAD_RUN_NATIVE_REGULATOR_REQUIRED_PASSIVE_FIXTURES",
+        ),
+        (
+            "power.series_capacitor_balance_review",
+            "KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES",
         ),
         (
             "connector.return_pin_shares_protocol_signal_net",

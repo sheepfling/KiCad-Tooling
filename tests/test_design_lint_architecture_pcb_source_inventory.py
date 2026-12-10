@@ -59,6 +59,44 @@ def test_pcb_drc_route_uses_the_shared_inventory_type() -> None:
                     assert argument.annotation.id == "SourceHashInventory"
 
 
+def test_source_bound_drc_admission_uses_the_captured_configuration_and_catalog_identity() -> None:
+    path = _ROOT / "kicad_tooling/hwrepo/pcb_drc_source_evidence.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.as_posix())
+    evidence = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "source_bound_drc_evidence"
+    )
+    configuration_argument = next(
+        argument
+        for argument in evidence.args.args
+        if argument.arg == "project_configuration_sources"
+    )
+    assert isinstance(configuration_argument.annotation, ast.Name)
+    assert configuration_argument.annotation.id == "ProjectConfigurationSources"
+
+    calls = [node for node in ast.walk(evidence) if isinstance(node, ast.Call)]
+    bindings = [
+        node
+        for node in calls
+        if isinstance(node.func, ast.Name) and node.func.id == "validate_native_summary_binding"
+    ]
+    freshness_checks = [
+        node
+        for node in calls
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "require_current"
+    ]
+    assert len(bindings) == 1
+    assert len(freshness_checks) == 2
+    catalog_source = bindings[0].args[3]
+    assert (
+        isinstance(catalog_source, ast.Attribute)
+        and catalog_source.attr == "toolchains_catalog_source"
+        and isinstance(catalog_source.value, ast.Name)
+        and catalog_source.value.id == "project_configuration_sources"
+    )
+
+
 def test_board_binding_keeps_exact_path_and_digest_match_semantics() -> None:
     board_path: RepositoryPath = "projects/controller/controller.kicad_pcb"
     current_digest: Digest = "a" * 64

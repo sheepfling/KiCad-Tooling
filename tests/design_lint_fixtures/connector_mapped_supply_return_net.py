@@ -10,7 +10,10 @@ from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import ContractCoachReport, NetlistContract
-from tests.connector_mapped_interface_support import interface_coverage
+from tests.connector_mapped_interface_support import (
+    interface_catalog_source_identity,
+    interface_coverage,
+)
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist,
 )
@@ -52,5 +55,6 @@ def mapped_supply_return_net_report(
         coach,
         policy or DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
     )
     return report, coverage

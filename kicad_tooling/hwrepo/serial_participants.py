@@ -12,7 +12,10 @@ from kicad_tooling.hwrepo.serial_peer_models import (
 
 from .component_references import is_integrated_circuit_reference
 from .connector_identity import connector_candidate_references
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
+from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 
 SerialPeerRosterState = Literal["not_configured", "pending", "not_applicable", "required"]
@@ -24,8 +27,17 @@ class SerialPeerRosterContext:
 
     state: SerialPeerRosterState
     analysis: SerialPeerAnalysis | None = None
-    source_path: str | None = None
-    source_sha256: str | None = None
+    source_identity: ElectricalContractSourceIdentity | None = None
+
+    @property
+    def source_path(self) -> RepositoryPath | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.path
+
+    @property
+    def source_sha256(self) -> Digest | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.sha256
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,12 +98,12 @@ def is_serial_ic_reference(reference: str) -> bool:
 def directly_linked_serial_peers(
     observed: NetlistContract,
     declared_connector_references: tuple[str, ...] = (),
+    *,
+    pin_nets: NetlistPinNetIndex | None = None,
 ) -> tuple[SerialNativePeerLink, ...]:
     """Find assigned UART TX-to-RX links between fitted ICs and connector candidates."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    if pin_nets is None:
+        pin_nets = netlist_pin_net_index(observed)
 
     references = {reference.casefold(): reference for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
@@ -120,7 +132,7 @@ def directly_linked_serial_peers(
         if role_channel is None:
             continue
         electrical_type = pin_types.get(pin.casefold())
-        assignment = pin_nets.get(pin.casefold(), set())
+        assignment = pin_nets.get(pin.casefold(), frozenset())
         if electrical_type is None or len(assignment) != 1:
             continue
         role, _channel = role_channel
@@ -222,10 +234,7 @@ def unmapped_serial_peers(
     or reference prefixes, and it does not declare that an endpoint must be
     connected or needs a peer.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     references = {reference.casefold(): reference for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
@@ -240,7 +249,7 @@ def unmapped_serial_peers(
         canonical_reference = references.get(reference.casefold())
         if canonical_reference is None or canonical_reference.casefold() in dnp_references:
             continue
-        assignment = pin_nets.get(pin.casefold(), set())
+        assignment = pin_nets.get(pin.casefold(), frozenset())
         if len(assignment) != 1:
             continue
         role_channel = serial_function_role_and_channel(function)
@@ -282,7 +291,7 @@ def unmapped_serial_peers(
                 continue
             if number not in observed.component_pin_numbers.get(canonical_reference, ()):
                 continue
-            if pin_nets.get(pin.casefold(), set()) != {net}:
+            if pin_nets.get(pin.casefold(), frozenset()) != {net}:
                 continue
             # Native serial functions already have their own stricter path.
             # Do not reinterpret a pin whose declared function contradicts or

@@ -8,7 +8,11 @@ from .component_peer_pin_candidate_types import ComponentPeerPinFindingCounts
 from .connector_peer_pin_candidate_results import ConnectorPeerPinFindingCounts
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
 from .design_lint_types import Candidate
-from .peer_reference_candidate_keys import PeerReferenceCandidateKeys
+from .peer_reference_candidate_keys import (
+    PeerReferenceCandidate,
+    PeerReferenceCandidateKeys,
+    validate_peer_reference_candidate_partition,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,13 +20,18 @@ class DesignLintCandidateScanResult:
     """Findings plus the theme-derived identities required by later coverage."""
 
     candidates: tuple[Candidate, ...]
+    peer_reference_candidates: tuple[PeerReferenceCandidate, ...]
     peer_reference_keys: PeerReferenceCandidateKeys
     connector_peer_pin_finding_counts: ConnectorPeerPinFindingCounts
     component_peer_pin_finding_counts: ComponentPeerPinFindingCounts
     mapped_topology_finding_counts: MappedTopologyFindingCounts
 
     def __post_init__(self) -> None:
-        expected = PeerReferenceCandidateKeys.from_candidates(self.candidates)
+        validate_peer_reference_candidate_partition(
+            self.candidates,
+            self.peer_reference_candidates,
+        )
+        expected = PeerReferenceCandidateKeys.from_candidates(self.peer_reference_candidates)
         if self.peer_reference_keys != expected:
             raise ValueError("Candidate scan peer keys must match typed candidate identities")
         connector_counts = ConnectorPeerPinFindingCounts.from_candidates(self.candidates)

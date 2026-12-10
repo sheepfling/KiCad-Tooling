@@ -11,6 +11,7 @@ from .design_lint_component_return_candidate_evidence import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "component.repeated_return_pin_function"
 
@@ -29,10 +30,7 @@ def component_return_pin_net_divergences(
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     grouped: dict[str, list[tuple[str, str, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():

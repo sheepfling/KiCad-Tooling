@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from kicad_tooling.hwrepo import importing
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.diagnostics import repository_guidance
 from kicad_tooling.hwrepo.discovery import load_config, load_registry
@@ -102,6 +103,45 @@ class ImportTests(unittest.TestCase):
         self.assertIn("child/child.kicad_pro", result.excluded)
         self.assertIn("photo.png", result.excluded)
         self.assertNotIn("other.kicad_sch", result.copied_sha256)
+
+    def test_dry_run_rejects_schematic_bytes_changed_after_hierarchy_capture(self) -> None:
+        schematic = self.project.with_suffix(".kicad_sch")
+        original_digest = importing.file_digest
+        changed = False
+
+        def mutate_before_hash(path: Path) -> str:
+            nonlocal changed
+            if path == schematic and not changed:
+                schematic.write_text('(kicad_sch (property "Sheetfile" "missing.kicad_sch"))')
+                changed = True
+            return original_digest(path)
+
+        with patch("kicad_tooling.hwrepo.importing.file_digest", side_effect=mutate_before_hash):
+            report = self.run_import(True)
+
+        self.assertTrue(changed)
+        self.assertEqual(report.status, "FAIL")
+        self.assertIn("Source changed during import preview", report.issues[0])
+
+    def test_dry_run_rejects_source_tree_membership_changed_after_scan(self) -> None:
+        original_digest = importing.file_digest
+        changed = False
+
+        def add_source_before_hash(path: Path) -> str:
+            nonlocal changed
+            if not changed:
+                (self.source / "new.kicad_mod").write_text('(footprint "new")')
+                changed = True
+            return original_digest(path)
+
+        with patch(
+            "kicad_tooling.hwrepo.importing.file_digest", side_effect=add_source_before_hash
+        ):
+            report = self.run_import(True)
+
+        self.assertTrue(changed)
+        self.assertEqual(report.status, "FAIL")
+        self.assertIn("Source tree changed during import preview", report.issues[0])
 
     def test_cli_never_silently_ignores_dry_run_on_another_command(self) -> None:
         result = subprocess.run(

@@ -9,10 +9,12 @@ explicitly named positive supply pin.
 | `mismatch.kicad_sch` | `+5V`   | `+3V3`  | `e1d908707a9da91bd2159a7602d67247cbe04636a15f7f8bdc39889a16782ec1` |
 | `matching.kicad_sch` | `+3V3`  | `+3V3`  | `6760ea3e514d76d3b663f8acabea95318b836d179011404e47dcf04012ddee0b` |
 
-The pair derives from the tooling-owned
+The pair derives from the pre-correction tooling-owned version of
 [`spi-participant-native/multi-device.kicad_sch`](../spi-participant-native/multi-device.kicad_sch),
-SHA-256 `0c5d901b4dc70ccb3c3818bd8fdf002955a6322b814ac2e7f8bab086d47d5e06`.
-The derived schematic body before adding the two supply labels has SHA-256
+SHA-256 `0c5d901b4dc70ccb3c3818bd8fdf002955a6322b814ac2e7f8bab086d47d5e06`,
+which remains in repository history. The current roster fixture was later
+corrected so its SCK and MISO labels match the native pin functions. The derived
+schematic body before adding the two supply labels has SHA-256
 `99e237e06b9b1b7ae933a6bbfb76ebe536d8b39b139306e92013f90ef3009d10`.
 
 ## Candidate trial

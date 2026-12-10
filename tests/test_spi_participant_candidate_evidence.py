@@ -9,6 +9,7 @@ from kicad_tooling.hwrepo.design_lint_spi_participant_candidate_evidence import 
     UnmappedSpiParticipantFindingEvidence,
     project_unmapped_spi_participant_evidence,
 )
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.spi_participants import SpiRosterContext, UnmappedSpiParticipant
 
 
@@ -28,8 +29,10 @@ def test_spi_participant_projection_preserves_roster_source_and_endpoint() -> No
         _participant(),
         SpiRosterContext(
             state="required",
-            source_path="contracts/electrical.json",
-            source_sha256="a" * 64,
+            source_identity=ElectricalContractSourceIdentity(
+                path="contracts/electrical.json",
+                sha256="a" * 64,
+            ),
         ),
     )
     candidate = UnmappedSpiParticipantCandidate.from_source_evidence(

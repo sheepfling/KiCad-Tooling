@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import shutil
 import sys
@@ -24,10 +22,10 @@ from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.usb_c_models import (
     UsbCAnalysis,
@@ -186,16 +184,9 @@ def usb_c_port_fixture_lane(root: Path, *, project: str, image: str, log: Hosted
         if not netlist_path.is_file():
             raise ValueError(f"Native USB-C fixture omitted {netlist_path.name}")
         parsed = read_netlist(netlist_path)
-        normalized = json.dumps(
-            parsed.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-        return NativeNetlistRunEvidence(
-            contract=parsed,
+        return NativeNetlistRunEvidence.from_contract(
+            parsed,
             netlist_sha256=digest(netlist_path),
-            normalized_sha256=hashlib.sha256(normalized).hexdigest(),
         )
 
     fixture_evidence: dict[UsbCPortFixtureCase, NativeNetlistFixtureEvidence] = {}

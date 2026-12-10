@@ -9,6 +9,7 @@ from .bus_signal_pairs import (
 from .design_lint_signal_pair_candidate_evidence import SignalPairCandidate
 from .design_lint_types import Candidate
 from .differential_pair_names import named_differential_pairs
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .pcb_drc_models import PcbDifferentialPairRuleMap
 
@@ -16,10 +17,16 @@ from .pcb_drc_models import PcbDifferentialPairRuleMap
 def complementary_signal_candidates(
     observed: NetlistContract,
     complementary_alias_resolution: ComplementaryPinFunctionAliasResolution | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Build review prompts for complementary pin-function gaps."""
     found: list[Candidate] = []
-    for gap in complementary_signal_gaps(observed, complementary_alias_resolution):
+    for gap in complementary_signal_gaps(
+        observed,
+        complementary_alias_resolution,
+        netlist_sha256=netlist_sha256,
+    ):
         if (
             gap.family == "CAN"
             and gap.alias_symbol is None

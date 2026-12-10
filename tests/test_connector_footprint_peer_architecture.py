@@ -22,6 +22,7 @@ PEER_MODULES = (
     "connector_footprint_peer_metadata_open.py",
     "connector_footprint_peer_missing_metadata.py",
     "connector_footprint_peer_missing_metadata_open.py",
+    "connector_footprint_peer_missing_metadata_all_open.py",
 )
 
 ANCHOR_MODULES = ("connector_footprint_peer_anchors.py",)
@@ -102,13 +103,13 @@ def test_connector_footprint_peer_candidates_use_typed_projection_owner() -> Non
     assert any(
         isinstance(node, ast.ImportFrom)
         and node.module == "design_lint_connector_footprint_candidate_evidence"
-        and "ConnectorFootprintPeerPinCandidate" in {alias.name for alias in node.names}
+        and "connector_footprint_peer_pin_candidate" in {alias.name for alias in node.names}
         for node in service_tree.body
     )
     assert any(
         isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "from_source_evidence"
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "connector_footprint_peer_pin_candidate"
         for node in ast.walk(service_tree)
     )
     assert not any(
@@ -146,5 +147,124 @@ def test_peer_pin_net_index_uses_the_canonical_netlist_owner() -> None:
     definitions = {node.name for node in assignment_tree.body if isinstance(node, ast.FunctionDef)}
     assert definitions == {"connector_footprint_peer_pin_assignments"}
     assert "NetlistPinNetIndex" in (HWREPO / "connector_footprint_peer_assignments.py").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_named_divergence_report_rows_have_theme_owned_source_and_adapter() -> None:
+    model_path = HWREPO / "connector_footprint_named_divergence_report_models.py"
+    adapter_path = HWREPO / "connector_footprint_named_divergence_report_candidates.py"
+    for path in (model_path, adapter_path):
+        assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    model_tree = ast.parse(model_path.read_text(encoding="utf-8"), filename=model_path.name)
+    adapter_tree = ast.parse(adapter_path.read_text(encoding="utf-8"), filename=adapter_path.name)
+    model_imports = {node.module for node in model_tree.body if isinstance(node, ast.ImportFrom)}
+    adapter_imports = {
+        node.module for node in adapter_tree.body if isinstance(node, ast.ImportFrom)
+    }
+    definitions = {node.name for node in model_tree.body if isinstance(node, ast.ClassDef)}
+
+    assert "connector_identity" not in model_imports
+    assert "connector_pin_roles" in model_imports
+    assert {
+        "ConnectorFootprintNamedDivergencePeerSource",
+        "ConnectorFootprintNamedDivergenceCandidateSource",
+    } <= definitions
+    assert "connector_footprint_named_divergence_report_models" in adapter_imports
+    assert "design_lint_connector_footprint_named_divergence_evidence" in adapter_imports
+
+    coverage_models = HWREPO / "connector_peer_pin_models.py"
+    finding_results = HWREPO / "connector_peer_pin_candidate_results.py"
+    report_validation = HWREPO / "design_lint_report_connector_peer_pin_validation.py"
+    assert "connector_footprint_named_divergence_report_models" in coverage_models.read_text(
+        encoding="utf-8"
+    )
+    assert "connector_footprint_named_divergence_report_source" in finding_results.read_text(
+        encoding="utf-8"
+    )
+    assert "connector_footprint_named_divergence_report_candidate" in report_validation.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_named_all_open_report_rows_have_theme_owned_source_and_adapter() -> None:
+    model_path = HWREPO / "connector_footprint_all_open_report_models.py"
+    adapter_path = HWREPO / "connector_footprint_all_open_report_candidates.py"
+    for path in (model_path, adapter_path):
+        assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    model_tree = ast.parse(model_path.read_text(encoding="utf-8"), filename=model_path.name)
+    adapter_tree = ast.parse(adapter_path.read_text(encoding="utf-8"), filename=adapter_path.name)
+    model_imports = {node.module for node in model_tree.body if isinstance(node, ast.ImportFrom)}
+    adapter_imports = {
+        node.module for node in adapter_tree.body if isinstance(node, ast.ImportFrom)
+    }
+    model_definitions = {node.name for node in model_tree.body if isinstance(node, ast.ClassDef)}
+    adapter_definitions = {
+        node.name for node in adapter_tree.body if isinstance(node, ast.FunctionDef)
+    }
+
+    assert "connector_identity" not in model_imports
+    assert "connector_pin_roles" in model_imports
+    assert {
+        "ConnectorFootprintAllOpenPeerSource",
+        "ConnectorFootprintAllOpenAnchorSource",
+        "ConnectorFootprintAllOpenCandidateSource",
+    } <= model_definitions
+    assert "connector_footprint_all_open_report_models" in adapter_imports
+    assert {
+        "connector_footprint_all_open_report_source",
+        "connector_footprint_all_open_report_candidate",
+        "project_connector_footprint_all_open_report_source",
+    } <= adapter_definitions
+
+    live_evidence = HWREPO / "design_lint_connector_footprint_all_open_candidate_evidence.py"
+    finding_results = HWREPO / "connector_peer_pin_candidate_results.py"
+    coverage_models = HWREPO / "connector_peer_pin_models.py"
+    report_validation = HWREPO / "design_lint_report_connector_peer_pin_validation.py"
+    assert "connector_footprint_all_open_report_candidates" in live_evidence.read_text(
+        encoding="utf-8"
+    )
+    assert "connector_footprint_all_open_report_source" in finding_results.read_text(
+        encoding="utf-8"
+    )
+    assert "footprint_named_all_open_candidate_sources" in coverage_models.read_text(
+        encoding="utf-8"
+    )
+    assert "connector_footprint_all_open_report_candidate" in report_validation.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_generic_footprint_report_rows_have_a_theme_owned_source_route() -> None:
+    model_path = HWREPO / "connector_footprint_peer_coverage_models.py"
+    adapter_path = HWREPO / "connector_footprint_peer_pin_report_candidates.py"
+    for path in (model_path, adapter_path):
+        assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    model_text = model_path.read_text(encoding="utf-8")
+    adapter_text = adapter_path.read_text(encoding="utf-8")
+    assert "class ConnectorFootprintPeerPinCoverage" in model_text
+    assert "class ConnectorFootprintPeerPinCandidateSource" in model_text
+    assert "connector_footprint_peer_pin_candidate" in adapter_text
+    assert "project_connector_footprint_peer_pin_evidence" in adapter_text
+
+    compatibility_model = HWREPO / "connector_peer_pin_models.py"
+    assert (
+        "from .connector_footprint_peer_coverage_models import ConnectorFootprintPeerPinCoverage"
+        in (compatibility_model.read_text(encoding="utf-8"))
+    )
+    live_coverage = HWREPO / "connector_footprint_peer_coverage.py"
+    assert (
+        "from .connector_footprint_peer_coverage_models import ConnectorFootprintPeerPinCoverage"
+        in (live_coverage.read_text(encoding="utf-8"))
+    )
+    finding_results = HWREPO / "connector_peer_pin_candidate_results.py"
+    assert "connector_footprint_peer_pin_report_source" in finding_results.read_text(
+        encoding="utf-8"
+    )
+    report_validation = HWREPO / "design_lint_report_connector_peer_pin_validation.py"
+    assert "connector_footprint_peer_pin_report_candidate" in report_validation.read_text(
         encoding="utf-8"
     )

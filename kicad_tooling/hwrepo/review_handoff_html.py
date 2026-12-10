@@ -19,6 +19,17 @@ def render_review_handoff(report: ReviewHandoffReport) -> str:
         "</tr>"
         for item in (report.baseline, report.candidate)
     )
+    current_source = report.current_source_identity
+    if current_source is None:
+        current_source_basis = (
+            "This older packet does not retain the source identity used to classify its snapshots."
+        )
+    else:
+        current_source_basis = (
+            f"{len(current_source.source_hashes)} declared source files · project manifest "
+            f"SHA-256 <code>{current_source.project_manifest_sha256}</code> · exact path hashes "
+            'are in <a href="handoff.json">handoff.json</a>.'
+        )
     findings = (
         "".join(
             "<tr>"
@@ -68,6 +79,7 @@ an evidence link, and this packet do not approve an electrical design or release
 <section><h2>Selected revisions</h2><div class="scroll"><table><thead><tr><th>Snapshot</th>
 <th>Source vs current</th><th>Source fingerprint</th><th>Findings evidence</th><th>Issues</th>
 </tr></thead><tbody>{snapshots}</tbody></table></div></section>
+<section><h2>Current source basis</h2><p>{current_source_basis}</p></section>
 <section><h2>Selected findings</h2><div class="scroll"><table><thead><tr><th>Revision</th>
 <th>Fingerprint</th><th>Origin and rule</th><th>Finding</th><th>Severity</th></tr></thead>
 <tbody>{findings}</tbody></table></div></section>

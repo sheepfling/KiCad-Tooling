@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import NewType
 
 from .connector_identity import connector_candidate_references
 from .model_primitives import NonEmptyText, Reference
@@ -42,13 +44,20 @@ class ConnectorFootprintPeerPinInventory:
         )
 
 
+ConnectorObservedPinNumbersByReference = NewType(
+    "ConnectorObservedPinNumbersByReference",
+    Mapping[str, AbstractSet[str]],
+)
+
+
 def connector_footprint_peer_candidate_groups(
     observed: NetlistContract,
     declared_references: tuple[str, ...] = (),
     *,
     include_part_id_peers: bool = False,
+    include_same_symbol_peers: bool = False,
 ) -> tuple[ConnectorFootprintPeerGroup, ...]:
-    """Group distinct connector symbols by value/footprint, optionally scoped by PART_ID."""
+    """Group connector peers by value/footprint, optionally retaining exact-symbol peers."""
     connector_references = {
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
@@ -85,9 +94,9 @@ def connector_footprint_peer_candidate_groups(
     result: list[ConnectorFootprintPeerGroup] = []
     for (footprint_key, value_key, part_id_key), references in sorted(grouped.items()):
         peers = tuple(sorted(references, key=lambda item: (item.casefold(), item)))
-        if (
-            len(peers) < 2
-            or len({symbols[reference.casefold()].casefold() for reference in peers}) < 2
+        if len(peers) < 2 or (
+            not include_same_symbol_peers
+            and len({symbols[reference.casefold()].casefold() for reference in peers}) < 2
         ):
             continue
         representative = components[peers[0].casefold()]
@@ -110,8 +119,25 @@ def connector_footprint_peer_candidate_groups(
     return tuple(result)
 
 
-def observed_connector_pin_numbers(observed: NetlistContract) -> dict[str, set[str]]:
-    """Collect observed pin references that a full native inventory must cover."""
+def connector_footprint_peer_references_share_exact_symbol(
+    observed: NetlistContract,
+    references: tuple[str, ...],
+) -> bool:
+    """Return whether every peer has the same exact nonempty native symbol ID."""
+    if len(references) < 2:
+        return False
+    symbols = {
+        reference.casefold(): symbol.strip()
+        for reference, symbol in observed.component_symbols.items()
+    }
+    identities = tuple(symbols.get(reference.casefold(), "") for reference in references)
+    return bool(identities[0]) and all(identity == identities[0] for identity in identities)
+
+
+def observed_connector_pin_numbers(
+    observed: NetlistContract,
+) -> ConnectorObservedPinNumbersByReference:
+    """Index natively observed connector pins, excluding authored pin inventories."""
     found: dict[str, set[str]] = {}
     pin_groups = (
         observed.pin_functions,
@@ -128,7 +154,9 @@ def observed_connector_pin_numbers(observed: NetlistContract) -> dict[str, set[s
             reference, separator, number = pin.rpartition(".")
             if separator and reference and number:
                 found.setdefault(reference.casefold(), set()).add(number.casefold())
-    return found
+    return ConnectorObservedPinNumbersByReference(
+        MappingProxyType({reference: frozenset(numbers) for reference, numbers in found.items()})
+    )
 
 
 def complete_connector_footprint_peer_pin_inventory(
@@ -170,7 +198,10 @@ def complete_connector_footprint_peer_pin_inventory(
     valid_numbers = next(iter(inventory_sets))
     observed_numbers = observed_connector_pin_numbers(observed)
     if any(
-        not observed_numbers.get(reference.casefold(), set()).issubset(valid_numbers)
+        any(
+            number not in valid_numbers
+            for number in observed_numbers.get(reference.casefold(), frozenset())
+        )
         for reference in references
     ):
         return None

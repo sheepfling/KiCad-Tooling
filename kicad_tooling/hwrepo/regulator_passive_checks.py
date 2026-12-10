@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_net_index,
+    netlist_pin_nets_sorted,
+)
 from .regulator_passive_models import (
     RegulatorPassiveComponentRequirement,
     RegulatorPassiveTopologyMap,
@@ -13,6 +18,7 @@ from .regulator_passive_models import (
 def _component_issues(
     requirement: RegulatorPassiveComponentRequirement,
     observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
 ) -> tuple[str, ...]:
     issues: list[str] = []
     component = lookup_unique_casefold(observed.components, requirement.reference)
@@ -55,13 +61,7 @@ def _component_issues(
         )
 
     for pin_requirement in requirement.pins:
-        actual_nets = tuple(
-            sorted(
-                net
-                for net, pins in observed.nets.items()
-                if any(pin.casefold() == pin_requirement.pin.casefold() for pin in pins)
-            )
-        )
+        actual_nets = netlist_pin_nets_sorted(pin_net_index, pin_requirement.pin)
         expected_nets = () if pin_requirement.net is None else (pin_requirement.net,)
         if actual_nets != expected_nets:
             actual = ", ".join(actual_nets) if actual_nets else "unconnected"
@@ -77,9 +77,13 @@ def regulator_passive_topology_issues(
     observed: NetlistContract,
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """Return deterministic topology issues for each authored regulator entry."""
+    if not requirements.requirements:
+        return ()
+
+    pin_net_index = netlist_pin_net_index(observed)
     results: list[tuple[str, tuple[str, ...]]] = []
     for item in requirements.requirements:
-        regulator_issues = _component_issues(item.regulator, observed)
+        regulator_issues = _component_issues(item.regulator, observed, pin_net_index)
         variants = ((item.id, item.required_passives),) + tuple(
             (alternative.id, alternative.required_passives)
             for alternative in item.approved_alternatives
@@ -100,7 +104,7 @@ def regulator_passive_topology_issues(
             variant_issue_set = {
                 f"{passive.role}: {message}"
                 for passive in passives
-                for message in _component_issues(passive.component, observed)
+                for message in _component_issues(passive.component, observed, pin_net_index)
             }
             for reference in all_variant_references - selected_references:
                 if (

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from kicad_tooling.hwrepo import import_review
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.import_review import apply_reviewed_import, build_import_review
 from kicad_tooling.hwrepo.import_review_models import ImportReviewReport
@@ -115,6 +116,28 @@ def test_changed_source_between_review_and_apply_stops_before_copy(tmp_path: Pat
             root, source, "power-board", "kicad-10.0.5", Path(review.output_directory)
         )
     assert not (root / "projects/power-board").exists()
+
+
+def test_source_change_during_render_discards_partial_review(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    source = _source(tmp_path)
+    target = Path("build/import-review/during-render")
+    render = import_review.render_import_review
+
+    def mutate_source(report: ImportReviewReport) -> str:
+        source.with_suffix(".kicad_sch").write_text(
+            "(kicad_sch (changed during rendering))", encoding="utf-8"
+        )
+        return render(report)
+
+    monkeypatch.setattr(import_review, "render_import_review", mutate_source)
+    with pytest.raises(ValueError, match="changed during review"):
+        build_import_review(root, source, "power-board", "kicad-10.0.5", target)
+
+    assert not (root / target).exists()
+    assert not tuple((root / "build/import-review").glob(".during-render.*"))
 
 
 def test_changed_toolchain_catalog_stops_reviewed_import(tmp_path: Path) -> None:
@@ -254,5 +277,6 @@ class _ImportReviewParity(McpParityHarness):
         self.assertEqual(cli_applied.copied_sha256, mcp_applied.copied_sha256)
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_import_review_parity() -> None:
     run_mcp_parity(_ImportReviewParity, "_case_test_cli_mcp_import_review_parity")

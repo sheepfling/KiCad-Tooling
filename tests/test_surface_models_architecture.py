@@ -77,7 +77,7 @@ def test_owners_do_not_import_registry_and_surface_consumers_import_owner() -> N
         assert all(
             node.module != "models" for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
         )
-    for filename in ("surface.py", "mcp_server.py"):
+    for filename in ("surface.py", "mcp_surface_tools.py"):
         tree = ast.parse((PACKAGE / filename).read_text(encoding="utf-8"))
         assert any(
             isinstance(node, ast.ImportFrom) and node.module == "surface_models"

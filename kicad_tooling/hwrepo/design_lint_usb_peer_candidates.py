@@ -7,6 +7,7 @@ from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
 from .design_lint_usb_peer_candidate_evidence import (
     UsbPeerReferenceCandidate,
     UsbPeerReferenceFindingEvidence,
+    usb_peer_reference_candidate_presentation,
 )
 from .usb_data_path_models import usb_data_path_map_sha256 as _usb_data_path_map_sha256
 from .usb_peer_reference_types import UsbPeerReferenceScan
@@ -22,13 +23,11 @@ def usb_peer_reference_candidates(
     """Build bounded USB connector-to-PHY reference-domain review prompts."""
     found: list[Candidate] = []
     for peer in usb_scan.reviews:
-        is_superspeed = peer.data_link.connector_signal_family.startswith("USB SuperSpeed ")
-        subject_signal_label = "USB SuperSpeed" if is_superspeed else "USB"
-        message_signal_label = "USB SuperSpeed" if is_superspeed else "USB 2.0 D+/D-"
-        topology_description = (
-            "one exact direct SuperSpeed complementary pair"
-            if is_superspeed
-            else "a direct path, one fitted two-pin series resistor, or one exact mapped inline component"
+        presentation = usb_peer_reference_candidate_presentation(
+            connector_reference=peer.connector_reference,
+            phy_reference=peer.phy_reference,
+            connector_signal_family=peer.data_link.connector_signal_family,
+            port_group=peer.data_link.port_group,
         )
         source_evidence = UsbPeerReferenceFindingEvidence(
             scan=usb_scan,
@@ -38,24 +37,8 @@ def usb_peer_reference_candidates(
         found.append(
             UsbPeerReferenceCandidate.from_source_evidence(
                 source_evidence,
-                subject=(
-                    f"{peer.connector_reference} / {peer.phy_reference}: "
-                    f"{subject_signal_label} reference-domain review"
-                    + (
-                        f" (port {peer.data_link.port_group})"
-                        if peer.data_link.port_group is not None
-                        else ""
-                    )
-                ),
-                message=(
-                    f"Supported {message_signal_label} connector-to-PHY paths "
-                    f"({topology_description}) "
-                    "have separate explicit endpoint reference nets. Review whether this interface "
-                    "needs a common reference, an "
-                    "explicit bond, or intentional isolation. Pin functions and the bounded "
-                    "topology only identify a candidate; this prompt does not prove the required "
-                    "relationship, component behavior, PCB copper, or off-board continuity."
-                ),
+                subject=presentation.subject,
+                message=presentation.message,
             )
         )
     return tuple(found)

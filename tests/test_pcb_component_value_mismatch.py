@@ -91,7 +91,7 @@ def test_value_difference_is_reviewable_configurable_and_source_bound() -> None:
 
     reviewed = evaluate(
         "synthetic-component-values",
-        coach(observed),
+        coach(observed, project_id="synthetic-component-values"),
         DesignLintPolicy(),
         pcb_component_inventory_coverage=coverage,
     )
@@ -101,7 +101,7 @@ def test_value_difference_is_reviewable_configurable_and_source_bound() -> None:
 
     blocked = evaluate(
         "synthetic-component-values",
-        coach(observed),
+        coach(observed, project_id="synthetic-component-values"),
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode="block", reason="release gate"),)
         ),
@@ -112,7 +112,7 @@ def test_value_difference_is_reviewable_configurable_and_source_bound() -> None:
 
     disabled = evaluate(
         "synthetic-component-values",
-        coach(observed),
+        coach(observed, project_id="synthetic-component-values"),
         DesignLintPolicy(
             rules=(DesignLintRuleOverride(rule_id=RULE_ID, mode="off", reason="reviewed format"),)
         ),
@@ -132,7 +132,7 @@ def test_value_difference_is_reviewable_configurable_and_source_bound() -> None:
     )
     ignored_report = evaluate(
         "synthetic-component-values",
-        coach(observed),
+        coach(observed, project_id="synthetic-component-values"),
         ignored,
         pcb_component_inventory_coverage=coverage,
     )
@@ -143,7 +143,7 @@ def test_value_difference_is_reviewable_configurable_and_source_bound() -> None:
     )
     stale = evaluate(
         "synthetic-component-values",
-        coach(observed),
+        coach(observed, project_id="synthetic-component-values"),
         ignored,
         pcb_component_inventory_coverage=changed,
     )
@@ -471,7 +471,7 @@ def test_value_only_policy_captures_and_compares_native_footprint_values(
         coach_report,
         policy,
         native_summary,
-    )[-1]
+    ).component_inventory
 
     if changed_receipt is not None:
         assert coverage.status == "BLOCKED"

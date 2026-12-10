@@ -7,13 +7,15 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo import (
-    contract_coach,
     design_lint,
     electrical,
     electrical_setup,
     mcp_workflow_paths,
     part_cad,
     selection,
+)
+from kicad_tooling.hwrepo.electrical_project_context import (
+    resolve_electrical_project_context,
 )
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.synthetic_design_lint_project import synthetic_design_lint_project
@@ -34,7 +36,7 @@ def test_missing_project_preserves_each_operation_error(tmp_path: Path) -> None:
     assert error.value.project_id == "missing"
     for operation in (
         electrical.selected_config,
-        contract_coach.project_context,
+        resolve_electrical_project_context,
         part_cad.read_cad_components,
     ):
         with pytest.raises(selection.UnknownProjectError, match="Unknown project 'missing'"):

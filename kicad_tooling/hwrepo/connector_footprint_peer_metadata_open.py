@@ -10,7 +10,10 @@ from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
 )
-from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScanSource
+from .connector_footprint_peer_pin_types import (
+    ConnectorFootprintPeerPinRoleMetadata,
+    ConnectorFootprintPeerPinScanSource,
+)
 from .connector_identity import native_pin_metadata_is_missing, partition_peer_assignments
 from .design_lint_connector_footprint_peer_metadata_evidence import (
     ConnectorFootprintPeerMetadataCandidate,
@@ -19,6 +22,11 @@ from .design_lint_connector_footprint_peer_metadata_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_function_index,
+    netlist_pin_native_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_metadata_open_outlier"
 
@@ -29,19 +37,14 @@ def connector_footprint_peer_pin_metadata_open_outliers(
     peer_assignment_groups: ConnectorComparisonScopes | None = None,
 ) -> tuple[Candidate, ...]:
     """Review exact partial-open assignments on peers with different pin roles."""
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_native_electrical_type_index(observed)
     source = ConnectorFootprintPeerPinScanSource(
         observed=observed,
         declared_references=declared_references,
         peer_assignment_groups=peer_assignment_groups,
     )
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
     candidates: list[Candidate] = []
     groups = connector_footprint_peer_candidate_groups(observed, declared_references)
@@ -53,7 +56,7 @@ def connector_footprint_peer_pin_metadata_open_outliers(
         displayed_numbers = inventory.displayed_numbers_by_reference
 
         for pin_number in pin_numbers:
-            metadata_by_reference: dict[str, tuple[str, str | None, str | None]] = {}
+            metadata_by_reference: dict[str, ConnectorFootprintPeerPinRoleMetadata] = {}
             assignments_by_pin: dict[str, tuple[str, ...]] = {}
             for reference in group.references:
                 reference_key = reference.casefold()
@@ -61,14 +64,14 @@ def connector_footprint_peer_pin_metadata_open_outliers(
                 pin = f"{reference}.{displayed_pin}"
                 function = functions.get(pin.casefold())
                 electrical_type = electrical_types.get(pin.casefold())
-                metadata_by_reference[reference_key] = (
-                    pin,
-                    function,
-                    electrical_type,
+                metadata_by_reference[reference_key] = ConnectorFootprintPeerPinRoleMetadata(
+                    pin=pin,
+                    function=function,
+                    electrical_type=electrical_type,
                 )
                 assignments_by_pin[pin] = tuple(
                     sorted(
-                        pin_nets.get(pin.casefold(), ()),
+                        pin_net_index.get(pin.casefold(), frozenset()),
                         key=lambda item: (item.casefold(), item),
                     )
                 )
@@ -100,16 +103,21 @@ def connector_footprint_peer_pin_metadata_open_outliers(
                     metadata_by_reference[reference.casefold()] for reference in scope_references
                 )
                 if any(
-                    native_pin_metadata_is_missing(function)
-                    or native_pin_metadata_is_missing(electrical_type)
-                    for _, function, electrical_type in scoped_metadata
+                    native_pin_metadata_is_missing(item.function)
+                    or native_pin_metadata_is_missing(item.electrical_type)
+                    for item in scoped_metadata
                 ):
                     continue
                 mismatch_fields = tuple(
                     field
-                    for field, index in (("pin_function", 1), ("pin_electrical_type", 2))
-                    if len({(values[index] or "").strip().casefold() for values in scoped_metadata})
-                    > 1
+                    for field, values in (
+                        ("pin_function", (item.function for item in scoped_metadata)),
+                        (
+                            "pin_electrical_type",
+                            (item.electrical_type for item in scoped_metadata),
+                        ),
+                    )
+                    if len({(value or "").strip().casefold() for value in values}) > 1
                 )
                 if not mismatch_fields:
                     continue
@@ -119,7 +127,7 @@ def connector_footprint_peer_pin_metadata_open_outliers(
                     pin_number,
                     scope_references,
                     displayed_numbers,
-                    pin_nets,
+                    pin_net_index,
                 )
                 if not anchors:
                     continue

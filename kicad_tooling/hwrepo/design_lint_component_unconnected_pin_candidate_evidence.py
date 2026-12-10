@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TypeAlias
 
-from .component_pin_patterns import (
+from kicad_tooling.hwrepo.component_pin_patterns import (
     UnconnectedGenericPowerInputComponentPin,
     UnconnectedGenericPowerOutputComponentPin,
     UnconnectedNamedComponentPin,
 )
-from .design_lint_types import Candidate, CandidateEvidenceProjection
+from kicad_tooling.hwrepo.design_lint_types import Candidate, CandidateEvidenceProjection
 
-UnconnectedComponentPinEvidence = (
+UnconnectedComponentPinEvidence: TypeAlias = (
     UnconnectedGenericPowerInputComponentPin
     | UnconnectedGenericPowerOutputComponentPin
     | UnconnectedNamedComponentPin

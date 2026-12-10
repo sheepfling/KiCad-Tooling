@@ -5,29 +5,35 @@ from __future__ import annotations
 import tempfile
 from collections import Counter
 from pathlib import Path
+from uuid import uuid4
 
 from . import netlist_runner_selection
 from .contract_coach import (
     NetlistRunner,
     capture,
     inspect_summary,
-    project_context,
 )
 from .contracts import read_model, repo_path, write_model
 from .discovery import load_registry
+from .electrical_project_context import resolve_electrical_project_context
 from .evidence import digest
 from .layout import CONFIG_NAME, layout
 from .part_catalog_models import PartsCatalog
 from .parts_operation_models import PartsPreparationRequest
+from .parts_preparation_publication import (
+    PartsPreparationOperations,
+    publish_parts_order_review,
+)
 from .parts_receipts import PartsOutputManifest
 from .parts_view import render_html
 from .project_models import (
     ProjectManifest,
     ProjectRecord,
 )
-from .purchasing import plan, read_components, write_csvs
+from .purchasing import plan, read_components
 from .purchasing_models import PurchasingReport
 from .purchasing_preference_models import PurchasingPreferences
+from .purchasing_review_csv import write_csvs
 from .source_state_models import PathDigestInventory
 
 
@@ -107,6 +113,25 @@ def new_receipt(root: Path, project_id: str, requested: Path | None) -> Path:
     return Path(tempfile.mkdtemp(prefix=f"{project_id}-", dir=parent))
 
 
+def planned_receipt(root: Path, project_id: str, requested: Path | None) -> Path:
+    """Choose a fresh ignored receipt path without exposing it before publication."""
+    root = root.resolve()
+    if requested is not None:
+        output = local_path(root, requested)
+        if not output.is_relative_to(root / "build") or output == root / "build":
+            raise ValueError("Parts receipts must use a fresh directory below ignored build/")
+        if output.exists():
+            raise ValueError(f"Parts receipt already exists: {output.relative_to(root)}")
+        return output
+    selected_project(root, project_id)
+    parent = repo_path(root, "build/parts")
+    parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        output = parent / f"{project_id}-{uuid4().hex[:12]}"
+        if not output.exists():
+            return output
+
+
 def input_hashes(root: Path, project_id: str, requested: Path | None) -> PathDigestInventory:
     registry = load_registry(root)
     project = selected_project(root, project_id)
@@ -178,7 +203,7 @@ def prepare(
         registry = load_registry(root)
         catalog = read_model(repo_path(root, registry.catalogs.parts), PartsCatalog)
         purchase_plan = plan(components, catalog, preferences, project.component_identity.part_ids)
-        _, _, current = project_context(root, project_id)
+        current = resolve_electrical_project_context(root, project_id).source_hashes
         if (
             current != evidence.source_hashes
             or before
@@ -342,20 +367,23 @@ def save_report(output: Path, report: PurchasingReport) -> None:
     )
 
 
-def prepare_request(root: Path, request: PartsPreparationRequest) -> PurchasingReport:
+def prepare_request(
+    root: Path,
+    request: PartsPreparationRequest,
+    *,
+    runner: NetlistRunner | None = None,
+) -> PurchasingReport:
     """Prepare and retain one source-bound purchasing review from a typed request."""
-    root = root.resolve()
-    output = local_path(root, request.output)
-    report = prepare(
-        root,
-        request.project_id,
-        output,
-        netlist_runner_selection.select_netlist_runner(request.runner_mode, request.cli),
-        request.native_summary,
-        request.requested_preferences,
-        request.boards,
-        request.spare_percent,
-        request.spare_minimum,
+    selected_runner = (
+        runner
+        if runner is not None
+        else netlist_runner_selection.select_netlist_runner(request.runner_mode, request.cli)
     )
-    save_report(output, report)
-    return report
+    operations = PartsPreparationOperations(
+        planned_receipt=planned_receipt,
+        input_hashes=input_hashes,
+        prepare=prepare,
+        save_report=save_report,
+        text_report=text_report,
+    )
+    return publish_parts_order_review(root, request, operations, runner=selected_runner)

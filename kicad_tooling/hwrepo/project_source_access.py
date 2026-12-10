@@ -8,6 +8,7 @@ import os
 import re
 import stat
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -15,9 +16,10 @@ from .artifact_access import file_fingerprint, read_regular_bytes
 from .bounded_file_content import MAX_CHUNK, read_file_content
 from .contracts import parse_model_text, read_model, repo_path, validate_json_object
 from .discovery import manifest_paths, settings
-from .electrical import simulation_cases
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
+from .electrical_simulation_cases import simulation_cases
 from .file_access_models import McpEditPreview, McpEditResult, McpFileContent
+from .model_primitives import RepositoryPath
 from .project_models import (
     ProjectManifest,
     ProjectTestContract,
@@ -51,6 +53,14 @@ FORBIDDEN_SOURCE_PARTS = frozenset(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class ProjectOwnedSourcePath:
+    """One project-owned source location in filesystem and repository form."""
+
+    absolute_path: Path
+    repository_path: RepositoryPath
+
+
 def _island(root: Path, project_id: str) -> Path:
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", project_id) is None:
         raise ValueError("Invalid project ID")
@@ -70,7 +80,7 @@ def project_owned_source_path(
     suffix: str,
     *,
     require_existing: bool = True,
-) -> tuple[Path, str]:
+) -> ProjectOwnedSourcePath:
     """Select a regular, portable authored input inside one project island."""
     root = root.resolve()
     resolve_project(root, project_id)
@@ -94,7 +104,10 @@ def project_owned_source_path(
         or (path.is_file() and path.stat().st_mode & 0o111)
     ):
         raise ValueError(f"Select an existing non-executable project-owned {suffix} source")
-    return path, relative.as_posix()
+    return ProjectOwnedSourcePath(
+        absolute_path=path,
+        repository_path=relative.as_posix(),
+    )
 
 
 def _test_contract(island: Path, value: str) -> bool:
@@ -219,7 +232,7 @@ def _validate_edit(
                 part.startswith(".") or part.casefold() in FORBIDDEN_SOURCE_PARTS for part in parts
             ):
                 raise ValueError("Electrical requirements must name an authored local JSON sidecar")
-            data, _ = read_regular_bytes(sidecar, MAX_EDIT_BYTES)
+            data = read_regular_bytes(sidecar, MAX_EDIT_BYTES).content
             _validate_electrical(root, island, project_id, data.decode("utf-8"))
         return "JSON_MODEL"
     if _electrical_sidecar(island, relative):
@@ -242,7 +255,7 @@ class _PreparedEdit(NamedTuple):
     path: Path
     before: bytes
     after: bytes
-    information: os.stat_result
+    stat_result: os.stat_result
     preview: McpEditPreview
 
 
@@ -256,7 +269,8 @@ def _prepare_edit(
     if max(len(old_text), len(new_text)) > MAX_CHUNK:
         raise ValueError(f"Edit fragments must not exceed {MAX_CHUNK} characters")
     selected = project_file_path(root, project_id, path)
-    before, information = read_regular_bytes(selected, MAX_EDIT_BYTES)
+    captured = read_regular_bytes(selected, MAX_EDIT_BYTES)
+    before = captured.content
     digest = hashlib.sha256(before).hexdigest()
     if digest != expected_sha256:
         raise ValueError("Source hash mismatch; read the current file and review a fresh edit")
@@ -298,7 +312,13 @@ def _prepare_edit(
         validation=validation,
         next_command=f"python -B -m kicad_tooling.verify --project {project_id} --depth {depth}",
     )
-    return _PreparedEdit(selected, before, after, information, preview)
+    return _PreparedEdit(
+        path=selected,
+        before=before,
+        after=after,
+        stat_result=captured.stat_result,
+        preview=preview,
+    )
 
 
 def preview_project_edit(
@@ -325,16 +345,16 @@ def apply_project_edit(
             stream.write(edit.after)
             stream.flush()
             os.fsync(stream.fileno())
-        temporary.chmod(stat.S_IMODE(edit.information.st_mode))
+        temporary.chmod(stat.S_IMODE(edit.stat_result.st_mode))
         current = project_file_path(root, project_id, path)
-        current_bytes, information = read_regular_bytes(current, MAX_EDIT_BYTES)
-        if current_bytes != edit.before or file_fingerprint(information) != file_fingerprint(
-            edit.information
-        ):
+        captured = read_regular_bytes(current, MAX_EDIT_BYTES)
+        if captured.content != edit.before or file_fingerprint(
+            captured.stat_result
+        ) != file_fingerprint(edit.stat_result):
             raise ValueError("Source changed before publication; edit was not applied")
         os.replace(temporary, current)
-        verified, _ = read_regular_bytes(project_file_path(root, project_id, path), MAX_EDIT_BYTES)
-        readback = hashlib.sha256(verified).hexdigest()
+        verified = read_regular_bytes(project_file_path(root, project_id, path), MAX_EDIT_BYTES)
+        readback = hashlib.sha256(verified.content).hexdigest()
         if readback != edit.preview.after_sha256:
             raise ValueError(
                 "Source changed after publication; inspect the current file before retrying"

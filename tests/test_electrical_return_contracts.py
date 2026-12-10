@@ -225,6 +225,127 @@ def test_neutral_net_names_do_not_hide_a_required_common_return() -> None:
     assert all(row.status == "PASS" for row in common_checks.values())
 
 
+def test_native_return_pin_functions_require_pin_level_grounding_coverage() -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic DB9", footprint="")},
+        nets={"RETURN_A": ("J1.7",), "RETURN_B": ("J1.9",)},
+        pin_functions={"J1.7": "GND", "J1.9": "GND"},
+    )
+    partial = GroundingAnalysis(
+        basis="Synthetic approved connector pinout covers pin 7 only",
+        domains=(GroundDomain(net="RETURN_A", pins=("J1.7",)),),
+    )
+
+    checks = {row.id: row for row in grounding_checks(partial, observed)}
+
+    assert checks["grounding/RETURN_A"].status == "PASS"
+    assert checks["grounding/return-pin-coverage"].status == "FAIL"
+    assert "J1.9" in checks["grounding/return-pin-coverage"].detail
+    assert checks["grounding/component-coverage"].status == "PASS"
+    assert "grounding/return-net-review" not in checks
+
+
+def test_return_pin_coverage_accepts_complete_domains_or_exact_reasoned_exceptions() -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic DB9", footprint="")},
+        nets={"RETURN_A": ("J1.7",), "RETURN_B": ("J1.9",)},
+        pin_functions={"J1.7": "GND", "J1.9": "GND"},
+    )
+    complete = GroundingAnalysis(
+        basis="Synthetic approved pinout keeps both returns in reviewed domains",
+        domains=(
+            GroundDomain(net="RETURN_A", pins=("J1.7",)),
+            GroundDomain(net="RETURN_B", pins=("J1.9",)),
+        ),
+    )
+    exception = GroundingAnalysis(
+        basis="Synthetic approved pinout explicitly reviews isolated pin 9",
+        domains=(GroundDomain(net="RETURN_A", pins=("J1.7",)),),
+        reviewed_return_pin_exceptions={"J1.9": "Pin 9 is intentionally isolated"},
+    )
+
+    for requirement in (complete, exception):
+        checks = {row.id: row for row in grounding_checks(requirement, observed)}
+        assert checks["grounding/return-pin-coverage"].status == "PASS"
+        assert checks["grounding/component-coverage"].status == "PASS"
+
+    stale = exception.model_copy(
+        update={
+            "reviewed_return_pin_exceptions": {
+                "J1.8": "Old connector pinout",
+            }
+        }
+    )
+    stale_check = {row.id: row for row in grounding_checks(stale, observed)}[
+        "grounding/return-pin-coverage"
+    ]
+    assert stale_check.status == "FAIL"
+    assert "J1.8" in stale_check.detail
+
+
+def test_pending_grounding_names_native_return_pins_and_their_net_assignments() -> None:
+    observed = NetlistContract(
+        components={"J1": ComponentContract(value="Synthetic connector", footprint="")},
+        nets={"RETURN_A": ("J1.7",), "RETURN_B": ("J1.9",)},
+        pin_functions={"J1.7": "GND", "J1.9": "RTN"},
+    )
+
+    pending = grounding_checks(
+        AnalysisPending(mode="pending", reason="Connector pinout review pending"), observed
+    )
+
+    assert pending[0].status == "NOT_CONFIGURED"
+    assert "J1.7 (GND; net(s)=RETURN_A)" in pending[0].detail
+    assert "J1.9 (RTN; net(s)=RETURN_B)" in pending[0].detail
+
+
+def test_pending_grounding_lists_all_four_port_db9_return_assignments() -> None:
+    references = tuple(f"J{port}" for port in range(1, 5))
+    nets = {f"0V PWM {port}": (f"J{port}.7", f"J{port}.9") for port in range(1, 5)}
+    pin_functions = {pin: "GND" for port in range(1, 5) for pin in (f"J{port}.7", f"J{port}.9")}
+    observed = NetlistContract(
+        components={
+            reference: ComponentContract(value="Synthetic DB9", footprint="")
+            for reference in references
+        },
+        nets=nets,
+        pin_functions=pin_functions,
+    )
+
+    pending = grounding_checks(
+        AnalysisPending(mode="pending", reason="Grounding contract not authored"), observed
+    )[0]
+    reordered = observed.model_copy(
+        update={
+            "components": dict(reversed(tuple(observed.components.items()))),
+            "nets": dict(reversed(tuple(observed.nets.items()))),
+            "pin_functions": dict(reversed(tuple(observed.pin_functions.items()))),
+        }
+    )
+    repeated = grounding_checks(
+        AnalysisPending(mode="pending", reason="Grounding contract not authored"), reordered
+    )[0]
+
+    assert pending.status == "NOT_CONFIGURED"
+    assert pending == repeated
+    assert "Possible split returns need connector-pinout review" in pending.detail
+    for port in range(1, 5):
+        net = f"0V PWM {port}"
+        assert f"{net}" in pending.detail
+        assert f"J{port}.7 (GND; net(s)={net})" in pending.detail
+        assert f"J{port}.9 (GND; net(s)={net})" in pending.detail
+    assert "must be common" not in pending.detail
+
+
+def test_return_pin_contract_rejects_domain_exception_overlap_case_insensitively() -> None:
+    with pytest.raises(ValueError, match="both assigned to a ground domain and excepted"):
+        GroundingAnalysis(
+            basis="Conflicting synthetic return pin declaration",
+            domains=(GroundDomain(net="RETURN_A", pins=("J1.7",)),),
+            reviewed_return_pin_exceptions={"j1.7": "Contradictory exception"},
+        )
+
+
 def test_neutral_net_names_preserve_explicitly_isolated_return_domains() -> None:
     components = {
         reference: ComponentContract(value="Synthetic part", footprint="")

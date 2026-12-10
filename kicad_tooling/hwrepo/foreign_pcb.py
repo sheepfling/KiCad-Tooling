@@ -4,24 +4,26 @@ from __future__ import annotations
 
 import re
 import shlex
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from .command_evidence_models import CommandEvidence
+from .content_digest import digest_bytes
 from .contract_coach import docker_prefix, pinned_image, run_command
-from .contracts import read_kicad_import_summary
+from .contracts import read_kicad_import_summary, read_regular_bytes
 from .diagnostic_journal import DiagnosticJournal
 from .doctor import NativeRunner, doctor
-from .evidence import digest as file_digest
-from .importing import import_project
-from .models import (
+from .foreign_pcb_models import (
     ForeignFormat,
     ForeignPcbReport,
 )
+from .importing import import_project
 from .native_toolchain import cli_executable, toolchain
 from .project_models import (
     KiCadForeignImportSummary,
     ProjectImportReport,
+    ToolchainRecord,
 )
 
 
@@ -53,8 +55,30 @@ def render_text(report: ForeignPcbReport) -> str:
     return "\n".join(lines)
 
 
-def _digest(path: Path) -> str:
-    return file_digest(path)
+@dataclass(frozen=True, slots=True)
+class ForeignPcbFreshnessEvidence:
+    """Captured conversion inputs and preview that must still agree at closeout."""
+
+    root: Path
+    source: Path
+    source_sha256: str
+    toolchain_id: str
+    toolchain_record: ToolchainRecord
+    board: Path
+    board_sha256: str
+    import_preview: ProjectImportReport
+
+    def verify(self) -> None:
+        """Reject a stale input, changed toolchain, or preview of different board bytes."""
+        if digest_bytes(read_regular_bytes(self.source).content) != self.source_sha256:
+            raise ValueError("Foreign source changed after capture; discard this receipt")
+        if toolchain(self.root, self.toolchain_id) != self.toolchain_record:
+            raise ValueError("Selected toolchain changed during conversion; discard this receipt")
+        if digest_bytes(read_regular_bytes(self.board).content) != self.board_sha256:
+            raise ValueError("Converted board changed during import preview; discard this receipt")
+        preview_board = Path(self.import_preview.source_project).with_suffix(".kicad_pcb").name
+        if self.import_preview.copied_sha256.get(preview_board) != self.board_sha256:
+            raise ValueError("Import preview does not contain the captured converted board bytes")
 
 
 def convert_pcb(
@@ -71,6 +95,7 @@ def convert_pcb(
     journal = DiagnosticJournal(root, project_id, label="convert-pcb")
     source = source.absolute()
     source_hash: str | None = None
+    toolchain_record: ToolchainRecord | None = None
     selected: Literal["none", "local", "container"] = "none"
     commands: dict[str, CommandEvidence] = {}
     native_summary: KiCadForeignImportSummary | None = None
@@ -97,10 +122,13 @@ def convert_pcb(
                 raise ValueError(
                     "Select one existing non-KiCad PCB file (not a symlink or native board)"
                 )
-            source_hash = _digest(source)
+            source_capture = read_regular_bytes(source).content
+            source_hash = digest_bytes(source_capture)
             record = toolchain(root, toolchain_id)
+            toolchain_record = record
             stage = journal.directory / "stage"
             stage.mkdir()
+            source_snapshot = stage / f"foreign-source{source.suffix}"
             board = stage / f"{project_id}.kicad_pcb"
             native_project = stage / f"{project_id}.kicad_pro"
             native_report = journal.directory / "kicad-import-report.json"
@@ -133,20 +161,17 @@ def convert_pcb(
                 "json",
                 "--report-file",
                 str(native_report),
-                str(source),
+                str(source_snapshot),
             )
         else:
             image = pinned_image(record.image)
             prefix = docker_prefix()
             version_argv = (*prefix, image, "version")
-            user_source = f"/input/{source.name}"
             mounts = (
-                "-v",
-                f"{source.parent}:/input:ro",
                 "-v",
                 f"{journal.directory}:/output:rw",
                 "-w",
-                "/input",
+                "/output/stage",
             )
             convert_argv = (
                 *prefix,
@@ -162,7 +187,7 @@ def convert_pcb(
                 "json",
                 "--report-file",
                 "/output/kicad-import-report.json",
-                user_source,
+                f"/output/stage/{source_snapshot.name}",
             )
         with journal.stage("version"):
             commands["version"] = run_command(root, version_argv, timeout=600)
@@ -175,11 +200,20 @@ def convert_pcb(
                     f"Runner must be exact KiCad {record.kicad_version}; inspect version-command.json"
                 )
         with journal.stage("conversion"):
-            commands["convert"] = run_command(root, convert_argv, timeout=600)
-            journal.save_model("convert-command", commands["convert"])
+            try:
+                source_snapshot.write_bytes(source_capture)
+                commands["convert"] = run_command(root, convert_argv, timeout=600)
+                journal.save_model("convert-command", commands["convert"])
+                if digest_bytes(read_regular_bytes(source_snapshot).content) != source_hash:
+                    raise ValueError("KiCad changed its captured foreign source input")
+            finally:
+                source_snapshot.unlink(missing_ok=True)
             if commands["convert"].returncode != 0 or commands["convert"].error is not None:
                 raise ValueError("KiCad import failed; inspect convert-command.json for stderr")
-            if not board.is_file() or not board.read_bytes().lstrip().startswith(b"(kicad_pcb"):
+            if not board.is_file():
+                raise ValueError("KiCad reported success but produced no valid .kicad_pcb")
+            board_content = read_regular_bytes(board).content
+            if not board_content.lstrip().startswith(b"(kicad_pcb"):
                 raise ValueError("KiCad reported success but produced no valid .kicad_pcb")
             if not native_report.is_file():
                 raise ValueError("KiCad reported success but produced no JSON import report")
@@ -189,15 +223,23 @@ def convert_pcb(
                     f"KiCad import report contains {len(native_summary.errors)} errors; "
                     "inspect kicad-import-report.json"
                 )
-            board_hash = _digest(board)
-            if _digest(source) != source_hash:
-                raise ValueError("Foreign source changed during conversion; discard this receipt")
+            board_hash = digest_bytes(board_content)
             native_project.write_text("{}\n", encoding="utf-8")
         with journal.stage("native-import-preview"):
             preview = import_project(root, native_project, project_id, toolchain_id, dry_run=True)
             journal.save_model("import-preview", preview)
             if preview.status != "PASS":
                 raise ValueError(f"Native import preview failed: {preview.issues}")
+            ForeignPcbFreshnessEvidence(
+                root=root,
+                source=source,
+                source_sha256=source_hash,
+                toolchain_id=toolchain_id,
+                toolchain_record=record,
+                board=board,
+                board_sha256=board_hash,
+                import_preview=preview,
+            ).verify()
         next_command = (
             "python -B -m kicad_tooling.template import-project --source "
             f"{shlex.quote(str(native_project))} --project-id {shlex.quote(project_id)} "
@@ -224,12 +266,14 @@ def convert_pcb(
         )
         journal.event("conversion", "FAIL", error)
     report = ForeignPcbReport(
+        schema_version="2",
         status=status,
         project_id=project_id,
         toolchain_id=toolchain_id,
         input_format=input_format,
         source_file=str(source),
         source_sha256=source_hash,
+        toolchain_record=toolchain_record,
         run_directory=str(journal.directory),
         runner=selected,
         commands=commands,

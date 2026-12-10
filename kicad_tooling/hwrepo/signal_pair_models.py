@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Annotated
 
 from pydantic import Field, model_validator
 
-from .model_primitives import NonEmptyText, StrictModel
+from .model_primitives import Digest, NonEmptyText, StrictModel
 
 
 class ComplementaryPinFunctionAlias(StrictModel):
@@ -56,3 +57,13 @@ class ComplementaryPinFunctionAliasMap(StrictModel):
                     )
                 aliases.add(identity)
         return self
+
+
+def complementary_pin_function_alias_map_sha256(
+    alias_map: ComplementaryPinFunctionAliasMap | None,
+) -> Digest | None:
+    """Return the validated authored alias-map identity, when configured."""
+    if alias_map is None:
+        return None
+    encoded = alias_map.model_dump_json().encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()

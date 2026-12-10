@@ -114,3 +114,33 @@ def test_ic_decoupling_models_have_a_bounded_theme_owner() -> None:
         model = getattr(ic_decoupling_models, name)
         assert model.__module__ == "kicad_tooling.hwrepo.ic_decoupling_models"
         assert not hasattr(shared_models, name)
+
+
+def test_connector_supply_coverage_has_a_bounded_power_owner() -> None:
+    owner = HWREPO / "power_connectivity_coverage.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert {
+        "source_bound_power_connectivity_connector_supply_coverage_check",
+        "power_connectivity_connector_supply_coverage_check",
+    } <= functions
+
+    for relative_path in (
+        "electrical_runner.py",
+        "electrical_netlist_contract_replay.py",
+    ):
+        source = HWREPO / relative_path
+        source_tree = ast.parse(source.read_text(encoding="utf-8"), filename=source.name)
+        imports_owner = any(
+            isinstance(node, ast.ImportFrom)
+            and node.level == 1
+            and node.module == "power_connectivity_coverage"
+            and any(
+                alias.name == "source_bound_power_connectivity_connector_supply_coverage_check"
+                for alias in node.names
+            )
+            for node in ast.walk(source_tree)
+        )
+        assert imports_owner, f"{source.name} must delegate to the power coverage owner"

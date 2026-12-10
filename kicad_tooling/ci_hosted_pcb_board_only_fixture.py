@@ -18,12 +18,13 @@ from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from .hwrepo.design_lint_pcb_board_only_candidates import (
     pcb_board_only_footprint_candidates,
 )
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.pcb_component_inventory import evaluate_native_component_inventory_coverage
 from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .hwrepo.pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 from .hwrepo.project_models import ProjectKind
 
 
@@ -75,9 +76,10 @@ def pcb_board_only_footprint_fixture_lane(
             expected_board_sha256=expected_hashes["board"],
             purpose="board-only footprint PCB",
         )
-        if snapshot.schema_version not in {"12", "13", "14", "15"}:
+        if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
             raise ValueError(
-                "Board-only review requires native PCB footprint snapshot schema 12, 13, or 14"
+                "Board-only review requires supported native footprint snapshot schema "
+                "12 through 18"
             )
         if retained_netlist is None:
             retained_netlist = observed

@@ -166,7 +166,8 @@ class ModelPopulationTests(unittest.TestCase):
         self.assertIn("manifest changed", (drift.error or "").lower())
         self.write_map()
         with patch(
-            "kicad_tooling.hwrepo.model_population._board_edits", side_effect=RuntimeError("bug")
+            "kicad_tooling.hwrepo.model_population_plan._board_edits",
+            side_effect=RuntimeError("bug"),
         ):
             failed = populate_models(self.root, PROJECT, self.map)
         self.assertEqual(failed.status, "ERROR")

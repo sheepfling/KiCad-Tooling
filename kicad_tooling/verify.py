@@ -10,9 +10,7 @@ from .hwrepo.doctor import NativeRunner
 from .hwrepo.layout import default_project_root
 from .hwrepo.project_verification import (
     SelectionFailure,
-    container_command,
     format_report,
-    run_command,
     verify_request,
 )
 from .hwrepo.project_verification_models import (
@@ -22,6 +20,7 @@ from .hwrepo.project_verification_models import (
 from .hwrepo.project_verification_models import (
     VerificationDepth as Depth,
 )
+from .hwrepo.project_verification_native import container_command, run_command
 from .hwrepo.project_verification_report_models import ProjectVerificationReport
 
 __all__ = [

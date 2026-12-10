@@ -46,6 +46,8 @@ def test_model_owner_delegates_netlist_input_normalization() -> None:
         for node in netlist.body
         if isinstance(node, ast.FunctionDef) and node.name == "separate_native_unconnected_nets"
     )
+    assert validator.returns is not None
+    assert ast.unparse(validator.returns) == "NetlistRawValue"
     assert any(
         isinstance(node, ast.ImportFrom)
         and node.module == "netlist_contract_inputs"

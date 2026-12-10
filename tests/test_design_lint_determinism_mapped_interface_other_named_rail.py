@@ -12,6 +12,8 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.connector_lint,
     pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
 ]
 

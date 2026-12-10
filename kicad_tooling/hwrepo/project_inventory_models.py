@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
+
+from pydantic import model_validator
 
 from .model_primitives import Identifier, NonEmptyText, RepositoryPath, StrictModel
 from .policy_issue_models import PolicyIssue
 from .project_models import ProjectKind, ProjectManifest, ProjectTestContract
+from .report_status import require_pass_fail_status_matches_issues
 
 
 class ProjectDetailRequest(StrictModel):
@@ -67,3 +70,8 @@ class TemplateInventoryReport(StrictModel):
     toolchains: tuple[InventoryToolchain, ...] = ()
     issues: tuple[PolicyIssue, ...] = ()
     next_actions: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_status_against_issues(self) -> Self:
+        require_pass_fail_status_matches_issues(self.status, self.issues, "template inventory")
+        return self

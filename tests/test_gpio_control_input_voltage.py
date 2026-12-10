@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
@@ -12,6 +14,8 @@ from kicad_tooling.hwrepo.digital_peer_voltage_models import (
     DigitalPeerVoltageAnalysis,
     DigitalPeerVoltageLink,
 )
+from kicad_tooling.hwrepo.digital_peer_voltage_types import DigitalPeerVoltageLintContext
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -20,6 +24,9 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.power_gpio_control_voltage import (
     gpio_to_control_input_voltage_candidates,
+)
+from kicad_tooling.hwrepo.power_gpio_control_voltage_candidate_evidence import (
+    GpioControlVoltageCandidate,
 )
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.gpio_control_voltage import gpio_control_voltage_netlist
@@ -71,6 +78,15 @@ def test_higher_named_gpio_rail_to_control_input_requests_review(
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_voltage_looking_path_suffix_remains_a_gpio_control_signal() -> None:
+    source = gpio_control_voltage_netlist(signal_net="SDIO_CMD/3V3")
+
+    finding = _finding(source)
+
+    assert finding.evidence["signal_net"] == ("SDIO_CMD/3V3",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_lower_named_gpio_rail_to_control_input_requests_review() -> None:
     source = gpio_control_voltage_netlist(output_rail="+3V3", input_rail="+5V")
 
@@ -80,6 +96,72 @@ def test_lower_named_gpio_rail_to_control_input_requests_review() -> None:
     assert finding.evidence["input_supply_label"] == ("+5V: 5 V",)
     assert finding.evidence["supply_label_relation"] == ("output_lower",)
     assert "VIH" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_netlist_identity_and_projects_the_existing_evidence() -> None:
+    source = gpio_control_voltage_netlist()
+    digest = "c" * 64
+    exact_analysis = _exact_voltage_map()
+    partial_link = exact_analysis.links[0].model_copy(update={"input_limits": None})
+    voltage_context = DigitalPeerVoltageLintContext(
+        state="required",
+        analysis=exact_analysis.model_copy(update={"links": (partial_link,)}),
+        source_identity=ElectricalContractSourceIdentity(
+            path="project/digital-peer-voltage.json",
+            sha256="d" * 64,
+        ),
+    )
+    candidate = next(
+        item
+        for item in candidates(
+            source,
+            netlist_sha256=digest,
+            digital_peer_voltage_context=voltage_context,
+        )
+        if item.rule_id == RULE_ID
+    )
+    unbound_candidate = next(item for item in candidates(source) if item.rule_id == RULE_ID)
+
+    assert isinstance(candidate, GpioControlVoltageCandidate)
+    assert candidate.source_evidence.observed is source
+    assert candidate.source_evidence.voltage_context is voltage_context
+    assert (
+        candidate.source_evidence.voltage_context.source_path == "project/digital-peer-voltage.json"
+    )
+    assert candidate.source_evidence.voltage_context.source_sha256 == "d" * 64
+    assert candidate.source_evidence.netlist_sha256 == digest
+    assert candidate.evidence == unbound_candidate.evidence
+    assert tuple(candidate.evidence) == (
+        "signal_net",
+        "GPIO_output",
+        "control_input",
+        "output_supply_label",
+        "input_supply_label",
+        "supply_label_relation",
+    )
+    with pytest.raises(ValueError, match="retained source"):
+        replace(candidate, evidence={"signal_net": ("tampered",)})
+    with pytest.raises(ValueError, match="retained signal net"):
+        replace(candidate.source_evidence, signal_net="OTHER_SIGNAL")
+    with pytest.raises(ValueError, match="retained voltage context"):
+        replace(
+            candidate.source_evidence,
+            voltage_context=DigitalPeerVoltageLintContext(state="not_configured"),
+        )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_missing_netlist_identity_stays_explicit_without_changing_the_prompt() -> None:
+    source = gpio_control_voltage_netlist()
+    candidate = next(
+        item for item in gpio_to_control_input_voltage_candidates(source) if item.rule_id == RULE_ID
+    )
+    report_candidate = next(item for item in candidates(source) if item.rule_id == RULE_ID)
+
+    assert isinstance(candidate, GpioControlVoltageCandidate)
+    assert candidate.source_evidence.netlist_sha256 is None
+    assert candidate.evidence == report_candidate.evidence
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -8,6 +8,12 @@ from .bus_signal_roles import usb_c_cc_role
 from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .design_lint_usb_c_cc_candidate_evidence import (
+    UsbCcEndpointCrossedCandidate,
+    UsbCcEndpointCrossedEvidence,
+    UsbCcPinEvidence,
+)
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 
@@ -15,7 +21,11 @@ RULE_ID: DesignLintRuleId = "bus.usb_c_cc_endpoint_crossed"
 _CONTROLLER_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
 
 
-def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
+def crossed_usb_c_cc_endpoint_candidates(
+    observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
+) -> tuple[Candidate, ...]:
     """Review a unique connector/controller CC pair assigned to opposite nets.
 
     Both endpoints need unique native CC1/CC2 functions, complete pin
@@ -23,7 +33,8 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
     endpoint groups and same-net pairs are left to other checks.
     """
     components = {reference.casefold(): reference for reference in observed.components}
-    connectors = {reference.casefold() for reference in connector_candidate_references(observed)}
+    connector_references = connector_candidate_references(observed)
+    connectors = {reference.casefold() for reference in connector_references}
     controllers = {
         reference.casefold()
         for reference in observed.components
@@ -83,9 +94,25 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
         controller, controller_cc1_net, controller_cc2_net = controller_endpoints[0]
         if (connector_cc1_net, connector_cc2_net) != (controller_cc2_net, controller_cc1_net):
             continue
+        source_evidence = UsbCcEndpointCrossedEvidence(
+            observed=observed,
+            connector=connector,
+            controller=controller,
+            reviewed_connector_references=(),
+            connector_cc1=UsbCcPinEvidence(*roles[connector.casefold()]["CC1"][0]),
+            connector_cc2=UsbCcPinEvidence(*roles[connector.casefold()]["CC2"][0]),
+            controller_cc1=UsbCcPinEvidence(*roles[controller.casefold()]["CC1"][0]),
+            controller_cc2=UsbCcPinEvidence(*roles[controller.casefold()]["CC2"][0]),
+            connector_cc1_net=connector_cc1_net,
+            connector_cc2_net=connector_cc2_net,
+            controller_cc1_net=controller_cc1_net,
+            controller_cc2_net=controller_cc2_net,
+            net_pair=net_pair,
+            netlist_sha256=netlist_sha256,
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            UsbCcEndpointCrossedCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{connector}/{controller}: USB-C CC1/CC2 endpoint nets appear crossed",
                 message=(
                     f"Recognized USB-C connector {connector} assigns CC1 to {connector_cc1_net} "
@@ -94,15 +121,6 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
                     "exact controller pinout and port map. This is a schematic-topology clue, "
                     "not proof that the mapping is wrong or that PCB copper is correct."
                 ),
-                evidence={
-                    "connector": (connector,),
-                    "controller": (controller,),
-                    "connector_CC1_net": (connector_cc1_net,),
-                    "connector_CC2_net": (connector_cc2_net,),
-                    "controller_CC1_net": (controller_cc1_net,),
-                    "controller_CC2_net": (controller_cc2_net,),
-                    "nets": net_pair,
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

@@ -7,11 +7,14 @@ import json
 import shutil
 import tempfile
 import unittest
+from collections.abc import MutableMapping
 from pathlib import Path
+from typing import cast
 from unittest.mock import patch
 
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
 from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.model_inventory import inspect_models
 from kicad_tooling.hwrepo.models import (
@@ -72,6 +75,51 @@ class ThreeDContractTests(unittest.TestCase):
         self.assertFalse(report.models.build_authorized)
         self.assertFalse(report.commands)
         self.assertFalse(report.artifacts_sha256)
+
+    def test_three_d_report_freezes_evidence_indexes_and_keeps_json_objects(self) -> None:
+        digest = hashlib.sha256(self.board.read_bytes()).hexdigest()
+        sources = {BOARD: digest}
+        commands = {
+            "version": CommandEvidence(
+                argv=("kicad-cli", "version"),
+                started_utc="2026-12-05T16:00:00Z",
+                returncode=0,
+                stdout="10.0.5",
+            )
+        }
+        artifacts = {"board.step": digest}
+        report = ThreeDReport(
+            project_id=PROJECT,
+            mode="generate",
+            status="PASS",
+            run_directory=str(self.root / "build/diagnostics/contract-fixture"),
+            board=BOARD,
+            source_sha256=sources,
+            commands=commands,
+            artifacts_sha256=artifacts,
+        )
+
+        sources.clear()
+        commands.clear()
+        artifacts.clear()
+        self.assertEqual(report.source_sha256, {BOARD: digest})
+        self.assertEqual(report.commands["version"].returncode, 0)
+        self.assertEqual(report.artifacts_sha256, {"board.step": digest})
+        for index, key, value in (
+            (report.source_sha256, BOARD, digest),
+            (report.commands, "unexpected", commands),
+            (report.artifacts_sha256, "unexpected.step", digest),
+        ):
+            with self.subTest(index=index), self.assertRaises(TypeError):
+                cast(MutableMapping[object, object], index)[key] = value
+
+        payload = report.model_dump(mode="json")
+        self.assertIsInstance(payload["source_sha256"], dict)
+        self.assertIsInstance(payload["commands"], dict)
+        self.assertIsInstance(payload["artifacts_sha256"], dict)
+        restored = ThreeDReport.model_validate_json(report.model_dump_json())
+        self.assertEqual(restored, report)
+        self.assertEqual(restored.model_dump(mode="json"), payload)
 
     def test_reports_publish_closed_schemas_with_no_build_authority(self) -> None:
         for contract in (ModelInventoryReport, ThreeDReport):

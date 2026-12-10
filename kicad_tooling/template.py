@@ -12,6 +12,7 @@ from .hwrepo.diagnostic_journal import DiagnosticJournal
 from .hwrepo.diagnostic_operation_models import (
     ImportDiagnosticRequest,
     ProjectDiagnosticRequest,
+    ProjectRescueRequest,
 )
 from .hwrepo.diagnostic_reporting import format_text
 from .hwrepo.diagnostics import diagnose_import_request, diagnose_project_request
@@ -25,7 +26,7 @@ from .hwrepo.initialization import initialize
 from .hwrepo.inventory import format_inventory, inventory
 from .hwrepo.layout import default_project_root
 from .hwrepo.project_models import ProjectImportReport, ProjectKind
-from .hwrepo.rescue import format_rescue, rescue_project
+from .hwrepo.rescue import format_rescue, rescue_project_request
 from .hwrepo.scaffold import new_project
 from .hwrepo.template import bootstrap, plan_upgrade, preflight
 
@@ -174,7 +175,11 @@ def main() -> int:
             print(f"Cannot create rescue log: {exc}", file=sys.stderr)
             return 2
         try:
-            result = rescue_project(args.root, args.project_id, journal)
+            result = rescue_project_request(
+                args.root,
+                ProjectRescueRequest(project_id=args.project_id),
+                journal,
+            )
             human_text = format_rescue(result, args.detail or "brief")
             journal.finish(result, human_text, result.status)
         except Exception as exc:  # noqa: BLE001 - retain unexpected tool errors in receipt

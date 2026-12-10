@@ -9,7 +9,10 @@ from pathlib import Path
 from .ci_hosted_support import HostedLog
 from .hwrepo.electrical import selected_config
 from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .hwrepo.pcb_snapshot_schema import PCB_SNAPSHOT_WITH_ACCESS_PROBE_SHAPES
 from .hwrepo.project_models import ProjectConfig
+
+SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS = PCB_SNAPSHOT_WITH_ACCESS_PROBE_SHAPES
 
 
 class HostedPcbFixtureFailure(RuntimeError):
@@ -77,7 +80,7 @@ def capture_verified_pcb_snapshot(
     if snapshot is None:
         raise ValueError(f"Native {purpose} returned no connectivity snapshot")
     if (
-        snapshot.schema_version not in {"10", "11", "12", "13", "14", "15"}
+        snapshot.schema_version not in SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
         or snapshot.board_sha256 != expected_board_sha256
         or snapshot.kicad_version != context.config.kicad_version
         or snapshot.image != context.config.image

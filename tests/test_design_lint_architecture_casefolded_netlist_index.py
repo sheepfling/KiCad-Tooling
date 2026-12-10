@@ -16,7 +16,6 @@ pytestmark = [
 
 _CONSUMERS = (
     "usb_peer_endpoint_analysis.py",
-    "usb_peer_data_crossing.py",
     "usb_peer_path_analysis.py",
     "usb_peer_reference_evidence.py",
 )
@@ -52,3 +51,28 @@ def test_usb_peer_casefold_indexes_use_the_canonical_owner() -> None:
             isinstance(node, ast.FunctionDef) and node.name == "casefold_mapping"
             for node in consumer.body
         )
+
+
+def test_usb_peer_crossing_delegates_endpoint_indexes_to_the_endpoint_owner() -> None:
+    path = HWREPO / "usb_peer_data_crossing.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    endpoint_imports = {
+        alias.name
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        and node.level == 1
+        and node.module == "usb_peer_endpoint_analysis"
+        for alias in node.names
+    }
+    called_names = {
+        node.func.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+
+    assert {"pin_net_index", "usb_endpoints"} <= endpoint_imports
+    assert {"pin_net_index", "usb_endpoints"} <= called_names
+    assert "casefolded_unique_index" not in called_names
+    assert "casefolded_unique_index" not in {
+        alias.name for node in tree.body if isinstance(node, ast.ImportFrom) for alias in node.names
+    }

@@ -7,12 +7,12 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from kicad_tooling.hwrepo.models import ReleaseExportReport
 from kicad_tooling.hwrepo.release_contract_models import ReleaseManifest
 from kicad_tooling.hwrepo.release_model_types import ReleaseClass
 from kicad_tooling.hwrepo.release_operation_models import ReleasePreparationRequest
+from kicad_tooling.hwrepo.release_package_models import ReleasePackageReport
 from kicad_tooling.hwrepo.release_report_models import (
-    ReleasePackageReport,
+    ReleaseExportReport,
     ReleaseReadinessReport,
 )
 
@@ -62,7 +62,7 @@ def format_text(
         f"SHA-256: {report.package_sha256}",
     ]
     if command == "restore":
-        lines.append(f"Restored to: {output}")
+        lines.append(f"Restored to: {report.restored_to or output}")
     return "\n".join(lines)
 
 
@@ -84,6 +84,10 @@ def main() -> int:
         help="KiCad component population for a direct board export",
     )
     parser.add_argument("--release-id")
+    parser.add_argument(
+        "--expected-source-commit",
+        help="Require the source commit captured before native-runner preflight",
+    )
     parser.add_argument(
         "--release-class",
         choices=[value.value for value in ReleaseClass],
@@ -114,6 +118,8 @@ def main() -> int:
         parser.error("--json is only for prepare and cannot be combined with --format")
     if args.variant and args.command != "prepare":
         parser.error("--variant selects a product during prepare; export uses --assembly-variant")
+    if args.expected_source_commit is not None and args.command not in {"prepare", "export"}:
+        parser.error("--expected-source-commit is only for prepare and export")
     if args.assembly_variant is not None and args.command != "export":
         parser.error("--assembly-variant is only for export; prepare uses product board_variants")
     root = args.root.resolve()
@@ -135,6 +141,7 @@ def main() -> int:
                     cli=args.cli,
                     portable=args.portable,
                     ngspice=args.ngspice,
+                    expected_source_commit=args.expected_source_commit,
                 ),
             )
             if args.json or args.format == "json":
@@ -162,6 +169,7 @@ def main() -> int:
                 args.output.resolve(),
                 args.cli or "kicad-cli",
                 args.assembly_variant,
+                expected_source_commit=args.expected_source_commit,
             )
         elif args.command in {"verify", "restore"}:
             from .hwrepo.packaging import restore, verify

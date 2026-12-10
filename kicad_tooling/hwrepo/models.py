@@ -2,25 +2,17 @@
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping
-from types import MappingProxyType
-from typing import Annotated, Literal
-
-from pydantic import (
-    Field,
-    StringConstraints,
-    model_validator,
-)
-
 from . import analysis_state_models as _analysis_state_models
 from . import cad_source_models as _cad_source_models
 from . import can_termination_models as _can_termination_models
+from . import ci_check_models as _ci_check_models
+from . import ci_matrix_models as _ci_matrix_models
 from . import component_peer_pin_models as _component_peer_pin_models
 from . import component_rating_models as _component_rating_models
 from . import component_role_models as _component_role_models
 from . import connector_contact_rating_models as _connector_contact_rating_models
 from . import connector_coverage_models as _connector_coverage_models
+from . import connector_footprint_peer_coverage_models as _connector_footprint_peer_coverage_models
 from . import connector_peer_pin_models as _connector_peer_pin_models
 from . import connector_return_distribution_models as _connector_return_distribution_models
 from . import control_input_models as _control_input_models
@@ -37,13 +29,23 @@ from . import electrical_analysis_contract_models as _electrical_analysis_contra
 from . import electrical_chart_models as _electrical_chart_models
 from . import electrical_simulation_models as _electrical_simulation_models
 from . import external_protection_models as _external_protection_models
+from . import fault_probe_models as _fault_probe_models
 from . import file_access_models as _file_access_models
+from . import foreign_pcb_models as _foreign_pcb_models
+from . import generation_snapshot_models as _generation_snapshot_models
+from . import governance_models as _governance_models
 from . import grounding_models as _grounding_models
+from . import hosted_governance_models as _hosted_governance_models
 from . import i2c_address_models as _i2c_address_models
 from . import i2c_pullup_models as _i2c_pullup_models
+from . import impact_models as _impact_models
+from . import mcp_3d_models as _mcp_3d_models
 from . import mosfet_stress_models as _mosfet_stress_models
+from . import native_toolchain_models as _native_toolchain_models
 from . import netlist_contract_models as _netlist_contract_models
+from . import netlist_identity_models as _netlist_identity_models
 from . import part_catalog_models as _part_catalog_models
+from . import part_selection_models as _part_selection_models
 from . import pcb_connectivity_observations as _pcb_connectivity_observations
 from . import pcb_connectivity_snapshot as _pcb_connectivity_snapshot
 from . import pcb_decoupling_models as _pcb_decoupling_models
@@ -71,10 +73,12 @@ from . import rc_filter_models as _rc_filter_models
 from . import reference_bond_models as _reference_bond_models
 from . import regulator_feedback_models as _regulator_feedback_models
 from . import release_model_types as _release_model_types
+from . import release_package_models as _release_package_models
 from . import release_report_models as _release_report_models
 from . import return_net_models as _return_net_models
 from . import rs485_models as _rs485_models
 from . import schematic_geometry_models as _schematic_geometry_models
+from . import schematic_text_metrics_models as _schematic_text_metrics_models
 from . import serial_logic_models as _serial_logic_models
 from . import serial_peer_models as _serial_peer_models
 from . import serial_peer_reference_models as _serial_peer_reference_models
@@ -84,20 +88,31 @@ from . import spi_models as _spi_models
 from . import stm32_pin_map_models as _stm32_pin_map_models
 from . import supplier_handoff_models as _supplier_handoff_models
 from . import surface_models as _surface_models
+from . import template_models as _template_models
+from . import three_d_models as _three_d_models
 from . import usb_c_models as _usb_c_models
 from . import usb_data_path_models as _usb_data_path_models
 from . import usb_peer_reference_models as _usb_peer_reference_models
 from . import usb_reference_pin_models as _usb_reference_pin_models
-from .command_evidence_models import CommandEvidence
+from .auto_cad_models import (
+    AutoCadAsset,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    AutoCadItem,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    AutoCadPlan,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    AutoCadProvenance,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    AutoCadReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
+from .command_evidence_models import (
+    CommandEvidence,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
 from .contract_coach_models import (
-    ContractCoachReport,
+    ContractCoachReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ContractDifference,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .design_lint_report_models import (
     DesignLintReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .diagnostics_models import (
-    DiagnosticFinding,  # pyright: ignore[reportUnusedImport]
+    DiagnosticFinding,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     DiagnosticReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .doctor_models import (
@@ -120,28 +135,45 @@ from .electrical_report_models import (
 from .governance_lint_models import (
     GovernanceLintReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
+from .interface_catalog_models import (
+    InterfacePin,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    InterfaceRecord,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    InterfacesCatalog,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
+from .library_catalog_models import (
+    LibrariesCatalog,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    LibraryRecord,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    LibrarySbom,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
+from .mcp_response_models import (
+    McpArtifactEntry,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    McpArtifactList,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    McpGenerationReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    McpNativeScopeReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    McpScopeReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
 from .model_primitives import (
-    Digest,
+    Digest,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ElectricalPositive,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     FiniteMeasure,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    GitCommit,
-    Identifier,
+    GitCommit,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    Identifier,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     NativePcbUuid,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     NetName,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    NonEmptyText,
-    NonNegativeCount,
+    NonEmptyText,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    NonNegativeCount,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     NonNegativeMeasure,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    PositiveCount,
+    PositiveCount,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     PositiveMeasure,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     Reference,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    RepositoryPath,
+    RepositoryPath,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     Stm32PortPin,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     Stm32SymbolPin,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    StrictModel,
-    TemplateVersion,
+    StrictModel,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    TemplateVersion,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .native_project_check_models import (
-    CheckAllSummary,
+    CheckAllSummary,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ProjectCheckSummary,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .native_project_validation_models import (
@@ -150,7 +182,7 @@ from .native_project_validation_models import (
 )
 from .project_static_pipeline_models import (
     GenerationReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
-    ProjectStaticPipelineReport,
+    ProjectStaticPipelineReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
     ProjectTestsReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .project_verification_report_models import (
@@ -176,15 +208,38 @@ from .repository_policy_models import (
     RepositoryPolicyReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
 from .source_state_models import (
-    SerializedPathDigestInventory,
-    SerializedSourcePreconditionInventory,
-    SourceIndexPlan,
-    SourceState,
+    SerializedPathDigestInventory,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    SerializedSourcePreconditionInventory,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    SourceIndexPlan,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+    SourceState,  # noqa: F401  # pyright: ignore[reportUnusedImport]
 )
-from .static_pipeline_models import StaticPipelineReport
+from .static_pipeline_models import (
+    StaticPipelineReport,  # noqa: F401  # pyright: ignore[reportUnusedImport]
+)
+
+Resolution = _three_d_models.Resolution
+InventoryStatus = _three_d_models.InventoryStatus
+ExportMode = _three_d_models.ExportMode
+ExportStatus = _three_d_models.ExportStatus
+SelectedRunner = _three_d_models.SelectedRunner
+ThreeDView = _three_d_models.ThreeDView
+THREE_D_VIEWS = _three_d_models.THREE_D_VIEWS
+DEFAULT_THREE_D_VIEWS = _three_d_models.DEFAULT_THREE_D_VIEWS
+ModelAssignment = _three_d_models.ModelAssignment
+FootprintModels = _three_d_models.FootprintModels
+ModelInventoryReport = _three_d_models.ModelInventoryReport
+ThreeDReport = _three_d_models.ThreeDReport
+ModelMapAssignment = _three_d_models.ModelMapAssignment
+ModelMap = _three_d_models.ModelMap
+ModelPopulationReport = _three_d_models.ModelPopulationReport
+McpModelMapAssignment = _mcp_3d_models.McpModelMapAssignment
 
 ToolchainRecord = _project_models.ToolchainRecord
 ToolchainsCatalog = _project_models.ToolchainsCatalog
+GovernanceRecord = _governance_models.GovernanceRecord
+TeamPolicy = _governance_models.TeamPolicy
+HostedGovernanceCheck = _hosted_governance_models.HostedGovernanceCheck
+HostedGovernanceReport = _hosted_governance_models.HostedGovernanceReport
 ComponentIdentity = _project_models.ComponentIdentity
 ProjectKind = _project_models.ProjectKind
 ProjectRecord = _project_models.ProjectRecord
@@ -370,6 +425,9 @@ ConnectorPinRole = _connector_peer_pin_models.ConnectorPinRole
 SimilarConnectorPinGroup = _connector_peer_pin_models.SimilarConnectorPinGroup
 ConnectorPartIdPeerPinCoverage = _connector_peer_pin_models.ConnectorPartIdPeerPinCoverage
 ConnectorPeerPinHeuristicCoverage = _connector_peer_pin_models.ConnectorPeerPinHeuristicCoverage
+ConnectorFootprintPeerPinCoverage = (
+    _connector_footprint_peer_coverage_models.ConnectorFootprintPeerPinCoverage
+)
 DigitalPeerVoltageRuleCoverage = _digital_peer_voltage_models.DigitalPeerVoltageRuleCoverage
 SerialPeerReferenceCoverageReport = _serial_peer_reference_models.SerialPeerReferenceCoverageReport
 SerialPeerReferenceLinkCoverageEntry = (
@@ -567,398 +625,62 @@ I2cPullupHeuristicEntry = _i2c_pullup_models.I2cPullupHeuristicEntry
 I2cPullupHeuristicCoverage = _i2c_pullup_models.I2cPullupHeuristicCoverage
 
 
-class SchematicTextMetricsResource(StrictModel):
-    """Pinned KiCad standard-stroke glyph metrics used by schematic review lint."""
-
-    schema_version: Literal["4"]
-    kicad_version: Literal["10.0.6"]
-    native_image: Literal[
-        "kicad/kicad:10.0.6@sha256:18693567392b80da435f9fa952ce3a3e534c66eb5a6033f5b9c80aa3b19dd3ec"
-    ]
-    reference_size_mm: Annotated[float, Field(gt=0, allow_inf_nan=False)]
-    stroke_width_mm: Annotated[float, Field(gt=0, allow_inf_nan=False)]
-    single_glyph_svg_end_spacing_mm: Annotated[float, Field(ge=0, allow_inf_nan=False)]
-    line_end_spacing_mm: Annotated[float, Field(ge=0, allow_inf_nan=False)]
-    multiline_line_spacing_mm: Annotated[float, Field(gt=0, allow_inf_nan=False)]
-    vertical_ink_envelope_ratio: tuple[
-        Annotated[float, Field(allow_inf_nan=False)],
-        Annotated[float, Field(allow_inf_nan=False)],
-    ]
-    metrics_method: NonEmptyText
-    advances_mm: Mapping[
-        Annotated[str, StringConstraints(min_length=1, max_length=1)],
-        Annotated[float, Field(gt=0, allow_inf_nan=False)],
-    ]
-
-    @model_validator(mode="after")
-    def complete_calibrated_glyph_metrics(self) -> SchematicTextMetricsResource:
-        expected_characters = {
-            " ",
-            *(chr(code) for code in range(33, 127)),
-            "°",
-            "±",
-            "µ",
-            "×",
-            "Ω",
-            "—",
-        }
-        if set(self.advances_mm) != expected_characters:
-            raise ValueError("Schematic text metrics must cover the calibrated glyph set exactly")
-        top, bottom = self.vertical_ink_envelope_ratio
-        if top >= bottom:
-            raise ValueError("Schematic text metric vertical envelope is reversed")
-        return self
-
-
-class InterfacePin(StrictModel):
-    number: NonEmptyText
-    signal: NonEmptyText
-    role: ConnectorPinRole | None = None
-    direction: NonEmptyText
-    voltage_domain: NonEmptyText
-    mating: NonEmptyText
-    orientation: NonEmptyText
-    mechanical_clearance: NonEmptyText
-
-
-class InterfaceRecord(StrictModel):
-    id: Identifier
-    revision: NonEmptyText
-    pins: tuple[InterfacePin, ...]
-
-    @model_validator(mode="after")
-    def unique_pin_numbers(self) -> InterfaceRecord:
-        if len({pin.number for pin in self.pins}) != len(self.pins):
-            raise ValueError("Interface pin numbers must be unique")
-        return self
-
-
-class InterfacesCatalog(StrictModel):
-    schema_version: NonEmptyText
-    interfaces: tuple[InterfaceRecord, ...]
-
-
-class LibraryRecord(StrictModel):
-    id: Identifier
-    version: NonEmptyText
-    path: RepositoryPath
-    owner: NonEmptyText
-    status: NonEmptyText
-    provenance_path: RepositoryPath
-    provenance_sha256: Digest
-    licensing_path: RepositoryPath
-    licensing_sha256: Digest
-
-
-class LibrariesCatalog(StrictModel):
-    schema_version: NonEmptyText
-    libraries: tuple[LibraryRecord, ...]
-
-
-class LibrarySbom(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    libraries: tuple[LibraryRecord, ...]
+SchematicTextMetricsResource = _schematic_text_metrics_models.SchematicTextMetricsResource
 
 
 PolicyIssue = _policy_issue_models.PolicyIssue
 LocalRescueReport = _diagnostics_models.LocalRescueReport
-ReleasePackageReport = _release_report_models.ReleasePackageReport
+ReleasePackageReport = _release_package_models.ReleasePackageReport
 ReleaseReadinessReport = _release_report_models.ReleaseReadinessReport
 SupplierOffer = _sourcing_models.SupplierOffer
 SourcingSnapshot = _sourcing_models.SourcingSnapshot
 SourcingSnapshotReport = _sourcing_models.SourcingSnapshotReport
+SnapshotManifest = _generation_snapshot_models.SnapshotManifest
+SnapshotVerification = _generation_snapshot_models.SnapshotVerification
 
 
-class SnapshotManifest(StrictModel):
-    schema_version: Literal["1"] = "1"
-    kind: Literal["engineering_review_snapshot"] = "engineering_review_snapshot"
-    build_authorized: Literal[False] = False
-    commit: NonEmptyText
-    working_tree_clean: bool
-    git_status: str
-    python_version: NonEmptyText
-    policy_version: NonEmptyText
-    products: tuple[Identifier, ...]
-    checks: Mapping[Identifier, NonEmptyText]
-    sources_sha256: Mapping[RepositoryPath, Digest]
-    artifacts_sha256: Mapping[RepositoryPath, Digest]
-
-
-class NetlistIdentityReport(StrictModel):
-    status: Literal["PASS", "NOT_APPLICABLE"]
-    assemblies: tuple[Identifier, ...] = ()
-    components: int = 0
-    reason: NonEmptyText | None = None
-
-
-class SnapshotVerification(StrictModel):
-    status: Literal["PASS"]
-    artifacts: PositiveCount
-    build_authorized: Literal[False] = False
-    scope: Literal["artifact_integrity_only_not_authenticity_or_source_reconstruction"]
+NetlistIdentityReport = _netlist_identity_models.NetlistIdentityReport
 
 
 ReleaseClass = _release_model_types.ReleaseClass
+ToolchainAssessment = _native_toolchain_models.ToolchainAssessment
 
 
-class GovernanceRecord(StrictModel):
-    schema_version: Literal["1"] = "1"
-    branch: NonEmptyText
-    required_status_checks: tuple[NonEmptyText, ...]
-    authors: tuple[NonEmptyText, ...]
-    reviewers: tuple[NonEmptyText, ...]
-    integrators: tuple[NonEmptyText, ...]
-    release_authorities: tuple[NonEmptyText, ...]
-    branch_protection_evidence: tuple[NonEmptyText, ...]
-    branch_protection_verified_at: NonEmptyText
+MatrixEntry = _ci_matrix_models.MatrixEntry
+CiMatrix = _ci_matrix_models.CiMatrix
 
 
-class TeamPolicy(StrictModel):
-    """Reviewed team choices, kept separately from project-specific assignments."""
-
-    schema_version: Literal["1"] = "1"
-    minimum_actors: Annotated[int, Field(ge=1)] = 2
-    independent_review: bool = True
-    required_status_checks: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)] = (
-        "Template acceptance",
-    )
-    rationale: NonEmptyText
+ImpactPlan = _impact_models.ImpactPlan
 
 
-class HostedGovernanceCheck(StrictModel):
-    """One observed hosted control, with uncertainty preserved."""
-
-    id: Identifier
-    status: Literal["PASS", "NEEDS_SETUP", "UNKNOWN"]
-    expected: NonEmptyText
-    observed: NonEmptyText
-    source: NonEmptyText | None = None
-    next_action: NonEmptyText | None = None
+ReleaseExportReport = _release_report_models.ReleaseExportReport
+ReleasePackageIndex = _release_package_models.ReleasePackageIndex
+ScopedReleasePortableReport = _release_report_models.ScopedReleasePortableReport
 
 
-class HostedGovernanceReport(StrictModel):
-    """Read-only API observations, never team or hardware approval."""
-
-    schema_version: Literal["1"] = "1"
-    lane: Literal["HOSTED_GOVERNANCE_AUDIT"] = "HOSTED_GOVERNANCE_AUDIT"
-    build_authorized: Literal[False] = False
-    repository: NonEmptyText | None = None
-    default_branch: NonEmptyText | None = None
-    required_status_checks: tuple[NonEmptyText, ...] = ()
-    hosted_controls_status: Literal["PASS", "NEEDS_SETUP", "UNKNOWN"]
-    status: Literal["PASS", "NEEDS_SETUP", "UNKNOWN"]
-    checks: tuple[HostedGovernanceCheck, ...]
-    next_actions: tuple[NonEmptyText, ...] = ()
-
-
-class ToolchainAssessment(StrictModel):
-    toolchain_id: Identifier
-    expected_version: NonEmptyText
-    observed_version: NonEmptyText | None
-    desktop_editing_allowed: bool
-    status: Literal["PASS", "FAIL"]
-    next_action: NonEmptyText
-
-
-class MatrixEntry(StrictModel):
-    project: Identifier
-    image: NonEmptyText
-    kicad_version: NonEmptyText
-    fault_probes: bool = False
-    electrical: bool = False
-
-
-class CiMatrix(StrictModel):
-    include: tuple[MatrixEntry, ...]
-
-
-class ImpactPlan(StrictModel):
-    """Fail-closed scope for a changed-path development check."""
-
-    schema_version: Literal["1"] = "1"
-    scope: Literal["docs", "focused", "full"]
-    projects: tuple[Identifier, ...]
-    changed_paths: tuple[str, ...]
-    reasons: tuple[NonEmptyText, ...]
-    docs_changed: bool = False
-
-
-class ReleaseExportReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    project_id: Identifier
-    source: SourceState
-    toolchain_id: Identifier
-    settings: ReleaseExportSettings
-    assembly_variant: NonEmptyText | None = None
-    commands: Mapping[Identifier, CommandEvidence]
-    artifacts_sha256: Mapping[RepositoryPath, Digest]
-    status: Literal["PASS", "FAIL"]
-    issues: tuple[NonEmptyText, ...] = ()
-
-
-class ReleasePackageIndex(StrictModel):
-    schema_version: Literal["1"] = "1"
-    source_commit: GitCommit
-    manifest: RepositoryPath
-    files_sha256: Mapping[RepositoryPath, Digest]
-
-
-class TemplateContract(StrictModel):
-    """Versioned, portable inventory for a repository template implementation."""
-
-    schema_version: Literal["1"] = "1"
-    template_version: TemplateVersion
-    required_paths: tuple[RepositoryPath, ...]
-    adoption_guide: RepositoryPath
-    upgrades_catalog: RepositoryPath
-
-
-class TemplateUpgrade(StrictModel):
-    id: Identifier
-    from_version: TemplateVersion
-    to_version: TemplateVersion
-    breaking: bool
-    steps: tuple[NonEmptyText, ...]
-
-
-class TemplateUpgradesCatalog(StrictModel):
-    schema_version: Literal["1"] = "1"
-    upgrades: tuple[TemplateUpgrade, ...]
-
-
-class TemplateAdoptionRecord(StrictModel):
-    schema_version: Literal["1"] = "1"
-    template_version: TemplateVersion
-    project_id: Identifier
-    status: Literal["needs_adoption", "initialized"] = "needs_adoption"
-
-
-class TemplateInitReport(StrictModel):
-    status: Literal["PASS", "FAIL"]
-    project_id: str
-    changed: tuple[RepositoryPath, ...] = ()
-    removed: tuple[RepositoryPath, ...] = ()
-    issues: tuple[PolicyIssue, ...] = ()
-
-
-class TemplateAdoptReport(StrictModel):
-    """One-command fork initialization and portable acceptance result."""
-
-    schema_version: Literal["1"] = "1"
-    lane: Literal["TEMPLATE_ADOPTION"] = "TEMPLATE_ADOPTION"
-    build_authorized: Literal[False] = False
-    project_id: Identifier
-    preflight: Literal["PASS", "FAIL"]
-    initialization: Literal["PASS", "FAIL", "NOT_RUN"]
-    portable: Literal["PASS", "FAIL", "NOT_RUN"]
-    status: Literal["PASS", "FAIL"]
-    changed: tuple[RepositoryPath, ...] = ()
-    removed: tuple[RepositoryPath, ...] = ()
-    issues: tuple[NonEmptyText, ...] = ()
-    next_actions: tuple[NonEmptyText, ...] = ()
-
-
-class TemplatePreflightReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    lane: Literal["TEMPLATE_PREFLIGHT"] = "TEMPLATE_PREFLIGHT"
-    build_authorized: Literal[False] = False
-    template_version: TemplateVersion | None = None
-    status: Literal["PASS", "FAIL"]
-    issues: tuple[PolicyIssue, ...]
-
-
-class TemplateBootstrapReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    lane: Literal["TEMPLATE_BOOTSTRAP"] = "TEMPLATE_BOOTSTRAP"
-    build_authorized: Literal[False] = False
-    template_version: TemplateVersion | None = None
-    destination: NonEmptyText
-    status: Literal["PASS", "FAIL"]
-    issues: tuple[PolicyIssue, ...]
-    removed: tuple[RepositoryPath, ...] = ()
-
-
-class TemplateUpgradePlan(StrictModel):
-    schema_version: Literal["1"] = "1"
-    lane: Literal["TEMPLATE_UPGRADE_PLAN"] = "TEMPLATE_UPGRADE_PLAN"
-    build_authorized: Literal[False] = False
-    current_version: TemplateVersion | None = None
-    target_version: NonEmptyText
-    status: Literal["PASS", "FAIL"]
-    upgrades: tuple[TemplateUpgrade, ...]
-    issues: tuple[PolicyIssue, ...]
-
-
-class CheckMetric(StrictModel):
-    name: Identifier
-    status: Literal["PASS", "FAIL"]
-    findings: NonNegativeCount
-
-
-class DeviationMetrics(StrictModel):
-    total: NonNegativeCount
-    approved: NonNegativeCount
-    open: NonNegativeCount
-    closed: NonNegativeCount
-    expired: NonNegativeCount
-
-
-class TemplateMetricsReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    lane: Literal["TEMPLATE_METRICS"] = "TEMPLATE_METRICS"
-    build_authorized: Literal[False] = False
-    checks: tuple[CheckMetric, ...]
-    stale_evidence: NonNegativeCount
-    deviations: DeviationMetrics
+TemplateContract = _template_models.TemplateContract
+TemplateUpgrade = _template_models.TemplateUpgrade
+TemplateUpgradesCatalog = _template_models.TemplateUpgradesCatalog
+TemplateAdoptionRecord = _template_models.TemplateAdoptionRecord
+TemplateInitReport = _template_models.TemplateInitReport
+TemplateAdoptReport = _template_models.TemplateAdoptReport
+TemplatePreflightReport = _template_models.TemplatePreflightReport
+TemplateBootstrapReport = _template_models.TemplateBootstrapReport
+TemplateUpgradePlan = _template_models.TemplateUpgradePlan
+CheckMetric = _template_models.CheckMetric
+DeviationMetrics = _template_models.DeviationMetrics
+TemplateMetricsReport = _template_models.TemplateMetricsReport
 
 
 ReturnNetGroup = _return_net_models.ReturnNetGroup
 NumberedPowerRailGroup = _power_rail_models.NumberedPowerRailGroup
 
 
-class FaultProbeCase(StrictModel):
-    id: Identifier
-    status: Literal["PASS", "FAIL"]
-    expected_failing_check: Identifier
-    observed_status: Literal["PASS", "FAIL", "NOT_RUN"] | None = None
-    observed_returncode: int | None = None
-
-
-class FaultProbeReport(StrictModel):
-    lane: Literal["KICAD_CLI"] = "KICAD_CLI"
-    not_for_manufacture: Literal[True] = True
-    cases: tuple[FaultProbeCase, ...]
-    status: Literal["PASS", "FAIL"]
-
-
-class UnitTestReport(StrictModel):
-    status: Literal["PASS", "FAIL"]
-    returncode: int
-
-
-class SkippedCheck(StrictModel):
-    status: Literal["NOT_RUN"] = "NOT_RUN"
-    reason: NonEmptyText
-
-
-class FailedCheck(StrictModel):
-    status: Literal["FAIL"] = "FAIL"
-    error: NonEmptyText
-
-
-class ScopedReleasePortableReport(StrictModel):
-    """Committed-source binding for the selected portable release lane.
-
-    This is deliberately a different type from StaticPipelineReport: a
-    selected lane can never masquerade as the repository-wide portable gate.
-    """
-
-    schema_version: Literal["1"] = "1"
-    scope: Literal["release_projects"] = "release_projects"
-    source: SourceState
-    projects: tuple[Identifier, ...]
-    checks: ProjectStaticPipelineReport
+FaultProbeCase = _fault_probe_models.FaultProbeCase
+FaultProbeReport = _fault_probe_models.FaultProbeReport
+UnitTestReport = _ci_check_models.UnitTestReport
+SkippedCheck = _ci_check_models.SkippedCheck
+FailedCheck = _ci_check_models.FailedCheck
 
 
 ConnectorMappedPinEvidence = _connector_coverage_models.ConnectorMappedPinEvidence
@@ -966,201 +688,9 @@ ConnectorCoverageEntry = _connector_coverage_models.ConnectorCoverageEntry
 ConnectorCoverageReport = _connector_coverage_models.ConnectorCoverageReport
 
 
-class McpArtifactEntry(StrictModel):
-    path: RepositoryPath
-    kind: Literal["file", "directory"]
-    size_bytes: NonNegativeCount | None = None
-    sha256: Digest | None = None
-
-
-class McpArtifactList(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    directory: RepositoryPath
-    entries: tuple[McpArtifactEntry, ...]
-    offset: NonNegativeCount
-    total_entries: NonNegativeCount
-    truncated: bool
-    next_offset: NonNegativeCount | None = None
-
-
 McpFileContent = _file_access_models.McpFileContent
 McpEditPreview = _file_access_models.McpEditPreview
 McpEditResult = _file_access_models.McpEditResult
-
-
-class McpScopeReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    status: Literal["PASS", "FAIL"]
-    run_directory: NonEmptyText
-    report: StaticPipelineReport | ProjectStaticPipelineReport
-
-
-class McpGenerationReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    status: Literal["PASS"] = "PASS"
-    directory: RepositoryPath
-    files: tuple[RepositoryPath, ...]
-
-
-Resolution = Literal[
-    "source_present",
-    "toolchain_dependent",
-    "embedded_present",
-    "broken",
-]
-InventoryStatus = Literal["READY", "REVIEW", "FAIL"]
-ExportMode = Literal["inspect", "generate"]
-ExportStatus = Literal["PASS", "FAIL", "ERROR"]
-SelectedRunner = Literal["none", "local", "container"]
-ThreeDView = Literal[
-    "top",
-    "bottom",
-    "left",
-    "right",
-    "front",
-    "back",
-    "angled",
-    "angled-90",
-    "angled-180",
-    "angled-270",
-]
-THREE_D_VIEWS: tuple[ThreeDView, ...] = (
-    "top",
-    "bottom",
-    "left",
-    "right",
-    "front",
-    "back",
-    "angled",
-    "angled-90",
-    "angled-180",
-    "angled-270",
-)
-DEFAULT_THREE_D_VIEWS: tuple[ThreeDView, ...] = THREE_D_VIEWS
-
-
-class ModelAssignment(StrictModel):
-    """A raw observed model reference and its static source-resolution finding."""
-
-    # Keep raw paths, including empty/nonportable input, so failed references can
-    # be reported faithfully. Only a resolved source_path is a repository path.
-    path: str
-    line: PositiveCount
-    resolution: Resolution
-    source_path: RepositoryPath | None = None
-    hidden: bool = False
-    reason: str | None = None
-
-
-class FootprintModels(StrictModel):
-    """Observed footprint metadata; malformed identifiers remain diagnosable."""
-
-    reference: str
-    footprint_id: str
-    line: PositiveCount
-    models: tuple[ModelAssignment, ...]
-    candidate_assets: tuple[RepositoryPath, ...]
-    status: InventoryStatus
-
-
-class ModelInventoryReport(StrictModel):
-    """Static model assignments, without native geometry or manufacturing approval."""
-
-    schema_version: Literal["1"] = "1"
-    scope: Literal["static_inventory"] = "static_inventory"
-    build_authorized: Literal[False] = False
-    project_id: Identifier
-    board: RepositoryPath
-    status: InventoryStatus
-    footprints: tuple[FootprintModels, ...]
-    findings: tuple[DiagnosticFinding, ...]
-    next_actions: tuple[NonEmptyText, ...]
-
-
-class ThreeDReport(StrictModel):
-    """A versioned 3D receipt for one board and source snapshot, never an approval."""
-
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    project_id: Identifier
-    mode: ExportMode
-    assembly_variant: NonEmptyText | None = None
-    status: ExportStatus
-    run_directory: NonEmptyText
-    toolchain_id: Identifier | None = None
-    kicad_version: NonEmptyText | None = None
-    runner: SelectedRunner = "none"
-    board: RepositoryPath | None = None
-    source_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    models: ModelInventoryReport | None = None
-    commands: Mapping[Identifier, CommandEvidence] = Field(default_factory=dict)
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    next_actions: tuple[NonEmptyText, ...] = ()
-    error: str | None = None
-
-
-class ModelMapAssignment(StrictModel):
-    """An exact placed-footprint reference mapped to reviewed model source."""
-
-    reference: Annotated[str, Field(min_length=1)]
-    model: str
-    candidate_assets: tuple[RepositoryPath, ...] = ()
-    model_sha256: Digest | None = None
-
-
-class McpModelMapAssignment(StrictModel):
-    """MCP JSON-array input, converted to an immutable assignment at the adapter."""
-
-    reference: Annotated[str, Field(min_length=1)]
-    model: str
-    candidate_assets: list[RepositoryPath] = Field(default_factory=list)
-    model_sha256: Digest | None = None
-
-
-class ModelMap(StrictModel):
-    """Explicit assignments bound to the board bytes that the author reviewed."""
-
-    schema_version: Literal["1"] = "1"
-    project_id: Identifier
-    board_sha256: Digest
-    manifest_sha256: Digest
-    assignments: Annotated[tuple[ModelMapAssignment, ...], Field(min_length=1)]
-
-    @model_validator(mode="after")
-    def unique_references(self) -> ModelMap:
-        references = [item.reference for item in self.assignments]
-        if len(references) != len(set(references)):
-            raise ValueError("Map has duplicate footprint references")
-        return self
-
-
-class ModelPopulationReport(StrictModel):
-    """A model-assignment plan or source edit that still requires engineering checks."""
-
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    checks_required: Literal[True] = True
-    status: Literal["DRAFT", "PLAN", "APPLIED", "FAIL", "ERROR"]
-    project_id: Identifier
-    run_directory: NonEmptyText
-    board: RepositoryPath | None = None
-    manifest: RepositoryPath | None = None
-    board_sha256: Digest | None = None
-    manifest_sha256: Digest | None = None
-    draft_map: str | None = None
-    locked_map: str | None = None
-    model_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    board_diff: str = ""
-    manifest_diff: str = ""
-    review_notice: NonEmptyText = (
-        "A mapped path does not verify package identity, dimensions, orientation, "
-        "offset or enclosure fit; inspect the generated geometry in KiCad."
-    )
-    next_commands: tuple[NonEmptyText, ...] = ()
-    error: str | None = None
 
 
 PurchasingSchemaModel = _purchasing_preference_models.PurchasingSchemaModel
@@ -1191,175 +721,18 @@ ToolSurfacesCatalog = _surface_models.ToolSurfacesCatalog
 ToolSurfaceReport = _surface_models.ToolSurfaceReport
 
 
-class McpNativeScopeReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    status: Literal["PASS", "FAIL"]
-    run_directory: NonEmptyText
-    report: CheckAllSummary
+PartCadComponent = _part_selection_models.PartCadComponent
+PartSourceEdit = _part_selection_models.PartSourceEdit
+PartCadChanges = _part_selection_models.PartCadChanges
+PartSelectionAssignment = _part_selection_models.PartSelectionAssignment
+PartSelectionMap = _part_selection_models.PartSelectionMap
+PartPickerItem = _part_selection_models.PartPickerItem
+PartPickerReport = _part_selection_models.PartPickerReport
+PartSelectionReport = _part_selection_models.PartSelectionReport
 
 
-class PartCadComponent(StrictModel):
-    reference: Identifier
-    symbol_id: str
-    value: str
-    footprint: str
-    part_id: str | None = None
-    source_path: RepositoryPath
-    uuid: NonEmptyText
-    dnp: bool = False
-    exclude_from_bom: bool = False
-
-
-class PartSourceEdit(StrictModel):
-    path: RepositoryPath
-    before: str | None
-    after: str
-
-
-class PartCadChanges(StrictModel):
-    edits: tuple[PartSourceEdit, ...] = ()
-    pending_references: tuple[Identifier, ...] = ()
-    issues: tuple[NonEmptyText, ...] = ()
-
-
-class PartSelectionAssignment(StrictModel):
-    reference: Identifier
-    part_id: Identifier
-
-
-class PartSelectionMap(PurchasingSchemaModel):
-    project_id: Identifier
-    preconditions: SerializedSourcePreconditionInventory
-    assignments: tuple[PartSelectionAssignment, ...] = ()
-    locked: bool = False
-    after_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
-
-    @model_validator(mode="after")
-    def unique_assignments(self) -> PartSelectionMap:
-        references = [item.reference for item in self.assignments]
-        if len(references) != len(set(references)):
-            raise ValueError("Part selection repeats a component reference")
-        object.__setattr__(self, "preconditions", MappingProxyType(dict(self.preconditions)))
-        object.__setattr__(self, "after_hashes", MappingProxyType(dict(self.after_hashes)))
-        return self
-
-
-class PartPickerItem(StrictModel):
-    component: PartCadComponent
-    choice_ids: tuple[Identifier, ...] = ()
-    issues: tuple[NonEmptyText, ...] = ()
-
-
-class PartPickerReport(PurchasingSchemaModel):
-    lane: Literal["PART_PICKER"] = "PART_PICKER"
-    status: Literal["READY", "NEEDS_CATALOG", "BLOCKED"]
-    project_id: Identifier
-    items: tuple[PartPickerItem, ...] = ()
-    choices: tuple[PartRecord, ...] = ()
-    selection_template: PartSelectionMap | None = None
-    issues: tuple[NonEmptyText, ...] = ()
-    receipt_dir: str
-    evidence: ContractCoachReport | None = None
-    purchase_authorized: Literal[False] = False
-    build_authorized: Literal[False] = False
-
-
-class PartSelectionReport(PurchasingSchemaModel):
-    lane: Literal["PART_SELECTION"] = "PART_SELECTION"
-    status: Literal["PLAN", "APPLIED", "APPLIED_NEEDS_PCB_UPDATE", "BLOCKED"]
-    project_id: Identifier
-    edits: tuple[PartSourceEdit, ...] = ()
-    pending_references: tuple[Identifier, ...] = ()
-    locked_map: str | None = None
-    issues: tuple[NonEmptyText, ...] = ()
-    next_commands: tuple[NonEmptyText, ...] = ()
-    receipt_dir: str
-    purchase_authorized: Literal[False] = False
-    build_authorized: Literal[False] = False
-
-
-class AutoCadItem(StrictModel):
-    reference: NonEmptyText
-    footprint: str
-    status: Literal["READY", "ALREADY_PRESENT", "NEEDS_REVIEW"]
-    detail: NonEmptyText
-
-
-class AutoCadPlan(SourceIndexPlan):
-    schema_version: Literal["1"] = "1"
-    project_id: Identifier
-    preconditions: SerializedSourcePreconditionInventory
-    after_hashes: SerializedPathDigestInventory
-
-
-class AutoCadAsset(StrictModel):
-    source: NonEmptyText
-    sha256: Digest
-    destination: RepositoryPath
-
-
-class AutoCadProvenance(StrictModel):
-    schema_version: Literal["1"] = "1"
-    footprint: NonEmptyText
-    source: NonEmptyText
-    source_sha256: Digest
-    models: tuple[AutoCadAsset, ...]
-    alignment_basis: Literal["matching_pad_geometry_and_authored_model_transforms"] = (
-        "matching_pad_geometry_and_authored_model_transforms"
-    )
-    physical_fit_verified: Literal[False] = False
-
-
-class AutoCadReport(StrictModel):
-    schema_version: Literal["1"] = "1"
-    project_id: Identifier
-    status: Literal["PLAN", "APPLIED", "NEEDS_REVIEW", "BLOCKED"]
-    items: tuple[AutoCadItem, ...] = ()
-    files: tuple[RepositoryPath, ...] = ()
-    issues: tuple[str, ...] = ()
-    plan_path: str | None = None
-    receipt_directory: str
-    diff: str = ""
-    build_authorized: Literal[False] = False
-
-
-ForeignFormat = Literal[
-    "auto", "pads", "altium", "eagle", "cadstar", "fabmaster", "pcad", "solidworks"
-]
-
-
-class ForeignPcbReport(StrictModel):
-    """Conversion evidence is intentionally weaker than an accepted native design."""
-
-    schema_version: Literal["1"] = "1"
-    status: Literal["PASS", "FAIL"]
-    review_required: Literal[True] = True
-    build_authorized: Literal[False] = False
-    project_id: str
-    toolchain_id: str
-    input_format: str
-    source_file: str
-    source_sha256: Digest | None = None
-    run_directory: str
-    runner: Literal["none", "local", "container"] = "none"
-    commands: Mapping[Identifier, CommandEvidence] = Field(default_factory=dict)
-    native_summary: KiCadForeignImportSummary | None = None
-    board_sha256: Digest | None = None
-    import_preview: ProjectImportReport | None = None
-    next_command: str | None = None
-    next_actions: tuple[str, ...] = ()
-    error: str | None = None
-
-    @model_validator(mode="after")
-    def successful_selection_is_valid(self) -> ForeignPcbReport:
-        if self.status == "PASS" and (
-            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", self.project_id) is None
-            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", self.toolchain_id) is None
-            or self.input_format not in ForeignFormat.__args__
-        ):
-            raise ValueError("Successful conversion needs valid project, toolchain and format IDs")
-        return self
+ForeignFormat = _foreign_pcb_models.ForeignFormat
+ForeignPcbReport = _foreign_pcb_models.ForeignPcbReport
 
 
 ElectricalChartCase = _electrical_chart_models.ElectricalChartCase

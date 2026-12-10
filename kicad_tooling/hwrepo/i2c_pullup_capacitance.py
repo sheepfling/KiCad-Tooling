@@ -10,6 +10,7 @@ from .component_references import is_capacitor_reference
 from .electrical_report_models import ElectricalCheck
 from .i2c_pullup_models import I2cPullupElectricalWindow
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex
 
 
 def i2c_pullup_capacitance_check(
@@ -18,6 +19,8 @@ def i2c_pullup_capacitance_check(
     line_net: str,
     window: I2cPullupElectricalWindow,
     observed: NetlistContract,
+    *,
+    pin_nets: NetlistPinNetIndex,
 ) -> ElectricalCheck | None:
     """Check scoped fitted capacitors and residual bounds against one bus line."""
     scope = window.capacitance_scope
@@ -31,10 +34,8 @@ def i2c_pullup_capacitance_check(
         if is_capacitor_symbol(symbol)
     }
     candidates: dict[str, str] = {}
-    pin_nets: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
             reference = pin.rsplit(".", 1)[0]
             if (
                 net == line_net

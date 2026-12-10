@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import MutableMapping
+from pathlib import Path
+from types import MappingProxyType
+from typing import cast
 
 import pytest
 
@@ -12,6 +16,9 @@ from kicad_tooling.hwrepo.schematic_geometry import (
     scan_schematic_geometry_tree,
     schematic_sheet_references,
 )
+from kicad_tooling.hwrepo.schematic_geometry_models import SchematicGeometryRuleId
+from kicad_tooling.hwrepo.schematic_geometry_no_connect_types import SchematicNoConnectPin
+from kicad_tooling.hwrepo.schematic_geometry_types import SchematicGeometryScan
 from tests.design_lint_fixtures.schematic_geometry_fixtures import (
     FAULT,
     REPEATED_CHANNEL,
@@ -31,6 +38,46 @@ pytestmark = [
 
 
 class SchematicGeometryHierarchyTests(SchematicGeometryHelpers):
+    def test_scan_rule_issues_are_a_named_immutable_mapping(self) -> None:
+        source_issues: dict[SchematicGeometryRuleId, tuple[str, ...]] = {
+            "schematic.free_text_overlap": ("source limitation",)
+        }
+        scan = SchematicGeometryScan(
+            status="UNSUPPORTED",
+            source_path="design.kicad_sch",
+            source_sha256="0" * 64,
+            kicad_version="10.0.6",
+            schematic_version=None,
+            unsupported_by_rule=source_issues,
+        )
+
+        assert isinstance(scan.unsupported_by_rule, MappingProxyType)
+        assert scan.unsupported_by_rule == {"schematic.free_text_overlap": ("source limitation",)}
+        source_issues["schematic.free_text_overlap"] = ("changed after admission",)
+        assert scan.unsupported_by_rule["schematic.free_text_overlap"] == ("source limitation",)
+        with pytest.raises(TypeError):
+            cast(
+                MutableMapping[SchematicGeometryRuleId, tuple[str, ...]],
+                scan.unsupported_by_rule,
+            )["schematic.free_text_overlap"] = ("mutated",)
+
+        first = SchematicGeometryScan(
+            status="COMPLETE",
+            source_path="one.kicad_sch",
+            source_sha256="1" * 64,
+            kicad_version="10.0.6",
+            schematic_version="20231120",
+        )
+        second = SchematicGeometryScan(
+            status="COMPLETE",
+            source_path="two.kicad_sch",
+            source_sha256="2" * 64,
+            kicad_version="10.0.6",
+            schematic_version="20231120",
+        )
+        assert first.unsupported_by_rule == second.unsupported_by_rule == {}
+        assert first.unsupported_by_rule is not second.unsupported_by_rule
+
     def test_no_connect_marker_and_off_line_endpoint_are_excluded(self) -> None:
         source = FAULT.read_bytes()
         source = source.replace(
@@ -43,6 +90,92 @@ class SchematicGeometryHierarchyTests(SchematicGeometryHelpers):
 
         offset = FAULT.read_bytes().replace(b"76.2 72.39", b"76.21 72.39", 1)
         assert (self.scan(offset).findings) == (())
+
+    def test_no_connect_marker_retains_exact_pin_and_source_binding(self) -> None:
+        fixture = (
+            Path(__file__).parent
+            / "fixtures"
+            / "design_lint"
+            / "connector-numeric-peer-open-native"
+            / "no-connect-ambiguity.kicad_sch"
+        )
+        source = fixture.read_bytes()
+        source_name = fixture.name
+        scan = scan_schematic_geometry_tree(
+            {source_name: source},
+            root_path=source_name,
+            project_directory=".",
+            project_name="synthetic-peer-pin-assignment",
+            kicad_version="10.0.5",
+            unconnected_pins=frozenset({"J2.1"}),
+        )
+
+        (marker,) = scan.no_connect_markers
+
+        assert marker.marker_uuid == "c0000000-0000-4000-8000-000000000001"
+        assert marker.source_path == source_name
+        assert marker.source_sha256 == hashlib.sha256(source).hexdigest()
+        assert marker.sheet_instance_path == "/00000000-0000-4000-8000-000000000001"
+        assert marker.matched_pins == (
+            SchematicNoConnectPin(
+                reference="J2",
+                number="1",
+                symbol_uuid="00000000-0000-4000-8000-000000000005",
+                pin_uuid="00000000-0000-4000-8000-000000000006",
+            ),
+        )
+
+    def test_no_connect_marker_in_reused_sheet_keeps_each_instance_identity(self) -> None:
+        child_source = REPEATED_CHANNEL.read_bytes()
+        child_source = child_source.replace(
+            b"  (sheet_instances",
+            b"  (no_connect (at 76.2 71.12) "
+            b'(uuid "f0000000-0000-4000-8000-000000000001"))\n'
+            b"  (sheet_instances",
+            1,
+        )
+        assert b"f0000000-0000-4000-8000-000000000001" in child_source
+
+        sources = {
+            REPEATED_SHEET.name: REPEATED_SHEET.read_bytes(),
+            REPEATED_CHANNEL.name: child_source,
+        }
+        scan_options = {
+            "root_path": REPEATED_SHEET.name,
+            "project_directory": ".",
+            "project_name": REPEATED_SHEET.stem,
+            "kicad_version": SUPPORTED_KICAD_VERSION,
+            "unconnected_pins": frozenset(),
+        }
+        scan = scan_schematic_geometry_tree(sources, **scan_options)
+        reordered = scan_schematic_geometry_tree(
+            dict(reversed(tuple(sources.items()))), **scan_options
+        )
+
+        assert scan.status == "COMPLETE"
+        assert reordered.no_connect_markers == scan.no_connect_markers
+        assert {
+            (
+                marker.source_path,
+                marker.source_sha256,
+                marker.sheet_instance_path,
+                tuple(pin.pin for pin in marker.matched_pins),
+            )
+            for marker in scan.no_connect_markers
+        } == {
+            (
+                REPEATED_CHANNEL.name,
+                hashlib.sha256(child_source).hexdigest(),
+                "/d0000000-0000-4000-8000-000000000001/d0000000-0000-4000-8000-000000000002",
+                ("R1.1",),
+            ),
+            (
+                REPEATED_CHANNEL.name,
+                hashlib.sha256(child_source).hexdigest(),
+                "/d0000000-0000-4000-8000-000000000001/d0000000-0000-4000-8000-000000000003",
+                ("R2.1",),
+            ),
+        }
 
     def test_exact_kicad_version_format_and_sheet_scope_are_enforced(self) -> None:
         supported_patch_version = self.scan(FAULT.read_bytes(), version="10.0.5")

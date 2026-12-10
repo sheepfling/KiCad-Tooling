@@ -9,6 +9,7 @@ import pytest
 from kicad_tooling.hwrepo import (
     design_lint_candidate_aggregation,
     design_lint_evaluation_candidates,
+    design_lint_pcb_candidates,
 )
 from kicad_tooling.hwrepo.component_peer_pin_candidate_types import (
     ComponentPeerPinFindingCounts,
@@ -32,7 +33,6 @@ from kicad_tooling.hwrepo.design_lint_candidate_aggregation import (
 from kicad_tooling.hwrepo.design_lint_candidate_inputs import (
     DesignLintCandidateInputs,
     MappedCandidateInputs,
-    PcbCandidateInputs,
 )
 from kicad_tooling.hwrepo.design_lint_candidate_results import DesignLintCandidateScanResult
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
@@ -43,13 +43,42 @@ from kicad_tooling.hwrepo.design_lint_mapped_coverage_candidates import (
 from kicad_tooling.hwrepo.design_lint_mapped_topology_results import (
     MappedTopologyFindingCounts,
 )
+from kicad_tooling.hwrepo.design_lint_pcb_board_only_candidates import (
+    pcb_board_only_footprint_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_component_inventory_candidates import (
+    pcb_component_inventory_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_inputs import (
+    PcbMeasurementCandidateInputs,
+    PcbRequirementCandidateInputs,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_inventory_candidates import (
+    scan_pcb_inventory_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_pad_net_candidates import pcb_pad_net_candidates
+from kicad_tooling.hwrepo.design_lint_pcb_required_fitted_reference_candidates import (
+    pcb_required_fitted_reference_candidates,
+)
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.external_protection_models import ExternalProtectionCoverageReport
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_drc_rule_coverage import compare_native_rules
-from kicad_tooling.hwrepo.peer_reference_candidate_keys import PeerReferenceCandidateKeys
+from kicad_tooling.hwrepo.peer_reference_candidate_keys import (
+    PeerReferenceCandidate,
+    PeerReferenceCandidateKeys,
+)
 from tests.design_lint_candidate_inputs_support import candidate_inputs
 from tests.design_lint_fixtures import coach, control_input_pins, i2c_netlist
+from tests.design_lint_fixtures.pcb_component_inventory import (
+    complete_report as complete_pcb_inventory_report,
+)
+from tests.design_lint_fixtures.pcb_component_inventory import (
+    netlist as pcb_inventory_netlist,
+)
+from tests.design_lint_fixtures.pcb_component_inventory import (
+    snapshot as pcb_snapshot,
+)
 from tests.i2c_peer_reference_support import i2c_peer_netlist
 from tests.test_pcb_drc_coverage import incomplete_report, pair_map, rules_text
 from tests.usb_data_path_support import usb_data_map, usb_netlist
@@ -100,6 +129,20 @@ def test_pcb_candidate_sources_stay_in_the_pcb_group_and_preserve_results() -> N
     }
 
 
+@pytest.mark.pcb_lint
+def test_pcb_inventory_theme_route_preserves_each_candidate_owner_output() -> None:
+    report = complete_pcb_inventory_report(pcb_inventory_netlist(), pcb_snapshot())
+    expected = (
+        *pcb_component_inventory_candidates(report),
+        *pcb_board_only_footprint_candidates(report),
+        *pcb_required_fitted_reference_candidates(report),
+        *pcb_pad_net_candidates(report),
+    )
+
+    assert scan_pcb_inventory_candidates(report) == expected
+    assert scan_pcb_inventory_candidates(None) == ()
+
+
 def _legacy_scan(inputs: DesignLintCandidateInputs) -> tuple[Candidate, ...]:
     """Run the old public adapter from the exact typed inputs used by evaluation."""
     items = candidates(
@@ -112,20 +155,20 @@ def _legacy_scan(inputs: DesignLintCandidateInputs) -> tuple[Candidate, ...]:
         regulator_feedback_coverage=inputs.mapped.regulator_feedback,
         rc_filter_coverage=inputs.mapped.rc_filter,
         connector_return_distribution=inputs.connector.return_distribution,
-        pcb_decoupling_coverage=inputs.pcb.decoupling,
-        pcb_protection_path_coverage=inputs.pcb.protection_path,
-        pcb_track_width_coverage=inputs.pcb.track_width,
-        pcb_switching_loop_coverage=inputs.pcb.switching_loop,
-        pcb_differential_pair_coverage=inputs.pcb.differential_pair,
+        pcb_decoupling_coverage=inputs.pcb.measurements.decoupling,
+        pcb_protection_path_coverage=inputs.pcb.measurements.protection_path,
+        pcb_track_width_coverage=inputs.pcb.measurements.track_width,
+        pcb_switching_loop_coverage=inputs.pcb.requirements.switching_loop,
+        pcb_differential_pair_coverage=inputs.pcb.requirements.differential_pair,
         pcb_differential_pair_rule_map=inputs.bus.pcb_differential_pair_rule_map,
         i2c_address_map=inputs.bus.i2c_address.address_map,
         usb_data_path_map=inputs.usb_data_path.authored_map,
-        stm32_pin_map_coverage=inputs.pcb.stm32_pin_map,
+        stm32_pin_map_coverage=inputs.stm32_pin_map_coverage,
         spi_roster=inputs.bus.spi_roster,
         usb_c_port_roster=inputs.peer.usb_c_port_roster,
         power_path_map=inputs.power.power_path_map,
         power_sequence_map=inputs.power.power_sequence_map,
-        pcb_reference_plane_coverage=inputs.pcb.reference_plane,
+        pcb_reference_plane_coverage=inputs.pcb.measurements.reference_plane,
         control_input_bias_coverage=inputs.control.input_bias_coverage,
         i2c_pullup_heuristic_coverage=inputs.bus.i2c_pullup.coverage,
         digital_peer_voltage_context=inputs.peer.digital_voltage_context,
@@ -137,12 +180,16 @@ def _legacy_scan(inputs: DesignLintCandidateInputs) -> tuple[Candidate, ...]:
         digital_peer_voltage_scan=inputs.peer.digital_voltage_scan,
         usb_peer_reference_scan=inputs.peer.usb_reference_scan,
         serial_peer_reference_scan=inputs.peer.serial_reference_scan,
-        pcb_signal_path_coverage=inputs.pcb.signal_path,
-        pcb_keepout_coverage=inputs.pcb.keepout,
-        pcb_rf_module_antenna_coverage=inputs.pcb.rf_antenna,
-        pcb_touch_pad_clearance_coverage=inputs.pcb.touch_pad_clearance,
+        pcb_signal_path_coverage=inputs.pcb.requirements.signal_path,
+        pcb_keepout_coverage=inputs.pcb.requirements.keepout,
+        pcb_rf_module_antenna_coverage=inputs.pcb.requirements.rf_antenna,
+        pcb_touch_pad_clearance_coverage=inputs.pcb.requirements.touch_pad_clearance,
         peer_pin_assignment_scans=inputs.component.peer_pin_assignment_scans,
+        netlist_sha256=inputs.netlist_sha256,
         pcb_component_inventory_coverage=inputs.pcb.component_inventory,
+        pcb_thermal_via_coverage=inputs.pcb.measurements.thermal_via.coverage,
+        pcb_thermal_via_map=inputs.pcb.measurements.thermal_via.authored_map,
+        is_pcb_project=inputs.pcb.is_pcb_project,
         i2c_peer_reference_scan=inputs.bus.i2c_peer_reference_scan,
         spi_peer_reference_scan=inputs.bus.spi_peer_reference_scan,
         can_peer_reference_scan=inputs.bus.can_peer_reference_scan,
@@ -167,9 +214,13 @@ def _legacy_scan_result(
     inputs: DesignLintCandidateInputs,
 ) -> DesignLintCandidateScanResult:
     items = _legacy_scan(inputs)
+    peer_reference_candidates = tuple(
+        item for item in items if isinstance(item, PeerReferenceCandidate)
+    )
     return DesignLintCandidateScanResult(
         candidates=items,
-        peer_reference_keys=PeerReferenceCandidateKeys.from_candidates(items),
+        peer_reference_candidates=peer_reference_candidates,
+        peer_reference_keys=PeerReferenceCandidateKeys.from_candidates(peer_reference_candidates),
         connector_peer_pin_finding_counts=ConnectorPeerPinFindingCounts.from_candidates(items),
         component_peer_pin_finding_counts=ComponentPeerPinFindingCounts.from_candidates(items),
         mapped_topology_finding_counts=MappedTopologyFindingCounts.from_candidates(items),
@@ -289,29 +340,38 @@ def test_pcb_group_reaches_both_owners_and_preserves_legacy_findings(
                 }
             ).model_dump_json()
         )
-    inputs = replace(inputs, pcb=replace(inputs.pcb, differential_pair=coverage))
-    measurement = design_lint_candidate_aggregation.scan_pcb_measurement_candidates
-    requirements = design_lint_candidate_aggregation.scan_pcb_requirement_candidates
-    received: list[PcbCandidateInputs] = []
+    inputs = replace(
+        inputs,
+        pcb=replace(
+            inputs.pcb,
+            requirements=replace(inputs.pcb.requirements, differential_pair=coverage),
+        ),
+    )
+    legacy = _legacy_scan(inputs)
+    measurement_scan = design_lint_pcb_candidates.scan_pcb_measurement_candidates
+    requirement_scan = design_lint_pcb_candidates.scan_pcb_requirement_candidates
+    received_measurements: list[PcbMeasurementCandidateInputs] = []
+    received_requirements: list[PcbRequirementCandidateInputs] = []
 
-    def capture_measurements(pcb: PcbCandidateInputs) -> tuple[Candidate, ...]:
-        received.append(pcb)
-        return measurement(pcb)
+    def capture_measurements(pcb: PcbMeasurementCandidateInputs) -> tuple[Candidate, ...]:
+        received_measurements.append(pcb)
+        return measurement_scan(pcb)
 
-    def capture_requirements(pcb: PcbCandidateInputs) -> tuple[Candidate, ...]:
-        received.append(pcb)
-        return requirements(pcb)
+    def capture_requirements(pcb: PcbRequirementCandidateInputs) -> tuple[Candidate, ...]:
+        received_requirements.append(pcb)
+        return requirement_scan(pcb)
 
     monkeypatch.setattr(
-        design_lint_candidate_aggregation, "scan_pcb_measurement_candidates", capture_measurements
+        design_lint_pcb_candidates, "scan_pcb_measurement_candidates", capture_measurements
     )
     monkeypatch.setattr(
-        design_lint_candidate_aggregation, "scan_pcb_requirement_candidates", capture_requirements
+        design_lint_pcb_candidates, "scan_pcb_requirement_candidates", capture_requirements
     )
     typed = scan_candidates(inputs)
-    legacy = _legacy_scan(inputs)
-    assert received[:2] == [inputs.pcb, inputs.pcb]
-    assert all(item is inputs.pcb for item in received[:2])
+    assert received_measurements == [inputs.pcb.measurements]
+    assert received_measurements[0] is inputs.pcb.measurements
+    assert received_requirements == [inputs.pcb.requirements]
+    assert received_requirements[0] is inputs.pcb.requirements
     assert typed == legacy
     assert tuple(map(fingerprint, typed)) == tuple(map(fingerprint, legacy))
     assert (

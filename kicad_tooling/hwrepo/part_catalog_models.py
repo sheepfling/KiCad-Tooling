@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeAlias
 
 from pydantic import StringConstraints, model_validator
 
@@ -47,6 +48,10 @@ class PartRecord(StrictModel):
     status: PartStatus
     approved_alternates: tuple[Identifier, ...] = ()
     cad: PartCadBinding | None = None
+
+
+PartRecordIndex: TypeAlias = Mapping[Identifier, PartRecord]
+PartRevisionIndex: TypeAlias = Mapping[Identifier, Identifier]
 
 
 class PartsCatalog(StrictModel):

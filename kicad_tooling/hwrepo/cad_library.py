@@ -6,25 +6,42 @@ change placed symbols, pads, nets, routing, or independent electrical expectatio
 
 from __future__ import annotations
 
-import difflib
-import hashlib
-import re
-from collections.abc import Mapping
-from pathlib import Path, PurePosixPath
+from dataclasses import dataclass
+from pathlib import Path
 
 from . import kicad_sexpr as sx
-from .auto_cad import _Edit, _receipt, _write_edits  # pyright: ignore[reportPrivateUsage]
-from .cad_assets import _model_signature, _pads  # pyright: ignore[reportPrivateUsage]
-from .cad_source_models import CadBundleCheck, CadImportPlan, CadImportReport, CadSourceBundle
+from .cad_bundle_inspection import (
+    CadBundleManifestCapture,
+    capture_bundle_manifest,
+    inspect_bundle,
+    inspect_named_symbol,
+    validate_bundle,
+)
+from .cad_bundle_inspection import (
+    normalize_native_footprint as _native_footprint,
+)
+from .cad_bundle_inspection import (
+    require_unlinked_bundle_directory as _unlinked_directory,
+)
+from .cad_source_models import (
+    CadBundleCheck,
+    CadImportPlan,
+    CadImportReport,
+)
+from .cad_source_transaction import (
+    CadSourceEdit,
+    apply_cad_source_edits,
+    render_cad_source_diff,
+    require_empty_cad_receipt,
+    staged_cad_receipt,
+)
+from .content_digest import digest_bytes
 from .contracts import (
-    lexical_absolute_path,
     read_model,
     repo_path,
-    repo_path_is_within,
     update_project_manifest_inputs,
 )
 from .discovery import load_config
-from .models import AutoCadPlan
 from .part_selection_sources import (
     capture_part_cad_source_snapshot,
     part_cad_snapshot_from_preconditions,
@@ -34,141 +51,17 @@ from .parts_workflow import local_path, selected_project
 from .project_models import ProjectManifest
 from .project_source_hashes import hash_project_sources as hashes
 
-_MAX_FILE = 32 * 1024 * 1024
-_MAX_TOTAL = 96 * 1024 * 1024
-_MAX_FILES = 64
-_MAX_MANIFEST = 1024 * 1024
-_REVIEW_LIMIT = (
-    "Pin numbers are internally consistent; manufacturer pin functions and physical fit "
-    "still need review. This imports library data without changing the schematic or PCB."
-)
+__all__ = ["apply", "inspect_bundle", "plan"]
 
 
-def _sha(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
+@dataclass(frozen=True, slots=True)
+class CadLibraryImportBuild:
+    """Name the validated plan inputs prepared for CAD source publication."""
 
-
-def _unlinked_directory(path: Path) -> Path:
-    absolute = lexical_absolute_path(path)
-    for ancestor in (absolute, *absolute.parents):
-        if ancestor.is_symlink():
-            raise ValueError("CAD bundle directory must not contain a symlink")
-    if not absolute.is_dir():
-        raise ValueError("CAD bundle directory is missing")
-    return absolute
-
-
-def _files(bundle_dir: Path, expected: Mapping[str, str]) -> dict[str, bytes]:
-    directory = _unlinked_directory(bundle_dir)
-    if len(expected) > _MAX_FILES or "bundle.json" in expected:
-        raise ValueError("CAD bundle has an invalid or oversized recorded file inventory")
-    names: set[str] = set()
-    folded: set[str] = set()
-    entries = 0
-    for path in directory.rglob("*"):
-        entries += 1
-        if entries > _MAX_FILES * 4:
-            raise ValueError("CAD bundle exceeds supported directory entry count")
-        name = path.relative_to(directory).as_posix()
-        if any(piece.casefold() == ".git" for piece in path.relative_to(directory).parts):
-            raise ValueError("CAD bundle may not contain Git metadata")
-        repo_path(directory, name)
-        if name.casefold() in folded:
-            raise ValueError("CAD bundle contains case-conflicting paths")
-        folded.add(name.casefold())
-        if path.is_dir():
-            continue
-        if not path.is_file():
-            raise ValueError("CAD bundle contains a non-regular file")
-        if name != "bundle.json":
-            names.add(name)
-        if len(names) > _MAX_FILES:
-            raise ValueError("CAD bundle exceeds supported file count")
-    if names != set(expected):
-        raise ValueError("CAD bundle files differ from the recorded complete inventory")
-    result: dict[str, bytes] = {}
-    total = 0
-    for name, digest in sorted(expected.items()):
-        path = repo_path(directory, name)
-        if path.stat().st_size > _MAX_FILE:
-            raise ValueError(f"CAD bundle file exceeds size limit: {name}")
-        with path.open("rb") as incoming:
-            content = incoming.read(_MAX_FILE + 1)
-        total += len(content)
-        if len(content) > _MAX_FILE or total > _MAX_TOTAL:
-            raise ValueError("CAD bundle exceeds supported byte limits")
-        if not content or _sha(content) != digest:
-            raise ValueError(f"CAD bundle file is empty or changed: {name}")
-        result[name] = content
-    return result
-
-
-def _symbol(source: str, name: str) -> tuple[sx.SExprSpan, tuple[str, ...]]:
-    parent = sx.sexpr_root(source, "kicad_symbol_lib")
-    symbols = sx.sexpr_nodes(source, parent, "symbol")
-    if len(symbols) != 1 or sx.sexpr_atoms(source, symbols[0]) != ("symbol", name):
-        raise ValueError("CAD bundle must contain exactly its named native symbol")
-    symbol = symbols[0]
-    if sx.sexpr_nodes(source, symbol, "extends"):
-        raise ValueError("Inherited symbols need their full native dependency bundle")
-    pins: list[str] = []
-    pending = [symbol]
-    while pending:
-        node = pending.pop()
-        pending.extend(sx.sexpr_nodes(source, node, "symbol"))
-        for pin in sx.sexpr_nodes(source, node, "pin"):
-            number = sx.sexpr_scalar(source, pin, "number")
-            if not number or any(ord(char) < 32 for char in number):
-                raise ValueError("Sourced symbol has an empty or invalid pin number")
-            pins.append(number)
-    if not pins:
-        raise ValueError("Sourced symbol has no numbered pins")
-    return symbol, tuple(sorted(set(pins)))
-
-
-def _native_member(name: str) -> None:
-    if not name or any(char in name for char in "/\\:$") or name in {".", ".."}:
-        raise ValueError("Native CAD member must have one unambiguous portable name")
-    sx.quote_sexpr_atom(name)
-
-
-def _native_footprint(source: str, name: str) -> str:
-    """Normalize only the legacy module header; keep every geometry node intact."""
-    if source.lstrip().startswith("(module"):
-        parent = sx.sexpr_root(source, "module")
-        atoms = sx.sexpr_atoms(source, parent)
-        if len(atoms) != 2 or atoms[1] not in {name, "easyeda2kicad:" + name}:
-            raise ValueError("Legacy sourced footprint root differs from its recorded identity")
-        tokens = sx.sexpr_tokens(source, parent)
-        first, identity = tokens[0], tokens[1]
-        source = source[: identity.start] + sx.quote_sexpr_atom(name) + source[identity.end :]
-        source = source[: first.start] + "footprint" + source[first.end :]
-    parent = sx.sexpr_root(source, "footprint")
-    if sx.sexpr_atoms(source, parent) != ("footprint", name):
-        raise ValueError("Sourced footprint root differs from its recorded identity")
-    return source
-
-
-def _model_reference(source: str, parent: sx.SExprSpan, expected: str) -> str:
-    models = sx.sexpr_nodes(source, parent, "model")
-    if len(models) != 1:
-        raise ValueError("Sourced footprint must have exactly one paired WRL model")
-    model = models[0]
-    expression = source[model.start : model.end]
-    reference, _, _, _, hidden = _model_signature(expression)
-    if hidden:
-        raise ValueError("Sourced footprint's paired model is hidden")
-    if repo_path_is_within(reference, "${KIPRJMOD}"):
-        relative = PurePosixPath(reference).relative_to(PurePosixPath("${KIPRJMOD}")).as_posix()
-    else:
-        relative = reference
-    if "$" in relative or relative != expected:
-        raise ValueError("Sourced footprint's model path differs from its recorded WRL file")
-    if Path(relative).suffix.casefold() != ".wrl":
-        raise ValueError(
-            "The sourced CAD flow requires its translated WRL model; STEP substitution is unsupported"
-        )
-    return reference
+    check: CadBundleCheck
+    edits: tuple[CadSourceEdit, ...]
+    symbol_id: str
+    footprint_id: str
 
 
 def _replace_property(source: str, parent: sx.SExprSpan, name: str, value: str) -> str:
@@ -208,135 +101,16 @@ def _table(source: str | None, kind: str, nickname: str, uri: str) -> str:
     return source[: parent.end - 1] + "  " + entry + newline + source[parent.end - 1 :]
 
 
-def _diff(edits: tuple[_Edit, ...]) -> str:
-    chunks: list[str] = []
-    for edit in edits:
-        if edit.path.endswith(".wrl"):
-            chunks.append(
-                f"Import {edit.path} ({len(edit.after)} bytes; SHA256 {_sha(edit.after)})\n"
-            )
-        else:
-            chunks.append(
-                "".join(
-                    difflib.unified_diff(
-                        (edit.before or b"").decode("utf-8").splitlines(keepends=True),
-                        edit.after.decode("utf-8").splitlines(keepends=True),
-                        fromfile="a/" + edit.path,
-                        tofile="b/" + edit.path,
-                    )
-                )
-            )
-    return "".join(chunks)
-
-
-def _read_bundle(directory: Path) -> tuple[CadSourceBundle, bytes]:
-    directory = _unlinked_directory(directory)
-    path = repo_path(directory, "bundle.json")
-    if not path.is_file() or path.stat().st_size > _MAX_MANIFEST:
-        raise ValueError("CAD bundle needs a bounded bundle.json source manifest")
-    content = path.read_bytes()
-    if len(content) > _MAX_MANIFEST:
-        raise ValueError("CAD bundle source manifest exceeds size limit")
-    return read_model(path, CadSourceBundle), content
-
-
-def _checked(directory: Path, bundle: CadSourceBundle) -> tuple[CadBundleCheck, dict[str, bytes]]:
-    saved, _ = _read_bundle(directory)
-    if saved != bundle:
-        raise ValueError("CAD bundle metadata changed after sourcing")
-    expected = {item.path: item.sha256 for item in bundle.files}
-    if len(expected) != len(bundle.files):
-        raise ValueError("CAD bundle repeats a recorded file path")
-    files = _files(directory, expected)
-    selected = (bundle.symbol_file, bundle.footprint_file, bundle.model_file)
-    if len(set(selected)) != 3 or not set(selected).issubset(files):
-        raise ValueError("CAD bundle is missing a distinct symbol, footprint or model")
-    for name in (bundle.symbol_name, bundle.footprint_name):
-        _native_member(name)
-    if (
-        Path(bundle.symbol_file).suffix != ".kicad_sym"
-        or Path(bundle.footprint_file).suffix != ".kicad_mod"
-        or Path(bundle.model_file).suffix != ".wrl"
-    ):
-        raise ValueError("CAD source identities must name native symbol, footprint and WRL files")
-    if Path(bundle.footprint_file).name != bundle.footprint_name + ".kicad_mod":
-        raise ValueError("Sourced footprint filename differs from its native identity")
-    if not Path(bundle.footprint_file).parent.name.endswith(".pretty"):
-        raise ValueError("Sourced footprint must be inside a native .pretty library")
-    symbol_text = files[bundle.symbol_file].decode("utf-8")
-    symbol, pins = _symbol(symbol_text, bundle.symbol_name)
-    properties = sx.sexpr_properties(symbol_text, symbol)
-    for name, expected_value in (
-        ("Manufacturer", bundle.manufacturer),
-        ("MPN", bundle.mpn),
-        ("LCSC Part", bundle.supplier_id),
-    ):
-        if sx.sexpr_property_value(symbol_text, properties, name, required=True) != expected_value:
-            raise ValueError(f"Sourced symbol {name} differs from the recorded exact part identity")
-    bound_footprint = sx.sexpr_property_value(symbol_text, properties, "Footprint", required=True)
-    if bound_footprint.split(":")[-1] != bundle.footprint_name or bound_footprint.count(":") != 1:
-        raise ValueError("Sourced symbol's footprint assignment differs from its paired footprint")
-    footprint_text = _native_footprint(
-        files[bundle.footprint_file].decode("utf-8"), bundle.footprint_name
-    )
-    footprint = sx.sexpr_root(footprint_text, "footprint")
-    if sx.sexpr_atoms(footprint_text, footprint) != ("footprint", bundle.footprint_name):
-        raise ValueError("Sourced footprint root differs from its recorded identity")
-    if sx.sexpr_scalar(footprint_text, footprint, "layer") != "F.Cu":
-        raise ValueError("Sourced footprint must use the native front-side coordinate system")
-    pads = _pads(footprint_text, footprint)
-    numbers: list[str] = []
-    for pad in pads:
-        if not pad.number:
-            if pad.kind != "np_thru_hole":
-                raise ValueError("Sourced electrical pad has no number")
-            continue
-        if pad.kind == "np_thru_hole":
-            raise ValueError("Sourced mechanical hole unexpectedly has an electrical pad number")
-        numbers.append(pad.number)
-    numbered = tuple(sorted(set(numbers)))
-    if pins != numbered:
-        raise ValueError(
-            "Symbol pin numbers differ from the paired footprint pad numbers: "
-            f"symbol={','.join(pins)}; footprint={','.join(numbered)}"
-        )
-    reference = _model_reference(footprint_text, footprint, bundle.model_file)
-    model_text = files[bundle.model_file].decode("utf-8")
-    if (
-        not model_text.lstrip().startswith("#VRML V2.0 utf8")
-        or re.search(r"\b(?:Shape|IndexedFaceSet)\s*\{", model_text) is None
-    ):
-        raise ValueError("Paired model must contain native VRML geometry")
-    if re.search(
-        r"\b(?:Inline|ImageTexture|MovieTexture|AudioClip|Script|EXTERNPROTO|url)\b", model_text
-    ):
-        raise ValueError("Paired WRL must be self-contained without scripts or external resources")
-    return CadBundleCheck(
-        status="READY",
-        symbol_pins=pins,
-        footprint_pads=numbered,
-        model_references=(reference,),
-        issues=(*bundle.issues, _REVIEW_LIMIT),
-    ), files
-
-
-def inspect_bundle(bundle_dir: Path, bundle: CadSourceBundle) -> CadBundleCheck:
-    """Check recorded bytes, exact identity and internal pin correspondence, not fit."""
-    try:
-        result, _ = _checked(bundle_dir, bundle)
-        return result
-    except (OSError, ValueError, UnicodeError) as error:
-        return CadBundleCheck(status="BLOCKED", issues=(str(error),))
-
-
 def _build(
     root: Path,
     project_id: str,
     directory: Path,
-    bundle: CadSourceBundle,
-    original: bytes,
-) -> tuple[CadBundleCheck, tuple[_Edit, ...], str, str]:
-    check, files = _checked(directory, bundle)
+    capture: CadBundleManifestCapture,
+) -> CadLibraryImportBuild:
+    bundle = capture.bundle
+    validation = validate_bundle(directory, capture)
+    check = validation.check
+    files = validation.files
     project = selected_project(root, project_id)
     config = load_config(root, project.config)
     if set(hashes(root, config.source_roots)) != set(config.required_inputs):
@@ -349,16 +123,16 @@ def _build(
         for name in manifest.source_roots
     ):
         raise ValueError("Project CAD libraries must live under a declared local source root")
-    fingerprint = _sha(original)[:16]
+    fingerprint = capture.sha256[:16]
     nickname = f"CAD_{bundle.supplier_id}_{fingerprint}"
     destination = project_dir / "cad" / "sourced" / f"easyeda-{bundle.supplier_id}" / fingerprint
     symbol_id = nickname + ":" + bundle.symbol_name
     footprint_id = nickname + ":" + bundle.footprint_name
-    symbol = files[bundle.symbol_file].decode("utf-8")
-    parent, _ = _symbol(symbol, bundle.symbol_name)
+    symbol = files.content_for(bundle.symbol_file).decode("utf-8")
+    parent = inspect_named_symbol(symbol, bundle.symbol_name).root
     symbol = _replace_property(symbol, parent, "Footprint", footprint_id)
     footprint = _native_footprint(
-        files[bundle.footprint_file].decode("utf-8"), bundle.footprint_name
+        files.content_for(bundle.footprint_file).decode("utf-8"), bundle.footprint_name
     )
     parent = sx.sexpr_root(footprint, "footprint")
     model = sx.sexpr_nodes(footprint, parent, "model")[0]
@@ -372,8 +146,8 @@ def _build(
     for name, content in (
         (bundle.symbol_file, symbol.encode("utf-8")),
         (bundle.footprint_file, footprint.encode("utf-8")),
-        (bundle.model_file, files[bundle.model_file]),
-        ("SOURCE.json", original),
+        (bundle.model_file, files.content_for(bundle.model_file)),
+        ("SOURCE.json", capture.content),
         (
             "NOTICE.txt",
             (
@@ -411,7 +185,7 @@ def _build(
         "shared_inputs": set(),
     }
     proposed[project.config] = update_project_manifest_inputs(before, additions).encode("utf-8")
-    edits: list[_Edit] = []
+    edits: list[CadSourceEdit] = []
     tables = {project_dir / "sym-lib-table", project_dir / "fp-lib-table", manifest_path}
     for name, content in sorted(proposed.items()):
         path = repo_path(root, name)
@@ -422,16 +196,22 @@ def _build(
             raise ValueError(f"Imported CAD asset conflicts with existing source: {name}")
         if path.exists() and not path.is_file():
             raise ValueError(f"CAD destination is not a regular file: {name}")
-        edits.append(_Edit(name, previous, content))
-    return check, tuple(edits), symbol_id, footprint_id
+        edits.append(CadSourceEdit(name, previous, content))
+    return CadLibraryImportBuild(
+        check=check,
+        edits=tuple(edits),
+        symbol_id=symbol_id,
+        footprint_id=footprint_id,
+    )
 
 
 def _run(
     root: Path, project_id: str, bundle_dir: Path | None, output: Path, locked: Path | None
 ) -> CadImportReport:
     root = root.resolve()
-    output = _receipt(root, output)
+    output = require_empty_cad_receipt(root, output)
     check: CadBundleCheck | None = None
+    receipt_artifacts: dict[str, bytes] = {}
     try:
         before = capture_part_cad_source_snapshot(root, project_id)
         spec: CadImportPlan | None = None
@@ -448,48 +228,31 @@ def _run(
         if bundle_dir is None:
             raise ValueError("Choose a sourced CAD bundle before previewing import")
         directory = _unlinked_directory(bundle_dir)
-        bundle, original = _read_bundle(directory)
-        if spec is not None and _sha(original) != spec.bundle_sha256:
+        manifest_capture = capture_bundle_manifest(directory)
+        if spec is not None and manifest_capture.sha256 != spec.bundle_sha256:
             raise ValueError("CAD bundle source metadata changed after preview")
-        check, edits, symbol_id, footprint_id = _build(
-            root, project_id, directory, bundle, original
-        )
+        build = _build(root, project_id, directory, manifest_capture)
+        check = build.check
         require_part_cad_source_snapshot_current(root, project_id, before)
-        # Bind the manifest bytes used for output, as well as every original file hash.
-        current_bundle, current_original = _read_bundle(directory)
-        if current_bundle != bundle or current_original != original:
-            raise ValueError("CAD bundle source changed during preview")
-        _checked(directory, bundle)
-        after_hashes = {edit.path: _sha(edit.after) for edit in edits}
+        # Recheck the exact manifest and all declared bytes before publication.
+        validate_bundle(directory, manifest_capture)
+        after_hashes = {edit.path: digest_bytes(edit.after) for edit in build.edits}
         if spec is not None and dict(spec.after_hashes) != after_hashes:
             raise ValueError("CAD import differs from the reviewed plan; preview a fresh bundle")
         plan_record = CadImportPlan(
             project_id=project_id,
             bundle_dir=str(directory),
-            bundle_sha256=_sha(original),
+            bundle_sha256=manifest_capture.sha256,
             preconditions=before.preconditions,
             after_hashes=after_hashes,
         )
         plan_path = output / "cad-import-plan.json"
-        plan_path.write_text(plan_record.model_dump_json(indent=2) + "\n", encoding="utf-8")
-        diff = _diff(edits)
-        (output / "cad-import.diff").write_text(diff, encoding="utf-8")
-        if spec is not None:
-            _write_edits(
-                root,
-                project_id,
-                AutoCadPlan(
-                    project_id=project_id,
-                    preconditions=dict(spec.preconditions),
-                    after_hashes=dict(spec.after_hashes),
-                ),
-                edits,
-            )
+        diff = render_cad_source_diff(build.edits)
         report = CadImportReport(
             status="APPLIED" if spec is not None else "PLAN",
             project_id=project_id,
-            symbol_id=symbol_id,
-            footprint_id=footprint_id,
+            symbol_id=build.symbol_id,
+            footprint_id=build.footprint_id,
             files=tuple(after_hashes),
             issues=check.issues,
             check=check,
@@ -497,6 +260,23 @@ def _run(
             receipt_directory=str(output),
             diff=diff,
         )
+        receipt_artifacts = {
+            "cad-import-plan.json": (plan_record.model_dump_json(indent=2) + "\n").encode("utf-8"),
+            "cad-import.diff": diff.encode("utf-8"),
+            "cad-import-report.json": (report.model_dump_json(indent=2) + "\n").encode("utf-8"),
+        }
+        with staged_cad_receipt(root, output) as publication:
+            publication.write(receipt_artifacts)
+            if spec is None:
+                publication.publish()
+            else:
+                apply_cad_source_edits(
+                    root,
+                    project_id,
+                    spec.preconditions,
+                    build.edits,
+                    publish_receipt=publication.publish,
+                )
     except (OSError, ValueError, UnicodeError) as error:
         report = CadImportReport(
             status="BLOCKED",
@@ -505,9 +285,14 @@ def _run(
             issues=(str(error),),
             receipt_directory=str(output),
         )
-    (output / "cad-import-report.json").write_text(
-        report.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
+        receipt_artifacts["cad-import-report.json"] = (
+            report.model_dump_json(indent=2) + "\n"
+        ).encode("utf-8")
+        if not output.exists():
+            output.mkdir(parents=True)
+        with staged_cad_receipt(root, output) as publication:
+            publication.write(receipt_artifacts)
+            publication.publish()
     return report
 
 

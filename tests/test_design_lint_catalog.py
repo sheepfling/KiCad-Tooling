@@ -33,6 +33,7 @@ from tests.design_lint_fixtures import (
 pytestmark = pytest.mark.design_lint
 
 
+@pytest.mark.rule_gate_integrity
 def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
     catalog = rule_catalog()
     catalog_ids = tuple(item.rule_id for item in catalog.rules)
@@ -56,7 +57,20 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.free_text_over_symbol_body",
             "schematic.wire_through_symbol_body",
             "pcb.board_only_footprint",
+            "pcb.export_copper_open",
+            "pcb.export_copper_short",
+            "pcb.export_plated_span",
+            "pcb.export_contact_identity",
+            "pcb.export_return_domain",
+            "pcb.export_pin_relationship",
+            "pcb.export_uncontacted_copper",
+            "pcb.export_copper_no_d356_contact",
+            "power.series_capacitor_balance_review",
             "connector.footprint_peer_pin_all_open",
+            "connector.footprint_passive_supply_assignment_divergence",
+            "connector.footprint_passive_supply_open_outlier",
+            "connector.footprint_passive_supply_all_open",
+            "connector.footprint_passive_return_assignment_divergence",
             "connector.footprint_same_voltage_power_input_unanchored",
             "connector.generic_peer_pin_all_open",
             "component.generic_peer_pin_all_open",
@@ -117,8 +131,21 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "schematic.free_text_over_symbol_body",
             "schematic.wire_through_symbol_body",
             "pcb.board_only_footprint",
+            "pcb.export_copper_open",
+            "pcb.export_copper_short",
+            "pcb.export_plated_span",
+            "pcb.export_contact_identity",
+            "pcb.export_return_domain",
+            "pcb.export_pin_relationship",
+            "pcb.export_uncontacted_copper",
+            "pcb.export_copper_no_d356_contact",
             "pcb.required_fitted_reference",
+            "power.series_capacitor_balance_review",
             "connector.footprint_peer_pin_all_open",
+            "connector.footprint_passive_supply_assignment_divergence",
+            "connector.footprint_passive_supply_open_outlier",
+            "connector.footprint_passive_supply_all_open",
+            "connector.footprint_passive_return_assignment_divergence",
             "connector.footprint_same_voltage_power_input_unanchored",
             "connector.generic_peer_pin_all_open",
             "component.generic_peer_pin_all_open",
@@ -165,6 +192,7 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
     assert all(item.maturity == "synthetic_validated" for item in catalog.rules)
 
 
+@pytest.mark.rule_gate_integrity
 def test_default_block_requires_project_authored_population_evidence() -> None:
     catalog = rule_catalog()
     blocking_rules = {item.rule_id: item for item in catalog.rules if item.default_mode == "block"}
@@ -270,6 +298,7 @@ def test_legacy_catalog_report_defaults_new_metamorphic_fields_to_unreviewed() -
     assert legacy_catalog.schema_version == "1"
 
 
+@pytest.mark.rule_gate_integrity
 def test_backlog_baseline_ids_match_the_active_catalog() -> None:
     backlog = (Path(__file__).parents[1] / "docs/DESIGN_LINT_BACKLOG.md").read_text(
         encoding="utf-8"
@@ -287,6 +316,7 @@ def test_backlog_baseline_ids_match_the_active_catalog() -> None:
     assert sorted(documented_ids) == sorted(active_ids)
 
 
+@pytest.mark.rule_gate_integrity
 def test_documented_catalog_counts_match_the_active_catalog() -> None:
     repository = Path(__file__).parents[1]
     active_rules = tuple(item for item in rule_catalog().rules if item.status == "active")
@@ -311,6 +341,7 @@ def test_documented_catalog_counts_match_the_active_catalog() -> None:
     ) in cohort_trials
 
 
+@pytest.mark.rule_gate_integrity
 def test_active_catalog_entries_require_fault_and_control_coverage() -> None:
     entry = rule_catalog().rules[0].model_dump(mode="python")
     entry["fault_fixtures"] = ()
@@ -380,6 +411,7 @@ def test_hashseed_report_tests_are_linked_to_each_rule_they_assert() -> None:
                 )
 
 
+@pytest.mark.rule_gate_integrity
 def test_metamorphic_coverage_inventory_matches_the_backlog() -> None:
     catalog = rule_catalog()
     active = [item for item in catalog.rules if item.status == "active"]

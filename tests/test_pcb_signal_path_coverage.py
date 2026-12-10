@@ -175,6 +175,22 @@ def test_source_net_and_copper_faults_remain_incomplete() -> None:
     assert any("not assigned" in issue for issue in clock.issues)
 
 
+def test_casefold_ambiguous_source_net_does_not_credit_split_endpoint_evidence() -> None:
+    ambiguous_source = NetlistContract(
+        components={},
+        nets={
+            "SYNTH_CLK": ("J1.1",),
+            "synth_clk": ("U1.1",),
+            "SYNTH_DATA": ("J1.2", "U1.2"),
+        },
+    )
+
+    clock = next(entry for entry in compare(netlist=ambiguous_source) if entry.id == "clock")
+
+    assert clock.status == "INCOMPLETE"
+    assert any("multiple case-insensitive matches" in issue for issue in clock.issues)
+
+
 def test_bundle_selector_must_not_include_unmapped_pads() -> None:
     extra = PcbPadConnectivityObservation(
         pad="J1.9",

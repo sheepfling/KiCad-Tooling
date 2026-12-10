@@ -84,7 +84,7 @@ class ComponentTopologyCandidateInputs:
 
 @dataclass(frozen=True, slots=True)
 class ComponentCandidateScanResult:
-    """Component findings with their oscillator-map finding count."""
+    """Component findings with mapped-topology counts owned by this theme."""
 
     candidates: tuple[Candidate, ...]
 
@@ -92,6 +92,13 @@ class ComponentCandidateScanResult:
     def oscillator_output_path_finding_count(self) -> int:
         return sum(
             item.rule_id == "oscillator.output_load_path_mismatch" for item in self.candidates
+        )
+
+    @property
+    def led_current_range_finding_count(self) -> int:
+        return sum(
+            item.rule_id == "component.mapped_led_current_range_mismatch"
+            for item in self.candidates
         )
 
 
@@ -286,6 +293,12 @@ def scan_component_candidates(
                 description="return",
             )
         )
-    found.extend(oscillator_output_path_candidates(observed, oscillator_output_path_map))
+    found.extend(
+        oscillator_output_path_candidates(
+            observed,
+            oscillator_output_path_map,
+            netlist_sha256=inputs.netlist_sha256,
+        )
+    )
     found.extend(led_current_range_candidates(observed, led_current_map, inputs.netlist_sha256))
     return ComponentCandidateScanResult(tuple(found))

@@ -5,8 +5,14 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_bus_inputs import BusCandidateInputs
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_spi_bus_candidates import spi_protocol_bus_candidates
+from kicad_tooling.hwrepo.i2c_address_inputs import I2cAddressCandidateInput
+from kicad_tooling.hwrepo.i2c_address_models import I2cAddressCoverageReport
+from kicad_tooling.hwrepo.i2c_pullup_inputs import I2cPullupSnifferInput
+from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupHeuristicCoverage
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.spi_participants import is_spi_data_output_function
 from kicad_tooling.hwrepo.spi_shared_data_outputs import spi_data_outputs_share_net_candidates
@@ -200,3 +206,28 @@ def test_aliases_ordering_and_separating_an_endpoint_are_metamorphic() -> None:
         spi_data_outputs_share_net_candidates(reordered)
     )
     assert not spi_data_outputs_share_net_candidates(spi_shared_data_output_netlist(shared=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_prepared_bus_netlist_digest_reaches_shared_output_source_evidence() -> None:
+    observed = spi_shared_data_output_netlist()
+    digest = "b" * 64
+    inputs = BusCandidateInputs(
+        observed=observed,
+        i2c_address=I2cAddressCandidateInput(
+            observed=observed,
+            address_map=None,
+            coverage=I2cAddressCoverageReport(),
+        ),
+        i2c_pullup=I2cPullupSnifferInput(
+            observed=observed,
+            coverage=I2cPullupHeuristicCoverage(status="NOT_CONFIGURED"),
+        ),
+        netlist_sha256=digest,
+    )
+
+    candidate = next(
+        item for item in spi_protocol_bus_candidates(inputs) if item.rule_id == RULE_ID
+    )
+
+    assert candidate.source_evidence.netlist_sha256 == digest

@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .command_evidence_models import CommandEvidence
+from .command_evidence_models import CommandEvidence, command_evidence_for_timeout
 from .contracts import write_model
 from .generation import csv_cell
 from .netlist_contract_models import ComponentContract
@@ -51,7 +51,15 @@ def execute(argv: Sequence[str], cwd: Path, output: Path, name: str) -> CommandE
                 "stderr": result.stderr,
             }
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except subprocess.TimeoutExpired as exc:
+        record = command_evidence_for_timeout(
+            tuple(argv),
+            record.started_utc,
+            stdout=exc.stdout,
+            stderr=exc.stderr,
+            error=f"Command timed out after 180 seconds: {exc}",
+        )
+    except OSError as exc:
         record = record.model_copy(update={"error": str(exc)})
     write_model(output / f"{name}.command.json", record)
     return record

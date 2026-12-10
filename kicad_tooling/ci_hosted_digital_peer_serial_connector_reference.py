@@ -16,8 +16,8 @@ from .hwrepo.design_lint_connectivity_snapshot_models import (
     DesignLintConnectivitySnapshot,
     NativePinMetadata,
 )
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
-from .hwrepo.models import DesignLintPolicy
 
 
 def _connectivity_snapshot(

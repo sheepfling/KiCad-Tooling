@@ -7,6 +7,7 @@ from typing import Literal
 
 from .bus_signal_roles import can_function_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,10 +31,7 @@ def can_peer_assignment_divergences(
     share both nets. DNP, incomplete, multi-pin-per-role, and same-net pairs
     are left to other rules or skipped as ambiguous.
     """
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     symbols_by_reference = {
         reference.casefold(): reference for reference in observed.component_symbols
@@ -56,8 +54,8 @@ def can_peer_assignment_divergences(
             continue
         high_pin = roles["CANH"][0]
         low_pin = roles["CANL"][0]
-        high_nets = nets_by_pin.get(high_pin.casefold(), set())
-        low_nets = nets_by_pin.get(low_pin.casefold(), set())
+        high_nets = nets_by_pin.get(high_pin.casefold(), frozenset())
+        low_nets = nets_by_pin.get(low_pin.casefold(), frozenset())
         if len(high_nets) != 1 or len(low_nets) != 1:
             continue
         high_net = next(iter(high_nets))

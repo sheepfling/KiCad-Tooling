@@ -3,23 +3,31 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
 from kicad_tooling.hwrepo.design_lint_types import Candidate
+from kicad_tooling.hwrepo.design_lint_usb_superspeed_lane_label_candidate_evidence import (
+    UsbSuperSpeedLaneLabelCandidate,
+    UsbSuperSpeedLaneLabelEvidence,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.usb_c_superspeed_lane_labels import (
+    usb_c_superspeed_lane_label_mismatch_candidates,
+)
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_c_superspeed_lanes import usb_c_superspeed_lane_netlist
 
 RULE_ID = "bus.usb_c_superspeed_lane_label_mismatch"
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 _CORRECT_LABELS = MappingProxyType(
     {
@@ -178,6 +186,41 @@ def test_integrated_circuit_lane_functions_match_hierarchical_usb_labels() -> No
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_lane_label_candidates_retain_their_source_and_projection() -> None:
+    labels = dict(_CORRECT_LABELS)
+    labels["J1.1"] = "USB_TX2_P"
+    observed = _netlist(labels)
+    digest = "a" * 64
+
+    candidate = usb_c_superspeed_lane_label_mismatch_candidates(
+        observed,
+        netlist_sha256=digest,
+    )[0]
+
+    assert isinstance(candidate, UsbSuperSpeedLaneLabelCandidate)
+    assert isinstance(candidate.source_evidence, UsbSuperSpeedLaneLabelEvidence)
+    assert candidate.source_evidence.observed is observed
+    assert candidate.source_evidence.netlist_sha256 == digest
+    assert candidate.evidence == {
+        "pin": ("J1.1",),
+        "pin_function": ("StdA_SSTX1+",),
+        "pin_lane": ("USB SuperSpeed TX lane 1",),
+        "pin_side": ("positive",),
+        "net": ("USB_TX2_P",),
+        "net_lane": ("USB SuperSpeed TX lane 2",),
+        "net_side": ("positive",),
+    }
+
+    with pytest.raises(ValueError, match="unique source assignment"):
+        replace(
+            candidate.source_evidence,
+            observed=observed.model_copy(update={"nets": {}}),
+        )
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "pin_lane": ("stale lane",)})
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_ic_lane_review_needs_usb_label_and_exact_supported_function() -> None:
     generic_label = dict(_IC_LABELS)
     generic_label["U1.1"] = "TX2_P"
@@ -223,6 +266,23 @@ def test_dnp_open_and_multiply_assigned_connector_pins_are_skipped() -> None:
     assert not _findings(dnp)
     assert not _findings(open_pin)
     assert not _findings(multiple)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_pin_assignment_lookup_preserves_exact_native_spelling() -> None:
+    labels = dict(_CORRECT_LABELS)
+    labels["J1.1"] = "USB_TX2_P"
+    source = _netlist(labels)
+    case_variant_pins = source.model_copy(
+        update={
+            "nets": {
+                net: tuple(pin.casefold() for pin in pins) for net, pins in source.nets.items()
+            }
+        }
+    )
+
+    assert _findings(source)
+    assert not _findings(case_variant_pins)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

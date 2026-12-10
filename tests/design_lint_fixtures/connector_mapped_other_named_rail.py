@@ -23,7 +23,11 @@ from kicad_tooling.hwrepo.models import (
     InterfacesCatalog,
     NetlistContract,
 )
-from tests.connector_mapped_interface_support import interface_coverage
+from tests.connector_mapped_interface_support import (
+    interface_catalog_source_identity,
+    interface_coverage,
+    netlist_contract_sha256,
+)
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist,
 )
@@ -67,6 +71,7 @@ def mapped_other_named_rail_report(
         coach,
         policy or DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
     )
     return report, coverage
 
@@ -140,4 +145,5 @@ def native_return_board_coverage(
         inventory_review=ConnectorInventoryReview(
             basis="Synthetic native fixture connector inventory is fully mapped"
         ),
+        netlist_sha256=netlist_contract_sha256(observed),
     )

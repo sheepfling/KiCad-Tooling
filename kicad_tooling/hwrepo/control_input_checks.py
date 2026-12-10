@@ -11,6 +11,7 @@ from .control_input_models import (
 )
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -23,10 +24,9 @@ def control_input_checks(
     spec: ControlInputsAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Check exact control endpoints, declared drivers, and explicit local bias paths."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.all_reported_pin_keys
 
     components = {
         reference.casefold(): (reference, component)
@@ -36,19 +36,9 @@ def control_input_checks(
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    pin_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
+    pin_types = pin_evidence.electrical_types_by_pin_key
     resistors = {item.reference.casefold(): item for item in direct_resistors(observed)}
     array_evidence = ResistorArrayNetlistEvidence.from_netlist(observed)
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pin in observed.pin_electrical_types)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
 
     def endpoint_issues(endpoint: ControlPinRequirement, expected_net: str) -> list[str]:
         reference = endpoint.reference

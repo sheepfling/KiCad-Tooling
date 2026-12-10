@@ -27,7 +27,13 @@ def test_sourcing_models_are_small_and_depend_only_on_shared_contracts() -> None
     }
 
     assert len(source.splitlines()) < 500
-    assert imported_modules == {"pydantic", "typing", "model_primitives", "policy_issue_models"}
+    assert imported_modules == {
+        "pydantic",
+        "typing",
+        "model_primitives",
+        "policy_issue_models",
+        "report_status",
+    }
 
 
 def test_internal_services_import_sourcing_contracts_from_their_owner() -> None:

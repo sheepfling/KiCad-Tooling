@@ -15,6 +15,10 @@ from .design_lint_mosfet_gate_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 
 RULE_ID = MOSFET_GATE_DIRECT_DRIVE_RULE_ID
 
@@ -41,10 +45,7 @@ def mosfets_with_direct_output_gate_drive(
     native_functions = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(

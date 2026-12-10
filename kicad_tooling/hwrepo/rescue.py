@@ -6,15 +6,16 @@ import re
 from pathlib import Path
 from typing import Literal
 
-from .contracts import read_model, repo_path
+from .contracts import repo_path
 from .diagnostic_journal import DiagnosticJournal
 from .diagnostic_operation_models import ProjectRescueRequest
 from .diagnostics import finding, quote_argument, repository_guidance
 from .diagnostics_models import DiagnosticFinding, LocalRescueReport
-from .discovery import load_config, manifest_paths
-from .layout import layout, within_roots, workflow_guide
-from .project_models import ProjectManifest
+from .discovery import manifest_paths
+from .layout import within_roots, workflow_guide
 from .repository import cad_dependencies
+from .rescue_input_capture import RescueProjectInputCapture, capture_rescue_project_inputs
+from .rescue_input_closeout import closeout_rescue_project_inputs
 
 DIAGNOSTICS_GUIDE = "docs/workflow/DIAGNOSTICS.md"
 OMITTED = (
@@ -42,53 +43,80 @@ def selected_manifest(root: Path, project_id: str) -> Path:
 
 def selected_findings(
     root: Path,
-    project_id: str,
-    path: Path,
+    capture: RescueProjectInputCapture,
     journal: DiagnosticJournal,
 ) -> list[DiagnosticFinding]:
     """Inspect selected manifest, contract, source inventory and CAD references only."""
     findings: list[DiagnosticFinding] = []
-    relative = path.relative_to(root).as_posix()
-    try:
-        manifest = read_model(path, ProjectManifest)
-        journal.save_model("selected-manifest", manifest)
-    except (OSError, ValueError) as exc:
-        return [
-            finding(
-                "BLOCKING",
-                "SELECTED_MANIFEST",
-                relative,
-                str(exc),
-                "Repair this board's project.json syntax or typed fields, then rerun rescue.",
-                DIAGNOSTICS_GUIDE,
+    root = root.resolve()
+    relative = (
+        "catalog/projects.json"
+        if capture.selected_manifest is None
+        else capture.selected_manifest.relative_to(root).as_posix()
+    )
+    early_codes = {"RESCUE_SELECTION", "SELECTED_MANIFEST", "SELECTED_IDENTITY", "SELECTED_CONFIG"}
+    if any(issue.code in early_codes for issue in capture.issues):
+        for issue in capture.issues:
+            if issue.code == "RESCUE_SELECTION":
+                action = (
+                    "Select one direct project island or repair the configured discovery roots. "
+                    "Do not bypass an unsafe or ambiguous manifest path."
+                )
+            elif issue.code == "SELECTED_MANIFEST":
+                action = (
+                    "Repair this board's project.json syntax or typed fields, then rerun rescue."
+                )
+            elif issue.code == "SELECTED_IDENTITY":
+                action = (
+                    "Make the folder and manifest ID agree without renaming an unrelated board."
+                )
+            else:
+                action = (
+                    "Repair this board's declared toolchain, checks contract, or local path; "
+                    "do not change another project's manifest to make rescue pass."
+                )
+            findings.append(
+                finding(
+                    "BLOCKING",
+                    issue.code,
+                    issue.location,
+                    issue.observed,
+                    action,
+                    DIAGNOSTICS_GUIDE,
+                )
             )
-        ]
-    if manifest.id != project_id:
-        return [
-            finding(
-                "BLOCKING",
-                "SELECTED_IDENTITY",
-                relative,
-                f"Manifest ID {manifest.id!r} differs from selected directory {project_id!r}.",
-                "Make the folder and manifest ID agree without renaming an unrelated board.",
-                DIAGNOSTICS_GUIDE,
-            )
-        ]
-    try:
-        config = load_config(root, path)
-        journal.save_model("selected-config", config)
-    except (OSError, ValueError) as exc:
+        return findings
+
+    manifest = capture.manifest
+    config = capture.config
+    if manifest is None or config is None:
         return [
             finding(
                 "BLOCKING",
                 "SELECTED_CONFIG",
                 relative,
-                str(exc),
+                "Selected project configuration capture is incomplete.",
                 "Repair this board's declared toolchain, checks contract, or local path; "
-                "do not change another project's manifest to make rescue pass.",
+                "then rerun local rescue.",
                 DIAGNOSTICS_GUIDE,
             )
         ]
+    journal.save_model("selected-manifest", manifest)
+    journal.save_model("selected-config", config)
+
+    for issue in capture.issues:
+        action = (
+            "Restore the selected saved .kicad_pro or correct this board's project path."
+            if issue.code == "SELECTED_DESIGN"
+            else "Repair the selected source root or restore its declared files, then rerun local rescue."
+            if issue.code == "SELECTED_INVENTORY"
+            else "Let the selected inputs stabilize and rerun rescue so the parsed bytes match the source inventory."
+        )
+        findings.append(
+            finding(
+                "BLOCKING", issue.code, issue.location, issue.observed, action, DIAGNOSTICS_GUIDE
+            )
+        )
 
     design: Path | None = None
     try:
@@ -108,7 +136,12 @@ def selected_findings(
         )
 
     for shared in manifest.shared_source_roots:
-        if not within_roots(shared, layout(root).library_roots):
+        library_roots = (
+            ()
+            if capture.layout_document is None
+            else capture.layout_document.value.layout.library_roots
+        )
+        if not within_roots(shared, library_roots):
             findings.append(
                 finding(
                     "BLOCKING",
@@ -154,9 +187,12 @@ def selected_findings(
         return findings
 
     try:
-        from .project_source_hashes import hash_project_sources as hashes
-
-        observed = set(hashes(root, config.source_roots))
+        source_inventory = capture.source_inventory
+        if source_inventory is None:
+            raise ValueError("Selected source inventory capture is unavailable")
+        if source_inventory.state != "EVALUATED":
+            raise ValueError(source_inventory.issue or "Selected source inventory is unavailable")
+        observed = set(source_inventory.inventory)
         expected = set(config.required_inputs)
         for name in sorted(expected - observed):
             findings.append(
@@ -200,23 +236,20 @@ def selected_findings(
     inventory = frozenset(config.required_inputs)
     roots = frozenset(config.source_roots)
     project_dir = design.parent
-    for name in config.required_inputs:
-        path = repo_path(root, name)
-        if not path.is_file() or not (
-            path.suffix in {".kicad_pcb", ".kicad_mod"}
-            or path.name in {"sym-lib-table", "fp-lib-table"}
-        ):
+    for name, captured in capture.cad_parser_inputs:
+        if name not in config.required_inputs:
             continue
         try:
             findings.extend(
                 repository_guidance(issue, major)
                 for issue in cad_dependencies(
                     root,
-                    path,
+                    repo_path(root, name),
                     project_dir,
                     major,
                     inventory,
                     roots,
+                    source_bytes=captured.content,
                 )
             )
         except (OSError, UnicodeError, ValueError) as exc:
@@ -230,7 +263,14 @@ def selected_findings(
                     DIAGNOSTICS_GUIDE,
                 )
             )
-    return findings
+    unique: list[DiagnosticFinding] = []
+    seen: set[tuple[str, str]] = set()
+    for row in findings:
+        key = (row.code, row.location)
+        if key not in seen:
+            unique.append(row)
+            seen.add(key)
+    return unique
 
 
 def rescue_project_request(
@@ -240,24 +280,25 @@ def rescue_project_request(
     project_id = request.project_id
     journal.require_scope(root, project_id)
     root = root.resolve()
-    manifest: Path | None = None
-    try:
-        with journal.stage("selected-island"):
-            manifest = selected_manifest(root, project_id)
-        with journal.stage("local-read-only-inspection"):
-            findings = selected_findings(root, project_id, manifest, journal)
-    except (OSError, ValueError) as exc:
-        findings = [
+    with journal.stage("selected-island"):
+        capture = capture_rescue_project_inputs(root, project_id)
+    with journal.stage("local-read-only-inspection"):
+        findings = selected_findings(root, capture, journal)
+    with journal.stage("input-identity-closeout"):
+        identity, stale_issues = closeout_rescue_project_inputs(capture)
+        findings.extend(
             finding(
                 "BLOCKING",
-                "RESCUE_SELECTION",
-                "catalog/projects.json",
-                str(exc),
-                "Select one direct project island or repair the configured discovery roots. "
-                "Do not bypass an unsafe or ambiguous manifest path.",
+                issue.code,
+                issue.location,
+                issue.observed,
+                "Wait for repository inputs to stabilize, then rerun the local rescue operation.",
                 DIAGNOSTICS_GUIDE,
             )
-        ]
+            for issue in stale_issues
+        )
+        journal.save_model("rescue-input-identity", identity)
+    manifest = capture.selected_manifest
     try:
         findings = [
             row.model_copy(update={"guide": workflow_guide(root, row.guide)}) for row in findings

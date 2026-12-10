@@ -124,7 +124,7 @@ def test_named_divergence_rejects_assignments_stale_against_source() -> None:
     changed = named_power_input_divergence_netlist(target_assignments=("BIAS", "BIAS"))
     stale = replace(divergence, source=replace(divergence.source, observed=changed))
 
-    with pytest.raises(ValueError, match="distinct current native nets"):
+    with pytest.raises(ValueError, match="assignments must match current native nets"):
         connector_footprint_named_divergence_candidate(
             stale,
             "connector.footprint_named_power_input_assignment_divergence",
@@ -225,3 +225,97 @@ def test_all_named_divergence_rules_catalog_the_shared_evidence_owner() -> None:
             "ConnectorFootprintPeerPinScanSource"
         ) in rule.implementation_refs
         assert assignment_refs <= set(rule.implementation_refs)
+
+    named_rule_ids = rule_ids | {"connector.footprint_passive_supply_assignment_divergence"}
+    named_rules = {
+        rule.rule_id: rule for rule in rule_catalog().rules if rule.rule_id in named_rule_ids
+    }
+    report_route_refs = {
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#"
+            "connector_footprint_named_divergence_subject"
+        ),
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#"
+            "connector_footprint_named_divergence_message"
+        ),
+        (
+            "kicad_tooling/hwrepo/connector_footprint_named_divergence_report_candidates.py#"
+            "connector_footprint_named_divergence_report_source"
+        ),
+        (
+            "kicad_tooling/hwrepo/connector_footprint_named_divergence_report_candidates.py#"
+            "connector_footprint_named_divergence_report_candidate"
+        ),
+        (
+            "kicad_tooling/hwrepo/connector_footprint_named_divergence_report_models.py#"
+            "ConnectorFootprintNamedDivergenceCandidateSource"
+        ),
+        (
+            "kicad_tooling/hwrepo/connector_footprint_named_divergence_report_models.py#"
+            "ConnectorFootprintNamedDivergencePeerSource"
+        ),
+    }
+    assert set(named_rules) == named_rule_ids
+    for rule in named_rules.values():
+        assert report_route_refs <= set(rule.implementation_refs)
+    assert (
+        "kicad_tooling/hwrepo/connector_pin_roles.py#is_named_supply_function"
+        in named_rules[
+            "connector.footprint_passive_supply_assignment_divergence"
+        ].implementation_refs
+    )
+
+
+def test_unanchored_same_voltage_rule_uses_a_small_source_evidence_owner() -> None:
+    from kicad_tooling.hwrepo.design_lint import rule_catalog
+
+    owner_path = HWREPO / "design_lint_connector_same_voltage_power_input_evidence.py"
+    predicate_path = HWREPO / "connector_footprint_same_voltage_power_input.py"
+    assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "connector.footprint_same_voltage_power_input_unanchored"
+    )
+    refs = set(rule.implementation_refs)
+    assert {
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_same_voltage_power_input_evidence.py#"
+            "ConnectorSameVoltagePowerInputEvidence"
+        ),
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_same_voltage_power_input_evidence.py#"
+            "project_connector_same_voltage_power_input_evidence"
+        ),
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_same_voltage_power_input_evidence.py#"
+            "same_voltage_power_input_nominal_voltage"
+        ),
+        (
+            "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#"
+            "validate_current_connector_footprint_named_divergence"
+        ),
+    } <= refs
+    function = next(
+        node
+        for node in ast.walk(ast.parse(predicate_path.read_text()))
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "unanchored_same_voltage_power_input_candidates"
+    )
+    calls = {
+        node.func.id
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert "ConnectorSameVoltagePowerInputEvidence" in calls
+    assert "same_voltage_power_input_nominal_voltage" in calls
+    assert not any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "Candidate"
+        for node in ast.walk(function)
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
+    )

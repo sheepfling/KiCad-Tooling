@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .bus_signal_roles import i2c_signal_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,10 +27,7 @@ def unconnected_i2c_signal_pins(
     is skipped. The function aliases do not establish that the interface is
     required, and an entirely open pair is not evidence that it is used.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     component_references = {reference.casefold() for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
@@ -59,8 +57,8 @@ def unconnected_i2c_signal_pins(
         if len(sda_pins) != 1 or len(scl_pins) != 1:
             continue
         (sda_pin, sda_function), (scl_pin, scl_function) = sda_pins[0], scl_pins[0]
-        sda_nets = assignments.get(sda_pin.casefold(), set())
-        scl_nets = assignments.get(scl_pin.casefold(), set())
+        sda_nets = pin_nets.get(sda_pin.casefold(), set())
+        scl_nets = pin_nets.get(scl_pin.casefold(), set())
         if not sda_nets and len(scl_nets) == 1:
             found.append(
                 UnconnectedI2cSignalPin(

@@ -30,10 +30,9 @@ def project_usb_c_port_evidence(
         "CC_assignments": source.port.signal_assignments,
         "USB_C_roster_state": (source.roster.state,),
     }
-    if source.roster.source_path is not None:
-        evidence["electrical_contract_path"] = (source.roster.source_path,)
-    if source.roster.source_sha256 is not None:
-        evidence["electrical_contract_sha256"] = (source.roster.source_sha256,)
+    if source.roster.source is not None:
+        evidence["electrical_contract_path"] = (source.roster.source.path,)
+        evidence["electrical_contract_sha256"] = (source.roster.source.sha256,)
     return CandidateEvidenceProjection(rule_id=_USB_C_UNREVIEWED_PORT, evidence=evidence)
 
 

@@ -8,6 +8,11 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_function_index,
+    netlist_pin_net_index,
+)
 from .peer_reference_assignments import peer_reference_assignments
 from .serial_participants import serial_function_role_and_channel
 from .serial_peer_reference_types import (
@@ -52,10 +57,6 @@ def _serial_channel_label_role_and_channel(value: str) -> tuple[str, str] | None
 def pin_index(
     observed: NetlistContract,
 ) -> SerialPeerPinIndex:
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
     references = {reference.casefold(): reference for reference in observed.components}
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
@@ -69,19 +70,17 @@ def pin_index(
         for reference, numbers in observed.component_pin_numbers.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_electrical_type_index(observed)
     return SerialPeerPinIndex(
-        pin_nets=MappingProxyType({key: frozenset(nets) for key, nets in pin_nets.items()}),
+        pin_nets=netlist_pin_net_index(observed),
         references=MappingProxyType(references),
         symbols=MappingProxyType(symbols),
         footprints=MappingProxyType(footprints),
         pin_numbers=MappingProxyType(pin_numbers),
         dnp_references=frozenset(dnp),
-        functions_by_pin_key=MappingProxyType(functions),
-        electrical_types_by_pin_key=MappingProxyType(electrical_types),
+        functions_by_pin_key=functions,
+        electrical_types_by_pin_key=electrical_types,
     )
 
 
@@ -100,7 +99,14 @@ def reference_domain(
     if not numbers:
         return None
 
-    evidence = peer_reference_assignments(reference, observed, index.pin_nets, numbers)
+    evidence = peer_reference_assignments(
+        reference,
+        observed,
+        index.pin_nets,
+        numbers,
+        functions_by_pin_key=index.functions_by_pin_key,
+        electrical_types_by_pin_key=index.electrical_types_by_pin_key,
+    )
     if evidence.net is None:
         return None
     return SerialReferenceDomain(

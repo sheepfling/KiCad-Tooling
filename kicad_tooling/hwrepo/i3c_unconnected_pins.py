@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from .bus_signal_roles import i3c_signal_identity
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,10 +43,7 @@ def unconnected_i3c_signal_pins(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     roles: dict[str, dict[tuple[str | None, str], list[tuple[str, str]]]] = {}
     invalid_inventory: set[str] = set()
@@ -76,8 +74,8 @@ def unconnected_i3c_signal_pins(
             if len(sda) != 1 or len(scl) != 1:
                 continue
             (sda_pin, sda_function), (scl_pin, scl_function) = sda[0], scl[0]
-            sda_nets = assignments.get(sda_pin.casefold(), set())
-            scl_nets = assignments.get(scl_pin.casefold(), set())
+            sda_nets = pin_nets.get(sda_pin.casefold(), set())
+            scl_nets = pin_nets.get(scl_pin.casefold(), set())
             if not sda_nets and len(scl_nets) == 1:
                 found.append(
                     UnconnectedI3cSignalPin(

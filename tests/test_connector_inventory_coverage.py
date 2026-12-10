@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import ConnectorReviewsDocum
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
     ConnectorInterfaceReview,
@@ -273,11 +274,17 @@ def test_missing_and_unknown_catalog_or_symbol_pins_are_named() -> None:
         interface_id="debug-port",
         pin_map={"1": "1", "stale": "9"},
     )
+    interface_catalog_identity = InterfaceCatalogSourceIdentity(
+        path="projects/synthetic/catalogs/interfaces.json",
+        sha256="a" * 64,
+    )
     coverage = evaluate(
         observed,
         ("debug-port",),
         (review,),
         interfaces={"debug-port": interface_record()},
+        interface_catalog_path=interface_catalog_identity.path,
+        interface_catalog_sha256=interface_catalog_identity.sha256,
     )
     entry = coverage.entries[0]
     assert (coverage.status) == ("INCOMPLETE")
@@ -322,6 +329,7 @@ def test_missing_and_unknown_catalog_or_symbol_pins_are_named() -> None:
         ContractCoachReport(status="READY_FOR_REVIEW", project_id="synthetic", observed=observed),
         DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_identity,
     )
     rendered = text_report(report)
     assert report.status == "REVIEW"
@@ -401,7 +409,7 @@ def test_stale_review_and_missing_interface_record_are_incomplete() -> None:
 
 def test_no_candidates_without_declarations_is_explicitly_unassessed() -> None:
     observed = observed_connector(candidate=False)
-    coverage = evaluate(observed, (), ())
+    coverage = evaluate(observed, (), (), netlist_sha256="a" * 64)
     assert (coverage.status) == ("UNASSESSED")
     assert ("does not prove") in (coverage.scope)
     report = evaluate_design_lint(
@@ -421,7 +429,13 @@ def test_no_candidates_without_declarations_is_explicitly_unassessed() -> None:
 
 def test_explicit_inventory_review_can_confirm_no_external_connectors() -> None:
     observed = NetlistContract(components={}, nets={})
-    coverage = evaluate(observed, (), (), inventory_review=inventory_review())
+    coverage = evaluate(
+        observed,
+        (),
+        (),
+        inventory_review=inventory_review(),
+        netlist_sha256="a" * 64,
+    )
     assert (coverage.status) == ("COMPLETE")
     report = evaluate_design_lint(
         "synthetic-no-interfaces",

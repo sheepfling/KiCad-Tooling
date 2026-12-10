@@ -26,3 +26,6 @@ Missing native evidence stays `UNREVIEWED`. It does not derive required ground
 topology from names or prove PCB copper, bonds, or physical continuity. Other
 power and connectivity views remain on the feature backlog.
 For authored source and load relationships, see [power-tree view](POWER_TREE_VIEW.md).
+
+For the contributor-owned evidence and publication route, see
+[Grounding View data routing](GROUNDING_VIEW_DATA_ROUTING.md).

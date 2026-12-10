@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,53 @@ _FUNCTIONS = {
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
 }
 _CLASSES = {node.name: node for node in _TREE.body if isinstance(node, ast.ClassDef)}
+_ROOT = Path(__file__).parents[1]
+_CONTRACT_MODELS = _ROOT / "kicad_tooling" / "hwrepo" / "electrical_analysis_contract_models.py"
+_CONTRACT_MODELS_TREE = ast.parse(_CONTRACT_MODELS.read_text(encoding="utf-8"))
+
+
+def _composed_assignment_owner_fields() -> dict[str, str]:
+    function_sources = {
+        alias.asname or alias.name: f"kicad_tooling/hwrepo/{node.module}.py"
+        for node in _CONTRACT_MODELS_TREE.body
+        if isinstance(node, ast.ImportFrom)
+        and node.level == 1
+        and node.module is not None
+        and node.module.endswith("_contract_assignments")
+        for alias in node.names
+    }
+    owners: dict[str, str] = {}
+    for node in ast.walk(_CONTRACT_MODELS_TREE):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            continue
+        source = function_sources.get(node.func.id)
+        if source is None or not node.args:
+            continue
+        argument = node.args[0]
+        if (
+            isinstance(argument, ast.Attribute)
+            and isinstance(argument.value, ast.Name)
+            and argument.value.id == "self"
+        ):
+            owners[source] = argument.attr
+    assert set(owners) == set(function_sources.values())
+    return owners
+
+
+def _behavior_tests_by_contract_field(fields: set[str]) -> dict[str, set[str]]:
+    test_root = _ROOT / "tests"
+    tests_by_field = {field: set() for field in fields}
+    for path in test_root.glob("test_electrical_*_consistency.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                continue
+            if node.func.id != "electrical_analysis_contract":
+                continue
+            for keyword in node.keywords:
+                if keyword.arg in fields:
+                    tests_by_field[keyword.arg].add(path.relative_to(_ROOT).as_posix())
+    return tests_by_field
 
 
 def _parameter_annotation(function_name: str, parameter_name: str) -> str:
@@ -208,3 +256,21 @@ def test_digital_peer_voltage_adapter_stays_focused_and_is_directly_composed() -
     assert (
         "digital_peer_voltage_authored_pin_net_assignments(self.digital_peer_voltages)" in contract
     )
+
+
+def test_composed_assignment_owners_have_behavior_and_source_test_routes() -> None:
+    owner_fields = _composed_assignment_owner_fields()
+    behavior_tests = _behavior_tests_by_contract_field(set(owner_fields.values()))
+    relationships = tomllib.loads((_ROOT / "quality-gates.toml").read_text(encoding="utf-8"))[
+        "checks"
+    ]["source_test_coverage"]["relationships"]
+    tests_by_source = {row["source"]: set(row["tests"]) for row in relationships}
+    architecture_test = Path(__file__).relative_to(_ROOT).as_posix()
+
+    for source, field in owner_fields.items():
+        expected_tests = behavior_tests[field]
+        assert expected_tests, f"no electrical consistency test exercises contract field {field!r}"
+        declared_tests = tests_by_source.get(source)
+        assert declared_tests is not None, f"missing source/test relationship for {source}"
+        assert architecture_test in declared_tests, source
+        assert expected_tests <= declared_tests, (source, sorted(expected_tests - declared_tests))

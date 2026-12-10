@@ -125,6 +125,8 @@ def zone_island_indexes_touching_pad(
     if not pad.GetLayerSet().Contains(layer):
         return ()
     pad_shape = pad.GetEffectiveShape(layer)
+    if pad_shape is None:
+        return ()
     indexes: list[int] = []
     for island_index in range(filled.OutlineCount()):
         island = native_pcbnew.SHAPE_POLY_SET(filled.COutline(island_index))

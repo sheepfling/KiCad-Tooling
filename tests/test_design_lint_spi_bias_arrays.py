@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     DesignLintPolicy,
@@ -27,6 +31,10 @@ from tests.design_lint_fixtures import coach, spi_active_low_select_netlist
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
 RULE_ID = "bus.spi_active_low_chip_select_without_pullup"
+_SOURCE_IDENTITY = ElectricalContractSourceIdentity(
+    path="tests/fixtures/synthetic-spi/electrical.json",
+    sha256="b" * 64,
+)
 
 
 def _array_requirement(
@@ -176,14 +184,27 @@ def _report(
         else SpiRosterContext(
             state="required",
             analysis=analysis,
-            source_path="tests/fixtures/synthetic-spi/electrical.json",
-            source_sha256="b" * 64,
+            source_identity=_SOURCE_IDENTITY,
         )
     )
-    report = evaluate(
-        "synthetic-spi-bias-array", coach(observed), DesignLintPolicy(), spi_roster=context
-    )
+    report = _evaluate(observed, context)
     return tuple(item.rule_id for item in report.findings)
+
+
+def _evaluate(
+    observed: NetlistContract,
+    spi_roster: SpiRosterContext | None = None,
+) -> DesignLintReport:
+    return evaluate_request(
+        DesignLintEvaluationRequest(
+            project_id="synthetic-spi-bias-array",
+            coach=coach(observed),
+            policy=DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(),
+            spi_roster=spi_roster,
+            electrical_contract_source_identity=_SOURCE_IDENTITY,
+        )
+    )
 
 
 def test_exact_array_contract_resolves_only_the_matching_chip_select_prompt() -> None:
@@ -283,15 +304,12 @@ def test_mapped_array_channel_does_not_clear_an_unmapped_chip_select_gap() -> No
         }
     )
     analysis = _analysis(_array_requirement())
-    report = evaluate(
-        "synthetic-spi-bias-array",
-        coach(observed),
-        DesignLintPolicy(),
-        spi_roster=SpiRosterContext(
+    report = _evaluate(
+        observed,
+        SpiRosterContext(
             state="required",
             analysis=analysis,
-            source_path="tests/fixtures/synthetic-spi/electrical.json",
-            source_sha256="b" * 64,
+            source_identity=_SOURCE_IDENTITY,
         ),
     )
 
@@ -335,17 +353,13 @@ def test_array_channel_predicate_is_stable_under_netlist_mapping_order() -> None
         }
     )
     analysis = _analysis(_array_requirement())
-    first = evaluate(
-        "synthetic-spi-bias-array",
-        coach(source),
-        DesignLintPolicy(),
-        spi_roster=SpiRosterContext(state="required", analysis=analysis),
+    first = _evaluate(
+        source,
+        SpiRosterContext(state="required", analysis=analysis, source_identity=_SOURCE_IDENTITY),
     )
-    second = evaluate(
-        "synthetic-spi-bias-array",
-        coach(reordered),
-        DesignLintPolicy(),
-        spi_roster=SpiRosterContext(state="required", analysis=analysis),
+    second = _evaluate(
+        reordered,
+        SpiRosterContext(state="required", analysis=analysis, source_identity=_SOURCE_IDENTITY),
     )
 
     assert first.findings == second.findings

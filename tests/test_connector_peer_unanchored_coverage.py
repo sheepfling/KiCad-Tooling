@@ -20,7 +20,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
-from tests.connector_footprint_peer_support import peer_netlist
+from tests.connector_footprint_peer_support import NETLIST_SHA256, peer_netlist
 from tests.connector_peer_unanchored_scope_support import (
     four_peer_alias_netlist,
     lint_report,
@@ -42,7 +42,13 @@ def test_unanchored_alias_split_prompts_when_coverage_is_missing(
     if coverage_kind == "not-supplied":
         coverage = None
     elif coverage_kind == "undeclared":
-        coverage = evaluate_connector_coverage(observed, (), (), interfaces={})
+        coverage = evaluate_connector_coverage(
+            observed,
+            (),
+            (),
+            interfaces={},
+            netlist_sha256=NETLIST_SHA256,
+        )
     else:
         coverage = reviewed_coverage(observed, (None, None), pin_maps_complete=False)
 

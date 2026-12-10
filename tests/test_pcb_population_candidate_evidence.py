@@ -99,6 +99,8 @@ def test_named_variant_mismatch_retains_its_paired_export_source() -> None:
                 board_variant_request_sha256="4" * 64,
                 board_variant_command_path="build/design-lint/variant/probe.command.json",
                 board_variant_command_sha256="5" * 64,
+                board_variant_presence_snapshot_path="build/design-lint/variant/board-variants.json",
+                board_variant_presence_snapshot_sha256="c" * 64,
                 evidence=(
                     PcbVariantPopulationEvidence(
                         variant="Assembly A",
@@ -127,6 +129,10 @@ def test_named_variant_mismatch_retains_its_paired_export_source() -> None:
     assert isinstance(candidate, PcbPopulationCandidate)
     assert candidate.source_evidence.observation.variant == "Assembly A"
     assert candidate.evidence["variant_netlist_sha256"] == ("6" * 64,)
+    assert candidate.evidence["variant_board_presence_snapshot_path"] == (
+        "build/design-lint/variant/board-variants.json",
+    )
+    assert candidate.evidence["variant_board_presence_snapshot_sha256"] == ("c" * 64,)
     assert candidate.evidence == project_pcb_population_evidence(candidate.source_evidence).evidence
     public_candidate = Candidate(
         rule_id=candidate.rule_id,
@@ -151,6 +157,8 @@ def test_blocked_variant_finding_retains_blocked_coverage_without_promoting_it()
                 board_sha256=BOARD_SHA256,
                 kicad_version="10.0.5",
                 image=IMAGE,
+                board_variant_presence_snapshot_path="build/design-lint/variant/board-variants.json",
+                board_variant_presence_snapshot_sha256="d" * 64,
                 issue="PCB source does not contain the declared named variant",
             )
         }
@@ -167,6 +175,10 @@ def test_blocked_variant_finding_retains_blocked_coverage_without_promoting_it()
     assert candidate.evidence["coverage_issue"] == (
         "PCB source does not contain the declared named variant",
     )
+    assert candidate.evidence["board_variant_presence_snapshot_path"] == (
+        "build/design-lint/variant/board-variants.json",
+    )
+    assert candidate.evidence["board_variant_presence_snapshot_sha256"] == ("d" * 64,)
     assert (
         candidate.evidence
         == project_blocked_variant_population_evidence(candidate.source_evidence).evidence

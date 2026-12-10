@@ -14,7 +14,10 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures.led_current import led_current_map
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -86,8 +89,7 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
         fixture_prefix="led-current-range-fixture",
         project_id_prefix="synthetic-led-current-range",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
         policy=policy,
     )
 
@@ -111,7 +113,7 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     )
     assert_native_fixture_mounts(root, native["command_receipt"])
 
-    control = reports["control"]
+    control = reports.fixture("control").runs.first.lint_report
     assert control.status == "PASS"
     control_run = next(item for item in control.mapped_check_runs if item.rule_id == RULE_ID)
     assert control_run.status == "EVALUATED"
@@ -119,7 +121,7 @@ def test_native_led_current_envelope_fault_and_control_are_source_bound(
     assert control_run.requirement_count == 1
     assert control_run.finding_count == 0
 
-    fault = reports["value-fault"]
+    fault = reports.fixture("value-fault").runs.first.lint_report
     assert fault.status == "REVIEW"
     finding = next(item for item in fault.findings if item.rule_id == RULE_ID)
     assert finding.evidence["resistor_nominal_ohms"] == ("100",)

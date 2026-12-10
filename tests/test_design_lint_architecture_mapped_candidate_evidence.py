@@ -43,6 +43,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_regulator_candidates,
             "regulator_feedback_candidates",
             "project_regulator_feedback_evidence",
+            None,
         ),
         (
             design_lint_crystal_candidate_evidence,
@@ -50,6 +51,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_crystal_candidates,
             "crystal_network_candidates",
             "project_crystal_network_evidence",
+            None,
         ),
         (
             design_lint_rc_filter_candidate_evidence,
@@ -57,6 +59,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_rc_filter_candidates,
             "rc_filter_candidates",
             "project_rc_filter_evidence",
+            None,
         ),
         (
             design_lint_power_path_candidate_evidence,
@@ -64,6 +67,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_power_path_candidates,
             "power_path_candidates",
             "project_power_path_evidence",
+            "power_path_candidate_from_source_evidence",
         ),
         (
             design_lint_protection_candidate_evidence,
@@ -71,6 +75,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_protection_candidates,
             "protection_candidates",
             "project_unreviewed_protection_evidence",
+            None,
         ),
         (
             design_lint_protection_candidate_evidence,
@@ -78,6 +83,7 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_protection_candidates,
             "protection_candidates",
             "project_protection_mismatch_evidence",
+            None,
         ),
         (
             design_lint_power_sequence_candidate_evidence,
@@ -85,10 +91,18 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             design_lint_power_sequence_candidates,
             "power_sequence_candidates",
             "project_power_sequence_evidence",
+            "power_sequence_candidate_from_source_evidence",
         ),
     )
 
-    for module, candidate_type, translator_module, translator_name, projector_name in owners:
+    for (
+        module,
+        candidate_type,
+        translator_module,
+        translator_name,
+        projector_name,
+        builder_name,
+    ) in owners:
         owner_path = HWREPO / f"{module.__name__.rsplit('.', 1)[-1]}.py"
         translator_path = HWREPO / f"{translator_module.__name__.rsplit('.', 1)[-1]}.py"
         owner_tree = ast.parse(owner_path.read_text(encoding="utf-8"))
@@ -104,12 +118,31 @@ def test_mapped_candidate_translators_use_theme_owned_evidence() -> None:
             isinstance(node, ast.FunctionDef) and node.name == projector_name
             for node in owner_tree.body
         )
-        assert any(
+        translator_uses_typed_constructor = any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr == "from_source_evidence"
             for node in ast.walk(translator)
         )
+        if not translator_uses_typed_constructor:
+            assert builder_name is not None
+            assert any(
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == builder_name
+                for node in ast.walk(translator)
+            )
+            builder = next(
+                node
+                for node in translator_tree.body
+                if isinstance(node, ast.FunctionDef) and node.name == builder_name
+            )
+            assert any(
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "from_source_evidence"
+                for node in ast.walk(builder)
+            )
         assert not any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)

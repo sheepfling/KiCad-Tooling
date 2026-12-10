@@ -9,6 +9,7 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
+    pytest.mark.power_lint,
 ]
 
 from mcp import Client
@@ -35,8 +36,8 @@ from tests.mcp_parity_support import (
 )
 from tests.test_crystal_networks import crystal_map as synthetic_crystal_network_map
 from tests.test_rc_filters import rc_filter_map as synthetic_rc_filter_map
-from tests.test_regulator_feedback import (
-    regulator_feedback_map as synthetic_regulator_feedback_map,
+from tests.test_regulator_feedback_tolerance import (
+    regulator_feedback_tolerance_map as synthetic_regulator_feedback_tolerance_map,
 )
 
 
@@ -110,7 +111,23 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
         )
         contract_path = self.island / "tests/contract.json"
         contract = read_model(contract_path, ProjectTestContract)
-        policy = DesignLintPolicy(regulator_feedback_map=synthetic_regulator_feedback_map())
+        regulator_map = synthetic_regulator_feedback_tolerance_map().model_dump(mode="python")
+        for resistor_name in ("upper_resistor", "lower_resistor"):
+            resistor = regulator_map["regulators"][0][resistor_name]
+            resistor["temperature"] = {
+                "maximum_absolute_temperature_coefficient_ppm_per_c": 100.0,
+                "minimum_resistor_temperature_c": -40.0,
+                "maximum_resistor_temperature_c": 105.0,
+                "reference_temperature_c": 25.0,
+                "temperature_coefficient_basis": (
+                    f"Synthetic maximum absolute TCR for {resistor['reference']}"
+                ),
+                "resistor_temperature_basis": (
+                    f"Synthetic body-temperature range including self-heating for "
+                    f"{resistor['reference']}"
+                ),
+            }
+        policy = DesignLintPolicy.model_validate({"regulator_feedback_map": regulator_map})
         write_model(contract_path, contract.model_copy(update={"design_lint": policy}))
 
         async with Client(create_server(self.root), mode="legacy") as client:
@@ -142,6 +159,12 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             entry = out_of_range.regulator_feedback_coverage.entries[0]
             self.assertEqual(entry.status, "OUT_OF_RANGE")
             self.assertEqual(entry.nominal_resistance_ohms["R1"], 220000.0)
+            self.assertEqual(entry.maximum_tolerance_percent, {"R1": 1.0, "R2": 1.0})
+            self.assertIsNotNone(entry.calculated_tolerance_output_minimum_v)
+            self.assertIsNotNone(entry.calculated_tolerance_output_maximum_v)
+            self.assertEqual(set(entry.resistor_temperature_requirements), {"R1", "R2"})
+            self.assertIsNotNone(entry.calculated_temperature_corner_output_minimum_v)
+            self.assertIsNotNone(entry.calculated_temperature_corner_output_maximum_v)
             self.assertIn(
                 "formula",
                 next(

@@ -49,6 +49,23 @@ def test_i3c_candidate_retains_channel_and_rejects_a_changed_role_pair() -> None
         replace(candidate.source_evidence, channel="2")
 
 
+def test_i2c_and_i3c_evidence_reject_casefold_aliases_on_another_net() -> None:
+    candidates = (
+        i2c_sda_scl_same_net_candidates(i2c_signal_same_net_netlist()),
+        i3c_sda_scl_same_net_candidates(i3c_same_net_netlist()),
+    )
+
+    for candidate in (items[0] for items in candidates):
+        source = candidate.source_evidence
+        alias = source.sda.pin.casefold()
+        ambiguous = source.observed.model_copy(
+            update={"nets": {**source.observed.nets, "AUX": (alias,)}}
+        )
+
+        with pytest.raises(ValueError, match="exact current assignments"):
+            replace(source, observed=ambiguous)
+
+
 def test_candidate_wire_fields_must_match_the_source_projection() -> None:
     candidate = i2c_sda_scl_same_net_candidates(i2c_signal_same_net_netlist())[0]
 

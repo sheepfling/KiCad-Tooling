@@ -19,13 +19,16 @@ from kicad_tooling.hwrepo.inventory import inventory
 from kicad_tooling.hwrepo.layout import RepositoryLayoutDocument
 from kicad_tooling.hwrepo.model_primitives import RepositoryPath
 from kicad_tooling.hwrepo.models import ReleaseClass, ReleaseManifest, ReleaseStatus
-from kicad_tooling.hwrepo.part_picker import _snapshot, _verify_snapshot
+from kicad_tooling.hwrepo.part_selection_sources import (
+    capture_part_cad_source_snapshot,
+    require_part_cad_source_snapshot_current,
+)
 from kicad_tooling.hwrepo.parts_workflow import input_hashes
 from kicad_tooling.hwrepo.product import load_repository
 from kicad_tooling.hwrepo.product_models import ProductIndexEntry
 from kicad_tooling.hwrepo.product_source_inputs import ProductIndexDocument, ProductRecordInput
 from kicad_tooling.hwrepo.project_tests import run_tests
-from kicad_tooling.hwrepo.release import load_release_repository
+from kicad_tooling.hwrepo.release_repository import load_release_repository
 from kicad_tooling.hwrepo.release_variants import resolve_variants
 from kicad_tooling.hwrepo.selection import ProjectSelector, resolve_project_ids
 
@@ -384,7 +387,8 @@ library_roots = ["cad/libraries"]
 
     def test_parts_inputs_bind_layout_changes_and_missing_configuration(self) -> None:
         before = input_hashes(self.root, "board", None)
-        selection = _snapshot(self.root, "board")
+        source_snapshot = capture_part_cad_source_snapshot(self.root, "board")
+        selection = source_snapshot.preconditions
         self.assertIn(self.discovery, before)
         self.assertIn("kicad-tooling.toml", before)
         self.assertEqual(before["kicad-tooling.toml"], selection["kicad-tooling.toml"])
@@ -392,16 +396,16 @@ library_roots = ["cad/libraries"]
             stream.write("# reviewed layout changed\n")
         self.assertNotEqual(before, input_hashes(self.root, "board", None))
         with self.assertRaisesRegex(ValueError, "kicad-tooling.toml"):
-            _verify_snapshot(self.root, "board", selection)
+            require_part_cad_source_snapshot_current(self.root, "board", source_snapshot)
         # A default-layout checkout also binds configuration absence before a later opt-in.
         (self.root / "kicad-tooling.toml").unlink()
         self.write("catalog/projects.json", (self.root / self.discovery).read_text())
-        absent = _snapshot(self.root, "board")
-        self.assertIsNone(absent["kicad-tooling.toml"])
+        absent = capture_part_cad_source_snapshot(self.root, "board")
+        self.assertIsNone(absent.preconditions["kicad-tooling.toml"])
         self.assertNotIn("kicad-tooling.toml", input_hashes(self.root, "board", None))
         self.write("kicad-tooling.toml", "[layout]\n")
         with self.assertRaisesRegex(ValueError, "kicad-tooling.toml"):
-            _verify_snapshot(self.root, "board", absent)
+            require_part_cad_source_snapshot_current(self.root, "board", absent)
 
     def test_snapshot_binds_all_configured_source_scopes(self) -> None:
         for command in (

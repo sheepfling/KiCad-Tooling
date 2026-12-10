@@ -13,6 +13,7 @@ from typing import TypeVar
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .resistor_paths import (
     resistance_ohms,
 )
@@ -76,12 +77,14 @@ def _is_return_net(observed: NetlistContract, net: str) -> bool:
 def _native_two_pin_nets(
     observed: NetlistContract,
     reference: str,
-    nets_by_pin: Mapping[str, AbstractSet[str]],
+    nets_by_pin: NetlistPinNetIndex,
 ) -> tuple[str, str] | None:
     numbers: tuple[str, ...] | None = _casefold_lookup(observed.component_pin_numbers, reference)
     if not isinstance(numbers, tuple) or len(numbers) != 2 or len(set(numbers)) != 2:
         return None
-    assigned = [nets_by_pin.get(f"{reference}.{number}".casefold(), set()) for number in numbers]
+    assigned = [
+        nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset()) for number in numbers
+    ]
     if any(len(item) != 1 for item in assigned):
         return None
     first, second = (next(iter(item)) for item in assigned)
@@ -92,7 +95,7 @@ def _native_two_pin_nets(
 
 def _fitted_capacitors_to_return(
     observed: NetlistContract,
-    nets_by_pin: Mapping[str, AbstractSet[str]],
+    nets_by_pin: NetlistPinNetIndex,
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     capacitors_by_supply_net: dict[str, set[str]] = {}
@@ -114,7 +117,7 @@ def _fitted_capacitors_to_return(
 
 def _supported_path_edges(
     observed: NetlistContract,
-    nets_by_pin: Mapping[str, AbstractSet[str]],
+    nets_by_pin: NetlistPinNetIndex,
 ) -> dict[str, set[str]]:
     dnp = {reference.casefold() for reference in observed.dnp_components}
     adjacent: dict[str, set[str]] = {}
@@ -145,7 +148,7 @@ def _supported_path_edges(
                 number_key = number.casefold()
                 if expected_roles.get(number_key) != function_key:
                     break
-                assigned = nets_by_pin.get(pin.casefold(), set())
+                assigned = nets_by_pin.get(pin.casefold(), frozenset())
                 if len(assigned) != 1:
                     break
                 nets_by_pin_number[number_key] = next(iter(assigned))
@@ -176,7 +179,7 @@ def _supported_path_edges(
                 function_key = function.strip().casefold() if isinstance(function, str) else ""
                 if function_key not in nets_by_role:
                     break
-                assigned = nets_by_pin.get(pin.casefold(), set())
+                assigned = nets_by_pin.get(pin.casefold(), frozenset())
                 if len(assigned) != 1:
                     break
                 nets_by_role[function_key].update(assigned)
@@ -251,10 +254,7 @@ def power_inputs_without_supported_source_paths(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
 
     source_nets: set[str] = set()
     for net, pins in observed.nets.items():
@@ -278,7 +278,7 @@ def power_inputs_without_supported_source_paths(
         reference = pin.rsplit(".", 1)[0]
         if reference.casefold() in dnp or reference.casefold() in connector_references:
             continue
-        assigned_nets = nets_by_pin.get(pin.casefold(), set())
+        assigned_nets = nets_by_pin.get(pin.casefold(), frozenset())
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))

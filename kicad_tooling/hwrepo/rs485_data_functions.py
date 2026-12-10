@@ -35,6 +35,16 @@ def rs485_data_pin_role(function: str) -> Literal["tx", "rx"] | None:
     return _DATA_PIN_ROLES.get(compact)
 
 
+def rs485_data_report_role(function: str) -> Literal["driver-input", "receiver-output"] | None:
+    """Map a recognized RS-485 data pin to its stable review evidence role."""
+    role = rs485_data_pin_role(function)
+    if role == "tx":
+        return "driver-input"
+    if role == "rx":
+        return "receiver-output"
+    return None
+
+
 def is_explicit_rs485_transceiver_identity(identity: str) -> bool:
     """Return whether native identity text contains a bounded RS-485 marker."""
     return _EXPLICIT_RS485_IDENTITY.search(identity) is not None

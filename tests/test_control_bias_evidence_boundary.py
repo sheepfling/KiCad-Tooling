@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.control_input_bias import control_input_bias_heuristic_coverage
 from kicad_tooling.hwrepo.control_input_models import ControlInputBiasHeuristicCoverage
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import DesignLintPolicy
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 from tests.design_lint_fixtures import coach, i2c_netlist
 from tests.test_control_inputs import control_netlist, control_requirement
 
@@ -98,6 +105,95 @@ def test_covered_control_without_contract_identity_cannot_suppress_review() -> N
     )
     assert report.status == "BLOCKED"
     assert "identified electrical contract" in report.issues[0]
+
+
+def test_stale_electrical_contract_digest_blocks_covered_control_evidence() -> None:
+    observed = control_netlist(fault="missing-resistor")
+    coverage = control_input_bias_heuristic_coverage(
+        observed,
+        netlist_sha256="a" * 64,
+        source_path="projects/synthetic/electrical.json",
+        source_sha256="b" * 64,
+        state="required",
+        spec=control_requirement(bias_mode="internal"),
+    )
+    current_coach = coach(observed).model_copy(update={"netlist_sha256": "a" * 64})
+    report = evaluate_request(
+        replace(
+            empty_design_lint_evaluation_request(
+                "control-evidence", current_coach, DesignLintPolicy()
+            ),
+            control_input_bias_coverage=coverage,
+            electrical_contract_source_identity=ElectricalContractSourceIdentity(
+                "projects/synthetic/electrical.json", "c" * 64
+            ),
+        ),
+    )
+    assert report.status == "BLOCKED"
+    assert "different or unavailable electrical contract source" in report.issues[0]
+    assert not report.findings
+
+
+def test_missing_current_contract_identity_blocks_named_control_coverage() -> None:
+    observed = control_netlist(fault="missing-resistor")
+    coverage = control_input_bias_heuristic_coverage(
+        observed,
+        netlist_sha256="a" * 64,
+        source_path="projects/synthetic/electrical.json",
+        source_sha256="b" * 64,
+        state="required",
+        spec=control_requirement(bias_mode="internal"),
+    )
+    report = evaluate(
+        "control-evidence",
+        coach(observed).model_copy(update={"netlist_sha256": "a" * 64}),
+        DesignLintPolicy(),
+        control_input_bias_coverage=coverage,
+    )
+    assert report.status == "BLOCKED"
+    assert "different or unavailable electrical contract source" in report.issues[0]
+
+
+def test_different_electrical_contract_path_blocks_covered_control_evidence() -> None:
+    observed = control_netlist(fault="missing-resistor")
+    coverage = control_input_bias_heuristic_coverage(
+        observed,
+        netlist_sha256="a" * 64,
+        source_path="projects/synthetic/electrical.json",
+        source_sha256="b" * 64,
+        state="required",
+        spec=control_requirement(bias_mode="internal"),
+    )
+    current_coach = coach(observed).model_copy(update={"netlist_sha256": "a" * 64})
+    report = evaluate_request(
+        replace(
+            empty_design_lint_evaluation_request(
+                "control-evidence", current_coach, DesignLintPolicy()
+            ),
+            control_input_bias_coverage=coverage,
+            electrical_contract_source_identity=ElectricalContractSourceIdentity(
+                "projects/other/electrical.json", "b" * 64
+            ),
+        ),
+    )
+    assert report.status == "BLOCKED"
+    assert "different or unavailable electrical contract source" in report.issues[0]
+
+
+def test_unbound_covered_control_candidate_keeps_the_bias_prompt_open() -> None:
+    observed = control_netlist(fault="missing-resistor")
+    coverage = control_input_bias_heuristic_coverage(
+        observed,
+        netlist_sha256="a" * 64,
+        source_path="projects/synthetic/electrical.json",
+        source_sha256="b" * 64,
+        state="required",
+        spec=control_requirement(bias_mode="internal"),
+    )
+    assert coverage.entries[0].status == "COVERED"
+    assert "control.connected_control_input_without_visible_bias" in {
+        item.rule_id for item in candidates(observed, control_input_bias_coverage=coverage)
+    }
 
 
 @pytest.mark.parametrize("state", ("NOT_CONFIGURED", "PENDING", "NOT_APPLICABLE"))

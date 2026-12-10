@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import shutil
 import sys
@@ -24,10 +22,10 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 
@@ -146,16 +144,9 @@ def can_unconnected_direction_pin_fixture_lane(
         if not path.is_file():
             raise ValueError(f"Native CAN direction fixture omitted {path.name}")
         contract = read_netlist(path)
-        normalized = json.dumps(
-            contract.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-        return NativeNetlistRunEvidence(
-            contract=contract,
+        return NativeNetlistRunEvidence.from_contract(
+            contract,
             netlist_sha256=digest(path),
-            normalized_sha256=hashlib.sha256(normalized).hexdigest(),
         )
 
     for case, source in fixtures.items():

@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import read_model
@@ -64,6 +65,7 @@ class SourceParityTests(unittest.IsolatedAsyncioTestCase):
             timeout=60,
         )
 
+    @pytest.mark.parity_lint
     async def test_model_population_preview_apply_parity(self) -> None:
         original = source_bytes(self.root)
         self.assertEqual(source_bytes(self.mcp_root), original)
@@ -176,6 +178,7 @@ class SourceParityTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(source_bytes(self.mcp_root), before)
                     self.assertFalse((self.mcp_root / "build/diagnostics").exists())
 
+    @pytest.mark.parity_lint
     async def test_contract_capture_parity(self) -> None:
         project_id = "controller"
         config = load_config(self.root, f"examples/projects/{project_id}/project.json")

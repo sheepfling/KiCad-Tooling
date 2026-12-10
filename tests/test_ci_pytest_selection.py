@@ -13,9 +13,23 @@ from kicad_tooling.pytest_scope import validate_test_module_files
 from scripts import ci
 
 
+def _write_source_test_policy(root: Path) -> None:
+    (root / "src").mkdir(parents=True, exist_ok=True)
+    (root / "tests").mkdir(parents=True, exist_ok=True)
+    (root / "src/reconciliation.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (root / "tests/test_route.py").write_text("def test_route(): pass\n", encoding="utf-8")
+    (root / "quality-gates.toml").write_text(
+        "[checks.source_test_coverage]\n"
+        'evidence_file = "build/source-test-coverage.json"\n'
+        'relationships = [{ source = "src/reconciliation.py", tests = ["tests/test_route.py"] }]\n',
+        encoding="utf-8",
+    )
+
+
 def _selected_unit_command(
     root: Path, monkeypatch: pytest.MonkeyPatch, arguments: Sequence[str]
 ) -> tuple[str, ...]:
+    _write_source_test_policy(root)
     monkeypatch.setattr(ci, "ROOT", root)
     monkeypatch.setattr(ci.sys, "argv", ["scripts/ci.py", *arguments])
     monkeypatch.delenv("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY", raising=False)
@@ -32,6 +46,71 @@ def _selected_unit_command(
     return {call.args[0]: call.args[1] for call in stage.call_args_list}["unit"]
 
 
+def _assert_unit_command(command: tuple[str, ...], root: Path, selection: tuple[str, ...]) -> None:
+    assert command[:12] == (
+        sys.executable,
+        "-B",
+        "-I",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "pytest_cov.plugin",
+        "--cov-context=test",
+        "--durations=10",
+        "-o",
+        "junit_family=xunit1",
+    )
+    assert command[12:14] == ("--cov", "src.reconciliation")
+    assert command[14] == "--junitxml"
+    junit_report = Path(command[15])
+    assert junit_report.name == "unit-junit.xml"
+    assert junit_report.is_relative_to((root / "build/ci").resolve())
+    assert command[16:] == selection
+
+
+@pytest.mark.architecture
+def test_ci_writes_source_test_evidence_after_unit_execution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_source_test_policy(tmp_path)
+    monkeypatch.setattr(ci, "ROOT", tmp_path)
+    monkeypatch.setattr(ci.sys, "argv", ["scripts/ci.py"])
+    monkeypatch.delenv("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY", raising=False)
+    calls: list[tuple[str, tuple[str, ...]]] = []
+
+    def run_stage(name: str, command: tuple[str, ...], *_args: object, **kwargs: object) -> Mock:
+        calls.append((name, command))
+        if name == "unit":
+            environment = kwargs["environment"]
+            assert isinstance(environment, dict)
+            assert environment["COVERAGE_FILE"] == str(Path(command[15]).parent / "unit.coverage")
+        if name == "pyright":
+            raise StopIteration("stop after verifying source-test stage order")
+        result = Mock()
+        if name == "development-install":
+            result.stdout = str(tmp_path / "kicad_tooling/__init__.py")
+        return result
+
+    monkeypatch.setattr(ci, "stage", run_stage)
+    with pytest.raises(StopIteration, match="source-test stage order"):
+        ci.main()
+
+    names = tuple(name for name, _ in calls)
+    unit_index = names.index("unit")
+    evidence_index = names.index("source-test-coverage-evidence")
+    gate_index = names.index("alphus-source-test-coverage")
+    assert unit_index < evidence_index < gate_index < names.index("pyright")
+    commands = dict(calls)
+    _assert_unit_command(commands["unit"], tmp_path, ())
+    junit_report = commands["unit"][15]
+    coverage_data = str(Path(junit_report).parent / "unit.coverage")
+    evidence_command = commands["source-test-coverage-evidence"]
+    assert evidence_command[-2:] == ("--coverage-data-file", coverage_data)
+    assert junit_report in evidence_command
+    assert "source-test-coverage" in commands["alphus-source-test-coverage"]
+
+
 @pytest.mark.architecture
 def test_ci_driver_uses_marker_selection_and_reports_durations(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -41,17 +120,7 @@ def test_ci_driver_uses_marker_selection_and_reports_durations(
         monkeypatch,
         ["--pytest-markexpr", "design_lint and interface_lint"],
     )
-    assert command == (
-        sys.executable,
-        "-B",
-        "-I",
-        "-m",
-        "pytest",
-        "-q",
-        "--durations=10",
-        "-m",
-        "design_lint and interface_lint",
-    )
+    _assert_unit_command(command, tmp_path, ("-m", "design_lint and interface_lint"))
 
 
 @pytest.mark.architecture
@@ -74,16 +143,7 @@ def test_ci_driver_prefers_existing_test_modules_over_marker_selection(
             selected,
         ],
     )
-    assert command == (
-        sys.executable,
-        "-B",
-        "-I",
-        "-m",
-        "pytest",
-        "-q",
-        "--durations=10",
-        selected,
-    )
+    _assert_unit_command(command, tmp_path, (selected,))
 
 
 @pytest.mark.architecture
@@ -121,6 +181,7 @@ def test_fast_quality_gate_failure_stops_before_unit_suite(
         "ruff",
         "alphus-module-role-boundaries",
         "alphus-shared-utility-duplication",
+        "alphus-ci-workflows",
         "rumdl",
         "mdrepo",
     )

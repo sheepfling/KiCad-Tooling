@@ -69,16 +69,25 @@ def test_named_power_pin_fault_and_control_export_repeatably(
         "power-pin-net-role/native-export",
         "power-pin-net-role/fault",
         "power-pin-net-role/control",
+        "power-pin-net-role/com-peer-role-fault",
+        "power-pin-net-role/com-unanchored-control",
     }
     assert passed["power-pin-net-role/native-export"]["kicad_version"] == version
     assert passed["power-pin-net-role/native-export"]["image"] == expected_image
     fault = passed["power-pin-net-role/fault"]
     control = passed["power-pin-net-role/control"]
+    com_fault = passed["power-pin-net-role/com-peer-role-fault"]
+    com_control = passed["power-pin-net-role/com-unanchored-control"]
     assert fault["lint_status"] == "REVIEW"
     assert fault["findings"] == "U1.1: VDD pin assigned to GND"
     assert control["lint_status"] == "PASS"
     assert control["findings"] == "none"
-    for result in (fault, control):
+    assert com_fault["lint_status"] == "REVIEW"
+    assert com_fault["findings"] == ("U1.1: VDD pin assigned to COM;U1.2: GND pin assigned to COM")
+    assert com_fault["finding_rules"] == "power.pin_function_net_role_conflict"
+    assert com_control["lint_status"] == "PASS"
+    assert com_control["findings"] == "none"
+    for result in (fault, control, com_fault, com_control):
         assert result["kicad_version"] == version
         assert result["image"] == expected_image
         assert result["repeatable"] == "true"

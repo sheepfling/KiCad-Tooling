@@ -71,3 +71,30 @@ def test_i2c_and_i3c_scanners_delegate_candidate_projection() -> None:
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
         ), module
+
+
+def test_two_wire_source_evidence_uses_the_canonical_pin_assignment_index() -> None:
+    owner = HWREPO / "design_lint_two_wire_same_net_candidate_evidence.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    validator = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_validate_pair"
+    )
+    imports_index = any(
+        isinstance(node, ast.ImportFrom)
+        and node.level == 1
+        and node.module == "netlist_pin_assignments"
+        and any(alias.name == "netlist_pin_net_index" for alias in node.names)
+        for node in tree.body
+    )
+    calls_index = any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "netlist_pin_net_index"
+        for node in ast.walk(validator)
+    )
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert imports_index
+    assert calls_index

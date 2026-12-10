@@ -78,6 +78,25 @@ def test_multiple_fitted_can_tx_functions_on_one_net_are_reviewed() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_pin_assignments_casefold_pin_names_and_preserve_native_net_names() -> None:
+    source = can_tx_output_netlist()
+    casefolded_assignments = source.model_copy(
+        update={
+            "nets": {
+                "can_tx_shared": ("u1.1", "u2.1"),
+                "CAN1_RX": ("U1.2",),
+                "CAN2_RX": ("U2.2",),
+            }
+        }
+    )
+
+    finding = _findings(_report(casefolded_assignments))[0]
+
+    assert finding.evidence["pins"] == ("U1.1", "U2.1")
+    assert finding.evidence["net"] == ("can_tx_shared",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_single_tx_to_receiver_and_split_tx_nets_are_valid_controls() -> None:
     source = can_tx_output_netlist()
     receiver_control = source.model_copy(

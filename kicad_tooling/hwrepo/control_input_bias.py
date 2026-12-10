@@ -12,16 +12,21 @@ from .control_input_models import (
     ControlInputBiasHeuristicEntry,
     ControlInputsAnalysis,
 )
-from .models import Digest
+from .electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+    electrical_contract_source_matches,
+)
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
 @dataclass(frozen=True, slots=True)
 class ControlInputBiasCoverageRequest:
-    """Supplied control-bias coverage and the current netlist identity."""
+    """Supplied coverage and the current electrical-contract and netlist identities."""
 
     coverage: ControlInputBiasHeuristicCoverage | None
     current_netlist_sha256: Digest | None
+    current_electrical_contract_source: ElectricalContractSourceIdentity | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +159,7 @@ def control_input_bias_heuristic_coverage(
 def control_input_bias_coverage_issue(
     coverage: ControlInputBiasHeuristicCoverage,
     current_netlist_sha256: str | None,
+    current_electrical_contract_source: ElectricalContractSourceIdentity | None = None,
 ) -> str | None:
     """Reject completed or suppressing coverage that is not bound to this netlist."""
     if coverage.status == "BLOCKED":
@@ -175,6 +181,16 @@ def control_input_bias_coverage_issue(
         current_netlist_sha256 is None or coverage.netlist_sha256 != current_netlist_sha256
     ):
         return "Control-input bias coverage uses a different or unavailable native netlist hash."
+    if any(entry.status == "COVERED" for entry in coverage.entries) and not (
+        electrical_contract_source_matches(
+            coverage.source_path,
+            coverage.source_sha256,
+            current_electrical_contract_source,
+        )
+    ):
+        return (
+            "Covered control-input bias uses a different or unavailable electrical contract source."
+        )
     return None
 
 
@@ -185,7 +201,11 @@ def resolve_control_input_bias_coverage(
     coverage = request.coverage
     if coverage is None:
         return ControlInputBiasCoverageResolution(coverage=None, binding_issue=None)
-    issue = control_input_bias_coverage_issue(coverage, request.current_netlist_sha256)
+    issue = control_input_bias_coverage_issue(
+        coverage,
+        request.current_netlist_sha256,
+        request.current_electrical_contract_source,
+    )
     if issue is None:
         return ControlInputBiasCoverageResolution(coverage=coverage, binding_issue=None)
     blocked_coverage = ControlInputBiasHeuristicCoverage(

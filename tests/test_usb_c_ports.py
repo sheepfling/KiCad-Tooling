@@ -3,35 +3,26 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
 import pytest
 
 from kicad_tooling.hwrepo.analysis_state_models import (
     AnalysisNotApplicable,
-    AnalysisPending,
 )
-from kicad_tooling.hwrepo.contracts import write_model
 from kicad_tooling.hwrepo.design_lint import (
     evaluate,
 )
-from kicad_tooling.hwrepo.design_lint_project_contexts import usb_c_port_roster_context
-from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
-    ComponentIdentity,
     ContractCoachReport,
     DesignLintIgnore,
     DesignLintPolicy,
     DesignLintReport,
     DesignLintRuleOverride,
-    ElectricalAnalysisContract,
-    IgnoredChecks,
     NetlistContract,
-    ProjectConfig,
-    ProjectKind,
-    SchematicValidationContract,
 )
 from kicad_tooling.hwrepo.usb_c_models import (
     UsbCAnalysis,
@@ -40,7 +31,11 @@ from kicad_tooling.hwrepo.usb_c_models import (
     UsbCNetPinAssignment,
     UsbCPortRequirement,
 )
-from kicad_tooling.hwrepo.usb_c_ports import UsbCPortRosterContext, unmapped_usb_c_ports
+from kicad_tooling.hwrepo.usb_c_ports import (
+    UsbCPortRosterContext,
+    UsbCPortRosterSourceIdentity,
+    unmapped_usb_c_ports,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -194,14 +189,20 @@ def test_unreviewed_port_prompt_is_order_stable_and_complete_map_clears_it() -> 
         context = UsbCPortRosterContext(
             state="required",
             analysis=analysis,
-            source_path="projects/synthetic-usb-c-ports/electrical.json",
-            source_sha256=roster_hash,
+            source=UsbCPortRosterSourceIdentity(
+                path="projects/synthetic-usb-c-ports/electrical.json",
+                sha256=roster_hash,
+            ),
         )
         report = evaluate(
             "synthetic-usb-c-ports",
             coach(source, netlist_hash),
             DesignLintPolicy(),
             usb_c_port_roster=context,
+            electrical_contract_source_identity=ElectricalContractSourceIdentity(
+                path="projects/synthetic-usb-c-ports/electrical.json",
+                sha256=roster_hash,
+            ),
         )
         return netlist_hash, roster_hash, report
 
@@ -235,8 +236,14 @@ def test_unreviewed_port_prompt_is_order_stable_and_complete_map_clears_it() -> 
         usb_c_port_roster=UsbCPortRosterContext(
             state="required",
             analysis=j1_only_map,
-            source_path="projects/synthetic-usb-c-ports/electrical.json",
-            source_sha256=roster_hash,
+            source=UsbCPortRosterSourceIdentity(
+                path="projects/synthetic-usb-c-ports/electrical.json",
+                sha256=roster_hash,
+            ),
+        ),
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-usb-c-ports/electrical.json",
+            sha256=roster_hash,
         ),
     )
     assert source_hash != reordered_hash
@@ -321,14 +328,20 @@ def test_unlisted_usb_c_port_is_found_when_electrical_contract_maps_another_port
     context = UsbCPortRosterContext(
         state="required",
         analysis=usb_c_analysis(),
-        source_path="projects/synthetic-usb-c-ports/electrical.json",
-        source_sha256=_CONTRACT_SHA256,
+        source=UsbCPortRosterSourceIdentity(
+            path="projects/synthetic-usb-c-ports/electrical.json",
+            sha256=_CONTRACT_SHA256,
+        ),
     )
     report = evaluate(
         "synthetic-usb-c-ports",
         coach(usb_c_netlist(dnp=("J3",))),
         DesignLintPolicy(),
         usb_c_port_roster=context,
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-usb-c-ports/electrical.json",
+            sha256=_CONTRACT_SHA256,
+        ),
     )
 
     findings = [item for item in report.findings if item.rule_id == "bus.usb_c_unreviewed_port"]
@@ -348,6 +361,14 @@ def test_mapped_usb_c_port_is_suppressed() -> None:
         usb_c_port_roster=UsbCPortRosterContext(
             state="required",
             analysis=usb_c_analysis(),
+            source=UsbCPortRosterSourceIdentity(
+                path="projects/synthetic-usb-c-ports/electrical.json",
+                sha256=_CONTRACT_SHA256,
+            ),
+        ),
+        electrical_contract_source_identity=ElectricalContractSourceIdentity(
+            path="projects/synthetic-usb-c-ports/electrical.json",
+            sha256=_CONTRACT_SHA256,
         ),
     )
     findings = [item for item in report.findings if item.rule_id == "bus.usb_c_unreviewed_port"]
@@ -423,46 +444,3 @@ def test_candidate_obeys_review_block_off_and_exact_ignore_decisions() -> None:
         if item.rule_id == "bus.usb_c_unreviewed_port" and item.fingerprint == finding.fingerprint
     )
     assert ignored_finding.disposition == "IGNORED"
-
-
-def test_inspection_context_loads_and_hashes_the_project_electrical_contract() -> None:
-    with TemporaryDirectory(prefix="synthetic-usb-c-roster-") as temporary:
-        root = Path(temporary).resolve()
-        contract_path = root / "projects/synthetic-usb-c-ports/electrical.json"
-        contract = ElectricalAnalysisContract(
-            project_id="synthetic-usb-c-ports",
-            ngspice_version="synthetic",
-            grounding=AnalysisPending(reason="Synthetic grounding review pending."),
-            power=AnalysisPending(reason="Synthetic power review pending."),
-            high_frequency=AnalysisPending(reason="Synthetic frequency review pending."),
-            usb_c=usb_c_analysis(),
-        )
-        contract_path.parent.mkdir(parents=True)
-        write_model(contract_path, contract)
-        source_sha256 = digest(contract_path)
-        config = ProjectConfig(
-            schema_version="1",
-            kind=ProjectKind.SCHEMATIC,
-            assurance_profile="development",
-            not_for_manufacture=True,
-            project_id="synthetic-usb-c-ports",
-            component_identity=ComponentIdentity(required=False, part_ids=()),
-            toolchain_id="synthetic-kicad-10",
-            kicad_version="10.0.6",
-            image="example.invalid/kicad@sha256:" + "c" * 64,
-            project="projects/synthetic-usb-c-ports/design.kicad_pro",
-            source_roots=(),
-            required_inputs=(),
-            validation=SchematicValidationContract(
-                kind=ProjectKind.SCHEMATIC,
-                expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-            ),
-            electrical="projects/synthetic-usb-c-ports/electrical.json",
-        )
-
-        context = usb_c_port_roster_context(root, config)
-
-    assert context.state == "required"
-    assert context.analysis == contract.usb_c
-    assert context.source_path == "projects/synthetic-usb-c-ports/electrical.json"
-    assert context.source_sha256 == source_sha256

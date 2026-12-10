@@ -22,13 +22,30 @@ class GroundingAnalysis(StrictModel):
     domains: Annotated[tuple[GroundDomain, ...], Field(min_length=1)]
     exempt_components: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
     reviewed_return_exceptions: Mapping[NetName, NonEmptyText] = Field(default_factory=dict)
+    reviewed_return_pin_exceptions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
+    reviewed_unclassified_pins: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
+    connector_return_scope: Literal["all_reviewed_connector_return_pins"] | None = None
 
     @model_validator(mode="after")
     def distinct_domains(self) -> GroundingAnalysis:
         names = [domain.net for domain in self.domains]
         pins = [pin for domain in self.domains for pin in domain.pins]
-        if len(set(names)) != len(names) or len(set(pins)) != len(pins):
+        pin_keys = [pin.casefold() for pin in pins]
+        exception_keys = [pin.casefold() for pin in self.reviewed_return_pin_exceptions]
+        unclassified_keys = [pin.casefold() for pin in self.reviewed_unclassified_pins]
+        if (
+            len(set(names)) != len(names)
+            or len(set(pin_keys)) != len(pin_keys)
+            or len(set(exception_keys)) != len(exception_keys)
+            or len(set(unclassified_keys)) != len(unclassified_keys)
+        ):
             raise ValueError("Ground domains and their pins must be unique")
+        if set(pin_keys) & set(exception_keys):
+            raise ValueError("A return pin cannot be both assigned to a ground domain and excepted")
+        if set(pin_keys) & set(unclassified_keys):
+            raise ValueError("A ground-domain pin cannot also have an unclassified-role exception")
+        if set(exception_keys) & set(unclassified_keys):
+            raise ValueError("A pin cannot have both return and unclassified-role exceptions")
         if any(
             PurePosixPath(name).is_absolute() for name in (*names, *self.reviewed_return_exceptions)
         ):

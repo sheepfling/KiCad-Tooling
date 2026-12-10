@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 PinStatus = Literal[
     "MATCH", "DIFFERENT", "MISSING", "UNCONNECTED", "AMBIGUOUS", "UNDECLARED", "UNREVIEWED"
@@ -26,17 +27,14 @@ def net_pin_membership(
     """Retain unmatched and extra pins separately for a selected exact net."""
     if observed is None:
         return tuple(PinMembership(pin, net, (), "UNREVIEWED") for pin in declared)
-    locations: dict[str, set[str]] = {}
+    pin_nets = netlist_pin_net_index(observed)
     unconnected: set[str] = set()
-    for name, pins in observed.nets.items():
-        for pin in pins:
-            locations.setdefault(pin.casefold(), set()).add(name)
     for pins in observed.unconnected_nets.values():
         unconnected.update(pin.casefold() for pin in pins)
     rows: list[PinMembership] = []
     for pin in declared:
         pin_key = pin.casefold()
-        found = tuple(sorted(locations.get(pin_key, ())))
+        found = tuple(sorted(pin_nets.get(pin_key, ())))
         status: PinStatus = (
             "AMBIGUOUS"
             if len(found) > 1

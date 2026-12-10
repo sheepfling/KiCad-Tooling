@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from .design_lint_candidate_aggregation import fingerprint
 from .design_lint_evaluation_types import (
     DesignLintEvaluationCandidates,
     DesignLintEvaluationPreparation,
     DesignLintFindingDisposition,
 )
+from .design_lint_finding_identity import candidate_fingerprint
 from .design_lint_finding_models import DesignLintFinding
 
 
@@ -20,8 +20,9 @@ def resolve_finding_dispositions(
     """Apply reviewed modes and ignores without changing candidate evidence."""
     findings: list[DesignLintFinding] = []
     seen: set[str] = set()
+    ignore_index = prepared.rule_modes.policy_indexes.ignore_index
     for item in candidate_results.items:
-        key = fingerprint(item)
+        key = candidate_fingerprint(item)
         if key in seen:
             return DesignLintFindingDisposition(
                 seen=frozenset(seen),
@@ -29,11 +30,9 @@ def resolve_finding_dispositions(
                 issue=f"Multiple candidates share fingerprint {key} for rule {item.rule_id}",
             )
         seen.add(key)
-        override = prepared.overrides.get(item.rule_id)
-        mode: Literal["review", "block", "off"] = (
-            prepared.default_modes[item.rule_id] if override is None else override.mode
-        )
-        ignored = prepared.ignores.get(key)
+        override = prepared.rule_modes.overrides.get(item.rule_id)
+        mode: Literal["review", "block", "off"] = prepared.rule_modes.mode_for(item.rule_id)
+        ignored = ignore_index.get(key)
         if ignored is not None and ignored.rule_id != item.rule_id:
             return DesignLintFindingDisposition(
                 seen=frozenset(seen),
@@ -61,4 +60,11 @@ def resolve_finding_dispositions(
                 ),
             )
         )
-    return DesignLintFindingDisposition(seen=frozenset(seen), findings=tuple(findings))
+    stale_ignores = tuple(
+        ignore for ignore in ignore_index.values() if ignore.fingerprint not in seen
+    )
+    return DesignLintFindingDisposition(
+        seen=frozenset(seen),
+        findings=tuple(findings),
+        stale_ignores=stale_ignores,
+    )

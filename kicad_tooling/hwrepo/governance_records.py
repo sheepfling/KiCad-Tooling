@@ -11,11 +11,12 @@ from typing import Generic, Literal, Protocol, TypeVar
 
 from pydantic import BaseModel
 
+from .catalog_source_documents import read_catalog_document
 from .contracts import parse_model_text, read_regular_bytes, repo_path
 from .evidence import digest
+from .governance_models import GovernanceRecord, TeamPolicy
 from .layout import RepositoryLayoutDocument, read_repository_layout
 from .model_primitives import Digest, RepositoryPath
-from .models import GovernanceRecord, TeamPolicy
 
 
 class Identified(Protocol):
@@ -32,6 +33,18 @@ class GovernanceDocumentSource:
 
     path: RepositoryPath
     sha256: Digest
+
+
+@dataclass(frozen=True, slots=True)
+class GovernanceSourceCapture:
+    """Exact governance bytes paired with the identity computed from those bytes."""
+
+    source: GovernanceDocumentSource
+    content: bytes
+
+    def __post_init__(self) -> None:
+        if hashlib.sha256(self.content).hexdigest() != self.source.sha256:
+            raise ValueError("Governance source bytes differ from their captured identity")
 
 
 GovernanceSourceFileState = Literal["MISSING", "UNAVAILABLE", "EVALUATED"]
@@ -91,6 +104,14 @@ class GovernanceTeamPolicyDocument:
 
 
 @dataclass(frozen=True, slots=True)
+class GovernanceRecordDocument:
+    """A typed governance assignment paired with the exact authored bytes."""
+
+    source: GovernanceDocumentSource
+    value: GovernanceRecord
+
+
+@dataclass(frozen=True, slots=True)
 class GovernanceRecordReview:
     """Project governance review bound to the team policy and record bytes."""
 
@@ -102,19 +123,17 @@ class GovernanceRecordReview:
     requested_path: str | None = None
 
 
-def _read_governance_source_file(
-    root: Path, value: RepositoryPath
-) -> tuple[GovernanceDocumentSource, bytes]:
-    """Read one stable governance file and retain the path and exact-byte digest."""
+def _read_governance_source_capture(root: Path, value: RepositoryPath) -> GovernanceSourceCapture:
+    """Read one stable governance file and keep its bytes beside their identity."""
     root = root.resolve()
     path = repo_path(root, value)
     content, _ = read_regular_bytes(path)
-    return (
-        GovernanceDocumentSource(
+    return GovernanceSourceCapture(
+        source=GovernanceDocumentSource(
             path=path.relative_to(root).as_posix(),
             sha256=hashlib.sha256(content).hexdigest(),
         ),
-        content,
+        content=content,
     )
 
 
@@ -139,11 +158,16 @@ def read_governance_catalog(
 ) -> GovernanceCatalogDocument[Catalog]:
     """Parse one stable catalog read and retain its repository path and digest."""
     try:
-        source, content = _read_governance_source_file(root, value)
-        catalog = parse_model_text(content.decode("utf-8"), model)
+        document = read_catalog_document(root, value, model)
     except (OSError, UnicodeError, ValueError) as exc:
         raise ValueError(f"{value}: invalid governance catalog: {exc}") from exc
-    return GovernanceCatalogDocument(source=source, value=catalog)
+    return GovernanceCatalogDocument(
+        source=GovernanceDocumentSource(
+            path=document.source.path,
+            sha256=document.source.sha256,
+        ),
+        value=document.value,
+    )
 
 
 def read_governance_team_policy(
@@ -155,11 +179,24 @@ def read_governance_team_policy(
     repository_configuration = repository_configuration or read_repository_layout(root)
     value = repository_configuration.value.layout.team_policy
     try:
-        source, content = _read_governance_source_file(root, value)
-        policy = parse_model_text(content.decode("utf-8"), TeamPolicy)
+        captured = _read_governance_source_capture(root, value)
+        policy = parse_model_text(captured.content.decode("utf-8"), TeamPolicy)
     except (OSError, UnicodeError, ValueError) as exc:
         raise ValueError(f"{value}: invalid team policy: {exc}") from exc
-    return GovernanceTeamPolicyDocument(source=source, value=policy)
+    return GovernanceTeamPolicyDocument(source=captured.source, value=policy)
+
+
+def read_governance_record_document(
+    root: Path,
+    value: RepositoryPath,
+) -> GovernanceRecordDocument:
+    """Read one reviewer assignment and retain its exact repository source."""
+    try:
+        captured = _read_governance_source_capture(root, value)
+        record = parse_model_text(captured.content.decode("utf-8"), GovernanceRecord)
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise ValueError(f"{value}: invalid governance record: {exc}") from exc
+    return GovernanceRecordDocument(source=captured.source, value=record)
 
 
 def require_governance_document_current(root: Path, source: GovernanceDocumentSource) -> None:
@@ -298,6 +335,12 @@ def reviewed_value(value: str) -> bool:
     )
 
 
+def reviewers_are_independent(authors: Iterable[str], reviewers: Iterable[str]) -> bool:
+    """Return whether no case-insensitive author identity also reviews the work."""
+    author_names = {person.casefold() for person in authors}
+    return author_names.isdisjoint(person.casefold() for person in reviewers)
+
+
 def review_governance_record(
     root: Path,
     team_policy: GovernanceTeamPolicyDocument,
@@ -316,7 +359,7 @@ def review_governance_record(
         issues.append(f"project {identifier}: governance record: {exc}")
         return GovernanceRecordReview(team_policy, None, None, "UNAVAILABLE", tuple(issues), value)
     try:
-        record_source, content = _read_governance_source_file(root, value)
+        captured = _read_governance_source_capture(root, value)
     except FileNotFoundError:
         issues.append(f"project {identifier}: governance record is missing")
         return GovernanceRecordReview(team_policy, None, None, "MISSING", tuple(issues), value)
@@ -324,11 +367,11 @@ def review_governance_record(
         issues.append(f"project {identifier}: invalid governance record: {exc}")
         return GovernanceRecordReview(team_policy, None, None, "UNAVAILABLE", tuple(issues), value)
     try:
-        record = parse_model_text(content.decode("utf-8"), GovernanceRecord)
+        record = parse_model_text(captured.content.decode("utf-8"), GovernanceRecord)
     except (UnicodeError, ValueError) as exc:
         issues.append(f"project {identifier}: invalid governance record: {exc}")
         return GovernanceRecordReview(
-            team_policy, record_source, None, "UNAVAILABLE", tuple(issues), value
+            team_policy, captured.source, None, "UNAVAILABLE", tuple(issues), value
         )
 
     if not reviewed_value(record.branch):
@@ -354,9 +397,9 @@ def review_governance_record(
         issues.append(
             f"project {identifier}: governance record needs {policy.minimum_actors} distinct actors"
         )
-    if policy.independent_review and (
-        {person.casefold() for person in record.authors}
-        & {person.casefold() for person in record.reviewers}
+    if policy.independent_review and not reviewers_are_independent(
+        record.authors,
+        record.reviewers,
     ):
         issues.append(f"project {identifier}: reviewers must be independent of authors")
     if not set(policy.required_status_checks) <= set(record.required_status_checks):
@@ -370,7 +413,7 @@ def review_governance_record(
         if not valid:
             issues.append(f"project {identifier}: governance record needs reviewed {field}")
     return GovernanceRecordReview(
-        team_policy, record_source, record, "EVALUATED", tuple(issues), value
+        team_policy, captured.source, record, "EVALUATED", tuple(issues), value
     )
 
 

@@ -31,6 +31,7 @@ class PcbReferencePlaneRequirement(StrictModel):
     minimum_track_length_um: PositiveCount
     minimum_referenced_fraction: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
     review_excluded_short_tracks: bool = False
+    exclude_centered_endpoint_via_clearances: bool = False
 
     @model_validator(mode="after")
     def exact_reference_scope(self) -> PcbReferencePlaneRequirement:
@@ -44,7 +45,7 @@ class PcbReferencePlaneRequirement(StrictModel):
 class PcbReferencePlaneMap(StrictModel):
     """Opt-in, project-scoped reference-plane centerline thresholds."""
 
-    schema_version: Literal["1"] = "1"
+    schema_version: Literal["1", "2"] = "1"
     basis: NonEmptyText
     requirements: Annotated[tuple[PcbReferencePlaneRequirement, ...], Field(min_length=1)]
 
@@ -59,6 +60,12 @@ class PcbReferencePlaneMap(StrictModel):
         ]
         if len(set(scopes)) != len(scopes):
             raise ValueError("A signal net and layer can appear in only one reference-plane screen")
+        if self.schema_version == "1" and any(
+            item.exclude_centered_endpoint_via_clearances for item in self.requirements
+        ):
+            raise ValueError(
+                "Centered endpoint-via clearance exclusions require reference-plane map schema 2"
+            )
         return self
 
 
@@ -71,6 +78,7 @@ class PcbReferencePlaneTrackMeasurement(StrictModel):
     reference_zone_uuids: tuple[NativePcbUuid, ...]
     endpoint_via_ids: tuple[Digest, ...] = ()
     endpoint_via_ids_with_center_in_reference_holes: tuple[Digest, ...] = ()
+    excluded_endpoint_via_clearance_via_ids: tuple[Digest, ...] = ()
     segment_length_nm: PositiveCount
     covered_fraction_numerator: NonNegativeCount
     covered_fraction_denominator: PositiveCount
@@ -97,12 +105,17 @@ class PcbReferencePlaneTrackMeasurement(StrictModel):
         hole_vias = {
             item.casefold() for item in self.endpoint_via_ids_with_center_in_reference_holes
         }
-        if len(endpoint_vias) != len(self.endpoint_via_ids) or len(hole_vias) != len(
-            self.endpoint_via_ids_with_center_in_reference_holes
+        excluded_vias = {item.casefold() for item in self.excluded_endpoint_via_clearance_via_ids}
+        if (
+            len(endpoint_vias) != len(self.endpoint_via_ids)
+            or len(hole_vias) != len(self.endpoint_via_ids_with_center_in_reference_holes)
+            or len(excluded_vias) != len(self.excluded_endpoint_via_clearance_via_ids)
         ):
             raise ValueError("PCB reference-plane measurement repeats an endpoint via")
         if not hole_vias <= endpoint_vias:
             raise ValueError("Reference-hole via context must name an observed track endpoint via")
+        if not excluded_vias <= endpoint_vias:
+            raise ValueError("Excluded via clearance must name an observed track endpoint via")
         return self
 
 
@@ -116,6 +129,7 @@ class PcbReferencePlaneCoverageEntry(StrictModel):
     minimum_track_length_um: PositiveCount
     minimum_referenced_fraction: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
     review_excluded_short_tracks: bool = False
+    exclude_centered_endpoint_via_clearances: bool = False
     tracks: tuple[PcbReferencePlaneTrackMeasurement, ...]
     excluded_short_track_uuids: tuple[NativePcbUuid, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -138,6 +152,10 @@ class PcbReferencePlaneCoverageEntry(StrictModel):
             raise ValueError("A reference-plane track cannot be measured and excluded")
         if self.review_excluded_short_tracks and excluded_ids and self.status != "INCOMPLETE":
             raise ValueError("Reviewed short reference-plane tracks must leave coverage incomplete")
+        if not self.exclude_centered_endpoint_via_clearances and any(
+            item.excluded_endpoint_via_clearance_via_ids for item in self.tracks
+        ):
+            raise ValueError("Endpoint-via clearance exclusions require the authored opt-in")
         minimum = Fraction(str(self.minimum_referenced_fraction))
         for item in self.tracks:
             if item.segment_length_nm < self.minimum_track_length_um * 1000:

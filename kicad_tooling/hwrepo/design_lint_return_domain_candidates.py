@@ -18,6 +18,7 @@ from .design_lint_return_candidate_evidence import (
     UnroledReturnLabelsEvidence,
 )
 from .design_lint_types import Candidate
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .return_nets import (
     is_return_like_net_name,
@@ -31,6 +32,7 @@ def return_domain_candidates(
     *,
     connector_coverage: ConnectorCoverageReport | None = None,
     reviewed_connector_references: tuple[str, ...] = (),
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Build review prompts for disconnected and similarly named return domains."""
     reviewed_connector_pins = source_matched_connector_pin_evidence(
@@ -49,6 +51,7 @@ def return_domain_candidates(
             observed,
             connector_coverage=connector_coverage,
             reviewed_connector_references=reviewed_connector_references,
+            netlist_sha256=netlist_sha256,
         )
     )
     found.extend(
@@ -56,6 +59,7 @@ def return_domain_candidates(
             observed,
             connector_coverage=connector_coverage,
             reviewed_connector_references=reviewed_connector_references,
+            netlist_sha256=netlist_sha256,
         )
     )
     connectors_with_unconnected_return = {

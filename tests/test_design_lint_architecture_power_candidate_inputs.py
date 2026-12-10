@@ -22,7 +22,7 @@ def test_power_candidate_input_lives_in_its_theme_owner() -> None:
     definitions = {node.name for node in owner_tree.body if isinstance(node, ast.ClassDef)}
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
-    assert "PowerCandidateInputs" in definitions
+    assert {"PowerCandidateInputs", "PowerCandidateScanInputs"} <= definitions
 
 
 def test_power_services_import_the_owner_and_legacy_paths_reexport_it() -> None:
@@ -30,7 +30,7 @@ def test_power_services_import_the_owner_and_legacy_paths_reexport_it() -> None:
     modules = (
         "design_lint_candidate_inputs",
         "design_lint_power_candidates",
-        "design_lint_evaluation_preparation",
+        "design_lint_candidate_input_preparation",
     )
 
     for module_name in modules:
@@ -50,4 +50,22 @@ def test_power_services_import_the_owner_and_legacy_paths_reexport_it() -> None:
     assert (
         design_lint_power_candidates.PowerCandidateInputs
         is design_lint_power_inputs.PowerCandidateInputs
+    )
+
+
+def test_power_scan_request_is_imported_from_its_theme_owner() -> None:
+    owner = "design_lint_power_inputs"
+    for module_name in ("design_lint_candidate_aggregation", "design_lint_power_candidates"):
+        path = REPO_ROOT / f"kicad_tooling/hwrepo/{module_name}.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        assert any(
+            isinstance(node, ast.ImportFrom)
+            and node.module == owner
+            and "PowerCandidateScanInputs" in {alias.name for alias in node.names}
+            for node in tree.body
+        ), module_name
+
+    assert (
+        design_lint_power_candidates.PowerCandidateScanInputs
+        is design_lint_power_inputs.PowerCandidateScanInputs
     )

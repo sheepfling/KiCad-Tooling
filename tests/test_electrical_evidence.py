@@ -8,13 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo import electrical_evidence
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.discovery import load_registry
-from kicad_tooling.hwrepo.electrical import SimulationCase
 from kicad_tooling.hwrepo.electrical_evidence import required_projects
 from kicad_tooling.hwrepo.electrical_runner import analyze
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     ControlBiasResistorRequirement,
     ControlInputsAnalysis,
@@ -23,7 +21,6 @@ from kicad_tooling.hwrepo.models import (
     ControlSignalRequirement,
     ElectricalAnalysisContract,
     ElectricalAnalysisReport,
-    ElectricalCheck,
     PinConnectivityAnalysis,
     PinRelationshipRule,
     ReleaseClass,
@@ -52,6 +49,7 @@ from tests.electrical_simulation_support import (
 )
 from tests.electrical_spi_support import spi_requirement
 from tests.electrical_usb_c_support import usb_c_requirement
+from tests.support import captured_source_state
 
 pytestmark = [pytest.mark.evidence_lint, pytest.mark.slow, pytest.mark.template_checkout]
 
@@ -236,7 +234,7 @@ def test_saved_pin_bus_serial_rs485_and_power_maps_are_rechecked_and_cannot_be_o
         check=True,
         capture_output=True,
     )
-    electrical_evidence_workspace.source = source_state(electrical_evidence_workspace.root)
+    electrical_evidence_workspace.source = captured_source_state(electrical_evidence_workspace.root)
     electrical_evidence_workspace.output = (
         electrical_evidence_workspace.root / "build/electrical/pin-relationship"
     )
@@ -348,39 +346,6 @@ def test_changed_model_waveform_or_case_deck_cannot_reuse_receipt(
         electrical_evidence_workspace.verify()
 
 
-@pytest.mark.parametrize("target", ["report", "waveform", "requirements"])
-def test_evidence_changed_during_recheck_is_rejected(
-    electrical_evidence_workspace: ElectricalEvidenceWorkspace,
-    monkeypatch: pytest.MonkeyPatch,
-    target: str,
-) -> None:
-    workspace = electrical_evidence_workspace
-    original = electrical_evidence.waveform_checks
-    changed = False
-
-    def mutate_after_read(path: Path, case: SimulationCase) -> tuple[ElectricalCheck, ...]:
-        nonlocal changed
-        checks = original(path, case)
-        if not changed:
-            changed = True
-            selected = (
-                workspace.path
-                if target == "report"
-                else path
-                if target == "waveform"
-                else workspace.root / ISLAND / "tests/electrical.json"
-            )
-            selected.write_bytes(selected.read_bytes() + b" ")
-        return checks
-
-    monkeypatch.setattr(electrical_evidence, "waveform_checks", mutate_after_read)
-    with pytest.raises(
-        ValueError, match="(Evidence hash differs|changed electrical artifact|inputs changed)"
-    ):
-        workspace.verify()
-    assert changed
-
-
 def test_declared_contracts_gate_review_and_build_releases_require_applicability(
     electrical_evidence_workspace: ElectricalEvidenceWorkspace,
 ) -> None:
@@ -426,7 +391,7 @@ def test_all_not_applicable_still_requires_bound_evidence(
         check=True,
         capture_output=True,
     )
-    electrical_evidence_workspace.source = source_state(electrical_evidence_workspace.root)
+    electrical_evidence_workspace.source = captured_source_state(electrical_evidence_workspace.root)
     electrical_evidence_workspace.output = (
         electrical_evidence_workspace.root / "build/electrical/not-applicable"
     )

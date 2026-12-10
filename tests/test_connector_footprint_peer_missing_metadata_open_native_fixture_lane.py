@@ -22,6 +22,8 @@ from kicad_tooling.ci_hosted_connector_return_fixture_sources import (
 from kicad_tooling.ci_hosted_connector_return_peer_missing_metadata_open import (
     CONTROL_CASE,
     FAULT_CASE,
+    PART_ID_CONTROL_CASE,
+    PART_ID_FAULT_CASE,
     RULE_ID,
     verify_footprint_alias_peer_missing_metadata_open_outlier,
 )
@@ -41,7 +43,7 @@ from tests.synthetic_design_lint_project import (
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
 
-FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE)
+FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE, PART_ID_FAULT_CASE, PART_ID_CONTROL_CASE)
 FIXTURE_PATHS = MappingProxyType(
     {
         FAULT_CASE: (
@@ -52,12 +54,22 @@ FIXTURE_PATHS = MappingProxyType(
             "connector-footprint-peer-missing-metadata-open-native",
             "control.kicad_sch",
         ),
+        PART_ID_FAULT_CASE: (
+            "connector-footprint-peer-missing-metadata-open-part-id-native",
+            "fault.kicad_sch",
+        ),
+        PART_ID_CONTROL_CASE: (
+            "connector-footprint-peer-missing-metadata-open-part-id-native",
+            "control.kicad_sch",
+        ),
     }
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
         FAULT_CASE: "ac23a42151b013689a6c90c66ba36da980f9798c670a553ab90983efb413e73e",
         CONTROL_CASE: "ea9380576e3dd2aaa3710935c28c7b38b14399a5954ecc939d1538dd1722d0f0",
+        PART_ID_FAULT_CASE: "b729d6717979ab61a961fe1080313315f0383c3c000fcdf07cb3bcbf4fcf8aec",
+        PART_ID_CONTROL_CASE: "594d33a94fe7dacf71dab1b91d753925270b5691259c984a1b6bda3776db9942",
     }
 )
 
@@ -88,6 +100,15 @@ def test_open_metadata_native_validator_checks_fault_and_control() -> None:
         CONTROL_CASE: missing_metadata_open_peer_netlist(
             target_assignments=("SHARED_PORT", "SHARED_PORT")
         ),
+        PART_ID_FAULT_CASE: missing_metadata_open_peer_netlist(
+            anchor_assignments=("ANCHOR_J1", "ANCHOR_J2"),
+            part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+        ),
+        PART_ID_CONTROL_CASE: missing_metadata_open_peer_netlist(
+            target_assignments=("SHARED_PORT", "SHARED_PORT"),
+            anchor_assignments=("ANCHOR_J1", "ANCHOR_J2"),
+            part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+        ),
     }
     context = cast(
         ConnectorReturnFixtureContext,
@@ -100,8 +121,9 @@ def test_open_metadata_native_validator_checks_fault_and_control() -> None:
 
     receipts = verify_footprint_alias_peer_missing_metadata_open_outlier(context)
 
-    assert tuple(receipts) == (FAULT_CASE,)
+    assert tuple(receipts) == (FAULT_CASE, PART_ID_FAULT_CASE)
     assert json.loads(receipts[FAULT_CASE])["rule_id"] == RULE_ID
+    assert json.loads(receipts[PART_ID_FAULT_CASE])["rule_id"] == RULE_ID
 
 
 @pytest.mark.native_kicad
@@ -158,6 +180,13 @@ def test_native_open_metadata_fault_and_control_are_repeatable(
     assert fault.status == "REVIEW"
     assert any(item.rule_id == RULE_ID for item in fault.findings)
     assert not any(item.rule_id == RULE_ID for item in control.findings)
+    part_id_fault = context.reports[PART_ID_FAULT_CASE, "first"]
+    part_id_control = context.reports[PART_ID_CONTROL_CASE, "first"]
+    assert part_id_fault.status == "REVIEW"
+    assert not any(item.rule_id == RULE_ID for item in part_id_control.findings)
+    part_id_finding = next(item for item in part_id_fault.findings if item.rule_id == RULE_ID)
+    assert part_id_finding.evidence["common_anchor_pin_numbers"] == ()
+    assert part_id_finding.evidence["part_id"] == ("SYNTHETIC-PEER-42",)
     for case in FIXTURE_CASES:
         assert (
             context.normalized_netlist_hashes[case, "first"]

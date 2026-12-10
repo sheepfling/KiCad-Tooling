@@ -10,6 +10,7 @@ from .mosfet_stress_models import (
     MosfetVoltageInterval,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 
 
 def _maximum_absolute_difference(
@@ -39,17 +40,9 @@ def _terminal_checks(
     base: str,
 ) -> tuple[tuple[ElectricalCheck, ...], bool]:
     terminals = _terminal_assignments(requirement)
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.known_pin_keys
     functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
 
     checks: list[ElectricalCheck] = []

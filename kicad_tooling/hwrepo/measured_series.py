@@ -8,6 +8,7 @@ import io
 import math
 import re
 import textwrap
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
@@ -15,22 +16,80 @@ from typing import Literal
 from uuid import uuid4
 
 from .artifact_access import read_regular_bytes
-from .contract_coach import receipt_directory
-from .contracts import write_model
+from .contracts import read_model, write_model
 from .evidence import digest_bytes
 from .measured_series_models import MeasuredChannel, MeasuredSeriesReport
 from .project_source_access import project_owned_source_path
+from .source_bound_receipt_publication import (
+    StagedReceiptDirectory,
+    staged_source_bound_receipt_from_factory,
+)
 
 MAX_SOURCE_BYTES = 8 * 1024 * 1024
 MAX_SAMPLES = 100_000
 MAX_CHANNELS = 8
 MAX_FIELD_CHARS = 256
+_SOURCE_CHANGED_DURING_IMPORT = "Source CSV changed during import"
+_SOURCE_UNAVAILABLE_AFTER_IMPORT = "Source CSV could not be rechecked after import"
 _TIME_SCALE = {
     "s": Decimal(1),
     "ms": Decimal("0.001"),
     "us": Decimal("0.000001"),
     "ns": Decimal("0.000000001"),
 }
+
+
+@dataclass(frozen=True, slots=True)
+class MeasuredSeriesFreshnessEvidence:
+    """Bind the staged import receipt to its captured CSV and report state."""
+
+    root: Path
+    project_id: str
+    source_path: Path
+    source: str
+    source_bytes: bytes
+    source_sha256: str
+    output_directory: Path
+    staging_directory: Path
+
+    def verify(self) -> None:
+        if not self.source_path.is_relative_to(self.root):
+            raise ValueError("Measured-series source escaped the selected checkout")
+        if digest_bytes(self.source_bytes) != self.source_sha256:
+            raise ValueError("Captured measurement bytes no longer match their source digest")
+        retained_source = read_regular_bytes(self.staging_directory / "source.csv").content
+        if retained_source != self.source_bytes:
+            raise ValueError("Staged measurement receipt does not retain the captured CSV")
+        report = read_model(self.staging_directory / "measured-series.json", MeasuredSeriesReport)
+        if (
+            report.project_id != self.project_id
+            or report.source != self.source
+            or report.source_sha256 != self.source_sha256
+            or report.output_directory != str(self.output_directory)
+        ):
+            raise ValueError("Staged measured-series report no longer matches its capture")
+        if report.artifacts_sha256.get("source.csv") != self.source_sha256:
+            raise ValueError("Measured-series report does not bind the retained source CSV")
+        for name, expected in report.artifacts_sha256.items():
+            relative = Path(name)
+            if relative.is_absolute() or len(relative.parts) != 1 or relative.name != name:
+                raise ValueError("Measured-series report contains an invalid artifact path")
+            actual = read_regular_bytes(self.staging_directory / relative).content
+            if digest_bytes(actual) != expected:
+                raise ValueError(f"Staged measured-series artifact changed: {name}")
+        try:
+            current, _ = read_regular_bytes(self.source_path, maximum=MAX_SOURCE_BYTES)
+        except (OSError, ValueError) as exc:
+            if _SOURCE_UNAVAILABLE_AFTER_IMPORT not in report.errors:
+                raise ValueError(
+                    "Source CSV became unavailable before receipt publication"
+                ) from exc
+        else:
+            if (
+                digest_bytes(current) != self.source_sha256
+                and _SOURCE_CHANGED_DURING_IMPORT not in report.errors
+            ):
+                raise ValueError("Source CSV changed after measured-series import")
 
 
 def parse_channel_mappings(values: tuple[str, ...]) -> tuple[MeasuredChannel, ...]:
@@ -235,55 +294,75 @@ def import_measured_series(
     if not time_column or time_column != time_column.strip() or len(time_column) > 80:
         raise ValueError("Select one exact time column")
     channels = parse_channel_mappings(channel_mappings)
-    source_path, source_name = project_owned_source_path(root, project_id, source, ".csv")
+    selected_source = project_owned_source_path(root, project_id, source, ".csv")
+    source_path = selected_source.absolute_path
+    source_name = selected_source.repository_path
     raw, _ = read_regular_bytes(source_path, maximum=MAX_SOURCE_BYTES)
     source_hash = digest_bytes(raw)
-    destination = receipt_directory(
+    target = output or Path("build/measured-series") / f"{project_id}-{uuid4().hex[:12]}"
+
+    def evidence_factory(
+        publication: StagedReceiptDirectory,
+    ) -> MeasuredSeriesFreshnessEvidence:
+        return MeasuredSeriesFreshnessEvidence(
+            root=root,
+            project_id=project_id,
+            source_path=source_path,
+            source=source_name,
+            source_bytes=raw,
+            source_sha256=source_hash,
+            output_directory=publication.output_directory,
+            staging_directory=publication.staging_directory,
+        )
+
+    with staged_source_bound_receipt_from_factory(
         root,
         project_id,
-        output or Path("build/measured-series") / f"{project_id}-{uuid4().hex[:12]}",
-    )
-    (destination / "source.csv").write_bytes(raw)
-    artifacts = {"source.csv": source_hash}
-    errors: list[str] = []
-    samples = 0
-    try:
-        times, values = parse_measured_samples(raw, time_column, time_unit, channels)
-        samples = len(times)
-        with (destination / "data.csv").open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.writer(stream)
-            writer.writerow(
-                [
-                    "time_utc_seconds" if time_unit == "iso8601" else "time_seconds",
-                    *(channel.column for channel in channels),
-                ]
-            )
-            for index, value in enumerate(times):
-                writer.writerow([str(value), *(str(group[index]) for group in values)])
-        _plot(destination, times, values, channels, source_name, source_hash, time_unit)
-    except (OSError, ValueError, OverflowError) as exc:
-        errors.append(str(exc))
-    for name in ("data.csv", "plot.png", "plot.svg"):
-        if (destination / name).is_file():
-            artifacts[name] = digest_bytes((destination / name).read_bytes())
-    try:
-        current, _ = read_regular_bytes(source_path, maximum=MAX_SOURCE_BYTES)
-        if digest_bytes(current) != source_hash:
-            errors.append("Source CSV changed during import")
-    except (OSError, ValueError):
-        errors.append("Source CSV could not be rechecked after import")
-    report = MeasuredSeriesReport(
-        status="FAIL" if errors else "PASS",
-        project_id=project_id,
-        source=source_name,
-        source_sha256=source_hash,
-        time_column=time_column,
-        time_unit=time_unit,
-        channels=channels,
-        samples=samples,
-        output_directory=str(destination),
-        errors=tuple(errors),
-        artifacts_sha256=artifacts,
-    )
-    write_model(destination / "measured-series.json", report)
+        target,
+        evidence_factory,
+    ) as (publication, _freshness):
+        destination = publication.staging_directory
+        (destination / "source.csv").write_bytes(raw)
+        artifacts = {"source.csv": source_hash}
+        errors: list[str] = []
+        samples = 0
+        try:
+            times, values = parse_measured_samples(raw, time_column, time_unit, channels)
+            samples = len(times)
+            with (destination / "data.csv").open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(
+                    [
+                        "time_utc_seconds" if time_unit == "iso8601" else "time_seconds",
+                        *(channel.column for channel in channels),
+                    ]
+                )
+                for index, value in enumerate(times):
+                    writer.writerow([str(value), *(str(group[index]) for group in values)])
+            _plot(destination, times, values, channels, source_name, source_hash, time_unit)
+        except (OSError, ValueError, OverflowError) as exc:
+            errors.append(str(exc))
+        for name in ("data.csv", "plot.png", "plot.svg"):
+            if (destination / name).is_file():
+                artifacts[name] = digest_bytes((destination / name).read_bytes())
+        try:
+            current, _ = read_regular_bytes(source_path, maximum=MAX_SOURCE_BYTES)
+            if digest_bytes(current) != source_hash:
+                errors.append(_SOURCE_CHANGED_DURING_IMPORT)
+        except (OSError, ValueError):
+            errors.append(_SOURCE_UNAVAILABLE_AFTER_IMPORT)
+        report = MeasuredSeriesReport(
+            status="FAIL" if errors else "PASS",
+            project_id=project_id,
+            source=source_name,
+            source_sha256=source_hash,
+            time_column=time_column,
+            time_unit=time_unit,
+            channels=channels,
+            samples=samples,
+            output_directory=str(publication.output_directory),
+            errors=tuple(errors),
+            artifacts_sha256=artifacts,
+        )
+        write_model(destination / "measured-series.json", report)
     return report

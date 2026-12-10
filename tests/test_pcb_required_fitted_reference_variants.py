@@ -6,6 +6,9 @@ from dataclasses import replace
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_pcb_required_fitted_candidate_evidence import (
+    PcbRequiredFittedReferenceReportFields,
+)
 from kicad_tooling.hwrepo.design_lint_pcb_required_fitted_reference_candidates import (
     pcb_required_fitted_reference_candidates,
 )
@@ -17,6 +20,7 @@ from kicad_tooling.hwrepo.pcb_component_inventory_models import (
     PcbVariantPopulationEvidence,
 )
 from kicad_tooling.hwrepo.pcb_component_population import (
+    PcbVariantNetlistReceipt,
     PcbVariantPopulationSource,
     PcbVariantPositionReceipt,
 )
@@ -30,12 +34,13 @@ from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
 )
 from kicad_tooling.hwrepo.pcb_variant_population_capture import PcbVariantPopulationCapture
 from tests.design_lint_fixtures.pcb_component_inventory import (
+    BOARD_SHA256,
     netlist,
     required_fitted_reference_coverage,
     snapshot,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
 RULE = "pcb.required_fitted_reference"
 FOOTPRINT = "Synthetic:Probe_Module"
 VARIANT = "Synthetic Assembly A"
@@ -81,8 +86,8 @@ def _variant_capture(source: PcbVariantPopulationSource) -> PcbVariantPopulation
         project_sha256="7" * 64,
         schematic_path="projects/synthetic/controller.kicad_sch",
         schematic_sha256="8" * 64,
-        board_path="projects/synthetic/controller.kicad_pcb",
-        board_sha256="9" * 64,
+        board_path="synthetic/controller.kicad_pcb",
+        board_sha256=BOARD_SHA256,
         kicad_version="10.0.5",
         image="registry.example/kicad:10.0.5@sha256:" + "a" * 64,
         board_variant_probe_path="build/design-lint/variant/probe.py",
@@ -95,6 +100,10 @@ def _variant_capture(source: PcbVariantPopulationSource) -> PcbVariantPopulation
     )
     source_with_receipt = replace(
         source,
+        netlist_receipt=PcbVariantNetlistReceipt(
+            path=evidence.netlist_path,
+            sha256=evidence.netlist_sha256,
+        ),
         position_receipt=PcbVariantPositionReceipt(
             path=evidence.board_all_positions_path,
             sha256=evidence.board_all_positions_sha256,
@@ -127,13 +136,14 @@ def test_named_variant_requirement_catches_matching_schematic_and_board_dnp() ->
     assert mismatch.violations == ("schematic_component_dnp", "board_footprint_dnp")
 
     (candidate,) = pcb_required_fitted_reference_candidates(coverage)
+    assert set(candidate.evidence) == set(PcbRequiredFittedReferenceReportFields.__annotations__)
     assert candidate.subject.startswith(f"U1 in variant '{VARIANT}'")
     assert candidate.evidence["variant"] == (VARIANT,)
     assert candidate.evidence["variant_evidence"] == (
         "tool=10.0.5@registry.example/kicad:10.0.5@sha256:" + "a" * 64,
         "project=projects/synthetic/controller.kicad_pro@" + "7" * 64,
         "schematic=projects/synthetic/controller.kicad_sch@" + "8" * 64,
-        "board=projects/synthetic/controller.kicad_pcb@" + "9" * 64,
+        "board=synthetic/controller.kicad_pcb@" + BOARD_SHA256,
         "variant_probe=build/design-lint/variant/probe.py@" + "b" * 64,
         "variant_request=build/design-lint/variant/request.json@" + "c" * 64,
         "variant_probe_command=build/design-lint/variant/probe.command.json@" + "d" * 64,
@@ -248,4 +258,26 @@ def test_complete_variant_capture_rejects_mismatched_position_export_receipt() -
     )
 
     with pytest.raises(ValueError, match="all-position export receipt"):
+        PcbVariantPopulationCapture(sources=(changed,), coverage=capture.coverage)
+
+
+def test_complete_variant_capture_rejects_mismatched_netlist_receipt() -> None:
+    source = PcbVariantPopulationSource(
+        variant=VARIANT,
+        netlist=netlist(components={"U1": FOOTPRINT}),
+        board_references=("U1",),
+        fitted_board_references=("U1",),
+    )
+    capture = _variant_capture(source)
+    captured_source = capture.sources[0]
+    assert captured_source.netlist_receipt is not None
+    changed = replace(
+        captured_source,
+        netlist_receipt=PcbVariantNetlistReceipt(
+            path=captured_source.netlist_receipt.path,
+            sha256="f" * 64,
+        ),
+    )
+
+    with pytest.raises(ValueError, match="captured netlist receipt"):
         PcbVariantPopulationCapture(sources=(changed,), coverage=capture.coverage)

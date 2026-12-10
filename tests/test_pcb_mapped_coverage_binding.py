@@ -42,7 +42,7 @@ from tests.design_lint_fixtures.pcb_switching_loop import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.return_path_lint]
 
 
-def test_switching_loop_requires_current_map_and_board() -> None:
+def test_switching_loop_requires_current_map_board_and_netlist() -> None:
     mapped = switching_loop_mapping()
     measured = switching_loop_coverage(mapped, switching_loop_snapshot())
     board_path = "projects/synthetic/board.kicad_pcb"
@@ -56,6 +56,13 @@ def test_switching_loop_requires_current_map_and_board() -> None:
         DesignLintPolicy(pcb_switching_loop_map=mapped),
         pcb_switching_loop_coverage=measured,
     )
+    stale_netlist = switching_loop_coach().model_copy(update={"netlist_sha256": "e" * 64})
+    stale_netlist_report = evaluate(
+        "synthetic-loop",
+        stale_netlist,
+        DesignLintPolicy(pcb_switching_loop_map=mapped),
+        pcb_switching_loop_coverage=measured,
+    )
     stale_map = mapped.model_copy(update={"basis": "Changed authored map"})
     stale_map_report = evaluate(
         "synthetic-loop",
@@ -65,10 +72,14 @@ def test_switching_loop_requires_current_map_and_board() -> None:
     )
 
     assert stale_source_report.pcb_switching_loop.status == "BLOCKED"
+    assert stale_netlist_report.pcb_switching_loop.status == "BLOCKED"
+    assert stale_netlist_report.pcb_switching_loop.entries == ()
+    assert stale_netlist_report.pcb_switching_loop.map_sha256 is not None
+    assert "current native netlist" in (stale_netlist_report.pcb_switching_loop.issue or "")
     assert stale_map_report.pcb_switching_loop.status == "BLOCKED"
 
 
-def test_reference_plane_requires_current_map_and_board() -> None:
+def test_reference_plane_requires_current_map_board_and_netlist() -> None:
     mapped = reference_plane_mapping()
     measured = reference_plane_report(mapped, reference_plane_snapshot(track()))
     board_path = "projects/synthetic/board.kicad_pcb"
@@ -82,6 +93,13 @@ def test_reference_plane_requires_current_map_and_board() -> None:
         DesignLintPolicy(pcb_reference_plane_map=mapped),
         pcb_reference_plane_coverage=measured,
     )
+    stale_netlist = reference_plane_coach().model_copy(update={"netlist_sha256": "e" * 64})
+    stale_netlist_report = evaluate(
+        "synthetic-plane",
+        stale_netlist,
+        DesignLintPolicy(pcb_reference_plane_map=mapped),
+        pcb_reference_plane_coverage=measured,
+    )
     stale_map = mapped.model_copy(update={"basis": "Changed authored map"})
     stale_map_report = evaluate(
         "synthetic-plane",
@@ -91,6 +109,10 @@ def test_reference_plane_requires_current_map_and_board() -> None:
     )
 
     assert stale_source_report.pcb_reference_plane.status == "BLOCKED"
+    assert stale_netlist_report.pcb_reference_plane.status == "BLOCKED"
+    assert stale_netlist_report.pcb_reference_plane.entries == ()
+    assert stale_netlist_report.pcb_reference_plane.map_sha256 is not None
+    assert "current native netlist" in (stale_netlist_report.pcb_reference_plane.issue or "")
     assert stale_map_report.pcb_reference_plane.status == "BLOCKED"
 
 

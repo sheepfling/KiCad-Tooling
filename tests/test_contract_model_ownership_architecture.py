@@ -6,6 +6,7 @@ import ast
 
 import pytest
 
+from kicad_tooling.hwrepo import models as contract_registry
 from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport, ContractDifference
 from kicad_tooling.hwrepo.models import (
     CheckEvidence as RegistryCheckEvidence,
@@ -24,6 +25,12 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.hwrepo.native_project_validation_models import CheckEvidence, ValidationSummary
 from kicad_tooling.hwrepo.netlist_contract_models import (
     ComponentContract,
+    NativeLibraryName,
+    NativeLibraryPartIdentity,
+    NativeLibraryPartName,
+    NativeLibraryPartPinIndex,
+    NativeLibraryPinMetadata,
+    NativePinNumber,
     NetlistContract,
 )
 from kicad_tooling.hwrepo.project_models import ComponentContract as ProjectComponentContract
@@ -39,6 +46,12 @@ pytestmark = [
 _CONTRACT_OWNERS = {
     "ComponentContract": "netlist_contract_models",
     "NetlistContract": "netlist_contract_models",
+    "NativeLibraryName": "netlist_contract_models",
+    "NativeLibraryPartIdentity": "netlist_contract_models",
+    "NativeLibraryPartName": "netlist_contract_models",
+    "NativeLibraryPartPinIndex": "netlist_contract_models",
+    "NativeLibraryPinMetadata": "netlist_contract_models",
+    "NativePinNumber": "netlist_contract_models",
     "CheckEvidence": "native_project_validation_models",
     "ValidationSummary": "native_project_validation_models",
     "ContractCoachReport": "contract_coach_models",
@@ -62,10 +75,13 @@ def test_contract_owners_are_small_and_keep_domain_dependencies() -> None:
             "pydantic",
             "model_primitives",
             "netlist_contract_inputs",
+            "types",
+            "typing",
         },
         "native_project_validation_models.py": {
             "collections.abc",
             "pathlib",
+            "types",
             "typing",
             "pydantic",
             "model_primitives",
@@ -73,7 +89,6 @@ def test_contract_owners_are_small_and_keep_domain_dependencies() -> None:
             "source_state_models",
         },
         "contract_coach_models.py": {
-            "collections.abc",
             "typing",
             "pydantic",
             "command_evidence_models",
@@ -82,10 +97,17 @@ def test_contract_owners_are_small_and_keep_domain_dependencies() -> None:
             "netlist_contract_models",
             "project_models",
             "return_net_models",
+            "source_state_models",
         },
     }
     expected_classes = {
-        "netlist_contract_models.py": {"ComponentContract", "NetlistContract"},
+        "netlist_contract_models.py": {
+            "ComponentContract",
+            "NetlistContract",
+            "NativeLibraryPartIdentity",
+            "NativeLibraryPartPinIndex",
+            "NativeLibraryPinMetadata",
+        },
         "native_project_validation_models.py": {
             "NativeProjectValidationRequest",
             "CheckEvidence",
@@ -185,6 +207,20 @@ def test_legacy_registry_and_project_exports_preserve_contract_identity() -> Non
     assert RegistryContractCoachReport.model_validate_json(report.model_dump_json()) == report
 
 
+def test_native_library_pin_models_stay_in_the_netlist_owner() -> None:
+    assert tuple(NativeLibraryPartIdentity.model_fields) == ("library_name", "part_name")
+    for model in (
+        NativeLibraryPartIdentity,
+        NativeLibraryPartPinIndex,
+        NativeLibraryPinMetadata,
+    ):
+        assert model.__module__ == "kicad_tooling.hwrepo.netlist_contract_models"
+        assert not hasattr(contract_registry, model.__name__)
+    for alias in (NativeLibraryName, NativeLibraryPartName, NativePinNumber):
+        assert alias.__module__ == "kicad_tooling.hwrepo.netlist_contract_models"
+        assert not hasattr(contract_registry, alias.__name__)
+
+
 def test_production_contract_consumers_import_from_their_domain_owner() -> None:
     roots = (REPO_ROOT / "kicad_tooling", REPO_ROOT / "scripts")
     excluded = {
@@ -221,7 +257,18 @@ def test_production_contract_consumers_import_from_their_domain_owner() -> None:
                     legacy_imports.append(f"{location}:{node.lineno}")
                 if node.module and node.module.endswith("netlist_contract_models"):
                     owner_names.update(
-                        selected.intersection({"ComponentContract", "NetlistContract"})
+                        selected.intersection(
+                            {
+                                "ComponentContract",
+                                "NetlistContract",
+                                "NativeLibraryName",
+                                "NativeLibraryPartIdentity",
+                                "NativeLibraryPartName",
+                                "NativeLibraryPartPinIndex",
+                                "NativeLibraryPinMetadata",
+                                "NativePinNumber",
+                            }
+                        )
                     )
                 if node.module and node.module.endswith("native_project_validation_models"):
                     owner_names.update(

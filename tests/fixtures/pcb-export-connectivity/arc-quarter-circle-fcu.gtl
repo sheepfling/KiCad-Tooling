@@ -1,0 +1,15 @@
+%TF.GenerationSoftware,KiCad-Team-Tooling,Synthetic,1.0*%
+%TF.FileFunction,Copper,L1,Top*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+%MOMM*%
+%LPD*%
+%TA.AperFunction,Conductor*%
+%ADD10C,0.200000*%
+%TO.N,ARC_NET*%
+D10*
+G75*
+G03*
+X10000000Y00000000D02*
+X00000000Y10000000I-10000000J00000000D01*
+M02*

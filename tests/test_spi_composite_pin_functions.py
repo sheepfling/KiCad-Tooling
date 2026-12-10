@@ -12,12 +12,18 @@ from kicad_tooling.ci_hosted_digital_peer_spi_roster import (
     verify_spi_composite_alias_coverage,
 )
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.models import ComponentContract, DesignLintPolicy, NetlistContract
 from kicad_tooling.hwrepo.spi_models import SpiAnalysis
 from kicad_tooling.hwrepo.spi_participants import SpiRosterContext, unmapped_spi_participants
 from tests.spi_participant_support import coach, spi_netlist, spi_roster
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+
+_SOURCE_IDENTITY = ElectricalContractSourceIdentity(
+    path="projects/synthetic-spi-roster/electrical.json",
+    sha256="b" * 64,
+)
 
 
 @pytest.mark.design_lint_rule(rule_id="bus.spi_unmapped_participant")
@@ -26,14 +32,14 @@ def test_combo_interface_spi_aliases_are_reviewed_but_i2c_only_names_are_not() -
     context = SpiRosterContext(
         state="required",
         analysis=spi_roster(device_references=("U2", "U3")),
-        source_path="projects/synthetic-spi-roster/electrical.json",
-        source_sha256="b" * 64,
+        source_identity=_SOURCE_IDENTITY,
     )
 
     report = evaluate(
         "synthetic-spi-roster",
         coach(source),
         DesignLintPolicy(),
+        electrical_contract_source_identity=_SOURCE_IDENTITY,
         spi_roster=context,
     )
     finding = next(
@@ -61,11 +67,17 @@ def test_combo_interface_spi_alias_review_is_stable_and_roster_entry_clears_it()
         netlist: NetlistContract,
         roster: SpiAnalysis,
     ) -> dict[str, tuple[str, dict[str, tuple[str, ...]]]]:
+        context = SpiRosterContext(
+            state="required",
+            analysis=roster,
+            source_identity=_SOURCE_IDENTITY,
+        )
         report = evaluate(
             "synthetic-spi-roster",
             coach(netlist),
             DesignLintPolicy(),
-            spi_roster=SpiRosterContext(state="required", analysis=roster),
+            electrical_contract_source_identity=_SOURCE_IDENTITY,
+            spi_roster=context,
         )
         return {
             item.subject: (item.fingerprint, item.evidence)

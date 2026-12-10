@@ -95,6 +95,30 @@ def test_every_metadata_state_rejects_a_changed_native_assignment_source() -> No
             replace(source, source=changed_source)
 
 
+def test_unanchored_missing_metadata_evidence_rejects_changed_shared_part_id() -> None:
+    observed = missing_metadata_open_peer_netlist(
+        anchor_assignments=("ANCHOR_A", "ANCHOR_B"),
+        part_ids=("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-42"),
+    )
+    candidate = connector_footprint_peer_pin_missing_metadata_open_outliers(observed)[0]
+    source = candidate.source_evidence
+
+    for changed_ids in ((None, None), ("SYNTHETIC-PEER-42", "SYNTHETIC-PEER-43")):
+        changed_components = {
+            reference: source.source.observed.components[reference].model_copy(
+                update={"part_id": part_id}
+            )
+            for reference, part_id in zip(("J1", "J2"), changed_ids, strict=True)
+        }
+        changed_netlist = source.source.observed.model_copy(
+            update={"components": changed_components}
+        )
+        changed_source = replace(source.source, observed=changed_netlist)
+
+        with pytest.raises(ValueError, match="identity"):
+            replace(source, source=changed_source)
+
+
 def test_known_metadata_projection_preserves_native_text_spacing() -> None:
     source = peer_metadata_divergence_netlist(target_assignments=("UART_RX_NET", None))
     observed = source.model_copy(

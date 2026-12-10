@@ -6,10 +6,13 @@ import hashlib
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol, TypedDict, cast
+from typing import Literal, Protocol, TypeAlias, TypedDict, cast
 
 import pcbnew as _pcbnew  # type: ignore[import-not-found]
+
+JsonValue: TypeAlias = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
 
 
 class VariantBoard(Protocol):
@@ -32,14 +35,57 @@ class VariantProbeSnapshot(TypedDict):
     variants: list[VariantPresence]
 
 
-class RawVariantProbeRequest(TypedDict, total=False):
-    schema_version: object
-    board_sha256: object
-    project_sha256: object
-    variants: object
+@dataclass(frozen=True, slots=True)
+class VariantProbeRequest:
+    """Validated request fields needed by the isolated native probe."""
+
+    schema_version: Literal["1"]
+    board_sha256: str
+    project_sha256: str
+    variants: tuple[str, ...]
 
 
 native_pcbnew = cast(NativePcbnew, _pcbnew)
+
+
+def _unique_object(pairs: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
+    decoded: dict[str, JsonValue] = {}
+    for key, value in pairs:
+        if key in decoded:
+            raise ValueError(f"Variant request contains duplicate JSON key {key!r}")
+        decoded[key] = value
+    return decoded
+
+
+def decode_variant_probe_request(raw: JsonValue, board_sha256: str) -> VariantProbeRequest:
+    """Validate the exact request schema and bind it to the loaded board bytes."""
+    expected_fields = {"schema_version", "board_sha256", "project_sha256", "variants"}
+    if not isinstance(raw, dict) or set(raw) != expected_fields:
+        raise ValueError("Variant request is malformed or bound to a different PCB source")
+    if raw.get("schema_version") != "1":
+        raise ValueError("Variant request uses an unsupported schema")
+    if raw.get("board_sha256") != board_sha256:
+        raise ValueError("Variant request is bound to a different PCB source")
+
+    project_sha256 = raw.get("project_sha256")
+    if not isinstance(project_sha256, str) or re.fullmatch(r"[0-9a-f]{64}", project_sha256) is None:
+        raise ValueError("Variant request project source hash is malformed")
+    raw_variants = raw.get("variants")
+    if not isinstance(raw_variants, list):
+        raise TypeError("Variant request names are not a list")
+    if any(not isinstance(name, str) or not name.strip() for name in raw_variants):
+        raise ValueError("Variant request contains a blank or non-text name")
+    variants = cast(list[str], raw_variants)
+    if not variants:
+        raise ValueError("Variant request must contain at least one variant")
+    if len({name.casefold() for name in variants}) != len(variants):
+        raise ValueError("Variant request contains duplicate case-insensitive names")
+    return VariantProbeRequest(
+        schema_version="1",
+        board_sha256=board_sha256,
+        project_sha256=project_sha256,
+        variants=tuple(variants),
+    )
 
 
 def main(arguments: list[str] | None = None) -> None:
@@ -49,48 +95,21 @@ def main(arguments: list[str] | None = None) -> None:
         raise SystemExit("usage: native_pcb_variant_probe.py BOARD REQUEST OUTPUT")
     board_path, request_path, output_path = (Path(value) for value in values)
     board_sha256 = hashlib.sha256(board_path.read_bytes()).hexdigest()
-    raw_request: object = json.loads(request_path.read_text(encoding="utf-8"))
-    if not isinstance(raw_request, dict):
-        raise TypeError("Variant request is malformed or bound to a different PCB source")
-    request = cast(RawVariantProbeRequest, raw_request)
-    project_sha256 = request.get("project_sha256")
-    raw_variants = request.get("variants")
-    issues: list[str] = []
-    if set(request) != {"schema_version", "board_sha256", "project_sha256", "variants"}:
-        issues.append("unexpected request fields")
-    if request.get("schema_version") != "1":
-        issues.append("unsupported request schema")
-    if request.get("board_sha256") != board_sha256:
-        issues.append("board source hash mismatch")
-    project_hash_valid = (
-        isinstance(project_sha256, str)
-        and re.fullmatch(r"[0-9a-f]{64}", project_sha256) is not None
+    raw_request: JsonValue = json.loads(
+        request_path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object
     )
-    if not project_hash_valid:
-        issues.append("project source hash is malformed")
-    if not isinstance(raw_variants, list):
-        issues.append("variant names are not a list")
-    if issues:
-        raise ValueError(
-            "Variant request is malformed or bound to a different PCB source: " + "; ".join(issues)
-        )
-    variants = cast(list[object], raw_variants)
-    if any(not isinstance(item, str) or not item.strip() for item in variants):
-        raise ValueError("Variant request contains a blank or non-text name")
-    names = cast(list[str], variants)
-    if len({name.casefold() for name in names}) != len(names):
-        raise ValueError("Variant request contains duplicate case-insensitive names")
+    request = decode_variant_probe_request(raw_request, board_sha256)
 
     board = native_pcbnew.LoadBoard(str(board_path))
     if board is None:
         raise ValueError("KiCad could not load the requested PCB source")
-    project_sha256_value = cast(str, project_sha256)
     observed: VariantProbeSnapshot = {
         "schema_version": "1",
         "board_sha256": board_sha256,
-        "project_sha256": project_sha256_value,
+        "project_sha256": request.project_sha256,
         "variants": [
-            {"name": name, "present_on_board": bool(board.HasVariant(name))} for name in names
+            {"name": name, "present_on_board": bool(board.HasVariant(name))}
+            for name in request.variants
         ],
     }
     output_path.write_text(

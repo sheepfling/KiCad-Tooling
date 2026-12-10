@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 from .spi_participants import is_spi_ic_reference, spi_signal_role_and_channel
 
 
@@ -49,14 +53,8 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    nets_by_pin = netlist_pin_net_index(observed)
+    pin_types = netlist_pin_electrical_type_index(observed)
 
     role_pins: dict[tuple[str, str, str], list[SpiRolePinAssignment]] = {}
     for pin, function in observed.pin_functions.items():
@@ -69,7 +67,10 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
             continue
         role, channel = role_channel
         assignments = tuple(
-            sorted(nets_by_pin.get(pin.casefold(), ()), key=lambda item: (item.casefold(), item))
+            sorted(
+                nets_by_pin.get(pin.casefold(), frozenset()),
+                key=lambda item: (item.casefold(), item),
+            )
         )
         role_pins.setdefault((reference_key, channel, role), []).append(
             SpiRolePinAssignment(

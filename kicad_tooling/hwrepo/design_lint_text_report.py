@@ -16,7 +16,7 @@ def text_report(report: DesignLintReport) -> str:
         f"Native summary: {report.native_summary or 'unavailable'}",
         f"Validation summary status: {report.native_status or 'unavailable'}",
     ]
-    if report.status == "BLOCKED" and not report.findings:
+    if report.status == "BLOCKED":
         lines.append("Findings: unavailable or incomplete because evaluation is blocked")
     if report.project_manifest_sha256:
         lines.append(f"Project manifest SHA-256: {report.project_manifest_sha256}")
@@ -91,7 +91,8 @@ def text_report(report: DesignLintReport) -> str:
     lines.extend(connector_peer_report_lines(report))
     for finding in report.findings:
         lines.append(
-            f"{finding.disposition} [{finding.rule_id}] {finding.subject} ({finding.fingerprint})"
+            f"{finding.disposition} [{finding.rule_id}] (mode: {finding.mode}) "
+            f"{finding.subject} ({finding.fingerprint})"
         )
         lines.append(f"  {finding.message}")
         for name, related in finding.evidence.items():

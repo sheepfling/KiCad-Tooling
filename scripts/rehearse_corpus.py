@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 import time
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime
 from itertools import repeat
@@ -31,82 +30,31 @@ from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.rehearsal_models import (
     CORPUS_INVENTORY_ADAPTER,
     CORPUS_QUEUE_ADAPTER,
+    REHEARSAL_RESULT_ADAPTER,
+    REHEARSAL_STAGE_RECEIPT_ADAPTER,
+    REHEARSAL_SUMMARY_ADAPTER,
     TOOL_REPORT_ADAPTER,
     CorpusFixture,
     CorpusGroup,
     CorpusInventory,
     CorpusQueue,
+    ObservedToolStatus,
     RehearsalResult,
     RehearsalStage,
+    RehearsalStageName,
     RehearsalStageReceipt,
     RehearsalSummary,
     ToolReport,
 )
-
-NOT_EXERCISED = (
-    "transient_and_frequency_simulations",
-    "reviewed_part_selection",
-    "cad_download_and_import",
-    "release_revision_package_and_restore",
+from kicad_tooling.hwrepo.rehearsal_reporting import (
+    NOT_EXERCISED,
 )
-
-
-def save(path: Path, value: JsonValue) -> None:
-    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
-
-
-def write_report(output: Path, summary: RehearsalSummary) -> None:
-    counts = Counter(
-        (stage["stage"], stage["status"])
-        for result in summary["results"]
-        for stage in result["stages"]
-    )
-    lines = [
-        "# Corpus rehearsal",
-        "",
-        f"Run state: **{summary['status']}**.",
-        "",
-        f"Recorded {summary['completed']} of {summary['selected']} selected entry points.",
-        "RECORDED means the attempts have receipts; it does not mean the designs passed.",
-        "This rehearsal does not authorize manufacturing or purchasing.",
-        "",
-        "## Stage outcomes",
-        "",
-        "| Stage | Result | Count |",
-        "| :--- | :--- | ---: |",
-    ]
-    for (stage, status), count in sorted(counts.items()):
-        lines.append(f"| {stage} | {status} | {count} |")
-    lines += [
-        "",
-        "## Coverage still needed",
-        "",
-        "These lifecycle stages are NOT_RUN by this corpus driver, including with --native:",
-        "",
-    ]
-    lines.extend(f"- {name}" for name in NOT_EXERCISED)
-    lines += [
-        "",
-        "Grounding and static budgets are checked only when authored requirements exist.",
-        "A parts checklist is not a completed purchasing BOM or an approved substitution.",
-        "Use the separate quality-gate rehearsal and record engineering review gaps.",
-        "",
-        "## Per-project evidence",
-        "",
-        "Each linked receipt contains exact commands, JSON stdout, stderr and timings.",
-        "Read integrity-before.json and integrity-after.json for source preservation.",
-        "",
-        "| Fixture | Repository | Stages |",
-        "| :--- | :--- | :--- |",
-    ]
-    for result in summary["results"]:
-        fixture = result["fixture"]
-        states = "; ".join(f"{stage['stage']}: {stage['status']}" for stage in result["stages"])
-        repository = fixture["repository"].replace("|", "&#124;")
-        lines.append(
-            f"| [{fixture['id']}]({fixture['id']}/result.json) | {repository} | {states} |"
-        )
-    (output / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+from kicad_tooling.hwrepo.rehearsal_reporting import (
+    save_rehearsal_json as save,
+)
+from kicad_tooling.hwrepo.rehearsal_reporting import (
+    write_rehearsal_report as write_report,
+)
 
 
 def signature(value: JsonValue) -> str:
@@ -170,7 +118,13 @@ def environment() -> dict[str, str]:
     }
 
 
-def run(output: Path, name: str, root: Path, *args: str, timeout: int = 300) -> RehearsalStage:
+def run(
+    output: Path,
+    name: RehearsalStageName,
+    root: Path,
+    *args: str,
+    timeout: int = 300,
+) -> RehearsalStage:
     command = [
         sys.executable,
         "-I",
@@ -204,22 +158,25 @@ def run(output: Path, name: str, root: Path, *args: str, timeout: int = 300) -> 
     report: ToolReport = TOOL_REPORT_ADAPTER.validate_python({}, strict=True)
     try:
         report = TOOL_REPORT_ADAPTER.validate_python(json.loads(stdout), strict=True)
-        report_status: str | None = report.get("status")
-        if not isinstance(report_status, str):
+        report_status: ObservedToolStatus | None = report.get("status")
+        if report_status is None:
             raise TypeError("Expected a structured workflow status")
         error = None
     except (ValueError, TypeError) as exc:
         report, error = TOOL_REPORT_ADAPTER.validate_python({}, strict=True), str(exc)
-    result: RehearsalStageReceipt = {
-        "stage": name,
-        "command": command,
-        "returncode": code,
-        "status": report.get("status"),
-        "parse_error": error,
-        "elapsed_seconds": round(time.monotonic() - started, 3),
-        "run_directory": report.get("run_directory"),
-        "findings": report.get("findings", []),
-    }
+    result: RehearsalStageReceipt = REHEARSAL_STAGE_RECEIPT_ADAPTER.validate_python(
+        {
+            "stage": name,
+            "command": command,
+            "returncode": code,
+            "status": report.get("status"),
+            "parse_error": error,
+            "elapsed_seconds": round(time.monotonic() - started, 3),
+            "run_directory": report.get("run_directory"),
+            "findings": report.get("findings", []),
+        },
+        strict=True,
+    )
     save(output / f"{name}.json", result)
     return {**result, "report": report}
 
@@ -348,6 +305,7 @@ def execute_one(
             result["status"] = "RUNNER_ERROR"
     except (KeyError, OSError, ValueError, subprocess.SubprocessError) as exc:
         result.update(status="RUNNER_ERROR", error=f"{type(exc).__name__}: {exc}")
+    result = REHEARSAL_RESULT_ADAPTER.validate_python(result, strict=True)
     save(receipt / "result.json", result)
     print(
         f"rehearsal: {fixture_id} {result['status']} "
@@ -470,14 +428,17 @@ def main() -> int:
         )
         else "INCOMPLETE"
     )
-    summary: RehearsalSummary = {
-        "status": status,
-        "completed": len(results),
-        "selected": len(fixtures),
-        "build_authorized": False,
-        "results": sorted(results, key=lambda row: row["fixture"]["id"]),
-        "not_exercised": list(NOT_EXERCISED),
-    }
+    summary: RehearsalSummary = REHEARSAL_SUMMARY_ADAPTER.validate_python(
+        {
+            "status": status,
+            "completed": len(results),
+            "selected": len(fixtures),
+            "build_authorized": False,
+            "results": sorted(results, key=lambda row: row["fixture"]["id"]),
+            "not_exercised": list(NOT_EXERCISED),
+        },
+        strict=True,
+    )
     save(output / "summary.json", summary)
     write_report(output, summary)
     print(f"rehearsal: {status}; receipts {output}", flush=True)

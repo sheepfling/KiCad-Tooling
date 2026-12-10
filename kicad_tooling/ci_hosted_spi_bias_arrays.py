@@ -17,6 +17,7 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_policy_models import DesignLintPolicy
+from .hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .hwrepo.evidence import digest
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.spi_contract import spi_checks
@@ -139,8 +140,10 @@ def spi_bias_array_fixture_lane(
     roster = SpiRosterContext(
         state="required",
         analysis=analysis,
-        source_path=contract_path.relative_to(repository).as_posix(),
-        source_sha256=contract_sha256,
+        source_identity=ElectricalContractSourceIdentity(
+            path=contract_path.relative_to(repository).as_posix(),
+            sha256=contract_sha256,
+        ),
     )
     normalized_hashes: dict[tuple[str, str], str] = {}
     raw_hashes: dict[tuple[str, str], str] = {}

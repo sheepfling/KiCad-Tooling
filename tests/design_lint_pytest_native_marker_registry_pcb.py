@@ -14,6 +14,14 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_pcb_switching_loop_geometry.py": frozenset({"pcb_lint", "return_path_lint"}),
         "test_pcb_switching_loop_routes.py": frozenset({"pcb_lint", "return_path_lint"}),
         "test_pcb_return_path_native_fixture_lane.py": frozenset({"pcb_lint", "return_path_lint"}),
+        "test_pcb_export_lint_native_fixture_lane.py": frozenset(
+            {"evidence_lint", "parity_lint", "pcb_lint", "return_path_lint"}
+        ),
+        "test_pcb_export_lint_pin_relationship_native_fixture_lane.py": frozenset(
+            {"evidence_lint", "parity_lint", "pcb_lint"}
+        ),
+        "test_pcb_gerber_x2_arc_native.py": frozenset({"evidence_lint", "pcb_lint"}),
+        "test_pcb_gerber_x2_regions_native.py": frozenset({"evidence_lint", "pcb_lint"}),
         "test_pcb_access_fixture_lane.py": frozenset({"pcb_lint"}),
         "test_pcb_touch_pad_clearance.py": frozenset({"pcb_lint"}),
         "test_design_lint_determinism_pcb_touch_pad_clearance.py": frozenset({"pcb_lint"}),

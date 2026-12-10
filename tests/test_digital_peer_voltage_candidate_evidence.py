@@ -10,14 +10,17 @@ import pytest
 from kicad_tooling.hwrepo.design_lint_digital_peer_voltage_candidate_evidence import (
     DigitalPeerVoltageCandidate,
     DigitalPeerVoltageFindingEvidence,
+    digital_peer_voltage_finding_evidence,
     project_digital_peer_voltage_evidence,
 )
+from kicad_tooling.hwrepo.digital_peer_voltage_models import DigitalPeerVoltageScopeEvidence
 from kicad_tooling.hwrepo.digital_peer_voltage_types import (
     DigitalPeerLink,
     DigitalPeerVoltageLintContext,
     DigitalPeerVoltageReview,
     VoltageNamedRail,
 )
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 
 
 def _source(interface: Literal["SPI", "serial"]) -> DigitalPeerVoltageFindingEvidence:
@@ -49,10 +52,12 @@ def _source(interface: Literal["SPI", "serial"]) -> DigitalPeerVoltageFindingEvi
     )
     scope = DigitalPeerVoltageLintContext(
         state="required",
-        source_path="electrical/digital-peer-voltage.toml",
-        source_sha256="a" * 64,
+        source_identity=ElectricalContractSourceIdentity(
+            path="electrical/digital-peer-voltage.toml",
+            sha256="a" * 64,
+        ),
     )
-    return DigitalPeerVoltageFindingEvidence(peer=peer, scope=scope)
+    return digital_peer_voltage_finding_evidence(peer, scope)
 
 
 @pytest.mark.parametrize(
@@ -124,7 +129,7 @@ def test_unconfigured_voltage_map_keeps_only_its_explicit_state(
     source = _source(interface)
     unconfigured = DigitalPeerVoltageFindingEvidence(
         peer=source.peer,
-        scope=DigitalPeerVoltageLintContext(state="not_configured"),
+        scope=DigitalPeerVoltageScopeEvidence(state="not_configured"),
     )
 
     evidence = project_digital_peer_voltage_evidence(unconfigured).evidence

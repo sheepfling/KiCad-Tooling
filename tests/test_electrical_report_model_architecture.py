@@ -11,6 +11,10 @@ import pytest
 
 from kicad_tooling.hwrepo import electrical_report_models, models
 from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
+from kicad_tooling.hwrepo.project_configuration_identity_models import (
+    ProjectConfigurationFileIdentity,
+    ProjectConfigurationIdentity,
+)
 from kicad_tooling.hwrepo.source_state_models import SourceState
 
 pytestmark = pytest.mark.architecture
@@ -48,6 +52,7 @@ def test_electrical_report_owner_has_only_evidence_and_primitive_dependencies() 
         "pydantic",
         "command_evidence_models",
         "model_primitives",
+        "project_configuration_identity_models",
         "source_state_models",
         "types",
     }
@@ -75,6 +80,51 @@ def test_production_consumers_import_electrical_reports_from_the_owner() -> None
                 violations.append(f"{path.relative_to(_ROOT)}:{node.lineno}: {sorted(misplaced)}")
 
     assert not violations, "Import electrical reports from their owner: " + "; ".join(violations)
+
+
+def test_electrical_report_schema_two_roundtrips_configuration_identity() -> None:
+    identity = ProjectConfigurationIdentity(
+        project_id="board",
+        toolchain_id="kicad-10",
+        project_manifest=ProjectConfigurationFileIdentity(
+            path="projects/board/project.json", sha256="a" * 64
+        ),
+        checks_contract=ProjectConfigurationFileIdentity(
+            path="projects/board/tests/contract.json", sha256="b" * 64
+        ),
+        toolchains_catalog=ProjectConfigurationFileIdentity(
+            path="catalog/toolchains.json", sha256="c" * 64
+        ),
+    )
+    report = electrical_report_models.ElectricalAnalysisReport(
+        schema_version="2",
+        project_id="board",
+        project_configuration_identity=identity,
+        status="FAIL",
+        checks=(),
+    )
+
+    assert (
+        electrical_report_models.ElectricalAnalysisReport.model_validate_json(
+            report.model_dump_json()
+        )
+        == report
+    )
+    with pytest.raises(ValueError, match="schema 2 requires project configuration identity"):
+        electrical_report_models.ElectricalAnalysisReport(
+            schema_version="2",
+            project_id="board",
+            status="FAIL",
+            checks=(),
+        )
+    with pytest.raises(ValueError, match="names another project"):
+        electrical_report_models.ElectricalAnalysisReport(
+            schema_version="2",
+            project_id="another-board",
+            project_configuration_identity=identity,
+            status="FAIL",
+            checks=(),
+        )
 
 
 def test_electrical_input_binding_models_are_internal_and_read_only() -> None:
@@ -151,13 +201,17 @@ def test_registry_exports_preserve_identity_and_source_bound_json() -> None:
         changed=("catalog/electrical/board.json",),
         next_actions=("Review the generated requirements before analysis.",),
     )
+    source_inventory = {"projects/board/board.kicad_sch": "b" * 64}
+    model_inventory = {"projects/board/models/startup.cir": "c" * 64}
     inventory = electrical_report_models.ElectricalInputInventory(
         project_id="board",
         run_directory="build/electrical/input-review",
-        source_sha256={"projects/board/board.kicad_sch": "b" * 64},
-        model_sha256={"projects/board/models/startup.cir": "c" * 64},
+        source_sha256=source_inventory,
+        model_sha256=model_inventory,
         next_actions=("Review the captured input hashes.",),
     )
+    source_inventory.clear()
+    model_inventory.clear()
 
     report_json = report.model_dump(mode="json")
     assert report_json["input_sha256"] == {"projects/board/board.kicad_sch": "d" * 64}

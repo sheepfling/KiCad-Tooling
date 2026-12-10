@@ -13,6 +13,7 @@ from .design_lint_usb_generic_connector_candidates import (
 )
 from .design_lint_usb_peer_candidates import usb_peer_reference_candidates
 from .design_lint_usb_unmapped_topology import usb_unmapped_multi_pin_topology_candidates
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .usb_c_ports import UsbCPortRosterContext
 from .usb_peer_data_crossing import usb_peer_data_pair_crossing_candidates
@@ -24,6 +25,8 @@ def usb_peer_group_candidates(
     reference_scan: UsbPeerReferenceScan,
     data_path: UsbDataPathCandidateInputs,
     reviewed_connector_references: tuple[str, ...],
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Return USB candidates while keeping peer-dispatch details in the USB theme."""
     return (
@@ -31,6 +34,7 @@ def usb_peer_group_candidates(
             observed,
             data_path.authored_map,
             reviewed_connector_references,
+            netlist_sha256=netlist_sha256,
         ),
         *usb_peer_reference_candidates(reference_scan, data_path),
         *generic_usb_connector_phy_pair_review_candidates(

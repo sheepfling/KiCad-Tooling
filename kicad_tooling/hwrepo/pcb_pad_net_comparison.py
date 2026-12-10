@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from types import MappingProxyType
+from typing import TypeAlias
 
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
+from .pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 
-_SUPPORTED_SNAPSHOT_SCHEMAS = frozenset({"12", "13", "14", "15"})
+SchematicPadNetAssignments: TypeAlias = Mapping[tuple[str, str], str | None]
 
 
 def compare_schematic_pcb_pad_nets(
@@ -21,8 +24,8 @@ def compare_schematic_pcb_pad_nets(
     that peer pins or similarly named nets should be connected, and it does not
     establish physical copper continuity.
     """
-    if snapshot.schema_version not in _SUPPORTED_SNAPSHOT_SCHEMAS:
-        raise ValueError("PCB pad net comparison requires native snapshot schema 12, 13, 14, or 15")
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
+        raise ValueError("PCB pad net comparison requires native snapshot schema 12 through 18")
 
     components: dict[str, tuple[str, str]] = {}
     for reference, component in netlist.components.items():
@@ -106,7 +109,7 @@ def compare_schematic_pcb_pad_nets(
 
 def schematic_pad_net_assignments(
     netlist: NetlistContract,
-) -> dict[tuple[str, str], str | None]:
+) -> SchematicPadNetAssignments:
     """Return exact case-folded component/pin assignments from the native netlist."""
     components: dict[str, tuple[str, str]] = {}
     for reference in netlist.components:
@@ -127,7 +130,7 @@ def schematic_pad_net_assignments(
             if key in schematic_nets:
                 raise ValueError("Native netlist marks an assigned pin as unconnected")
             schematic_nets[key] = None
-    return schematic_nets
+    return MappingProxyType(schematic_nets)
 
 
 def _pin_key(

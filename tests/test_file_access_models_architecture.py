@@ -80,7 +80,7 @@ def test_services_import_file_contracts_from_owner_without_registry_cycle() -> N
         "bounded_file_content.py",
         "project_source_access.py",
         "mcp_files.py",
-        "mcp_server.py",
+        "mcp_file_tools.py",
     ):
         tree = ast.parse((PACKAGE / name).read_text(encoding="utf-8"))
         assert any(

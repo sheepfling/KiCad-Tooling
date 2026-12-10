@@ -16,12 +16,13 @@ from .hwrepo.contract_coach import ContainerNetlistRunner
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.pcb_component_inventory import evaluate_native_component_inventory_coverage
 from .hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .hwrepo.pcb_snapshot_schema import PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
 from .hwrepo.project_models import ProjectKind
 
 
@@ -95,9 +96,10 @@ def pcb_component_value_fixture_lane(
                     expected_board_sha256=board_hash,
                     purpose=f"{case} component-value PCB",
                 )
-                if observed_snapshot.schema_version != "15":
+                if observed_snapshot.schema_version not in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS:
                     raise ValueError(
-                        "Native component-value comparison requires snapshot schema 15"
+                        "Native component-value comparison requires a supported schema "
+                        "from 13 through 18"
                     )
                 if retained_netlist is None:
                     retained_netlist = observed_netlist

@@ -7,15 +7,16 @@ import json
 import struct
 from pathlib import Path
 
+from pydantic import JsonValue
+
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.three_d_gallery import finalize_gallery, valid_artifact, write_gallery
 from kicad_tooling.hwrepo.three_d_glb import inspect_glb
-from tests.json_types import JsonObject
 
 BOARD = (Path(__file__).parent / "fixtures" / "three_d_board.glb").read_bytes()
 
 
-def _glb(document: JsonObject) -> bytes:
+def _glb(document: JsonValue) -> bytes:
     chunk = json.dumps(document).encode("utf-8")
     chunk += b" " * (-len(chunk) % 4)
     return (
@@ -30,7 +31,8 @@ def test_representative_board_has_local_viewer_and_source_identity(tmp_path: Pat
     (tmp_path / "board.step").write_bytes(b"ISO-10303-21;\nHEADER;\nENDSEC;\n")
     artifacts = {name: digest(tmp_path / name) for name in ("board.glb", "board.step")}
     source = {"board<review>.kicad_pcb": "a" * 64}
-    status, actions = finalize_gallery(
+    original_artifacts = dict(artifacts)
+    finalized = finalize_gallery(
         tmp_path,
         "board<script>",
         "PASS",
@@ -40,8 +42,9 @@ def test_representative_board_has_local_viewer_and_source_identity(tmp_path: Pat
         "pilot",
         source,
     )
-    assert status == "PASS" and actions
-    assert set(artifacts) == {
+    assert finalized.status == "PASS" and finalized.actions
+    assert artifacts == original_artifacts
+    assert set(finalized.artifact_sha256) == {
         "board.glb",
         "board.step",
         "viewer.html",
@@ -49,7 +52,7 @@ def test_representative_board_has_local_viewer_and_source_identity(tmp_path: Pat
         "viewer-license.txt",
         "index.html",
     }
-    assert all(digest(tmp_path / name) == sha for name, sha in artifacts.items())
+    assert all(digest(tmp_path / name) == sha for name, sha in finalized.artifact_sha256.items())
     html = (tmp_path / "viewer.html").read_text(encoding="utf-8")
     gallery = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert 'href="viewer.html"' in gallery
@@ -74,10 +77,11 @@ def test_missing_and_corrupt_glb_never_offer_a_viewer(tmp_path: Path) -> None:
     path.write_bytes(BOARD[:-4])
     assert not valid_artifact(path, "glb")
     artifacts = {"board.glb": digest(path)}
-    status, actions = finalize_gallery(tmp_path, "board", "PASS", "REVIEW", artifacts, ())
-    assert status == "FAIL"
-    assert "board.glb" not in artifacts
-    assert "board.glb" in actions[0]
+    finalized = finalize_gallery(tmp_path, "board", "PASS", "REVIEW", artifacts, ())
+    assert finalized.status == "FAIL"
+    assert "board.glb" in artifacts
+    assert "board.glb" not in finalized.artifact_sha256
+    assert "board.glb" in finalized.actions[0]
     assert 'href="viewer.html"' not in (tmp_path / "index.html").read_text()
     assert not (tmp_path / "viewer.html").exists()
 
@@ -93,3 +97,42 @@ def test_external_resource_glb_retains_export_but_omits_offline_viewer(tmp_path:
     assert "external resources" in gallery
     assert 'href="board.glb"' in gallery
     assert 'href="viewer.html"' not in gallery
+
+
+def test_glb_inspection_narrows_json_values_and_preserves_malformed_policy(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "board.glb"
+
+    path.write_bytes(_glb([]))
+    assert inspect_glb(path) is None
+
+    path.write_bytes(_glb({"asset": []}))
+    assert inspect_glb(path) is None
+
+    path.write_bytes(_glb({"asset": {"version": "2.0"}, "buffers": [None]}))
+    assert inspect_glb(path) is None
+
+    path.write_bytes(_glb({"asset": {"version": "2.0"}, "images": [{"uri": 7}]}))
+    external = inspect_glb(path)
+    assert external is not None and not external.offline
+
+    path.write_bytes(
+        _glb(
+            {
+                "asset": {"version": "2.0"},
+                "meshes": [
+                    None,
+                    {"primitives": None},
+                    {"primitives": [{"attributes": []}]},
+                    {"primitives": [{"attributes": {"POSITION": 1}}]},
+                ],
+            }
+        )
+    )
+    meshes = inspect_glb(path)
+    assert meshes is not None and meshes.offline and meshes.has_position_primitive
+
+    path.write_bytes(_glb({"asset": {"version": "2.0"}, "meshes": "invalid"}))
+    invalid_mesh_list = inspect_glb(path)
+    assert invalid_mesh_list is not None and not invalid_mesh_list.has_position_primitive

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo import cad_library
+from kicad_tooling.hwrepo import cad_bundle_inspection, cad_library, cad_source_transaction
 from kicad_tooling.hwrepo.cad_assets import resolve_footprint
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.models import (
@@ -202,6 +202,34 @@ class CadLibraryTests(unittest.TestCase):
         self.assertIn("pin numbers differ", checked.issues[0])
         self.assertFalse(checked.physical_fit_verified)
 
+    def test_bundle_capture_keeps_manifest_and_asset_bytes_with_their_identity(self) -> None:
+        manifest_path = self.bundle_dir / "bundle.json"
+        manifest_bytes = manifest_path.read_bytes()
+        with patch(
+            "kicad_tooling.hwrepo.cad_bundle_inspection.parse_model_text",
+            wraps=cad_bundle_inspection.parse_model_text,
+        ) as parse_manifest:
+            capture = cad_bundle_inspection.capture_bundle_manifest(self.bundle_dir)
+            validation = cad_bundle_inspection.validate_bundle(self.bundle_dir, capture)
+
+        self.assertEqual(capture.path, manifest_path)
+        self.assertEqual(capture.bundle, self.bundle)
+        self.assertEqual(capture.content, manifest_bytes)
+        self.assertEqual(capture.sha256, sha(manifest_bytes))
+        self.assertEqual(
+            parse_manifest.call_args_list[0].args,
+            (manifest_bytes.decode("utf-8"), CadSourceBundle),
+        )
+        self.assertEqual(validation.check.status, "READY")
+        self.assertEqual(
+            validation.files.content_for(self.bundle.symbol_file), self.symbol_path.read_bytes()
+        )
+        self.assertEqual(
+            validation.files.content_for(self.bundle.model_file), self.model_path.read_bytes()
+        )
+        with self.assertRaisesRegex(ValueError, "missing from its validated inventory"):
+            validation.files.content_for("missing.wrl")
+
     def test_stacked_pins_repeated_pads_and_unplated_mechanical_holes_are_supported(self) -> None:
         self.symbol_path.write_text(
             SYMBOL.replace(
@@ -294,7 +322,7 @@ class CadLibraryTests(unittest.TestCase):
         self.assertEqual(cad_library.inspect_bundle(self.bundle_dir, self.bundle).status, "BLOCKED")
 
     def test_oversized_recorded_source_is_rejected_before_read(self) -> None:
-        with patch("kicad_tooling.hwrepo.cad_library._MAX_FILE", len(WRL) - 1):
+        with patch("kicad_tooling.hwrepo.cad_bundle_inspection._MAX_FILE", len(WRL) - 1):
             checked = cad_library.inspect_bundle(self.bundle_dir, self.bundle)
         self.assertEqual(checked.status, "BLOCKED")
         self.assertIn("size", checked.issues[0])
@@ -350,11 +378,46 @@ class CadLibraryTests(unittest.TestCase):
                 raise OSError("test interrupted import")
             original_replace(source, target)
 
-        with patch("kicad_tooling.hwrepo.auto_cad.os.replace", side_effect=fail_once):
+        with patch("kicad_tooling.hwrepo.cad_source_transaction.os.replace", side_effect=fail_once):
             applied = self.apply(report)
         self.assertEqual(applied.status, "BLOCKED")
         self.assertEqual(
             {path: path.read_bytes() for path in self.island.rglob("*") if path.is_file()}, before
+        )
+
+    def test_receipt_publication_failure_restores_every_original_file(self) -> None:
+        report = self.plan()
+        before = {path: path.read_bytes() for path in self.island.rglob("*") if path.is_file()}
+        publish = cad_source_transaction.StagedCadReceipt.publish
+        calls = 0
+
+        def fail_once(publication: cad_source_transaction.StagedCadReceipt) -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("test receipt publication failure")
+            publish(publication)
+
+        with patch.object(
+            cad_source_transaction.StagedCadReceipt,
+            "publish",
+            autospec=True,
+            side_effect=fail_once,
+        ):
+            applied = self.apply(report)
+        self.assertEqual(applied.status, "BLOCKED")
+        self.assertIn("receipt publication failure", " ".join(applied.issues))
+        self.assertEqual(
+            {path: path.read_bytes() for path in self.island.rglob("*") if path.is_file()}, before
+        )
+        receipt = Path(applied.receipt_directory)
+        self.assertEqual(
+            {path.name for path in receipt.iterdir()},
+            {
+                "cad-import-plan.json",
+                "cad-import.diff",
+                "cad-import-report.json",
+            },
         )
 
     def test_strict_contracts_round_trip_and_reject_unknown_or_wrong_fields(self) -> None:

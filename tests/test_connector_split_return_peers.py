@@ -68,7 +68,6 @@ def nine_contact_peer_netlist_with_unnamed_returns(*, split_returns: bool) -> Ne
     )
 
 
-@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_four_peer_connectors_with_two_split_return_pins_are_reviewed() -> None:
     report = evaluate(
         "synthetic-nine-contact-split-returns",
@@ -125,7 +124,6 @@ def test_missing_return_function_metadata_with_common_assignments_is_a_control()
     assert not any(item.rule_id == RULE_ID for item in report.findings)
 
 
-@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_four_peer_connectors_with_common_return_pins_do_not_diverge() -> None:
     report = evaluate(
         "synthetic-nine-contact-common-returns",

@@ -28,12 +28,9 @@ MODEL_NAMES = (
 
 CONSUMER_IMPORTS = MappingProxyType(
     {
-        "electrical.py": frozenset(
-            {
-                "HighFrequencyAnalysis",
-                "PowerAnalysis",
-                "SimulationCase",
-            }
+        "electrical.py": frozenset({"HighFrequencyAnalysis", "PowerAnalysis", "SimulationCase"}),
+        "electrical_simulation_cases.py": frozenset(
+            {"HighFrequencyAnalysis", "PowerAnalysis", "SimulationCase"}
         ),
         "spice.py": frozenset({"TransientAnalysis"}),
         "electrical_plot.py": frozenset(
@@ -117,3 +114,19 @@ def test_internal_electrical_services_import_simulation_models_from_owner() -> N
                     if alias.name in MODEL_NAMES
                 )
     assert not legacy_imports, f"Internal services still import simulation models: {legacy_imports}"
+
+
+def test_transient_delay_models_stay_with_electrical_simulation_contracts() -> None:
+    owner_path = REPO_ROOT / "kicad_tooling/hwrepo/electrical_simulation_models.py"
+    spice_path = REPO_ROOT / "kicad_tooling/hwrepo/spice.py"
+
+    assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
+    assert line_count(spice_path) < IMPLEMENTATION_MAX_LINES
+    assert (
+        electrical_simulation_models.TransientThresholdCrossing.__module__
+        == "kicad_tooling.hwrepo.electrical_simulation_models"
+    )
+    assert (
+        electrical_simulation_models.TransientDelayMeasure.__module__
+        == "kicad_tooling.hwrepo.electrical_simulation_models"
+    )

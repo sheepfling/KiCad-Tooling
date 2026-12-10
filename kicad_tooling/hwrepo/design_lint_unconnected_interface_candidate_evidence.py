@@ -5,15 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from .bus_signal_roles import UnconnectedInterfacePin
-from .can_unconnected_direction_pins import UnconnectedCanDirectionPin
+from kicad_tooling.hwrepo.bus_signal_roles import UnconnectedInterfacePin
+from kicad_tooling.hwrepo.can_unconnected_direction_pins import UnconnectedCanDirectionPin
+from kicad_tooling.hwrepo.i2c_unconnected_pins import UnconnectedI2cSignalPin
+from kicad_tooling.hwrepo.serial_unconnected_pins import UnconnectedSerialFunctionPin
+from kicad_tooling.hwrepo.spi_unconnected_clock_pin import UnconnectedSpiClockPin
+from kicad_tooling.hwrepo.spi_unconnected_data_pins import UnconnectedSpiDataPin
+from kicad_tooling.hwrepo.usb_unconnected_data import UnconnectedUsbDataPin
+
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .i2c_unconnected_pins import UnconnectedI2cSignalPin
-from .serial_unconnected_pins import UnconnectedSerialFunctionPin
-from .spi_unconnected_clock_pin import UnconnectedSpiClockPin
-from .spi_unconnected_data_pins import UnconnectedSpiDataPin
-from .usb_unconnected_data import UnconnectedUsbDataPin
 
 UnconnectedInterfaceEvidence: TypeAlias = (
     UnconnectedI2cSignalPin

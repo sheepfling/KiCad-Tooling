@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references, power_function_key
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 
 
@@ -35,10 +36,7 @@ def ic_power_rails_without_fitted_capacitors(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     capacitor_references = {
         reference.casefold()
@@ -51,11 +49,10 @@ def ic_power_rails_without_fitted_capacitors(
         if reference.casefold() not in dnp
     )
     capacitor_nets_by_reference: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            reference = pin.rsplit(".", 1)[0].casefold()
-            if reference in capacitor_references:
-                capacitor_nets_by_reference.setdefault(reference, set()).add(net)
+    for pin, assigned_nets in pin_nets.items():
+        reference = pin.rsplit(".", 1)[0]
+        if reference in capacitor_references:
+            capacitor_nets_by_reference.setdefault(reference, set()).update(assigned_nets)
     fitted_capacitor_nets: set[str] = set()
     for assigned_nets in capacitor_nets_by_reference.values():
         return_nets = {

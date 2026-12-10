@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -83,6 +84,21 @@ class LocalRescueTests(unittest.TestCase):
         )
         self.assertEqual(
             json.loads((receipt / "diagnosis.json").read_text())["lane"], "LOCAL_PROJECT_RESCUE"
+        )
+        identity = json.loads((receipt / "rescue-input-identity.json").read_text())
+        self.assertEqual(identity["capture_state"], "COMPLETE")
+        self.assertEqual(identity["closeout_state"], "CURRENT")
+        self.assertEqual(
+            identity["selected_manifest"],
+            "examples/projects/controller/project.json",
+        )
+        source_files = {row["path"]: row["sha256"] for row in identity["source_files"]}
+        self.assertTrue(source_files)
+        self.assertTrue(all("arduino-uno-status-led" not in name for name in source_files))
+        cad_input = next(row for row in identity["inputs"] if row["role"] == "cad_parser_input")
+        self.assertEqual(
+            cad_input["sha256"],
+            hashlib.sha256((self.root / cad_input["path"]).read_bytes()).hexdigest(),
         )
         self.assertIn("selected-island", command.stderr)
 
@@ -191,7 +207,10 @@ class LocalRescueTests(unittest.TestCase):
         ]
         with (
             patch.object(sys, "argv", argv),
-            patch("kicad_tooling.template.rescue_project", side_effect=RuntimeError("coach bug")),
+            patch(
+                "kicad_tooling.template.rescue_project_request",
+                side_effect=RuntimeError("coach bug"),
+            ),
             redirect_stderr(StringIO()) as stderr,
         ):
             self.assertEqual(template_main(), 2)
@@ -208,6 +227,53 @@ class LocalRescueTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNVERIFIED_GLOBAL")
         self.assertEqual(result["local_inspection"], "NEEDS_REPAIR")
         self.assertIn("SELECTED_INPUT_MISSING", {row["code"] for row in result["findings"]})
+
+    def test_source_mutation_during_cad_review_blocks_clear_rescue(self) -> None:
+        from kicad_tooling.hwrepo import rescue as rescue_module
+
+        source = self.root / "examples/projects/controller/kicad/controller.kicad_pcb"
+        original = rescue_module.cad_dependencies
+        changed = False
+
+        def parse_then_mutate(
+            root: Path,
+            file: Path,
+            project_dir: Path,
+            major: str,
+            inventoried_inputs: frozenset[str],
+            source_roots: frozenset[str],
+            exposed_inputs: frozenset[str] | None = None,
+            source_bytes: bytes | None = None,
+        ) -> list[str]:
+            nonlocal changed
+            issues = original(
+                root,
+                file,
+                project_dir,
+                major,
+                inventoried_inputs,
+                source_roots,
+                exposed_inputs,
+                source_bytes,
+            )
+            if not changed and file == source:
+                file.write_bytes(file.read_bytes() + b"\n")
+                changed = True
+            return issues
+
+        journal = DiagnosticJournal(self.root, "controller")
+        with patch.object(rescue_module, "cad_dependencies", side_effect=parse_then_mutate):
+            result = rescue_module.rescue_project(
+                self.root,
+                "controller",
+                journal,
+            )
+
+        self.assertTrue(changed)
+        self.assertEqual(result.local_inspection, "NEEDS_REPAIR")
+        self.assertIn("SELECTED_SOURCE_CHANGED", {row.code for row in result.findings})
+        identity = json.loads((journal.directory / "rescue-input-identity.json").read_text())
+        self.assertEqual(identity["closeout_state"], "STALE")
 
 
 if __name__ == "__main__":

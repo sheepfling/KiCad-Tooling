@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from .bus_signal_roles import (
     i2c_signal_role,
     is_active_low_chip_select_function,
 )
+from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import power_function_key
 from .control_input_inventory import control_input_family
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .resistor_paths import (
     DirectResistor,
     direct_resistors,
@@ -30,10 +33,14 @@ class OpenOutputBiasGap:
     output_pins: tuple[str, ...]
     input_pins: tuple[str, ...]
     visible_resistors: tuple[str, ...]
+    observed: NetlistContract = field(repr=False, compare=False)
+    netlist_sha256: Digest | None = field(default=None, repr=False, compare=False)
 
 
 def open_output_bias_gaps(
     observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[OpenOutputBiasGap, ...]:
     """Find non-specialized open-collector signal nets without a visible local bias path.
 
@@ -47,16 +54,8 @@ def open_output_bias_gaps(
         for pin, value in observed.pin_electrical_types.items()
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin: dict[str, set[str]] = {}
-    pins_by_net: dict[str, set[str]] = {}
-    actual_net_names: dict[str, str] = {}
-    for net, pins in observed.nets.items():
-        net_key = net.casefold()
-        actual_net_names[net_key] = net
-        for pin in pins:
-            pin_key = pin.casefold()
-            nets_by_pin.setdefault(pin_key, set()).add(net_key)
-            pins_by_net.setdefault(net_key, set()).add(pin)
+    pin_nets: NetlistPinNetIndex = netlist_pin_net_index(observed)
+    net_names = casefolded_unique_index({net: net for net in observed.nets})
 
     positive_rails = {
         net.casefold()
@@ -79,16 +78,15 @@ def open_output_bias_gaps(
     }
     gaps: list[OpenOutputBiasGap] = []
 
-    for net_key, assigned_pins in pins_by_net.items():
-        net = actual_net_names[net_key]
+    for net_key, net in net_names.items():
         if net_key in positive_rails or net_key in return_rails:
             continue
         pins = tuple(
             sorted(
                 (
                     pin
-                    for pin in assigned_pins
-                    if nets_by_pin.get(pin.casefold()) == {net_key}
+                    for pin in observed.nets[net]
+                    if pin_nets.get(pin.casefold()) == {net}
                     and pin.rsplit(".", 1)[0].casefold() not in dnp
                 ),
                 key=str.casefold,
@@ -127,6 +125,8 @@ def open_output_bias_gaps(
                 output_pins=drivers,
                 input_pins=input_pins,
                 visible_resistors=tuple(_format_resistor(item) for item in signal_resistors),
+                observed=observed,
+                netlist_sha256=netlist_sha256,
             )
         )
     return tuple(sorted(gaps, key=lambda item: (item.net.casefold(), item.net)))

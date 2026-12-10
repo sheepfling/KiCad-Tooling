@@ -13,6 +13,7 @@ from kicad_tooling.hwrepo.usb_c_models import (
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .resistor_paths import direct_resistors
 from .usb_c_vbus import (
     usb_c_vbus_capacitance_check,
@@ -22,10 +23,7 @@ from .usb_c_vbus import (
 
 def usb_c_checks(spec: UsbCAnalysis, observed: NetlistContract) -> tuple[ElectricalCheck, ...]:
     """Compare authored USB-C CC, connector pin, component, and protection facts."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
     known_pins = set(observed.pin_functions) | set(pin_nets)
     known_pins.update(
         f"{reference}.{number}"

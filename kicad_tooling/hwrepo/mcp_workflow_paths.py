@@ -9,7 +9,7 @@ from pydantic import TypeAdapter
 
 from .artifact_access import artifact_file, artifact_path
 from .contracts import repo_path
-from .models import Identifier
+from .model_primitives import Identifier
 from .project_models import ProjectRecord
 from .selection import UnknownProjectError, resolve_project
 

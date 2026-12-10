@@ -19,6 +19,7 @@ from .pcb_rf_antenna_models import (
     PcbRfModuleAntennaMap,
     PcbRfModuleAntennaRequirement,
 )
+from .pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 
 _PI = Decimal("3.141592653589793238462643383279502884197169399375105820974944592307816406286")
 _MICRODEGREES_PER_TURN = 360_000_000
@@ -162,11 +163,12 @@ def _check_keepout(
     if keepout is None:
         return (), None, None, (), (None, None, None, None, None), ()
     if (
-        snapshot.schema_version not in {"12", "13", "14", "15"}
+        snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
         or "footprints" not in snapshot.model_fields_set
     ):
         issues.append(
-            "native footprint-placement evidence requires PCB snapshot schema 12, 13, or 14"
+            "native footprint-placement evidence requires supported PCB snapshot schema "
+            "12 through 18"
         )
         return (), None, None, (), (None, None, None, None, None), tuple(issues)
     if placement is None:

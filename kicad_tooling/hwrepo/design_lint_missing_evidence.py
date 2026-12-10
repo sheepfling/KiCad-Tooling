@@ -5,15 +5,20 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-from .connector_return_distribution_models import ConnectorReturnDistributionCoverageReport
 from .contract_coach_models import ContractCoachReport
+from .design_lint_component_coverage import ComponentMapCoverage
+from .design_lint_connectivity_snapshot_models import DesignLintConnectivitySnapshot
 from .design_lint_pcb_coverage_policy import PcbMappedCoveragePolicyState
 from .design_lint_pcb_geometry_coverage_policy import PcbInputCoveragePolicyState
-from .design_lint_policy_models import DesignLintPolicy
+from .design_lint_report_evidence_validation import ProjectPolicySourceIdentity
 from .design_lint_report_models import DesignLintReport
-from .design_lint_rule_models import DesignLintRuleCatalog
+from .design_lint_report_status_models import (
+    ReportStatusIssueGroup,
+    project_report_status_issues,
+)
+from .design_lint_report_status_validation import CURRENT_DESIGN_LINT_REPORT_SCHEMA_VERSION
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
 from .external_protection_models import ExternalProtectionCoverageReport
-from .pcb_decoupling_models import PcbDecouplingCoverageReport
 from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport
 from .pcb_keepout_models import (
     PcbKeepoutCoverageReport,
@@ -22,8 +27,6 @@ from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
 )
-from .pcb_track_width_models import PcbTrackWidthCoverageReport
-from .rc_filter_models import RcFilterCoverageReport
 from .stm32_pin_map_models import Stm32PinMapCoverageReport
 
 
@@ -33,55 +36,25 @@ class DesignLintMissingEvidenceInput:
 
     project_id: str
     coach: ContractCoachReport
-    policy: DesignLintPolicy
-    catalog: DesignLintRuleCatalog
+    rule_modes: DesignLintRuleModeIndex
+    component_map_coverage: ComponentMapCoverage
     stm32_pin_map_coverage: Stm32PinMapCoverageReport
     pcb_input_coverage: PcbInputCoveragePolicyState
     pcb_mapped_coverage: PcbMappedCoveragePolicyState
     external_protection_coverage: ExternalProtectionCoverageReport
+    project_policy_identity: ProjectPolicySourceIdentity | None = None
+    connectivity_snapshot: DesignLintConnectivitySnapshot | None = None
 
 
 def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintReport:
     """Describe each configured review that lacks the native evidence it needs."""
-    policy = data.policy
+    policy = data.rule_modes.policy
     coach = data.coach
     pcb_input = data.pcb_input_coverage
     pcb_mapped = data.pcb_mapped_coverage
-    rc_filter_coverage = (
-        RcFilterCoverageReport(
-            status="BLOCKED",
-            issue="Source-bound native netlist evidence is unavailable for RC filter review",
-        )
-        if policy.rc_filter_map is not None
-        else RcFilterCoverageReport()
-    )
-    connector_return_distribution_coverage = (
-        ConnectorReturnDistributionCoverageReport(
-            status="BLOCKED",
-            issue=(
-                "Source-bound native netlist evidence is unavailable for connector "
-                "return-distribution review"
-            ),
-        )
-        if policy.connector_return_distribution_map is not None
-        else ConnectorReturnDistributionCoverageReport()
-    )
-    pcb_decoupling_coverage = (
-        PcbDecouplingCoverageReport(
-            status="BLOCKED",
-            issue="Source-bound native netlist evidence is unavailable for PCB decoupling review",
-        )
-        if policy.pcb_decoupling_map is not None
-        else PcbDecouplingCoverageReport()
-    )
-    pcb_track_width_coverage = (
-        PcbTrackWidthCoverageReport(
-            status="BLOCKED",
-            issue="Source-bound native PCB geometry is unavailable for track-width review",
-        )
-        if policy.pcb_track_width_map is not None
-        else PcbTrackWidthCoverageReport()
-    )
+    component_map_coverage = data.component_map_coverage
+    pcb_decoupling_coverage = pcb_input.decoupling
+    pcb_track_width_coverage = pcb_mapped.track_width
     loop_map = pcb_mapped.switching_loop_map
     loop_mode = pcb_mapped.switching_loop_mode
     if loop_map is None:
@@ -118,34 +91,74 @@ def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintR
                 "rule coverage"
             ),
         )
-    missing_evidence_issues = coach.issues or ("Source-bound netlist evidence is unavailable",)
+    issue_groups = [
+        ReportStatusIssueGroup(
+            messages=coach.issues or ("Source-bound netlist evidence is unavailable",),
+            cause_code="netlist_evidence_unavailable",
+        )
+    ]
     if data.external_protection_coverage.issue is not None:
-        missing_evidence_issues += (data.external_protection_coverage.issue,)
+        issue_groups.append(
+            ReportStatusIssueGroup(messages=(data.external_protection_coverage.issue,))
+        )
     if policy.component_role_map is not None:
-        missing_evidence_issues += (
-            (
-                "The project component role map cannot be checked without source-bound native "
-                "netlist evidence."
-            ),
+        issue_groups.append(
+            ReportStatusIssueGroup(
+                messages=(
+                    (
+                        "The project component role map cannot be checked without source-bound "
+                        "native netlist evidence."
+                    ),
+                ),
+                cause_code="component_role_resolution",
+            )
         )
     if policy.complementary_pin_function_alias_map is not None:
-        missing_evidence_issues += (
-            (
-                "The project complementary pin-function alias map cannot be checked without "
-                "source-bound native netlist evidence."
-            ),
+        issue_groups.append(
+            ReportStatusIssueGroup(
+                messages=(
+                    (
+                        "The project complementary pin-function alias map cannot be checked "
+                        "without source-bound native netlist evidence."
+                    ),
+                ),
+                cause_code="complementary_alias_resolution",
+            )
         )
+    status_issue_projection = project_report_status_issues(tuple(issue_groups))
     return DesignLintReport(
+        schema_version=CURRENT_DESIGN_LINT_REPORT_SCHEMA_VERSION,
         status="BLOCKED",
         project_id=data.project_id,
+        connectivity_snapshot=data.connectivity_snapshot,
+        project_manifest_sha256=(
+            None
+            if data.project_policy_identity is None
+            else data.project_policy_identity.project_manifest_sha256
+        ),
+        policy_path=(
+            None
+            if data.project_policy_identity is None
+            else data.project_policy_identity.policy_path
+        ),
+        policy_sha256=(
+            None
+            if data.project_policy_identity is None
+            else data.project_policy_identity.policy_sha256
+        ),
         source_hashes=coach.source_hashes,
         netlist_sha256=coach.netlist_sha256,
-        rule_catalog=data.catalog,
+        rule_catalog=data.rule_modes.catalog,
+        rule_overrides=tuple(data.rule_modes.overrides.values()),
         native_summary=coach.native_summary,
         native_status=coach.native_status,
-        rc_filter_coverage=rc_filter_coverage,
+        i2c_address_coverage=component_map_coverage.i2c_address,
+        crystal_network_coverage=component_map_coverage.crystal_network,
+        regulator_feedback_coverage=component_map_coverage.regulator_feedback,
+        signal_divider_coverage=component_map_coverage.signal_divider,
+        rc_filter_coverage=component_map_coverage.rc_filter,
+        connector_return_distribution=component_map_coverage.connector_return_distribution,
         external_protection_coverage=data.external_protection_coverage,
-        connector_return_distribution=connector_return_distribution_coverage,
         pcb_decoupling=pcb_decoupling_coverage,
         pcb_protection_path=pcb_mapped.protection_path,
         pcb_track_width=pcb_track_width_coverage,
@@ -157,6 +170,7 @@ def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintR
         pcb_rf_module_antenna_coverage=(pcb_input.rf_antenna or PcbRfModuleAntennaCoverageReport()),
         pcb_touch_pad_clearance_coverage=pcb_input.touch_pad_clearance,
         stm32_pin_map_coverage=data.stm32_pin_map_coverage,
-        issues=missing_evidence_issues,
+        status_basis=status_issue_projection.basis,
+        issues=status_issue_projection.issues,
         next_actions=("Repair the native evidence, then rerun design lint.",),
     )

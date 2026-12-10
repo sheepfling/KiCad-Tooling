@@ -351,12 +351,44 @@ def ret_return_label_case_contracts() -> dict[str, NetlistContract]:
                 },
             }
         ),
+        "rs-protocol-numbers-fault": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "RS232_GND": ("J1.7", "J1.9"),
+                    "RS485_GND": ("J2.7", "J2.9"),
+                    "RET": ("J3.7", "J3.9", "J4.7", "J4.9"),
+                }
+            }
+        ),
         "ret-unindexed-fault": neutral.model_copy(
             update={
                 "nets": {
                     **signal_nets,
                     "RET_USB": ("J1.7", "J1.9"),
                     "RET_SERIAL": ("J2.7", "J2.9"),
+                    "UNRELATED_C": ("J3.7", "J3.9"),
+                    "UNRELATED_D": ("J4.7", "J4.9"),
+                }
+            }
+        ),
+        "avss-dvss-fault": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "AVSS": ("J1.7", "J1.9"),
+                    "DVSS": ("J2.7", "J2.9"),
+                    "UNRELATED_C": ("J3.7", "J3.9"),
+                    "UNRELATED_D": ("J4.7", "J4.9"),
+                }
+            }
+        ),
+        "avss-dvss-control": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "AVSENSE": ("J1.7", "J1.9"),
+                    "DVSENSE": ("J2.7", "J2.9"),
                     "UNRELATED_C": ("J3.7", "J3.9"),
                     "UNRELATED_D": ("J4.7", "J4.9"),
                 }
@@ -371,6 +403,34 @@ def ret_return_label_case_contracts() -> dict[str, NetlistContract]:
                         if name.startswith("SIGNAL")
                     },
                     "RET": tuple(
+                        f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)
+                    ),
+                }
+            }
+        ),
+        "vmot-rail": common.model_copy(
+            update={
+                "nets": {
+                    **{
+                        name: pins
+                        for name, pins in common.nets.items()
+                        if name.startswith("SIGNAL")
+                    },
+                    "VMOT": tuple(
+                        f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)
+                    ),
+                }
+            }
+        ),
+        "vminus-rail": common.model_copy(
+            update={
+                "nets": {
+                    **{
+                        name: pins
+                        for name, pins in common.nets.items()
+                        if name.startswith("SIGNAL")
+                    },
+                    "V-": tuple(
                         f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)
                     ),
                 }

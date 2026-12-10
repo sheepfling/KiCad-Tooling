@@ -5,6 +5,12 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+Current inspection output uses `DesignLintReport` schema v15. Completed named
+PCB-variant coverage includes the captured board-presence snapshot path and
+digest, with project, schematic, and selected-board identities checked against
+the report source inventory. Schema v13/v14 reports remain readable under
+their original evidence contracts.
+
 ## Review incomplete complementary pairs
 
 `bus.complementary_pair_assignment` recognizes bounded pin-function pairs
@@ -787,7 +793,427 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 275 active rules.
+The catalog currently contains 299 active rules.
+
+### Review exported PCB connectivity
+
+The eight `pcb.export_*` rules compare exact release Gerber copper, plated
+Excellon spans, IPC-D-356 contacts, and independently authored return-domain
+requirements. They can report same-net opens, cross-net joins, missing plated
+spans, contact-to-copper mismatches, and return-domain discrepancies. The
+opt-in uncontacted-copper heuristic also flags same-net exported components
+not reached by IPC-D-356 contacts when at least one contact on the net matches
+exported copper. Native vias and drilled through-hole pads can establish
+cross-layer joins when D356 omits their contacts: native span or pad identity,
+a unique matching plated drill hit, and attributed X2 copper on every layer
+must agree. A through-hole pad's inner-layer X2 feature may lack a pad reference;
+it is accepted only when it is the sole same-net ComponentPad at that native
+center. Missing or ambiguous evidence leaves the graph unjoined. The heuristic
+is a `REVIEW` candidate because an absent contact does not prove an island is
+unintended, and other unmodeled cross-layer paths may exist.
+The separate opt-in `pcb.export_copper_no_d356_contact` rule reports each
+attributed copper net missing from the complete D356 contact inventory. It
+defaults to `off`, emits only a `REVIEW` candidate when enabled, and yields to a
+more specific contact-net mismatch finding for the same net. A net without a
+contact record may still be intentional. An empty or unsupported D356 contact
+inventory blocks the evidence lane instead of producing candidates.
+These rules do not infer that similarly named ground or connector nets should
+be common.
+
+The separate `pcb.export_pin_relationship` rule compares project-authored
+`common_net`, `separate_nets`, `assigned`, and `unconnected` relationships with
+exact native PCB pads and IPC-D-356 contacts. It catches a required assigned
+pin missing from the fabrication contact file, an endpoint whose exported net
+differs from its current PCB pad, and an unexpectedly assigned or exported
+`unconnected` pad. Assigned pins may share or use separate nets; an
+`unconnected` pad must have no native net assignment, no named-net IPC-D-356
+contact, and an explicit IPC-D-356 `N/C` pad record.
+This rule defaults to `off` and requires at least one applicable authored
+relationship when enabled. It checks net assignment and contact identity;
+copper continuity remains with `pcb.export_copper_open` or an explicit
+`pcb.export_return_domain` requirement. A netless pad can still physically
+touch unnetted copper, which this relationship rule does not prove absent. The
+[connector pin review guide](CONNECTOR_PIN_REVIEW.md#author-the-connection-requirement)
+shows how to write synthetic pin-relationship requirements.
+
+These rules default to `off` and are separate from the automatic native
+`verify` and `ci --kicad` design-lint run. Enable only the review class the
+project has approved in its `tests/contract.json`:
+
+```json
+{
+  "design_lint": {
+    "rules": [
+      {
+        "rule_id": "pcb.export_return_domain",
+        "mode": "review",
+        "reason": "Compare approved connector return requirements to exported copper"
+      },
+      {
+        "rule_id": "pcb.export_pin_relationship",
+        "mode": "review",
+        "reason": "Compare reviewed pin relationships to board and fabrication assignments"
+      },
+      {
+        "rule_id": "pcb.export_copper_no_d356_contact",
+        "mode": "review",
+        "reason": "Review exported copper nets without D356 contact coverage"
+      }
+    ]
+  }
+}
+```
+
+Run the explicit source-bound review with the current release and electrical
+receipts:
+
+```sh
+kicad-team pcb-export-lint --root . --project <project-id> \
+  --export-receipt <repo-relative-exports.json> \
+  --electrical-receipt build/<electrical>/electrical.json --format json
+```
+
+The MCP operation is `inspect_pcb_export_connectivity` and uses the same
+service. Enabled checks block on missing or stale evidence. The implemented
+native-export profile is limited to exact KiCad 10.0.5 and the documented
+positive-polarity copper, full-stack plated, and supported contact geometry.
+Complete enabled CLI/MCP fault-control parity with release receipts remains
+open. The parity suite also exercises source-matched synthetic topology through
+both transports for clean control, REVIEW, and explicit BLOCK results. That
+service test injects the typed release input; receipt parsing and validation
+remain covered by their separate release-input tests.
+
+### Open generic power input on a footprint-only connector candidate
+
+`connector.footprint_only_unconnected_power_input` adds a pin-local REVIEW
+candidate when connector coverage identifies an exact, undeclared standard
+connector or terminal-block footprint on a custom symbol outside the existing
+connector-identity heuristics, and the source-matched netlist has an open
+generic `power_in` pin. It reports the reference, pin, native symbol/function,
+electrical type, and exact footprint. A current netlist digest and matching
+footprint identity are required. Project-reviewed `not_applicable` entries,
+stale coverage, test-point aliases, and ordinary footprints do not expand the
+rule. The electrical type does not establish whether the contact is supply or
+return or prove that it must connect. The rule defaults to `review` and can be
+overridden or ignored per project.
+
+Standard `Battery`, `Display`, `Jumper`, and `Socket` footprint families can
+also create an inventory coverage prompt. This asks the project to map a real
+interface or record a reasoned `not_applicable` disposition; the footprint
+name alone does not classify the component as external. These families do not
+feed connector electrical heuristics such as the open-power-input rule above.
+
+Select the fast fault/control and cross-surface parity checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_only_power_input.py \
+  tests/test_connector_footprint_inventory_coverage_parity.py \
+  -m 'design_lint and connector_lint'
+```
+
+Run the exact native fixture on the two pinned KiCad versions with:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
+  tests/test_ci_hosted_connector_inventory_native.py \
+  -m 'design_lint and connector_lint and native_kicad'
+```
+
+### Open generic power output on a footprint-only connector candidate
+
+`connector.footprint_only_unconnected_power_output` applies the same exact,
+source-bound inventory scope to an open native `power_out` pin on an undeclared
+standard connector or terminal-block footprint. It reports the component and
+pin, native symbol and pin function, electrical type, exact footprint, and
+normalized-netlist binding. The output rule is separate from the regular
+connector scan: it does not broaden connector identity or infer that a custom
+symbol is an external interface. Connected pins, project-reviewed
+`not_applicable` entries, test-point aliases, ordinary footprints, stale
+coverage, and already-recognized connector pins are controls. `power_out` does
+not establish that the pin must connect or identify its intended net. The rule
+defaults to `review` and supports per-project `review`, `block`, or `off`
+policy and exact reviewed ignores.
+
+Select its fault/control and CLI/MCP parity checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_only_power_output.py \
+  -m 'design_lint and connector_lint'
+```
+
+The native fixture exercises open `A7.2` and its inventory controls on the
+same digest-pinned KiCad 10.0.0 and 10.0.5 images documented above.
+
+### Open generic directional signal pins on a footprint-only connector candidate
+
+`connector.footprint_only_unconnected_signal_pin` uses the same exact,
+source-bound inventory scope for an unassigned generic directional signal pin
+whose native electrical type is `input`, `output`, `bidirectional`,
+`tri_state`, `open_collector`, or `open_emitter`. It reports the component and
+pin, native symbol/function/type, exact footprint, and normalized-netlist
+binding. Named-function pins and passive or power-type pins stay outside this
+generic signal prompt. The footprint does not prove interface intent or a
+required connection; the default is `review`, with per-project policy and
+exact reviewed ignores.
+
+Select its synthetic fault/control and CLI/MCP parity checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_only_directional_signal.py \
+  -m 'design_lint and connector_lint'
+```
+
+The native fixture checks open `A9.1` and `A9.2` under the directional rule on
+pinned KiCad 10.0.0 and 10.0.5 images. Passive `A9.3` is handled separately by
+`connector.footprint_only_unconnected_passive_pin`.
+
+### Open generic passive pins on a footprint-only connector candidate
+
+`connector.footprint_only_unconnected_passive_pin` adds a pin-local REVIEW
+candidate when an exact, source-matched `UNDECLARED` standard connector or
+terminal-block footprint on a custom symbol has an unassigned generic pin with
+native electrical type `passive`. It carries the symbol, pin function, exact
+footprint, coverage status, and current netlist binding. Connected pins,
+named-function pins, non-passive pins, DNP components, project-reviewed
+`not_applicable` entries, test-point aliases, ordinary footprints, stale
+evidence, and the Battery/Display/Jumper/Socket inventory-only families stay
+outside the rule. A passive type does not identify the contact's role or prove
+that it must connect. The rule defaults to `review`, with project overrides
+and exact reviewed ignores. When current schematic geometry uniquely binds a
+no-connect marker to the open pin, the report includes its source path, digest,
+sheet instance, marker ID, and location as review context. The marker does not
+suppress the finding or verify the authored pinout; ambiguous marker matches
+are omitted.
+
+Select its synthetic fault/control and CLI/MCP parity checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_only_passive_pin.py \
+  -m 'design_lint and connector_lint'
+```
+
+The exact-version native lane localizes open passive `A9.3` in the existing
+source-hashed fault fixture and stays quiet on its control using the pinned
+KiCad 10.0.0 and 10.0.5 images.
+
+### Numeric-only generic contacts open across connector peers
+
+`connector.generic_peer_pin_open_outlier` asks for review when one fitted
+connector peer has a numeric-only contact open while other peers assign that
+pin to one common net, and a different contact provides a shared net anchor.
+Peers may use one exact symbol or distinct symbol aliases with the same native
+`PART_ID`; alias comparisons also require matching nonempty value and
+footprint. Both forms require complete matching native pin inventories and
+function/electrical-type metadata. Mapped contacts, not-applicable connectors,
+DNP parts, separate reviewed peer groups, and groups without a shared anchor
+stay quiet. KiCad's native netlist represents an explicit no-connect and an
+ordinary open identically, so either can prompt; use a source-matched connector
+map or an exact reviewed ignore to record an intentional open.
+The evidence does not tell the reviewer what the open contact does or require
+it to connect. A matching `PART_ID` is an identity clue, not proof that the
+aliases have the same required wiring. Projects can set this rule to `review`,
+`block`, or `off`, or ignore an exact reviewed finding.
+
+Select its synthetic and architecture regressions with:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_connector_numeric_peer_open_outlier.py \
+  tests/test_design_lint_architecture_numeric_peer_open_outliers.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.generic_peer_pin_open_outlier")'
+```
+
+### All-open connector peers with incomplete pin metadata
+
+`connector.footprint_peer_pin_missing_metadata_all_open` reports a review
+candidate when matching fitted connector peers all leave one contact open and
+at least one peer has missing or unnamed pin-function or electrical-type
+metadata. If another pin in the scope has one exact common net, that anchor may
+support either same-symbol or distinct-symbol peers. Without a common anchor,
+every peer in the scope must use the same exact native symbol identity. The
+rule also requires matching nonempty value and footprint clues, a complete
+identical pin inventory, and either absent `PART_ID` on every peer or one
+matching `PART_ID`. Available metadata must agree. Distinct-symbol groups
+without an anchor, partial-open assignments, conflicting metadata, incomplete
+inventory, DNP peers, and independently scoped groups stay outside this rule.
+
+The finding asks an engineer to check the exact connector pinouts and project
+requirement. Same-symbol identity and any shared anchor are review clues; they
+do not establish the unknown contact's role or mean it should be connected.
+The rule defaults to `review` and supports project `block`, `off`, and
+exact-fingerprint ignore decisions.
+This adds coverage beyond the existing opt-in generic all-open peer rule,
+which requires matching known generic function and electrical-type metadata;
+the fault regression verifies that rule stays quiet when role metadata is
+missing.
+The native netlist does not establish PCB copper or off-board wiring.
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_missing_metadata_all_open.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_missing_metadata_all_open")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_missing_metadata_all_open_native_fixture_lane.py \
+  -m 'design_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_missing_metadata_all_open")'
+```
+
+The source-hashed tooling-owned no-anchor fault and complete-metadata control
+are documented in the
+[native fixture record](../tests/fixtures/design_lint/connector-footprint-peer-missing-metadata-all-open-native/README.md).
+
+### Optional context for split passive supply contacts
+
+`connector.footprint_passive_supply_assignment_divergence` can add review
+context when matching connector aliases expose a supported supply function
+such as `VCC`, `VDD`, or `VBUS` on passive pins, assign those pins to separate
+nets, and share another exact net as an anchor. It requires complete matching
+native pin inventories and metadata. The rule defaults to `off` because
+`connector.repeated_pin_function` may already report the split; this rule adds
+peer identity, pin type, and anchor evidence rather than an independent defect
+detection. Enable it only when that added context helps review.
+
+A finding does not say to join the nets. Separate sources, switched rails,
+filters, or isolation may be intentional. The rule does not establish voltage,
+electrical role, copper continuity, or a required connection. Use project-owned
+connector and connectivity requirements when a specific bond must be enforced.
+Projects can set the rule to `review`, escalate it to `block`, leave it off, or
+ignore an exact reviewed fingerprint.
+
+Select its synthetic, CLI/MCP parity, and exact-version native regressions with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_divergence.py \
+  tests/test_connector_footprint_passive_supply_divergence_parity.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_assignment_divergence")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_divergence_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_assignment_divergence")'
+```
+
+### Optional context for an open passive supply contact
+
+`connector.footprint_passive_supply_open_outlier` can add review context when
+matching connector aliases expose a supported supply function such as `VCC`,
+`VDD`, or `VBUS` on passive pins, one peer assigns the pin to a net, and another
+peer leaves it open. The assigned peers must agree on one exact net, and a
+separate pin must provide one exact common-net anchor. Peer pin inventories and
+all compared native pin functions and electrical types must match. The rule
+respects current source-matched peer-assignment scopes.
+
+The rule defaults to `off` because `connector.repeated_pin_function` can
+already report the open contact. Enabling this rule adds peer identity, passive
+pin type, and common-anchor evidence; it does not claim independent defect
+detection or measured review gain. Fully connected peers, split assigned
+rails, all-open contacts, DNP parts, PART_ID-bearing groups, incomplete or
+ambiguous metadata, and unanchored peers stay quiet. A passive VCC name and
+similar connector metadata cannot prove that the open contact must connect.
+Use a project-authored interface map and connectivity contract when a specific
+assignment is required.
+
+The synthetic fault and valid controls, CLI/MCP parity, and source-hashed native
+fault/control pair cover KiCad 10.0.0 and 10.0.5. The native results establish
+export repeatability for these synthetic schematics only.
+
+The scope regression verifies that current, fully source-matched connector
+reviews can separate peers. A pin-to-net change invalidates that scope and
+restores the broad candidate comparison; stale authored groups cannot suppress
+the review.
+
+Select its focused regressions with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_open.py \
+  tests/test_connector_footprint_passive_supply_open_parity.py \
+  tests/test_design_lint_architecture_connector_passive_supply_open.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_open_outlier")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_open_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_open_outlier")'
+```
+
+### Optional context for passive supply contacts open on every peer
+
+`connector.footprint_passive_supply_all_open` asks for review when matching
+connector peers leave the same supported named supply function open on native
+passive pins, while another pin provides one exact common-net anchor. The peers
+must have distinct native symbols without `PART_ID`, matching nonempty value
+and footprint, complete identical pin inventories, and matching nonempty pin
+function and electrical-type metadata. Current source-matched peer groups are
+respected.
+
+This rule defaults to `off`: `connector.repeated_pin_function` can already
+report the open contacts. The added evidence identifies the matching peers,
+passive pin type, and common anchor; it does not independently prove a defect or
+say that the supply pins must connect. Assigned or split rails, unanchored
+groups, active power pin types, generic functions, DNP parts, `PART_ID` groups,
+and incomplete or ambiguous evidence stay outside this predicate. Use
+project-authored connector and connectivity requirements when a specific
+connection is required. Field applicability and reviewer value have not been
+measured.
+
+Synthetic typed-netlist controls cover assigned, split, unanchored, generic,
+active-type, DNP, `PART_ID`, incomplete, and ambiguous cases, policy overrides,
+exact ignores, and mapping-order stability. Source-hashed native fault and
+valid-control schematics exercise KiCad 10.0.0 and 10.0.5 export repeatability;
+their hashes and provenance are recorded in the fixture README.
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_all_open.py \
+  tests/test_connector_footprint_passive_supply_all_open_parity.py \
+  tests/test_design_lint_architecture_connector_passive_supply_all_open.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_all_open")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_supply_all_open_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_all_open")'
+```
+
+### Optional context for split passive return contacts on matching peers
+
+`connector.footprint_passive_return_assignment_divergence` asks for review when
+matching connector peers assign the same supported passive return pin function
+to distinct nets, while a separate pin provides one exact common-net anchor.
+Peer identity, complete pin inventories, matching nonempty pin-function and
+electrical-type metadata, and current source-matched peer scopes are required.
+Only native passive pin types are eligible.
+
+This rule defaults to `off`. Existing repeated-pin and numbered-return checks
+cover overlapping patterns. Similarity, return-like names, and a shared anchor
+do not establish that these nets must connect; the finding only makes the peer
+assignment easier to review. Assigned power or generic functions, active pin
+types, unanchored peers, DNP parts, `PART_ID` groups, incomplete metadata, and
+ambiguous assignments stay outside the predicate. Use project-authored
+connector and grounding requirements when a specific common or isolated domain
+is required. Applicability and reviewer value remain unmeasured.
+
+Synthetic fault/control fixtures cover a split passive return assignment and
+the matched common-net control, together with policy, ordering, and CLI/MCP
+parity behavior. Source-hashed native schematics exercise KiCad 10.0.0 and
+10.0.5 export repeatability; fixture provenance and hashes are recorded in the
+fixture README.
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_return_divergence.py \
+  tests/test_connector_footprint_passive_return_divergence_parity.py \
+  tests/test_design_lint_architecture_connector_passive_return_divergence.py \
+  -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.footprint_passive_return_assignment_divergence")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_passive_return_divergence_native.py \
+  -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_return_assignment_divergence")'
+```
 
 ### Review project-authored courtyard-to-edge DRC coverage
 
@@ -864,7 +1290,8 @@ Select the synthetic regression slice with:
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_supply_domain_net_sharing.py \
-  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
+  tests/test_design_lint_mcp_parity_connector_supply_domains.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_ci_hosted_connector_returns.py \
@@ -1743,6 +2170,24 @@ heuristics cannot run on an empty inventory. A nonempty inventory alone does
 not establish completeness, which remains the job of the independently authored
 component/net contract.
 
+The aggregate lint status follows this precedence:
+
+| Status    | Meaning                                                               |
+| --------- | --------------------------------------------------------------------- |
+| `BLOCKED` | A required input is untrusted; this takes precedence over findings.   |
+| `FAIL`    | No blocker exists, but an `OPEN` finding uses project mode `block`.   |
+| `REVIEW`  | Open review findings, stale ignores, or classified partial coverage.  |
+| `PASS`    | No blockers, open findings, stale ignores, or review-classified gaps. |
+
+`IGNORED` and `RULE_OFF` findings remain in the report but do not count as open
+findings. A stale ignore counts as review evidence because its fingerprint is
+no longer present in the current candidate set. Coverage that is absent or
+disabled is not automatically a failure; each capability's coverage state and
+project mode determine whether a gap is relevant. The separate
+`native_status` reports native validation evidence and does not replace the
+lint `status`. A `PASS` lint report still has `build_authorized: false`; it is
+not electrical approval or build permission.
+
 PCB coverage sections in one report must agree with the report's native netlist
 SHA-256 when they carry one, and agree with each other on available board
 SHA-256, exact KiCad version, and native image. A mismatch means the report
@@ -1756,13 +2201,17 @@ The `net.numbered_returns` review groups indexed return labels such as
 `USB1_GND`/`USB2_GND`, `CPU_1_GND`/`CPU_2_GND`, `CAN1_GND`/`CAN2_GND`,
 `I2C1_0V`/`I2C2_0V`, and `SPI1_RET`/`SPI2_RET`. A prefix must be an ASCII
 letter/digit identifier and cannot itself be a recognized return token. It
+does not treat the exact protocol identifiers `RS232`, `RS422`, and `RS485`
+immediately before a return token as numbered interface indexes. It
 asks whether each family’s domains should be common, bonded, or intentionally
 isolated; it does not infer that every port or processor domain must share
 ground. The recognizer also accepts one letter after `GND` or `VSS` (for
 example, `GNDA1`/`GNDA2` or `VSSA1`/`VSSA2`). Longer suffixes such as `VSSIO`
-stay outside that pattern. Synthetic tests cover valid compact and delimited
-identifiers, malformed-prefix controls, common-net controls, rule policy, and
-exact-version native export.
+stay outside that pattern. Typed-netlist tests cover valid compact and
+delimited identifiers, malformed-prefix controls, common-net controls, and
+rule policy. A source-hashed native fixture exercises split `RS232_GND` and
+`RS485_GND` labels beside a common `RET` control on the exact supported KiCad
+versions.
 
 The `mapped_check_runs` records distinguish an absent optional map
 (`NOT_CONFIGURED`) from a map comparison that ran and found no mismatch
@@ -2389,6 +2838,31 @@ copper. See the [data-path fixture README] and the
 [data-path fixture README]: ../tests/fixtures/design_lint/usb-data-path-native/README.md
 [peer-reference fixture README]: ../tests/fixtures/design_lint/usb-peer-reference-native/README.md
 
+## Review unmapped USB multi-pin topologies
+
+`bus.usb_unmapped_multi_pin_topology` asks for an exact project-authored data
+path map when one fitted, fully inventoried multi-pin component has uniquely
+assigned pins on both connector-side and PHY-side USB 2.0 D+/D− nets, or is
+attached to both shared data nets, and the scan cannot establish a supported
+path. The prompt retains the exact component pins, data nets, and endpoint
+reference nets from the native netlist. It does not identify the component's
+function, prove that it passes USB data, or claim that separate reference nets
+should be connected. A matching endpoint map moves topology mismatches to
+`bus.usb_data_path_mismatch`; it does not prove the component conducts or that
+PCB copper is continuous. Project policy can keep the finding at `review`,
+promote it to `block`, turn it `off`, or ignore one exact fingerprint.
+
+Both common-reference and split-reference controls are covered by synthetic
+and digest-pinned KiCad 10.0.0/10.0.5 fixtures. The split control exposes the
+connector and PHY reference-net names so a reviewer can decide whether the
+difference is intentional. It remains a review prompt, not an electrical
+requirement.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_usb_unmapped_multi_pin_topology.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_unmapped_multi_pin_topology")'
+```
+
 ## Review generic connector contacts on a CAN transceiver pair
 
 `bus.can_generic_connector_pair_review` asks for connector pinout review when
@@ -2417,6 +2891,34 @@ KICAD_RUN_NATIVE_CAN_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest 
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.can_generic_connector_pair_review")'
 ```
 
+## Review generic connector contacts on an Ethernet PHY pair
+
+`bus.ethernet_generic_connector_pair_review` asks for pinout review when a
+complete connector has generic `Pin_N` contacts on both exact positive and
+negative TX or RX nets of a fitted, completely inventoried U/IC endpoint. A
+source-matched connector map for the exact pair or an explicit
+`NOT_APPLICABLE` disposition suppresses the prompt. Named connector roles,
+DNP parts, incomplete inventories, ambiguous assignments, same-net pairs, and
+one-sided matches stay quiet. This direct-net clue does not infer connector
+identity, determine whether magnetics or termination are required, require
+reference or shield pins to be common, or prove PCB copper or off-board wiring.
+Project policy can set the finding to `block` or `off`, or ignore one exact
+finding.
+
+Synthetic fault, named-role control, source-matched-map, incomplete-evidence,
+policy, ignore, and mapping-order cases are covered. Tooling-owned schematics
+are exported twice using digest-pinned KiCad 10.0.0 and 10.0.5 images; see the
+[fixture record](../tests/fixtures/design_lint/ethernet-generic-connector-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest tests/test_ethernet_generic_connector_pair_review.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.ethernet_generic_connector_pair_review")'
+
+KICAD_RUN_NATIVE_ETHERNET_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_ethernet_generic_connector_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.ethernet_generic_connector_pair_review")'
+```
+
 ## Review generic connector contacts on an I2C pair
 
 `bus.i2c_generic_connector_pair_review` asks for pinout review when a complete
@@ -2443,6 +2945,35 @@ KiCad schematics are exported twice using the digest-pinned KiCad 10.0.0 and
 KICAD_RUN_NATIVE_I2C_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_i2c_generic_connector_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_generic_connector_pair_review")'
+```
+
+## Review generic connector contacts on an I3C pair
+
+`bus.i3c_generic_connector_pair_review` asks for pinout review when a complete
+connector has generic `Pin_N` contacts on both exact I3C SDA and SCL nets of a
+fitted, completely inventoried U/IC endpoint. Both endpoint roles must use
+explicit I3C function names accepted by the bounded parser and must share the
+same optional channel. A source-matched connector map for that exact channel,
+or an explicit `NOT_APPLICABLE` disposition, suppresses the prompt. I2C-only
+SDA/SCL functions, named connector functions, DNP components, incomplete
+inventories, ambiguous assignments, and one-sided matches stay quiet. The
+heuristic does not infer connector identity, require common grounds or power,
+establish bus topology, or prove copper or off-board wiring. Project policy can
+set it to `block` or `off`, or ignore one exact finding.
+
+Synthetic generic-pin fault, named-role control, exact-channel map,
+wrong-channel map, I2C-only endpoint, incomplete-evidence, override, ignore,
+and mapping-order cases are covered. Tooling-owned KiCad schematics are
+exported twice using digest-pinned KiCad 10.0.0 and 10.0.5 images; see the
+[fixture record](../tests/fixtures/design_lint/i3c-generic-connector-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest tests/test_i3c_generic_connector_pair_review.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i3c_generic_connector_pair_review")'
+
+KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_i3c_generic_connector_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i3c_generic_connector_pair_review")'
 ```
 
 ## Review generic connector contacts on an SPI triad
@@ -2505,6 +3036,35 @@ do not replace native endpoint pin functions for this rule.
 KICAD_RUN_NATIVE_SERIAL_GENERIC_CONNECTOR_FIXTURES=1 KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
   .venv/bin/python -I -m pytest tests/test_serial_generic_connector_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.serial_generic_connector_pair_review")'
+```
+
+## Review generic connector contacts on MCU debug signal pairs
+
+`bus.debug_generic_connector_pair_review` asks whether a complete connector
+with generic `Pin_N` contacts on both exact SWDIO/SWCLK or JTAG TMS/TCK nets is
+an intended debug/programming interface with an approved pinout. The endpoint
+roles come from native U/IC pin functions; neutral net names do not affect the
+match. A current source-matched connector map for the exact contacts and nets,
+or an explicit `NOT_APPLICABLE` disposition, suppresses the prompt. Named
+connector roles, DNP parts, incomplete inventories, ambiguous assignments,
+same-net pairs, and one-sided contacts stay quiet. It does not infer that
+reset, reference, power, shield, SWO, TDI, or TDO contacts are missing or
+required, and it does not prove PCB copper or off-board wiring. Project policy
+can set it to `block` or `off`, or ignore one exact finding.
+
+Synthetic generic-pin fault, named-role control, source-matched map,
+not-applicable disposition, incomplete evidence, policy, ignore, and ordering
+cases are covered. Tooling-owned KiCad schematics are exported twice using
+digest-pinned KiCad 10.0.0 and 10.0.5 images; see the
+[fixture record](../tests/fixtures/design_lint/debug-generic-connector-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest tests/test_debug_generic_connector_pair_review.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.debug_generic_connector_pair_review")'
+
+KICAD_RUN_NATIVE_DEBUG_GENERIC_CONNECTOR_FIXTURES=1 KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  .venv/bin/python -I -m pytest tests/test_debug_generic_connector_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.debug_generic_connector_pair_review")'
 ```
 
 ## Review a mapped crystal load network
@@ -2662,7 +3222,13 @@ The `power.regulator_feedback_mismatch` rule needs a project-owned
 `design_lint.regulator_feedback_map`. The project must map the exact regulator
 and resistor symbols, footprints, pins, output/reference nets, the feedback
 reference-voltage bounds, the acceptable nominal resistor values, and the
-target output range.
+target output range. Each resistor may also declare
+`maximum_tolerance_percent` with a non-empty `tolerance_basis`; when used, both
+mapped resistors must supply both fields. Each resistor may also declare a
+`temperature` record containing a maximum absolute linear TCR, resistor-body
+temperature range, reference temperature, and separate bases for the TCR and
+temperature bounds. If temperature checking is used, both mapped resistors
+must supply complete records.
 
 ```json
 {
@@ -2689,7 +3255,15 @@ target output range.
             "feedback_pin": "R1.2",
             "rail_pin": "R1.1",
             "minimum_nominal_resistance_ohms": 178200.0,
-            "maximum_nominal_resistance_ohms": 181800.0
+            "maximum_nominal_resistance_ohms": 181800.0,
+            "temperature": {
+              "maximum_absolute_temperature_coefficient_ppm_per_c": 100.0,
+              "minimum_resistor_temperature_c": -40.0,
+              "maximum_resistor_temperature_c": 105.0,
+              "reference_temperature_c": 25.0,
+              "temperature_coefficient_basis": "Synthetic maximum absolute TCR specification",
+              "resistor_temperature_basis": "Synthetic resistor-body range including self-heating"
+            }
           },
           "lower_resistor": {
             "reference": "R2",
@@ -2698,7 +3272,15 @@ target output range.
             "feedback_pin": "R2.1",
             "rail_pin": "R2.2",
             "minimum_nominal_resistance_ohms": 32670.0,
-            "maximum_nominal_resistance_ohms": 33330.0
+            "maximum_nominal_resistance_ohms": 33330.0,
+            "temperature": {
+              "maximum_absolute_temperature_coefficient_ppm_per_c": 100.0,
+              "minimum_resistor_temperature_c": -40.0,
+              "maximum_resistor_temperature_c": 105.0,
+              "reference_temperature_c": 25.0,
+              "temperature_coefficient_basis": "Synthetic maximum absolute TCR specification",
+              "resistor_temperature_basis": "Synthetic resistor-body range including self-heating"
+            }
           },
           "minimum_feedback_reference_voltage_v": 0.792,
           "maximum_feedback_reference_voltage_v": 0.808,
@@ -2726,7 +3308,18 @@ the two-resistor equation would omit a DC path.
 
 `regulator_feedback_coverage` binds the result to the native netlist digest and
 reports each mapped pin's observed net, nominal resistor values, formula,
-calculated interval, target interval, and authored basis. A missing pin,
+calculated nominal interval, optional tolerance-bounded interval, optional
+temperature-corner interval, authored corner inputs, target interval, and basis.
+The temperature model is linear:
+`R(T) = Rnominal * (1 ± p/100) * (1 ± |TCR|max * |T - Tref| / 1,000,000)`,
+where `p` is the authored maximum tolerance percentage or zero if omitted.
+`reference_temperature_c` must match the temperature at which the nominal
+resistor value is specified.
+It evaluates independent resistor extremes and the authored feedback-reference
+endpoints. Temperature bounds must describe the resistor body across operation,
+including self-heating; the tool does not infer them from ambient temperature or
+PCB layout. Independent extremes may be conservative when both resistor bodies
+share a correlated thermal environment. A missing pin,
 stale identity, DNP part, unsupported value, wrong net, or extra recognized
 feedback resistor is incomplete coverage. An out-of-range nominal value or
 setpoint emits a finding that project policy can set to `block` or `off`.
@@ -2735,21 +3328,27 @@ fixed-output devices and alternate feedback topologies are not inferred.
 If the nominal equation exceeds the supported finite numeric range, coverage
 is incomplete and the report omits the calculated interval.
 
-This static check does not model resistor tolerance, FB bias current, loop
-stability, compensation, startup, load response, device ratings, copper
-continuity, or feedback routing. Compensation capacitors do not affect the
-nominal DC equation and are not evaluated. Existing power-connectivity checks
-only verify authored source/load pin membership, so they remain unchanged when
-a divider value changes; the synthetic regression confirms the new rule adds
-that setpoint coverage. The exact-version native fixture lane exports a valid
-divider, an out-of-range upper-resistor value, and a split feedback node twice
-on KiCad 10.0.0 and 10.0.5. It verifies the mapped pin functions and nets,
-component identities and values, repeatability, and ERC error absence against
-the explicit synthetic map, including the target rule's fault/control finding.
-The simplified control schematic may still receive unrelated advisory
-findings, so this gate does not require the aggregate design-lint report to be
-PASS. The fixtures do not validate an actual regulator, datasheet, or analog
-performance. See the native fixture README and its case table:
+Without authored tolerance bounds, this static check does not model resistor tolerance. Without
+authored temperature records, it does not model temperature drift. When supplied, it calculates
+independent worst-case corners from the declared bounds but does not verify their sources, nonlinear
+TCR behavior, or actual resistor temperatures. Neither mode models FB bias current, loop stability,
+compensation, startup, load response, device ratings, copper continuity, or feedback routing. The
+linear TCR model follows the conventional resistance-change definition used by the
+[Vishay TCR calculator](https://www.vishay.com/en/resistors/change-resistance-due-to-rtc-calculator/);
+TI's [divider error application report](https://www.ti.com/lit/an/snla258a/snla258a.pdf) also
+discusses combining resistor tolerance and TCR in divider error analysis. Compensation capacitors do
+not affect the nominal DC equation and are not evaluated. Existing power-connectivity checks only
+verify authored source/load pin membership, so they remain unchanged when a divider value changes;
+the synthetic regression confirms the new rule adds that setpoint coverage. The exact-version native
+fixture lane exports a valid divider, an out-of-range upper-resistor value, and a split feedback
+node twice on KiCad 10.0.0 and 10.0.5. It verifies the mapped pin functions and nets, component
+identities and values, repeatability, and ERC error absence against the explicit synthetic map,
+including the target rule's fault/control finding. The native control schematic also produces
+tolerance-only and TCR-corner findings when authored resistor bounds exceed their narrow target;
+both cases are source-bound against the two native versions and leave the schematic unchanged. The
+simplified control schematic may still receive unrelated advisory findings, so this gate does not
+require the aggregate design-lint report to be PASS. The fixtures do not validate an actual
+regulator, datasheet, or analog performance. See the native fixture README and its case table:
 [README](../tests/fixtures/design_lint/regulator-feedback-native/README.md).
 
 ## Review a mapped signal-input divider
@@ -3175,31 +3774,35 @@ Run its focused slice with:
 `connector.mapped_interface_other_named_rail` prompts when a complete,
 source-matched interface map assigns a fitted, generic-function contact the
 role `other`, while its only native schematic net has a recognized supply or
-return-like label such as `+5V`, `VBUS`, `GND`, `0V`, or `RET`. The finding
-localizes a map/assignment combination for review; it does not decide that the
-contact must be supply or return.
+return-like label such as `+5V`, `VBUS`, `GND`, `0V`, or `RET`. Exact `V-` and
+`VMOT` labels are also supply-like review clues. The finding localizes a
+map/assignment combination for review; it does not decide that the contact
+must be supply or return.
 
 This is a naming heuristic. Net labels do not establish voltage, electrical
 function, required connectivity, or whether separate return domains should be
-common. Named native functions, multiply assigned pins, DNP connectors, stale
-or incomplete maps, and unrelated net names are excluded. The rule does not
-prove PCB copper continuity or external wiring. Project policy can leave the
-finding at `review`, set it to `block` or `off`, or ignore it by exact
-fingerprint.
+common. The `V-` and `VMOT` matches are exact; compound signal names such as
+`VMOT_EN`, `MOTOR_VMOT`, and `V-EN` remain controls. Named native functions,
+multiply assigned pins, DNP connectors, stale or incomplete maps, and unrelated
+net names are excluded. The rule does not prove PCB copper continuity or
+external wiring. Project policy can leave the finding at `review`, set it to
+`block` or `off`, or ignore it by exact fingerprint.
 
-Synthetic fault/control cases cover supply and return labels, ordinary nets,
-explicitly mapped roles, named pin functions, DNP references, stale and
-incomplete evidence, policy, exact ignores, and input-order stability. The
-native fault/control reuses the source-hashed tooling-owned `ret-control`
-schematic: one generic pin is mapped as `other` for the fault and as `return`
-for the control. The schematic export is identical in both cases and is
+Synthetic fault/control cases cover supply and return labels, exact `V-` and
+`VMOT`, compound signal-name controls, ordinary nets, explicitly mapped roles,
+named pin functions, DNP references, stale and incomplete evidence, policy,
+exact ignores, and input-order stability. Direct source-bound IC-pin tests
+check that the new names remain tied to the current native netlist. The native
+fault/control uses source-hashed tooling-owned `RET`, `VMOT`, and `V-` schematic
+fixtures: one generic pin is mapped as `other` for the fault and as `return`
+for the control. Each source export is identical in both map cases and is
 checked with exact KiCad 10.0.0 and 10.0.5 images.
 
 Run its focused synthetic slice with:
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_mapped_interface_other_named_rail.py \
-  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.mapped_interface_other_named_rail")'
+  -m 'design_lint and connector_lint and interface_lint and (power_lint or return_path_lint) and design_lint_rule(rule_id="connector.mapped_interface_other_named_rail")'
 ```
 
 Run the exact-native lane with:
@@ -3207,7 +3810,7 @@ Run the exact-native lane with:
 ```sh
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_mapped_interface_other_named_rail_native_fixture_lane.py \
-  -m 'design_lint and connector_lint and interface_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_other_named_rail")'
+  -m 'design_lint and connector_lint and interface_lint and (power_lint or return_path_lint) and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_other_named_rail")'
 ```
 
 ## Review a mapped supply contact on a return-labeled net
@@ -3238,7 +3841,7 @@ Run the focused synthetic slice with:
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_mapped_interface_supply_on_return_net.py \
-  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.mapped_interface_supply_on_return_net")'
+  -m 'design_lint and connector_lint and interface_lint and power_lint and return_path_lint and design_lint_rule(rule_id="connector.mapped_interface_supply_on_return_net")'
 ```
 
 Run the exact-native lane with:
@@ -3246,7 +3849,7 @@ Run the exact-native lane with:
 ```sh
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_mapped_interface_supply_on_return_net_native_fixture_lane.py \
-  -m 'design_lint and connector_lint and interface_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_supply_on_return_net")'
+  -m 'design_lint and connector_lint and interface_lint and power_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_supply_on_return_net")'
 ```
 
 ## Review a mapped signal contact on a named supply or return net
@@ -3255,8 +3858,9 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
 source-matched interface map marks a fitted generic-function contact as
 `signal`, while its only native schematic assignment has a recognized
 supply-like or return-like label such as `+5V`, `VBUS`, `GND`, `0V`, or `RET`.
-It localizes a map/assignment combination for review; it does not decide that
-the pin is misclassified. Intentional signal straps can be valid.
+Exact `V-` and `VMOT` labels are also supply-like review clues. It localizes a
+map/assignment combination for review; it does not decide that the pin is
+misclassified. Intentional signal straps can be valid.
 
 The check excludes named native pin functions, DNP connectors, multiply
 assigned contacts, stale or incomplete maps, missing catalog digests, and
@@ -3264,19 +3868,22 @@ unrecognized labels. A net label is a review clue and does not prove voltage,
 electrical function, or required connectivity. The rule does not prove PCB
 copper continuity or external wiring. Project policy can keep it at `review`,
 set it to `block` or `off`, or ignore a finding by exact fingerprint.
+The `V-` and `VMOT` matches are exact; compound names such as `VMOT_EN`,
+`MOTOR_VMOT`, and `V-EN` remain controls.
 
-Synthetic fault/control cases cover both supply and return labels, ordinary
-nets, other mapped roles, named native functions, DNP, stale and incomplete
-evidence, policy, exact ignores, and input-order stability. The native
-fault/control reuses the source-hashed tooling-owned `ret-control` schematic:
-the same generic J1.7 pin is mapped as `signal` for the fault and `return` for
-the control, with exports checked against KiCad 10.0.0 and 10.0.5.
+Synthetic fault/control cases cover both supply and return labels, exact `V-`
+and `VMOT`, compound-name controls, ordinary nets, other mapped roles, named
+native functions, DNP, stale and incomplete evidence, policy, exact ignores,
+and input-order stability. The native fault/control reuses the source-hashed
+tooling-owned `ret-control` schematic: the same generic J1.7 pin is mapped as
+`signal` for the fault and `return` for the control, with exports checked
+against KiCad 10.0.0 and 10.0.5.
 
 Run the focused synthetic slice with:
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_mapped_interface_signal_on_named_rail.py \
-  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.mapped_interface_signal_on_named_rail")'
+  -m 'design_lint and connector_lint and interface_lint and power_lint and return_path_lint and design_lint_rule(rule_id="connector.mapped_interface_signal_on_named_rail")'
 ```
 
 Run the exact-native lane with:
@@ -3284,7 +3891,7 @@ Run the exact-native lane with:
 ```sh
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_mapped_interface_signal_on_named_rail_native_fixture_lane.py \
-  -m 'design_lint and connector_lint and interface_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_signal_on_named_rail")'
+  -m 'design_lint and connector_lint and interface_lint and power_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.mapped_interface_signal_on_named_rail")'
 ```
 
 ## Review distinct mapped signals sharing one connector net
@@ -3480,9 +4087,11 @@ bound footprint identity, fitted state, board origin, canonical orientation,
 and board side; schema 13 adds native footprint value fields. Schema 14 adds
 exact touch-pad-to-filled-copper clearance observations and the digest of the
 explicit requests supplied to the native probe. Schema 15 adds native arc
-midpoints and centerline lengths. Current source-bound KiCad 10 geometry
-captures use schema 15. These additions retain the earlier aperture and
-zone-contour evidence.
+midpoints and centerline lengths. Schema 16 adds source-bound thermal-via
+pad-copper observations and request digests; schema 17 adds explicit full-via
+copper containment; schema 18 adds via-copper edge-clearance measurements.
+Current source-bound KiCad 10 geometry captures use schema 18. These additions
+retain the earlier aperture and zone-contour evidence.
 The probe copies each native filled-zone polygon set and calls KiCad's
 `SHAPE_POLY_SET.Unfracture()` before recording its outlines and holes. This
 preserves clearances that KiCad's filled result represents as fractured outline
@@ -3553,6 +4162,104 @@ validate controller sensitivity, sensing performance, native DRC settings,
 fabricated copper, or physical assembly; use the independently reviewed
 requirement and native design review for those decisions.
 
+## Review unscoped exposed-pad pin functions
+
+The `pcb.explicit_thermal_pad_scope_unreviewed` rule prompts for review when a
+fitted component with an assigned footprint has an exact exported pin function
+of `EP`, `EPAD`, `EXPOSED PAD`, or `THERMAL PAD`, and the project has no exact
+`reference.pad` entry for that pin in `design_lint.pcb_thermal_via_map`.
+Matching ignores case and spaces, underscores, or hyphens between words. The
+rule skips DNP components and components without an assigned footprint, and
+only runs for PCB or PCB-only project kinds. An unknown project kind produces
+no finding. It does not search arbitrary function substrings: for example,
+`THERMAL_ALERT` does not match.
+
+This is a review prompt that asks whether an independently reviewed thermal or
+layout requirement applies. It does not claim that a pad needs vias, infer a
+via count or geometry, or assess thermal performance. If no via requirement
+applies, retain a reviewed exact fingerprint ignore or turn the rule off in
+project policy. If a requirement does apply, map the exact pad and its
+independent basis using the coverage contract below. The default mode is
+`review`.
+
+## Review mapped thermal-pad via coverage
+
+Use `design_lint.pcb_thermal_via_map` only when an independently reviewed
+thermal or layout requirement identifies the exact PCB pad, footprint, net,
+via layer spans, minimum via multiplicities, and maximum via-center distance
+from that pad's native center. A layer span may also specify minimum via
+diameter, drill, and pad-copper containment values. Set these optional limits
+only when the independent requirement names them.
+`minimum_vias_inside_pad_copper` counts vias whose centers are inside or on the
+effective pad shape. The stricter
+`minimum_vias_fully_contained_in_pad_copper` counts vias whose full outer copper
+diameter fits within that shape. Both require the mapped pad and via to share a
+copper layer. A span may also set
+`minimum_via_copper_edge_margin_um` when an independently reviewed geometric
+clearance from the via's outer copper to the pad-copper boundary is required.
+This margin requires `minimum_vias_fully_contained_in_pad_copper`; it counts
+only vias that meet both authored limits, and equality at the threshold passes.
+All of these values are explicit project requirements and do not account for
+fabrication registration tolerance or process capability. The values below
+are synthetic examples, not thermal design guidance:
+
+```json
+{
+  "design_lint": {
+    "pcb_thermal_via_map": {
+      "schema_version": "1",
+      "basis": "Synthetic exposed-pad layout requirement",
+      "requirements": [
+        {
+          "id": "synthetic-u1-thermal-pad",
+          "basis": "Synthetic package-pad and stackup requirement",
+          "pad": "U1.1",
+          "footprint": "Package:QFN_Thermal",
+          "net": "GND",
+          "maximum_center_distance_um": 600,
+          "required_layer_spans": [
+            {
+              "start_layer": "F.Cu",
+              "end_layer": "B.Cu",
+              "minimum_vias": 4,
+              "minimum_diameter_um": 300,
+              "minimum_drill_um": 150,
+              "minimum_vias_inside_pad_copper": 2,
+              "minimum_vias_fully_contained_in_pad_copper": 2,
+              "minimum_via_copper_edge_margin_um": 700
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+The check requires the exact fitted pad identity, expected net, copper stack,
+native via membership in the pad's connectivity component, required layer
+spans, and authored center-distance limit. When present, per-span diameter and
+drill minima must also be met by every counted via. Pad-copper containment uses
+KiCad's effective pad shape on copper layers shared with the via; a center on
+the shape boundary counts for the center-only minimum. Full containment checks
+the via's entire outer copper diameter against every polygon edge and hole
+using integer geometry; boundary contact passes. A nearby unconnected via, a
+via on the wrong layer span, an undersized via, a connected via outside the
+authored radius, or a via that fails the selected containment condition does
+not meet the corresponding minimum. When an edge margin is authored, native
+geometry measures the minimum distance from via copper to the pad-copper
+boundary and rounds it down to whole nanometers before comparison. On multiple
+shared layers, the greatest measured margin among layers where the via is fully
+contained is used. A via that misses the margin does not count toward the
+margin-qualified minimum. The default rule mode is `review`; a project can
+select `block` or `off` with its ordinary rule override.
+
+This is geometry and connectivity coverage only. Full copper-diameter
+containment and geometric margin do not account for fabrication registration
+tolerance or process capability, and neither proves thermal resistance or
+temperature, solderability, thermal adequacy, or fabrication readiness. The
+project owner must provide and review the independent requirement basis.
+
 ## Review adjacent reference-plane coverage
 
 Use `design_lint.pcb_reference_plane_map` to screen exact signal nets and route
@@ -3593,19 +4300,30 @@ the configured measurement scope; set `review_excluded_short_tracks` to `true`
 to mark coverage incomplete and raise a review when any are excluded. Unsupported
 arcs, absent mapped layers, missing tracks, or tracks without an adjacent copper
 layer also leave coverage incomplete. Copper clearances around pads and vias
-count as uncovered centerline length.
+count as uncovered centerline length by default. A project may explicitly opt
+in to excluding a signal via's centered clearance interval by using map schema
+2 and adding `"exclude_centered_endpoint_via_clearances": true` to that
+requirement. The checker excludes only a convex, center-aligned near-circular
+native hole with at least 12 vertices and no more than 2% squared-radius spread,
+at an exact single signal-via track endpoint. The measured fraction is
+calculated over the remaining centerline. Reports name every excluded via and
+preserve the map version and source hashes. This project-authored option assumes
+those matching clearances are acceptable; it does not prove that a via created
+a hole. Merged, offset, square, irregular, or multiply matching holes remain
+uncovered and can still request review. If the entire track lies inside excluded
+clearances, coverage is reported incomplete.
 
 This is a review screen for likely reference-plane gaps. It does not infer
 design intent or ground domains, measure trace-width overlap or return-current
 fields, prove that a zone island connects to endpoint pads, or establish return
 path continuity, emissions, or electrical performance. The report identifies
 mapped endpoint vias whose centers fall inside a reference-zone hole. That is
-clearance context only: the intervals still count as uncovered, and the hole
-may include other clearance geometry. A signal via's expected antipad can
-therefore prompt review, especially on short segments; inspect the mapped route
-and keep this rule in `review` mode. Project policy can set `block` or `off`, or
-retain a reasoned exact fingerprint ignore. The report binds the map, board,
-KiCad version and image, native snapshot, netlist, and probe digest. Synthetic
+clearance context only: the hole may include other clearance geometry. Unless
+the project opts into the narrow schema 2 exclusion, those intervals count as
+uncovered and a signal via's expected antipad can prompt review, especially on
+short segments. Keep this rule in `review` mode. Project policy can set `block`
+or `off`, or retain a reasoned exact fingerprint ignore. The report binds the
+map, board, KiCad version and image, native snapshot, netlist, and probe digest. Synthetic
 geometry and CLI/MCP parity controls are available; the native fixture lane
 validates source-bound filled-contour extraction, including a through-via
 antipad and its native track-endpoint contact, on pinned KiCad versions. A
@@ -4314,8 +5032,8 @@ mechanical, fiducial, fabrication, logo, or other board-only footprints.
 The rule defaults to `off` because boards commonly contain intentional extras.
 Projects can opt in with `review` or `block`, then suppress a reviewed exact
 reference through the fingerprint-ignore lifecycle. The comparison uses the
-native footprint inventory snapshot schema 12, 13, or 14 and binds each finding to
-the netlist, board, snapshot, KiCad version, image, and probe digests. Missing,
+supported native footprint inventory snapshot schemas 12 through 18 and binds
+each finding to the netlist, board, snapshot, KiCad version, image, and probe digests. Missing,
 stale, or unsupported evidence blocks coverage when the rule is enabled.
 
 This is a reference-identity heuristic. It cannot determine the item's
@@ -4392,9 +5110,9 @@ board may intentionally show a shorter label or another approved value string.
 
 This check defaults to `review`; project policy can select `block`, `off`, or
 an exact fingerprint ignore. It requires source-bound footprint value fields
-from PCB snapshot schema 13 or later. Schema 12 remains usable for footprint
-placement, identity, and population checks, while value coverage stays blocked
-until a schema 13-or-later capture is available. Findings bind the netlist,
+from supported PCB snapshot schemas 13 through 18. Schema 12 remains usable for
+footprint placement, identity, and population checks, while value coverage stays
+blocked until a supported schema 13-through-18 capture is available. Findings bind the netlist,
 board, snapshot,
 KiCad version, image, and probe digests.
 
@@ -4462,8 +5180,8 @@ and footprint restrictions. A missing or duplicate name, changed geometry,
 changed layer, changed restriction, or native snapshot older than schema 11 is
 incomplete. Snapshot schema 12 and later retain that keepout evidence and add
 source-bound footprint placement identity, origin, orientation, and board side.
-Snapshot schema 13 adds the native footprint value; schemas 14 and 15 retain
-that evidence. The project
+Snapshot schema 13 adds the native footprint value; schemas 14 through 18
+retain that evidence. The project
 owner must author the digest, layers, flags, and basis
 from an independent approved source; do not generate the requirement by
 accepting whatever shape happens to be on the board.
@@ -4565,6 +5283,7 @@ reviewed design requirement.
 ```json
 {
   "design_lint": {
+    "schema_version": "1",
     "rules": [
       {
         "rule_id": "pcb.decoupling_proximity",
@@ -6774,6 +7493,52 @@ data sheet and the project's cable/system design; see
 [TI RS-485 Design Guide](https://www.ti.com/lit/an/slla272d/slla272d.pdf) for
 examples of the design considerations.
 
+## Require reviewed connector return-role coverage
+
+Enable this optional grounding scope when a reviewed interface catalog labels
+connector pins by role and the project wants every `return` contact accounted
+for in the grounding domains:
+
+```json
+{
+  "grounding": {
+    "mode": "required",
+    "basis": "Reviewed connector pinouts and return-domain requirements",
+    "connector_return_scope": "all_reviewed_connector_return_pins",
+    "domains": [
+      {
+        "net": "COMMON_RETURN",
+        "pins": ["J1.7", "J1.9", "J2.7", "J2.9"]
+      }
+    ]
+  }
+}
+```
+
+This source-bound check requires a complete connector inventory and current
+interface-catalog, project-manifest, and native-netlist identities. It catches
+a reviewed return-role pin omitted from every ground domain. Each domain still
+checks the pin's exact assigned net, so a common-domain requirement detects a
+split assignment and separate domains can represent intentional isolation.
+The synthetic regression checks both boundaries: explicit isolated domains
+pass, while a split assignment fails when the authored grounding requirement
+declares one common domain even though connector-role coverage itself passes.
+The catalog must explicitly mark each applicable contact as `return`; the
+checker does not infer that from names or decide which returns should be
+common. A reasoned exact return-pin exception applies only when the native
+symbol function independently classifies that pin as a return. Omitting this
+scope preserves the existing grounding contract behavior.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_grounding_connector_return_coverage.py \
+  tests/test_electrical_connector_return_parity.py \
+  -m 'design_lint and return_path_lint and not native_kicad'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_pin_coverage_native_fixture_lane.py \
+  -m 'design_lint and return_path_lint and native_kicad'
+```
+
 ## Record power source and load pin membership
 
 The `power` section budgets the reviewed load currents and simulation cases.
@@ -6785,6 +7550,7 @@ for which declared sources and loads belong to each schematic rail:
   "power_connectivity": {
     "mode": "required",
     "basis": "Reviewed supply tree and populated board options",
+    "connector_supply_scope": "all_reviewed_connector_supply_pins",
     "rails": [
       {
         "id": "supply",
@@ -6848,8 +7614,20 @@ alternative must match; this is useful for reviewed mutually exclusive input
 connectors. Every listed load group and endpoint is required. If the same
 contract has a configured `power` budget, rail IDs and the complete set of
 budget load IDs must match the connectivity map so a load cannot silently drop
-out of the pin map. The example is synthetic and makes no voltage or current
+out of the pin map. The optional `connector_supply_scope` setting cross-checks
+the power map against every connector pin explicitly assigned the supply role
+in the reviewed interface catalog. Each such connected pin must appear as a
+source or load endpoint and match the rail net, including when a source group
+uses selection any. A pin with an explicit unconnected-pin reason is accepted
+only when the native netlist has no assignment for it and the pin is omitted
+from the power map. This coverage check requires a complete connector inventory
+and source-bound native-netlist, project-manifest, and interface-catalog
+identities. The example is synthetic and makes no voltage or current
 recommendation.
+
+The check can only cover pins that the reviewed interface catalog explicitly
+marks as supply. It cannot identify an intended supply contact whose role was
+omitted or mislabeled in that catalog.
 
 The check compares exact symbol/footprint identity, DNP state, and declared pin
 membership in the current source-bound KiCad 10 netlist. It names expected
@@ -6862,6 +7640,8 @@ ERC findings are acceptable. Continue to run ERC and review the complete supply
 tree. Keep the section `pending` until the source/load map is reviewed; use
 `not_applicable` when this map is not relevant. Older contracts without
 `power_connectivity` make no pin-level source/load membership claim.
+Omitting `connector_supply_scope` preserves the existing explicit-endpoint
+behavior and does not claim that every connector supply-role pin was included.
 
 ## Require a mapped series power path
 
@@ -7445,3 +8225,59 @@ partial population remains reviewable. See the
 [LINT-270 backlog record](DESIGN_LINT_BACKLOG.md#lint-270--review-mapped-regulator-required-passive-topology-mismatches)
 and the
 [synthetic native fixtures](../tests/fixtures/design_lint/regulator-required-passive-native/README.md).
+
+## Review high-capacitance series chains without visible cell shunts
+
+`power.series_capacitor_balance_review` is an opt-in screening heuristic for
+simple series chains of recognized, fitted two-pin capacitor symbols with
+explicit values of at least 100 mF. It reports a chain when at least one cell
+has no recognized fitted resistor directly spanning its terminal nets. The
+100 mF cutoff only bounds this review prompt; it does not classify EDLC parts
+or state that balancing is required. The rule defaults to `off`; enable it in
+the project's `tests/contract.json` after reviewing the candidate pattern:
+
+```json
+{
+  "design_lint": {
+    "schema_version": "1",
+    "rules": [
+      {
+        "rule_id": "power.series_capacitor_balance_review",
+        "mode": "review",
+        "reason": "Review large series-capacitor strings for the approved balance design"
+      }
+    ]
+  }
+}
+```
+
+Simple unbranched paths of two or more cells are in scope. Unknown or smaller
+values, incomplete or ambiguous pin assignments, DNP cells, parallel cells,
+branched topologies, and custom unrecognized capacitor symbols stay quiet.
+Active or module-integrated balancing can be valid; document and review that
+strategy before recording an exact-finding ignore. A visible resistor is only
+topology evidence: the rule does not assess resistor sizing, voltage sharing,
+charge current, inrush, hold-up, lifetime, placement, copper continuity, or
+manufacturing readiness. It does not infer an electrical requirement from
+reference text or connectivity.
+
+The synthetic fault and passive-control schematics are source-hashed and
+exported twice on digest-pinned KiCad 10.0.0 and 10.0.5 images. The CLI/MCP
+parity fixture runs both adapters against the same synthetic source-bound
+netlist:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_series_storage_balance.py \
+  tests/test_series_storage_balance_parity.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="power.series_capacitor_balance_review")'
+
+KICAD_RUN_NATIVE_SERIES_STORAGE_BALANCE_FIXTURES=1 \
+  .venv/bin/python -I -m pytest tests/test_series_storage_balance_native_fixture.py \
+  -m 'design_lint and power_lint and native_kicad and design_lint_rule(rule_id="power.series_capacitor_balance_review")'
+```
+
+See the [LINT-334 record][lint334-record] and the
+[source-hashed synthetic fixtures][series-storage-fixtures].
+
+[lint334-record]: DESIGN_LINT_BACKLOG.md#lint-334--review-high-capacitance-series-cell-balance-coverage
+[series-storage-fixtures]: ../tests/fixtures/design_lint/series-storage-balance-native/README.md

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import MutableMapping
+from types import MappingProxyType
 from typing import cast
 
 import pytest
@@ -11,7 +12,6 @@ import pytest
 from kicad_tooling.hwrepo.design_lint import (
     evaluate,
 )
-from kicad_tooling.hwrepo.led_heuristics import LedNetAssignmentIndex, _net_assignments
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.netlist_pin_assignments import netlist_pin_net_index
 from tests.design_lint_fixtures import (
     coach,
     led_rail_bridge_netlist,
@@ -31,14 +32,31 @@ pytestmark = [
 ]
 
 
-def test_led_pin_net_indexes_have_named_immutable_fields() -> None:
-    assignments = _net_assignments(led_rail_bridge_netlist())
+def test_led_pin_assignments_use_the_shared_read_only_index() -> None:
+    source = led_rail_bridge_netlist()
+    assignments = netlist_pin_net_index(source)
 
-    assert isinstance(assignments, LedNetAssignmentIndex)
-    assert assignments.nets_by_pin_key["d1.1"] == frozenset({"+3V3"})
-    assert assignments.pins_by_net["+3V3"] == ("D1.1",)
+    assert isinstance(assignments, MappingProxyType)
+    assert assignments["d1.1"] == frozenset({"+3V3"})
+    assert source.nets["+3V3"] == ("D1.1",)
     with pytest.raises(TypeError):
-        cast(MutableMapping[str, frozenset[str]], assignments.nets_by_pin_key)["d1.1"] = frozenset()
+        cast(MutableMapping[str, frozenset[str]], assignments)["d1.1"] = frozenset()
+
+
+def test_led_topology_casefolds_pin_assignments_and_keeps_native_net_names() -> None:
+    source = led_rail_bridge_netlist().model_copy(
+        update={"nets": {"+3V3": ("d1.1",), "GND": ("d1.2",)}}
+    )
+
+    report = evaluate("synthetic-led-casefolded-pins", coach(source), DesignLintPolicy())
+    finding = next(
+        item
+        for item in report.findings
+        if item.rule_id == "component.led_directly_across_supply_and_return"
+    )
+
+    assert finding.evidence["positive_net"] == ("+3V3",)
+    assert finding.evidence["return_net"] == ("GND",)
 
 
 def test_two_pin_led_directly_bridging_supply_and_return_is_configurable() -> None:

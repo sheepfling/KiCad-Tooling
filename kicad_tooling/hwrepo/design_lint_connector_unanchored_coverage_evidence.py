@@ -6,6 +6,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import NewType
 
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageEntry, ConnectorCoverageReport
@@ -26,23 +27,32 @@ INCOMPLETE_COVERAGE_STATUSES = frozenset(
     {"INCOMPLETE", "UNDECLARED", "UNASSESSED", "SCOPE_UNREVIEWED"}
 )
 REVIEWABLE_ENTRY_STATUSES = frozenset({"COVERED", "UNDECLARED", "INCOMPLETE"})
+ConnectorCoverageReferenceKey = NewType("ConnectorCoverageReferenceKey", str)
+ConnectorCoverageEntryIndex = Mapping[
+    ConnectorCoverageReferenceKey, tuple[ConnectorCoverageEntry, ...]
+]
+
+
+def connector_coverage_reference_key(reference: str) -> ConnectorCoverageReferenceKey:
+    """Return the case-folded key used for connector coverage lookups."""
+    return ConnectorCoverageReferenceKey(reference.casefold())
 
 
 def connector_coverage_entries_by_reference(
     coverage: ConnectorCoverageReport | None,
-) -> Mapping[str, tuple[ConnectorCoverageEntry, ...]]:
-    """Index the reviewed connector entries used by unanchored scope findings."""
-    mutable: dict[str, list[ConnectorCoverageEntry]] = defaultdict(list)
+) -> ConnectorCoverageEntryIndex:
+    """Index reviewed entries by their normalized connector-reference key."""
+    mutable: dict[ConnectorCoverageReferenceKey, list[ConnectorCoverageEntry]] = defaultdict(list)
     if coverage is not None:
         for entry in coverage.entries:
-            mutable[entry.reference.casefold()].append(entry)
+            mutable[connector_coverage_reference_key(entry.reference)].append(entry)
     return MappingProxyType({reference: tuple(entries) for reference, entries in mutable.items()})
 
 
 def unanchored_coverage_needs_review(
     references: tuple[str, ...],
     coverage: ConnectorCoverageReport | None,
-    entries_by_reference: Mapping[str, Sequence[ConnectorCoverageEntry]],
+    entries_by_reference: Mapping[ConnectorCoverageReferenceKey, Sequence[ConnectorCoverageEntry]],
 ) -> bool:
     """Apply the rule's incomplete-coverage and per-reference disposition policy."""
     if coverage is None:
@@ -50,7 +60,7 @@ def unanchored_coverage_needs_review(
     if coverage.status not in INCOMPLETE_COVERAGE_STATUSES:
         return False
     for reference in references:
-        matches = entries_by_reference.get(reference.casefold(), ())
+        matches = entries_by_reference.get(connector_coverage_reference_key(reference), ())
         if len(matches) > 1:
             return False
         if not matches:
@@ -111,7 +121,7 @@ def _validate_current_unanchored_coverage_evidence(
     observed = source.scan.source.observed
     current_pin_evidence = source_matched_connector_pin_evidence(observed, coverage)
     for reference in references:
-        for entry in entries.get(reference.casefold(), ()):
+        for entry in entries.get(connector_coverage_reference_key(reference), ()):
             if entry.status == "COVERED" and (
                 not entry.mapped_pins
                 or any(
@@ -132,8 +142,8 @@ def project_connector_unanchored_coverage_evidence(
     entries_by_reference = connector_coverage_entries_by_reference(source.coverage)
     coverage_status = "NOT_SUPPLIED" if source.coverage is None else source.coverage.status
     review_statuses = tuple(
-        f"{reference}={entries_by_reference[reference.casefold()][0].status}"
-        if entries_by_reference.get(reference.casefold())
+        f"{reference}={entries_by_reference[connector_coverage_reference_key(reference)][0].status}"
+        if entries_by_reference.get(connector_coverage_reference_key(reference))
         else f"{reference}=NO_ENTRY"
         for reference in references
     )

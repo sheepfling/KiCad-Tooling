@@ -9,9 +9,10 @@ from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
+from .hwrepo.interface_catalog_models import (
+    InterfaceCatalogSourceIdentity,
     InterfacePin,
     InterfaceRecord,
 )
@@ -75,6 +76,7 @@ def verify_connector_peer_scope(ctx: ConnectorReturnFixtureContext):
             interfaces={"synthetic-peer-return": peer_scope_interface},
             interface_catalog_path=peer_scope_catalog_path.relative_to(ctx.root).as_posix(),
             interface_catalog_sha256=peer_scope_catalog_sha256,
+            netlist_sha256=ctx.netlist_hashes[source_case, "first"],
             inventory_review=ConnectorInventoryReview(
                 basis="Synthetic regression reviewed the complete connector inventory"
             ),
@@ -94,6 +96,10 @@ def verify_connector_peer_scope(ctx: ConnectorReturnFixtureContext):
             ),
             DesignLintPolicy(),
             connector_coverage=peer_scope_coverage,
+            current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+                path=peer_scope_catalog_path.relative_to(ctx.root).as_posix(),
+                sha256=peer_scope_catalog_sha256,
+            ),
         )
         expected_peer_scope_findings = {
             "separate-fault": {"connector.repeated_pin_function"},

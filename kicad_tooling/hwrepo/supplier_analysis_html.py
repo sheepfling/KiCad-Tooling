@@ -41,12 +41,16 @@ def _offer(value: SupplierOfferCost | None, other: SupplierOfferCost | None) -> 
 
 
 def render_supplier_analysis(report: SupplierAnalysisReport) -> str:
+    change_labels = {
+        "NOT_RECORDED_BEFORE": "No record before",
+        "NOT_RECORDED_AFTER": "No record after",
+    }
     rows = (
         "".join(
             "<tr>"
             f"<th>{escape(item.part_id)}<br><small>{escape(item.supplier)} / "
             f"{escape(item.supplier_sku)} · break {item.quantity_break}</small></th>"
-            f"<td>{escape(item.change)}</td>"
+            f"<td>{escape(change_labels.get(item.change, item.change))}</td>"
             f"<td>{_offer(item.before, item.after)}</td>"
             f"<td>{_offer(item.after, item.before)}</td></tr>"
             for item in report.offers
@@ -78,6 +82,18 @@ def render_supplier_analysis(report: SupplierAnalysisReport) -> str:
         )
         or "<li>None reported.</li>"
     )
+    comparison_basis = report.parts_source_comparison_basis
+    comparison_summary = ""
+    if comparison_basis is not None:
+        comparison = comparison_basis.comparison
+        comparison_summary = (
+            "<p>Current basis: project manifest <code>"
+            f"{comparison_basis.current_project_manifest_sha256}</code>; "
+            f"{len(comparison_basis.current_project_source_hashes)} declared source files; "
+            f"{len(comparison.observed_hashes)} of {len(comparison.expected_hashes)} recorded "
+            f"source/input paths observed; {len(comparison.missing_paths)} missing and "
+            f"{len(comparison.unavailable_paths)} unavailable. Full comparison is in the JSON receipt.</p>"
+        )
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Supplier offer analysis · {escape(report.project_id)}</title>
@@ -97,8 +113,8 @@ currencies: {escape(", ".join(report.currencies) or "none")}.</p>
 Availability and lead times are recorded claims, not live checks. No currency conversion,
 part substitution, order, purchasing, or release approval is implied.</p></header>
 <section><h2>Selected evidence</h2><p>Parts receipt: <code>{escape(report.parts_receipt)}</code> ·
-SHA-256 <code>{report.parts_receipt_sha256}</code> · current source:
-<strong>{"MATCH" if report.parts_source_current else "STALE"}</strong>.</p>
+SHA-256 <code>{report.parts_receipt_sha256}</code> · parts source freshness:
+<strong>{report.parts_source_freshness_status.value}</strong>.</p>
 <p><a href="parts-report.json">Retained parts report</a> ·
 <a href="before-snapshot.json">Before snapshot</a> ·
 <a href="after-snapshot.json">After snapshot</a>.</p>
@@ -106,11 +122,14 @@ SHA-256 <code>{report.parts_receipt_sha256}</code> · current source:
 <th>Source commit</th><th>Freshness</th><th>Catalog check</th><th>SHA-256</th></tr></thead><tbody>{summaries}</tbody></table></div>
 <p>Fitted references without a BOM line: {escape(", ".join(report.unresolved_references) or "none")}.</p></section>
 <section><h2>Offer comparison</h2><p>Cost bars compare only two priced offers in the same
-currency for the same supplier, SKU, and break. Totals require explicit packaging terms.</p>
-<div class="scroll"><table><thead><tr><th>Part and offer</th><th>Change</th><th>Before</th>
+currency for the same supplier, SKU, and break. Totals require explicit packaging terms.
+A one-sided record means no offer was recorded on that side; these snapshots do not declare
+complete offer coverage, so the report does not infer that an offer was added or removed.</p>
+<div class="scroll"><table><thead><tr><th>Part and offer</th><th>Comparison result</th><th>Before</th>
 <th>After</th></tr></thead><tbody>{rows}</tbody></table></div></section>
 <section><h2>Review issues</h2><ul>{issues}</ul><h3>Snapshot validation</h3>
 <ul>{validation_issues}</ul></section>
 <section><h2>Parts source identity</h2><div class="scroll"><table><thead><tr>
-<th>Path</th><th>SHA-256</th></tr></thead><tbody>{source_rows}</tbody></table></div></section>
+<th>Path</th><th>SHA-256</th></tr></thead><tbody>{source_rows}</tbody></table></div>
+{comparison_summary}</section>
 <p><a href="supplier-analysis.json">Structured analysis receipt</a></p></main></html>"""

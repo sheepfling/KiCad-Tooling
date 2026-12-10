@@ -18,6 +18,7 @@ CONNECTOR_MAPPED_SIGNAL_MODULES = (
     "connector_mapped_signal_sharing.py",
     "connector_mapped_shield_signal_sharing.py",
     "connector_mapped_signal_split_nets.py",
+    "design_lint_connector_mapped_signal_candidate_evidence.py",
 )
 
 

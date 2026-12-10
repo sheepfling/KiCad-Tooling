@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, RepositoryPath, StrictModel
+from .product_harness_observation_models import (
+    ProductHarnessEndpointObservation,
+    ProductHarnessProjectEvidence,
+)
 from .product_models import HarnessScheduleRow, ProductInstancePath
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_path_digest_inventory,
+    freeze_source_artifact_hash_indexes,
+)
 
 
 class ProductVisualInstance(StrictModel):
@@ -46,9 +54,14 @@ class ProductProjectIdentity(StrictModel):
     project_id: Identifier
     config_path: RepositoryPath | None = None
     config_sha256: Digest | None = None
-    source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
     status: Literal["CURRENT", "MISSING", "UNAVAILABLE"]
     issue: str | None = None
+
+    @model_validator(mode="after")
+    def freeze_source_hashes(self) -> ProductProjectIdentity:
+        object.__setattr__(self, "source_hashes", freeze_path_digest_inventory(self.source_hashes))
+        return self
 
 
 class ProductVisualReport(StrictModel):
@@ -67,8 +80,12 @@ class ProductVisualReport(StrictModel):
     product_sha256: Digest
     parts_catalog_path: RepositoryPath | None = None
     parts_catalog_sha256: Digest | None = None
-    source_hashes: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
     projects: tuple[ProductProjectIdentity, ...]
+    harness_board_evidence: tuple[ProductHarnessProjectEvidence, ...] = ()
+    harness_endpoint_observations: tuple[ProductHarnessEndpointObservation, ...] = ()
+    observation_status: Literal["NOT_REQUESTED", "CURRENT", "REVIEW"] = "NOT_REQUESTED"
+    observed_board_endpoints: bool = False
     instances: tuple[ProductVisualInstance, ...]
     relations: tuple[ProductVisualRelation, ...]
     harnesses: tuple[HarnessScheduleRow, ...] = ()
@@ -77,4 +94,8 @@ class ProductVisualReport(StrictModel):
     open_items: tuple[str, ...] = ()
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> ProductVisualReport:
+        return freeze_source_artifact_hash_indexes(self)

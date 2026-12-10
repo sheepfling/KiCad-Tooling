@@ -14,9 +14,11 @@ Reordering valid assignment lines preserves the mapped result but changes the
 source hash, so this metamorphic control checks semantics and provenance
 independently.
 
-The native netlist side is built from synthetic `NetlistContract` records in
-`tests/test_stm32_pin_map.py`. Source-receipt and CLI/MCP parity cases use the
-same synthetic project inputs.
+The native netlist side is built from shared synthetic `NetlistContract` records
+in `tests/stm32_pin_map_support.py`. Parser and pin-comparison regressions live
+in `tests/test_stm32_pin_map.py`; source-coverage and candidate-evidence cases
+live in `tests/test_stm32_pin_map_coverage.py`. Source-receipt and CLI/MCP
+parity cases use the same synthetic project inputs.
 
 The cohort comparison adds three standalone, repository-authored parser inputs:
 

@@ -10,6 +10,9 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import JsonValue
+
+from .hwrepo.command_evidence_models import CommandEvidence
 from .hwrepo.contracts import KiCadErcReport
 from .hwrepo.netlist_contract_models import NetlistContract
 
@@ -52,6 +55,22 @@ class HostedLog:
             " " + " ".join(f"{key}={value}" for key, value in details.items()) if details else ""
         )
         print(f"hosted-ci: {stage} {status.lower()}{suffix}", file=sys.stderr, flush=True)
+
+    def command(self, stage: str, evidence: CommandEvidence) -> None:
+        """Append one typed command record without echoing its streams to CI output."""
+        entry: dict[str, JsonValue] = {
+            "time_utc": datetime.now(UTC).isoformat(),
+            "stage": stage,
+            "status": "CAPTURED",
+            "command_evidence": evidence.model_dump(mode="json"),
+        }
+        with self.events.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry, sort_keys=True) + "\n")
+        print(
+            f"hosted-ci: {stage} captured returncode={evidence.returncode}",
+            file=sys.stderr,
+            flush=True,
+        )
 
     def run(
         self,
@@ -115,6 +134,12 @@ class HostedLog:
 
     def finish(self) -> None:
         self.event("lane", "PASS")
+
+
+def checked_source(root: Path, log: HostedLog) -> None:
+    """Reject tracked or staged source changes after a hosted operation."""
+    log.run("source-diff", ("git", "diff", "--exit-code"), cwd=root)
+    log.run("index-diff", ("git", "diff", "--cached", "--exit-code"), cwd=root)
 
 
 def normalized_erc_report_bytes(report: KiCadErcReport) -> bytes:

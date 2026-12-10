@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import model_validator
 
+from .connector_part_id_peer_report_models import ConnectorPartIdPeerPinCandidateSource
 from .model_primitives import Digest, NonNegativeCount, Reference, StrictModel
 
 
@@ -37,6 +38,7 @@ class ConnectorPartIdPeerPinCoverage(StrictModel):
     open_assignment_pin_group_count: NonNegativeCount
     outlier_finding_count: NonNegativeCount
     divergence_finding_count: NonNegativeCount
+    candidate_sources: tuple[ConnectorPartIdPeerPinCandidateSource, ...] | None = None
 
     @model_validator(mode="after")
     def coverage_counts_match_scope(self) -> ConnectorPartIdPeerPinCoverage:

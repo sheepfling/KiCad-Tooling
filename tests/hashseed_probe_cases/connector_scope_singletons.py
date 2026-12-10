@@ -6,6 +6,7 @@ import hashlib
 
 from kicad_tooling.hwrepo.contracts import model_json_bytes
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.connector_mixed_return import two_usb_one_serial_return_case
@@ -35,6 +36,10 @@ def _scope_report(*, isolated_serial_scope: bool) -> JsonObject:
         coach(observed, netlist_sha256),
         DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path=str(coverage.interface_catalog_path),
+            sha256=coverage.interface_catalog_sha256,
+        ),
     )
     return {
         "netlist_sha256": netlist_sha256,

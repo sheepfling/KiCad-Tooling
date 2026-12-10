@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_right
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
-from .contracts import lexical_absolute_path, repo_path, repo_path_is_within
+from .content_digest import digest_bytes
+from .contracts import lexical_absolute_path, read_regular_bytes, repo_path, repo_path_is_within
 from .diagnostics_models import DiagnosticFinding
 from .kicad_sexpr import (
     SExprSpan as _Span,
@@ -23,15 +25,16 @@ from .kicad_sexpr import (
 from .kicad_sexpr import (
     sexpr_children as _children,
 )
-from .models import (
+from .model_primitives import Digest, RepositoryPath
+from .project_models import ProjectConfig, ProjectKind
+from .repository import cad_dependencies
+from .three_d_models import (
     FootprintModels,
     InventoryStatus,
     ModelAssignment,
     ModelInventoryReport,
     Resolution,
 )
-from .project_models import ProjectConfig, ProjectKind
-from .repository import cad_dependencies
 
 # Preserve the original service-module import surface for existing consumers.
 __all__ = [
@@ -39,12 +42,37 @@ __all__ = [
     "InventoryStatus",
     "ModelAssignment",
     "ModelInventoryReport",
+    "ModelInventorySource",
     "Resolution",
+    "capture_model_inventory_source",
     "inspect_models",
 ]
 
 MODEL_SUFFIXES = frozenset({".step", ".stp", ".wrl", ".idf", ".igs", ".iges"})
 GUIDE = "docs/workflow/LIBRARIES.md"
+
+
+@dataclass(frozen=True, slots=True)
+class ModelInventorySource:
+    """Exact board bytes parsed by the model inventory and CAD dependency scan."""
+
+    board: RepositoryPath
+    content: bytes
+    sha256: Digest
+
+    def __post_init__(self) -> None:
+        if digest_bytes(self.content) != self.sha256:
+            raise ValueError("Model inventory source digest does not match its captured bytes")
+
+
+def capture_model_inventory_source(root: Path, board: RepositoryPath) -> ModelInventorySource:
+    """Capture one stable board file for all portable model-inventory parsing."""
+    captured = read_regular_bytes(repo_path(root, board))
+    return ModelInventorySource(
+        board=board,
+        content=captured.content,
+        sha256=digest_bytes(captured.content),
+    )
 
 
 def _finding(
@@ -161,7 +189,12 @@ def _resolve_model(
     return ModelAssignment(path=value, line=line, resolution="source_present", source_path=relative)
 
 
-def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
+def inspect_models(
+    root: Path,
+    config: ProjectConfig,
+    *,
+    source: ModelInventorySource | None = None,
+) -> ModelInventoryReport:
     """Inspect placed footprint models without modifying KiCad or repository files.
 
     READY means static references and coverage are present. Native export and a
@@ -189,16 +222,20 @@ def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
             findings=(finding,),
             next_actions=(finding.action,),
         )
-    source = board.read_text(encoding="utf-8")
+    captured_source = source or capture_model_inventory_source(root, board_name)
+    if captured_source.board != board_name:
+        raise ValueError("Captured model inventory source belongs to a different board")
+    board_bytes = captured_source.content
+    board_source = board_bytes.decode("utf-8")
     try:
-        roots = _children(source, 0, len(source))
+        roots = _children(board_source, 0, len(board_source))
         if (
             len(roots) != 1
-            or not _atoms(source, roots[0])
-            or _atoms(source, roots[0])[0] != "kicad_pcb"
+            or not _atoms(board_source, roots[0])
+            or _atoms(board_source, roots[0])[0] != "kicad_pcb"
         ):
             raise ValueError("Expected exactly one kicad_pcb root expression")
-        board_nodes = _children(source, roots[0].start + 1, roots[0].end - 1)
+        board_nodes = _children(board_source, roots[0].start + 1, roots[0].end - 1)
     except ValueError as exc:
         finding = _finding(
             "MODEL_BOARD_PARSE",
@@ -215,7 +252,7 @@ def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
             findings=(finding,),
             next_actions=(finding.action,),
         )
-    newline_positions = tuple(match.start() for match in re.finditer("\n", source))
+    newline_positions = tuple(match.start() for match in re.finditer("\n", board_source))
 
     def line(position: int) -> int:
         return bisect_right(newline_positions, position) + 1
@@ -228,19 +265,20 @@ def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
         config.kicad_version.split(".")[0],
         frozenset(config.required_inputs),
         frozenset(config.source_roots),
+        source_bytes=board_bytes,
     )
     candidates = _source_candidates(root, config)
     footprints: list[FootprintModels] = []
     findings: list[DiagnosticFinding] = []
     for node in board_nodes:
-        header = _atoms(source, node)
+        header = _atoms(board_source, node)
         if not header or header[0] not in {"footprint", "module"}:
             continue
         footprint_id = header[1] if len(header) > 1 else "<unknown>"
         reference = ""
         model_nodes: list[_Span] = []
-        for child in _children(source, node.start + 1, node.end - 1):
-            values = _atoms(source, child)
+        for child in _children(board_source, node.start + 1, node.end - 1):
+            values = _atoms(board_source, child)
             if len(values) > 2 and (
                 values[:2] == ("property", "Reference")
                 or (values[:2] == ("fp_text", "reference") and not reference)
@@ -262,7 +300,7 @@ def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
             )
         entries: list[ModelAssignment] = []
         for model_node in model_nodes:
-            values = _atoms(source, model_node)
+            values = _atoms(board_source, model_node)
             value = values[1] if len(values) > 1 else ""
             model_line = line(model_node.start)
             embedded_issue = next(
@@ -277,10 +315,10 @@ def inspect_models(root: Path, config: ProjectConfig) -> ModelInventoryReport:
             )
             entry = _resolve_model(root, config, board, value, model_line, embedded_issue)
             hidden = any(
-                (tokens := _atoms(source, child))
+                (tokens := _atoms(board_source, child))
                 and tokens[0] == "hide"
                 and (len(tokens) == 1 or tokens[1].lower() in {"yes", "true", "1"})
-                for child in _children(source, model_node.start + 1, model_node.end - 1)
+                for child in _children(board_source, model_node.start + 1, model_node.end - 1)
             )
             if hidden:
                 entry = ModelAssignment(

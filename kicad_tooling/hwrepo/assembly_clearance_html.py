@@ -45,6 +45,12 @@ def render_assembly_clearance(report: AssemblyClearanceReport) -> str:
         if report.surface_gap_mm is not None
         else "<p>Enclosure mesh surface intersection and gap are unassessed.</p>"
     )
+    solid = (
+        f"<p>Board relation to closed enclosure material: "
+        f"<strong>{escape(report.solid_containment_status.replace('_', ' ').lower())}</strong>; "
+        f"mesh components: {report.solid_enclosure_components}; "
+        f"board components checked: {report.solid_board_components}.</p>"
+    )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Assembly clearance: {escape(report.project_id)}</title><style>
@@ -59,14 +65,16 @@ a{{color:#075d76}}code{{overflow-wrap:anywhere}}</style></head><body><main>
 <p class="state">{escape(report.status.replace("_", " "))}</p>
 <p class="note">Box margins use the project-authored rectangular free-space region.
 Mesh surface gap and intersections use the retained board and enclosure triangles.
-Solid containment, watertightness, fasteners, mating features, and flexible parts remain unassessed.
+Closed-solid containment is assessed only for supported, watertight, consistently oriented meshes.
+Being outside the modeled solid does not prove cavity clearance, fastener fit, mating features, or
+flexible-part clearance.
 This receipt does not certify fit or authorize a build.</p>
 <section><h2>Declared free space and margins</h2><p>Basis: {escape(report.free_space.basis)}.</p>
 <p>Lower bounds: <code>{escape(str(report.free_space.lower))}</code>; upper bounds:
 <code>{escape(str(report.free_space.upper))}</code> in the declared enclosure model unit.</p>
 {measurement}<table><thead><tr><th>Free-space face</th><th>Signed margin</th><th>Position</th></tr></thead>
 <tbody>{rows or '<tr><td colspan="3">Unassessed</td></tr>'}</tbody></table></section>
-<section><h2>Board and enclosure mesh surfaces</h2>{surface}</section>
+<section><h2>Board and enclosure mesh surfaces</h2>{surface}{solid}</section>
 <section><h2>3D board and enclosure</h2><p>The viewer shows the selected model placement.
 Use the face margins above to review the authored box separately.</p>
 <iframe src="assembly/index.html" title="Retained 3D board and enclosure viewer"></iframe>

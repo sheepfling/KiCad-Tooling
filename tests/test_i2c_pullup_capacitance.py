@@ -61,6 +61,44 @@ def test_exact_fitted_capacitor_and_residual_bound_pass() -> None:
     assert "total upper bound 37.0pF versus bus maximum 50.0pF" in check.detail
 
 
+def test_casefolded_native_pin_names_keep_capacitor_assignments() -> None:
+    requirement = array_requirement_with_capacitance_scope()
+    observed = array_netlist_with_capacitor()
+    casefolded_pins = observed.model_copy(
+        update={
+            "nets": {
+                net: tuple(pin.casefold() for pin in pins) for net, pins in observed.nets.items()
+            }
+        }
+    )
+
+    check = next(
+        item
+        for item in i2c_pullup_checks(requirement, casefolded_pins)
+        if item.id == CAPACITANCE_SCOPE
+    )
+
+    assert check.status == "PASS"
+    assert "C1≤12pF" in check.detail
+
+
+def test_capacitor_pin_assignment_to_multiple_exact_nets_stays_visible() -> None:
+    requirement = array_requirement_with_capacitance_scope()
+    observed = array_netlist_with_capacitor()
+    multiply_assigned = observed.model_copy(
+        update={"nets": {**observed.nets, "I2C_SDA_ALT": ("C1.1",)}}
+    )
+
+    check = next(
+        item
+        for item in i2c_pullup_checks(requirement, multiply_assigned)
+        if item.id == CAPACITANCE_SCOPE
+    )
+
+    assert check.status == "FAIL"
+    assert "C1.1=('I2C_SDA', 'I2C_SDA_ALT')" in check.detail
+
+
 def test_explicit_non_c_reference_capacitor_mapping_passes() -> None:
     check = _check(reference="X1")
 

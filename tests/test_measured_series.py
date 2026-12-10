@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import kicad_tooling.hwrepo.measured_series as measured_series_service
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.measured_series import (
     MAX_SOURCE_BYTES,
@@ -123,6 +124,73 @@ def test_receipt_retains_source_mapping_and_failure(tmp_path: Path) -> None:
         read_model(Path(failed.output_directory) / "measured-series.json", MeasuredSeriesReport)
         == failed
     )
+
+
+@pytest.mark.template_checkout
+def test_source_change_during_plot_keeps_a_complete_failure_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    source = island / "docs/measurement.csv"
+    captured = b"time,voltage\n0,1\n1,2\n"
+    source.write_bytes(captured)
+    original_plot = measured_series_service._plot
+    changed = b"time,voltage\n0,7\n1,8\n"
+
+    def mutate_after_plot(
+        directory: Path,
+        times: tuple[Decimal, ...],
+        values: tuple[tuple[Decimal, ...], ...],
+        channels: tuple[measured_series_service.MeasuredChannel, ...],
+        source_name: str,
+        source_sha256: str,
+        time_unit: str,
+    ) -> None:
+        original_plot(directory, times, values, channels, source_name, source_sha256, time_unit)
+        source.write_bytes(changed)
+
+    monkeypatch.setattr(measured_series_service, "_plot", mutate_after_plot)
+    report = import_measured_series(
+        root,
+        "controller",
+        source,
+        "time",
+        "s",
+        ("voltage=V",),
+        Path("build/measured-series/changed-during-import"),
+    )
+
+    directory = Path(report.output_directory)
+    assert report.status == "FAIL"
+    assert "Source CSV changed during import" in report.errors
+    assert (directory / "source.csv").read_bytes() == captured
+    assert (directory / "data.csv").is_file()
+    assert (directory / "plot.png").is_file() and (directory / "plot.svg").is_file()
+    assert read_model(directory / "measured-series.json", MeasuredSeriesReport) == report
+
+
+@pytest.mark.template_checkout
+def test_source_change_after_report_serialization_rejects_publication(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    source = island / "docs/measurement.csv"
+    source.write_text("time,voltage\n0,1\n1,2\n", encoding="utf-8")
+    original_write = measured_series_service.write_model
+
+    def write_then_mutate(path: Path, report: MeasuredSeriesReport) -> None:
+        original_write(path, report)
+        if path.name == "measured-series.json":
+            source.write_text("time,voltage\n0,7\n1,8\n", encoding="utf-8")
+
+    monkeypatch.setattr(measured_series_service, "write_model", write_then_mutate)
+    output = Path("build/measured-series/changed-after-serialization")
+    with pytest.raises(ValueError, match="changed after measured-series import"):
+        import_measured_series(root, "controller", source, "time", "s", ("voltage=V",), output)
+
+    reserved = root / output
+    assert not reserved.exists()
+    assert not tuple(reserved.parent.glob(f".{reserved.name}.*"))
 
 
 @pytest.mark.template_checkout

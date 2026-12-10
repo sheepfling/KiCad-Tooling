@@ -9,17 +9,17 @@ from pathlib import Path
 from .documentation import check as documentation_check
 from .generation import check_generation
 from .governance_lint import lint
-from .models import (
-    CheckMetric,
-    DeviationMetrics,
-    TemplateMetricsReport,
-)
 from .product import check as product_check
 from .release_contract_models import (
     DeviationStatus,
     ReleaseDeviation,
 )
 from .repository import check_repository
+from .template_models import (
+    CheckMetric,
+    DeviationMetrics,
+    TemplateMetricsReport,
+)
 
 
 def deviation_metrics(

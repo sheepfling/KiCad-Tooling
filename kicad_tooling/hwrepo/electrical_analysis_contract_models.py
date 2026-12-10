@@ -181,6 +181,32 @@ class ElectricalAnalysisContract(StrictModel):
         HighFrequencyAnalysis | AnalysisNotApplicable | AnalysisPending, Field(discriminator="mode")
     ]
 
+    @property
+    def requires_schematic_netlist(self) -> bool:
+        """Whether an authored required section needs schematic netlist evidence."""
+        netlist_requirements = (
+            self.grounding,
+            self.pin_connectivity,
+            self.i2c_pullups,
+            self.can_termination,
+            self.usb_c,
+            self.spi,
+            self.serial_peers,
+            self.digital_peer_voltages,
+            self.component_voltage_ratings,
+            self.component_power_ratings,
+            self.connector_contact_ratings,
+            self.mosfet_stress,
+            self.rs485,
+            self.control_inputs,
+            self.power_connectivity,
+            self.test_access,
+        )
+        return any(
+            requirement is not None and requirement.mode == "required"
+            for requirement in netlist_requirements
+        )
+
     @model_validator(mode="after")
     def unique_cases(self) -> ElectricalAnalysisContract:
         cases: list[SimulationModel] = []

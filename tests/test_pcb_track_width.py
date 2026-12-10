@@ -26,6 +26,7 @@ from kicad_tooling.hwrepo.pcb_track_width_models import (
 
 pytestmark = [
     pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
     pytest.mark.pcb_lint,
 ]
 
@@ -100,12 +101,17 @@ def coverage(
     )
 
 
-def coach() -> ContractCoachReport:
+def coach(
+    *,
+    board_sha256: str = "a" * 64,
+    netlist_sha256: str = "f" * 64,
+) -> ContractCoachReport:
     return ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-width",
         observed=NetlistContract(components={}, nets={}),
-        netlist_sha256="f" * 64,
+        source_hashes={"projects/synthetic/board.kicad_pcb": board_sha256},
+        netlist_sha256=netlist_sha256,
     )
 
 
@@ -247,6 +253,113 @@ def test_missing_track_inventory_remains_incomplete_review() -> None:
     assert "zone-only" in measured.entries[0].issues[0]
     assert report.status == "REVIEW"
     assert report.findings[0].evidence["coverage_status"] == ("INCOMPLETE",)
+
+
+@pytest.mark.parametrize("stale_source", ("map", "netlist", "board"))
+def test_stale_track_width_map_or_sources_block_and_clear_measurements(
+    stale_source: str,
+) -> None:
+    authored_map = mapping(requirement(minimum_um=251))
+    measured = coverage(authored_map, snapshot(track("001", "VDD", 250_000)))
+    current_map = mapping(requirement(minimum_um=252)) if stale_source == "map" else authored_map
+    current_coach = (
+        coach(netlist_sha256="e" * 64)
+        if stale_source == "netlist"
+        else coach(board_sha256="b" * 64)
+        if stale_source == "board"
+        else coach()
+    )
+
+    report = evaluate(
+        "synthetic-width",
+        current_coach,
+        DesignLintPolicy(pcb_track_width_map=current_map),
+        pcb_track_width_coverage=measured,
+    )
+
+    assert report.pcb_track_width.status == "BLOCKED"
+    assert (
+        report.pcb_track_width.map_sha256
+        == hashlib.sha256(current_map.model_dump_json().encode("utf-8")).hexdigest()
+    )
+    assert report.pcb_track_width.entries == ()
+    assert not any(item.rule_id == RULE for item in report.findings)
+
+
+def test_missing_track_width_evidence_binds_the_current_authored_map() -> None:
+    authored_map = mapping(requirement(minimum_um=251))
+
+    report = evaluate(
+        "synthetic-width",
+        coach(),
+        DesignLintPolicy(pcb_track_width_map=authored_map),
+    )
+
+    assert report.pcb_track_width.status == "BLOCKED"
+    assert (
+        report.pcb_track_width.map_sha256
+        == hashlib.sha256(authored_map.model_dump_json().encode("utf-8")).hexdigest()
+    )
+    assert report.pcb_track_width.entries == ()
+
+
+def test_active_track_width_evidence_without_an_authored_map_is_blocked() -> None:
+    measured = coverage(mapping(), snapshot(track("001", "VDD", 250_000)))
+
+    report = evaluate(
+        "synthetic-width", coach(), DesignLintPolicy(), pcb_track_width_coverage=measured
+    )
+
+    assert report.pcb_track_width.status == "BLOCKED"
+    assert report.pcb_track_width.map_sha256 is None
+    assert report.pcb_track_width.entries == ()
+
+
+def test_rule_off_without_a_current_map_does_not_retain_old_measurements() -> None:
+    measured = coverage(mapping(), snapshot(track("001", "VDD", 250_000)))
+    policy = DesignLintPolicy(
+        rules=(
+            DesignLintRuleOverride(
+                rule_id=RULE,
+                mode="off",
+                reason="Synthetic disabled track-width review",
+            ),
+        )
+    )
+
+    report = evaluate("synthetic-width", coach(), policy, pcb_track_width_coverage=measured)
+
+    assert report.pcb_track_width.status == "DISABLED"
+    assert report.pcb_track_width.map_sha256 is None
+    assert report.pcb_track_width.entries == ()
+    assert not any(item.rule_id == RULE for item in report.findings)
+
+
+def test_rule_off_track_width_coverage_retains_its_review_disposition() -> None:
+    authored_map = mapping(requirement(minimum_um=251))
+    measured = coverage(authored_map, snapshot(track("001", "VDD", 250_000)))
+    policy = DesignLintPolicy(
+        pcb_track_width_map=authored_map,
+        rules=(
+            DesignLintRuleOverride(
+                rule_id=RULE,
+                mode="off",
+                reason="Synthetic disabled track-width review",
+            ),
+        ),
+    )
+
+    report = evaluate("synthetic-width", coach(), policy, pcb_track_width_coverage=measured)
+
+    assert report.pcb_track_width.status == "COMPLETE"
+    assert report.pcb_track_width.mode == "off"
+    assert (
+        report.pcb_track_width.map_sha256
+        == hashlib.sha256(authored_map.model_dump_json().encode("utf-8")).hexdigest()
+    )
+    assert report.pcb_track_width.entries == measured.entries
+    finding = next(item for item in report.findings if item.rule_id == RULE)
+    assert finding.disposition == "RULE_OFF"
 
 
 def test_project_policy_can_review_block_disable_or_exactly_ignore() -> None:

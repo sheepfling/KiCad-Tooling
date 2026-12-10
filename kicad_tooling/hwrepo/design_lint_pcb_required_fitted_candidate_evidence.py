@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NotRequired, TypedDict
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -17,6 +18,94 @@ from .pcb_required_fitted_reference_models import (
 )
 
 RULE_ID: DesignLintRuleId = "pcb.required_fitted_reference"
+
+
+class PcbRequiredFittedReferenceReportFields(TypedDict):
+    """Stable mismatch fields emitted from an authored fitted-reference check."""
+
+    reference: tuple[str, ...]
+    basis: tuple[str, ...]
+    violations: tuple[str, ...]
+    expected_footprint: tuple[str, ...]
+    schematic_footprint: tuple[str, ...]
+    board_footprint: tuple[str, ...]
+    expected_symbol: tuple[str, ...]
+    observed_symbol: tuple[str, ...]
+    expected_part_id: tuple[str, ...]
+    observed_part_id: tuple[str, ...]
+    schematic_dnp: tuple[str, ...]
+    board_dnp: tuple[str, ...]
+    requirement_map_sha256: tuple[str, ...]
+    netlist_sha256: tuple[str, ...]
+    board_path: tuple[str, ...]
+    board_sha256: tuple[str, ...]
+    snapshot_sha256: tuple[str, ...]
+    snapshot_schema: tuple[str, ...]
+    kicad_version: tuple[str, ...]
+    image: tuple[str, ...]
+    probe_sha256: tuple[str, ...]
+    variant: NotRequired[tuple[str, ...]]
+    variant_evidence: NotRequired[tuple[str, ...]]
+
+
+class PcbBlockedRequiredFittedReferenceReportFields(TypedDict):
+    """Stable fields explaining why required fitted-reference coverage is blocked."""
+
+    coverage_issue: tuple[str, ...]
+    requirement_map_sha256: tuple[str, ...]
+    netlist_sha256: tuple[str, ...]
+    board_path: tuple[str, ...]
+    board_sha256: tuple[str, ...]
+    snapshot_sha256: tuple[str, ...]
+
+
+def _serialize_required_fitted_reference_fields(
+    fields: PcbRequiredFittedReferenceReportFields,
+) -> dict[str, tuple[str, ...]]:
+    """Adapt the exact requirement mismatch contract to the shared evidence map."""
+    evidence: dict[str, tuple[str, ...]] = {
+        "reference": fields["reference"],
+        "basis": fields["basis"],
+        "violations": fields["violations"],
+        "expected_footprint": fields["expected_footprint"],
+        "schematic_footprint": fields["schematic_footprint"],
+        "board_footprint": fields["board_footprint"],
+        "expected_symbol": fields["expected_symbol"],
+        "observed_symbol": fields["observed_symbol"],
+        "expected_part_id": fields["expected_part_id"],
+        "observed_part_id": fields["observed_part_id"],
+        "schematic_dnp": fields["schematic_dnp"],
+        "board_dnp": fields["board_dnp"],
+        "requirement_map_sha256": fields["requirement_map_sha256"],
+        "netlist_sha256": fields["netlist_sha256"],
+        "board_path": fields["board_path"],
+        "board_sha256": fields["board_sha256"],
+        "snapshot_sha256": fields["snapshot_sha256"],
+        "snapshot_schema": fields["snapshot_schema"],
+        "kicad_version": fields["kicad_version"],
+        "image": fields["image"],
+        "probe_sha256": fields["probe_sha256"],
+    }
+    if "variant" in fields and "variant_evidence" in fields:
+        evidence["variant"] = fields["variant"]
+        evidence["variant_evidence"] = fields["variant_evidence"]
+    elif "variant" in fields or "variant_evidence" in fields:
+        raise ValueError("A named-variant finding must retain both variant fields")
+    return evidence
+
+
+def _serialize_blocked_required_fitted_reference_fields(
+    fields: PcbBlockedRequiredFittedReferenceReportFields,
+) -> dict[str, tuple[str, ...]]:
+    """Adapt blocked requirement context without implying an evaluated mismatch."""
+    return {
+        "coverage_issue": fields["coverage_issue"],
+        "requirement_map_sha256": fields["requirement_map_sha256"],
+        "netlist_sha256": fields["netlist_sha256"],
+        "board_path": fields["board_path"],
+        "board_sha256": fields["board_sha256"],
+        "snapshot_sha256": fields["snapshot_sha256"],
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +125,7 @@ def project_pcb_required_fitted_reference_evidence(
     item = source.observation
     coverage = source.coverage
     receipt = source.receipt
-    evidence: dict[str, tuple[str, ...]] = {
+    fields: PcbRequiredFittedReferenceReportFields = {
         "reference": (item.reference,),
         "basis": (item.basis,),
         "violations": item.violations,
@@ -62,12 +151,15 @@ def project_pcb_required_fitted_reference_evidence(
         "probe_sha256": (receipt.probe_sha256 or "unavailable",),
     }
     if item.variant is not None:
-        evidence["variant"] = (item.variant,)
-        evidence["variant_evidence"] = _variant_evidence(
+        fields["variant"] = (item.variant,)
+        fields["variant_evidence"] = _variant_evidence(
             source.variant_population,
             item.variant,
         )
-    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
+    return CandidateEvidenceProjection(
+        rule_id=RULE_ID,
+        evidence=_serialize_required_fitted_reference_fields(fields),
+    )
 
 
 def _variant_evidence(
@@ -146,20 +238,17 @@ def project_blocked_required_fitted_reference_evidence(
     """Project a blocked authored requirement check without implying a pass."""
     report = source.report
     coverage = report.required_fitted_reference_coverage
+    fields: PcbBlockedRequiredFittedReferenceReportFields = {
+        "coverage_issue": (coverage.issue or "unavailable",),
+        "requirement_map_sha256": (() if coverage.map_sha256 is None else (coverage.map_sha256,)),
+        "netlist_sha256": (() if report.netlist_sha256 is None else (report.netlist_sha256,)),
+        "board_path": (() if report.board_path is None else (report.board_path,)),
+        "board_sha256": (() if report.board_sha256 is None else (report.board_sha256,)),
+        "snapshot_sha256": (() if report.snapshot_sha256 is None else (report.snapshot_sha256,)),
+    }
     return CandidateEvidenceProjection(
         rule_id=RULE_ID,
-        evidence={
-            "coverage_issue": (coverage.issue or "unavailable",),
-            "requirement_map_sha256": (
-                () if coverage.map_sha256 is None else (coverage.map_sha256,)
-            ),
-            "netlist_sha256": (() if report.netlist_sha256 is None else (report.netlist_sha256,)),
-            "board_path": (() if report.board_path is None else (report.board_path,)),
-            "board_sha256": (() if report.board_sha256 is None else (report.board_sha256,)),
-            "snapshot_sha256": (
-                () if report.snapshot_sha256 is None else (report.snapshot_sha256,)
-            ),
-        },
+        evidence=_serialize_blocked_required_fitted_reference_fields(fields),
     )
 
 

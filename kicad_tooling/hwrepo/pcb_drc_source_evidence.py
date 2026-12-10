@@ -9,13 +9,14 @@ from pathlib import Path, PureWindowsPath
 
 from pydantic import JsonValue
 
+from .catalog_source_models import CatalogSourceIdentity
 from .command_evidence_models import CommandEvidence
 from .contracts import read_model, repo_path
 from .evidence import digest
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
 from .pcb_drc_models import PcbDifferentialPairRuleCoverageReport, PcbSignalPathRuleCoverageReport
-from .project_models import ProjectConfig
+from .project_configuration_sources import ProjectConfigurationSources
 from .project_source_hashes import hash_project_sources as hashes
 from .source_state_models import SourceHashInventory
 
@@ -30,6 +31,7 @@ class BoundDrcEvidence:
     board_sha256: str
     native_summary_path: str
     native_summary_sha256: str
+    toolchains_catalog_source: CatalogSourceIdentity
     native_drc_path: str
     native_drc_sha256: str
     project_file: Path
@@ -45,11 +47,15 @@ class BoundDrcEvidence:
 
 def source_bound_drc_evidence(
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources,
     source_hashes: SourceHashInventory,
     native_summary: Path,
 ) -> BoundDrcEvidence:
     root = root.resolve()
+    project_configuration_sources.require_current(root, label="Project DRC configuration")
+    config = project_configuration_sources.config
+    if hashes(root, config.source_roots) != source_hashes:
+        raise ValueError("Declared project source changed before native DRC review")
     project_file = repo_path(root, config.project)
     board_file = project_file.with_suffix(".kicad_pcb")
     rules_file = project_file.with_suffix(".kicad_dru")
@@ -79,7 +85,12 @@ def source_bound_drc_evidence(
         raise ValueError("Native summary is outside the current repository") from exc
     summary_hash_before = digest(summary_file)
     summary = read_model(summary_file, ValidationSummary)
-    validate_native_summary_binding(summary, config, source_hashes)
+    validate_native_summary_binding(
+        summary,
+        config,
+        source_hashes,
+        project_configuration_sources.toolchains_catalog_source,
+    )
     drc_relative = "drc.json"
     command_relative = "drc.command.json"
     if not {drc_relative, command_relative} <= summary.artifacts_sha256.keys():
@@ -155,6 +166,7 @@ def source_bound_drc_evidence(
         board_sha256=board_hash,
         native_summary_path=summary_relative,
         native_summary_sha256=summary_hash_before,
+        toolchains_catalog_source=project_configuration_sources.toolchains_catalog_source,
         native_drc_path=(summary_file.parent / drc_relative).relative_to(root).as_posix(),
         native_drc_sha256=summary.artifacts_sha256[drc_relative],
         project_file=project_file,
@@ -167,6 +179,7 @@ def source_bound_drc_evidence(
         rules_source=rules_source,
         ignored_checks=frozenset(ignored),
     )
+    project_configuration_sources.require_current(root, label="Project DRC configuration")
     _verify_native_drc_unchanged(evidence)
     return evidence
 
@@ -200,10 +213,18 @@ def drc_coverage_matches_sources(
 
 def verify_source_bound_drc_unchanged(
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources,
     source_hashes: SourceHashInventory,
     evidence: BoundDrcEvidence,
 ) -> None:
+    root = root.resolve()
+    project_configuration_sources.require_current(root, label="Project DRC configuration")
+    if (
+        project_configuration_sources.toolchains_catalog_source
+        != evidence.toolchains_catalog_source
+    ):
+        raise ValueError("Project DRC toolchain catalog differs from admitted configuration")
+    config = project_configuration_sources.config
     if hashes(root, config.source_roots) != source_hashes:
         raise ValueError("Declared source changed while checking native DRC rule coverage")
     _verify_native_drc_unchanged(evidence)

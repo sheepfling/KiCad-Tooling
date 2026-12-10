@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.design_lint_serial_peer_candidate_evidence import (
     UnmappedSerialPeerFindingEvidence,
     project_serial_peer_evidence,
 )
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.serial_participants import (
     SerialNativePeerLink,
     SerialPeerRosterContext,
@@ -27,8 +28,10 @@ from kicad_tooling.hwrepo.serial_peer_reference_types import (
 def _scope() -> SerialPeerRosterContext:
     return SerialPeerRosterContext(
         state="required",
-        source_path="electrical/serial-peers.toml",
-        source_sha256="a" * 64,
+        source_identity=ElectricalContractSourceIdentity(
+            path="electrical/serial-peers.toml",
+            sha256="a" * 64,
+        ),
     )
 
 

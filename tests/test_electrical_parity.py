@@ -439,12 +439,23 @@ class ElectricalParityTests(unittest.IsolatedAsyncioTestCase):
             expanded_deck(self.root, case)
         path.unlink()
         os.mkfifo(path)
-        with patch("kicad_tooling.hwrepo.electrical.os.open") as opened:
+        real_os_open = os.open
+        fifo_open_attempts: list[Path] = []
+
+        def track_open(file: str | bytes | os.PathLike[str], *args, **kwargs) -> int:
+            candidate = Path(file).resolve()
+            if candidate == path.resolve():
+                fifo_open_attempts.append(candidate)
+                raise AssertionError("regular-input validation attempted to open a FIFO")
+            return real_os_open(file, *args, **kwargs)
+
+        with patch("kicad_tooling.hwrepo.electrical.os.open", side_effect=track_open) as opened:
             with self.assertRaisesRegex(ValueError, "regular"):
                 regular_input_bytes(path)
             with self.assertRaisesRegex(ValueError, "regular"):
                 electrical_setup.capture_inputs(self.root, PROJECT, (case.deck,))
-            opened.assert_not_called()
+            self.assertFalse(fifo_open_attempts)
+            self.assertTrue(opened.called)
         report = analyze(self.root, PROJECT)
         self.assertEqual(report.status, "FAIL")
         self.assertIn("regular", report.checks[-1].detail)

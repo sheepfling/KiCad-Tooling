@@ -11,6 +11,7 @@ from .design_lint_ethernet_unconnected_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 RULE_ID = "bus.ethernet_data_unconnected_pin"
 
@@ -19,10 +20,7 @@ def ethernet_data_unconnected_pin_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Review exactly one open side of an otherwise assigned native Ethernet pair."""
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     roles_by_reference: dict[str, dict[tuple[str, str], list[tuple[str, str]]]] = {}
     pin_numbers_by_reference: dict[str, list[str]] = {}
@@ -80,8 +78,8 @@ def ethernet_data_unconnected_pin_candidates(
             ):
                 continue
 
-            positive_nets = assignments.get(positive_pin.casefold(), set())
-            negative_nets = assignments.get(negative_pin.casefold(), set())
+            positive_nets = pin_nets.get(positive_pin.casefold(), set())
+            negative_nets = pin_nets.get(negative_pin.casefold(), set())
             if len(positive_nets) == 0 and len(negative_nets) == 1:
                 open_pin, open_function = positive_pin, positive_function
                 paired_pin, paired_function = negative_pin, negative_function

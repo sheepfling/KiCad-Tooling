@@ -171,6 +171,10 @@ def peer_reference_report_lines(report: DesignLintReport) -> list[str]:
                     f"{item.component_reference} ({item.component_symbol}; "
                     f"{item.component_footprint}; {item.component_pin_count} native pins)"
                 )
+                lines.append(
+                    f"        endpoint reference nets: connector "
+                    f"{item.connector_reference_net}; PHY {item.phy_reference_net}"
+                )
                 if item.topology == "shared_data_net_attachment":
                     lines.append(
                         f"        D+ shared net: {item.positive_connector_net} "

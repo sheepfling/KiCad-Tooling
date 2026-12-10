@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ContractCoachReport,
@@ -455,6 +458,11 @@ def report(
     policy: DesignLintPolicy | None = None,
     serial_peers: SerialPeerAnalysis | None = None,
 ):
+    source_identity = (
+        ElectricalContractSourceIdentity(path="contracts/serial.json", sha256="c" * 64)
+        if serial_peers is not None
+        else None
+    )
     coach = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-serial-reference",
@@ -466,8 +474,13 @@ def report(
         coach,
         policy or DesignLintPolicy(),
         serial_peer_roster=(
-            SerialPeerRosterContext(state="required", analysis=serial_peers)
+            SerialPeerRosterContext(
+                state="required",
+                analysis=serial_peers,
+                source_identity=source_identity,
+            )
             if serial_peers is not None
             else SerialPeerRosterContext(state="not_configured")
         ),
+        electrical_contract_source_identity=source_identity,
     )

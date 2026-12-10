@@ -29,6 +29,14 @@ def format_text(report: ElectricalChartsReport | ElectricalChartsSuiteReport) ->
         f"Source: {charts_report.source_receipt}",
         f"Receipt: {charts_report.run_directory}",
     ]
+    if charts_report.source_requirements is not None:
+        lines.extend(
+            (
+                f"Grounding requirement: {charts_report.source_requirements.grounding_mode}",
+                f"Power requirement: {charts_report.source_requirements.power_mode}",
+                f"Requirements SHA-256: {charts_report.source_requirements.requirements_sha256}",
+            )
+        )
     for item in charts_report.cases:
         suffix = (
             f" — {item.samples} samples, {item.csv}, {item.png}, {item.svg}, {item.html}"

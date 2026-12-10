@@ -21,6 +21,8 @@ class UsbPeerUnsupportedMultiPinPathCoverage(StrictModel):
 
     connector_reference: Identifier
     phy_reference: Identifier
+    connector_reference_net: NetName
+    phy_reference_net: NetName
     component_reference: Identifier
     component_symbol: NonEmptyText
     component_footprint: NonEmptyText

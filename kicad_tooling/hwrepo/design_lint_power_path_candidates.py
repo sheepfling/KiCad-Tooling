@@ -11,6 +11,24 @@ from .netlist_contract_models import NetlistContract
 from .power_path_models import PowerPathMap, power_path_map_sha256
 from .power_paths import power_path_mismatches
 
+_POWER_PATH_PROMPT = (
+    "The mapped power path differs from the project-authored component and pin/net assignments. "
+    "Review the named endpoints and fitted series components. This check does not establish "
+    "component conduction, electrical suitability, or PCB copper continuity."
+)
+
+
+def power_path_candidate_from_source_evidence(
+    source_evidence: PowerPathFindingEvidence,
+) -> PowerPathCandidate:
+    """Render a live or restored power-path observation through one projector."""
+    mismatch = source_evidence.mismatch
+    return PowerPathCandidate.from_source_evidence(
+        source_evidence,
+        subject=f"{mismatch.path_id}: required power path differs",
+        message=_POWER_PATH_PROMPT,
+    )
+
 
 def power_path_candidates(
     observed: NetlistContract,
@@ -21,15 +39,8 @@ def power_path_candidates(
         map_sha256 = power_path_map_sha256(power_path_map)
         for mismatch in power_path_mismatches(power_path_map, observed):
             found.append(
-                PowerPathCandidate.from_source_evidence(
-                    PowerPathFindingEvidence(mismatch=mismatch, map_sha256=map_sha256),
-                    subject=f"{mismatch.path_id}: required power path differs",
-                    message=(
-                        "The mapped power path differs from the project-authored component and "
-                        "pin/net assignments. Review the named endpoints and fitted series "
-                        "components. This check does not establish component conduction, "
-                        "electrical suitability, or PCB copper continuity."
-                    ),
+                power_path_candidate_from_source_evidence(
+                    PowerPathFindingEvidence(mismatch=mismatch, map_sha256=map_sha256)
                 )
             )
     return tuple(found)

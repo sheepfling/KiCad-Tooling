@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .bus_signal_pairs import usb_data_function_identity
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +29,7 @@ def unconnected_usb_data_pins(
     open pair is skipped because the result does not infer whether the
     interface is used or which endpoint it serves.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     component_references = {reference.casefold() for reference in observed.components}
@@ -68,8 +66,8 @@ def unconnected_usb_data_pins(
             positive[0],
             negative[0],
         )
-        positive_nets = assignments.get(positive_pin.casefold(), set())
-        negative_nets = assignments.get(negative_pin.casefold(), set())
+        positive_nets = pin_nets.get(positive_pin.casefold(), set())
+        negative_nets = pin_nets.get(negative_pin.casefold(), set())
         if not positive_nets and len(negative_nets) == 1:
             found.append(
                 UnconnectedUsbDataPin(

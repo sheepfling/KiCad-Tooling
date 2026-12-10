@@ -36,6 +36,10 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     TemplateDoctorReport,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    ProjectConfigurationSelection,
+    capture_project_configuration_by_id,
+)
 from kicad_tooling.template import main as template_main
 from kicad_tooling.verify import verify
 from tests import test_verify
@@ -116,7 +120,7 @@ class ElectricalSetupTests(unittest.TestCase):
         self.assertIn("digital_peer_voltages", pending_summary)
         with (
             patch("kicad_tooling.hwrepo.electrical_runner.capture") as native,
-            patch("kicad_tooling.hwrepo.electrical_simulation_evaluation.run_case") as spice,
+            patch("kicad_tooling.hwrepo.electrical_simulation_evaluation.execute_case") as spice,
         ):
             result = analyze(self.root, PROJECT)
         native.assert_not_called()
@@ -131,7 +135,17 @@ class ElectricalSetupTests(unittest.TestCase):
         portable = project_static_pipeline(self.root, (PROJECT,))
         self.assertEqual(portable.status, "FAIL")
         # The diagnostic points at the authoring source and provides a CLI remedy.
-        findings = portable_findings(self.root, PROJECT, portable_report=portable)
+        project_configuration_sources = capture_project_configuration_by_id(self.root, PROJECT)
+        project_configuration_selection = ProjectConfigurationSelection.from_project(
+            project_configuration_sources
+        )
+        findings = portable_findings(
+            self.root,
+            PROJECT,
+            portable_report=portable,
+            project_configuration_sources=project_configuration_sources,
+            project_configuration_selection=project_configuration_selection,
+        )
         self.assertNotIn("ELECTRICAL_NOT_CONFIGURED", {row.code for row in findings})
         electrical = next(row for row in findings if row.code == "ELECTRICAL_SETUP")
         self.assertIn("electrical", electrical.location)
@@ -305,7 +319,9 @@ class ElectricalSetupTests(unittest.TestCase):
         with (
             test_verify.VerifyTests.runner_environment("10.0.0"),
             patch("kicad_tooling.hwrepo.electrical_doctor.run_command", return_value=evidence),
-            patch("kicad_tooling.hwrepo.project_verification.run_native_project_check") as native,
+            patch(
+                "kicad_tooling.hwrepo.project_verification_native.run_native_project_check"
+            ) as native,
         ):
             report = verify(
                 self.root, PROJECT, depth="electrical", runner="local", ngspice="missing"

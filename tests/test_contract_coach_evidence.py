@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
+from kicad_tooling.hwrepo import contract_coach
+from kicad_tooling.hwrepo.catalog_source_models import CatalogSourceIdentity
 from kicad_tooling.hwrepo.contract_coach import inspect_summary, text_report
 from kicad_tooling.hwrepo.contracts import write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import CheckEvidence, ProjectKind
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.scaffold import new_project
 from kicad_tooling.validate import read_netlist
 from tests.contract_coach_support import NETLIST
@@ -149,7 +153,7 @@ def test_native_summary_is_blocked_after_catalogued_toolchain_changes(
         coach_workspace.root, coach_workspace.project_id, coach_workspace.native
     )
     assert report.status == "BLOCKED"
-    assert "toolchain version or image" in report.issues[0]
+    assert "toolchain" in report.issues[0].lower()
     assert report.observed is None
 
 
@@ -175,6 +179,76 @@ def test_native_summary_requires_a_passing_toolchain_record(
     )
     assert report.status == "BLOCKED"
     assert "toolchain version or image" in report.issues[0]
+
+
+def test_native_summary_requires_the_captured_toolchain_catalog_identity(
+    coach_workspace,
+) -> None:
+    source = coach_workspace.summary.toolchains_catalog_source
+    assert source is not None
+    changed_source = CatalogSourceIdentity(
+        path=source.path,
+        sha256=("f" * 64 if source.sha256 != "f" * 64 else "e" * 64),
+    )
+    write_model(
+        coach_workspace.native / "summary.json",
+        coach_workspace.summary.model_copy(update={"toolchains_catalog_source": changed_source}),
+    )
+
+    report = inspect_summary(
+        coach_workspace.root,
+        coach_workspace.project_id,
+        coach_workspace.native,
+    )
+
+    assert report.status == "BLOCKED"
+    assert "toolchain-catalog source differs" in report.issues[0]
+    assert report.observed is None
+
+
+def test_native_summary_requires_a_passing_catalog_source_check(coach_workspace) -> None:
+    checks = dict(coach_workspace.summary.checks)
+    checks["project_configuration_sources"] = CheckEvidence(
+        status="FAIL",
+        source_hashes=coach_workspace.summary.checks["project_configuration_sources"].source_hashes,
+    )
+    write_model(
+        coach_workspace.native / "summary.json",
+        coach_workspace.summary.model_copy(update={"checks": checks}),
+    )
+
+    report = inspect_summary(
+        coach_workspace.root,
+        coach_workspace.project_id,
+        coach_workspace.native,
+    )
+
+    assert report.status == "BLOCKED"
+    assert "toolchain-catalog source check did not pass" in report.issues[0]
+
+
+def test_toolchain_catalog_change_while_reading_summary_is_blocked(
+    coach_workspace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    catalog = coach_workspace.root / "catalog/toolchains.json"
+    read = contract_coach.read_netlist
+
+    def read_then_change(path: Path) -> NetlistContract:
+        observed = read(path)
+        catalog.write_bytes(catalog.read_bytes() + b"\n")
+        return observed
+
+    monkeypatch.setattr(contract_coach, "read_netlist", read_then_change)
+    report = inspect_summary(
+        coach_workspace.root,
+        coach_workspace.project_id,
+        coach_workspace.native,
+    )
+
+    assert report.status == "BLOCKED"
+    assert "catalog source changed" in report.issues[0].lower()
+    assert report.observed is None
 
 
 def test_command_evidence_must_be_hashed_and_successful(coach_workspace) -> None:

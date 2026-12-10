@@ -19,7 +19,7 @@ from .design_lint_evaluation_report_inputs import (
 )
 from .design_lint_evaluation_types import (
     DesignLintEvaluationRequest,
-    LegacyPcbCandidateArguments,
+    LegacyDesignLintEvaluationArguments,
 )
 from .design_lint_finding_disposition import resolve_finding_dispositions
 from .design_lint_pcb_coverage_policy import PcbMappedCoverageInputs
@@ -27,6 +27,7 @@ from .design_lint_pcb_geometry_coverage_policy import PcbInputCoverageInputs
 from .design_lint_peer_evaluation import PeerDesignLintScanInputs
 from .design_lint_policy_models import DesignLintPolicy
 from .design_lint_report_models import DesignLintReport
+from .design_lint_report_policy_identity import require_report_project_policy_identity
 from .digital_peer_voltage_types import DigitalPeerVoltageLintContext
 from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport
@@ -93,7 +94,7 @@ def evaluate(
     pcb_rf_module_antenna_coverage: PcbRfModuleAntennaCoverageReport | None = None,
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport | None = None,
     pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None = None,
-    **pcb_candidates: Unpack[LegacyPcbCandidateArguments],
+    **legacy_arguments: Unpack[LegacyDesignLintEvaluationArguments],
 ) -> DesignLintReport:
     """Apply project policy to findings while preserving the established call shape."""
     request = DesignLintEvaluationRequest(
@@ -108,6 +109,9 @@ def evaluate(
             signal_divider_coverage=signal_divider_coverage,
             rc_filter_coverage=rc_filter_coverage,
             connector_return_distribution_coverage=connector_return_distribution_coverage,
+        ),
+        current_interface_catalog_source_identity=legacy_arguments.get(
+            "current_interface_catalog_source_identity"
         ),
         schematic_geometry=schematic_geometry,
         geometry_coverage=geometry_coverage,
@@ -129,6 +133,7 @@ def evaluate(
             keepout=pcb_keepout_coverage,
             rf_antenna=pcb_rf_module_antenna_coverage,
             touch_pad_clearance=pcb_touch_pad_clearance_coverage,
+            thermal_via=legacy_arguments.get("pcb_thermal_via_coverage"),
         ),
         pcb_mapped_coverage=PcbMappedCoverageInputs(
             differential_pair=pcb_differential_pair_coverage,
@@ -137,8 +142,19 @@ def evaluate(
             protection_path=pcb_protection_path_coverage,
         ),
         pcb_component_inventory_coverage=pcb_component_inventory_coverage,
-        pcb_dru_rule_candidates=pcb_candidates.get("pcb_dru_rule_candidates", ()),
-        pcb_native_drc_candidates=pcb_candidates.get("pcb_native_drc_candidates", ()),
+        pcb_dru_rule_candidates=legacy_arguments.get("pcb_dru_rule_candidates", ()),
+        pcb_native_drc_candidates=legacy_arguments.get("pcb_native_drc_candidates", ()),
+        current_pcb_drc_source_identity=legacy_arguments.get("current_pcb_drc_source_identity"),
+        pcb_drc_global_severity_source_scan=legacy_arguments.get(
+            "pcb_drc_global_severity_source_scan"
+        ),
+        pcb_dru_rule_report_source_scan=legacy_arguments.get("pcb_dru_rule_report_source_scan"),
+        pcb_drc_exclusion_report_source_scan=legacy_arguments.get(
+            "pcb_drc_exclusion_report_source_scan"
+        ),
+        electrical_contract_source_identity=legacy_arguments.get(
+            "electrical_contract_source_identity"
+        ),
     )
 
     return evaluate_request(request)
@@ -148,14 +164,19 @@ def evaluate_request(request: DesignLintEvaluationRequest) -> DesignLintReport:
     """Evaluate one prepared request without unpacking it into a legacy API."""
     result = prepare_evaluation(request)
     if result.report is not None:
-        return result.report
-    prepared = result.prepared
-    if prepared is None:
-        raise RuntimeError("Design-lint preparation returned neither a report nor prepared state")
-    candidate_results = scan_evaluation_candidates(prepared)
-    disposition = resolve_finding_dispositions(prepared, candidate_results)
-    if disposition.issue is not None:
-        return blocked_disposition_report(prepared, candidate_results, disposition.issue)
-    return assemble_design_lint_report(
-        evaluation_report_input(prepared, candidate_results, disposition)
-    )
+        report = result.report
+    else:
+        prepared = result.prepared
+        if prepared is None:
+            raise RuntimeError(
+                "Design-lint preparation returned neither a report nor prepared state"
+            )
+        candidate_results = scan_evaluation_candidates(prepared)
+        disposition = resolve_finding_dispositions(prepared, candidate_results)
+        if disposition.issue is not None:
+            report = blocked_disposition_report(prepared, candidate_results, disposition.issue)
+        else:
+            report = assemble_design_lint_report(
+                evaluation_report_input(prepared, candidate_results, disposition)
+            )
+    return require_report_project_policy_identity(report, request.project_policy_identity)

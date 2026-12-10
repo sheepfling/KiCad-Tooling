@@ -48,6 +48,7 @@ def lint_report(
     [
         pytest.param(("GNDA", "GNDD"), id="gnd-letter-suffixes"),
         pytest.param(("VSSA", "VSSD"), id="vss-letter-suffixes"),
+        pytest.param(("AVSS", "DVSS"), id="analog-digital-vss"),
     ],
 )
 def test_letter_suffixed_ground_nets_without_return_pin_roles_request_review(
@@ -71,6 +72,8 @@ def test_letter_suffixed_ground_nets_without_return_pin_roles_request_review(
         pytest.param(("VSSA1", "VSSA2"), id="vssa"),
         pytest.param(("VSSD1", "VSSD2"), id="vssd"),
         pytest.param(("VSSP1", "VSSP2"), id="vssp"),
+        pytest.param(("AVSS1", "AVSS2"), id="avss"),
+        pytest.param(("DVSS1", "DVSS2"), id="dvss"),
     ],
 )
 def test_numbered_letter_suffixed_ground_nets_are_grouped_for_review(

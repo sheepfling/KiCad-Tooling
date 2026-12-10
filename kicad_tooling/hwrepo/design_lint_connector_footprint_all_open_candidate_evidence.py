@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, TypeAlias
 
+from .connector_footprint_all_open_report_candidates import (
+    connector_footprint_all_open_report_candidate,
+    connector_footprint_all_open_report_source,
+    project_connector_footprint_all_open_report_source,
+)
+from .connector_footprint_all_open_report_models import ConnectorFootprintAllOpenKind
 from .connector_footprint_peer_pin_types import (
     SIGNAL_ELECTRICAL_TYPES,
     ConnectorFootprintPeerPinNamedAllOpen,
@@ -15,16 +20,9 @@ from .connector_identity import (
     is_return_function,
     pin_function_is_generic,
 )
-from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
-ConnectorFootprintAllOpenKind: TypeAlias = Literal["power_input", "power_output", "signal"]
-
-_RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
-    "power_input": "connector.footprint_named_power_input_all_open",
-    "power_output": "connector.footprint_named_power_output_all_open",
-    "signal": "connector.footprint_named_signal_all_open",
-}
+__all__ = ["ConnectorFootprintAllOpenCandidate", "ConnectorFootprintAllOpenEvidence"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,11 +44,14 @@ class ConnectorFootprintAllOpenEvidence:
             raise ValueError("Named all-open evidence requires an anchored open peer group")
         if pin_function_is_generic(self.item.pin_function):
             raise ValueError("Named all-open evidence requires a specific native function")
-        if is_named_supply_function(self.item.pin_function) or is_return_function(
+        electrical_type = self.item.pin_electrical_type.strip().casefold()
+        if self.kind == "passive_supply":
+            if electrical_type != "passive" or not is_named_supply_function(self.item.pin_function):
+                raise ValueError("Passive-supply evidence requires a named supply on a passive pin")
+        elif is_named_supply_function(self.item.pin_function) or is_return_function(
             self.item.pin_function
         ):
             raise ValueError("Named all-open evidence cannot classify supply or return pins")
-        electrical_type = self.item.pin_electrical_type.strip().casefold()
         if self.kind == "power_input" and electrical_type != "power_in":
             raise ValueError("Power-input evidence requires a native power_in pin")
         if self.kind == "power_output" and electrical_type != "power_out":
@@ -68,22 +69,10 @@ def project_connector_footprint_all_open_evidence(
 ) -> CandidateEvidenceProjection:
     """Project the typed scan record into the existing serialized evidence fields."""
     source.__post_init__()
-    item = source.item
-    evidence: dict[str, tuple[str, ...]] = {
-        "value": (item.value,),
-        "footprint": (item.footprint,),
-        "pin_number": (item.pin_number,),
-        "pin_function": (item.pin_function,),
-        "pin_electrical_type": (item.pin_electrical_type.strip().casefold(),),
-        "assignments": tuple(f"{pin}=<unassigned>" for pin in item.assignments),
-        "open_pins": tuple(item.assignments),
-        "symbols": item.symbols,
-        "common_anchor_pin_numbers": item.common_anchor_pin_numbers,
-    }
-    if item.peer_assignment_group is not None:
-        evidence["peer_assignment_group"] = (item.peer_assignment_group,)
-        evidence["peer_assignment_basis"] = item.peer_assignment_basis
-    return CandidateEvidenceProjection(rule_id=_RULE_IDS[source.kind], evidence=evidence)
+    report_source = connector_footprint_all_open_report_source(
+        source.scan, source.item, source.kind
+    )
+    return project_connector_footprint_all_open_report_source(report_source)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,21 +85,31 @@ class ConnectorFootprintAllOpenCandidate(Candidate):
     def from_source_evidence(
         cls,
         source_evidence: ConnectorFootprintAllOpenEvidence,
-        *,
-        subject: str,
-        message: str,
     ) -> ConnectorFootprintAllOpenCandidate:
-        projection = project_connector_footprint_all_open_evidence(source_evidence)
+        source = connector_footprint_all_open_report_source(
+            source_evidence.scan, source_evidence.item, source_evidence.kind
+        )
+        projected = connector_footprint_all_open_report_candidate(source)
         return cls(
-            rule_id=projection.rule_id,
-            subject=subject,
-            message=message,
-            evidence=projection.evidence,
+            rule_id=projected.rule_id,
+            subject=projected.subject,
+            message=projected.message,
+            evidence=projected.evidence,
             source_evidence=source_evidence,
         )
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
-        projection = project_connector_footprint_all_open_evidence(self.source_evidence)
-        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+        source = connector_footprint_all_open_report_source(
+            self.source_evidence.scan,
+            self.source_evidence.item,
+            self.source_evidence.kind,
+        )
+        projection = connector_footprint_all_open_report_candidate(source)
+        if (
+            self.rule_id != projection.rule_id
+            or self.subject != projection.subject
+            or self.message != projection.message
+            or self.evidence != projection.evidence
+        ):
             raise ValueError("Footprint all-open fields must match their typed source projection")

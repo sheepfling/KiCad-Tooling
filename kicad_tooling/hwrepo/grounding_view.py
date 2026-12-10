@@ -6,14 +6,14 @@ from html import escape
 from pathlib import Path
 from uuid import uuid4
 
-from .contract_coach import receipt_directory
 from .contracts import write_model
 from .electrical_view_evidence import load_electrical_view_evidence
 from .evidence import digest
-from .grounding_models import GroundingAnalysis
 from .grounding_view_models import GroundingPinView, GroundingViewReport
 from .netlist_contract_models import NetlistContract
 from .netlist_membership import net_pin_membership
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 
 def _pins(
@@ -66,35 +66,38 @@ def build_grounding_view(
     """Render one selected domain; keep absent native evidence explicit."""
     root = root.resolve()
     evidence = load_electrical_view_evidence(root, receipt)
-    if not isinstance(evidence.contract.grounding, GroundingAnalysis):
-        raise ValueError("Electrical receipt has no reviewed grounding contract for this project")  # noqa: TRY004
-    domains = [domain for domain in evidence.contract.grounding.domains if domain.net == net]
+    grounding = evidence.contract.grounding
+    if grounding.mode != "required":
+        raise ValueError("Electrical receipt has no reviewed grounding contract for this project")
+    domains = [domain for domain in grounding.domains if domain.net == net]
     if len(domains) != 1:
         raise ValueError(f"Select one exact authored ground net; {net!r} is not unique or absent")
     pins = _pins(net, domains[0].pins, evidence.observed)
-    directory = receipt_directory(
-        root,
+    with staged_source_bound_receipt(
+        evidence,
         evidence.analysis.project_id,
         output
         or Path("build/grounding-view") / f"{evidence.analysis.project_id}-{uuid4().hex[:12]}",
-    )
-    view = GroundingViewReport(
-        project_id=evidence.analysis.project_id,
-        net=net,
-        basis=evidence.contract.grounding.basis,
-        source_receipt=evidence.report_path.relative_to(root).as_posix(),
-        source_report_sha256=evidence.report_sha256,
-        requirements_sha256=evidence.requirements_sha256,
-        observed_sha256=evidence.observed_sha256,
-        observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
-        source_status=evidence.source_status,
-        pins=pins,
-        output_directory=str(directory),
-    )
-    (directory / "index.html").write_text(_html(view), encoding="utf-8")
-    evidence.verify()
-    view = view.model_copy(
-        update={"artifacts_sha256": {"index.html": digest(directory / "index.html")}}
-    )
-    write_model(directory / "grounding-view.json", view)
-    return view
+    ) as publication:
+        view = GroundingViewReport(
+            project_id=evidence.analysis.project_id,
+            net=net,
+            basis=grounding.basis,
+            source_receipt=evidence.report_path.relative_to(root).as_posix(),
+            source_report_sha256=evidence.report_sha256,
+            requirements_sha256=evidence.requirements_sha256,
+            observed_sha256=evidence.observed_sha256,
+            observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
+            source_status=evidence.source_status,
+            pins=pins,
+            output_directory=str(publication.output_directory),
+        )
+        html_path = publication.staging_directory / "index.html"
+        html_path.write_text(_html(view), encoding="utf-8")
+        view = view.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory({"index.html": digest(html_path)})
+            }
+        )
+        write_model(publication.staging_directory / "grounding-view.json", view)
+        return view

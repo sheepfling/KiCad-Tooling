@@ -162,6 +162,15 @@ def test_missing_or_ambiguous_gate_source_assignments_are_not_bias_findings(
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_case_variant_gate_occurrence_remains_ambiguous() -> None:
+    observed = netlist()
+    nets = dict(observed.nets)
+    nets["GATE"] = (*nets["GATE"], "q1.2")
+
+    assert not bias_findings(lint(observed.model_copy(update={"nets": nets})))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_source_bias_review_obeys_project_policy_and_exact_ignore() -> None:
     open_finding = bias_findings(lint(netlist()))[0]
     blocked = lint(netlist(), mode="block")

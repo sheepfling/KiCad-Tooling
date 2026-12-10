@@ -122,6 +122,7 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                 ),
             ),
             pcb_reference_plane_map=PcbReferencePlaneMap(
+                schema_version="2",
                 basis="Synthetic adjacent-reference coverage parity map",
                 requirements=(
                     PcbReferencePlaneRequirement(
@@ -142,6 +143,7 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                         reference_net="GND",
                         minimum_track_length_um=1,
                         minimum_referenced_fraction=0.9,
+                        exclude_centered_endpoint_via_clearances=True,
                     ),
                 ),
             ),
@@ -325,26 +327,24 @@ class _DesignLintMcpParityPcbLayoutCases(McpParityHarness):
                 data_measurement.covered_fraction_numerator,
                 data_measurement.covered_fraction_denominator,
             ),
-            (1, 2),
+            (1, 1),
         )
-        self.assertTrue(data_measurement.below_minimum)
+        self.assertFalse(data_measurement.below_minimum)
         self.assertEqual(data_measurement.endpoint_via_ids, (data_via_id,))
         self.assertEqual(
             data_measurement.endpoint_via_ids_with_center_in_reference_holes,
             (data_via_id,),
         )
-        data_reference_finding = next(
-            item
-            for item in mcp.findings
-            if item.rule_id == "pcb.reference_plane_coverage"
-            and "synthetic-data-reference" in item.subject
-        )
-        self.assertIn(
-            "do not identify which clearance created a hole", data_reference_finding.message
-        )
         self.assertEqual(
-            data_reference_finding.evidence["endpoint_via_hole_candidates"],
+            data_measurement.excluded_endpoint_via_clearance_via_ids,
             (data_via_id,),
+        )
+        self.assertFalse(
+            any(
+                item.rule_id == "pcb.reference_plane_coverage"
+                and "synthetic-data-reference" in item.subject
+                for item in mcp.findings
+            )
         )
         assert mcp.pcb_decoupling.snapshot_path is not None
         snapshot_path = self.root / mcp.pcb_decoupling.snapshot_path

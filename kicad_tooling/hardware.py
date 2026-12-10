@@ -14,6 +14,7 @@ from pydantic import JsonValue
 from .hwrepo.cli_output import issue_text
 from .hwrepo.contracts import repo_path
 from .hwrepo.generation import check_generation, generate, snapshot, verify_snapshot
+from .hwrepo.generation_snapshot_models import SnapshotManifest, SnapshotVerification
 from .hwrepo.layout import default_project_root
 from .hwrepo.product import check
 from .hwrepo.selection import ProjectSelector, resolve_project_ids
@@ -63,21 +64,9 @@ def format_text(command: str, result: Mapping[str, JsonValue], output: Path | No
         lines.extend(f"  {item}" for item in generated[:5])
         if len(generated) > 5:
             lines.append("  Full inventory: rerun with --format json.")
-    manifest = _mapping(result.get("manifest"))
-    if manifest:
-        lines.append(f"Commit: {manifest.get('commit', '?')}")
-        lines.append(f"Working tree clean: {manifest.get('working_tree_clean', '?')}")
-        lines.append(f"Artifacts: {len(_mapping(manifest.get('artifacts_sha256')))}")
-        checks = _mapping(manifest.get("checks"))
-        for name, check_status in checks.items():
-            lines.append(f"  {name}: {check_status}")
-    if result.get("artifacts") is not None:
-        lines.append(f"Verified artifacts: {result['artifacts']}")
-    if result.get("scope"):
-        lines.append(f"Scope: {str(result['scope']).replace('_', ' ')}")
     if result.get("error"):
         lines.append(f"Error: {result['error']}")
-    if result.get("build_authorized") is False or manifest.get("build_authorized") is False:
+    if result.get("build_authorized") is False:
         lines.append("Build authorized: no")
     if status != "PASS":
         if drift:
@@ -88,6 +77,42 @@ def format_text(command: str, result: Mapping[str, JsonValue], output: Path | No
             lines.append("Next: Repair the named input or tool error and rerun the command.")
         lines.append("Full structured result: rerun with --format json.")
     return "\n".join(lines)
+
+
+def format_snapshot_text(manifest: SnapshotManifest, output: Path) -> str:
+    """Present the captured source inventory without implying later freshness."""
+    lines = [
+        "Hardware snapshot: PASS",
+        f"Output: {output}",
+        f"Commit: {manifest.commit}",
+        f"Working tree clean: {manifest.working_tree_clean}",
+        f"Source paths captured: {len(manifest.sources_sha256)}",
+        f"Artifacts: {len(manifest.artifacts_sha256)}",
+    ]
+    lines.extend(f"  {name}: {status}" for name, status in manifest.checks.items())
+    lines.extend(
+        (
+            "Source freshness: checked during capture; verify-snapshot does not recheck sources.",
+            "Full source hashes: rerun with --format json.",
+            "Build authorized: no",
+        )
+    )
+    return "\n".join(lines)
+
+
+def format_snapshot_verification_text(verification: SnapshotVerification, output: Path) -> str:
+    """Explain the narrow artifact-only result of retained snapshot verification."""
+    return "\n".join(
+        (
+            f"Hardware snapshot verification: {verification.status}",
+            f"Output: {output}",
+            f"Verified artifacts: {verification.artifacts}",
+            "Scope: artifact integrity only (retained artifact bytes and inventory).",
+            "Source freshness is not checked by this command.",
+            "Manifest authenticity is not checked.",
+            "Build authorized: no",
+        )
+    )
 
 
 def generation_output(root: Path, requested: Path) -> Path:
@@ -149,6 +174,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     root = args.root.resolve()
+    text_result: str | None = None
     selector = ProjectSelector(
         project_ids=tuple(args.projects or ()),
         product_ids=tuple(args.products or ()),
@@ -182,27 +208,31 @@ def main() -> int:
         elif args.command == "snapshot":
             if args.output is None:
                 parser.error("snapshot requires --output")
+            manifest = snapshot(root, args.output)
             result = {
                 "status": "PASS",
                 "manifest": cast(
                     dict[str, JsonValue],
-                    snapshot(root, args.output).model_dump(mode="json"),
+                    manifest.model_dump(mode="json"),
                 ),
             }
+            text_result = format_snapshot_text(manifest, args.output)
         else:
             if args.output is None:
                 parser.error("verify-snapshot requires --output")
+            verification = verify_snapshot(args.output.resolve())
             result = cast(
                 dict[str, JsonValue],
-                verify_snapshot(args.output.resolve()).model_dump(mode="json"),
+                verification.model_dump(mode="json"),
             )
+            text_result = format_snapshot_verification_text(verification, args.output)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         result = {"status": "FAIL", "error": str(exc), "build_authorized": False}
 
     print(
         json.dumps(result, indent=2)
         if args.format == "json"
-        else format_text(args.command, result, args.output)
+        else text_result or format_text(args.command, result, args.output)
     )
     return 0 if result["status"] == "PASS" else 1
 

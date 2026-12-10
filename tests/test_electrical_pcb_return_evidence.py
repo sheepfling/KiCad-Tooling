@@ -13,7 +13,7 @@ import pytest
 from kicad_tooling.hwrepo.contracts import repo_path, write_model
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.electrical_runner import analyze
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CommandEvidence,
     PcbConnectivitySnapshot,
@@ -38,6 +38,7 @@ from tests.electrical_evidence_support import (
     electrical_evidence_workspace as _electrical_evidence_workspace_fixture,  # noqa: F401
 )
 from tests.electrical_simulation_support import ISLAND, NA, PROJECT
+from tests.support import captured_source_state
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -115,7 +116,7 @@ def test_native_pcb_return_receipt_replays_exact_pad_zone_and_probe_evidence(
         check=True,
         capture_output=True,
     )
-    workspace.source = source_state(workspace.root)
+    workspace.source = captured_source_state(workspace.root)
     workspace.output = workspace.root / "build/electrical/pcb-return-paths"
 
     def capture(_root, selected, output):

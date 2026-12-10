@@ -6,10 +6,24 @@ import ast
 from functools import lru_cache
 from pathlib import Path
 
+from kicad_tooling.hwrepo.design_lint_rule_models import DesignLintRuleMetadata
 from kicad_tooling.pytest_scope import pytest_collection_patterns, pytest_name_matches
 from tests.lint_architecture_support import REPO_ROOT
 
 RULE_FIXTURE_FIELDS = ("fault_fixtures", "valid_control_fixtures", "metamorphic_fixtures")
+
+
+def implementation_source_path(owner_reference: str) -> str:
+    """Normalize a catalog implementation owner to its source-map path."""
+    module = owner_reference.split("#", maxsplit=1)[0]
+    if module.startswith("kicad_tooling.") and "/" not in module:
+        return module.replace(".", "/") + ".py"
+    return module
+
+
+def rule_fixture_references(rule: DesignLintRuleMetadata) -> tuple[str, ...]:
+    """Return the catalogued fixture paths from a typed design-lint rule."""
+    return (*rule.fault_fixtures, *rule.valid_control_fixtures, *rule.metamorphic_fixtures)
 
 
 def fixture_module_path(reference: str) -> Path | None:

@@ -52,6 +52,8 @@ def test_native_via_antipad_fault_control_repeats(
     assert result["control_threshold"] == 0.5
     assert result["endpoint_via_hole_candidate"]
     assert result["intervals_remain_uncovered"] == "true"
+    assert result["opted_in_exclusion_fraction"] == "1/1"
+    assert result["excluded_endpoint_via_clearance_via"] == result["endpoint_via_hole_candidate"]
     assert result["repeatable"] == "true"
     assert (root / result["receipt"]).exists()
 

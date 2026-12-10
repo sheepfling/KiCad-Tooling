@@ -7,6 +7,10 @@ import pytest
 from kicad_tooling.hwrepo.design_lint import text_report
 from kicad_tooling.hwrepo.models import ComponentContract
 from kicad_tooling.hwrepo.usb_data_paths import usb_data_path_mismatches
+from kicad_tooling.hwrepo.usb_peer_endpoint_analysis import pin_net_index
+from kicad_tooling.hwrepo.usb_peer_reference_evidence import (
+    usb_reference_net_component_observations,
+)
 from kicad_tooling.hwrepo.usb_peer_reference_review import usb_peer_reference_reviews
 from tests.reference_pin_role_support import with_unspecified_reference_pins
 from tests.usb_c_peer_support import (
@@ -84,6 +88,58 @@ def test_common_reference_is_a_quiet_control() -> None:
     observed = usb_peer_netlist(connector_reference_net="BOARD_GND", phy_reference_net="BOARD_GND")
     assert (usb_peer_reference_reviews(observed)) == (())
     assert (RULE_ID) not in ({item.rule_id for item in lint_report(observed).findings})
+
+
+def test_reference_component_observation_excludes_multi_net_pins() -> None:
+    base = usb_peer_netlist()
+    with_reference_component = base.model_copy(
+        update={
+            "components": {
+                **base.components,
+                "R7": ComponentContract(value="0R", footprint="Synthetic:0603"),
+            },
+            "component_symbols": {**base.component_symbols, "R7": "Device:R"},
+            "nets": {
+                **base.nets,
+                "USB_GND": (*base.nets["USB_GND"], "R7.1"),
+                "BOARD_GND": (*base.nets["BOARD_GND"], "R7.2"),
+            },
+        }
+    )
+    observations = usb_reference_net_component_observations(
+        with_reference_component,
+        "J1",
+        "U1",
+        "USB_GND",
+        "BOARD_GND",
+        assignments=pin_net_index(with_reference_component),
+    )
+
+    assert tuple(item.reference for item in observations) == ("R7",)
+    assert tuple((item.pin, item.net) for item in observations[0].pin_assignments) == (
+        ("R7.1", "USB_GND"),
+        ("R7.2", "BOARD_GND"),
+    )
+
+    multiply_assigned = with_reference_component.model_copy(
+        update={
+            "nets": {
+                **with_reference_component.nets,
+                "+3V3": (*with_reference_component.nets["+3V3"], "R7.1"),
+            }
+        }
+    )
+    assert (
+        usb_reference_net_component_observations(
+            multiply_assigned,
+            "J1",
+            "U1",
+            "USB_GND",
+            "BOARD_GND",
+            assignments=pin_net_index(multiply_assigned),
+        )
+        == ()
+    )
 
 
 def test_fitted_series_resistors_preserve_usb_peer_reference_review() -> None:
@@ -195,6 +251,8 @@ def test_exact_mapped_inline_component_path_reviews_split_references() -> None:
     ) == ("J1", "U1", "U2", 6)
     assert unsupported[0].positive_connector_net == "USB_DP_PORT"
     assert unsupported[0].positive_phy_net == "USB_DP_PHY"
+    assert unsupported[0].connector_reference_net == "USB_GND"
+    assert unsupported[0].phy_reference_net == "BOARD_GND"
     assert unsupported[0].positive_connector_component_pins == ("U2.1",)
     assert unsupported[0].positive_phy_component_pins == ("U2.2",)
     assert unsupported[0].negative_connector_net == "USB_DM_PORT"
@@ -207,6 +265,9 @@ def test_exact_mapped_inline_component_path_reviews_split_references() -> None:
     assert (
         "Unsupported multi-pin topology candidates (coverage only; not a confirmed path or defect):"
         in text_report(unmapped_report)
+    )
+    assert "endpoint reference nets: connector USB_GND; PHY BOARD_GND" in text_report(
+        unmapped_report
     )
     assert "An exact project-authored data-path map is required" in text_report(unmapped_report)
 

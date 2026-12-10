@@ -11,6 +11,10 @@ from .design_lint_bjt_base_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 from .resistor_paths import direct_resistors
 
 RULE_ID = BJT_BASE_WITHOUT_EMITTER_BIAS_RULE_ID
@@ -34,7 +38,7 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
         for pin, value in observed.pin_functions.items()
         if value.strip()
     }
-    nets_by_pin: dict[str, list[str]] = {}
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
     net_members: dict[str, tuple[str, tuple[str, ...]]] = {}
     ambiguous_net_keys: set[str] = set()
     for net, pins in observed.nets.items():
@@ -43,8 +47,6 @@ def bjts_without_visible_emitter_bias(observed: NetlistContract) -> tuple[Candid
             ambiguous_net_keys.add(key)
         else:
             net_members[key] = (net, tuple(pins))
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
 
     resistor_pairs = {
         frozenset((item.first_net.casefold(), item.second_net.casefold()))

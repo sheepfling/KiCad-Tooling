@@ -54,6 +54,56 @@ def issue_text(value: JsonValue) -> str:
     return f"{code} at {location}: {message}" if location else f"{code}: {message}"
 
 
+def _source_capture_failure_summaries(stage: Mapping[str, JsonValue]) -> list[str]:
+    """Describe source-capture failures without expanding the report dispatcher."""
+    if stage.get("status") == "CHANGED":
+        changed_paths = sequence(stage.get("changed_paths"))
+        detail = (
+            "Checkout inputs changed: " + ", ".join(str(path) for path in changed_paths)
+            if changed_paths
+            else "Checkout inputs changed during the operation."
+        )
+        return [f"source capture: {detail}"]
+    failures: list[str] = []
+    for phase in ("before", "after"):
+        observation = mapping(stage.get(phase))
+        if observation is not None and observation.get("detail"):
+            failures.append(f"source capture {phase}: {observation['detail']}")
+    return failures
+
+
+def _stage_failure_summaries(
+    key: str,
+    stage: Mapping[str, JsonValue],
+    status: JsonValue,
+    limit: int,
+) -> tuple[list[str], bool]:
+    """Format one failed stage and report whether its detail was truncated."""
+    if status == "PASS":
+        return [], False
+    if key == "source_capture":
+        return _source_capture_failure_summaries(stage), False
+    failures: list[str] = []
+    stage_issues = sequence(stage.get("issues"))
+    hidden_findings = len(stage_issues) > limit
+    for issue in stage_issues[:limit]:
+        failures.append(f"{key}: {issue_text(issue)}")
+    commands = mapping(stage.get("commands")) or {}
+    for name, raw_command in commands.items():
+        command = mapping(raw_command)
+        if command is None or command.get("returncode") == 0:
+            continue
+        stderr_lines = str(command.get("stderr", "")).strip().splitlines()
+        detail = command.get("error") or (stderr_lines[-1] if stderr_lines else "nonzero exit")
+        failures.append(f"{key} {name}: {detail}")
+    if stage.get("error"):
+        failures.append(f"{key}: {stage['error']}")
+    stderr_lines = str(stage.get("stderr", "")).strip().splitlines()
+    if stderr_lines:
+        failures.append(f"{key}: {stderr_lines[-1]}")
+    return failures, hidden_findings
+
+
 def summary(label: str, report: BaseModel, *, limit: int = 5) -> str:
     """Show status, failed stages and next actions while retaining a JSON escape hatch."""
     data: dict[str, JsonValue] = cast(dict[str, JsonValue], report.model_dump(mode="json"))
@@ -120,26 +170,17 @@ def summary(label: str, report: BaseModel, *, limit: int = 5) -> str:
             stage_status = "PASS" if stage["returncode"] == 0 else "FAIL"
         if stage_status is None:
             continue
-        lines.append(f"  {key.replace('_', ' ')}: {stage_status}")
-        if stage_status == "PASS":
-            continue
-        stage_issues = sequence(stage.get("issues"))
-        hidden_findings = hidden_findings or len(stage_issues) > limit
-        for issue in stage_issues[:limit]:
-            failures.append(f"{key}: {issue_text(issue)}")
-        commands = mapping(stage.get("commands")) or {}
-        for name, raw_command in commands.items():
-            command = mapping(raw_command)
-            if command is None or command.get("returncode") == 0:
-                continue
-            stderr_lines = str(command.get("stderr", "")).strip().splitlines()
-            detail = command.get("error") or (stderr_lines[-1] if stderr_lines else "nonzero exit")
-            failures.append(f"{key} {name}: {detail}")
-        if stage.get("error"):
-            failures.append(f"{key}: {stage['error']}")
-        stderr_lines = str(stage.get("stderr", "")).strip().splitlines()
-        if stderr_lines:
-            failures.append(f"{key}: {stderr_lines[-1]}")
+        execution_note = (
+            " (no suites ran)"
+            if key == "project_tests" and stage.get("execution_state") == "NOT_RUN"
+            else ""
+        )
+        lines.append(f"  {key.replace('_', ' ')}: {stage_status}{execution_note}")
+        stage_failures, stage_findings_hidden = _stage_failure_summaries(
+            key, stage, stage_status, limit
+        )
+        failures.extend(stage_failures)
+        hidden_findings = hidden_findings or stage_findings_hidden
     issues = sequence(data.get("issues"))
     hidden_findings = hidden_findings or len(issues) > limit
     failures.extend(issue_text(value) for value in issues[:limit])

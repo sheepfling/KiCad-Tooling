@@ -75,13 +75,19 @@ class PcbReferencePlaneLayerTests:
             zones=(zone(ZONE_GND, holes=(merged_hole,)),),
             vias=(endpoint_via, unrelated_via),
         )
-        spec = mapping(requirement(minimum_fraction=0.9))
+        spec = mapping(
+            requirement(
+                minimum_fraction=0.9,
+                exclude_centered_endpoint_via_clearances=True,
+            )
+        )
         entry = pcb_reference_plane_entries(spec, source)[0]
         assert (
             entry.tracks[0].covered_fraction_numerator,
             entry.tracks[0].covered_fraction_denominator,
         ) == (1, 5)
         assert entry.tracks[0].endpoint_via_ids_with_center_in_reference_holes == (endpoint_via_id,)
+        assert entry.tracks[0].excluded_endpoint_via_clearance_via_ids == ()
 
         lint = evaluate(
             "synthetic-plane",

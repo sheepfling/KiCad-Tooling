@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
 from mcp import Client
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.bom_compare import compare_bom
 from kicad_tooling.hwrepo.bom_compare_models import BomComparisonReport
@@ -25,7 +27,13 @@ from tests.mcp_parity_support import McpParityHarness, parity_workspace, run_mcp
 pytestmark = pytest.mark.template_checkout
 
 
-def line(part_id: str, revision: str, references: tuple[str, ...], quantity: int) -> PurchasingLine:
+def line(
+    part_id: str,
+    revision: str,
+    references: tuple[str, ...],
+    quantity: int,
+    order_number: str | None = None,
+) -> PurchasingLine:
     return PurchasingLine(
         part_id=part_id,
         revision=revision,
@@ -37,13 +45,13 @@ def line(part_id: str, revision: str, references: tuple[str, ...], quantity: int
         required=quantity,
         spares=0,
         quantity=quantity,
-        order_number=part_id,
+        order_number=order_number or part_id,
         order_number_kind="MPN",
         search_url="https://example.com/part",
     )
 
 
-def plan(*, later: bool) -> PurchasingPlan:
+def plan(*, later: bool, include_unresolved: bool = True) -> PurchasingPlan:
     if later:
         components = (
             PurchasingComponent(reference="R1", value="2k", footprint="Res:F", part_id="RES-2"),
@@ -52,28 +60,43 @@ def plan(*, later: bool) -> PurchasingPlan:
                 reference="R4", value="<unsafe>", footprint="Res:F", part_id="RES-1", dnp=True
             ),
         )
-        lines = (line("RES-2", "B", ("R1",), 2), line("RES-1", "A", ("R2",), 2))
-        findings = ()
+        lines = (
+            line("RES-2", "B", ("R1",), 2, order_number="DUPLICATE"),
+            line("RES-1", "A", ("R2",), 2, order_number="DUPLICATE"),
+        )
+        findings = (
+            PurchasingFinding(
+                code="ORDER_NUMBER_COLLISION",
+                references=("R1", "R2"),
+                message="Duplicate ordering number",
+                action="Review supplier identity",
+            ),
+        )
     else:
         components = (
             PurchasingComponent(reference="R1", value="1k", footprint="Res:F", part_id="RES-1"),
             PurchasingComponent(
                 reference="R2", value="1k", footprint="Res:F", part_id="RES-1", dnp=True
             ),
-            PurchasingComponent(reference="R3", value="?", footprint="Res:F"),
         )
-        lines = (line("RES-1", "A", ("R1",), 1),)
+        if include_unresolved:
+            components += (PurchasingComponent(reference="R3", value="?", footprint="Res:F"),)
+        lines = (line("RES-1", "A", ("R1",), 2),)
         findings = (
-            PurchasingFinding(
-                code="MISSING_PART_ID",
-                references=("R3",),
-                message="Unresolved",
-                action="Choose an exact part",
-            ),
+            (
+                PurchasingFinding(
+                    code="MISSING_PART_ID",
+                    references=("R3",),
+                    message="Unresolved",
+                    action="Choose an exact part",
+                ),
+            )
+            if include_unresolved
+            else ()
         )
     return PurchasingPlan(
-        status="NEEDS_PARTS",
-        preferences=PurchasingPreferences(),
+        status="NEEDS_PARTS" if findings else "READY_FOR_ORDER_REVIEW",
+        preferences=PurchasingPreferences(boards=2),
         components=components,
         lines=lines,
         findings=findings,
@@ -81,7 +104,14 @@ def plan(*, later: bool) -> PurchasingPlan:
     )
 
 
-def save_parts(root: Path, name: str, *, later: bool, changed_scope: bool = False) -> Path:
+def save_parts(
+    root: Path,
+    name: str,
+    *,
+    later: bool,
+    changed_scope: bool = False,
+    include_unresolved: bool = True,
+) -> Path:
     directory = root / "build/parts" / name
     directory.mkdir(parents=True)
     netlist = directory / "netlist.xml"
@@ -91,10 +121,11 @@ def save_parts(root: Path, name: str, *, later: bool, changed_scope: bool = Fals
         if changed_scope
         else "examples/projects/controller/kicad/controller.kicad_sch"
     )
+    purchase_plan = plan(later=later, include_unresolved=include_unresolved)
     report = PurchasingReport(
         project_id="controller",
-        status="NEEDS_PARTS",
-        plan=plan(later=later),
+        status=purchase_plan.status,
+        plan=purchase_plan,
         source_hashes={source_name: "a" * 64 if not later else "b" * 64},
         input_hashes={"examples/projects/controller/project.json": "c" * 64},
         netlist_sha256=hashlib.sha256(netlist.read_bytes()).hexdigest(),
@@ -121,15 +152,69 @@ def test_comparison_shows_reference_population_identity_and_quantity(tmp_path: P
     assert report.references[1].before and report.references[1].before.population == "DNP"
     assert report.references[2].before and report.references[2].before.population == "UNRESOLVED"
     assert report.references[3].after and report.references[3].after.population == "DNP"
+    assert report.before_source_hashes == {
+        "examples/projects/controller/kicad/controller.kicad_sch": "a" * 64
+    }
+    assert report.after_source_hashes == {
+        "examples/projects/controller/kicad/other.kicad_sch": "b" * 64
+    }
     assert report.source_scope == "DIFFERENT_PATHS" and report.variant_scope == "NOT_RECORDED"
+    assert report.quantity_comparison_status == "INCOMPLETE_PLAN"
+    assert report.quantities == ()
+    directory = Path(report.output_directory)
+    html = (directory / "index.html").read_text(encoding="utf-8")
+    assert "&lt;unsafe&gt;" in html and "<unsafe>" not in html
+    assert "Grouped quantities unavailable" in html
+    assert read_model(directory / "comparison.json", BomComparisonReport) == report
+
+
+def test_complete_line_coverage_keeps_grouped_quantity_comparison(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    before = save_parts(root, "before", later=False, include_unresolved=False)
+    after = save_parts(root, "after", later=True)
+
+    report = compare_bom(root, "controller", before, after)
+
+    assert report.quantity_comparison_status == "AVAILABLE"
     assert [(item.part_id, item.revision, item.change) for item in report.quantities] == [
         ("RES-1", "A", "CHANGED"),
         ("RES-2", "B", "ADDED"),
     ]
-    directory = Path(report.output_directory)
-    html = (directory / "index.html").read_text(encoding="utf-8")
-    assert "&lt;unsafe&gt;" in html and "<unsafe>" not in html
-    assert read_model(directory / "comparison.json", BomComparisonReport) == report
+
+
+def test_quantity_comparison_schema_preserves_v1_and_rejects_inconsistent_v2(
+    tmp_path: Path,
+) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    before = save_parts(root, "before", later=False, include_unresolved=False)
+    after = save_parts(root, "after", later=True)
+    report = compare_bom(root, "controller", before, after)
+
+    legacy = report.model_dump(mode="json")
+    legacy["schema_version"] = "1"
+    legacy.pop("quantity_comparison_status")
+    assert (
+        BomComparisonReport.model_validate_json(json.dumps(legacy)).quantity_comparison_status
+        is None
+    )
+
+    inconsistent = report.model_dump(mode="json")
+    inconsistent["quantity_comparison_status"] = "INCOMPLETE_PLAN"
+    with pytest.raises(ValidationError):
+        BomComparisonReport.model_validate_json(json.dumps(inconsistent))
+
+
+def test_comparison_rejects_unknown_purchasing_report_status(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    before = save_parts(root, "before", later=False)
+    after = save_parts(root, "after", later=True)
+    report = compare_bom(root, "controller", before, after)
+
+    for field in ("before_status", "after_status"):
+        serialized = report.model_dump(mode="json")
+        serialized[field] = "PARTIAL"
+        with pytest.raises(ValidationError):
+            BomComparisonReport.model_validate(serialized)
 
 
 def test_rejects_changed_or_incompatible_receipts(tmp_path: Path) -> None:
@@ -194,5 +279,6 @@ class _BomParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_bom_compare_parity() -> None:
     run_mcp_parity(_BomParity, "_case_test_cli_mcp_bom_compare_parity")

@@ -24,7 +24,13 @@ from tests.design_lint_fixtures.connector_mapped_other_named_rail import (
 )
 from tests.design_lint_fixtures.connector_return_cases import ret_return_label_case_contracts
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
+]
 
 RULE_ID = "connector.mapped_interface_signal_on_named_rail"
 
@@ -81,6 +87,24 @@ def test_bounded_supply_and_return_labels_are_review_clues(net_name: str) -> Non
     expected = "supply-like label" if net_name in {"+5V", "VBUS"} else "return-like label"
     assert finding.evidence["net_label_role_clue"] == (expected,)
     assert finding.evidence["assigned_nets"] == (net_name,)
+
+
+@pytest.mark.parametrize("net_name", ("VMOT", "V-"))
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_exact_symbolic_supply_labels_on_mapped_signal_request_review(net_name: str) -> None:
+    report, _coverage = _report(mapped_named_rail_netlist(target_net=net_name))
+
+    finding = _findings(report)[0]
+    assert finding.evidence["net_label_role_clue"] == ("supply-like label",)
+    assert finding.evidence["assigned_nets"] == (net_name,)
+
+
+@pytest.mark.parametrize("net_name", ("VMOT_EN", "MOTOR_VMOT", "V-EN"))
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_compound_symbolic_supply_names_on_mapped_signal_are_controls(net_name: str) -> None:
+    report, _coverage = _report(mapped_named_rail_netlist(target_net=net_name))
+
+    assert not _findings(report)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

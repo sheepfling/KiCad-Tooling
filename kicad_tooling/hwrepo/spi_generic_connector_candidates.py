@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 
 from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .connector_identity import connector_candidate_references, pin_function_is_generic
-from .connector_pin_metadata import connector_pin_metadata_matches_inventory
+from .connector_pin_metadata import (
+    ConnectorPinMetadataIndexes,
+    connector_pin_metadata_matches_inventory,
+)
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .spi_generic_connector_models import SpiGenericConnectorTriad, SpiGenericEndpointTriad
 from .spi_participants import spi_signal_role_and_channel
 from .spi_role_assignments import SpiRolePinAssignment, spi_role_assignment_groups
@@ -29,10 +33,7 @@ def generic_spi_connector_triads(
     functions establish only a review clue; this predicate does not infer that
     the connector belongs to SPI or establish an electrical requirement.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    assignments = netlist_pin_net_index(observed)
 
     symbols = casefolded_unique_index(observed.component_symbols)
     references = casefolded_unique_index(
@@ -40,8 +41,8 @@ def generic_spi_connector_triads(
     )
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
-    functions = casefolded_unique_index(observed.pin_functions)
-    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    pin_metadata = ConnectorPinMetadataIndexes(observed)
+    functions = pin_metadata.functions_by_pin_key
     dnp = {reference.casefold() for reference in observed.dnp_components}
     connectors = connector_candidate_references(observed, reviewed_connector_references)
     mapped = source_matched_connector_pin_evidence(observed, connector_coverage)
@@ -59,8 +60,7 @@ def generic_spi_connector_triads(
         references,
         components,
         inventories,
-        functions,
-        electrical_types,
+        pin_metadata,
         dnp,
     )
     by_nets: dict[tuple[str, str, str], list[SpiGenericEndpointTriad]] = {}
@@ -85,9 +85,7 @@ def generic_spi_connector_triads(
         numbers = inventories.get(connector_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            connector_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(connector_key, numbers, pin_metadata):
             continue
         connector_functions = tuple(
             functions.get(f"{connector_key}.{number.casefold()}") for number in numbers
@@ -163,8 +161,7 @@ def _recognized_spi_endpoint_triads(
     references: Mapping[str, str],
     components: Mapping[str, ComponentContract],
     inventories: Mapping[str, tuple[str, ...]],
-    functions: Mapping[str, str],
-    electrical_types: Mapping[str, str],
+    pin_metadata: ConnectorPinMetadataIndexes,
     dnp: AbstractSet[str],
 ) -> tuple[SpiGenericEndpointTriad, ...]:
     result: list[SpiGenericEndpointTriad] = []
@@ -180,9 +177,7 @@ def _recognized_spi_endpoint_triads(
         numbers = inventories.get(reference_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            reference_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(reference_key, numbers, pin_metadata):
             continue
         role_pins = {role: group.roles.get(role, ()) for role in _ROLE_ORDER}
         if any(len(role_pins[role]) != 1 for role in _ROLE_ORDER):
@@ -218,7 +213,7 @@ def _recognized_spi_endpoint_triads(
 
 
 def _source_map_covers_triad(
-    pins_by_role: Mapping[str, list[tuple[str, str]]],
+    pins_by_role: Mapping[str, Sequence[tuple[str, str]]],
     nets_by_role: Mapping[str, str],
     mapped_by_pin: Mapping[str, ConnectorMappedPinEvidence],
 ) -> bool:

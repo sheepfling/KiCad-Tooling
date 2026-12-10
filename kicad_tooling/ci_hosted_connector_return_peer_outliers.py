@@ -144,6 +144,30 @@ def verify_peer_pin_outlier_cases(ctx: ConnectorReturnFixtureContext):
     compound_control = ctx.reports["cross-symbol-compound-control", "first"]
     if compound_control.status != "PASS" or compound_control.findings:
         raise ValueError("Compound common-return control grouped the shield or split clean nets")
+    qualifier_fault = ctx.reports["power-control-qualifiers-fault", "first"]
+    qualifier_control = ctx.reports["power-control-qualifiers-control", "first"]
+    qualifier_functions = ctx.observed_contracts[
+        "power-control-qualifiers-fault", "first"
+    ].pin_functions
+    qualifier_nets = ctx.observed_contracts["power-control-qualifiers-fault", "first"].nets
+    if (
+        qualifier_fault.status != "PASS"
+        or qualifier_fault.findings
+        or qualifier_control.status != "PASS"
+        or qualifier_control.findings
+        or {pin: qualifier_functions.get(pin) for pin in ("J1.1", "J1.2", "J2.9", "J2.10")}
+        != {
+            "J1.1": "USB_VCC",
+            "J1.2": "USB_3V3",
+            "J2.9": "SERIAL_VCC_EN",
+            "J2.10": "SERIAL_3V3_PG",
+        }
+        or qualifier_nets.get("USB_SUPPLY") != ("J1.1",)
+        or qualifier_nets.get("SERIAL_SUPPLY") != ("J2.9",)
+        or qualifier_nets.get("USB_AUX_SUPPLY") != ("J1.2",)
+        or qualifier_nets.get("SERIAL_AUX_SUPPLY") != ("J2.10",)
+    ):
+        raise ValueError("Control-qualified connector signals were misclassified as supply peers")
     cross_open = ctx.reports["cross-symbol-open", "first"]
     open_return = next(
         (

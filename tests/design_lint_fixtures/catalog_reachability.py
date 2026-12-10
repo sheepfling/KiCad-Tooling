@@ -23,6 +23,7 @@ from tests.connector_footprint_peer_support import (
     peer_metadata_divergence_netlist,
     peer_netlist,
 )
+from tests.connector_mapped_interface_support import netlist_contract_sha256
 from tests.connector_peer_unanchored_scope_support import (
     PEER_GROUP,
     lint_report,
@@ -58,6 +59,9 @@ from tests.design_lint_fixtures.connector_coverage import (
     connector_supply_role_netlist,
     connector_supply_role_reviews,
     inventory_review,
+)
+from tests.design_lint_fixtures.connector_numeric_peer_open import (
+    numeric_open_connector_part_id_aliases,
 )
 from tests.design_lint_fixtures.diode_rail_orientation import netlist as diode_rail_netlist
 from tests.design_lint_fixtures.ethernet_data_labels import ethernet_data_label_netlist
@@ -270,12 +274,14 @@ def catalog_reachability_rule_ids() -> set[str]:
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="d" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256=netlist_contract_sha256(supply_domain_netlist),
     )
     result.update(
         item.rule_id
         for item in candidates(
             supply_domain_netlist,
             connector_coverage=supply_domain_coverage,
+            netlist_sha256=supply_domain_coverage.netlist_sha256,
         )
     )
     result.update(item.rule_id for item in candidates(mosfet_gate_drive_netlist()))
@@ -291,22 +297,30 @@ def catalog_reachability_rule_ids() -> set[str]:
     mapped_signal_coverage = _coverage(mapped_signal_source)
     result.update(
         item.rule_id
-        for item in candidates(mapped_signal_source, connector_coverage=mapped_signal_coverage)
+        for item in candidates(
+            mapped_signal_source,
+            connector_coverage=mapped_signal_coverage,
+            netlist_sha256=mapped_signal_coverage.netlist_sha256,
+        )
     )
     mapped_shield_source = _netlist()
+    mapped_shield_coverage = _coverage(mapped_shield_source, target_role="shield")
     result.update(
         item.rule_id
         for item in candidates(
             mapped_shield_source,
-            connector_coverage=_coverage(mapped_shield_source, target_role="shield"),
+            connector_coverage=mapped_shield_coverage,
+            netlist_sha256=mapped_shield_coverage.netlist_sha256,
         )
     )
     mapped_power_source = _netlist()
+    mapped_power_coverage = _coverage(mapped_power_source, target_role="return")
     result.update(
         item.rule_id
         for item in candidates(
             mapped_power_source,
-            connector_coverage=_coverage(mapped_power_source, target_role="return"),
+            connector_coverage=mapped_power_coverage,
+            netlist_sha256=mapped_power_coverage.netlist_sha256,
         )
     )
     result.update(
@@ -352,8 +366,14 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
     from tests.design_lint_fixtures.can_generic_connector_pair import (
         generic_can_connector_pair_netlist,
     )
+    from tests.design_lint_fixtures.debug_connector_pair import (
+        generic_debug_connector_pair_netlist,
+    )
     from tests.design_lint_fixtures.i2c_generic_connector_pair import (
         generic_i2c_connector_pair_netlist,
+    )
+    from tests.design_lint_fixtures.i3c_generic_connector_pair import (
+        generic_i3c_connector_pair_netlist,
     )
     from tests.design_lint_fixtures.rs485_generic_connector_pair import (
         generic_rs485_connector_pair_netlist,
@@ -382,6 +402,7 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
         serial_peer_voltage_netlist(),
         generic_serial_connector_pair_netlist(),
         generic_rs485_connector_pair_netlist(),
+        generic_debug_connector_pair_netlist(),
         serial_reference_netlist(),
         can_netlist(),
         ethernet_signal_on_named_rail_netlist(),
@@ -402,6 +423,7 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
         can_peer_reference_netlist(),
         generic_can_connector_pair_netlist(),
         generic_i2c_connector_pair_netlist(),
+        generic_i3c_connector_pair_netlist(),
         i2c_netlist(),
         i2c_netlist_with_parallel_sda(),
         i2c_netlist_with_pullup_rails(("+3V3", "+5V"), ("+3V3",)),
@@ -436,6 +458,7 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
     return (
         {item.rule_id for source in cases for item in candidates(source)}
         | catalog_reachable_rule_ids()
+        | {item.rule_id for item in candidates(numeric_open_connector_part_id_aliases())}
         | same_voltage_power_input_split_rule_ids()
         | same_voltage_connector_power_input_rule_ids()
     )

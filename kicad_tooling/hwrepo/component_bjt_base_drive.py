@@ -11,6 +11,10 @@ from .design_lint_bjt_base_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 
 RULE_ID = BJT_BASE_DIRECT_DRIVE_RULE_ID
 
@@ -35,10 +39,7 @@ def bjts_with_direct_output_base_drive(
         for pin, function in observed.pin_functions.items()
         if function.strip()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(

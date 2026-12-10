@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from kicad_tooling.hwrepo.connector_coverage_models import ConnectorCoverageReport
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
@@ -69,6 +72,7 @@ def reviewed_coverage(
             if inventory_reviewed
             else None
         ),
+        netlist_sha256=NETLIST_SHA256,
     )
 
 
@@ -84,11 +88,24 @@ def lint_report(
         observed=observed,
         netlist_sha256=NETLIST_SHA256,
     )
-    return evaluate_design_lint(
-        coach.project_id,
-        coach,
-        policy or DesignLintPolicy(),
-        connector_coverage=coverage,
+    catalog_identity = (
+        None
+        if coverage is None
+        or coverage.interface_catalog_path is None
+        or coverage.interface_catalog_sha256 is None
+        else InterfaceCatalogSourceIdentity(
+            path=coverage.interface_catalog_path,
+            sha256=coverage.interface_catalog_sha256,
+        )
+    )
+    return evaluate_request(
+        DesignLintEvaluationRequest(
+            project_id=coach.project_id,
+            coach=coach,
+            policy=policy or DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(connector_coverage=coverage),
+            current_interface_catalog_source_identity=catalog_identity,
+        )
     )
 
 

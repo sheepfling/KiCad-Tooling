@@ -6,14 +6,19 @@ from dataclasses import dataclass
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
-from .power_sequence_models import PowerSequenceMap, PowerSequenceStageRequirement
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
+from .power_sequence_models import (
+    PowerSequenceEnableControl,
+    PowerSequenceMap,
+    PowerSequenceStageRequirement,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class PowerSequenceMismatch:
     stage_id: str
     stage_basis: str
-    enable_control: str
+    enable_control: PowerSequenceEnableControl
     expected_endpoints: tuple[str, ...]
     output_pin: str
     output_net: str
@@ -28,18 +33,14 @@ class PowerSequenceObservedCycle:
     edges: tuple[str, ...]
 
 
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
+def _pin_nets(pin_nets: NetlistPinNetIndex, pin: str) -> tuple[str, ...]:
+    return tuple(sorted(pin_nets.get(pin.casefold(), ())))
 
 
 def _endpoint_issues(
-    stage: PowerSequenceStageRequirement, observed: NetlistContract
+    stage: PowerSequenceStageRequirement,
+    observed: NetlistContract,
+    pin_nets: NetlistPinNetIndex,
 ) -> tuple[str, ...]:
     issues: list[str] = []
     endpoints = tuple(
@@ -84,7 +85,7 @@ def _endpoint_issues(
             if number.casefold() not in native_numbers:
                 issues.append(f"{endpoint.pin} is absent from the native pin inventory")
                 continue
-            actual_nets = _pin_nets(observed, endpoint.pin)
+            actual_nets = _pin_nets(pin_nets, endpoint.pin)
             if actual_nets != (endpoint.net,):
                 assigned = ", ".join(actual_nets) if actual_nets else "unconnected"
                 issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {endpoint.net}")
@@ -124,15 +125,16 @@ def power_sequence_observed_enable_cycles(
     regulator roles, control polarity, or sequencing requirements from names.
     """
     stages = {stage.id.casefold(): stage for stage in sequence_map.stages}
+    pin_nets = netlist_pin_net_index(observed)
     adjacency: dict[str, set[str]] = {stage_id: set() for stage_id in stages}
     edge_nets: dict[tuple[str, str], str] = {}
     valid_stages = {
         stage_id: stage
         for stage_id, stage in stages.items()
-        if stage.enable is not None and not _endpoint_issues(stage, observed)
+        if stage.enable is not None and not _endpoint_issues(stage, observed, pin_nets)
     }
     for predecessor_id, predecessor in valid_stages.items():
-        output_nets = _pin_nets(observed, predecessor.output.pin)
+        output_nets = _pin_nets(pin_nets, predecessor.output.pin)
         if len(output_nets) != 1:
             continue
         output_net = output_nets[0]
@@ -140,7 +142,7 @@ def power_sequence_observed_enable_cycles(
             successor_enable = successor.enable
             if successor_enable is None:
                 continue
-            enable_nets = _pin_nets(observed, successor_enable.pin)
+            enable_nets = _pin_nets(pin_nets, successor_enable.pin)
             if len(enable_nets) != 1 or output_net.casefold() != enable_nets[0].casefold():
                 continue
             adjacency[predecessor_id].add(successor_id)
@@ -215,6 +217,7 @@ def power_sequence_mismatches(
     sequence_map: PowerSequenceMap, observed: NetlistContract
 ) -> tuple[PowerSequenceMismatch, ...]:
     """Compare explicitly mapped rail and control endpoints with native netlist data."""
+    pin_nets = netlist_pin_net_index(observed)
     mismatches = [
         PowerSequenceMismatch(
             stage_id=stage.id,
@@ -231,7 +234,7 @@ def power_sequence_mismatches(
             ),
             output_pin=stage.output.pin,
             output_net=stage.output.net,
-            issues=_endpoint_issues(stage, observed),
+            issues=_endpoint_issues(stage, observed, pin_nets),
         )
         for stage in sequence_map.stages
     ]

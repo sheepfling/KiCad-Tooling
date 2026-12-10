@@ -14,15 +14,13 @@ from kicad_tooling.hwrepo.models import (
     NetlistContract,
 )
 from kicad_tooling.hwrepo.schematic_geometry import scan_wire_ends_on_pin_lines
-from tests.design_lint_fixtures import (
-    coach,
-)
 from tests.design_lint_fixtures.schematic_geometry_fixtures import (
     free_text_anchor_fixture,
     free_text_objects_fixture,
     free_text_symbol_body_fixture,
     free_text_wire_fixture,
 )
+from tests.schematic_coverage_support import coach_for_schematic_scan
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -37,7 +35,9 @@ def test_coincident_text_anchor_rule_is_configurable_and_review_only_by_default(
         kicad_version="10.0.6",
         unconnected_pins=frozenset(),
     )
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}), scan, project_id="synthetic-text-anchor"
+    )
     review_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
@@ -116,7 +116,9 @@ def test_free_text_overlap_rule_is_configurable_and_review_only_by_default() -> 
         kicad_version="10.0.6",
         unconnected_pins=frozenset(),
     )
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}), scan, project_id="synthetic-text-overlap"
+    )
     review_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
@@ -195,7 +197,9 @@ def test_free_text_over_wire_rule_is_configurable_and_review_only_by_default() -
         kicad_version="10.0.6",
         unconnected_pins=frozenset(),
     )
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}), scan, project_id="synthetic-text-wire"
+    )
     review_policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
@@ -273,7 +277,9 @@ def test_free_text_over_symbol_body_rule_is_configurable_and_off_by_default() ->
         kicad_version="10.0.6",
         unconnected_pins=frozenset(),
     )
-    native = coach(NetlistContract(components={}, nets={}))
+    native = coach_for_schematic_scan(
+        NetlistContract(components={}, nets={}), scan, project_id="synthetic-text-body"
+    )
     default = evaluate("synthetic-text-body", native, DesignLintPolicy(), schematic_geometry=scan)
     assert default.status == "PASS"
     assert default.schematic_geometry.finding_count == 1

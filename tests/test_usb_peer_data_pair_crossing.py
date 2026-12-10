@@ -2,9 +2,21 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_peer_inputs import (
+    PeerCandidateInputs,
+    PeerCandidateScanInputs,
+)
+from kicad_tooling.hwrepo.design_lint_peer_scan import scan_peer_candidates
+from kicad_tooling.hwrepo.design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
+from kicad_tooling.hwrepo.design_lint_usb_peer_data_crossing_candidate_evidence import (
+    UsbPeerDataCrossingCandidate,
+    UsbPeerDataCrossingEvidence,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -16,6 +28,7 @@ from kicad_tooling.hwrepo.usb_data_path_models import (
     UsbDataPathLineRequirement,
     UsbDataPathMap,
 )
+from kicad_tooling.hwrepo.usb_peer_data_crossing import usb_peer_data_pair_crossing_candidates
 from kicad_tooling.hwrepo.usb_reference_pin_models import UsbReferencePinRequirement
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_data_pair_crossing import (
@@ -27,7 +40,7 @@ from tests.design_lint_fixtures.usb_data_pair_crossing import (
 
 RULE_ID = "bus.usb_peer_data_pair_crossed"
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 
 def _findings(observed: NetlistContract):
@@ -58,6 +71,72 @@ def test_neutral_usb_data_nets_with_crossed_endpoint_functions_are_reviewed() ->
     indexed_candidate = next(iter(_findings(indexed)))
     assert indexed_candidate.evidence["connector_port_group"] == ("1",)
     assert indexed_candidate.evidence["phy_port_group"] == ("1",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_crossing_candidate_retains_native_endpoints_map_scope_and_digest() -> None:
+    observed = usb_data_pair_crossing_netlist()
+    digest = "c" * 64
+    candidate = usb_peer_data_pair_crossing_candidates(
+        observed,
+        declared_connector_references=("J1",),
+        netlist_sha256=digest,
+    )[0]
+
+    assert isinstance(candidate, UsbPeerDataCrossingCandidate)
+    assert isinstance(candidate.source_evidence, UsbPeerDataCrossingEvidence)
+    assert candidate.source_evidence.observed is observed
+    assert candidate.source_evidence.netlist_sha256 == digest
+    assert candidate.source_evidence.path_map is None
+    assert candidate.source_evidence.declared_connector_references == ("J1",)
+    assert candidate.source_evidence.connector.reference == "J1"
+    assert candidate.source_evidence.phy.reference == "U1"
+    assert candidate.source_evidence.connector_positive_shunts == ()
+    assert candidate.source_evidence.connector_negative_shunts == ()
+
+    changed_netlist = observed.model_copy(
+        update={
+            "nets": {
+                "DATA_A": ("J1.1", "U1.1"),
+                "DATA_B": ("J1.2", "U1.2"),
+                "BOARD_GND": ("J1.3", "U1.3"),
+            }
+        }
+    )
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=changed_netlist)
+
+    tampered = dict(candidate.evidence)
+    tampered["connector_positive_net"] = ("DATA_B",)
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, evidence=tampered)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_prepared_peer_digest_reaches_crossing_candidate_source() -> None:
+    observed = usb_data_pair_crossing_netlist()
+    digest = "d" * 64
+    inputs = PeerCandidateScanInputs(
+        observed=observed,
+        peer=PeerCandidateInputs(
+            digital_voltage_context=None,
+            digital_voltage_scan=None,
+            usb_reference_scan=None,
+            serial_reference_scan=None,
+            serial_roster=None,
+            usb_c_port_roster=None,
+            netlist_sha256=digest,
+        ),
+        reviewed_connector_references=("J1",),
+        spi_roster=None,
+        usb_data_path=UsbDataPathCandidateInputs(authored_map=None),
+        netlist_sha256=digest,
+    )
+
+    candidate = next(item for item in scan_peer_candidates(inputs) if item.rule_id == RULE_ID)
+
+    assert isinstance(candidate, UsbPeerDataCrossingCandidate)
+    assert candidate.source_evidence.netlist_sha256 == digest
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

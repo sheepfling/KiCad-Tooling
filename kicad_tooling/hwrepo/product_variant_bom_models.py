@@ -5,17 +5,21 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal, TypeAlias
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .comparison_change_models import Change
-from .model_primitives import Digest, Identifier, RepositoryPath, StrictModel
+from .model_primitives import Digest, Identifier, Reference, RepositoryPath, StrictModel
 from .product_models import BomRow, ProductInstancePath
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_source_artifact_hash_indexes,
+)
 
 
 class VariantBomInstanceState(StrictModel):
-    item: str
-    part_id: str | None = None
-    revision: str | None = None
+    item: Reference
+    part_id: Identifier | None = None
+    revision: Identifier | None = None
     quantity: int
     population: Literal["INCLUDED", "OMITTED", "UNRESOLVED"]
 
@@ -51,7 +55,7 @@ class ProductVariantBomReport(StrictModel):
     after_variant_revision: Identifier
     product_path: RepositoryPath
     product_sha256: Digest
-    source_hashes: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
     before_view_sha256: Digest
     after_view_sha256: Digest
     status: Literal["CURRENT", "REVIEW"]
@@ -60,4 +64,8 @@ class ProductVariantBomReport(StrictModel):
     instances: tuple[VariantBomInstanceDifference, ...]
     parts: tuple[VariantBomPartDifference, ...]
     output_directory: str
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> ProductVariantBomReport:
+        return freeze_source_artifact_hash_indexes(self)

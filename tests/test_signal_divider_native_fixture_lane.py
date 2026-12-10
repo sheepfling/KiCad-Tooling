@@ -14,7 +14,10 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
 from tests.design_lint_fixtures.signal_divider import signal_divider_map
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -83,8 +86,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         fixture_prefix="signal-divider-fixture",
         project_id_prefix="synthetic-signal-divider",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
         policy=policy,
     )
 
@@ -109,9 +111,11 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     )
     assert_native_fixture_mounts(root, native["command_receipt"])
 
-    control = reports["control"].signal_divider_coverage
+    control = reports.fixture("control").runs.first.lint_report.signal_divider_coverage
     assert control.status == "COMPLETE"
-    assert control.netlist_sha256 == reports["control"].netlist_sha256
+    assert (
+        control.netlist_sha256 == reports.fixture("control").runs.first.lint_report.netlist_sha256
+    )
     assert control.entries[0].pin_nets == {
         "U1.2": ("ADC_IN",),
         "R1.1": ("SENSOR_OUT",),
@@ -128,12 +132,16 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
         control.entries[0].target_input_maximum_v
     )
 
-    value_fault = reports["value-fault"].signal_divider_coverage.entries[0]
+    value_fault = reports.fixture(
+        "value-fault"
+    ).runs.first.lint_report.signal_divider_coverage.entries[0]
     assert value_fault.status == "OUT_OF_RANGE"
     assert value_fault.nominal_resistance_ohms == {"R1": 180000.0, "R2": 33000.0}
     assert (value_fault.calculated_input_maximum_v or 0) > value_fault.target_input_maximum_v
 
-    split_fault = reports["split-tap-fault"].signal_divider_coverage.entries[0]
+    split_fault = reports.fixture(
+        "split-tap-fault"
+    ).runs.first.lint_report.signal_divider_coverage.entries[0]
     assert split_fault.status == "INCOMPLETE"
     assert split_fault.pin_nets["R2.1"] == ("ADC_OTHER",)
 

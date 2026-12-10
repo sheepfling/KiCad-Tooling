@@ -12,13 +12,17 @@ from .connector_return_distribution_models import (
 )
 from .crystal_network_models import CrystalNetworkCoverageReport, CrystalNetworkMap
 from .crystal_networks import scan_crystal_network_map
-from .design_lint_policy_models import DesignLintPolicy
-from .i2c_address_models import (
-    I2cAddressCoverageReport,
-    I2cAddressMap,
+from .design_lint_component_map_identity import (
+    bind_component_map_identity,
+    component_map_sha256,
+    missing_component_netlist_issue,
+    stale_component_netlist_coverage_issue,
 )
-from .i2c_addressing import scan_i2c_address_map
-from .models import Digest
+from .design_lint_i2c_address_coverage import resolve_i2c_address_coverage
+from .design_lint_policy_models import DesignLintPolicy
+from .i2c_address_models import I2cAddressCoverageReport
+from .interface_catalog_models import InterfaceCatalogSourceIdentity
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .rc_filter_models import RcFilterCoverageReport, RcFilterMap
 from .rc_filters import scan_rc_filter_map
@@ -58,193 +62,266 @@ class ComponentMapCoverageRequest:
     """Authored maps, supplied coverage, and source evidence for one resolution."""
 
     policy: DesignLintPolicy
-    observed: NetlistContract
+    observed: NetlistContract | None
     netlist_sha256: Digest | None
     inputs: ComponentMapCoverageInputs
 
 
+def resolve_connector_coverage_binding(
+    coverage: ConnectorCoverageReport | None,
+    current_netlist_sha256: Digest | None,
+    current_interface_catalog_source_identity: InterfaceCatalogSourceIdentity | None = None,
+) -> ConnectorCoverageReport | None:
+    """Require connector coverage to match its current native and catalog sources."""
+    if coverage is None or coverage.status == "BLOCKED":
+        return coverage
+    issues: list[str] = []
+    if coverage.netlist_sha256 != current_netlist_sha256:
+        issues.append("Connector coverage is not bound to the current native netlist hash.")
+    if coverage.uses_interface_catalog:
+        if current_interface_catalog_source_identity is None:
+            issues.append("Current interface catalog source identity is unavailable.")
+        elif (
+            coverage.interface_catalog_path != current_interface_catalog_source_identity.path
+            or coverage.interface_catalog_sha256 != current_interface_catalog_source_identity.sha256
+        ):
+            issues.append("Connector coverage is not bound to the current interface catalog.")
+    if not issues:
+        return coverage
+    return ConnectorCoverageReport(
+        status="BLOCKED",
+        scope=coverage.scope,
+        netlist_sha256=coverage.netlist_sha256,
+        project_interfaces=coverage.project_interfaces,
+        inventory_review_basis=coverage.inventory_review_basis,
+        interface_catalog_path=coverage.interface_catalog_path,
+        interface_catalog_sha256=coverage.interface_catalog_sha256,
+        catalog_issues=coverage.catalog_issues,
+        issue=" ".join(issues),
+    )
+
+
 def resolve_component_map_coverage(request: ComponentMapCoverageRequest) -> ComponentMapCoverage:
     """Evaluate each configured map against the exact source-bound netlist."""
-    policy = request.policy
     observed = request.observed
-    netlist_sha256 = request.netlist_sha256
+    netlist_sha256 = request.netlist_sha256 if observed is not None else None
+    policy = request.policy
     inputs = request.inputs
-    connector_coverage = inputs.connector_coverage
-    i2c_address_coverage = inputs.i2c_address_coverage
-    crystal_network_coverage = inputs.crystal_network_coverage
-    regulator_feedback_coverage = inputs.regulator_feedback_coverage
-    signal_divider_coverage = inputs.signal_divider_coverage
-    rc_filter_coverage = inputs.rc_filter_coverage
-    connector_return_distribution_coverage = inputs.connector_return_distribution_coverage
-
-    if i2c_address_coverage is None:
-        address_map: I2cAddressMap | None = policy.i2c_address_map
-        if address_map is None:
-            i2c_address_coverage = I2cAddressCoverageReport()
-        elif netlist_sha256 is None:
-            i2c_address_coverage = I2cAddressCoverageReport(
-                status="BLOCKED",
-                issue="Source-bound native netlist hash is unavailable for I2C address review",
-            )
-        else:
-            try:
-                i2c_address_coverage = scan_i2c_address_map(address_map, observed, netlist_sha256)
-            except (OSError, ValueError, TypeError) as exc:
-                i2c_address_coverage = I2cAddressCoverageReport(
-                    status="BLOCKED",
-                    netlist_sha256=netlist_sha256,
-                    issue=f"Could not compare the I2C address map with native evidence: {exc}",
-                )
-    if policy.i2c_address_map is not None and i2c_address_coverage.status == "NOT_REQUESTED":
-        i2c_address_coverage = I2cAddressCoverageReport(
-            status="BLOCKED",
-            netlist_sha256=netlist_sha256,
-            issue="Configured I2C address map has no source-bound comparison coverage",
-        )
-    issue = _stale_netlist_coverage_issue(
-        i2c_address_coverage.status,
-        i2c_address_coverage.netlist_sha256,
-        netlist_sha256,
-        "I2C address",
+    return ComponentMapCoverage(
+        i2c_address=resolve_i2c_address_coverage(
+            policy.i2c_address_map, inputs.i2c_address_coverage, observed, netlist_sha256
+        ),
+        crystal_network=_resolve_crystal_network_coverage(
+            policy.crystal_network_map, inputs.crystal_network_coverage, observed, netlist_sha256
+        ),
+        regulator_feedback=_resolve_regulator_feedback_coverage(
+            policy.regulator_feedback_map,
+            inputs.regulator_feedback_coverage,
+            observed,
+            netlist_sha256,
+        ),
+        signal_divider=_resolve_signal_divider_coverage(
+            policy.signal_divider_map, inputs.signal_divider_coverage, observed, netlist_sha256
+        ),
+        rc_filter=_resolve_rc_filter_coverage(
+            policy.rc_filter_map, inputs.rc_filter_coverage, observed, netlist_sha256
+        ),
+        connector_return_distribution=_resolve_connector_return_distribution_coverage(
+            policy.connector_return_distribution_map,
+            inputs.connector_return_distribution_coverage,
+            inputs.connector_coverage,
+            observed,
+            netlist_sha256,
+        ),
     )
-    if issue is not None:
-        i2c_address_coverage = I2cAddressCoverageReport(
-            status="BLOCKED", netlist_sha256=i2c_address_coverage.netlist_sha256, issue=issue
-        )
-    if crystal_network_coverage is None:
-        network_map: CrystalNetworkMap | None = policy.crystal_network_map
-        if network_map is None:
-            crystal_network_coverage = CrystalNetworkCoverageReport()
-        elif netlist_sha256 is None:
-            crystal_network_coverage = CrystalNetworkCoverageReport(
+
+
+def _resolve_crystal_network_coverage(
+    authored_map: CrystalNetworkMap | None,
+    coverage: CrystalNetworkCoverageReport | None,
+    observed: NetlistContract | None,
+    netlist_sha256: Digest | None,
+) -> CrystalNetworkCoverageReport:
+    map_sha256 = None if authored_map is None else component_map_sha256(authored_map)
+    if coverage is None:
+        if authored_map is None:
+            coverage = CrystalNetworkCoverageReport()
+        elif observed is None or netlist_sha256 is None:
+            coverage = CrystalNetworkCoverageReport(
                 status="BLOCKED",
-                issue="Source-bound native netlist hash is unavailable for crystal network review",
+                map_sha256=map_sha256,
+                issue=missing_component_netlist_issue("crystal network", observed),
             )
         else:
             try:
-                crystal_network_coverage = scan_crystal_network_map(
-                    network_map, observed, netlist_sha256
-                )
+                coverage = scan_crystal_network_map(authored_map, observed, netlist_sha256)
             except (OSError, ValueError, TypeError) as exc:
-                crystal_network_coverage = CrystalNetworkCoverageReport(
+                coverage = CrystalNetworkCoverageReport(
                     status="BLOCKED",
+                    map_sha256=map_sha256,
                     netlist_sha256=netlist_sha256,
                     issue=f"Could not compare the crystal network map with native evidence: {exc}",
                 )
-    issue = _stale_netlist_coverage_issue(
-        crystal_network_coverage.status,
-        crystal_network_coverage.netlist_sha256,
-        netlist_sha256,
-        "Crystal network",
+    issue = stale_component_netlist_coverage_issue(
+        coverage.status, coverage.netlist_sha256, netlist_sha256, "Crystal network"
     )
     if issue is not None:
-        crystal_network_coverage = CrystalNetworkCoverageReport(
-            status="BLOCKED", netlist_sha256=crystal_network_coverage.netlist_sha256, issue=issue
+        coverage = CrystalNetworkCoverageReport(
+            status="BLOCKED",
+            scope=coverage.scope,
+            map_sha256=coverage.map_sha256,
+            netlist_sha256=coverage.netlist_sha256,
+            issue=issue,
         )
-    if regulator_feedback_coverage is None:
-        feedback_map: RegulatorFeedbackMap | None = policy.regulator_feedback_map
-        if feedback_map is None:
-            regulator_feedback_coverage = RegulatorFeedbackCoverageReport()
-        elif netlist_sha256 is None:
-            regulator_feedback_coverage = RegulatorFeedbackCoverageReport(
+    return bind_component_map_identity(coverage, map_sha256, "Crystal network")
+
+
+def _resolve_regulator_feedback_coverage(
+    authored_map: RegulatorFeedbackMap | None,
+    coverage: RegulatorFeedbackCoverageReport | None,
+    observed: NetlistContract | None,
+    netlist_sha256: Digest | None,
+) -> RegulatorFeedbackCoverageReport:
+    map_sha256 = None if authored_map is None else component_map_sha256(authored_map)
+    if coverage is None:
+        if authored_map is None:
+            coverage = RegulatorFeedbackCoverageReport()
+        elif observed is None or netlist_sha256 is None:
+            coverage = RegulatorFeedbackCoverageReport(
                 status="BLOCKED",
-                issue="Source-bound native netlist hash is unavailable for regulator feedback review",
+                map_sha256=map_sha256,
+                issue=missing_component_netlist_issue("regulator feedback", observed),
             )
         else:
             try:
-                regulator_feedback_coverage = scan_regulator_feedback_map(
-                    feedback_map, observed, netlist_sha256
-                )
+                coverage = scan_regulator_feedback_map(authored_map, observed, netlist_sha256)
             except (OSError, ValueError, TypeError) as exc:
-                regulator_feedback_coverage = RegulatorFeedbackCoverageReport(
+                coverage = RegulatorFeedbackCoverageReport(
                     status="BLOCKED",
+                    map_sha256=map_sha256,
                     netlist_sha256=netlist_sha256,
                     issue=f"Could not compare the regulator feedback map with native evidence: {exc}",
                 )
-    issue = _stale_netlist_coverage_issue(
-        regulator_feedback_coverage.status,
-        regulator_feedback_coverage.netlist_sha256,
-        netlist_sha256,
-        "Regulator feedback",
+    issue = stale_component_netlist_coverage_issue(
+        coverage.status, coverage.netlist_sha256, netlist_sha256, "Regulator feedback"
     )
     if issue is not None:
-        regulator_feedback_coverage = RegulatorFeedbackCoverageReport(
-            status="BLOCKED", netlist_sha256=regulator_feedback_coverage.netlist_sha256, issue=issue
+        coverage = RegulatorFeedbackCoverageReport(
+            status="BLOCKED",
+            scope=coverage.scope,
+            map_sha256=coverage.map_sha256,
+            netlist_sha256=coverage.netlist_sha256,
+            issue=issue,
         )
-    if signal_divider_coverage is None:
-        divider_map: SignalDividerMap | None = policy.signal_divider_map
-        if divider_map is None:
-            signal_divider_coverage = SignalDividerCoverageReport()
-        elif netlist_sha256 is None:
-            signal_divider_coverage = SignalDividerCoverageReport(
+    return bind_component_map_identity(coverage, map_sha256, "Regulator feedback")
+
+
+def _resolve_signal_divider_coverage(
+    authored_map: SignalDividerMap | None,
+    coverage: SignalDividerCoverageReport | None,
+    observed: NetlistContract | None,
+    netlist_sha256: Digest | None,
+) -> SignalDividerCoverageReport:
+    map_sha256 = None if authored_map is None else component_map_sha256(authored_map)
+    if coverage is None:
+        if authored_map is None:
+            coverage = SignalDividerCoverageReport()
+        elif observed is None or netlist_sha256 is None:
+            coverage = SignalDividerCoverageReport(
                 status="BLOCKED",
-                issue="Source-bound native netlist hash is unavailable for signal-divider review",
+                map_sha256=map_sha256,
+                issue=missing_component_netlist_issue("signal divider", observed),
             )
         else:
             try:
-                signal_divider_coverage = scan_signal_divider_map(
-                    divider_map, observed, netlist_sha256
-                )
+                coverage = scan_signal_divider_map(authored_map, observed, netlist_sha256)
             except (OSError, ValueError, TypeError) as exc:
-                signal_divider_coverage = SignalDividerCoverageReport(
+                coverage = SignalDividerCoverageReport(
                     status="BLOCKED",
+                    map_sha256=map_sha256,
                     netlist_sha256=netlist_sha256,
                     issue=f"Could not compare the signal-divider map with native evidence: {exc}",
                 )
-    issue = _stale_netlist_coverage_issue(
-        signal_divider_coverage.status,
-        signal_divider_coverage.netlist_sha256,
-        netlist_sha256,
-        "Signal-divider",
+    issue = stale_component_netlist_coverage_issue(
+        coverage.status, coverage.netlist_sha256, netlist_sha256, "Signal-divider"
     )
     if issue is not None:
-        signal_divider_coverage = SignalDividerCoverageReport(
-            status="BLOCKED", netlist_sha256=signal_divider_coverage.netlist_sha256, issue=issue
+        coverage = SignalDividerCoverageReport(
+            status="BLOCKED",
+            scope=coverage.scope,
+            map_sha256=coverage.map_sha256,
+            netlist_sha256=coverage.netlist_sha256,
+            issue=issue,
         )
-    if rc_filter_coverage is None:
-        filter_map: RcFilterMap | None = policy.rc_filter_map
-        if filter_map is None:
-            rc_filter_coverage = RcFilterCoverageReport()
-        elif netlist_sha256 is None:
-            rc_filter_coverage = RcFilterCoverageReport(
+    return bind_component_map_identity(coverage, map_sha256, "Signal divider")
+
+
+def _resolve_rc_filter_coverage(
+    authored_map: RcFilterMap | None,
+    coverage: RcFilterCoverageReport | None,
+    observed: NetlistContract | None,
+    netlist_sha256: Digest | None,
+) -> RcFilterCoverageReport:
+    map_sha256 = None if authored_map is None else component_map_sha256(authored_map)
+    if coverage is None:
+        if authored_map is None:
+            coverage = RcFilterCoverageReport()
+        elif observed is None or netlist_sha256 is None:
+            coverage = RcFilterCoverageReport(
                 status="BLOCKED",
-                issue="Source-bound native netlist hash is unavailable for RC filter review",
+                map_sha256=map_sha256,
+                issue=missing_component_netlist_issue("RC filter", observed),
             )
         else:
             try:
-                rc_filter_coverage = scan_rc_filter_map(filter_map, observed, netlist_sha256)
+                coverage = scan_rc_filter_map(authored_map, observed, netlist_sha256)
             except (OSError, ValueError, TypeError) as exc:
-                rc_filter_coverage = RcFilterCoverageReport(
+                coverage = RcFilterCoverageReport(
                     status="BLOCKED",
+                    map_sha256=map_sha256,
                     netlist_sha256=netlist_sha256,
                     issue=f"Could not compare the RC filter map with native evidence: {exc}",
                 )
-    issue = _stale_netlist_coverage_issue(
-        rc_filter_coverage.status,
-        rc_filter_coverage.netlist_sha256,
-        netlist_sha256,
-        "RC filter",
+    issue = stale_component_netlist_coverage_issue(
+        coverage.status, coverage.netlist_sha256, netlist_sha256, "RC filter"
     )
     if issue is not None:
-        rc_filter_coverage = RcFilterCoverageReport(
-            status="BLOCKED", netlist_sha256=rc_filter_coverage.netlist_sha256, issue=issue
+        coverage = RcFilterCoverageReport(
+            status="BLOCKED",
+            scope=coverage.scope,
+            map_sha256=coverage.map_sha256,
+            netlist_sha256=coverage.netlist_sha256,
+            issue=issue,
         )
-    if connector_return_distribution_coverage is None:
-        distribution_map: ConnectorReturnDistributionMap | None = (
-            policy.connector_return_distribution_map
-        )
-        if distribution_map is None:
-            connector_return_distribution_coverage = ConnectorReturnDistributionCoverageReport()
+    return bind_component_map_identity(coverage, map_sha256, "RC filter")
+
+
+def _resolve_connector_return_distribution_coverage(
+    authored_map: ConnectorReturnDistributionMap | None,
+    coverage: ConnectorReturnDistributionCoverageReport | None,
+    connector_coverage: ConnectorCoverageReport | None,
+    observed: NetlistContract | None,
+    netlist_sha256: Digest | None,
+) -> ConnectorReturnDistributionCoverageReport:
+    map_sha256 = None if authored_map is None else component_map_sha256(authored_map)
+    if coverage is None:
+        if authored_map is None:
+            coverage = ConnectorReturnDistributionCoverageReport()
+        elif observed is None or netlist_sha256 is None:
+            coverage = ConnectorReturnDistributionCoverageReport(
+                status="BLOCKED",
+                map_sha256=map_sha256,
+                issue=missing_component_netlist_issue("connector return-distribution", observed),
+            )
         else:
             try:
-                connector_return_distribution_coverage = scan_connector_return_distribution_map(
-                    distribution_map,
-                    connector_coverage,
-                    netlist_sha256,
+                coverage = scan_connector_return_distribution_map(
+                    authored_map, connector_coverage, netlist_sha256
                 )
             except (OSError, ValueError, TypeError) as exc:
-                connector_return_distribution_coverage = ConnectorReturnDistributionCoverageReport(
+                coverage = ConnectorReturnDistributionCoverageReport(
                     status="BLOCKED",
+                    map_sha256=map_sha256,
                     netlist_sha256=netlist_sha256,
                     interface_catalog_sha256=(
                         None
@@ -256,48 +333,18 @@ def resolve_component_map_coverage(request: ComponentMapCoverageRequest) -> Comp
                         f"source-bound evidence: {exc}"
                     ),
                 )
-    issue = _stale_netlist_coverage_issue(
-        connector_return_distribution_coverage.status,
-        connector_return_distribution_coverage.netlist_sha256,
-        netlist_sha256,
-        "Connector return-distribution",
+    issue = stale_component_netlist_coverage_issue(
+        coverage.status, coverage.netlist_sha256, netlist_sha256, "Connector return-distribution"
     )
     catalog_sha256 = (
         None if connector_coverage is None else connector_coverage.interface_catalog_sha256
     )
     if (
         issue is None
-        and connector_return_distribution_coverage.status in {"COMPLETE", "INCOMPLETE"}
-        and connector_return_distribution_coverage.interface_catalog_sha256 != catalog_sha256
+        and coverage.status in {"COMPLETE", "INCOMPLETE"}
+        and coverage.interface_catalog_sha256 != catalog_sha256
     ):
         issue = "Connector return-distribution coverage uses a different or unavailable interface catalog hash."
-    if issue is not None:
-        connector_return_distribution_coverage = ConnectorReturnDistributionCoverageReport(
-            status="BLOCKED",
-            netlist_sha256=connector_return_distribution_coverage.netlist_sha256,
-            interface_catalog_sha256=(
-                connector_return_distribution_coverage.interface_catalog_sha256
-            ),
-            issue=issue,
-        )
-    return ComponentMapCoverage(
-        i2c_address=i2c_address_coverage,
-        crystal_network=crystal_network_coverage,
-        regulator_feedback=regulator_feedback_coverage,
-        signal_divider=signal_divider_coverage,
-        rc_filter=rc_filter_coverage,
-        connector_return_distribution=connector_return_distribution_coverage,
+    return bind_component_map_identity(
+        coverage, map_sha256, "Connector return-distribution", issue=issue
     )
-
-
-def _stale_netlist_coverage_issue(
-    status: str,
-    coverage_netlist_sha256: Digest | None,
-    current_netlist_sha256: Digest | None,
-    coverage_name: str,
-) -> str | None:
-    if status not in {"COMPLETE", "INCOMPLETE"}:
-        return None
-    if current_netlist_sha256 is None or coverage_netlist_sha256 != current_netlist_sha256:
-        return f"{coverage_name} coverage uses a different or unavailable native netlist hash."
-    return None

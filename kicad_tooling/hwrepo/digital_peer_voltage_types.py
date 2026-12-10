@@ -9,6 +9,9 @@ from types import MappingProxyType
 from typing import Literal
 
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
+from .model_primitives import Digest, RepositoryPath
+from .netlist_pin_assignments import NetlistPinNetIndex
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,15 +20,24 @@ class DigitalPeerVoltageLintContext:
 
     state: Literal["not_configured", "pending", "not_applicable", "required"]
     analysis: DigitalPeerVoltageAnalysis | None = None
-    source_path: str | None = None
-    source_sha256: str | None = None
+    source_identity: ElectricalContractSourceIdentity | None = None
+
+    @property
+    def source_path(self) -> RepositoryPath | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.path
+
+    @property
+    def source_sha256(self) -> Digest | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.sha256
 
 
 @dataclass(frozen=True, slots=True)
 class DigitalPeerPinAssignmentIndex:
     """Named native pin, component-reference, and symbol indexes for one netlist."""
 
-    net_names_by_pin_key: Mapping[str, frozenset[str]]
+    net_names_by_pin_key: NetlistPinNetIndex
     canonical_references_by_key: Mapping[str, str]
     symbols_by_reference_key: Mapping[str, str]
 

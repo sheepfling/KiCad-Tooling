@@ -72,6 +72,14 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
             assert open_report.connector_coverage is not None
             self.assertEqual(open_report.connector_coverage.status, "COMPLETE")
             self.assertEqual(
+                open_report.connector_coverage.project_manifest_sha256,
+                open_report.project_manifest_sha256,
+            )
+            self.assertEqual(
+                open_report.connector_coverage.netlist_sha256,
+                open_report.netlist_sha256,
+            )
+            self.assertEqual(
                 open_report.connector_coverage.inventory_review_basis,
                 "Synthetic review covered all connector candidates in the schematic",
             )
@@ -334,6 +342,12 @@ class _DesignLintMcpParityConnectorCoverageCases(DesignLintMcpParityReportHarnes
             )
             accepted = await self.compare_lint_report(client, native, "PASS", 0)
             self.assertEqual(accepted.netlist_sha256, open_report.netlist_sha256)
+            self.assertEqual(
+                accepted.connector_coverage.netlist_sha256
+                if accepted.connector_coverage is not None
+                else None,
+                accepted.netlist_sha256,
+            )
             self.assertNotEqual(accepted.policy_sha256, open_report.policy_sha256)
             self.assertTrue(
                 any(

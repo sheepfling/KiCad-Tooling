@@ -8,8 +8,14 @@ from pathlib import Path
 from .hwrepo.contracts import repo_path
 from .hwrepo.design_lint import inspect_request, reconcile_design_lint_reports, rule_catalog
 from .hwrepo.design_lint_inspection_models import DesignLintInspectionRequest
+from .hwrepo.design_lint_reconciliation import (
+    MAX_BASELINE_REPORT_BYTES,
+    parse_baseline_design_lint_report,
+)
+from .hwrepo.design_lint_reconciliation_readback import (
+    build_design_lint_reconciliation_readback,
+)
 from .hwrepo.design_lint_reconciliation_text import reconciliation_text
-from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.design_lint_rule_models import DesignLintRuleCatalog
 from .hwrepo.design_lint_text_report import text_report
 from .hwrepo.layout import default_project_root
@@ -66,6 +72,11 @@ def main() -> int:
         type=Path,
         help="Project-relative JSON design-lint report to compare with the current result",
     )
+    parser.add_argument(
+        "--include-current-report",
+        action="store_true",
+        help="Return the exact current typed report with JSON reconciliation output",
+    )
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument(
         "--catalog",
@@ -85,10 +96,13 @@ def main() -> int:
     parser.add_argument("--rule-id-prefix", help="Select a rule-ID family prefix")
     args = parser.parse_args()
     if args.catalog:
-        if any(
+        if args.include_current_report or any(
             value is not None for value in (args.project, args.native_summary, args.baseline_report)
         ):
-            parser.error("--catalog cannot be combined with project evidence or --baseline-report")
+            parser.error(
+                "--catalog cannot be combined with project evidence, --baseline-report, "
+                "or --include-current-report"
+            )
         catalog = rule_catalog(
             theme=args.theme,
             status=args.status,
@@ -113,7 +127,22 @@ def main() -> int:
         parser.error("Catalog filters require --catalog")
     if args.project is None or args.native_summary is None:
         parser.error("--project and --native-summary are required unless --catalog is selected")
+    if args.include_current_report and args.baseline_report is None:
+        parser.error("--include-current-report requires --baseline-report")
+    if args.include_current_report and args.format != "json":
+        parser.error("--include-current-report requires --format json")
     root = args.root.resolve()
+    baseline = None
+    if args.baseline_report is not None:
+        if args.baseline_report.is_absolute():
+            parser.error("--baseline-report must be relative to --root")
+        try:
+            baseline_path = repo_path(root, args.baseline_report.as_posix())
+            with baseline_path.open("rb") as stream:
+                baseline_payload = stream.read(MAX_BASELINE_REPORT_BYTES + 1)
+            baseline = parse_baseline_design_lint_report(baseline_payload)
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not read source-bound baseline report: {exc}")
     summary = (
         args.native_summary if args.native_summary.is_absolute() else root / args.native_summary
     )
@@ -121,14 +150,11 @@ def main() -> int:
         root,
         DesignLintInspectionRequest(project_id=args.project, native_summary=summary),
     )
-    if args.baseline_report is not None:
-        if args.baseline_report.is_absolute():
-            parser.error("--baseline-report must be relative to --root")
-        try:
-            baseline_path = repo_path(root, args.baseline_report.as_posix())
-            baseline = DesignLintReport.model_validate_json(baseline_path.read_bytes())
-        except (OSError, ValueError) as exc:
-            parser.error(f"Could not read source-bound baseline report: {exc}")
+    if baseline is not None:
+        if args.include_current_report:
+            readback = build_design_lint_reconciliation_readback(baseline, report)
+            print(readback.model_dump_json(indent=2))
+            return 0 if readback.reconciliation.status == "UNCHANGED" else 1
         result = reconcile_design_lint_reports(baseline, report)
         print(
             result.model_dump_json(indent=2)

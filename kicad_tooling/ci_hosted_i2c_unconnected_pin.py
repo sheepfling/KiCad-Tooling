@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import shutil
 import sys
@@ -25,9 +23,9 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 
 _FIXTURE_CASES: tuple[FaultControlFixtureCase, ...] = ("control", "fault")
@@ -146,21 +144,14 @@ def i2c_unconnected_pin_fixture_lane(
         if not netlist_path.is_file() or not erc_path.is_file():
             raise ValueError(f"Native I2C {case} export omitted an expected report")
         observed = read_netlist(netlist_path)
-        normalized = json.dumps(
-            observed.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
         erc = read_kicad_erc_report(erc_path)
         if erc.kicad_version != config.kicad_version:
             raise ValueError(f"Native I2C {case} ERC report version changed")
         if any(item.severity == "error" for item in erc.violations):
             raise ValueError(f"Native I2C {case} emitted an unexpected ERC error")
-        return NativeNetlistRunEvidence(
-            contract=observed,
+        return NativeNetlistRunEvidence.from_contract(
+            observed,
             netlist_sha256=digest(netlist_path),
-            normalized_sha256=hashlib.sha256(normalized).hexdigest(),
         )
 
     for case in _FIXTURE_CASES:

@@ -71,14 +71,14 @@ def parse_native_drc(document: JsonValue) -> NativeDrcReport:
         rows = _list(payload.get(category, []), f"DRC {category}")
         for row in rows:
             data = _object(row, "DRC finding")
-            raw_excluded = data.get("excluded", False)
+            raw_excluded: JsonValue = data.get("excluded", False)
             if not isinstance(raw_excluded, bool):
                 raise TypeError("DRC exclusion must be boolean")
             items: list[NativeDrcItem] = []
             for raw_item in _list(data.get("items", []), "DRC finding items"):
                 item = _object(raw_item, "DRC finding item")
                 position = _object(item.get("pos", {}), "DRC item position")
-                description = item.get("description", "")
+                description: JsonValue = item.get("description", "")
                 if not isinstance(description, str):
                     raise TypeError("DRC item description must be text")
                 items.append(

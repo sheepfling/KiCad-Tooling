@@ -9,7 +9,6 @@ from unittest.mock import patch
 
 from kicad_tooling.check_all import check_all
 from kicad_tooling.hwrepo.contracts import read_model, write_model
-from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
@@ -19,13 +18,21 @@ from kicad_tooling.hwrepo.models import (
 )
 from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckRequest
 from kicad_tooling.hwrepo.native_project_validation_models import NativeProjectValidationRequest
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from kicad_tooling.validate import hashes
 from kicad_tooling.verify import verify
 from tests.verify_support import create_reference_project, native_summary, runner_environment
 
 
 def synthetic_connector_native(
-    root: Path, output: Path, cli: str, projects: Sequence[str]
+    root: Path,
+    output: Path,
+    cli: str,
+    projects: Sequence[str],
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> CheckAllSummary:
     """Write exact synthetic split-return evidence for the generic connectors."""
     _ = cli, projects
@@ -51,7 +58,9 @@ def synthetic_connector_native(
         returncode=0,
     )
     write_model(project_output / "netlist.command.json", evidence)
-    config = load_config(root, "examples/projects/controller/project.json")
+    if project_configuration_sources is None:
+        project_configuration_sources = capture_project_configuration_by_id(root, "controller")
+    config = project_configuration_sources.config
     current = hashes(root, config.source_roots)
     write_model(
         project_output / "summary.json",
@@ -68,6 +77,11 @@ def synthetic_connector_native(
                     observed_version=config.kicad_version,
                     image=config.image,
                 ),
+                "project_configuration_sources": CheckEvidence(
+                    status="PASS",
+                    files=tuple(project_configuration_sources.source_hashes),
+                    source_hashes=project_configuration_sources.source_hashes,
+                ),
                 "netlist": CheckEvidence(status="PASS", returncode=0),
             },
             status="PASS",
@@ -75,6 +89,7 @@ def synthetic_connector_native(
                 "netlist.xml": digest(netlist),
                 "netlist.command.json": digest(project_output / "netlist.command.json"),
             },
+            toolchains_catalog_source=project_configuration_sources.toolchains_catalog_source,
         ),
     )
     write_model(output / "summary.json", native_summary())
@@ -82,26 +97,41 @@ def synthetic_connector_native(
 
 
 def synthetic_connector_validation(
-    root: Path, request: NativeProjectValidationRequest
+    root: Path,
+    request: NativeProjectValidationRequest,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ValidationSummary:
     """Provide the synthetic native summary through the validation adapter."""
-    synthetic_connector_native(root, request.output.parent, request.cli, ["controller"])
+    synthetic_connector_native(
+        root,
+        request.output.parent,
+        request.cli,
+        ["controller"],
+        project_configuration_sources,
+    )
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
 def verify_with_synthetic_connector_evidence(root: Path):
-    def run_native(_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
+    def run_native(
+        _root: Path,
+        request: NativeProjectCheckRequest,
+        *,
+        project_configuration_sources: ProjectConfigurationSources,
+    ) -> CheckAllSummary:
         return synthetic_connector_native(
             _root,
             request.output,
             request.cli,
             request.project_ids or (),
+            project_configuration_sources,
         )
 
     with (
         runner_environment("10.0.0"),
         patch(
-            "kicad_tooling.hwrepo.project_verification.run_native_project_check",
+            "kicad_tooling.hwrepo.project_verification_native.run_native_project_check",
             side_effect=run_native,
         ),
     ):

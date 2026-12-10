@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import cast
 
 import pytest
 
@@ -12,6 +13,7 @@ from kicad_tooling.hwrepo.design_lint_connectivity_snapshot import (
 )
 from kicad_tooling.hwrepo.design_lint_connectivity_snapshot_models import (
     DesignLintConnectivitySnapshot,
+    NativePinMetadata,
     NetlistPinConnectivityState,
 )
 from kicad_tooling.hwrepo.design_lint_reconciliation import reconcile_design_lint_reports
@@ -344,3 +346,72 @@ def test_different_exact_native_toolchains_block_connectivity_comparison() -> No
     assert report.pin_metadata_comparison == "INCOMPATIBLE"
     assert report.issue is not None
     assert "different exact KiCad versions" in report.issue
+
+
+def test_connectivity_snapshot_mappings_are_frozen_and_keep_dictionary_serialization() -> None:
+    source_hashes = {"board.kicad_sch": "a" * 64}
+    pin_states = {"J1.1": NetlistPinConnectivityState(net="GND")}
+    pin_metadata = {"J1.1": NativePinMetadata(function="RETURN", electrical_type="passive")}
+    snapshot = DesignLintConnectivitySnapshot(
+        project_id="synthetic-board",
+        source_hashes=source_hashes,
+        netlist_sha256="b" * 64,
+        kicad_version="10.0.5",
+        toolchain_image="registry.example/kicad@sha256:" + "c" * 64,
+        coverage="COMPLETE",
+        pin_states=pin_states,
+        pin_metadata=pin_metadata,
+        pin_metadata_coverage="COMPLETE",
+    )
+
+    source_hashes["board.kicad_pcb"] = "d" * 64
+    pin_states.clear()
+    pin_metadata.clear()
+
+    assert snapshot.source_hashes == {"board.kicad_sch": "a" * 64}
+    assert snapshot.pin_states == {"J1.1": NetlistPinConnectivityState(net="GND")}
+    assert snapshot.pin_metadata == {
+        "J1.1": NativePinMetadata(function="RETURN", electrical_type="passive")
+    }
+    for values in (snapshot.source_hashes, snapshot.pin_states, snapshot.pin_metadata):
+        with pytest.raises(TypeError):
+            cast(dict[str, object], values)["J1.1"] = "changed"
+
+    python_dump = snapshot.model_dump()
+    json_dump = snapshot.model_dump(mode="json")
+    assert python_dump["source_hashes"] == {"board.kicad_sch": "a" * 64}
+    assert python_dump["pin_states"] == {"J1.1": {"net": "GND", "peers": ()}}
+    assert python_dump["pin_metadata"] == {
+        "J1.1": {"function": "RETURN", "electrical_type": "passive"}
+    }
+    assert json_dump["source_hashes"] == {"board.kicad_sch": "a" * 64}
+    assert json_dump["pin_states"] == {"J1.1": {"net": "GND", "peers": []}}
+    assert json_dump["pin_metadata"] == {
+        "J1.1": {"function": "RETURN", "electrical_type": "passive"}
+    }
+    report_dump = _report(snapshot).model_dump(mode="json")
+    assert report_dump["connectivity_snapshot"]["source_hashes"] == {"board.kicad_sch": "a" * 64}
+    assert report_dump["connectivity_snapshot"]["pin_states"] == {
+        "J1.1": {"net": "GND", "peers": []}
+    }
+
+    empty_first = DesignLintConnectivitySnapshot(
+        project_id="synthetic-board",
+        source_hashes={"board.kicad_sch": "a" * 64},
+        netlist_sha256="b" * 64,
+        kicad_version="10.0.5",
+        toolchain_image="registry.example/kicad@sha256:" + "c" * 64,
+        coverage="PARTIAL",
+        issue="No pins were retained",
+    )
+    empty_second = DesignLintConnectivitySnapshot(
+        project_id="synthetic-board",
+        source_hashes={"board.kicad_sch": "a" * 64},
+        netlist_sha256="b" * 64,
+        kicad_version="10.0.5",
+        toolchain_image="registry.example/kicad@sha256:" + "c" * 64,
+        coverage="PARTIAL",
+        issue="No pins were retained",
+    )
+    assert empty_first.pin_states is not empty_second.pin_states
+    assert empty_first.pin_metadata is not empty_second.pin_metadata

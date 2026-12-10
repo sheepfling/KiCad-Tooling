@@ -13,7 +13,10 @@ import pytest
 from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.models import DesignLintPolicy
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -94,8 +97,7 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
         fixture_prefix="regulator-required-passive-fixture",
         project_id_prefix="synthetic-regulator-required-passive",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
         policy=policy,
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
@@ -113,8 +115,15 @@ def test_native_regulator_passive_topology_faults_and_control_are_source_bound(
     )
     assert_native_fixture_mounts(root, native["command_receipt"])
     for case in ("control", "alternate-control"):
-        assert not any(item.rule_id == RULE_ID for item in reports[case].findings)
+        assert not any(
+            item.rule_id == RULE_ID
+            for item in reports.fixture(case).runs.first.lint_report.findings
+        )
     for case in ("missing-passive", "wrong-net"):
-        finding = next(item for item in reports[case].findings if item.rule_id == RULE_ID)
+        finding = next(
+            item
+            for item in reports.fixture(case).runs.first.lint_report.findings
+            if item.rule_id == RULE_ID
+        )
         assert finding.mode == "review"
-        assert reports[case].netlist_sha256
+        assert reports.fixture(case).runs.first.lint_report.netlist_sha256

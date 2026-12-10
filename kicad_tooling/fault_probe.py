@@ -12,8 +12,8 @@ from pathlib import Path
 
 from .git import run_git_text
 from .hwrepo.contracts import read_kicad_drc_parity, write_model
+from .hwrepo.fault_probe_models import FaultProbeCase, FaultProbeReport
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import FaultProbeCase, FaultProbeReport
 from .hwrepo.native_project_validation import validate_project
 from .hwrepo.native_project_validation_models import NativeProjectValidationRequest
 from .hwrepo.repository import ephemeral

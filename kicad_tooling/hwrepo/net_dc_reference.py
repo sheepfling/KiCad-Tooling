@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 
 
@@ -55,10 +56,7 @@ def connector_capacitor_only_nets(
         and is_capacitor_symbol(symbol)
     }
 
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
     ambiguous_assignments = {
         pin for pin, assigned_nets in nets_by_pin.items() if len(assigned_nets) != 1
     }

@@ -12,6 +12,7 @@ from .design_lint_ethernet_unconnected_candidate_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 RULE_ID: DesignLintRuleId = "bus.ethernet_management_unconnected_pin"
 
@@ -20,10 +21,7 @@ def ethernet_management_unconnected_pin_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Prompt when exactly one native MDC/MDIO pin is open beside its assigned mate."""
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     functions_by_pin: dict[str, list[tuple[str, str]]] = {}
     pin_numbers_by_reference: dict[str, list[str]] = {}
@@ -78,8 +76,8 @@ def ethernet_management_unconnected_pin_candidates(
         ):
             continue
 
-        clock_nets = assignments.get(clock_pin.casefold(), set())
-        data_nets = assignments.get(data_pin.casefold(), set())
+        clock_nets = pin_nets.get(clock_pin.casefold(), set())
+        data_nets = pin_nets.get(data_pin.casefold(), set())
         if len(clock_nets) == 0 and len(data_nets) == 1:
             open_pin, open_function, open_role = clock_pin, clock_function, "clock"
             paired_pin, paired_function = data_pin, data_function

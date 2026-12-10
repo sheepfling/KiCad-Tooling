@@ -7,14 +7,16 @@ import json
 import shutil
 import sys
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
 
 from kicad_tooling import release as release_cli
 from kicad_tooling.hwrepo import mcp_workflow as workflow
+from kicad_tooling.hwrepo import release_scope, releasing
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -24,8 +26,13 @@ from kicad_tooling.hwrepo.models import (
     ReleaseStatus,
 )
 from kicad_tooling.hwrepo.product import load_repository
+from kicad_tooling.hwrepo.release_operation_models import (
+    ReleasePreparationFailureReceipt,
+    ReleasePreparationRequest,
+)
 from kicad_tooling.hwrepo.release_population import expected_board_population
 from tests import test_release_evidence
+from tests.support import captured_source_state
 
 
 class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
@@ -36,7 +43,15 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
         self.root = self.fixture.root
 
     def synthetic_native(
-        self, _root, project, output, _cli, _dependencies, export_only=False, assembly_variant=None
+        self,
+        _root,
+        project,
+        output,
+        _cli,
+        _dependencies,
+        export_only=False,
+        assembly_variant=None,
+        **_kwargs,
     ):
         """Selection evidence only; these minimal records cannot establish release readiness."""
         output.mkdir(parents=True)
@@ -75,12 +90,23 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
             code = release_cli.main()
         return code, output.getvalue()
 
+    @pytest.mark.parity_lint
     async def test_actual_cli_and_mcp_prepare_same_project_variant_scope(self) -> None:
         projects = ("passive-signal-reference", "arduino-uno-status-led")
         variants = ("status-indicator-system:UNO_ONLY",)
+        # This test compares selected-scope routing; the generated native/export files are synthetic.
         with (
-            patch("kicad_tooling.hwrepo.releasing.run_native", side_effect=self.synthetic_native),
-            patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli", return_value="kicad-cli"),
+            patch(
+                "kicad_tooling.hwrepo.release_preparation.run_native",
+                side_effect=self.synthetic_native,
+            ),
+            patch("kicad_tooling.hwrepo.release_preparation.verify_native"),
+            patch("kicad_tooling.hwrepo.release_preparation.verify_exports"),
+            patch("kicad_tooling.hwrepo.release_preparation.capture_release_bom_population"),
+            patch("kicad_tooling.hwrepo.release_preparation.verify_board_population_from_source"),
+            patch(
+                "kicad_tooling.hwrepo.mcp_release_workflow.selected_cli", return_value="kicad-cli"
+            ),
         ):
             status, output = self.cli(
                 "--release-id",
@@ -140,7 +166,7 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
         )
         for index, (projects, variants) in enumerate(invalid):
             with self.subTest(projects=projects, variants=variants):
-                with patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli") as runner:
+                with patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli") as runner:
                     with self.assertRaises(ValueError):
                         workflow.prepare_review_scope(
                             self.root, f"invalid-{index}", projects, variants
@@ -148,14 +174,17 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
                     runner.assert_not_called()
                 self.assertFalse((self.root / f"build/releases/invalid-{index}").exists())
 
+    @pytest.mark.parity_lint
     def test_saved_portable_and_valid_native_evidence_support_same_package_lifecycle(self) -> None:
-        def copy_native(_root, _project, output, _cli, _dependencies, export_only=False):
+        def copy_native(_root, _project, output, _cli, _dependencies, export_only=False, **_kwargs):
             self.assertFalse(export_only)
             shutil.copytree(self.fixture.native_path.parent, output)
 
         with (
-            patch("kicad_tooling.hwrepo.releasing.run_native", side_effect=copy_native),
-            patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli", return_value="kicad-cli"),
+            patch("kicad_tooling.hwrepo.release_preparation.run_native", side_effect=copy_native),
+            patch(
+                "kicad_tooling.hwrepo.mcp_release_workflow.selected_cli", return_value="kicad-cli"
+            ),
         ):
             result = workflow.prepare_review_scope(
                 self.root,
@@ -200,7 +229,7 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
             )
         ):
             with self.subTest(portable=portable):
-                with patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli") as runner:
+                with patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli") as runner:
                     with self.assertRaises(ValueError):
                         workflow.prepare_review_scope(
                             self.root,
@@ -214,7 +243,7 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
         data = json.loads(portable.read_text())
         data["source"]["commit"] = "a" * 40
         portable.write_text(json.dumps(data), encoding="utf-8")
-        with patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli") as runner:
+        with patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli") as runner:
             with self.assertRaises(ValueError):
                 workflow.prepare_review_scope(
                     self.root,
@@ -225,7 +254,7 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
             runner.assert_not_called()
         self.assertFalse((self.root / "build/releases/stale-portable").exists())
 
-    def test_container_scope_preserves_selection_and_captures_nonprotocol_stdout(self) -> None:
+    def test_container_scope_preserves_capture_binding_and_command_receipt(self) -> None:
         project = self.fixture.project_id
         variant = "status-indicator-system:STANDARD"
         from kicad_tooling.hwrepo.release_variants import resolve_variants
@@ -245,6 +274,8 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(variant, argv)
             self.assertIn("--project", argv)
             self.assertIn(project, argv)
+            self.assertIn("--expected-source-commit", argv)
+            self.assertIn(captured_source_state(self.root).commit, argv)
             self.assertNotIn("--cli", argv)
             output = root / "build/releases/container-scope"
             output.mkdir(parents=True)
@@ -258,8 +289,13 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
 
         stdout = StringIO()
         with (
-            patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli", return_value=None),
-            patch("kicad_tooling.hwrepo.mcp_workflow.run_command", side_effect=command),
+            patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli", return_value=None),
+            patch.object(
+                release_scope,
+                "load_release_repository_capture",
+                wraps=release_scope.load_release_repository_capture,
+            ) as capture_repository,
+            patch("kicad_tooling.hwrepo.mcp_release_workflow.run_command", side_effect=command),
             redirect_stdout(stdout),
         ):
             report = workflow.prepare_review_scope(
@@ -271,10 +307,140 @@ class ReviewScopeParityTests(unittest.IsolatedAsyncioTestCase):
             )
         self.assertEqual(report, expected)
         self.assertEqual(stdout.getvalue(), "")
+        capture_repository.assert_called_once()
         receipt = read_model(
             self.root / "build/releases/container-scope.command.json", CommandEvidence
         )
         self.assertIn("not protocol JSON", receipt.stdout)
+
+    def test_container_failure_receipt_records_cli_request_and_resolved_scope(self) -> None:
+        project = self.fixture.project_id
+        variant = "status-indicator-system:STANDARD"
+        from kicad_tooling.hwrepo.release_variants import resolve_variants
+
+        selections = resolve_variants(self.root, (variant,))
+        captured_source = captured_source_state(self.root)
+        started_utc = "2026-01-01T00:00:00Z"
+
+        def fail_portable_pipeline(*_args, **_kwargs):
+            raise ValueError("Synthetic container portable failure")
+
+        def execute_cli(_root, argv, timeout):
+            self.assertEqual(timeout, 1800)
+            self.assertIn("--expected-source-commit", argv)
+            self.assertIn(captured_source.commit, argv)
+            stderr = StringIO()
+            with patch.object(sys, "argv", [argv[4], *argv[5:]]), redirect_stderr(stderr):
+                try:
+                    returncode = release_cli.main()
+                except SystemExit as exc:
+                    returncode = exc.code if isinstance(exc.code, int) else 2
+            return CommandEvidence(
+                argv=argv,
+                started_utc=started_utc,
+                returncode=returncode,
+                stderr=stderr.getvalue(),
+            )
+
+        with (
+            patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli", return_value=None),
+            patch(
+                "kicad_tooling.hwrepo.release_preparation.run_project_static_pipeline",
+                side_effect=fail_portable_pipeline,
+            ),
+            patch("kicad_tooling.hwrepo.mcp_release_workflow.run_command", side_effect=execute_cli),
+            self.assertRaisesRegex(ValueError, "Workflow command failed"),
+        ):
+            workflow.prepare_review_scope(
+                self.root,
+                "container-failed",
+                (project,),
+                (variant,),
+                runner="container",
+            )
+
+        output = self.root / "build/releases/container-failed"
+        receipt = read_model(output / "preparation-failure.json", ReleasePreparationFailureReceipt)
+        request = receipt.request
+        selected_project_ids = receipt.selected_project_ids
+        assert request is not None
+        assert selected_project_ids is not None
+        self.assertEqual(receipt.source, captured_source)
+        self.assertEqual(request.release_id, "container-failed")
+        self.assertEqual(request.project_ids, (project,))
+        self.assertEqual(request.variants[0].product, "status-indicator-system")
+        self.assertEqual(request.expected_source_commit, captured_source.commit)
+        candidate = self.fixture.manifest.model_copy(
+            update={
+                "release_id": "container-failed",
+                "projects": (project,),
+                "variants": selections,
+            }
+        )
+        expected_scope = releasing.capture_selected_scope(self.root, candidate, captured_source)
+        self.assertEqual(
+            selected_project_ids,
+            tuple(selected.id for selected in expected_scope.projects),
+        )
+        command = read_model(
+            self.root / "build/releases/container-failed.command.json", CommandEvidence
+        )
+        self.assertEqual(command.returncode, 2)
+        self.assertIn("container-failed/preparation-failure.json", command.stderr)
+
+    def test_expected_source_commit_mismatch_stops_before_preparation_output(self) -> None:
+        request = ReleasePreparationRequest(
+            release_id="mismatched-preflight-source",
+            project_ids=(self.fixture.project_id,),
+            cli="kicad-cli",
+            expected_source_commit="f" * 40,
+        )
+        with self.assertRaisesRegex(ValueError, "differs from the native-runner preflight capture"):
+            releasing.prepare_request(self.root, request)
+        self.assertFalse((self.root / "build/releases/mismatched-preflight-source").exists())
+
+    def test_project_source_change_during_runner_preflight_blocks_the_captured_scope(self) -> None:
+        product_id = "status-indicator-system"
+        product_source = load_repository(self.root).product_sources[product_id]
+        product_path = self.root / product_source.path
+        original = product_path.read_bytes()
+        captured_source = captured_source_state(self.root)
+
+        def advance_source_during_doctor(_root, _project_id, _runner):
+            product_path.write_bytes(original + b"\n")
+            self.fixture.git("add", "--", product_source.path)
+            self.fixture.git(
+                "-c",
+                "user.name=Test fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-qm",
+                "Source changed during native runner preflight",
+            )
+            return "kicad-cli"
+
+        with (
+            patch(
+                "kicad_tooling.hwrepo.mcp_release_workflow.selected_cli",
+                side_effect=advance_source_during_doctor,
+            ),
+            patch.object(releasing, "prepare_request", wraps=releasing.prepare_request) as prepare,
+            self.assertRaisesRegex(
+                ValueError, "Source changed after the release scope was captured"
+            ),
+        ):
+            workflow.prepare_review_scope(
+                self.root,
+                "stale-runner-scope",
+                variants=("status-indicator-system:UNO_ONLY",),
+                runner="local",
+            )
+
+        prepare.assert_not_called()
+        self.assertFalse((self.root / "build/releases/stale-runner-scope").exists())
+        self.assertTrue(captured_source_state(self.root).clean)
+        self.assertNotEqual(captured_source_state(self.root), captured_source)
 
     async def test_review_scope_is_unavailable_without_both_startup_capabilities(self) -> None:
         for options in ({}, {"allow_checks": True}, {"allow_exports": True}):

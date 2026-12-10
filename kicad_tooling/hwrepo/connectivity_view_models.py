@@ -2,13 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, Reference, RepositoryPath, StrictModel
 from .netlist_membership import PinStatus
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_source_artifact_hash_indexes,
+)
+
+
+class ConnectivityViewRequest(StrictModel):
+    """Typed selection passed by CLI and MCP to the shared view builder."""
+
+    root: Path
+    receipt: Path
+    net: NetName
+    output_directory: Path | None = None
 
 
 class ConnectivityPin(StrictModel):
@@ -46,11 +59,15 @@ class ConnectivityViewReport(StrictModel):
     requirements_sha256: Digest
     observed_sha256: Digest | None = None
     native_netlist_sha256: Digest | None = None
-    source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
     source_status: Literal["CURRENT", "STALE", "UNKNOWN", "UNAVAILABLE"]
     observation_status: Literal["RETAINED", "UNREVIEWED"]
     pins: tuple[ConnectivityPin, ...]
     components: tuple[ComponentNeighborhood, ...]
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> ConnectivityViewReport:
+        return freeze_source_artifact_hash_indexes(self)

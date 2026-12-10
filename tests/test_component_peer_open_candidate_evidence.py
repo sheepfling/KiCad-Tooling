@@ -5,13 +5,15 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.component_peer_pin_scan import (
-    GENERIC_COMPONENT_MIXED_PIN_TYPES,
-    GENERIC_COMPONENT_PIN_TYPES,
     PeerPinAssignmentScan,
     scan_component_peer_pin_assignments,
 )
-from kicad_tooling.hwrepo.design_lint_component_peer_open_candidate_evidence import (
+from kicad_tooling.hwrepo.component_peer_pin_types import (
+    GENERIC_COMPONENT_MIXED_PIN_TYPES,
+    GENERIC_COMPONENT_PIN_TYPES,
     ComponentPeerOpenRuleId,
+)
+from kicad_tooling.hwrepo.design_lint_component_peer_open_candidate_evidence import (
     GenericComponentPeerOpenCandidate,
     GenericComponentPeerOpenScanEvidence,
 )
@@ -23,6 +25,7 @@ from tests.design_lint_fixtures.component_peer_pin_all_open import (
 
 RULE_ALL_OPEN: ComponentPeerOpenRuleId = "component.generic_peer_pin_all_open"
 RULE_MIXED_OPEN: ComponentPeerOpenRuleId = "component.generic_peer_pin_mixed_open"
+pytestmark = [pytest.mark.design_lint, pytest.mark.component_lint, pytest.mark.evidence_lint]
 
 
 def _scan(observed: NetlistContract, rule_id: ComponentPeerOpenRuleId) -> PeerPinAssignmentScan:

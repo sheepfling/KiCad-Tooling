@@ -7,13 +7,16 @@ import re
 from .bus_signal_roles import usb_c_cc_role
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
-from .design_lint_usb_c_cc_same_net_candidate_evidence import (
+from .design_lint_usb_c_cc_candidate_evidence import (
     UsbCcControllerSameNetEvidence,
     UsbCcPinEvidence,
     UsbCcSameNetCandidate,
 )
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID: DesignLintRuleId = "bus.usb_c_cc_controller_same_net"
 _CONTROLLER_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -36,10 +39,7 @@ def usb_c_cc_controller_same_net_candidates(observed: NetlistContract) -> tuple[
         for reference, numbers in observed.component_pin_numbers.items()
     }
     assignments = netlist_pin_net_index(observed)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    pin_types = netlist_pin_electrical_type_index(observed)
     roles: dict[str, dict[str, list[tuple[str, str]]]] = {}
     invalid: set[str] = set()
     for pin, function in observed.pin_functions.items():

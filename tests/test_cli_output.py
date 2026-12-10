@@ -24,6 +24,12 @@ from kicad_tooling.hwrepo.project_static_pipeline_models import (
     ProjectTestsReport,
 )
 from kicad_tooling.hwrepo.repository_policy_models import RepositoryPolicyReport
+from kicad_tooling.hwrepo.source_state_models import (
+    CheckoutInputCaptureComparison,
+    CheckoutInputCaptureComparisonStatus,
+    CheckoutInputCaptureResult,
+    CheckoutInputCaptureStatus,
+)
 from kicad_tooling.template import main as template_main
 
 
@@ -56,7 +62,39 @@ class CliOutputTests(unittest.TestCase):
         output = summary("Portable check", report)
         self.assertIn("Problem 0", output)
         self.assertNotIn("Problem 5", output)
+        self.assertIn("project tests: PASS (no suites ran)", output)
         self.assertIn("More findings are available with --format json", output)
+
+    def test_project_scope_summary_names_source_paths_that_changed(self) -> None:
+        comparison = CheckoutInputCaptureComparison(
+            before=CheckoutInputCaptureResult(
+                status=CheckoutInputCaptureStatus.CAPTURED,
+                file_count=1,
+                inventory_sha256="a" * 64,
+            ),
+            after=CheckoutInputCaptureResult(
+                status=CheckoutInputCaptureStatus.CAPTURED,
+                file_count=1,
+                inventory_sha256="b" * 64,
+            ),
+            status=CheckoutInputCaptureComparisonStatus.CHANGED,
+            changed_paths=("projects/controller/tests/test_case.py",),
+        )
+        report = ProjectStaticPipelineReport(
+            status="FAIL",
+            projects=("controller",),
+            registry=GovernanceLintReport(projects=("controller",), issues=(), status="PASS"),
+            repository=RepositoryPolicyReport(status="PASS", issues=()),
+            product=ProductPolicyReport(status="PASS", products=(), open_items={}, issues=()),
+            generation=GenerationReport(status="PASS", issues=()),
+            project_tests=ProjectTestsReport(status="PASS", commands={}),
+            source_capture=comparison,
+        )
+
+        output = summary("Portable check", report)
+
+        self.assertIn("source capture: CHANGED", output)
+        self.assertIn("projects/controller/tests/test_case.py", output)
 
     def test_native_summary_shows_failing_project_and_receipt(self) -> None:
         report = CheckAllSummary(
@@ -73,6 +111,7 @@ class CliOutputTests(unittest.TestCase):
                     id="controller",
                     status="FAIL",
                     summary="controller/summary.json",
+                    summary_sha256="a" * 64,
                 ),
             ),
             status="FAIL",

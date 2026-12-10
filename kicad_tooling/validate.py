@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .hwrepo.layout import default_project_root
 from .hwrepo.native_command import execute, svg_files, write_native_bom
-from .hwrepo.native_project_validation import ValidationContract, validate_project
+from .hwrepo.native_project_validation import validate_project
 from .hwrepo.native_project_validation_models import (
     NativeProjectValidationRequest,
     ValidationSummary,
@@ -19,6 +19,7 @@ from .hwrepo.native_report_parsing import (
     native_report_examples,
     read_netlist,
 )
+from .hwrepo.project_models import ProjectValidationContract as ValidationContract
 from .hwrepo.project_source_hashes import hash_project_sources as hashes
 from .hwrepo.project_source_hashes import is_local_kicad_state as local_state
 

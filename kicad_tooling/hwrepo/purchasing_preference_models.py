@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Literal
+from types import MappingProxyType
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, PlainSerializer, StringConstraints, field_validator, model_validator
 
 from .model_primitives import (
     Digest,
@@ -15,6 +16,31 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+
+DigiKeySku: TypeAlias = Annotated[str, StringConstraints(min_length=1)]
+DigiKeySkuInventory: TypeAlias = Mapping[Identifier, DigiKeySku]
+
+
+def serialize_digikey_sku_inventory(
+    value: DigiKeySkuInventory,
+) -> dict[Identifier, DigiKeySku]:
+    """Keep preferences JSON as an object keyed by the caller's reference IDs."""
+    return dict(value)
+
+
+SerializedDigiKeySkuInventory: TypeAlias = Annotated[
+    DigiKeySkuInventory,
+    PlainSerializer(
+        serialize_digikey_sku_inventory,
+        return_type=dict[Identifier, DigiKeySku],
+        when_used="always",
+    ),
+]
+
+
+def freeze_digikey_sku_inventory(value: DigiKeySkuInventory) -> DigiKeySkuInventory:
+    """Defensively copy exact supplier identifiers into a read-only preference map."""
+    return MappingProxyType(dict(value))
 
 
 class PurchasingSchemaModel(StrictModel):
@@ -34,12 +60,10 @@ class PurchasingPreferences(PurchasingSchemaModel):
     boards: PositiveCount = 1
     spare_percent: Annotated[int, Field(ge=0, le=100)] = 0
     spare_minimum: NonNegativeCount = 0
-    digikey_skus: Mapping[Identifier, Annotated[str, StringConstraints(min_length=1)]] = Field(
-        default_factory=dict
-    )
+    digikey_skus: SerializedDigiKeySkuInventory = Field(default_factory=dict)
 
     @model_validator(mode="after")
-    def exact_supplier_identifiers(self) -> PurchasingPreferences:
+    def exact_supplier_identifiers(self) -> Self:
         for identifier in self.digikey_skus.values():
             if identifier != identifier.strip() or any(
                 ord(character) < 32 or ord(character) == 127 for character in identifier
@@ -47,6 +71,11 @@ class PurchasingPreferences(PurchasingSchemaModel):
                 raise ValueError(
                     "DigiKey identifiers must be exact text without padding or control characters"
                 )
+        object.__setattr__(
+            self,
+            "digikey_skus",
+            freeze_digikey_sku_inventory(self.digikey_skus),
+        )
         return self
 
 

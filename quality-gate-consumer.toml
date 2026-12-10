@@ -1,0 +1,52 @@
+schema_version = 1
+
+# CI enforcement is consumer-owned; profile rollout stays in quality-gates.toml.
+# Update this list when an orchestration profile is added, removed, or changes policy.
+
+[[profiles]]
+name = "runtime-types"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "python-style"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "pydantic-practices"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "architecture-candidates"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "input-contracts"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "complexity-candidates"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "test-quality"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "module-role-boundaries"
+ci_enforcement = "blocking"
+
+[[profiles]]
+name = "ci-workflows"
+ci_enforcement = "informational"
+
+[[profiles]]
+name = "shared-utility-duplication"
+ci_enforcement = "blocking"
+
+[[profiles]]
+name = "module-size-candidates"
+ci_enforcement = "not_in_ci"
+
+[[profiles]]
+name = "source-test-coverage"
+ci_enforcement = "informational"

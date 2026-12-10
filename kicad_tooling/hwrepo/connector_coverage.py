@@ -20,21 +20,25 @@ from .connector_coverage_models import (
     ConnectorMappedPinEvidenceByComponentPin,
     ConnectorUnreviewedPinEvidence,
 )
+from .connector_footprint_inventory_candidates import connector_footprint_inventory_candidates
 from .connector_identity import connector_candidate_references
-from .model_primitives import Reference
-from .models import (
-    InterfacePin,
-    InterfaceRecord,
-    RepositoryPath,
-)
+from .interface_catalog_models import InterfacePin, InterfaceRecord
+from .model_primitives import Digest, Reference, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 _SCOPE = (
     "Symbol-backed references matching J, P, X, or CN followed by digits, plus symbols from "
-    "standard Connector libraries except Connector:TestPoint symbols; this candidate scan does "
-    "not prove that every physical interface was found. Exact project-reviewed interface "
-    "references can extend connector-pin heuristics to custom symbols. A project-owned inventory "
-    "review is required before connector coverage is complete."
+    "standard Connector/Connector_* symbol libraries except Connector:TestPoint symbols, plus "
+    "components assigned standard Connector/Connector_* footprint libraries except custom "
+    "Connector_TestPoint* aliases. Standard Battery, Display, Jumper, and Socket footprint "
+    "libraries are also listed for inventory disposition only; they do not establish an external "
+    "interface or enable connector electrical heuristics. The standard TestPoint library is outside "
+    "these families. This "
+    "candidate scan does not prove that every physical interface was "
+    "found. Exact project-reviewed interface references can extend connector-pin heuristics to "
+    "custom symbols. A project-owned inventory review is required before connector coverage is "
+    "complete."
 )
 
 
@@ -66,12 +70,11 @@ def evaluate(
     interface_catalog_sha256: str | None = None,
     catalog_issues: tuple[str, ...] = (),
     inventory_review: ConnectorInventoryReview | None = None,
+    netlist_sha256: Digest | None = None,
+    project_manifest_sha256: Digest | None = None,
 ) -> ConnectorCoverageReport:
     """Compare declared review coverage with exact interface and exported pin inventories."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = netlist_exact_pin_net_index(observed)
     review_by_reference = {item.reference: item for item in reviews}
     review_references = set(review_by_reference)
     candidates = set(
@@ -81,6 +84,8 @@ def evaluate(
             include_exact_symbol_peers=True,
         )
     )
+    footprint_candidates = connector_footprint_inventory_candidates(observed)
+    candidates.update(footprint_candidates)
     all_references = candidates | review_references
     entries: list[ConnectorCoverageEntry] = []
     bound_interfaces: set[str] = set()
@@ -92,6 +97,7 @@ def evaluate(
                 ConnectorCoverageEntry(
                     reference=reference,
                     status="STALE",
+                    footprint_candidate_evidence=footprint_candidates.get(reference),
                     interface_id=None if review is None else review.interface_id,
                     basis=None if review is None else review.basis,
                     peer_assignment_group=(
@@ -121,6 +127,7 @@ def evaluate(
                 ConnectorCoverageEntry(
                     reference=reference,
                     status="INCOMPLETE",
+                    footprint_candidate_evidence=footprint_candidates.get(reference),
                     interface_id=None if review is None else review.interface_id,
                     basis=None if review is None else review.basis,
                     peer_assignment_group=(
@@ -157,6 +164,7 @@ def evaluate(
                 ConnectorCoverageEntry(
                     reference=reference,
                     status="UNDECLARED",
+                    footprint_candidate_evidence=footprint_candidates.get(reference),
                     component_pins_unaccounted=unaccounted_pins,
                     unreviewed_component_pin_evidence=_unreviewed_component_pin_evidence(
                         observed, reference, unaccounted_pins, nets_by_pin
@@ -170,6 +178,7 @@ def evaluate(
                 ConnectorCoverageEntry(
                     reference=reference,
                     status="NOT_APPLICABLE",
+                    footprint_candidate_evidence=footprint_candidates.get(reference),
                     basis=review.basis,
                 )
             )
@@ -268,6 +277,7 @@ def evaluate(
             ConnectorCoverageEntry(
                 reference=reference,
                 status=entry_status,
+                footprint_candidate_evidence=footprint_candidates.get(reference),
                 interface_id=interface_id,
                 basis=review.basis,
                 peer_assignment_group=review.peer_assignment_group,
@@ -308,6 +318,8 @@ def evaluate(
         project_interfaces=tuple(sorted(project_interfaces)),
         unbound_interface_ids=unbound_interfaces,
         inventory_review_basis=None if inventory_review is None else inventory_review.basis,
+        netlist_sha256=netlist_sha256,
+        project_manifest_sha256=project_manifest_sha256,
         interface_catalog_path=interface_catalog_path,
         interface_catalog_sha256=interface_catalog_sha256,
         entries=tuple(entries),
@@ -323,10 +335,7 @@ def source_matched_connector_pin_evidence(
     if coverage is None or coverage.interface_catalog_sha256 is None:
         return MappingProxyType({})
 
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = netlist_exact_pin_net_index(observed)
 
     result: dict[Reference, ConnectorMappedPinEvidence] = {}
     for entry in coverage.entries:

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .contracts import read_model, repo_path
 from .discovery import settings
-from .models import ToolchainAssessment
+from .native_toolchain_models import ToolchainAssessment
 from .project_models import ToolchainRecord, ToolchainsCatalog
 
 MACOS_KICAD_CLI = Path("/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")

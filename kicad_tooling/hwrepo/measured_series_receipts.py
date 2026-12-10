@@ -7,21 +7,28 @@ from pathlib import Path
 from .contracts import repo_path
 from .evidence import digest
 from .measured_series_models import MeasuredSeriesReport
-from .review_overview_evidence import read_receipt, recorded_directory, selected_receipt
+from .report_receipt_access import (
+    LoadedReportReceipt,
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
 
 RETAINED_MEASUREMENT_ARTIFACTS = ("source.csv", "data.csv", "plot.svg", "plot.png")
 
 
 def read_measured_receipt(
     root: Path, project_id: str, selected: Path
-) -> tuple[Path, MeasuredSeriesReport, str]:
-    path = selected_receipt(root, selected, "measured-series.json")
-    report, checksum = read_receipt(path, MeasuredSeriesReport)
-    if report.project_id != project_id or not recorded_directory(
-        root, report.output_directory, path.parent
+) -> LoadedReportReceipt[MeasuredSeriesReport]:
+    path = selected_report_receipt_path(root, selected, "measured-series.json")
+    receipt = read_report_receipt(path, MeasuredSeriesReport)
+    report = receipt.report
+    if (
+        report.project_id != project_id
+        or not bind_report_receipt_directory(root, report.output_directory, path.parent).matches
     ):
         raise ValueError("Measured receipt identifies a different project or output directory")
-    return path, report, checksum
+    return receipt
 
 
 def measured_artifact_issues(path: Path, report: MeasuredSeriesReport) -> tuple[str, ...]:

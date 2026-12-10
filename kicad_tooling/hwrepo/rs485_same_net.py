@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_rs485_same_net_candidate_evidence import (
+    Rs485DataSameNetCandidate,
+    Rs485DataSameNetFindingEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 from .rs485_data_functions import explicit_rs485_transceiver_identity, rs485_data_pin_role
 
 RULE_ID = "bus.rs485_data_input_output_same_net"
@@ -36,10 +43,7 @@ def rs485_data_input_output_same_net_candidates(
             (pin, number)
         )
 
-    electrical_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    electrical_types = netlist_pin_electrical_type_index(observed)
     findings: list[Candidate] = []
     for folded_reference, roles in sorted(roles_by_reference.items()):
         reference = references.get(folded_reference)
@@ -83,29 +87,31 @@ def rs485_data_input_output_same_net_candidates(
             continue
 
         net = assignments["tx"]
+        driver_function = observed.pin_functions[driver_pin]
+        receiver_function = observed.pin_functions[receiver_pin]
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485DataSameNetCandidate.from_source_evidence(
+                Rs485DataSameNetFindingEvidence(
+                    observed=observed,
+                    reference=reference,
+                    driver_input_pin=driver_pin,
+                    driver_input_function=driver_function,
+                    driver_input_electrical_type=driver_type,
+                    receiver_output_pin=receiver_pin,
+                    receiver_output_function=receiver_function,
+                    receiver_output_electrical_type=receiver_type,
+                    net=net,
+                    identity_basis=identity,
+                ),
                 subject=f"{reference}: RS-485 driver input and receiver output share {net}",
                 message=(
                     f"Fitted RS-485 IC {reference} has driver-data input {driver_pin} "
-                    f"({observed.pin_functions[driver_pin]}, {driver_type}) and receiver-data "
-                    f"output {receiver_pin} ({observed.pin_functions[receiver_pin]}, "
+                    f"({driver_function}, {driver_type}) and receiver-data "
+                    f"output {receiver_pin} ({receiver_function}, "
                     f"{receiver_type}) on one schematic net ({net}). Review whether this is "
                     "intentional echo or single-wire operation, or a pin-assignment mistake; "
                     "the heuristic does not establish required topology."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "driver_input_pin": (driver_pin,),
-                    "driver_input_function": (observed.pin_functions[driver_pin],),
-                    "driver_input_electrical_type": (driver_type,),
-                    "receiver_output_pin": (receiver_pin,),
-                    "receiver_output_function": (observed.pin_functions[receiver_pin],),
-                    "receiver_output_electrical_type": (receiver_type,),
-                    "net": (net,),
-                    "identity_basis": (identity,),
-                },
             )
         )
     return tuple(findings)

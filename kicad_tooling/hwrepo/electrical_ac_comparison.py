@@ -8,17 +8,26 @@ from pathlib import Path
 from uuid import uuid4
 
 from .contract_coach import receipt_directory
-from .contracts import read_model, repo_path, write_model
-from .electrical import simulation_cases
+from .contracts import repo_path, write_model
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
+from .electrical_artifact_access import (
+    checked_artifact_digest,
+    read_electrical_artifact,
+    read_electrical_artifact_model,
+    require_electrical_report_directory,
+    source_receipt,
+)
 from .electrical_chart_interactive import interactive_trace, render_interactive_chart
 from .electrical_chart_models import AcComparisonReport, AcComparisonRun
-from .electrical_charts import checked_artifact, source_receipt, waveform_csv
+from .electrical_charts import waveform_csv
 from .electrical_plot import ChartPanel, plot_panels
 from .electrical_report_models import ElectricalAnalysisReport
+from .electrical_simulation_cases import simulation_cases
 from .electrical_simulation_models import FrequencyAnalysis, SimulationMeasure
 from .evidence import digest
-from .waveform_data import WaveformData, read_waveform
+from .report_receipt_access import read_report_receipt
+from .source_state_models import freeze_path_digest_inventory
+from .waveform_data import WaveformData, parse_waveform_bytes
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,11 +48,15 @@ def _selected_ac(
 ) -> _SelectedAc:
     directory = source_receipt(root, receipt)
     report_path = repo_path(directory, "electrical.json")
-    report = read_model(report_path, ElectricalAnalysisReport)
-    if report.project_id != project_id or Path(report.run_directory).resolve() != directory:
-        raise ValueError("AC receipt belongs to another project or directory")
-    requirements = checked_artifact(directory, report, "requirements.json")
-    contract = read_model(requirements, ElectricalAnalysisContract)
+    loaded_report = read_report_receipt(report_path, ElectricalAnalysisReport)
+    report = loaded_report.report
+    if report.project_id != project_id:
+        raise ValueError("AC receipt belongs to another project")
+    require_electrical_report_directory(root, directory, report)
+    requirements = read_electrical_artifact_model(
+        directory, report, "requirements.json", ElectricalAnalysisContract
+    )
+    contract = requirements.model
     if contract.project_id != project_id:
         raise ValueError("AC requirements belong to another project")
     matches = tuple(
@@ -59,15 +72,15 @@ def _selected_ac(
     )
     if len(measure_indices) != 1:
         raise ValueError(f"Select one saved AC measurement: {measure_id}")
-    raw = checked_artifact(directory, report, f"{case.id}/waveforms.raw")
-    data = read_waveform(raw, "frequency")
+    waveform = read_electrical_artifact(directory, report, f"{case.id}/waveforms.raw")
+    data = parse_waveform_bytes(waveform.content, "frequency")
     panel = plot_panels(data, case)[measure_indices[0]]
     return _SelectedAc(
         directory=directory,
         report=report,
-        report_sha256=digest(report_path),
-        requirements_sha256=digest(requirements),
-        waveform_sha256=digest(raw),
+        report_sha256=loaded_report.sha256,
+        requirements_sha256=requirements.sha256,
+        waveform_sha256=waveform.sha256,
         data=data,
         measure=case.measures[measure_indices[0]],
         panel=panel,
@@ -95,9 +108,9 @@ def _still_current(selected: _SelectedAc) -> bool:
     source = selected.directory
     return (
         digest(source / "electrical.json") == selected.report_sha256
-        and digest(checked_artifact(source, selected.report, "requirements.json"))
+        and checked_artifact_digest(source, selected.report, "requirements.json")
         == selected.requirements_sha256
-        and digest(checked_artifact(source, selected.report, f"{selected.case.id}/waveforms.raw"))
+        and checked_artifact_digest(source, selected.report, f"{selected.case.id}/waveforms.raw")
         == selected.waveform_sha256
     )
 
@@ -178,6 +191,7 @@ def compare_ac_runs(
                 ("Selected expression", report.expression),
                 ("Quantity", f"{report.quantity_kind} ({report.unit})"),
                 ("Frequency overlap", overlap),
+                ("Interpolation", "No interpolation; native frequency grids retained"),
                 ("Baseline analysis status", first.report.status),
                 ("Baseline receipt", report.baseline.receipt),
                 ("Baseline report SHA-256", first.report_sha256),
@@ -203,9 +217,9 @@ def compare_ac_runs(
         raise ValueError("Selected AC evidence changed during comparison")
     report = report.model_copy(
         update={
-            "artifacts_sha256": {
-                path.name: digest(path) for path in sorted(directory.iterdir()) if path.is_file()
-            }
+            "artifacts_sha256": freeze_path_digest_inventory(
+                {path.name: digest(path) for path in sorted(directory.iterdir()) if path.is_file()}
+            )
         }
     )
     write_model(directory / "comparison.json", report)

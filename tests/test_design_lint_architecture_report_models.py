@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import ast
+from dataclasses import fields
+from inspect import signature
 from pathlib import Path
-from typing import get_args
+from typing import get_args, get_type_hints
 
 import pytest
 
@@ -14,6 +16,18 @@ from kicad_tooling.hwrepo import (
     design_lint_report_models,
     models,
 )
+from kicad_tooling.hwrepo.design_lint_catalog_policy_validation import (
+    validate_active_rule_overrides,
+)
+from kicad_tooling.hwrepo.design_lint_report_native_evidence_model import (
+    DesignLintReportNativeEvidenceModel,
+)
+from kicad_tooling.hwrepo.design_lint_report_policy_validation import (
+    DesignLintReportPolicyIndex,
+    ReportPolicySemanticsValidationInput,
+    validate_report_policy_semantics,
+)
+from tests.lint_architecture_support import has_frozen_slots_dataclass
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 
@@ -24,6 +38,111 @@ OWNER = TOOLING / "hwrepo" / "design_lint_report_models.py"
 
 def test_design_lint_report_owner_stays_below_review_limit() -> None:
     assert len(OWNER.read_text(encoding="utf-8").splitlines()) < 500
+
+
+def test_report_netlist_candidate_replay_has_a_bounded_owner() -> None:
+    owner = TOOLING / "hwrepo" / "design_lint_report_source_replay_model.py"
+    owner_source = owner.read_text(encoding="utf-8")
+    report_source = (TOOLING / "hwrepo" / "design_lint_report_validation_model.py").read_text(
+        encoding="utf-8"
+    )
+    assert len(owner_source.splitlines()) < 500
+    assert "def validate_report_source_replay" in owner_source
+    assert "validate_report_source_replay(self)" in report_source
+    assert (
+        "protocol_candidate_source_scan" in design_lint_report_models.DesignLintReport.model_fields
+    )
+
+
+def test_native_netlist_report_validation_has_a_bounded_owner() -> None:
+    owner = TOOLING / "hwrepo" / "design_lint_report_native_evidence_model.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    assert issubclass(
+        design_lint_report_models.DesignLintReport, DesignLintReportNativeEvidenceModel
+    )
+    assert hasattr(DesignLintReportNativeEvidenceModel, "native_netlist_evidence_is_bound")
+
+
+def test_report_policy_semantics_has_a_focused_typed_owner() -> None:
+    owner = TOOLING / "hwrepo" / "design_lint_report_policy_validation.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    assert tuple(signature(validate_report_policy_semantics).parameters) == ("inputs",)
+    assert get_type_hints(validate_report_policy_semantics)["inputs"] is (
+        ReportPolicySemanticsValidationInput
+    )
+    assert has_frozen_slots_dataclass(ReportPolicySemanticsValidationInput)
+    assert tuple(field.name for field in fields(ReportPolicySemanticsValidationInput)) == (
+        "rule_catalog",
+        "findings",
+        "rule_overrides",
+        "stale_ignores",
+    )
+    assert has_frozen_slots_dataclass(DesignLintReportPolicyIndex)
+    assert tuple(field.name for field in fields(DesignLintReportPolicyIndex))[:3] == (
+        "rule_catalog",
+        "rule_overrides",
+        "stale_ignores",
+    )
+
+    report_validation = TOOLING / "hwrepo" / "design_lint_report_validation_model.py"
+    report_tree = ast.parse(
+        report_validation.read_text(encoding="utf-8"), filename=report_validation.as_posix()
+    )
+    calls = [
+        node
+        for node in ast.walk(report_tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "validate_report_policy_semantics"
+    ]
+    assert len(calls) == 1
+    assert len(calls[0].args) == 1
+    assert not calls[0].keywords
+    assert isinstance(calls[0].args[0], ast.Call)
+    assert isinstance(calls[0].args[0].func, ast.Name)
+    assert calls[0].args[0].func.id == "ReportPolicySemanticsValidationInput"
+    policy_tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.as_posix())
+    index_construction = [
+        node
+        for node in ast.walk(policy_tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "DesignLintReportPolicyIndex"
+    ]
+    assert len(index_construction) == 1
+
+
+def test_catalog_policy_validation_has_a_shared_typed_owner() -> None:
+    owner = TOOLING / "hwrepo" / "design_lint_catalog_policy_validation.py"
+    assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
+    assert tuple(signature(validate_active_rule_overrides).parameters) == (
+        "catalog",
+        "overrides",
+    )
+
+
+def test_policy_bound_report_routes_preserve_the_override_projection() -> None:
+    routes = (
+        TOOLING / "hwrepo" / "design_lint_evaluation_preparation.py",
+        TOOLING / "hwrepo" / "design_lint_evaluation_report_inputs.py",
+        TOOLING / "hwrepo" / "design_lint_missing_evidence.py",
+        TOOLING / "hwrepo" / "design_lint_project_inspection_abort_report.py",
+    )
+    for path in routes:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.as_posix())
+        report_calls = [
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "DesignLintReport"
+            and any(keyword.arg == "policy_sha256" for keyword in node.keywords)
+        ]
+        assert report_calls, f"Expected policy-bound report construction in {path.name}"
+        assert all(
+            any(keyword.arg == "rule_overrides" for keyword in node.keywords)
+            for node in report_calls
+        ), f"A policy-bound report constructor omits overrides in {path.name}"
 
 
 def test_internal_services_import_report_from_its_owner() -> None:
@@ -106,28 +225,3 @@ def test_connectivity_snapshot_owners_stay_bounded_and_theme_owned() -> None:
         "design_lint_connectivity_snapshot_models"
     )
     assert "DesignLintPinMetadataChange" in reconciliation_source
-
-
-def test_report_validation_owners_stay_bounded_by_evidence_scope() -> None:
-    owners = {
-        "design_lint_report_evidence_validation.py": "validate_source_bound_evidence",
-        "design_lint_report_peer_coverage_validation.py": "validate_peer_coverage",
-        "design_lint_report_connector_coverage_validation.py": (
-            "validate_connector_peer_pin_coverage"
-        ),
-        "design_lint_report_catalog_validation.py": "validate_catalogued_findings",
-    }
-    for name, function_name in owners.items():
-        path = TOOLING / "hwrepo" / name
-        assert path.is_file(), f"Missing report validation owner: {name}"
-        source = path.read_text(encoding="utf-8")
-        assert len(source.splitlines()) < 500
-        tree = ast.parse(source, filename=path.as_posix())
-        assert any(
-            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == function_name
-            for node in tree.body
-        ), f"{function_name} must remain owned by {name}"
-
-    report_source = OWNER.read_text(encoding="utf-8")
-    for owner in owners:
-        assert f"from .{owner.removesuffix('.py')} import" in report_source

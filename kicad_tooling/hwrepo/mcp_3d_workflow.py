@@ -11,17 +11,17 @@ from .discovery import load_config
 from .doctor import NativeRunner
 from .evidence import digest
 from .mcp_workflow_paths import artifact_file, fresh_output, selected_project
-from .models import (
+from .project_models import (
+    ProjectConfig,
+    ProjectKind,
+)
+from .three_d_models import (
     ModelInventoryReport,
     ModelMap,
     ModelMapAssignment,
     ModelPopulationReport,
     ThreeDReport,
     ThreeDView,
-)
-from .project_models import (
-    ProjectConfig,
-    ProjectKind,
 )
 
 

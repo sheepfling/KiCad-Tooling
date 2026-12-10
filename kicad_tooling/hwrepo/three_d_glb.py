@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import io
 import json
 import math
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from pydantic import JsonValue
 
@@ -29,65 +31,80 @@ class GlbInfo:
 def inspect_glb(path: Path) -> GlbInfo | None:
     """Read the GLB envelope and JSON chunk without loading geometry into memory."""
     size = path.stat().st_size
+    with path.open("rb") as stream:
+        return _inspect_glb_stream(stream, size)
+
+
+def inspect_glb_bytes(content: bytes) -> GlbInfo | None:
+    """Inspect one retained GLB value without reopening its source path."""
+    return _inspect_glb_stream(io.BytesIO(content), len(content))
+
+
+def _inspect_glb_stream(stream: BinaryIO, size: int) -> GlbInfo | None:
     if size < 20:
         return None
-    with path.open("rb") as stream:
-        header = stream.read(12)
-        magic, version, declared_size = struct.unpack("<4sII", header)
-        if magic != b"glTF" or version != 2 or declared_size != size:
+    header = stream.read(12)
+    magic, version, declared_size = struct.unpack("<4sII", header)
+    if magic != b"glTF" or version != 2 or declared_size != size:
+        return None
+    chunk_size, chunk_kind = struct.unpack("<I4s", stream.read(8))
+    if chunk_kind != b"JSON" or chunk_size < 2 or chunk_size > 32 * 1024 * 1024:
+        return None
+    if chunk_size % 4 or 20 + chunk_size > size:
+        return None
+    try:
+        raw_document: JsonValue | None = json.loads(stream.read(chunk_size))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    try:
+        document = _object(raw_document, "document")
+        asset = _object(document.get("asset"), "asset")
+    except ValueError:
+        return None
+    if asset.get("version") != "2.0":
+        return None
+    position = 20 + chunk_size
+    while position < size:
+        if size - position < 8:
             return None
-        chunk_size, chunk_kind = struct.unpack("<I4s", stream.read(8))
-        if chunk_kind != b"JSON" or chunk_size < 2 or chunk_size > 32 * 1024 * 1024:
+        length, kind = struct.unpack("<I4s", stream.read(8))
+        position += 8 + length
+        if length % 4 or position > size or kind != b"BIN\x00":
             return None
-        if chunk_size % 4 or 20 + chunk_size > size:
-            return None
-        try:
-            raw_document: JsonValue = json.loads(stream.read(chunk_size))
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            return None
-        if not isinstance(raw_document, dict):
-            return None
-        document: dict[str, JsonValue] = raw_document
-        asset = document.get("asset")
-        if not isinstance(asset, dict) or asset.get("version") != "2.0":
-            return None
-        position = 20 + chunk_size
-        while position < size:
-            if size - position < 8:
-                return None
-            length, kind = struct.unpack("<I4s", stream.read(8))
-            position += 8 + length
-            if length % 4 or position > size or kind != b"BIN\x00":
-                return None
-            stream.seek(length, 1)
-        if position != size:
-            return None
+        stream.seek(length, 1)
+    if position != size:
+        return None
     offline = True
-    for category in ("buffers", "images"):
-        entries = document.get(category, [])
-        if not isinstance(entries, list):
-            return None
-        for entry in entries:
-            if not isinstance(entry, dict):
-                return None
-            uri = entry.get("uri")
-            if uri is not None and (not isinstance(uri, str) or not uri.startswith("data:")):
-                offline = False
-    meshes = document.get("meshes")
+    try:
+        for category in ("buffers", "images"):
+            entries = _list(document.get(category, []), category)
+            for value in entries:
+                entry = _object(value, f"{category} entry")
+                uri: JsonValue | None = entry.get("uri")
+                if uri is not None and (not isinstance(uri, str) or not uri.startswith("data:")):
+                    offline = False
+    except ValueError:
+        return None
+    try:
+        meshes = _list(document.get("meshes"), "meshes")
+    except ValueError:
+        meshes = []
     has_position_primitive = False
-    if isinstance(meshes, list):
-        for mesh in meshes:
-            if not isinstance(mesh, dict):
+    for mesh_value in meshes:
+        try:
+            mesh = _object(mesh_value, "mesh")
+            primitives = _list(mesh.get("primitives"), "mesh primitives")
+        except ValueError:
+            continue
+        for primitive_value in primitives:
+            try:
+                primitive = _object(primitive_value, "primitive")
+                attributes = _object(primitive.get("attributes"), "primitive attributes")
+            except ValueError:
                 continue
-            primitives = mesh.get("primitives")
-            if not isinstance(primitives, list):
-                continue
-            for primitive in primitives:
-                if not isinstance(primitive, dict):
-                    continue
-                attributes = primitive.get("attributes")
-                if isinstance(attributes, dict) and isinstance(attributes.get("POSITION"), int):
-                    has_position_primitive = True
+            position_index: JsonValue | None = attributes.get("POSITION")
+            if isinstance(position_index, int):
+                has_position_primitive = True
     return GlbInfo(offline=offline, has_position_primitive=has_position_primitive)
 
 

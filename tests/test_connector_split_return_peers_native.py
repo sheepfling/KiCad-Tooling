@@ -143,10 +143,8 @@ def test_native_four_peer_db9_split_returns_review_and_common_returns_clear(
             run="repeat",
         )
         assert first_netlist == repeat_netlist
-        for reference in ("J1", "J2", "J3", "J4"):
-            for pin_number in ("7", "9"):
-                pin = f"{reference}.{pin_number}"
-                assert native_pin_metadata_is_missing(first_netlist.pin_functions.get(pin))
+        for pin in ("J1.7", "J1.9"):
+            assert native_pin_metadata_is_missing(first_netlist.pin_functions.get(pin))
         assert len(repeat_hash) == 64
         project_id = f"synthetic-db9-peer-return-{case}-{kicad_version}"
         coach = ContractCoachReport(

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .bus_signal_roles import is_active_low_chip_select_function
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .resistor_paths import (
     VISIBLE_PULLUP_MAX_OHMS,
     VISIBLE_PULLUP_MIN_OHMS,
@@ -33,10 +34,7 @@ def spi_active_low_chip_selects_without_pullups(
     if not positive_rails:
         return ()
 
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     dnp = {reference.casefold() for reference in observed.dnp_components}
     chip_selects_by_net: dict[str, set[str]] = {}
@@ -46,7 +44,7 @@ def spi_active_low_chip_selects_without_pullups(
             continue
         if observed.pin_electrical_types.get(pin, "").casefold() not in {"input", "input_low"}:
             continue
-        assignments = pin_nets.get(pin, set())
+        assignments = pin_nets.get(pin, frozenset())
         if len(assignments) != 1:
             continue
         net = next(iter(assignments))

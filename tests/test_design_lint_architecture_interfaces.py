@@ -10,6 +10,7 @@ import pytest
 
 from kicad_tooling.hwrepo import (
     component_peer_pin_models,
+    connector_footprint_peer_coverage_models,
     connector_part_id_peer_models,
     connector_peer_pin_models,
     digital_peer_voltage_models,
@@ -23,6 +24,13 @@ from kicad_tooling.hwrepo import (
 )
 from kicad_tooling.hwrepo import models as shared_models
 from kicad_tooling.hwrepo.design_lint import rule_catalog
+from kicad_tooling.hwrepo.design_lint_rs485_unconnected_candidate_evidence import (
+    Rs485UnconnectedDataPinEvidence,
+    Rs485UnconnectedLinePinEvidence,
+)
+from kicad_tooling.hwrepo.rs485_unconnected_pin_inventory import (
+    Rs485TransceiverPinInventory,
+)
 from tests.lint_architecture_support import (
     FACADE_MAX_LINES,
     HWREPO,
@@ -42,6 +50,9 @@ INTERFACE_COVERAGE_MODEL_OWNERS = MappingProxyType(
     {
         "component_peer_pin_models.py": ("ComponentPeerPinRuleCoverage",),
         "connector_peer_pin_models.py": ("ConnectorPeerPinHeuristicCoverage",),
+        "connector_footprint_peer_coverage_models.py": (
+            "ConnectorFootprintPeerPinCoverage",
+        ),
         "connector_part_id_peer_models.py": ("ConnectorPartIdPeerPinCoverage",),
         "digital_peer_voltage_models.py": ("DigitalPeerVoltageRuleCoverage",),
         "serial_peer_reference_models.py": (
@@ -68,13 +79,6 @@ I2C_PEER_REFERENCE_MODELS = frozenset(
     }
 )
 
-I2C_GENERIC_CONNECTOR_MODULES = (
-    "i2c_generic_connector_models.py",
-    "i2c_generic_connector_candidates.py",
-    "design_lint_i2c_generic_connector_candidate_evidence.py",
-    "design_lint_i2c_generic_connector_candidates.py",
-)
-
 SERIAL_PEER_ANALYSIS_MODULES = (
     "serial_peer_reference_types.py",
     "serial_peer_reference_domains.py",
@@ -96,6 +100,11 @@ DIGITAL_PEER_VOLTAGE_MODULES = (
     "digital_peer_voltage_scan.py",
 )
 
+RS485_UNCONNECTED_EVIDENCE_MODULES = (
+    "rs485_unconnected_pin_inventory.py",
+    "design_lint_rs485_unconnected_candidate_evidence.py",
+)
+
 
 def test_connector_pin_analysis_facade_stays_small() -> None:
     facade = HWREPO / "connector_pins.py"
@@ -107,27 +116,6 @@ def test_i3c_named_rail_rule_stays_in_a_focused_protocol_module() -> None:
     module = HWREPO / "i3c_signal_named_rail.py"
 
     assert _line_count(module) < IMPLEMENTATION_MAX_LINES
-
-
-def test_i2c_generic_connector_pair_rule_stays_in_focused_modules() -> None:
-    modules = [HWREPO / name for name in I2C_GENERIC_CONNECTOR_MODULES]
-    rule = next(
-        item
-        for item in rule_catalog().rules
-        if item.rule_id == "bus.i2c_generic_connector_pair_review"
-    )
-    module_sizes = {path.name: _line_count(path) for path in modules if path.is_file()}
-    oversized = {
-        name: lines for name, lines in module_sizes.items() if lines >= IMPLEMENTATION_MAX_LINES
-    }
-
-    assert len(module_sizes) == len(I2C_GENERIC_CONNECTOR_MODULES)
-    assert not oversized, f"I2C connector-pair modules reached the review limit: {oversized}"
-    assert rule.theme == "interfaces"
-    assert rule.implementation_owner == (
-        "kicad_tooling/hwrepo/i2c_generic_connector_candidates.py#generic_i2c_connector_pairs"
-    )
-    assert rule.implementation_owner in rule.implementation_refs
 
 
 def test_usb_c_sbu_unconnected_rule_uses_its_focused_protocol_owner() -> None:
@@ -173,6 +161,9 @@ def test_interface_coverage_models_live_in_theme_owners() -> None:
     owners = {
         "component_peer_pin_models.py": component_peer_pin_models,
         "connector_peer_pin_models.py": connector_peer_pin_models,
+        "connector_footprint_peer_coverage_models.py": (
+            connector_footprint_peer_coverage_models
+        ),
         "connector_part_id_peer_models.py": connector_part_id_peer_models,
         "digital_peer_voltage_models.py": digital_peer_voltage_models,
         "serial_peer_reference_models.py": serial_peer_reference_models,
@@ -433,3 +424,57 @@ def test_digital_peer_voltage_review_stays_split_by_responsibility() -> None:
     }
 
     assert not oversized, f"Keep digital peer review modules below 500 lines: {oversized}"
+    for filename, function_name, index_owner in (
+        ("digital_peer_voltage_analysis.py", "pin_assignment_index", "netlist_pin_net_index"),
+        (
+            "digital_peer_voltages.py",
+            "digital_peer_voltage_checks",
+            "netlist_pin_evidence_index",
+        ),
+    ):
+        tree = ast.parse((HWREPO / filename).read_text(encoding="utf-8"))
+        function = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == function_name
+        )
+        assert any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == index_owner
+            for node in ast.walk(function)
+        )
+
+
+def test_rs485_unconnected_pair_data_has_typed_interface_owners() -> None:
+    modules = [HWREPO / name for name in RS485_UNCONNECTED_EVIDENCE_MODULES]
+    module_sizes = {path.name: _line_count(path) for path in modules if path.is_file()}
+    oversized = {
+        name: lines for name, lines in module_sizes.items() if lines >= IMPLEMENTATION_MAX_LINES
+    }
+
+    assert len(module_sizes) == len(RS485_UNCONNECTED_EVIDENCE_MODULES)
+    assert not oversized, f"RS-485 partial-pair owners reached the review limit: {oversized}"
+    assert Rs485TransceiverPinInventory.__module__.endswith("rs485_unconnected_pin_inventory")
+    assert Rs485UnconnectedDataPinEvidence.__module__.endswith(
+        "design_lint_rs485_unconnected_candidate_evidence"
+    )
+    assert Rs485UnconnectedLinePinEvidence.__module__.endswith(
+        "design_lint_rs485_unconnected_candidate_evidence"
+    )
+
+    expected_owners = {
+        "bus.rs485_unconnected_data_pin": (
+            "kicad_tooling/hwrepo/rs485_unconnected_data_pins.py#"
+            "rs485_unconnected_data_pin_candidates"
+        ),
+        "bus.rs485_unconnected_line_pin": (
+            "kicad_tooling/hwrepo/rs485_unconnected_line_pin.py#"
+            "rs485_unconnected_line_pin_candidates"
+        ),
+    }
+    rules = {item.rule_id: item for item in rule_catalog().rules}
+    for rule_id, owner in expected_owners.items():
+        assert rules[rule_id].theme == "interfaces"
+        assert rules[rule_id].implementation_owner == owner
+        assert owner in rules[rule_id].implementation_refs

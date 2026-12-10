@@ -3,16 +3,69 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Protocol
 
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
+from .connector_peer_pin_report_source_primitives import (
+    ConnectorGenericPeerPinElectricalType,
+    ConnectorPeerPinIdentityBasis,
+    ConnectorReviewedPinRole,
+)
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 
 ALL_OPEN_GENERIC_CONNECTOR_RULE_ID: DesignLintRuleId = "connector.generic_peer_pin_all_open"
-ConnectorPeerIdentityBasis = Literal["exact_symbol", "part_id"]
+ConnectorPeerIdentityBasis = ConnectorPeerPinIdentityBasis
+
+
+class _OpenPinProjection(Protocol):
+    @property
+    def pin(self) -> str: ...
+
+    @property
+    def assignments(self) -> tuple[str, ...]: ...
+
+
+class _SharedAnchorProjection(Protocol):
+    @property
+    def pins(self) -> tuple[str, ...]: ...
+
+    @property
+    def net(self) -> str: ...
+
+    @property
+    def display(self) -> str: ...
+
+
+class _AllOpenProjectionSource(Protocol):
+    @property
+    def identity_basis(self) -> ConnectorPeerIdentityBasis: ...
+
+    @property
+    def identity(self) -> str: ...
+
+    @property
+    def pin_number(self) -> str: ...
+
+    @property
+    def pin_electrical_type(self) -> str: ...
+
+    @property
+    def open_pins(self) -> tuple[_OpenPinProjection, ...]: ...
+
+    @property
+    def shared_anchors(self) -> tuple[_SharedAnchorProjection, ...]: ...
+
+    @property
+    def peer_symbols(self) -> tuple[str, ...]: ...
+
+    @property
+    def peer_assignment_group(self) -> str | None: ...
+
+    @property
+    def peer_assignment_basis(self) -> tuple[str, ...]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,7 +75,12 @@ class ConnectorPeerOpenPin:
     pin: str
     assignments: tuple[str, ...]
     pin_function: str | None
-    pin_electrical_type: str
+    pin_electrical_type: ConnectorGenericPeerPinElectricalType
+    reviewed_role: ConnectorReviewedPinRole | None = None
+
+    def __post_init__(self) -> None:
+        if self.reviewed_role in {"return", "supply"}:
+            raise ValueError("Mapped return and supply pins cannot be generic open candidates")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +111,7 @@ class ConnectorAllOpenPeerPinEvidence:
     identity_basis: ConnectorPeerIdentityBasis
     identity: str
     pin_number: str
-    pin_electrical_type: str
+    pin_electrical_type: ConnectorGenericPeerPinElectricalType
     open_pins: tuple[ConnectorPeerOpenPin, ...]
     shared_anchors: tuple[ConnectorSharedAnchor, ...]
     peer_symbols: tuple[str, ...] = ()
@@ -76,7 +134,6 @@ class ConnectorAllOpenPeerPinEvidence:
             raise ValueError("Open connector peer evidence cannot repeat a native pin")
         if any(item.assignments for item in self.open_pins):
             raise ValueError("Every retained connector peer pin must remain open")
-
         references = tuple(pin.rpartition(".")[0] for pin in pins)
         if any(not reference for reference in references):
             raise ValueError("Connector peer pins must retain reference and pin number")
@@ -210,7 +267,7 @@ class ConnectorAllOpenPeerPinEvidence:
 
 
 def project_connector_all_open_peer_pin_evidence(
-    source: ConnectorAllOpenPeerPinEvidence,
+    source: _AllOpenProjectionSource,
 ) -> CandidateEvidenceProjection:
     """Project typed connector peer evidence into the stable report fields."""
     evidence: dict[str, tuple[str, ...]] = {item.pin: item.assignments for item in source.open_pins}
@@ -241,6 +298,65 @@ def project_connector_all_open_peer_pin_evidence(
     return CandidateEvidenceProjection(
         rule_id=ALL_OPEN_GENERIC_CONNECTOR_RULE_ID,
         evidence=evidence,
+    )
+
+
+def connector_all_open_peer_pin_contact_description(pin_type: str) -> str:
+    """Name the broad native contact category used by the review prompt."""
+    if pin_type == "passive":
+        return "generic passive contact"
+    return f"generic {pin_type} signal contact"
+
+
+def connector_all_open_peer_pin_message(source: _AllOpenProjectionSource) -> str:
+    """Build the stable message from the retained identity and scope evidence."""
+    group_note = (
+        " The comparison is scoped by a source-reviewed peer-assignment group."
+        if source.peer_assignment_group is not None
+        else ""
+    )
+    peer_description = (
+        "with the same reviewed PART_ID"
+        if source.identity_basis == "part_id"
+        else "of the exact symbol"
+    )
+    if source.pin_electrical_type == "passive":
+        if source.identity_basis == "part_id":
+            return (
+                "This generic passive connector pin is unassigned on every fitted peer "
+                "with the same reviewed PART_ID, while another pin has the same exact "
+                "assigned net across those peers. Review the approved pinout for an "
+                "intentionally unused contact or a missing connection. The generic pin "
+                "metadata does not identify this contact as signal, return, or power, and "
+                "peer similarity does not establish that it must connect." + group_note
+            )
+        return (
+            "This generic passive connector pin is unassigned on every fitted peer "
+            f"{peer_description}, while another pin has the same assigned net "
+            "across those peers. Review the approved pinout for an intentionally "
+            "unused contact or a missing connection. The generic pin metadata does "
+            "not identify this contact as signal, return, or power, and peer "
+            "similarity does not establish that it must connect." + group_note
+        )
+    return (
+        f"This generic {source.pin_electrical_type} connector pin is unassigned on every fitted peer "
+        f"{peer_description}, while another pin has the same assigned "
+        "net across those peers. Review the approved pinout for an intentionally "
+        "unused contact or a missing connection. The native electrical type and "
+        "generic pin label do not identify its interface function or required net, "
+        "and peer similarity does not establish that it must connect." + group_note
+    )
+
+
+def connector_all_open_peer_pin_subject(source: _AllOpenProjectionSource) -> str:
+    """Build the stable subject from the candidate's identity and generic role."""
+    identity = (
+        source.identity if source.identity_basis == "exact_symbol" else f"PART_ID {source.identity}"
+    )
+    return (
+        f"{identity} pin {source.pin_number}: "
+        f"{connector_all_open_peer_pin_contact_description(source.pin_electrical_type)} "
+        "is open on every peer"
     )
 
 

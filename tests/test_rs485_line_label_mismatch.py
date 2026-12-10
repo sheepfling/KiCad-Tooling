@@ -124,3 +124,11 @@ def test_reordering_is_stable_and_corrected_labels_clear_the_findings() -> None:
         item.model_dump() for item in _findings(_report(reordered))
     )
     assert not _findings(_report(rs485_line_label_mismatch_netlist(crossed=False)))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_casefold_alias_assigned_to_another_net_is_ambiguous() -> None:
+    source = rs485_line_label_mismatch_netlist()
+    ambiguous = source.model_copy(update={"nets": {**source.nets, "AUX": ("u1.1",)}})
+
+    assert not _findings(_report(ambiguous))

@@ -13,26 +13,49 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport, PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
-from .stm32_pin_map_models import Stm32PinMapCoverageReport
 
 
 @dataclass(frozen=True, slots=True)
-class PcbCandidateInputs:
-    """Native PCB measurement and authored requirement coverage."""
+class PcbThermalViaCandidateInputs:
+    """Keep the authored thermal-via map beside its resolved coverage report."""
 
-    component_inventory: PcbComponentInventoryCoverageReport | None
+    coverage: PcbThermalViaCoverageReport | None
+    authored_map: PcbThermalViaMap | None
+
+
+@dataclass(frozen=True, slots=True)
+class PcbMeasurementCandidateInputs:
+    """Resolved PCB measurement coverage consumed by measurement translators."""
+
     decoupling: PcbDecouplingCoverageReport | None
     protection_path: PcbProtectionPathCoverageReport | None
     track_width: PcbTrackWidthCoverageReport | None
     reference_plane: PcbReferencePlaneCoverageReport | None
+    thermal_via: PcbThermalViaCandidateInputs
+
+
+@dataclass(frozen=True, slots=True)
+class PcbRequirementCandidateInputs:
+    """Authored PCB requirement coverage consumed by requirement translators."""
+
     switching_loop: PcbSwitchingLoopCoverageReport | None
     differential_pair: PcbDifferentialPairRuleCoverageReport | None
     signal_path: PcbSignalPathRuleCoverageReport | None
     keepout: PcbKeepoutCoverageReport | None
     rf_antenna: PcbRfModuleAntennaCoverageReport | None
     touch_pad_clearance: PcbTouchPadClearanceCoverageReport | None
-    stm32_pin_map: Stm32PinMapCoverageReport | None
+
+
+@dataclass(frozen=True, slots=True)
+class PcbCandidateInputs:
+    """Coordinate PCB candidate sources while keeping translator inputs narrow."""
+
+    component_inventory: PcbComponentInventoryCoverageReport | None
+    measurements: PcbMeasurementCandidateInputs
+    requirements: PcbRequirementCandidateInputs
+    is_pcb_project: bool = False
     dru_rule_candidates: tuple[Candidate, ...] = ()
     native_drc_candidates: tuple[Candidate, ...] = ()

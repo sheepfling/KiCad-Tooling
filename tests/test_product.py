@@ -6,17 +6,10 @@ import copy
 import csv
 import hashlib
 import json
-import shutil
-import subprocess
-import tempfile
-import unittest
-import xml.etree.ElementTree as ET
-from pathlib import Path
 from unittest.mock import patch
 
-from pydantic import ValidationError
-
-from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
+from kicad_tooling.hwrepo import product_validation
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.exports import purchasing_bom
 from kicad_tooling.hwrepo.generation import (
@@ -28,8 +21,6 @@ from kicad_tooling.hwrepo.generation import (
     generate,
     harness_schedule,
     harness_schedule_csv_bytes,
-    snapshot,
-    verify_snapshot,
 )
 from kicad_tooling.hwrepo.models import (
     LibrariesCatalog,
@@ -43,88 +34,43 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.hwrepo.product import (
     check,
     check_harness_interface_contract,
-    check_project_netlist,
     check_system_wiring_contract,
     load_repository,
-    validate_product,
 )
-from kicad_tooling.hwrepo.repository import (
-    cad_dependencies,
-    check_repository,
-    ephemeral,
-    unmanaged_artifact,
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_selection,
 )
-from kicad_tooling.lint_registry import lint, reviewed_value
+from kicad_tooling.lint_registry import lint
+from tests.product_test_support import ProductFixture
 
-ROOT = Path()
 
-
-class ProductTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.repository = load_repository(ROOT)
-        self.product = self.repository.products[0]
-        self.data = self.product.model_dump(mode="json", by_alias=True)
-        self.parts = self.repository.parts
-        self.interfaces = self.repository.interfaces
-        self.projects = self.repository.projects
-        self.temporary = tempfile.TemporaryDirectory(prefix="product-policy-")
-        self.addCleanup(self.temporary.cleanup)
-        self.temp = Path(self.temporary.name)
-
-    def model(self, data=None) -> ProductRecord:
-        raw = self.data if data is None else data
-        return ProductRecord.model_validate_json(json.dumps(raw))
-
-    def codes(self, data=None, root=None, parts=None):
-        raw = self.data if data is None else data
-        try:
-            product = self.model(raw)
-        except ValidationError:
-            return {"SCHEMA"}
-        active_parts = self.parts if parts is None else parts
-        return {
-            issue.code
-            for issue in validate_product(
-                ROOT if root is None else root,
-                product,
-                active_parts,
-                self.interfaces,
-                self.projects,
-            )
-        }
-
-    def stage(self):
-        for directory in (
-            "catalog",
-            "examples",
-            "docs",
-        ):
-            shutil.copytree(ROOT / directory, self.temp / directory)
-        return self.temp
-
+class ProductTests(ProductFixture):
     def test_valid_training_product(self):
         self.assertEqual(self.codes(), set())
-        result = check(ROOT)
+        result = check(self.root)
         self.assertEqual(result.status, "PASS")
         self.assertFalse(result.build_authorized)
         self.assertTrue(result.open_items[self.product.id])
 
     def test_system_wiring_contract_requires_complete_typed_coverage(self):
-        config = load_config(ROOT, ROOT / "examples/projects/status-indicator-wiring/project.json")
-        check_system_wiring_contract(ROOT, config)
+        config = load_config(
+            self.root, self.root / "examples/projects/status-indicator-wiring/project.json"
+        )
+        check_system_wiring_contract(self.root, config)
         bad = config.model_copy(
             update={
                 "validation": config.validation.model_copy(update={"harness_ids": ("H-MISSING",)})
             }
         )
         with self.assertRaisesRegex(ValueError, "harness coverage"):
-            check_system_wiring_contract(ROOT, bad)
+            check_system_wiring_contract(self.root, bad)
 
     def test_harness_interface_contract_and_schedule_are_typed(self):
         config = load_config(
-            ROOT, ROOT / "examples/projects/status-indicator-harness-interface/project.json"
+            self.root,
+            self.root / "examples/projects/status-indicator-harness-interface/project.json",
         )
-        check_harness_interface_contract(ROOT, config)
+        check_harness_interface_contract(self.root, config)
         schedule = harness_schedule(self.product, self.product.variants[0])
         self.assertEqual(schedule.rows[0].harness_id, "H-STATUS")
         self.assertEqual(schedule.rows[0].electrical_connection_ids, ("C-RETURN", "C-SIGNAL"))
@@ -137,7 +83,35 @@ class ProductTests(unittest.TestCase):
             }
         )
         with self.assertRaisesRegex(ValueError, "conductor coverage"):
-            check_harness_interface_contract(ROOT, bad)
+            check_harness_interface_contract(self.root, bad)
+
+    def test_product_view_checks_reuse_the_captured_project_configuration(self):
+        cases = (
+            (
+                "status-indicator-wiring",
+                check_system_wiring_contract,
+            ),
+            (
+                "status-indicator-harness-interface",
+                check_harness_interface_contract,
+            ),
+        )
+        for project_id, check_view in cases:
+            with self.subTest(project_id=project_id):
+                selection = capture_project_configuration_selection(self.root, (project_id,))
+                sources = selection.project(project_id)
+                self.assertIsNotNone(sources)
+                assert sources is not None
+                with patch.object(
+                    product_validation,
+                    "load_config",
+                    side_effect=AssertionError("product view reopened project configuration"),
+                ):
+                    check_view(
+                        self.root,
+                        sources.config,
+                        project_configuration_selection=selection,
+                    )
 
     def test_strict_schema_rejects_unknown_fields_types_and_versions(self):
         for key, value in (
@@ -309,7 +283,7 @@ class ProductTests(unittest.TestCase):
         self.assertTrue({"MECHANICAL_DRAWING", "MECHANICAL_INSTANCE"}.issubset(self.codes()))
 
     def test_release_cannot_be_authorized_by_training_pass(self):
-        result = check(ROOT, release=True)
+        result = check(self.root, release=True)
         self.assertEqual(result.status, "FAIL")
         self.assertIn("RELEASE_NOT_IMPLEMENTED", {row.code for row in result.issues})
 
@@ -386,7 +360,7 @@ class ProductTests(unittest.TestCase):
         self.assertTrue(any("STALE_OUTPUT" in issue for issue in drift(root)))
 
     def test_published_schema_matches_implementation(self):
-        outputs = expected_outputs(ROOT)
+        outputs = expected_outputs(self.root)
         for name, model in (
             ("product-v1", ProductRecord),
             ("project-manifest-v1", ProjectManifest),
@@ -406,8 +380,8 @@ class ProductTests(unittest.TestCase):
         self.assertIn("PRODUCT_DISCOVERY", {issue.code for issue in load_repository(root).issues})
 
     def test_project_scope_checks_only_products_that_declare_the_project(self):
-        controller = check(ROOT, selected_project_ids=("controller",))
-        status_led = check(ROOT, selected_project_ids=("arduino-uno-status-led",))
+        controller = check(self.root, selected_project_ids=("controller",))
+        status_led = check(self.root, selected_project_ids=("arduino-uno-status-led",))
         self.assertEqual(controller.products, ())
         self.assertEqual(status_led.products, ("status-indicator-system",))
 
@@ -442,252 +416,3 @@ class ProductTests(unittest.TestCase):
         write_model(path, catalog.model_copy(update={"libraries": (bad,)}))
         issues = lint(root, ["controller"]).issues
         self.assertTrue(any("unsafe provenance" in issue for issue in issues), issues)
-
-    def test_native_netlist_identity_adapter(self):
-        root = ET.Element("export")
-        components = ET.SubElement(root, "components")
-        for member in self.data["assemblies"][1]["members"]:
-            component = ET.SubElement(components, "comp", ref=member["ref"])
-            fields = ET.SubElement(component, "fields")
-            ET.SubElement(fields, "field", name="PART_ID").text = member["item"]
-        path = self.temp / "unit-only-netlist.xml"
-        ET.ElementTree(root).write(path)
-        self.assertEqual(check_project_netlist(ROOT, "arduino-uno-status-led", path).status, "PASS")
-        root.find("./components/comp/fields/field").text = "wrong-part"
-        ET.ElementTree(root).write(path)
-        with self.assertRaisesRegex(ValueError, "PART_ID mismatch"):
-            check_project_netlist(ROOT, "arduino-uno-status-led", path)
-
-    def test_standalone_board_identity_catches_swapped_part_ids_without_a_product(self):
-        repository = self.stage()
-        directory = repository / "projects/standalone-led"
-        shutil.copytree(repository / "examples/projects/arduino-uno-status-led", directory)
-        manifest = json.loads((directory / "project.json").read_text())
-        manifest["id"] = "standalone-led"
-        (directory / "project.json").write_text(json.dumps(manifest), encoding="utf-8")
-        discovery_path = repository / "catalog/projects.json"
-        discovery = json.loads(discovery_path.read_text())
-        discovery["project_roots"] = ["projects"]
-        discovery_path.write_text(json.dumps(discovery), encoding="utf-8")
-        (repository / "catalog/products.json").write_text(
-            json.dumps({"schema_version": "1", "products": []}), encoding="utf-8"
-        )
-        root = ET.Element("export")
-        components = ET.SubElement(root, "components")
-        fields_by_ref = {}
-        for member in self.data["assemblies"][1]["members"]:
-            component = ET.SubElement(components, "comp", ref=member["ref"])
-            fields = ET.SubElement(component, "fields")
-            field = ET.SubElement(fields, "field", name="PART_ID")
-            field.text = member["item"]
-            fields_by_ref[member["ref"]] = field
-        path = self.temp / "unit-only-netlist.xml"
-        ET.ElementTree(root).write(path)
-        self.assertEqual(check_project_netlist(repository, "standalone-led", path).status, "PASS")
-        fields_by_ref["D1"].text, fields_by_ref["R1"].text = (
-            fields_by_ref["R1"].text,
-            fields_by_ref["D1"].text,
-        )
-        ET.ElementTree(root).write(path)
-        with self.assertRaisesRegex(ValueError, "PART_ID mismatch"):
-            check_project_netlist(repository, "standalone-led", path)
-
-    def test_windows_posix_traversal_and_case_paths(self):
-        for value in (
-            "C:/private/model.step",
-            "C:relative.step",
-            "//server/share",
-            "/tmp/file",
-            "../escape",
-            "a/../b",
-            "a\\b",
-            "a//b",
-            "NUL.txt",
-            "a./file",
-            "a?b",
-            "a|b",
-            ".",
-        ):
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                repo_path(self.temp, value)
-        (self.temp / "Case.txt").write_text("test", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "case mismatch"):
-            repo_path(self.temp, "case.txt")
-
-    def test_linked_source_root_rejected(self):
-        directory = self.temp / "real"
-        directory.mkdir()
-        try:
-            (self.temp / "linked").symlink_to(directory, target_is_directory=True)
-        except OSError:
-            self.skipTest("Host does not allow creating symlinks")
-        with self.assertRaisesRegex(ValueError, "Linked"):
-            repo_path(self.temp, "linked/file")
-
-    def test_machine_local_cad_paths_and_unknown_variables(self):
-        path = self.temp / "fp-lib-table"
-        for value in (
-            "C:/parts/private.pretty",
-            "/home/parts/local.pretty",
-            "${MY_LIBRARY}/part.pretty",
-        ):
-            with self.subTest(value=value):
-                path.write_text(f'(uri "{value}")', encoding="utf-8")
-                self.assertTrue(
-                    cad_dependencies(self.temp, path, self.temp, "10", frozenset(), frozenset())
-                )
-        path.write_text('(uri "${KICAD10_FOOTPRINT_DIR}/Connector.pretty")', encoding="utf-8")
-        self.assertEqual(
-            cad_dependencies(self.temp, path, self.temp, "10", frozenset(), frozenset()), []
-        )
-
-    def test_tracked_local_state_classification(self):
-        for value in (
-            "examples/projects/a.kicad_prl",
-            "examples/projects/~a.lck",
-            "examples/projects/a-backups/a.zip",
-            "build/bom.csv",
-            "tools/__pycache__/a.pyc",
-            "Desktop.ini",
-            ".vscode/settings.json",
-        ):
-            self.assertTrue(ephemeral(value), value)
-        for value in (
-            "examples/projects/a.kicad_pro",
-            "libraries/a.kicad_sym",
-            "generated/product/a/STANDARD.bom.csv",
-        ):
-            self.assertFalse(ephemeral(value), value)
-
-    def test_unmanaged_artifacts_are_rejected_but_engineering_records_remain_available(self):
-        for value in (
-            "handoff/review-notes.docx",
-            "capture/schematic.png",
-            "meeting/demo.mp4",
-            "downloads/vendor.zip",
-            "install/kicad.msi",
-        ):
-            self.assertTrue(unmanaged_artifact(value), value)
-        for value in (
-            "docs/released-drawing.pdf",
-            "mechanical/enclosure.step",
-            "mechanical/outline.dxf",
-            "catalog/parts.json",
-        ):
-            self.assertFalse(unmanaged_artifact(value), value)
-
-    def test_repository_gate_rejects_force_added_unmanaged_artifact(self):
-        completed = subprocess.CompletedProcess(
-            args=("git", "ls-files"),
-            returncode=0,
-            stdout="docs/meeting-notes.docx\0references/planning-packet.zip\0",
-            stderr="",
-        )
-        with patch("kicad_tooling.hwrepo.repository.subprocess.run", return_value=completed):
-            report = check_repository(ROOT)
-        self.assertEqual(report.status, "FAIL")
-        self.assertIn("TRACKED_UNMANAGED_ARTIFACT: docs/meeting-notes.docx", report.issues)
-        self.assertIn("TRACKED_UNMANAGED_ARTIFACT: references/planning-packet.zip", report.issues)
-
-    def test_gitignore_matches_the_repository_hygiene_boundary(self):
-        for ignored in (
-            "Thumbs.db",
-            "Desktop.ini",
-            ".DS_Store",
-            ".vscode/settings.json",
-            "~$budget.xlsx",
-            "handoff/review-notes.docx",
-            "capture/schematic.png",
-            "meeting/demo.mp4",
-            "downloads/vendor.zip",
-            "install/kicad.msi",
-            "generated/product/a/STANDARD.bom.csv",
-            "schemas/product-v1.schema.json",
-        ):
-            with self.subTest(ignored=ignored):
-                result = subprocess.run(
-                    ["git", "check-ignore", "--no-index", "-q", "--", ignored],
-                    cwd=ROOT,
-                    check=False,
-                )
-                self.assertEqual(result.returncode, 0)
-        for source in (
-            "examples/projects/controller/kicad/controller.kicad_pro",
-            "docs/released-drawing.pdf",
-            "mechanical/enclosure.step",
-            "mechanical/outline.dxf",
-        ):
-            with self.subTest(source=source):
-                result = subprocess.run(
-                    ["git", "check-ignore", "--no-index", "-q", "--", source],
-                    cwd=ROOT,
-                    check=False,
-                )
-                self.assertEqual(result.returncode, 1)
-
-    def test_governance_placeholders_do_not_count_as_review(self):
-        for value in (
-            "replace-with-reviewer",
-            "replace_with_reviewer",
-            "https://example.invalid/evidence",
-            "unknown",
-        ):
-            self.assertFalse(reviewed_value(value))
-
-    def test_review_snapshot_hashes_and_write_once(self):
-        root = self.stage()
-        output = root / "build/review"
-
-        def fake_git(_root, *argv, **_kwargs):
-            return (
-                "a" * 40
-                if "rev-parse" in argv
-                else " M examples/products/status-indicator-system/product.json"
-            )
-
-        with patch("kicad_tooling.hwrepo.generation.git_output", side_effect=fake_git):
-            manifest = snapshot(root, output)
-            self.assertFalse(manifest.working_tree_clean)
-            self.assertEqual(manifest.checks["kicad"], "NOT_RUN")
-            self.assertFalse(manifest.build_authorized)
-            self.assertEqual(verify_snapshot(output).status, "PASS")
-            with self.assertRaises(FileExistsError):
-                snapshot(root, output)
-        (output / "examples/products/status-indicator-system/build/STANDARD.bom.csv").write_text(
-            "tampered", encoding="utf-8"
-        )
-        with self.assertRaisesRegex(ValueError, "hash mismatch"):
-            verify_snapshot(output)
-
-    def test_generation_does_not_write_invalid_product(self):
-        root = self.stage()
-        self.data["connections"][0]["to"] = "missing"
-        (root / "examples/products/status-indicator-system/product.json").write_text(
-            json.dumps(self.data), encoding="utf-8"
-        )
-        with self.assertRaises(ValueError):
-            generate(root)
-        self.assertFalse((root / "generated").exists())
-
-    def test_direct_kicad_validator_cannot_bypass_product_policy(self):
-        from kicad_tooling.validate import validate
-
-        root = self.stage()
-        self.data["connections"][0]["to"] = "missing"
-        (root / "examples/products/status-indicator-system/product.json").write_text(
-            json.dumps(self.data), encoding="utf-8"
-        )
-        with patch("kicad_tooling.hwrepo.native_project_validation.execute") as execute:
-            result = validate(
-                root,
-                root / "output",
-                "must-not-run",
-                Path("examples/projects/arduino-uno-status-led/project.json"),
-            )
-        self.assertEqual(result.status, "FAIL")
-        self.assertEqual(result.checks["product_policy"].status, "FAIL")
-        execute.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

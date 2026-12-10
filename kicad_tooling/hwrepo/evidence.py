@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
-import stat
 import subprocess
 from pathlib import Path
 
 from ..git import git_output, run_git_bytes, run_git_text
-from .contracts import file_fingerprint, read_model, repo_path
-from .models import ScopedReleasePortableReport
+from .content_digest import digest_bytes
+from .contracts import digest_regular_file, read_model, repo_path
+from .model_primitives import Digest, RepositoryPath
 from .native_project_validation_models import ValidationSummary
+from .project_configuration_sources import ProjectConfigurationSelection
 from .release_contract_models import EvidenceFile
-from .source_state_models import SourceState
+from .release_report_models import ScopedReleasePortableReport
+from .source_state_models import (
+    SourceHashInventory,
+    SourceState,
+    SourceStateCaptureResult,
+    SourceStateCaptureStatus,
+    freeze_path_digest_inventory,
+)
 from .static_pipeline_models import StaticPipelineReport
 
 
@@ -23,39 +30,24 @@ def git(root: Path, *args: str) -> str:
 
 def digest(path: Path) -> str:
     """Hash one regular file through a stable, no-follow descriptor read."""
-    path_state = path.lstat()
-    if not stat.S_ISREG(path_state.st_mode):
-        raise ValueError("Select a regular file without symlinks")
-    descriptor = os.open(
-        path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    )
-    checksum = hashlib.sha256()
-    with os.fdopen(descriptor, "rb") as stream:
-        before = os.fstat(stream.fileno())
-        if not stat.S_ISREG(before.st_mode) or file_fingerprint(path_state) != file_fingerprint(
-            before
-        ):
-            raise ValueError("File changed before hashing")
-        for chunk in iter(lambda: stream.read(65536), b""):
-            checksum.update(chunk)
-        after = os.fstat(stream.fileno())
-        if file_fingerprint(before) != file_fingerprint(after):
-            raise ValueError("File changed while hashing")
-    return checksum.hexdigest()
+    return digest_regular_file(path).sha256
 
 
-def digest_bytes(content: bytes) -> str:
-    """Hash already-read evidence bytes with the canonical SHA-256 operation."""
-    return hashlib.sha256(content).hexdigest()
+def _source_capture_error_detail(exc: Exception, stderr: str | bytes | None = None) -> str:
+    if stderr:
+        return os.fsdecode(stderr).strip()
+    return str(exc) or "The repository source inventory could not be inspected"
 
 
-def source_state(root: Path) -> SourceState:
-    """Local dirty checks remain useful, but cannot supply release evidence."""
+def capture_source_state(root: Path) -> SourceStateCaptureResult:
+    """Capture repository identity without collapsing inspection failure into dirtiness."""
     try:
         commit = git(root, "rev-parse", "HEAD")
         names = git(root, "ls-files", "-z").split("\0")
-        files = {name: digest(repo_path(root, name)) for name in names if name}
-        return SourceState(
+        files: dict[RepositoryPath, Digest] = {
+            name: digest(repo_path(root, name)) for name in names if name
+        }
+        source = SourceState(
             commit=commit,
             clean=(
                 not git(root, "status", "--porcelain=v1", "--untracked-files=all")
@@ -63,11 +55,50 @@ def source_state(root: Path) -> SourceState:
             ),
             files_sha256=files,
         )
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return SourceState()
+        return SourceStateCaptureResult(
+            status=SourceStateCaptureStatus.CAPTURED,
+            source=source,
+        )
+    except ValueError as exc:
+        return SourceStateCaptureResult(
+            status=SourceStateCaptureStatus.INVALID,
+            error_type=type(exc).__name__,
+            detail=_source_capture_error_detail(exc),
+        )
+    except subprocess.CalledProcessError as exc:
+        return SourceStateCaptureResult(
+            status=SourceStateCaptureStatus.UNAVAILABLE,
+            error_type=type(exc).__name__,
+            detail=_source_capture_error_detail(exc, exc.stderr),
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return SourceStateCaptureResult(
+            status=SourceStateCaptureStatus.UNAVAILABLE,
+            error_type=type(exc).__name__,
+            detail=_source_capture_error_detail(exc),
+        )
 
 
-def committed_hashes(root: Path, commit: str) -> dict[str, str]:
+def source_state(root: Path) -> SourceState:
+    """Compatibility adapter that preserves the former empty-state failure result."""
+    capture = capture_source_state(root)
+    if capture.source is not None:
+        return capture.source
+    return SourceState()
+
+
+def require_source_state_capture(
+    capture: SourceStateCaptureResult,
+    *,
+    purpose: str,
+) -> SourceState:
+    """Require an observed identity while preserving the caller's decision context."""
+    if capture.source is None:
+        raise ValueError(f"{purpose}: {capture.failure or capture.status.value}")
+    return capture.source
+
+
+def committed_hashes(root: Path, commit: str) -> SourceHashInventory:
     """Compare against Git objects even when assume-unchanged hides local edits."""
     entries = run_git_text(root, "ls-tree", "-r", "--full-tree", "-z", commit).stdout.split("\0")
     objects: list[tuple[str, str]] = []
@@ -87,14 +118,14 @@ def committed_hashes(root: Path, commit: str) -> dict[str, str]:
         input_bytes="".join(f"{oid}\n" for _, oid in objects).encode(),
     )
     offset = 0
-    hashes: dict[str, str] = {}
+    hashes: dict[RepositoryPath, Digest] = {}
     for name, _ in objects:
         end = batch.stdout.index(b"\n", offset)
         size = int(batch.stdout[offset:end].split()[-1])
         start = end + 1
         hashes[name] = digest_bytes(batch.stdout[start : start + size])
         offset = start + size + 1
-    return hashes
+    return freeze_path_digest_inventory(hashes)
 
 
 def verify_source(observed: SourceState | None, expected: SourceState) -> None:
@@ -160,11 +191,19 @@ def verify_release_portable(
     reference: EvidenceFile,
     source: SourceState,
     project_ids: tuple[str, ...],
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> StaticPipelineReport | ScopedReleasePortableReport:
     """Preserve the evidence-service import path for portable release verification."""
     from .portable_evidence import verify_release_portable as verify
 
-    return verify(root, reference, source, project_ids)
+    return verify(
+        root,
+        reference,
+        source,
+        project_ids,
+        project_configuration_selection=project_configuration_selection,
+    )
 
 
 def verify_native(

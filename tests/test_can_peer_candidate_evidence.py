@@ -41,3 +41,12 @@ def test_can_peer_candidate_retains_the_divergence_record_and_public_fingerprint
         evidence=candidate.evidence,
     )
     assert fingerprint(candidate) == fingerprint(public_candidate)
+
+
+def test_can_peer_divergence_skips_a_pin_assigned_to_multiple_nets() -> None:
+    source = can_peer_netlist(divergent_peer=True)
+    nets = dict(source.nets)
+    nets["NET_EXTRA"] = ("u3.1",)
+    observed = source.model_copy(update={"nets": nets})
+
+    assert can_peer_assignment_divergences(observed) == ()

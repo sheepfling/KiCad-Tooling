@@ -25,7 +25,7 @@ from tests.pcb_decoupling_support import (
     snapshot,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 
 def test_wrong_net_disconnected_wrong_footprint_and_dnp_candidates_do_not_satisfy_requirement() -> (
@@ -122,6 +122,7 @@ def test_pad_inventory_order_preserves_distance_finding_and_boundary_repair_clea
     native = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-decoupling",
+        source_hashes={measured.board_path: measured.board_sha256},
         observed=NetlistContract(components={}, nets={}),
         netlist_sha256="f" * 64,
     )
@@ -164,6 +165,7 @@ def test_no_threshold_emits_reviewable_measurement_and_honors_override_and_ignor
     native = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-decoupling",
+        source_hashes={measured.board_path: measured.board_sha256},
         observed=NetlistContract(components={}, nets={}),
         netlist_sha256="f" * 64,
     )
@@ -212,3 +214,98 @@ def test_no_threshold_emits_reviewable_measurement_and_honors_override_and_ignor
     assert "42.500 um" in finding.evidence["candidate_distances"][0]
     assert blocking.status == "FAIL"
     assert ignored.status == "PASS"
+
+
+def test_changed_authored_map_blocks_coverage_even_when_netlist_is_unchanged() -> None:
+    measured_map = mapping(requirement())
+    current_map = measured_map.model_copy(update={"basis": "Updated reviewed placement scope"})
+    evidence = snapshot(distances_nm={"C1": 50000})
+    measured = coverage_report(measured_map, evidence, netlist_sha256="f" * 64)
+    native = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic-decoupling",
+        source_hashes={measured.board_path: measured.board_sha256},
+        observed=NetlistContract(components={}, nets={}),
+        netlist_sha256="f" * 64,
+    )
+
+    report = evaluate(
+        "synthetic-decoupling",
+        native,
+        DesignLintPolicy(pcb_decoupling_map=current_map),
+        pcb_decoupling_coverage=measured,
+    )
+
+    assert report.pcb_decoupling.status == "BLOCKED"
+    assert report.pcb_decoupling.map_sha256 != measured.map_sha256
+    assert report.pcb_decoupling.entries == ()
+    assert report.pcb_decoupling.issue == (
+        "Decoupling coverage does not bind the current project-authored map"
+    )
+    assert not any(item.rule_id == RULE for item in report.findings)
+
+
+@pytest.mark.parametrize(
+    ("current_netlist_sha256", "current_board_sha256", "expected_issue"),
+    (
+        (
+            "e" * 64,
+            None,
+            "Decoupling coverage differs from the current native netlist",
+        ),
+        (
+            "f" * 64,
+            "e" * 64,
+            "Decoupling coverage differs from the current PCB source",
+        ),
+    ),
+    ids=("changed-netlist", "changed-board"),
+)
+def test_changed_native_sources_block_decoupling_coverage(
+    current_netlist_sha256: str,
+    current_board_sha256: str | None,
+    expected_issue: str,
+) -> None:
+    mapped = mapping(requirement())
+    evidence = snapshot(distances_nm={"C1": 50000})
+    measured = coverage_report(mapped, evidence, netlist_sha256="f" * 64)
+    native = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic-decoupling",
+        source_hashes={
+            measured.board_path: (
+                measured.board_sha256 if current_board_sha256 is None else current_board_sha256
+            )
+        },
+        observed=NetlistContract(components={}, nets={}),
+        netlist_sha256=current_netlist_sha256,
+    )
+
+    report = evaluate(
+        "synthetic-decoupling",
+        native,
+        DesignLintPolicy(pcb_decoupling_map=mapped),
+        pcb_decoupling_coverage=measured,
+    )
+
+    assert report.pcb_decoupling.status == "BLOCKED"
+    assert report.pcb_decoupling.entries == ()
+    assert report.pcb_decoupling.issue == expected_issue
+    assert not any(item.rule_id == RULE for item in report.findings)
+
+
+def test_missing_decoupling_evidence_carries_the_current_map_identity() -> None:
+    mapped = mapping(requirement())
+    native = ContractCoachReport(
+        status="BLOCKED",
+        project_id="synthetic-decoupling",
+        issues=("Synthetic native evidence is unavailable",),
+    )
+
+    report = evaluate("synthetic-decoupling", native, DesignLintPolicy(pcb_decoupling_map=mapped))
+
+    assert report.pcb_decoupling.status == "BLOCKED"
+    assert report.pcb_decoupling.map_sha256 is not None
+    assert report.pcb_decoupling.issue == (
+        "Source-bound native PCB geometry was not supplied for the decoupling map"
+    )

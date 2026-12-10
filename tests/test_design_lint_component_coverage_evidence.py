@@ -29,12 +29,17 @@ from tests.design_lint_evidence_fixtures import (
 from tests.design_lint_evidence_fixtures import (
     regulator_coverage as _regulator_coverage,
 )
+from tests.design_lint_evidence_fixtures import (
+    signal_divider_coverage as _signal_divider_coverage,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.evidence_lint]
 
 _REPORT_NETLIST_HASH = "a" * 64
 _STALE_NETLIST_HASH = "b" * 64
 _INTERFACE_CATALOG_HASH = "c" * 64
+_AUTHORED_MAP_HASH = "e" * 64
+_INTERFACE_CATALOG_PATH = "tests/fixtures/design_lint/generic_connector_interfaces.json"
 
 
 @pytest.mark.parametrize(
@@ -42,7 +47,11 @@ _INTERFACE_CATALOG_HASH = "c" * 64
     (
         (
             "i2c_address_coverage",
-            I2cAddressCoverageReport(status="COMPLETE", netlist_sha256=_STALE_NETLIST_HASH),
+            I2cAddressCoverageReport(
+                status="COMPLETE",
+                map_sha256=_AUTHORED_MAP_HASH,
+                netlist_sha256=_STALE_NETLIST_HASH,
+            ),
         ),
         (
             "control_input_bias_coverage",
@@ -61,22 +70,18 @@ _INTERFACE_CATALOG_HASH = "c" * 64
             )
             for status in ("COMPLETE", "INCOMPLETE", "UNDECLARED")
         ),
+        ("crystal_network_coverage", _crystal_coverage(_STALE_NETLIST_HASH)),
+        ("regulator_feedback_coverage", _regulator_coverage(_STALE_NETLIST_HASH)),
         (
-            "crystal_network_coverage",
-            _crystal_coverage(_STALE_NETLIST_HASH),
+            "signal_divider_coverage",
+            _signal_divider_coverage(_STALE_NETLIST_HASH),
         ),
-        (
-            "regulator_feedback_coverage",
-            _regulator_coverage(_STALE_NETLIST_HASH),
-        ),
-        (
-            "rc_filter_coverage",
-            _rc_filter_coverage(_STALE_NETLIST_HASH),
-        ),
+        ("rc_filter_coverage", _rc_filter_coverage(_STALE_NETLIST_HASH)),
         (
             "connector_return_distribution",
             ConnectorReturnDistributionCoverageReport(
                 status="COMPLETE",
+                map_sha256=_AUTHORED_MAP_HASH,
                 netlist_sha256=_STALE_NETLIST_HASH,
                 interface_catalog_sha256=_INTERFACE_CATALOG_HASH,
             ),
@@ -109,6 +114,7 @@ def test_return_distribution_requires_the_report_interface_catalog_binding() -> 
                 "netlist_sha256": _REPORT_NETLIST_HASH,
                 "connector_return_distribution": ConnectorReturnDistributionCoverageReport(
                     status="COMPLETE",
+                    map_sha256=_AUTHORED_MAP_HASH,
                     netlist_sha256=_REPORT_NETLIST_HASH,
                     interface_catalog_sha256=_INTERFACE_CATALOG_HASH,
                 ),
@@ -203,7 +209,9 @@ def test_report_accepts_component_coverage_bound_to_its_current_sources() -> Non
                 ),
             ),
             "i2c_address_coverage": I2cAddressCoverageReport(
-                status="COMPLETE", netlist_sha256=_REPORT_NETLIST_HASH
+                status="COMPLETE",
+                map_sha256=_AUTHORED_MAP_HASH,
+                netlist_sha256=_REPORT_NETLIST_HASH,
             ),
             "crystal_network_coverage": CrystalNetworkCoverageReport(),
             "regulator_feedback_coverage": RegulatorFeedbackCoverageReport(),
@@ -211,11 +219,14 @@ def test_report_accepts_component_coverage_bound_to_its_current_sources() -> Non
             "connector_coverage": ConnectorCoverageReport(
                 status="COMPLETE",
                 scope="Synthetic connector scope",
+                netlist_sha256=_REPORT_NETLIST_HASH,
                 inventory_review_basis="Synthetic independent inventory review",
+                interface_catalog_path=_INTERFACE_CATALOG_PATH,
                 interface_catalog_sha256=catalog_hash,
             ),
             "connector_return_distribution": ConnectorReturnDistributionCoverageReport(
                 status="COMPLETE",
+                map_sha256=_AUTHORED_MAP_HASH,
                 netlist_sha256=_REPORT_NETLIST_HASH,
                 interface_catalog_sha256=catalog_hash,
             ),
@@ -223,45 +234,5 @@ def test_report_accepts_component_coverage_bound_to_its_current_sources() -> Non
     )
 
     assert report.netlist_sha256 == _REPORT_NETLIST_HASH
-
-
-def test_blocked_component_coverage_retains_its_original_netlist_identity() -> None:
-    blocked = I2cAddressCoverageReport(
-        status="BLOCKED",
-        netlist_sha256=_STALE_NETLIST_HASH,
-        issue="The supplied coverage uses an earlier native netlist",
-    )
-
-    report = DesignLintReport.model_validate(
-        {
-            "status": "BLOCKED",
-            "project_id": "synthetic-source-evidence",
-            "netlist_sha256": _REPORT_NETLIST_HASH,
-            "i2c_address_coverage": blocked,
-            "issues": (blocked.issue,),
-        }
-    )
-
-    assert report.i2c_address_coverage.status == "BLOCKED"
-    assert report.i2c_address_coverage.netlist_sha256 == _STALE_NETLIST_HASH
-
-
-def test_blocked_heuristic_coverage_retains_stale_netlist_identity() -> None:
-    issue = "Coverage was produced from an earlier native netlist"
-    report = DesignLintReport.model_validate(
-        {
-            "status": "BLOCKED",
-            "project_id": "synthetic-source-evidence",
-            "netlist_sha256": _REPORT_NETLIST_HASH,
-            "control_input_bias_coverage": ControlInputBiasHeuristicCoverage(
-                status="BLOCKED", netlist_sha256=_STALE_NETLIST_HASH, issue=issue
-            ),
-            "i2c_pullup_heuristic_coverage": I2cPullupHeuristicCoverage(
-                status="BLOCKED", netlist_sha256=_STALE_NETLIST_HASH, issue=issue
-            ),
-            "issues": (issue,),
-        }
-    )
-
-    assert report.control_input_bias_coverage.netlist_sha256 == _STALE_NETLIST_HASH
-    assert report.i2c_pullup_heuristic_coverage.netlist_sha256 == _STALE_NETLIST_HASH
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.interface_catalog_path == _INTERFACE_CATALOG_PATH

@@ -59,9 +59,11 @@ class LintGateScope:
             )
         if self.area is None:
             raise ValueError("lint gate scope has no selector")
-        if self.area in {"design_lint", "architecture"}:
+        if self.area == "design_lint":
             return self.area
-        return f"design_lint and {self.area}"
+        if self.area == "architecture":
+            return "architecture or (design_lint and rule_gate_integrity)"
+        return f"design_lint and ({self.area} or rule_gate_integrity)"
 
 
 def configured_native_fixtures(repository: Path) -> frozenset[str]:

@@ -14,6 +14,8 @@ from .connector_identity import (
 from .design_lint_connector_footprint_named_divergence_evidence import (
     ConnectorFootprintNamedDivergenceCandidate,
     connector_footprint_named_divergence_candidate,
+    connector_footprint_named_divergence_message,
+    connector_footprint_named_divergence_subject,
 )
 
 RULE_ID: Literal["connector.footprint_named_power_output_assignment_divergence"] = (
@@ -50,19 +52,11 @@ def evaluate_footprint_named_power_output_assignment_divergence(
         connector_footprint_named_divergence_candidate(
             item,
             RULE_ID,
-            subject=f"{item.value} [{item.footprint}] pin {item.pin_number} ({item.pin_function})",
-            message=(
-                "Fitted connectors with distinct native symbols share the same value, footprint, "
-                "complete pin inventory, and matching per-pin metadata. This explicitly named "
-                "power-output contact is assigned to different nets while a separate contact has "
-                "one common assigned net. Review the approved pinout and intended output-domain "
-                "separation; similarity does not prove the assignments are wrong or should be "
-                "joined."
-                + (
-                    " The comparison is scoped to a source-reviewed peer-assignment group."
-                    if item.peer_assignment_group is not None
-                    else ""
-                )
+            subject=connector_footprint_named_divergence_subject(
+                item.value, item.footprint, item.pin_number, item.pin_function
+            ),
+            message=connector_footprint_named_divergence_message(
+                RULE_ID, item.peer_assignment_group
             ),
         )
         for item in anchored

@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.contracts import write_model
-from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CheckEvidence,
@@ -21,8 +20,11 @@ from kicad_tooling.hwrepo.models import (
     ProjectKind,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_by_id,
+)
 from kicad_tooling.validate import hashes
-from tests.support import reference_root
+from tests.support import commit_test_baseline, initialize_git, reference_root
 
 NETLIST = """<export>
   <components>
@@ -82,8 +84,11 @@ def create_contract_coach_workspace() -> ContractCoachWorkspace:
     temporary = tempfile.TemporaryDirectory(prefix="contract-coach-")
     root = Path(temporary.name).resolve() / "source"
     shutil.copytree(reference_root(), root, ignore=shutil.ignore_patterns(".git"))
+    initialize_git(root)
+    commit_test_baseline(root)
     project_id = "controller"
-    config = load_config(root, f"examples/projects/{project_id}/project.json")
+    configuration_sources = capture_project_configuration_by_id(root, project_id)
+    config = configuration_sources.config
     native = root / "build/native/controller"
     native.mkdir(parents=True)
     (native / "netlist.xml").write_text(NETLIST, encoding="utf-8")
@@ -102,6 +107,10 @@ def create_contract_coach_workspace() -> ContractCoachWorkspace:
                 observed_version=config.kicad_version,
                 image=config.image,
             ),
+            "project_configuration_sources": CheckEvidence(
+                status="PASS",
+                source_hashes=configuration_sources.source_hashes,
+            ),
             "netlist": CheckEvidence(
                 status="FAIL", returncode=0, error="Independent contract differs"
             ),
@@ -111,6 +120,7 @@ def create_contract_coach_workspace() -> ContractCoachWorkspace:
             "netlist.xml": digest(native / "netlist.xml"),
             "netlist.command.json": digest(native / "netlist.command.json"),
         },
+        toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
     )
     write_model(native / "summary.json", summary)
     return ContractCoachWorkspace(temporary, root, project_id, config, native, summary)

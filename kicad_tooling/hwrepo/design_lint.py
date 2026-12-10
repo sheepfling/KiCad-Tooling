@@ -6,7 +6,8 @@ from pathlib import Path
 
 from .design_lint_candidate_aggregation import candidates, fingerprint
 from .design_lint_catalog import rule_catalog
-from .design_lint_evaluator import evaluate
+from .design_lint_evaluation_types import DesignLintEvaluationRequest
+from .design_lint_evaluator import evaluate, evaluate_request
 from .design_lint_inspection_models import DesignLintInspectionRequest
 from .design_lint_project_inspection import inspect_design_lint_request
 from .design_lint_reconciliation import reconcile_design_lint_reports
@@ -15,8 +16,10 @@ from .design_lint_report_models import DesignLintReport
 from .design_lint_text_report import text_report
 
 __all__ = [
+    "DesignLintEvaluationRequest",
     "candidates",
     "evaluate",
+    "evaluate_request",
     "fingerprint",
     "inspect_request",
     "inspect_summary",

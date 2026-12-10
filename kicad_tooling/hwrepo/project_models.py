@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from enum import Enum
-from typing import Annotated, Literal, TypeAlias
+from types import MappingProxyType
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, model_validator
+from pydantic import Field, PlainSerializer, model_validator
 
 from .connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .design_lint_policy_models import DesignLintPolicy
 from .model_primitives import (
-    Digest,
     Identifier,
     NetName,
     NonEmptyText,
@@ -20,6 +20,62 @@ from .model_primitives import (
     StrictModel,
 )
 from .netlist_contract_models import ComponentContract
+from .report_status import require_pass_fail_status_matches_issues
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
+
+
+def serialize_excluded_path_inventory(value: Mapping[RepositoryPath, str]) -> dict[str, str]:
+    return dict(value)
+
+
+ExcludedPathInventory: TypeAlias = Annotated[
+    Mapping[RepositoryPath, str],
+    PlainSerializer(
+        serialize_excluded_path_inventory,
+        return_type=dict[str, str],
+        when_used="always",
+    ),
+]
+
+
+def serialize_project_component_contracts(
+    value: Mapping[Identifier, ComponentContract],
+) -> dict[Identifier, ComponentContract]:
+    return dict(value)
+
+
+def serialize_project_net_membership(
+    value: Mapping[NetName, tuple[Reference, ...]],
+) -> dict[NetName, tuple[Reference, ...]]:
+    return dict(value)
+
+
+ProjectComponentContractIndex: TypeAlias = Annotated[
+    Mapping[Identifier, ComponentContract],
+    PlainSerializer(
+        serialize_project_component_contracts,
+        return_type=dict[str, ComponentContract],
+        when_used="always",
+    ),
+]
+ProjectNetMembershipIndex: TypeAlias = Annotated[
+    Mapping[NetName, tuple[Reference, ...]],
+    PlainSerializer(
+        serialize_project_net_membership,
+        return_type=dict[str, tuple[str, ...]],
+        when_used="always",
+    ),
+]
+
+
+def freeze_project_validation_indexes(
+    components: Mapping[Identifier, ComponentContract],
+    nets: Mapping[NetName, tuple[Reference, ...]],
+) -> tuple[ProjectComponentContractIndex, ProjectNetMembershipIndex]:
+    return (
+        MappingProxyType(dict(components)),
+        MappingProxyType({net: tuple(references) for net, references in nets.items()}),
+    )
 
 
 class ToolchainRecord(StrictModel):
@@ -116,9 +172,16 @@ class PcbValidationContract(StrictModel):
     """Native checks and independent electrical contract for a board deliverable."""
 
     kind: Literal[ProjectKind.PCB]
-    components: Mapping[Identifier, ComponentContract]
-    nets: Mapping[NetName, tuple[Reference, ...]]
+    components: ProjectComponentContractIndex
+    nets: ProjectNetMembershipIndex
     expected_ignored_checks: IgnoredChecks
+
+    @model_validator(mode="after")
+    def freeze_contract_indexes(self) -> Self:
+        components, nets = freeze_project_validation_indexes(self.components, self.nets)
+        object.__setattr__(self, "components", components)
+        object.__setattr__(self, "nets", nets)
+        return self
 
 
 class PcbOnlyValidationContract(StrictModel):
@@ -132,9 +195,16 @@ class SchematicValidationContract(StrictModel):
     """Native checks for a schematic-only deliverable with no manufactured PCB."""
 
     kind: Literal[ProjectKind.SCHEMATIC]
-    components: Mapping[Identifier, ComponentContract] = Field(default_factory=dict)
-    nets: Mapping[NetName, tuple[Reference, ...]] = Field(default_factory=dict)
+    components: ProjectComponentContractIndex = Field(default_factory=dict)
+    nets: ProjectNetMembershipIndex = Field(default_factory=dict)
     expected_ignored_checks: IgnoredChecks
+
+    @model_validator(mode="after")
+    def freeze_contract_indexes(self) -> Self:
+        components, nets = freeze_project_validation_indexes(self.components, self.nets)
+        object.__setattr__(self, "components", components)
+        object.__setattr__(self, "nets", nets)
+        return self
 
 
 class ProductTraceabilityValidationContract(StrictModel):
@@ -184,7 +254,7 @@ class HarnessInterfaceValidationContract(ProductTraceabilityValidationContract):
         return self
 
 
-ProjectValidationContract = Annotated[
+ProjectValidationContract: TypeAlias = Annotated[
     PcbValidationContract
     | PcbOnlyValidationContract
     | SchematicValidationContract
@@ -236,6 +306,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_keepout_map is not None
                 or self.design_lint.pcb_rf_module_antenna_map is not None
                 or self.design_lint.pcb_touch_pad_clearance_map is not None
+                or self.design_lint.pcb_thermal_via_map is not None
             )
             and self.kind is not ProjectKind.PCB
         ):
@@ -341,6 +412,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_keepout_map is not None
                 or self.design_lint.pcb_rf_module_antenna_map is not None
                 or self.design_lint.pcb_touch_pad_clearance_map is not None
+                or self.design_lint.pcb_thermal_via_map is not None
             )
             and self.validation.kind is not ProjectKind.PCB
         ):
@@ -354,6 +426,11 @@ class ProjectScaffoldReport(StrictModel):
     issues: tuple[str, ...] = ()
     next_step: str = "Create the native KiCad design, then complete the test contract and run kicad_tooling.verify."
 
+    @model_validator(mode="after")
+    def validate_status_against_issues(self) -> Self:
+        require_pass_fail_status_matches_issues(self.status, self.issues, "scaffold")
+        return self
+
 
 class ProjectImportReport(StrictModel):
     """Import receipt; copying source is separate from accepting its engineering checks."""
@@ -362,11 +439,22 @@ class ProjectImportReport(StrictModel):
     directory: str
     source_project: str
     dry_run: bool
-    copied_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    excluded: Mapping[RepositoryPath, str] = Field(default_factory=dict)
+    copied_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+    excluded: ExcludedPathInventory = Field(default_factory=dict)
     issues: tuple[str, ...] = ()
     review_required: Literal[True] = True
     next_step: str = "Review dependencies, populate independent test expectations, then run kicad_tooling.verify. Import does not approve the design."
+
+    @model_validator(mode="after")
+    def freeze_import_inventories(self) -> Self:
+        object.__setattr__(self, "copied_sha256", freeze_path_digest_inventory(self.copied_sha256))
+        object.__setattr__(self, "excluded", MappingProxyType(dict(self.excluded)))
+        return self
+
+    @model_validator(mode="after")
+    def validate_status_against_issues(self) -> Self:
+        require_pass_fail_status_matches_issues(self.status, self.issues, "import")
+        return self
 
 
 class KiCadForeignImportSummary(StrictModel):

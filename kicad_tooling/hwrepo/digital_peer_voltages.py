@@ -5,6 +5,7 @@ from __future__ import annotations
 from .digital_peer_voltage_models import DigitalPeerPinRequirement, DigitalPeerVoltageAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 from .serial_heuristics import logic_direction_check
 
 
@@ -12,18 +13,9 @@ def digital_peer_voltage_checks(
     spec: DigitalPeerVoltageAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare mapped output/input limits only when native topology matches."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.known_pin_keys
     components = {
         reference.casefold(): component for reference, component in observed.components.items()
     }
@@ -50,7 +42,7 @@ def digital_peer_voltage_checks(
         key = endpoint.pin.casefold()
         if key not in known_pins:
             return f"{endpoint.pin} is absent from the native symbol pin inventory"
-        actual = pin_nets.get(key, set())
+        actual = pin_nets.get(key, frozenset())
         if actual != {endpoint.net}:
             assigned = ", ".join(sorted(actual)) if actual else "unconnected"
             return f"{endpoint.pin} is assigned to {assigned}; expected {endpoint.net}"

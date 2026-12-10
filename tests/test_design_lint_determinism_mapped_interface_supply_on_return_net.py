@@ -8,7 +8,13 @@ from tests.design_lint_fixtures.hashseed_reports import hashseed_probe_reports
 
 RULE_ID = "connector.mapped_interface_supply_on_return_net"
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
+]
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

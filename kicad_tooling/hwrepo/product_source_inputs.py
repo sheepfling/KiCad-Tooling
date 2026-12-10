@@ -40,6 +40,18 @@ class ProductSourceIdentity:
 
 
 @dataclass(frozen=True, slots=True)
+class ProductSourceCapture:
+    """Validated product identity paired with the exact bytes read from its source."""
+
+    source: ProductSourceIdentity
+    content: bytes
+
+    def __post_init__(self) -> None:
+        if hashlib.sha256(self.content).hexdigest() != self.source.sha256:
+            raise ValueError("Product source bytes differ from their captured identity")
+
+
+@dataclass(frozen=True, slots=True)
 class ProductRecordInput:
     """Captured state for one selected product-index entry."""
 
@@ -166,14 +178,20 @@ def capture_product_record(root: Path, entry: ProductIndexEntry) -> ProductRecor
     return result
 
 
-def read_product_source(
-    path: Path, repository_path: RepositoryPath
-) -> tuple[ProductSourceIdentity, bytes]:
-    """Compatibility read for a required product source and its original bytes."""
+def capture_product_source(path: Path, repository_path: RepositoryPath) -> ProductSourceCapture:
+    """Read a required product source as one named, byte-bound capture."""
     result, content = _read_product_record(path, repository_path, "product")
     if result.source is None or content is None:
         raise ValueError(f"{repository_path}: {result.issue or result.state.lower()}")
-    return result.source, content
+    return ProductSourceCapture(source=result.source, content=content)
+
+
+def read_product_source(
+    path: Path, repository_path: RepositoryPath
+) -> tuple[ProductSourceIdentity, bytes]:
+    """Compatibility adapter returning the source identity and original bytes."""
+    capture = capture_product_source(path, repository_path)
+    return capture.source, capture.content
 
 
 def require_product_file_current(root: Path, source: ProductFileIdentity) -> None:

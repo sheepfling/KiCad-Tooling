@@ -11,18 +11,14 @@ from .design_lint_usb_data_polarity_candidate_evidence import (
     usb_data_polarity_side,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 RULE_ID = USB_DATA_POLARITY_RULE_ID
 
 
 def usb_data_polarity_label_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Find fitted USB data pins whose native function conflicts with a recognized net name."""
-    pins_by_net: dict[str, set[str]] = {}
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pins_by_net.setdefault(net, set()).add(pin)
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = netlist_exact_pin_net_index(observed)
 
     functions = {
         pin: identity
@@ -36,7 +32,7 @@ def usb_data_polarity_label_candidates(observed: NetlistContract) -> tuple[Candi
         if not separator or reference.casefold() in dnp_references:
             continue
         pin_identity = functions[pin]
-        assigned_nets = nets_by_pin.get(pin, set())
+        assigned_nets = nets_by_pin.get(pin, frozenset())
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
@@ -51,7 +47,7 @@ def usb_data_polarity_label_candidates(observed: NetlistContract) -> tuple[Candi
             other_pin != pin
             and other_pin.rpartition(".")[0] == reference
             and identity == (pin_identity[0], net_identity[1])
-            for other_pin in pins_by_net.get(net, ())
+            for other_pin in observed.nets.get(net, ())
             if (identity := functions.get(other_pin)) is not None
         )
         if same_symbol_opposite:

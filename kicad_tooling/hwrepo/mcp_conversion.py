@@ -7,7 +7,7 @@ from pathlib import Path
 from . import foreign_pcb
 from .contracts import repo_path
 from .doctor import NativeRunner
-from .models import ForeignFormat, ForeignPcbReport
+from .foreign_pcb_models import ForeignFormat, ForeignPcbReport
 
 
 def source_path(root: Path, source: str, import_roots: tuple[Path, ...]) -> Path:

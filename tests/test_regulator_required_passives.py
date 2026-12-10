@@ -9,7 +9,10 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_power_candidates import scan_power_candidates
-from kicad_tooling.hwrepo.design_lint_power_inputs import PowerCandidateInputs
+from kicad_tooling.hwrepo.design_lint_power_inputs import (
+    PowerCandidateInputs,
+    PowerCandidateScanInputs,
+)
 from kicad_tooling.hwrepo.design_lint_power_regulator_passives import (
     regulator_required_passive_candidates,
 )
@@ -144,7 +147,9 @@ def test_regulator_passive_rule_is_routed_through_power_candidate_group() -> Non
         ic_decoupling_map=None,
         regulator_passive_topology_map=topology_map(),
     )
-    findings = scan_power_candidates(regulator_netlist(), power_inputs)
+    findings = scan_power_candidates(
+        PowerCandidateScanInputs(observed=regulator_netlist(), power=power_inputs)
+    )
     assert any(item.rule_id == RULE_ID for item in findings)
 
     root = Path(__file__).parents[1] / "kicad_tooling" / "hwrepo"
@@ -166,12 +171,99 @@ def test_regulator_passive_rule_is_routed_through_power_candidate_group() -> Non
         and isinstance(node.func, ast.Name)
         and node.func.id == "scan_power_candidates"
     )
-    assert len(power_scan_call.args) >= 2
-    power_argument = power_scan_call.args[1]
-    assert isinstance(power_argument, ast.Attribute)
-    assert isinstance(power_argument.value, ast.Name)
-    assert power_argument.value.id == "inputs"
-    assert power_argument.attr == "power"
+    assert len(power_scan_call.args) == 1
+    request_argument = power_scan_call.args[0]
+    assert isinstance(request_argument, ast.Call)
+    assert isinstance(request_argument.func, ast.Name)
+    assert request_argument.func.id == "PowerCandidateScanInputs"
+    assert {keyword.arg for keyword in request_argument.keywords if keyword.arg is not None} == {
+        "observed",
+        "power",
+        "reviewed_connector_references",
+        "peer_unconnected_power_output_pins",
+        "netlist_sha256",
+    }
+
+
+def test_power_scan_request_freezes_review_context() -> None:
+    request = PowerCandidateScanInputs(
+        observed=regulator_netlist(),
+        power=PowerCandidateInputs(
+            component_role_map=None,
+            power_path_map=None,
+            power_sequence_map=None,
+            oscillator_output_path_map=None,
+            ic_decoupling_map=None,
+        ),
+        reviewed_connector_references=("J1",),
+        peer_unconnected_power_output_pins=frozenset({"U1.2"}),
+    )
+    assert request.reviewed_connector_references == ("J1",)
+    assert request.peer_unconnected_power_output_pins == frozenset({"U1.2"})
+    with pytest.raises(AttributeError):
+        request.reviewed_connector_references = ()
+
+
+@pytest.mark.architecture
+def test_regulator_passive_checks_share_one_typed_pin_net_index() -> None:
+    owner = Path(__file__).parents[1] / "kicad_tooling" / "hwrepo" / "regulator_passive_checks.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    imported = {
+        alias.name
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        and node.level == 1
+        and node.module == "netlist_pin_assignments"
+        for alias in node.names
+    }
+    assert {
+        "NetlistPinNetIndex",
+        "netlist_pin_net_index",
+        "netlist_pin_nets_sorted",
+    } <= imported
+
+    component_issues = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_component_issues"
+    )
+    scan = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "regulator_passive_topology_issues"
+    )
+    parameters = {argument.arg: argument.annotation for argument in component_issues.args.args}
+    assert isinstance(parameters["pin_net_index"], ast.Name)
+    assert parameters["pin_net_index"].id == "NetlistPinNetIndex"
+
+    component_calls = [
+        node
+        for node in ast.walk(scan)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "_component_issues"
+    ]
+    assert component_calls
+    assert all(len(call.args) == 3 for call in component_calls)
+    scan_calls = [
+        node.func.id
+        for node in ast.walk(scan)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    ]
+    assert scan_calls.count("netlist_pin_net_index") == 1
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "netlist_pin_nets_sorted"
+        for node in ast.walk(component_issues)
+    )
+    assert not any(
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "observed"
+        and node.attr == "nets"
+        for node in ast.walk(component_issues)
+    )
 
 
 def with_alternate_passive(source):

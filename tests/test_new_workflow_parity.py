@@ -15,6 +15,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import write_model
@@ -84,11 +85,12 @@ class NewWorkflowParityTests(unittest.IsolatedAsyncioTestCase):
             if path.is_file() and "build" not in path.parts
         }
 
+    @pytest.mark.parity_lint
     async def test_saved_electrical_charts_and_suite_match_cli(self) -> None:
         fixture = chart_fixture.ElectricalChartsTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        analysis = fixture.complete()
+        analysis = fixture.complete_with_delay_vectors()
         root = fixture.root
         source = Path(analysis.run_directory).relative_to(root).as_posix()
         process = await asyncio.to_thread(
@@ -153,6 +155,52 @@ class NewWorkflowParityTests(unittest.IsolatedAsyncioTestCase):
                     for item in mcp.cases
                 ],
             )
+            cli_edges = (root / "build/electrical-charts/cli/edges.html").read_text()
+            mcp_edges = Path(mcp.run_directory, "edges.html").read_text()
+            cli_passband = (root / "build/electrical-charts/cli/passband.html").read_text()
+            mcp_passband = Path(mcp.run_directory, "passband.html").read_text()
+            waveform_case = fixture.contract.high_frequency.waveforms[0]
+            sweep_case = fixture.contract.high_frequency.sweeps[0]
+            for label, bindings in (
+                ("Bound design source SHA-256", waveform_case.source_sha256),
+                ("Bound model input SHA-256", waveform_case.model_sha256),
+            ):
+                self.assertIn(label, cli_edges)
+                self.assertIn(label, mcp_edges)
+                for path, sha256 in bindings.items():
+                    self.assertIn(path, cli_edges)
+                    self.assertIn(sha256, cli_edges)
+                    self.assertIn(path, mcp_edges)
+                    self.assertIn(sha256, mcp_edges)
+            for page in (cli_edges, mcp_edges):
+                self.assertIn("SYNTHETIC EXAMPLE ONLY", page)
+                self.assertIn(waveform_case.basis, page)
+                for label, value in (
+                    ("High-frequency basis", fixture.contract.high_frequency.basis),
+                    (
+                        "Authored reference frequency (Hz)",
+                        str(fixture.contract.high_frequency.frequency_hz),
+                    ),
+                    (
+                        "Authored rise time (s)",
+                        str(fixture.contract.high_frequency.rise_time_s),
+                    ),
+                ):
+                    self.assertIn(label, page)
+                    self.assertIn(value, page)
+                self.assertIn('"role":"trigger"', page)
+                self.assertIn('"role":"target"', page)
+                self.assertIn("edge-delay:trigger", page)
+                self.assertIn("Requirements SHA-256", page)
+                self.assertIn("Design source state at chart export", page)
+                self.assertIn("Model input state at chart export", page)
+                self.assertIn("does not locate the event time", page)
+            for page in (cli_passband, mcp_passband):
+                self.assertIn("SYNTHETIC EXAMPLE ONLY", page)
+                self.assertIn(sweep_case.basis, page)
+                self.assertIn("gain · db(v(out)/v(in))", page)
+                self.assertIn("Authored reference frequency (Hz)", page)
+                self.assertIn(str(fixture.contract.high_frequency.frequency_hz), page)
             self.assertEqual(cli.source_report_sha256, mcp.source_report_sha256)
             self.assertEqual(cli.viewer_index, mcp.viewer_index)
             self.assertEqual(cli.status, mcp.status)
@@ -214,6 +262,7 @@ class NewWorkflowParityTests(unittest.IsolatedAsyncioTestCase):
             )
             self.assertTrue(outside.is_error)
 
+    @pytest.mark.parity_lint
     async def test_exact_cad_lookup_preview_and_apply_match_cli(self) -> None:
         cli_fixture, cli_source = self.cad_fixture()
         mcp_fixture, mcp_source = self.cad_fixture()
@@ -307,6 +356,7 @@ class NewWorkflowParityTests(unittest.IsolatedAsyncioTestCase):
                 "BLOCKED",
             )
 
+    @pytest.mark.parity_lint
     async def test_network_permission_and_step_review_match_cli(self) -> None:
         fixture, source = self.cad_fixture()
         root = fixture.root

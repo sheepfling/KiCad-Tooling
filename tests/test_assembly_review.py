@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 from mcp import Client
+from pydantic import ValidationError
 
+from kicad_tooling.hwrepo import assembly_review as assembly_review_module
 from kicad_tooling.hwrepo.assembly_review import build_assembly_review
 from kicad_tooling.hwrepo.assembly_review_models import (
     AssemblyPlacement,
@@ -21,6 +23,7 @@ from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import ModelInventoryReport, ThreeDReport
+from kicad_tooling.hwrepo.project_configuration_sources import ProjectConfigurationSources
 from kicad_tooling.validate import hashes
 from tests.mcp_parity_support import McpParityHarness, parity_workspace, run_mcp_parity
 
@@ -31,7 +34,12 @@ ENCLOSURE = (Path(__file__).parent / "fixtures/three_d_enclosure.glb").read_byte
 
 
 def inputs(
-    root: Path, island: Path, *, placement: bool = True, enclosure: bool = True
+    root: Path,
+    island: Path,
+    *,
+    placement: bool = True,
+    enclosure: bool = True,
+    model_inventory: bool = True,
 ) -> tuple[Path, Path]:
     config = load_config(root, "examples/projects/controller/project.json")
     source = hashes(root, config.source_roots)
@@ -48,13 +56,17 @@ def inputs(
         kicad_version=config.kicad_version,
         board=board,
         source_sha256=source,
-        models=ModelInventoryReport(
-            project_id="controller",
-            board=board,
-            status="READY",
-            footprints=(),
-            findings=(),
-            next_actions=(),
+        models=(
+            ModelInventoryReport(
+                project_id="controller",
+                board=board,
+                status="READY",
+                footprints=(),
+                findings=(),
+                next_actions=(),
+            )
+            if model_inventory
+            else None
         ),
         artifacts_sha256={"board.glb": digest(directory / "board.glb")},
     )
@@ -116,6 +128,48 @@ def test_explicit_overlay_retains_exact_models_frames_and_transform(tmp_path: Pa
     assert "https://" not in html and "http://" not in html
     assert read_model(directory / "assembly-review.json", AssemblyReviewReport) == report
     assert all(digest(directory / name) == sha for name, sha in report.artifacts_sha256.items())
+    assert not isinstance(report.source_hashes, dict)
+    assert not isinstance(report.artifacts_sha256, dict)
+    with pytest.raises(TypeError):
+        report.artifacts_sha256["other.html"] = "c" * 64  # type: ignore[index]
+
+    source_index = dict(report.source_hashes)
+    artifact_index = dict(report.artifacts_sha256)
+    validated = AssemblyReviewReport.model_validate(
+        {
+            **report.model_dump(),
+            "source_hashes": source_index,
+            "artifacts_sha256": artifact_index,
+        }
+    )
+    source_index.clear()
+    artifact_index.clear()
+    assert validated.source_hashes == report.source_hashes
+    assert validated.artifacts_sha256 == report.artifacts_sha256
+    assert not isinstance(validated.source_hashes, dict)
+    assert not isinstance(validated.artifacts_sha256, dict)
+    serialized = validated.model_dump(mode="json")
+    assert serialized["source_hashes"] == dict(validated.source_hashes)
+    assert serialized["artifacts_sha256"] == dict(validated.artifacts_sha256)
+    invalid_model_status = {**serialized, "model_status": "UNKNOWN"}
+    with pytest.raises(ValidationError, match="model_status"):
+        AssemblyReviewReport.model_validate(invalid_model_status)
+    with pytest.raises(TypeError):
+        validated.source_hashes["projects/controller/extra.kicad_sch"] = "a" * 64  # type: ignore[index]
+    with pytest.raises(TypeError):
+        validated.artifacts_sha256["other.html"] = "b" * 64  # type: ignore[index]
+
+
+def test_missing_model_inventory_keeps_not_recorded_status(tmp_path: Path) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    receipt, contract = inputs(root, island, model_inventory=False)
+
+    report = build_assembly_review(root, "controller", receipt, contract)
+
+    assert report.status == "REVIEW"
+    assert report.model_status == "NOT_RECORDED"
+    saved = read_model(Path(report.output_directory) / "assembly-review.json", AssemblyReviewReport)
+    assert saved.model_status == "NOT_RECORDED"
 
 
 @pytest.mark.parametrize("missing", ["placement", "enclosure"])
@@ -147,6 +201,28 @@ def test_stale_and_incompatible_contracts_are_rejected(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="current source"):
         build_assembly_review(root, "controller", receipt, path)
+
+
+def test_toolchain_catalog_change_after_capture_blocks_assembly_review(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    receipt, contract = inputs(root, island)
+    capture = assembly_review_module.capture_project_configuration_by_id
+
+    def capture_then_change_catalog(root: Path, project_id: str) -> ProjectConfigurationSources:
+        sources = capture(root, project_id)
+        catalog = root / sources.toolchains_catalog_source.path
+        catalog.write_bytes(catalog.read_bytes() + b" ")
+        return sources
+
+    monkeypatch.setattr(
+        assembly_review_module,
+        "capture_project_configuration_by_id",
+        capture_then_change_catalog,
+    )
+    with pytest.raises(ValueError, match="Assembly review configuration source changed"):
+        build_assembly_review(root, "controller", receipt, contract)
 
 
 def test_stale_or_invalid_enclosure_is_reported_without_overlay(tmp_path: Path) -> None:
@@ -275,5 +351,6 @@ class _AssemblyParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_assembly_review_parity() -> None:
     run_mcp_parity(_AssemblyParity, "_case_test_cli_mcp_assembly_review_parity")

@@ -12,16 +12,16 @@ from .connectivity_view_models import (
     ComponentNeighborhood,
     ConnectivityPin,
     ConnectivityViewReport,
+    ConnectivityViewRequest,
 )
-from .contract_coach import receipt_directory
 from .contracts import write_model
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .electrical_view_evidence import load_electrical_view_evidence
 from .evidence import digest
-from .grounding_models import GroundingAnalysis
 from .netlist_contract_models import NetlistContract
 from .netlist_membership import net_pin_membership
-from .power_connectivity_models import PowerConnectivityAnalysis
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 MAX_SELECTED_PINS = 300
 MAX_COMPONENTS = 150
@@ -34,13 +34,15 @@ def _authored(
     """Collect only exact, explicit ground and power membership for this net."""
     roles: list[str] = []
     pins: list[str] = []
-    if isinstance(contract.grounding, GroundingAnalysis):
-        for domain in contract.grounding.domains:
+    grounding = contract.grounding
+    if grounding.mode == "required":
+        for domain in grounding.domains:
             if domain.net == net:
                 roles.append(f"GROUND_DOMAIN:{domain.net}")
                 pins.extend(domain.pins)
-    if isinstance(contract.power_connectivity, PowerConnectivityAnalysis):
-        for rail in contract.power_connectivity.rails:
+    power_connectivity = contract.power_connectivity
+    if power_connectivity is not None and power_connectivity.mode == "required":
+        for rail in power_connectivity.rails:
             if rail.net == net:
                 roles.append(f"POWER_RAIL:{rail.id}")
                 pins.extend(
@@ -120,12 +122,11 @@ def _neighborhoods(net: str, observed: NetlistContract | None) -> tuple[Componen
     return tuple(result)
 
 
-def build_connectivity_view(
-    root: Path, receipt: Path, net: str, output: Path | None = None
-) -> ConnectivityViewReport:
+def build_connectivity_view(request: ConnectivityViewRequest) -> ConnectivityViewReport:
     """Render observed net membership with authored context when available."""
-    root = root.resolve()
-    evidence = load_electrical_view_evidence(root, receipt)
+    root = request.root.resolve()
+    net = request.net
+    evidence = load_electrical_view_evidence(root, request.receipt)
     roles, declared = _authored(evidence.contract, net)
     if len(declared) > MAX_SELECTED_PINS:
         raise ValueError("Selected net has too many authored pins for the bounded view")
@@ -134,43 +135,45 @@ def build_connectivity_view(
     membership = net_pin_membership(net, declared, evidence.observed)
     if len(membership) > MAX_SELECTED_PINS + len(declared):
         raise ValueError("Selected net has too many pin rows for the bounded view")
-    directory = receipt_directory(
-        root,
+    with staged_source_bound_receipt(
+        evidence,
         evidence.analysis.project_id,
-        output
+        request.output_directory
         or Path("build/connectivity-view") / f"{evidence.analysis.project_id}-{uuid4().hex[:12]}",
-    )
-    report = ConnectivityViewReport(
-        project_id=evidence.analysis.project_id,
-        net=net,
-        authored_roles=roles,
-        source_receipt=evidence.report_path.relative_to(root).as_posix(),
-        source_report_sha256=evidence.report_sha256,
-        requirements_sha256=evidence.requirements_sha256,
-        observed_sha256=evidence.observed_sha256,
-        native_netlist_sha256=evidence.native_sha256,
-        source_hashes=evidence.analysis.source.files_sha256 if evidence.analysis.source else {},
-        source_status=evidence.source_status,
-        observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
-        pins=tuple(
-            ConnectivityPin(
-                pin=item.pin,
-                expected_net=item.expected_net,
-                observed_nets=item.observed_nets,
-                status=item.status,
-            )
-            for item in membership
-        ),
-        components=_neighborhoods(net, evidence.observed),
-        issues=("No authored ground or power relationship selected for this exact net.",)
-        if not roles
-        else (),
-        output_directory=str(directory),
-    )
-    (directory / "index.html").write_text(render_connectivity_view(root, report), encoding="utf-8")
-    evidence.verify()
-    report = report.model_copy(
-        update={"artifacts_sha256": {"index.html": digest(directory / "index.html")}}
-    )
-    write_model(directory / "connectivity-view.json", report)
-    return report
+    ) as publication:
+        report = ConnectivityViewReport(
+            project_id=evidence.analysis.project_id,
+            net=net,
+            authored_roles=roles,
+            source_receipt=evidence.report_path.relative_to(root).as_posix(),
+            source_report_sha256=evidence.report_sha256,
+            requirements_sha256=evidence.requirements_sha256,
+            observed_sha256=evidence.observed_sha256,
+            native_netlist_sha256=evidence.native_sha256,
+            source_hashes=evidence.analysis.source.files_sha256 if evidence.analysis.source else {},
+            source_status=evidence.source_status,
+            observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
+            pins=tuple(
+                ConnectivityPin(
+                    pin=item.pin,
+                    expected_net=item.expected_net,
+                    observed_nets=item.observed_nets,
+                    status=item.status,
+                )
+                for item in membership
+            ),
+            components=_neighborhoods(net, evidence.observed),
+            issues=("No authored ground or power relationship selected for this exact net.",)
+            if not roles
+            else (),
+            output_directory=str(publication.output_directory),
+        )
+        html_path = publication.staging_directory / "index.html"
+        html_path.write_text(render_connectivity_view(root, report), encoding="utf-8")
+        report = report.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory({"index.html": digest(html_path)})
+            }
+        )
+        write_model(publication.staging_directory / "connectivity-view.json", report)
+        return report

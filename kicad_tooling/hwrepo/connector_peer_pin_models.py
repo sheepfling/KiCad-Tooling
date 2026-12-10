@@ -7,7 +7,21 @@ from typing import Literal
 
 from pydantic import model_validator
 
+from . import connector_footprint_all_open_report_models as all_open_report_models
+from . import connector_footprint_named_divergence_report_models as named_divergence_report_models
+from . import connector_peer_pin_divergence_report_models as divergence_report_models
+from .connector_footprint_peer_coverage_models import ConnectorFootprintPeerPinCoverage
 from .connector_part_id_peer_models import ConnectorPartIdPeerPinCoverage
+from .connector_peer_pin_assignment_outlier_source_models import (
+    ConnectorPeerPinAssignmentOutlierCandidateSource,
+)
+from .connector_peer_pin_generic_all_open_source_models import (
+    ConnectorGenericPeerAllOpenCandidateSource,
+)
+from .connector_peer_pin_numeric_open_source_models import ConnectorNumericPeerOpenCandidateSource
+from .connector_peer_pin_passive_return_source_models import (
+    ConnectorFootprintPassiveReturnCandidateSource,
+)
 from .model_primitives import (
     Digest,
     Identifier,
@@ -55,255 +69,35 @@ class SimilarConnectorPinGroup(StrictModel):
         return self
 
 
-class ConnectorFootprintPeerPinCoverage(StrictModel):
-    """Applicability evidence for cross-symbol connector footprint candidates."""
+class ConnectorPinFunctionSource(StrictModel):
+    """Native function text retained for one repeated connector contact."""
 
-    status: Literal[
-        "NO_CANDIDATES",
-        "INCOMPLETE_EVIDENCE",
-        "NO_PEER_SCOPES",
-        "NO_COMPARABLE_ASSIGNMENTS",
-        "NO_SHARED_ASSIGNMENT_ANCHOR",
-        "NO_DIVERGENT_ASSIGNMENTS",
-        "PARTIALLY_EVALUATED",
-        "EVALUATED",
-    ]
-    netlist_sha256: Digest
-    candidate_group_count: NonNegativeCount
-    incomplete_pin_inventory_group_count: NonNegativeCount
-    incomplete_pin_metadata_group_count: NonNegativeCount
-    differing_pin_metadata_group_count: NonNegativeCount = 0
-    eligible_peer_group_count: NonNegativeCount
-    peer_scope_group_count: NonNegativeCount
-    evaluated_pin_group_count: NonNegativeCount
-    compared_pin_group_count: NonNegativeCount
-    common_assignment_pin_group_count: NonNegativeCount
-    different_assignment_pin_group_count: NonNegativeCount
-    unassigned_assignment_pin_group_count: NonNegativeCount
-    ambiguous_assignment_pin_group_count: NonNegativeCount
-    generic_different_assignment_pin_group_count: NonNegativeCount
-    non_generic_different_assignment_pin_group_count: NonNegativeCount
-    common_anchor_group_count: NonNegativeCount
-    unanchored_different_assignment_pin_group_count: NonNegativeCount
-    reviewed_unanchored_divergence_finding_count: NonNegativeCount = 0
-    unreviewed_peer_assignment_scope_finding_count: NonNegativeCount = 0
-    uncovered_peer_assignment_scope_finding_count: NonNegativeCount = 0
-    divergence_finding_count: NonNegativeCount
-    open_peer_pin_group_count: NonNegativeCount
-    unanchored_open_peer_pin_group_count: NonNegativeCount
-    open_outlier_finding_count: NonNegativeCount
-    all_open_peer_pin_group_count: NonNegativeCount = 0
-    unanchored_all_open_peer_pin_group_count: NonNegativeCount = 0
-    all_open_finding_count: NonNegativeCount = 0
-    named_signal_different_assignment_pin_group_count: NonNegativeCount = 0
-    unanchored_named_signal_divergence_pin_group_count: NonNegativeCount = 0
-    named_signal_divergence_finding_count: NonNegativeCount = 0
-    named_power_input_different_assignment_pin_group_count: NonNegativeCount = 0
-    unanchored_named_power_input_divergence_pin_group_count: NonNegativeCount = 0
-    named_power_input_divergence_finding_count: NonNegativeCount = 0
-    named_power_input_all_open_peer_pin_group_count: NonNegativeCount = 0
-    unanchored_named_power_input_all_open_peer_pin_group_count: NonNegativeCount = 0
-    named_power_input_all_open_finding_count: NonNegativeCount = 0
-    named_power_output_all_open_peer_pin_group_count: NonNegativeCount = 0
-    unanchored_named_power_output_all_open_peer_pin_group_count: NonNegativeCount = 0
-    named_power_output_all_open_finding_count: NonNegativeCount = 0
-    named_signal_all_open_peer_pin_group_count: NonNegativeCount = 0
-    unanchored_named_signal_all_open_peer_pin_group_count: NonNegativeCount = 0
-    named_signal_all_open_finding_count: NonNegativeCount = 0
-    named_power_output_different_assignment_pin_group_count: NonNegativeCount = 0
-    unanchored_named_power_output_divergence_pin_group_count: NonNegativeCount = 0
-    named_power_output_divergence_finding_count: NonNegativeCount = 0
-    named_passive_different_assignment_pin_group_count: NonNegativeCount = 0
-    unanchored_named_passive_divergence_pin_group_count: NonNegativeCount = 0
-    named_passive_divergence_finding_count: NonNegativeCount = 0
+    pin: Reference
+    function: str | None = None
+
+
+class ConnectorRepeatedPinCandidateSource(StrictModel):
+    """Typed observations needed to rebuild one repeated-function candidate."""
+
+    group: SimilarConnectorPinGroup
+    native_pin_functions: tuple[ConnectorPinFunctionSource, ...]
+    reviewed_return_pins: tuple[Reference, ...] = ()
 
     @model_validator(mode="after")
-    def coverage_counts_match_scope(self) -> ConnectorFootprintPeerPinCoverage:
-        if (
-            self.incomplete_pin_inventory_group_count
-            + self.incomplete_pin_metadata_group_count
-            + self.differing_pin_metadata_group_count
-            + self.eligible_peer_group_count
-            != self.candidate_group_count
-        ):
-            raise ValueError("Footprint alias groups must have one evidence outcome")
-        if self.compared_pin_group_count != (
-            self.common_assignment_pin_group_count + self.different_assignment_pin_group_count
-        ):
-            raise ValueError("Compared footprint alias pin groups must have one assignment state")
-        if self.evaluated_pin_group_count != (
-            self.compared_pin_group_count
-            + self.unassigned_assignment_pin_group_count
-            + self.ambiguous_assignment_pin_group_count
-        ):
-            raise ValueError(
-                "Evaluated footprint alias pin groups must have one assignment outcome"
-            )
-        if self.peer_scope_group_count < self.common_anchor_group_count:
-            raise ValueError("Footprint alias anchor scopes cannot exceed peer scopes")
-        if self.different_assignment_pin_group_count != (
-            self.generic_different_assignment_pin_group_count
-            + self.non_generic_different_assignment_pin_group_count
-        ):
-            raise ValueError("Footprint alias differences must separate generic and named pins")
-        if self.unanchored_different_assignment_pin_group_count > (
-            self.generic_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unanchored differences must be generic differing pin groups")
-        if self.reviewed_unanchored_divergence_finding_count > (
-            self.unanchored_different_assignment_pin_group_count
-        ):
-            raise ValueError("Reviewed unanchored findings must be eligible generic differences")
-        if self.unreviewed_peer_assignment_scope_finding_count > (
-            self.unanchored_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unreviewed peer-scope findings must identify unanchored differences")
-        if self.uncovered_peer_assignment_scope_finding_count > (
-            self.unanchored_different_assignment_pin_group_count
-            + self.unanchored_open_peer_pin_group_count
-        ):
-            raise ValueError(
-                "Uncovered peer-scope findings must identify unanchored splits or partial assignments"
-            )
-        if self.divergence_finding_count + self.unanchored_different_assignment_pin_group_count != (
-            self.generic_different_assignment_pin_group_count
-        ):
-            raise ValueError("Generic footprint alias differences must be anchored or unanchored")
-        if self.unanchored_named_signal_divergence_pin_group_count > (
-            self.named_signal_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unanchored named signal divergences must be eligible differences")
-        if (
-            self.named_signal_divergence_finding_count
-            + self.unanchored_named_signal_divergence_pin_group_count
-            != self.named_signal_different_assignment_pin_group_count
-        ):
-            raise ValueError("Named signal differences must be anchored findings or unanchored")
-        if self.unanchored_named_power_input_divergence_pin_group_count > (
-            self.named_power_input_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unanchored named power-input differences must be eligible")
-        if (
-            self.named_power_input_divergence_finding_count
-            + self.unanchored_named_power_input_divergence_pin_group_count
-            != self.named_power_input_different_assignment_pin_group_count
-        ):
-            raise ValueError(
-                "Named power-input differences must be anchored findings or unanchored"
-            )
-        if self.unanchored_named_power_input_all_open_peer_pin_group_count > (
-            self.named_power_input_all_open_peer_pin_group_count
-        ):
-            raise ValueError(
-                "Unanchored named power-input all-open groups cannot exceed candidates"
-            )
-        if (
-            self.named_power_input_all_open_finding_count
-            + self.unanchored_named_power_input_all_open_peer_pin_group_count
-            != self.named_power_input_all_open_peer_pin_group_count
-        ):
-            raise ValueError("Named power-input all-open groups must be anchored or unanchored")
-        if self.unanchored_named_power_output_all_open_peer_pin_group_count > (
-            self.named_power_output_all_open_peer_pin_group_count
-        ):
-            raise ValueError(
-                "Unanchored named power-output all-open groups cannot exceed candidates"
-            )
-        if (
-            self.named_power_output_all_open_finding_count
-            + self.unanchored_named_power_output_all_open_peer_pin_group_count
-            != self.named_power_output_all_open_peer_pin_group_count
-        ):
-            raise ValueError("Named power-output all-open groups must be anchored or unanchored")
-        if self.unanchored_named_signal_all_open_peer_pin_group_count > (
-            self.named_signal_all_open_peer_pin_group_count
-        ):
-            raise ValueError("Unanchored named signal all-open groups cannot exceed candidates")
-        if (
-            self.named_signal_all_open_finding_count
-            + self.unanchored_named_signal_all_open_peer_pin_group_count
-            != self.named_signal_all_open_peer_pin_group_count
-        ):
-            raise ValueError("Named signal all-open groups must be anchored or unanchored")
-        if self.unanchored_named_power_output_divergence_pin_group_count > (
-            self.named_power_output_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unanchored named power-output differences must be eligible")
-        if (
-            self.named_power_output_divergence_finding_count
-            + self.unanchored_named_power_output_divergence_pin_group_count
-            != self.named_power_output_different_assignment_pin_group_count
-        ):
-            raise ValueError(
-                "Named power-output differences must be anchored findings or unanchored"
-            )
-        if self.unanchored_named_passive_divergence_pin_group_count > (
-            self.named_passive_different_assignment_pin_group_count
-        ):
-            raise ValueError("Unanchored named passive differences must be eligible")
-        if (
-            self.named_passive_divergence_finding_count
-            + self.unanchored_named_passive_divergence_pin_group_count
-            != self.named_passive_different_assignment_pin_group_count
-        ):
-            raise ValueError("Named passive differences must be anchored findings or unanchored")
-        if self.open_peer_pin_group_count > self.unassigned_assignment_pin_group_count:
-            raise ValueError("Footprint alias open peers must have an unassigned peer contact")
-        if self.unanchored_open_peer_pin_group_count > self.open_peer_pin_group_count:
-            raise ValueError("Unanchored open peers cannot exceed open peer pin groups")
-        if (
-            self.open_outlier_finding_count + self.unanchored_open_peer_pin_group_count
-            != self.open_peer_pin_group_count
-        ):
-            raise ValueError("Footprint alias open peers must be anchored or unanchored")
-        if self.all_open_peer_pin_group_count > self.unassigned_assignment_pin_group_count:
-            raise ValueError("All-open footprint alias peers must be unassigned pin groups")
-        if self.unanchored_all_open_peer_pin_group_count > self.all_open_peer_pin_group_count:
-            raise ValueError("Unanchored all-open peers cannot exceed all-open peer pin groups")
-        if (
-            self.all_open_finding_count + self.unanchored_all_open_peer_pin_group_count
-            != self.all_open_peer_pin_group_count
-        ):
-            raise ValueError("All-open footprint aliases must be anchored or unanchored")
-
-        incomplete_count = (
-            self.incomplete_pin_inventory_group_count
-            + self.incomplete_pin_metadata_group_count
-            + self.unassigned_assignment_pin_group_count
-            + self.ambiguous_assignment_pin_group_count
-        )
-        expected_status = (
-            "NO_CANDIDATES"
-            if self.candidate_group_count == 0
-            else "INCOMPLETE_EVIDENCE"
-            if self.eligible_peer_group_count == 0 and self.differing_pin_metadata_group_count == 0
-            else "PARTIALLY_EVALUATED"
-            if self.differing_pin_metadata_group_count > 0
-            else "NO_PEER_SCOPES"
-            if self.peer_scope_group_count == 0
-            else "NO_COMPARABLE_ASSIGNMENTS"
-            if self.evaluated_pin_group_count == 0
-            else "NO_SHARED_ASSIGNMENT_ANCHOR"
-            if (
-                self.common_anchor_group_count == 0
-                and self.reviewed_unanchored_divergence_finding_count == 0
-            )
-            else "PARTIALLY_EVALUATED"
-            if incomplete_count > 0
-            else "NO_DIVERGENT_ASSIGNMENTS"
-            if (
-                self.generic_different_assignment_pin_group_count
-                + self.named_signal_different_assignment_pin_group_count
-                + self.named_power_input_different_assignment_pin_group_count
-                + self.named_power_output_different_assignment_pin_group_count
-                + self.named_passive_different_assignment_pin_group_count
-                + self.reviewed_unanchored_divergence_finding_count
-                == 0
-            )
-            else "EVALUATED"
-        )
-        if self.status != expected_status:
-            raise ValueError("Footprint alias peer status does not match its counts")
+    def source_context_matches_group(self) -> ConnectorRepeatedPinCandidateSource:
+        group_pins = tuple(sorted(self.group.pins, key=lambda item: (item.casefold(), item)))
+        function_pins = tuple(item.pin for item in self.native_pin_functions)
+        if function_pins != group_pins:
+            raise ValueError("Repeated connector function rows must match the candidate pins")
+        if len({pin.casefold() for pin in function_pins}) != len(function_pins):
+            raise ValueError("Repeated connector function rows must be unique")
+        return_pins = self.reviewed_return_pins
+        if return_pins != tuple(sorted(set(return_pins), key=lambda item: (item.casefold(), item))):
+            raise ValueError("Reviewed connector return pins must be unique and ordered")
+        if not {pin.casefold() for pin in return_pins} <= {pin.casefold() for pin in group_pins}:
+            raise ValueError("Reviewed connector return pins must belong to the candidate group")
+        if return_pins and self.group.function != "ground/return":
+            raise ValueError("Reviewed return pins require a return-function candidate")
         return self
 
 
@@ -339,9 +133,36 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
     repeated_function_groups_all_unassigned_count: NonNegativeCount
     repeated_function_groups_with_open_assignment_count: NonNegativeCount
     repeated_function_finding_count: NonNegativeCount
+    repeated_function_candidate_sources: tuple[ConnectorRepeatedPinCandidateSource, ...] | None = (
+        None
+    )
     peer_pin_outlier_finding_count: NonNegativeCount
     peer_pin_divergence_finding_count: NonNegativeCount
+    peer_pin_divergence_candidate_sources: (
+        tuple[divergence_report_models.ConnectorPeerPinAssignmentDivergenceCandidateSource, ...]
+        | None
+    ) = None
     generic_peer_pin_all_open_finding_count: NonNegativeCount = 0
+    generic_peer_pin_open_outlier_finding_count: NonNegativeCount = 0
+    generic_peer_pin_all_open_candidate_sources: (
+        tuple[ConnectorGenericPeerAllOpenCandidateSource, ...] | None
+    ) = None
+    generic_peer_pin_open_outlier_candidate_sources: (
+        tuple[ConnectorNumericPeerOpenCandidateSource, ...] | None
+    ) = None
+    peer_pin_assignment_outlier_candidate_sources: (
+        tuple[ConnectorPeerPinAssignmentOutlierCandidateSource, ...] | None
+    ) = None
+    footprint_passive_return_candidate_sources: (
+        tuple[ConnectorFootprintPassiveReturnCandidateSource, ...] | None
+    ) = None
+    footprint_named_divergence_candidate_sources: (
+        tuple[named_divergence_report_models.ConnectorFootprintNamedDivergenceCandidateSource, ...]
+        | None
+    ) = None
+    footprint_named_all_open_candidate_sources: (
+        tuple[all_open_report_models.ConnectorFootprintAllOpenCandidateSource, ...] | None
+    ) = None
 
     @model_validator(mode="after")
     def consistent_connector_peer_coverage(self) -> ConnectorPeerPinHeuristicCoverage:
@@ -393,21 +214,55 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
         if self.repeated_function_finding_count > self.repeated_function_group_count:
             raise ValueError("Repeated-function findings cannot exceed compared groups")
         if (
+            self.repeated_function_candidate_sources is not None
+            and len(self.repeated_function_candidate_sources)
+            != self.repeated_function_finding_count
+        ):
+            raise ValueError("Repeated-function source rows must match their finding count")
+        if (
+            self.footprint_passive_return_candidate_sources is not None
+            and len(self.footprint_passive_return_candidate_sources)
+            != self.footprint_alias_coverage.passive_return_divergence_finding_count
+        ):
+            raise ValueError("Passive-return source rows must match their finding count")
+        if self.footprint_named_divergence_candidate_sources is not None and len(
+            self.footprint_named_divergence_candidate_sources
+        ) != (
+            self.footprint_alias_coverage.named_signal_divergence_finding_count
+            + self.footprint_alias_coverage.named_power_input_divergence_finding_count
+            + self.footprint_alias_coverage.named_power_output_divergence_finding_count
+            + self.footprint_alias_coverage.named_passive_divergence_finding_count
+        ):
+            raise ValueError("Named-divergence source rows must match their finding counts")
+        if self.footprint_named_all_open_candidate_sources is not None and len(
+            self.footprint_named_all_open_candidate_sources
+        ) != (
+            self.footprint_alias_coverage.named_power_input_all_open_finding_count
+            + self.footprint_alias_coverage.named_power_output_all_open_finding_count
+            + self.footprint_alias_coverage.named_signal_all_open_finding_count
+            + self.footprint_alias_coverage.passive_supply_all_open_finding_count
+        ):
+            raise ValueError("Named all-open source rows must match their finding counts")
+        if (
             self.peer_pin_outlier_finding_count
             + self.peer_pin_divergence_finding_count
+            + self.generic_peer_pin_open_outlier_finding_count
             + self.footprint_alias_coverage.open_outlier_finding_count
             + self.footprint_alias_coverage.named_signal_divergence_finding_count
             + self.footprint_alias_coverage.named_power_input_divergence_finding_count
             + self.footprint_alias_coverage.named_power_input_all_open_finding_count
+            + self.footprint_alias_coverage.passive_supply_all_open_finding_count
             + self.footprint_alias_coverage.named_power_output_all_open_finding_count
             + self.footprint_alias_coverage.named_power_output_divergence_finding_count
             + self.footprint_alias_coverage.named_passive_divergence_finding_count
+            + self.footprint_alias_coverage.passive_return_divergence_finding_count
             + self.footprint_alias_coverage.all_open_finding_count
             > self.exact_symbol_pin_group_count
             + self.part_id_alias_coverage.compared_pin_group_count
             + self.footprint_alias_coverage.compared_pin_group_count
             + self.footprint_alias_coverage.all_open_peer_pin_group_count
             + self.footprint_alias_coverage.named_power_input_all_open_peer_pin_group_count
+            + self.footprint_alias_coverage.passive_supply_all_open_peer_pin_group_count
             + self.footprint_alias_coverage.named_power_output_all_open_peer_pin_group_count
         ):
             raise ValueError("Peer-pin findings cannot exceed compared connector pin groups")
@@ -417,6 +272,13 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
         ):
             raise ValueError(
                 "All-open generic findings cannot exceed all-unassigned exact-symbol and PART_ID groups"
+            )
+        if self.generic_peer_pin_open_outlier_finding_count > (
+            self.exact_symbol_pin_groups_with_open_assignment_count
+            + self.part_id_alias_coverage.open_assignment_pin_group_count
+        ):
+            raise ValueError(
+                "Generic open-outlier findings cannot exceed open exact-symbol and PART_ID pin groups"
             )
         if self.status == "NO_CONNECTOR_CANDIDATES" and self.connector_candidate_count:
             raise ValueError("No-connector coverage cannot contain connector candidates")

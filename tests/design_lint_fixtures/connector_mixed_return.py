@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     NetlistContract,
 )
+from tests.connector_mapped_interface_support import netlist_contract_sha256
 from tests.design_lint_fixtures.connector_coverage import (
     connector_return_role_catalog,
     inventory_review,
@@ -102,5 +103,6 @@ def two_usb_one_serial_return_case(
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="9" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256=netlist_contract_sha256(netlist),
     )
     return netlist, coverage

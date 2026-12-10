@@ -34,6 +34,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.generic_peer_pin_all_open": {
             "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
         },
+        "connector.generic_peer_pin_open_outlier": {
+            "tests.test_connector_numeric_peer_open_native_fixture_lane.test_native_numeric_peer_open_fault_control_and_no_connect_are_repeatable",
+        },
         "connector.return_pin_on_positive_rail": {
             "tests.test_ci_hosted_connector_returns.test_return_pin_on_positive_rail",
         },
@@ -134,7 +137,7 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
             "tests.test_connector_mapped_signals_split_nets_native_fixture_lane.test_native_split_nets_are_reviewed_only_for_repeated_mapped_signal",
         },
         "connector.mapped_interface_other_named_rail": {
-            "tests.test_connector_mapped_interface_other_named_rail_native_fixture_lane.test_native_single_other_pin_on_ret_is_reviewed_and_role_control_is_clean",
+            "tests.test_connector_mapped_interface_other_named_rail_native_fixture_lane.test_native_named_rail_labels_are_reviewed_and_role_control_is_clean",
         },
         "connector.mapped_interface_supply_on_return_net": {
             "tests.test_connector_mapped_interface_supply_on_return_net_native_fixture_lane.test_native_generic_supply_map_on_ret_is_reviewed_and_return_role_is_control",
@@ -151,8 +154,20 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_passive_open_outlier": {
             "tests.test_connector_footprint_named_passive_open_native_fixture_lane.test_native_named_passive_open_fault_control_repeatable",
         },
+        "connector.footprint_passive_supply_open_outlier": {
+            "tests.test_connector_footprint_passive_supply_open_native.test_native_passive_supply_open_fault_and_control_repeat",
+        },
         "connector.footprint_named_passive_assignment_divergence": {
             "tests.test_connector_footprint_named_passive_divergence_native_fixture_lane.test_native_named_passive_divergence_fault_and_control_are_repeatable",
+        },
+        "connector.footprint_passive_supply_assignment_divergence": {
+            "tests.test_connector_footprint_passive_supply_divergence_native.test_native_passive_supply_divergence_fault_and_control_repeat",
+        },
+        "connector.footprint_passive_return_assignment_divergence": {
+            "tests.test_connector_footprint_passive_return_divergence_native.test_native_passive_return_peer_divergence_cases_are_repeatable",
+        },
+        "connector.footprint_passive_supply_all_open": {
+            "tests.test_connector_footprint_passive_supply_all_open_native.test_native_passive_supply_all_open_fault_and_control_repeat",
         },
         "connector.footprint_peer_pin_metadata_assignment_divergence": {
             "tests.test_connector_footprint_peer_metadata_native_fixture_lane.test_native_metadata_divergence_fault_and_control_are_repeatable",
@@ -163,11 +178,26 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_peer_pin_missing_metadata_open_outlier": {
             "tests.test_connector_footprint_peer_missing_metadata_open_native_fixture_lane.test_native_open_metadata_fault_and_control_are_repeatable",
         },
+        "connector.footprint_peer_pin_missing_metadata_all_open": {
+            "tests.test_connector_footprint_peer_missing_metadata_all_open_native_fixture_lane.test_native_all_open_missing_metadata_fault_and_control_are_repeatable",
+        },
         "connector.footprint_peer_pin_metadata_open_outlier": {
             "tests.test_connector_footprint_peer_metadata_open_native_fixture_lane.test_native_metadata_open_fault_and_control_are_repeatable",
         },
         "connector.unconnected_power_input": {
             "tests.test_ci_hosted_connector_returns.test_power_pin_and_reviewed_role_cases",
+        },
+        "connector.footprint_only_unconnected_power_input": {
+            "tests.test_ci_hosted_connector_inventory_native.test_native_netlist_connector_inventory_candidates_and_explicit_contact_dispositions",
+        },
+        "connector.footprint_only_unconnected_power_output": {
+            "tests.test_ci_hosted_connector_inventory_native.test_native_netlist_connector_inventory_candidates_and_explicit_contact_dispositions",
+        },
+        "connector.footprint_only_unconnected_passive_pin": {
+            "tests.test_ci_hosted_connector_inventory_native.test_native_netlist_connector_inventory_candidates_and_explicit_contact_dispositions",
+        },
+        "connector.footprint_only_unconnected_signal_pin": {
+            "tests.test_ci_hosted_connector_inventory_native.test_native_netlist_connector_inventory_candidates_and_explicit_contact_dispositions",
         },
         "component.unconnected_power_input": {
             "tests.test_component_power_input_native_fixture_lane.test_native_generic_component_power_input_cases_are_focused_and_repeatable",

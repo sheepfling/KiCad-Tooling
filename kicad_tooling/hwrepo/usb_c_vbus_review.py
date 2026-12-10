@@ -16,7 +16,11 @@ from .connector_identity import (
 )
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
-from .usb_c_ports import UsbCPortRosterContext
+from .usb_c_ports import (
+    UsbCPortRosterContext,
+    UsbCPortRosterSourceIdentity,
+    UsbCPortRosterState,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,9 +35,8 @@ class UsbCVbusCapacitanceGap:
     vbus_net: str
     return_net: str
     capacitor_touchpoints: tuple[str, ...]
-    review_scope: str
-    electrical_contract_path: str | None = None
-    electrical_contract_sha256: str | None = None
+    review_scope: UsbCPortRosterState
+    roster_source: UsbCPortRosterSourceIdentity | None = None
 
 
 def usb_c_vbus_capacitance_gaps(
@@ -134,14 +137,13 @@ def usb_c_vbus_capacitance_gaps(
                     observed, assignments, {vbus_net, return_net}
                 ),
                 review_scope=scope or roster.state,
-                electrical_contract_path=roster.source_path,
-                electrical_contract_sha256=roster.source_sha256,
+                roster_source=roster.source,
             )
         )
     return tuple(gaps)
 
 
-def _capacitance_scopes(roster: UsbCPortRosterContext) -> dict[str, str]:
+def _capacitance_scopes(roster: UsbCPortRosterContext) -> dict[str, UsbCPortRosterState]:
     if roster.analysis is None:
         return {}
     return {port.connector.casefold(): port.vbus_capacitance.mode for port in roster.analysis.ports}

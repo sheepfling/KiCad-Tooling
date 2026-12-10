@@ -17,7 +17,15 @@ from tests.lint_architecture_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.architecture]
 
 HWREPO = REPO_ROOT / "kicad_tooling/hwrepo"
-MODEL_NAMES = frozenset({"Rs485PeerReferencePairCoverage", "Rs485PeerReferenceCoverageReport"})
+MODEL_NAMES = frozenset(
+    {
+        "Rs485PeerReferencePairCoverage",
+        "Rs485PeerReferencePinAssignmentEvidence",
+        "Rs485PeerReferenceEndpointEvidence",
+        "Rs485PeerReferenceCandidateSource",
+        "Rs485PeerReferenceCoverageReport",
+    }
+)
 MODULES = (
     "kicad_tooling/hwrepo/rs485_peer_reference_types.py",
     "kicad_tooling/hwrepo/rs485_peer_reference_models.py",
@@ -25,9 +33,11 @@ MODULES = (
     "kicad_tooling/hwrepo/rs485_peer_reference_coverage.py",
     "kicad_tooling/hwrepo/design_lint_rs485_candidates.py",
     "kicad_tooling/hwrepo/design_lint_rs485_peer_candidate_evidence.py",
+    "kicad_tooling/hwrepo/design_lint_report_rs485_peer_reference_validation.py",
     "kicad_tooling/ci_hosted_rs485_peer_reference.py",
     "tests/rs485_peer_reference_support.py",
     "tests/test_rs485_peer_reference_review.py",
+    "tests/test_design_lint_report_rs485_peer_reference.py",
     "tests/test_rs485_peer_candidate_evidence.py",
     "tests/test_design_lint_architecture_rs485_peer_candidate_evidence.py",
     "tests/test_rs485_peer_reference_architecture.py",
@@ -94,6 +104,11 @@ def test_coverage_services_import_models_from_the_theme_owner() -> None:
 def test_parity_and_native_regressions_keep_focused_markers() -> None:
     expected = {
         "test_rs485_peer_reference_review.py": {"design_lint", "interface_lint"},
+        "test_design_lint_report_rs485_peer_reference.py": {
+            "design_lint",
+            "interface_lint",
+            "evidence_lint",
+        },
         "test_design_lint_mcp_parity_rs485_reference.py": {
             "design_lint",
             "interface_lint",

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Mapping
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .model_primitives import (
     Digest,
     Identifier,
@@ -16,6 +18,46 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+
+
+class ExistingProtectionPinAssignment(StrictModel):
+    """One connector-pin net assignment already owned by another contract."""
+
+    connector_pin: Reference
+    signal_net: NetName
+
+
+class ExistingProtectionContractScope(StrictModel):
+    """Typed USB-C protection dispositions and the exact contract that supplied them."""
+
+    assignments: tuple[ExistingProtectionPinAssignment, ...] = ()
+    electrical_contract_source: ElectricalContractSourceIdentity | None = None
+
+    @model_validator(mode="after")
+    def unique_connector_pins(self) -> ExistingProtectionContractScope:
+        keys = [assignment.connector_pin.casefold() for assignment in self.assignments]
+        if len(set(keys)) != len(keys):
+            raise ValueError("Existing protection assignments must use unique connector pins")
+        return self
+
+    @classmethod
+    def from_pin_nets(
+        cls,
+        pin_nets: Mapping[Reference, NetName],
+        *,
+        electrical_contract_source: ElectricalContractSourceIdentity | None = None,
+    ) -> ExistingProtectionContractScope:
+        """Build a typed scope, retaining the last case-insensitive assignment as before."""
+        assignments: dict[str, ExistingProtectionPinAssignment] = {}
+        for connector_pin, signal_net in pin_nets.items():
+            assignments[connector_pin.casefold()] = ExistingProtectionPinAssignment(
+                connector_pin=connector_pin,
+                signal_net=signal_net,
+            )
+        return cls(
+            assignments=tuple(assignments.values()),
+            electrical_contract_source=electrical_contract_source,
+        )
 
 
 class ExternalProtectionChannelRequirement(StrictModel):
@@ -152,6 +194,8 @@ class ExternalProtectionCoverageReport(StrictModel):
         "Only project-reviewed connector interface pins and explicitly mapped protector channels "
         "are compared; this does not infer a protection requirement from a signal name."
     )
+    authored_map_configured: bool | None = None
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     electrical_contract_path: RepositoryPath | None = None
     electrical_contract_sha256: Digest | None = None
@@ -160,6 +204,10 @@ class ExternalProtectionCoverageReport(StrictModel):
 
     @model_validator(mode="after")
     def evidence_is_source_bound(self) -> ExternalProtectionCoverageReport:
+        if (self.authored_map_configured is True) != (self.map_sha256 is not None):
+            raise ValueError(
+                "External-protection map configuration and digest must be bound together"
+            )
         if self.status == "NOT_REQUESTED" and self.entries:
             raise ValueError("Not-requested external-protection coverage cannot contain entries")
         if self.status in {"COMPLETE", "INCOMPLETE", "UNDECLARED"} and (
@@ -187,6 +235,12 @@ class ExternalProtectionCoverageReport(StrictModel):
         return self
 
 
+def external_protection_map_sha256(requirements: ExternalProtectionMap) -> Digest:
+    """Hash the validated authored map evaluated for external protection."""
+    encoded = requirements.model_dump_json().encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def external_protection_netlist_binding_issue(
     coverage: ExternalProtectionCoverageReport,
     current_netlist_sha256: Digest | None,
@@ -196,4 +250,22 @@ def external_protection_netlist_binding_issue(
         return None
     if current_netlist_sha256 is None or coverage.netlist_sha256 != current_netlist_sha256:
         return "External-protection coverage uses a different or unavailable native netlist hash."
+    return None
+
+
+def external_protection_map_binding_issue(
+    coverage: ExternalProtectionCoverageReport,
+    current_map_sha256: Digest | None,
+) -> str | None:
+    """Explain when positive coverage does not attest the current authored map state."""
+    if coverage.status not in {"COMPLETE", "INCOMPLETE", "UNDECLARED"}:
+        return None
+    if coverage.authored_map_configured is None:
+        return "External-protection coverage does not record its authored-map configuration state."
+    if current_map_sha256 is None:
+        if coverage.authored_map_configured:
+            return "External-protection coverage uses an authored map that is no longer configured."
+        return None
+    if not coverage.authored_map_configured or coverage.map_sha256 != current_map_sha256:
+        return "External-protection coverage does not match the current authored map hash."
     return None

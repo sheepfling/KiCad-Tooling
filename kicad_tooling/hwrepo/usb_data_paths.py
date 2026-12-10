@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
+
 from .bus_signal_pairs import (
     usb_data_function_identity,
 )
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .reference_bonds import reference_bond_issues
 from .resistor_paths import (
     direct_resistors,
@@ -22,14 +25,9 @@ from .usb_data_path_types import UsbDataPathMismatch
 from .usb_peer_endpoint_analysis import usb_endpoint_reference_pins
 
 
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
+def _assigned_nets(pin_nets: NetlistPinNetIndex, pin: str) -> tuple[str, ...]:
+    """Return sorted exact net names for one case-folded native pin key."""
+    return tuple(sorted(pin_nets.get(pin.casefold(), ())))
 
 
 def _endpoint_data_pins(
@@ -244,6 +242,13 @@ def usb_data_path_mismatches(
     path_map: UsbDataPathMap, observed: NetlistContract
 ) -> tuple[UsbDataPathMismatch, ...]:
     """Compare project-selected USB paths with source-bound native pin/net evidence."""
+    if not path_map.interfaces and not path_map.superspeed_interfaces:
+        return ()
+    pin_nets: NetlistPinNetIndex = (
+        netlist_pin_net_index(observed)
+        if path_map.interfaces
+        else NetlistPinNetIndex(MappingProxyType({}))
+    )
     mismatches: list[UsbDataPathMismatch] = []
     for interface in path_map.interfaces:
         mismatches.extend(protection_shunt_mismatches(interface, observed))
@@ -287,14 +292,14 @@ def usb_data_path_mismatches(
                     "does not match native USB data pin functions"
                 )
             for pin in line.connector_pins:
-                connector_nets = _pin_nets(observed, pin)
+                connector_nets = _assigned_nets(pin_nets, pin)
                 if connector_nets != (line.connector_net,):
                     issues.append(
                         f"{pin} is on {', '.join(connector_nets) or 'unconnected'}; "
                         f"expected {line.connector_net}"
                     )
             for pin in line.phy_pins:
-                phy_nets = _pin_nets(observed, pin)
+                phy_nets = _assigned_nets(pin_nets, pin)
                 if phy_nets != (line.phy_net,):
                     issues.append(
                         f"{pin} is on {', '.join(phy_nets) or 'unconnected'}; "

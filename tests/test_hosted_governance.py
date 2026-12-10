@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import shutil
 import sys
@@ -10,11 +11,14 @@ import tempfile
 import unittest
 from io import StringIO
 from pathlib import Path
+from subprocess import CompletedProcess
 from unittest.mock import patch
 
 from kicad_tooling.governance_audit import main as audit_main
 from kicad_tooling.hwrepo.contracts import read_model
-from kicad_tooling.hwrepo.hosted_governance import ApiError, _gh, audit
+from kicad_tooling.hwrepo.hosted_governance import ApiError, audit
+from kicad_tooling.hwrepo.hosted_governance_api import _gh
+from kicad_tooling.hwrepo.hosted_governance_models import HostedGovernanceReport
 from kicad_tooling.hwrepo.models import TeamPolicy
 
 ROOT = Path()
@@ -65,13 +69,35 @@ def api_response(root: Path, *args: str) -> object:
     raise AssertionError(f"Unexpected gh call: {args}")
 
 
+def payload_digest(value: object) -> str:
+    canonical = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 class HostedGovernanceAuditTests(unittest.TestCase):
     def test_transport_rejects_write_capable_gh_arguments(self) -> None:
         with self.assertRaisesRegex(ApiError, "Only read-only"):
             _gh(ROOT, "api", "-X", "POST", "repos/example/hardware/rulesets")
 
+    def test_transport_rejects_ambiguous_or_non_finite_json(self) -> None:
+        command = ("repo", "view", "--json", "nameWithOwner")
+        for body in (
+            '{"nameWithOwner":"example/one","nameWithOwner":"example/two"}',
+            '{"nameWithOwner":NaN}',
+        ):
+            with self.subTest(body=body):
+                result = CompletedProcess(command, 0, body, "")
+                with (
+                    patch(
+                        "kicad_tooling.hwrepo.hosted_governance_api.subprocess.run",
+                        return_value=result,
+                    ),
+                    self.assertRaisesRegex(ApiError, "invalid JSON"),
+                ):
+                    _gh(ROOT, *command)
+
     def test_ruleset_controls_pass_but_unverified_people_remain_unknown(self) -> None:
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=api_response):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=api_response):
             report = audit(ROOT, REPO)
         checks = {check.id: check for check in report.checks}
         self.assertEqual(report.status, "UNKNOWN")
@@ -91,6 +117,55 @@ class HostedGovernanceAuditTests(unittest.TestCase):
             self.assertEqual(checks[name].status, "PASS", name)
         self.assertEqual(checks["team_identities"].status, "UNKNOWN")
         self.assertFalse(report.build_authorized)
+        capture = report.api_capture
+        if capture is None:
+            self.fail("Schema 2 hosted audit must retain its API capture")
+        self.assertEqual(capture.consistency, "SEQUENTIAL_NON_ATOMIC")
+        self.assertEqual(
+            tuple(item.sequence for item in capture.observations),
+            tuple(range(1, len(capture.observations) + 1)),
+        )
+        self.assertEqual(
+            tuple(item.status for item in capture.observations),
+            ("RECEIVED", "RECEIVED", "UNAVAILABLE", "RECEIVED", "RECEIVED"),
+        )
+        self.assertEqual(
+            capture.observations[0].payload_sha256,
+            payload_digest({"full_name": REPO, "default_branch": "main"}),
+        )
+        legacy_protection = capture.observations[2]
+        self.assertEqual(legacy_protection.http_status_code, 404)
+        self.assertIsNotNone(legacy_protection.failure_sha256)
+        self.assertEqual(capture.started_utc, capture.observations[0].started_utc)
+        self.assertEqual(capture.completed_utc, capture.observations[-1].completed_utc)
+        self.assertEqual(tuple(source.id for source in report.authored_sources), ("TEAM_POLICY",))
+        policy_source = report.authored_sources[0]
+        policy_bytes = (ROOT / policy_source.path).read_bytes()
+        self.assertEqual(hashlib.sha256(policy_bytes).hexdigest(), policy_source.sha256)
+
+    def test_legacy_report_schema_without_api_capture_remains_readable(self) -> None:
+        report = HostedGovernanceReport.model_validate(
+            {
+                "schema_version": "1",
+                "hosted_controls_status": "UNKNOWN",
+                "status": "UNKNOWN",
+                "checks": (),
+            }
+        )
+        self.assertIsNone(report.api_capture)
+        self.assertEqual(report.authored_sources, ())
+
+    def test_unavailable_local_policy_has_no_remote_observation_window(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="hosted-governance-no-policy-") as temporary:
+            report = audit(Path(temporary), REPO)
+        capture = report.api_capture
+        if capture is None:
+            self.fail("Schema 2 hosted audit must retain an empty API capture")
+        self.assertEqual(report.status, "NEEDS_SETUP")
+        self.assertEqual(capture.observations, ())
+        self.assertIsNone(capture.started_utc)
+        self.assertIsNone(capture.completed_utc)
+        self.assertEqual(report.authored_sources, ())
 
     def test_current_gh_repository_is_discovered_when_repo_is_omitted(self) -> None:
         def current(root: Path, *args: str) -> object:
@@ -98,7 +173,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 return {"nameWithOwner": REPO}
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=current):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=current):
             report = audit(ROOT)
         self.assertEqual(report.repository, REPO)
         self.assertEqual(report.hosted_controls_status, "PASS")
@@ -126,7 +201,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 raise ApiError(endpoint, "HTTP 404: Not Found", 404)
             raise AssertionError(endpoint)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=missing):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=missing):
             report = audit(ROOT, REPO)
         checks = {check.id: check for check in report.checks}
         self.assertEqual(report.status, "NEEDS_SETUP")
@@ -155,7 +230,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 raise ApiError(endpoint, "HTTP 403: Resource not accessible", 403)
             raise AssertionError(endpoint)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=inaccessible):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=inaccessible):
             report = audit(ROOT, REPO)
         checks = {check.id: check for check in report.checks}
         self.assertEqual(report.status, "UNKNOWN")
@@ -164,6 +239,12 @@ class HostedGovernanceAuditTests(unittest.TestCase):
         self.assertEqual(checks["pull_requests_required"].status, "UNKNOWN")
         self.assertEqual(checks["required_checks"].status, "UNKNOWN")
         self.assertEqual(checks["codeowners_file"].status, "UNKNOWN")
+        capture = report.api_capture
+        if capture is None:
+            self.fail("Schema 2 hosted audit must retain its API capture")
+        failed_reads = [item for item in capture.observations if item.status == "UNAVAILABLE"]
+        self.assertTrue(any(item.http_status_code == 404 for item in failed_reads))
+        self.assertTrue(any(item.http_status_code == 403 for item in failed_reads))
 
     def test_unreadable_high_priority_codeowners_cannot_be_bypassed(self) -> None:
         def hidden(root: Path, *args: str) -> object:
@@ -174,7 +255,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 raise AssertionError("Lower-priority CODEOWNERS must not prove the active file")
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=hidden):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=hidden):
             report = audit(ROOT, REPO)
         self.assertEqual(
             next(check for check in report.checks if check.id == "codeowners_file").status,
@@ -193,7 +274,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 }
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=email_owner):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=email_owner):
             report = audit(ROOT, REPO)
         self.assertEqual(
             next(check for check in report.checks if check.id == "codeowners_file").status, "PASS"
@@ -209,7 +290,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 }
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=oversized):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=oversized):
             report = audit(ROOT, REPO)
         self.assertEqual(
             next(check for check in report.checks if check.id == "codeowners_file").status,
@@ -228,7 +309,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 }
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=malformed):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=malformed):
             report = audit(ROOT, REPO)
         codeowners = next(check for check in report.checks if check.id == "codeowners_file")
         self.assertEqual(codeowners.status, "NEEDS_SETUP")
@@ -250,7 +331,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 }
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=invalid_pattern):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=invalid_pattern):
             report = audit(ROOT, REPO)
         codeowners = next(check for check in report.checks if check.id == "codeowners_file")
         self.assertEqual(codeowners.status, "NEEDS_SETUP")
@@ -261,7 +342,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 raise ApiError(args[-1], "HTTP 403: Resource not accessible", 403)
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=unavailable):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=unavailable):
             report = audit(ROOT, REPO)
         codeowners = next(check for check in report.checks if check.id == "codeowners_file")
         self.assertEqual(codeowners.status, "UNKNOWN")
@@ -272,11 +353,24 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                 return {"syntax_errors": []}
             return api_response(root, *args)
 
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=malformed_response):
+        with patch(
+            "kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=malformed_response
+        ):
             report = audit(ROOT, REPO)
         self.assertEqual(
             next(check for check in report.checks if check.id == "codeowners_file").status,
             "UNKNOWN",
+        )
+        capture = report.api_capture
+        if capture is None:
+            self.fail("Schema 2 hosted audit must retain malformed response identity")
+        malformed = next(
+            item for item in capture.observations if "/codeowners/errors?" in item.endpoint
+        )
+        self.assertEqual(malformed.status, "RECEIVED")
+        self.assertEqual(
+            malformed.payload_sha256,
+            payload_digest({"syntax_errors": []}),
         )
 
     def test_empty_governance_roles_need_setup_even_with_enough_unique_people(self) -> None:
@@ -297,9 +391,13 @@ class HostedGovernanceAuditTests(unittest.TestCase):
                     variant = {**record, missing: []}
                     (root / "governance.json").write_text(json.dumps(variant))
                     with patch(
-                        "kicad_tooling.hwrepo.hosted_governance._gh", side_effect=api_response
+                        "kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=api_response
                     ):
                         report = audit(root, REPO, "governance.json")
+                    self.assertEqual(
+                        tuple(source.id for source in report.authored_sources),
+                        ("TEAM_POLICY", "GOVERNANCE_RECORD"),
+                    )
                     identities = next(
                         check for check in report.checks if check.id == "team_identities"
                     )
@@ -310,7 +408,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
 
     def test_invalid_auth_and_governance_branch_mismatch_are_explicit(self) -> None:
         with patch(
-            "kicad_tooling.hwrepo.hosted_governance._gh",
+            "kicad_tooling.hwrepo.hosted_governance_api._gh",
             side_effect=ApiError("repos/example/hardware", "HTTP 401: Bad credentials", 401),
         ):
             inaccessible = audit(ROOT, REPO)
@@ -324,7 +422,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
             return api_response(root, *adapted)
 
         # The record can be checked without assuming that its people have live permissions.
-        with patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=trunk):
+        with patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=trunk):
             mismatch = audit(ROOT, REPO, "templates/github-governance.example.json")
         self.assertEqual(mismatch.status, "NEEDS_SETUP")
         self.assertEqual(
@@ -334,7 +432,7 @@ class HostedGovernanceAuditTests(unittest.TestCase):
 
     def test_cli_exposes_typed_json_and_brief_text(self) -> None:
         with (
-            patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=api_response),
+            patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=api_response),
             patch.object(
                 sys, "argv", ["kicad_tooling.governance_audit", "--root", str(ROOT), "--repo", REPO]
             ),
@@ -343,10 +441,13 @@ class HostedGovernanceAuditTests(unittest.TestCase):
             self.assertEqual(audit_main(), 2)
         payload = json.loads(output.getvalue())
         self.assertEqual(payload["lane"], "HOSTED_GOVERNANCE_AUDIT")
+        self.assertEqual(payload["schema_version"], "2")
+        self.assertEqual(payload["api_capture"]["consistency"], "SEQUENTIAL_NON_ATOMIC")
+        self.assertEqual(payload["authored_sources"][0]["id"], "TEAM_POLICY")
         self.assertEqual(payload["status"], "UNKNOWN")
         self.assertEqual(payload["required_status_checks"], list(required_checks()))
         with (
-            patch("kicad_tooling.hwrepo.hosted_governance._gh", side_effect=api_response),
+            patch("kicad_tooling.hwrepo.hosted_governance_api._gh", side_effect=api_response),
             patch.object(
                 sys,
                 "argv",

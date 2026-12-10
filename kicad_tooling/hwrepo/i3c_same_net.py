@@ -12,6 +12,10 @@ from .design_lint_two_wire_same_net_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 
 RULE_ID = "bus.i3c_sda_scl_same_net"
 _IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
@@ -29,14 +33,8 @@ def i3c_sda_scl_same_net_candidates(observed: NetlistContract) -> tuple[Candidat
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    nets_by_pin = netlist_pin_net_index(observed)
+    pin_types = netlist_pin_electrical_type_index(observed)
 
     roles_by_reference: dict[
         str, dict[tuple[str | None, str], list[tuple[str, tuple[str, ...]]]]

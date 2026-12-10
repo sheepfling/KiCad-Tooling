@@ -35,6 +35,10 @@ and blocks the supplier CSV. Catalog identity and part approval checks still
 run through the normal purchasing planner. No receipt authorizes purchase,
 assembly, electrical approval, or release.
 
+The stage owners, exact-byte route, freshness checks, and publication boundary
+are documented in
+[`VARIANT_PARTS_REVIEW_DATA_ROUTING.md`](VARIANT_PARTS_REVIEW_DATA_ROUTING.md).
+
 The regression controls cover two distinct named populations, a PCB-only
 fitted reference, a native-only schematic reference, stale evidence, and
 CLI/MCP parity. The opt-in native lane uses the digest-pinned KiCad 10.0.5 image

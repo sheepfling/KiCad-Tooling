@@ -7,28 +7,17 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
 
+from .component_peer_pin_source_types import PeerPinComponentIdentity, PeerPinSharedAnchor
 from .connector_identity import (
     connector_candidate_references,
     is_named_supply_function,
     is_return_function,
     pin_function_is_generic,
 )
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_function_index, netlist_pin_net_index
 
-GENERIC_COMPONENT_PIN_TYPES = frozenset(
-    {
-        "passive",
-        "input",
-        "output",
-        "bidirectional",
-        "tri_state",
-        "open_collector",
-        "open_emitter",
-    }
-)
-GENERIC_COMPONENT_MIXED_PIN_TYPES = frozenset(
-    {"passive", "tri_state", "open_collector", "open_emitter"}
-)
 AssignmentOutlierSelector = Callable[
     [Mapping[str, tuple[str, ...]], tuple[str, ...]],
     tuple[str, tuple[str, ...]] | None,
@@ -68,12 +57,24 @@ class PeerPinAssignmentOutlier:
     peer_identity_basis: Literal["exact_symbol", "part_id"] = "exact_symbol"
     peer_identity: str = ""
     peer_symbols: tuple[str, ...] = ()
+    peer_components: tuple[PeerPinComponentIdentity, ...] = ()
     shared_anchor_contacts: tuple[str, ...] = ()
+    shared_anchors: tuple[PeerPinSharedAnchor, ...] = ()
     majority_net: str | None = None
     outlier_pins: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "assignments", _freeze_assignments(self.assignments))
+        peer_components = tuple(self.peer_components)
+        object.__setattr__(self, "peer_components", peer_components)
+        if peer_components and tuple(item.reference for item in peer_components) != tuple(
+            pin.rpartition(".")[0] for pin in self.assignments
+        ):
+            raise ValueError("Peer component identities must match the assignment references")
+        anchors = tuple(self.shared_anchors)
+        object.__setattr__(self, "shared_anchors", anchors)
+        if anchors and tuple(anchor.display for anchor in anchors) != self.shared_anchor_contacts:
+            raise ValueError("Peer-pin anchor display must match its typed pin and net rows")
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +110,7 @@ class ComponentPeerPinAssignmentScans:
     power_input_open_assignment: PeerPinAssignmentScan
     named_power_input_assignment_divergence: PeerPinAssignmentScan
     named_power_input_all_open: PeerPinAssignmentScan
+    netlist_sha256: Digest | None = None
 
 
 def scan_component_peer_pin_assignments(
@@ -221,11 +223,8 @@ def scan_component_peer_pin_assignments(
         pin.casefold(): electrical_type.strip().casefold()
         for pin, electrical_type in observed.pin_electrical_types.items()
     }
-    functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    functions = netlist_pin_function_index(observed)
+    pin_net_index = netlist_pin_net_index(observed)
 
     results: list[PeerPinAssignmentOutlier] = []
     exact_symbol_peer_group_count = 0
@@ -295,7 +294,7 @@ def scan_component_peer_pin_assignments(
                 continue
             compatible_function_pin_group_count += 1
             assignments = {
-                pin: tuple(sorted(pin_nets.get(pin.casefold(), ()), key=str.casefold))
+                pin: tuple(sorted(pin_net_index.get(pin.casefold(), frozenset()), key=str.casefold))
                 for pin in pins
             }
             if any(len(nets) > 1 for nets in assignments.values()):
@@ -347,14 +346,16 @@ def scan_component_peer_pin_assignments(
             ):
                 # Preserve the more specific existing named supply/return prompt.
                 continue
-            shared_anchors: list[str] = []
+            shared_anchors: list[PeerPinSharedAnchor] = []
             if require_shared_anchor:
                 for anchor_number in peer_inventories[0]:
                     if anchor_number.casefold() == pin_number.casefold():
                         continue
                     anchor_pins = tuple(f"{reference}.{anchor_number}" for reference in peers)
                     anchor_assignments = tuple(
-                        tuple(sorted(pin_nets.get(pin.casefold(), ()), key=str.casefold))
+                        tuple(
+                            sorted(pin_net_index.get(pin.casefold(), frozenset()), key=str.casefold)
+                        )
                         for pin in anchor_pins
                     )
                     if (
@@ -363,7 +364,7 @@ def scan_component_peer_pin_assignments(
                         and len(anchor_assignments[0]) == 1
                     ):
                         shared_anchors.append(
-                            " / ".join(anchor_pins) + f" -> {anchor_assignments[0][0]}"
+                            PeerPinSharedAnchor(pins=anchor_pins, net=anchor_assignments[0][0])
                         )
                 if not shared_anchors:
                     continue
@@ -382,6 +383,11 @@ def scan_component_peer_pin_assignments(
                 deduplicated_candidate_group_count += 1
                 continue
             candidate_keys.add(candidate_key)
+            ordered_shared_anchors = tuple(
+                sorted(
+                    shared_anchors, key=lambda anchor: (anchor.display.casefold(), anchor.display)
+                )
+            )
             peer_symbols = tuple(
                 sorted(
                     {observed.component_symbols[reference] for reference in peers},
@@ -402,9 +408,20 @@ def scan_component_peer_pin_assignments(
                     peer_identity_basis=peer_identity_basis,
                     peer_identity=peer_identity,
                     peer_symbols=peer_symbols,
-                    shared_anchor_contacts=tuple(
-                        sorted(shared_anchors, key=lambda item: (item.casefold(), item))
+                    peer_components=tuple(
+                        PeerPinComponentIdentity(
+                            reference=reference,
+                            symbol=observed.component_symbols[reference],
+                            part_id=components_by_key[reference.casefold()].part_id,
+                            value=components_by_key[reference.casefold()].value,
+                            footprint=components_by_key[reference.casefold()].footprint,
+                        )
+                        for reference in peers
                     ),
+                    shared_anchor_contacts=tuple(
+                        anchor.display for anchor in ordered_shared_anchors
+                    ),
+                    shared_anchors=ordered_shared_anchors,
                     majority_net=majority_net,
                     outlier_pins=outlier_pins,
                 )

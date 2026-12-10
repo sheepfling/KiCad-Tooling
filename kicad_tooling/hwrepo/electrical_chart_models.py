@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
+
+ChartRequirementMode = Literal["required", "pending", "not_applicable"]
 
 
 class ElectricalChartCase(StrictModel):
@@ -24,6 +26,14 @@ class ElectricalChartCase(StrictModel):
     detail: NonEmptyText
 
 
+class ElectricalChartSourceRequirements(StrictModel):
+    """Retain the exact requirements identity and policy modes used by chart export."""
+
+    requirements_sha256: Digest
+    grounding_mode: ChartRequirementMode
+    power_mode: ChartRequirementMode
+
+
 class ElectricalChartsReport(StrictModel):
     """Chart output remains secondary evidence bound to an analysis receipt."""
 
@@ -35,13 +45,21 @@ class ElectricalChartsReport(StrictModel):
     source_analysis_status: Literal["PASS", "FAIL", "NOT_CONFIGURED"]
     source_receipt: NonEmptyText
     source_report_sha256: Digest
+    source_requirements: ElectricalChartSourceRequirements | None = None
     run_directory: NonEmptyText
     cases: tuple[ElectricalChartCase, ...]
     viewer_index: RepositoryPath | None = None
     grounding_csv: RepositoryPath | None = None
     power_csv: RepositoryPath | None = None
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     next_actions: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def freeze_artifact_inventory(self) -> Self:
+        object.__setattr__(
+            self, "artifacts_sha256", freeze_path_digest_inventory(self.artifacts_sha256)
+        )
+        return self
 
 
 class ElectricalChartsSuiteReport(StrictModel):
@@ -60,12 +78,17 @@ class AcComparisonRun(StrictModel):
     requirements_sha256: Digest
     waveform_sha256: Digest
     analysis_status: Literal["PASS", "FAIL", "NOT_CONFIGURED"]
-    input_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    input_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     samples: Annotated[int, Field(ge=2)]
     first_hz: float
     last_hz: float
     window_start_hz: float
     window_stop_hz: float
+
+    @model_validator(mode="after")
+    def freeze_input_inventory(self) -> Self:
+        object.__setattr__(self, "input_sha256", freeze_path_digest_inventory(self.input_sha256))
+        return self
 
 
 class AcComparisonReport(StrictModel):
@@ -88,4 +111,11 @@ class AcComparisonReport(StrictModel):
     display_points_baseline: Annotated[int, Field(ge=2)]
     display_points_candidate: Annotated[int, Field(ge=2)]
     output_directory: NonEmptyText
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_artifact_inventory(self) -> Self:
+        object.__setattr__(
+            self, "artifacts_sha256", freeze_path_digest_inventory(self.artifacts_sha256)
+        )
+        return self

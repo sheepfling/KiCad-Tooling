@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ConnectorCoverageEntry,
@@ -144,7 +145,10 @@ def test_connector_identity_uses_standard_symbols_and_project_reviewed_custom_re
     coverage = ConnectorCoverageReport(
         status="COMPLETE",
         scope="Synthetic project-reviewed interface references",
+        netlist_sha256="a" * 64,
         inventory_review_basis="The synthetic interface inventory is complete",
+        interface_catalog_path="catalog/interfaces.json",
+        interface_catalog_sha256="b" * 64,
         entries=(
             ConnectorCoverageEntry(
                 reference="A1",
@@ -165,6 +169,10 @@ def test_connector_identity_uses_standard_symbols_and_project_reviewed_custom_re
         coach(custom),
         DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path="catalog/interfaces.json",
+            sha256="b" * 64,
+        ),
     )
     assert "connector.repeated_pin_function" in {item.rule_id for item in reviewed.findings}
 

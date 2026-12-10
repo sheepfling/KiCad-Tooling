@@ -290,6 +290,17 @@ def scan_schematic_geometry_tree(
                 ),
             )
         ),
+        no_connect_markers=tuple(
+            sorted(
+                (item for scan in occurrences for item in scan.no_connect_markers),
+                key=lambda item: (
+                    item.sheet_instance_path,
+                    item.source_path,
+                    item.point_mm,
+                    item.marker_uuid,
+                ),
+            )
+        ),
         source_tree_sha256=source_tree_sha256(unique_sources),
         source_bindings=tuple(
             sorted(bindings, key=lambda binding: (binding.sheet_instance_path, binding.source_path))

@@ -8,6 +8,11 @@ from typing import Literal
 
 from .digital_peer_voltage_analysis import INPUT_TYPES, OUTPUT_TYPES, canonical_spi_function
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_function_index,
+    netlist_pin_net_index,
+)
 from .peer_reference_assignments import (
     PeerReferencePinAssignment as SpiReferencePinAssignment,
 )
@@ -71,15 +76,10 @@ def scan_spi_peer_references(observed: NetlistContract) -> SpiPeerReferenceScan:
     It does not infer common-reference intent from names or trace translated,
     isolated, off-board, or PCB-copper paths.
     """
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = netlist_pin_function_index(observed)
+    electrical_types = netlist_pin_electrical_type_index(observed)
     pin_numbers = {
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
@@ -114,6 +114,8 @@ def scan_spi_peer_references(observed: NetlistContract) -> SpiPeerReferenceScan:
             observed,
             pin_nets,
             pin_numbers.get(reference_key, ()),
+            functions_by_pin_key=functions,
+            electrical_types_by_pin_key=electrical_types,
         )
         endpoints.append(
             SpiClockEndpoint(

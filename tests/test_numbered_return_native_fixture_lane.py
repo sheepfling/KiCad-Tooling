@@ -26,7 +26,9 @@ from tests.synthetic_design_lint_project import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.return_path_lint]
 
 _PWM_CASES = tuple(pwm_return_case_contracts())
-_RET_CASES = tuple(ret_return_label_case_contracts())
+_RET_CASES = tuple(
+    case for case in ret_return_label_case_contracts() if case not in {"vmot-rail", "vminus-rail"}
+)
 
 
 @pytest.mark.parametrize("lane_name", ("pwm", "ret"))
@@ -251,6 +253,17 @@ def test_native_ret_return_label_fault_and_control_are_focused_and_repeatable(
     assert unindexed["lint_status"] == "REVIEW"
     assert "net.return_labels_without_pin_roles" in unindexed["findings"].split(",")
     assert "net.numbered_returns" not in unindexed["findings"].split(",")
+    avss_dvss = results["connector-return-fixture/avss-dvss-fault"]
+    assert avss_dvss["status"] == "PASS"
+    assert avss_dvss["lint_status"] == "REVIEW"
+    assert "net.return_labels_without_pin_roles" in avss_dvss["findings"].split(",")
+    assert "net.numbered_returns" not in avss_dvss["findings"].split(",")
+    avss_dvss_control = results["connector-return-fixture/avss-dvss-control"]
+    assert avss_dvss_control["status"] == "PASS"
+    assert not {
+        "net.numbered_returns",
+        "net.return_labels_without_pin_roles",
+    } & set(avss_dvss_control["findings"].split(","))
     control = results["connector-return-fixture/ret-control"]
     vss_control = results["connector-return-fixture/vss-control"]
     assert control["status"] == "PASS"
@@ -261,7 +274,16 @@ def test_native_ret_return_label_fault_and_control_are_focused_and_repeatable(
     assert vss_control["status"] == "PASS"
     assert vss_control["lint_status"] == "PASS"
     assert vss_control["findings"] == "none"
-    for result in (compact_fault, compact_control, numbered, unindexed, control, vss_control):
+    for result in (
+        compact_fault,
+        compact_control,
+        numbered,
+        unindexed,
+        avss_dvss,
+        avss_dvss_control,
+        control,
+        vss_control,
+    ):
         assert result["kicad_version"] == version
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]

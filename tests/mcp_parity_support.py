@@ -11,10 +11,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from enum import Enum
+from collections.abc import Container, Mapping
+from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import TypeAlias, overload
+from typing import NoReturn, TypeVar, overload
 
+from mcp import Client
 from pydantic import BaseModel, JsonValue, TypeAdapter
 
 from kicad_tooling.hwrepo.contracts import (
@@ -22,7 +24,9 @@ from kicad_tooling.hwrepo.contracts import (
     read_model,
     write_model,
 )
-from kicad_tooling.hwrepo.discovery import load_config
+from kicad_tooling.hwrepo.design_lint_reconciliation import (
+    normalize_per_run_pcb_geometry_snapshot_path,
+)
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CheckEvidence,
@@ -39,6 +43,9 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_by_manifest,
+)
 from kicad_tooling.validate import hashes
 from tests import test_parts_workflow as native_fixture
 from tests.json_types import JsonObject
@@ -47,16 +54,7 @@ from tests.support import (
     reference_root,
 )
 
-McpParityAssertionValue: TypeAlias = (
-    DesignLintReport
-    | BaseModel
-    | JsonValue
-    | Path
-    | Enum
-    | list[object]
-    | tuple[object, ...]
-    | set[object]
-)
+McpParityModel = TypeVar("McpParityModel", bound=BaseModel)
 
 
 def parity_workspace(base: Path) -> tuple[Path, Path, Path]:
@@ -123,7 +121,9 @@ def parity_design_lint_policy(policy: DesignLintPolicy) -> DesignLintPolicy:
     return policy.model_copy(update={"rules": (*policy.rules, *additions)})
 
 
-async def parity_cli_process(base: Path, root: Path, module: str, *arguments: str):
+async def parity_cli_process(
+    base: Path, root: Path, module: str, *arguments: str
+) -> subprocess.CompletedProcess[str]:
     # A foreign cwd proves --root rather than process cwd selects the board.
     return await asyncio.to_thread(
         subprocess.run,
@@ -180,7 +180,8 @@ def parity_native_evidence(root: Path, island: Path) -> Path:
             ),
         ),
     )
-    config = load_config(root, manifest_path)
+    configuration_sources = capture_project_configuration_by_manifest(root, manifest_path)
+    config = configuration_sources.config
     directory = root / "build/native/controller"
     directory.mkdir(parents=True)
     (directory / "netlist.xml").write_text(native_fixture.NETLIST, encoding="utf-8")
@@ -193,9 +194,15 @@ def parity_native_evidence(root: Path, island: Path) -> Path:
             checked_commit="LOCAL_UNBOUND",
             project_id="controller",
             project_kind=ProjectKind.PCB,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
             checks={
                 "source_scope": CheckEvidence(status="PASS", source_hashes=current),
                 "source_unchanged": CheckEvidence(status="PASS", source_hashes=current),
+                "project_configuration_sources": CheckEvidence(
+                    status="PASS",
+                    files=tuple(configuration_sources.source_hashes),
+                    source_hashes=configuration_sources.source_hashes,
+                ),
                 "toolchain": CheckEvidence(
                     status="PASS", observed_version=config.kicad_version, image=config.image
                 ),
@@ -216,46 +223,120 @@ def parity_native_evidence(root: Path, island: Path) -> Path:
 class McpParityHarness:
     def __init__(self) -> None:
         self._assertions = unittest.TestCase()
+        self.temporary: tempfile.TemporaryDirectory[str] | None = None
+        self.base: Path
+        self.root: Path
+        self.island: Path
+        self.incoming: Path
 
-    def __getattr__(self, name: str):
-        if name == "assertEqual":
-            return self._assert_equal
-        if name == "subTest" or name.startswith(("assert", "fail")):
-            return getattr(self._assertions, name)
-        raise AttributeError(name)
-
-    def _assert_equal(
-        self,
-        first: McpParityAssertionValue,
-        second: McpParityAssertionValue,
-        msg: str | None = None,
-    ) -> None:
+    def assertEqual(self, first: object, second: object, msg: object | None = None) -> None:
         if isinstance(first, DesignLintReport) and isinstance(second, DesignLintReport):
             first = semantic_design_lint_report(first)
             second = semantic_design_lint_report(second)
-        self._assertions.assertEqual(first, second, msg=msg)
+        self._assertions.assertEqual(first, second, msg=None if msg is None else str(msg))
+
+    def assertNotEqual(self, first: object, second: object, msg: str | None = None) -> None:
+        self._assertions.assertNotEqual(first, second, msg=msg)
+
+    def assertGreaterEqual(self, first: int, second: int, msg: str | None = None) -> None:
+        self._assertions.assertGreaterEqual(first, second, msg=msg)
+
+    def assertAlmostEqual(
+        self,
+        first: float,
+        second: float,
+        places: int | None = None,
+        msg: object | None = None,
+        delta: float | None = None,
+    ) -> None:
+        message = None if msg is None else str(msg)
+        if delta is not None:
+            self._assertions.assertAlmostEqual(first, second, msg=message, delta=delta)
+        else:
+            self._assertions.assertAlmostEqual(
+                first,
+                second,
+                places=7 if places is None else places,
+                msg=message,
+            )
+
+    def assertRegex(
+        self,
+        text: str,
+        expected_regex: str,
+        msg: str | None = None,
+    ) -> None:
+        self._assertions.assertRegex(text, expected_regex, msg=msg)
+
+    def assertTrue(self, expression: object, msg: str | None = None) -> None:
+        self._assertions.assertTrue(expression, msg=msg)
+
+    def assertFalse(self, expression: object, msg: str | None = None) -> None:
+        self._assertions.assertFalse(expression, msg=msg)
+
+    def assertIsNone(self, value: object, msg: str | None = None) -> None:
+        self._assertions.assertIsNone(value, msg=msg)
+
+    def assertIsNotNone(self, value: object, msg: str | None = None) -> None:
+        self._assertions.assertIsNotNone(value, msg=msg)
+
+    def assertIn(
+        self,
+        member: object,
+        container: Container[object],
+        msg: str | None = None,
+    ) -> None:
+        self._assertions.assertIn(member, container, msg=msg)
+
+    def assertNotIn(
+        self,
+        member: object,
+        container: Container[object],
+        msg: str | None = None,
+    ) -> None:
+        self._assertions.assertNotIn(member, container, msg=msg)
+
+    def subTest(self, msg: str | None = None, **params: object) -> AbstractContextManager[object]:
+        return self._assertions.subTest(msg=msg, **params)
+
+    def fail(self, msg: str | None = None) -> NoReturn:
+        self._assertions.fail(msg)
 
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="mcp-semantic-parity-")
         self.base = Path(self.temporary.name).resolve()
         self.root, self.island, self.incoming = parity_workspace(self.base)
 
-    async def cli_process(self, module, *arguments):
+    async def cli_process(self, module: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         if module == "kicad_tooling.design_lint":
             self._isolate_unrelated_native_pcb_inventory()
         return await parity_cli_process(self.base, self.root, module, *arguments)
 
-    async def cli(self, module, model, *arguments, expected_exit=0):
+    async def cli(
+        self,
+        module: str,
+        model: type[McpParityModel],
+        *arguments: str,
+        expected_exit: int = 0,
+    ) -> McpParityModel:
         process = await self.cli_process(module, *arguments)
         self.assertEqual(process.returncode, expected_exit, process.stderr + process.stdout)
         return parse_model_text(process.stdout, model)
 
-    async def call(self, client, tool, model, arguments=None):
+    async def call(
+        self,
+        client: Client,
+        tool: str,
+        model: type[McpParityModel],
+        arguments: Mapping[str, JsonValue] | None = None,
+    ) -> McpParityModel:
         if tool == "inspect_design_lint":
             self._isolate_unrelated_native_pcb_inventory()
-        result = await client.call_tool(tool, arguments or {})
-        self.assertFalse(result.is_error, result.content)
-        self.assertIsNotNone(result.structured_content)
+        result = await client.call_tool(tool, dict(arguments or {}))
+        if result.is_error:
+            self.fail(f"MCP tool {tool} failed: {result.content!r}")
+        if result.structured_content is None:
+            self.fail(f"MCP tool {tool} returned no structured result")
         return model.model_validate_json(json.dumps(result.structured_content))
 
     def _isolate_unrelated_native_pcb_inventory(self) -> None:
@@ -286,15 +367,22 @@ class McpParityHarness:
         report_value = _report_json_object(report)
         return normalize_per_run_pcb_geometry_paths(normalize(report_value))
 
-    def receipt_equal(self, cli, mcp, field="run_directory") -> None:
-        left = getattr(cli, field)
-        right = getattr(mcp, field)
+    def receipt_equal(
+        self,
+        cli: BaseModel,
+        mcp: BaseModel,
+        field: str = "run_directory",
+    ) -> None:
+        left = _report_json_object(cli).get(field)
+        right = _report_json_object(mcp).get(field)
+        if not isinstance(left, str) or not isinstance(right, str):
+            self.fail(f"receipt field {field!r} must be a string path")
         self.assertNotEqual(left, right)
         self.assertTrue(Path(left).is_relative_to(self.root / "build"))
         self.assertTrue(Path(right).is_relative_to(self.root / "build"))
         self.assertEqual(self.semantic(cli, left), self.semantic(mcp, right))
 
-    def import_args(self):
+    def import_args(self) -> JsonObject:
         return {
             "source": self.incoming.relative_to(self.root).as_posix(),
             "project_id": "incoming",
@@ -347,17 +435,13 @@ def normalize_per_run_pcb_geometry_paths(value: JsonValue) -> JsonValue: ...
 
 
 def normalize_per_run_pcb_geometry_paths(value: JsonValue) -> JsonValue:
-    """Normalize only generated PCB geometry run IDs in a typed report or dump."""
+    """Normalize run IDs while traversing a JSON value in test comparisons."""
     if isinstance(value, dict):
         return {key: normalize_per_run_pcb_geometry_paths(item) for key, item in value.items()}
     if isinstance(value, list):
         return [normalize_per_run_pcb_geometry_paths(item) for item in value]
     if isinstance(value, str):
-        return re.sub(
-            r"build/design-lint/pcb-geometry-[0-9a-f]{12}",
-            "build/design-lint/pcb-geometry-<run>",
-            value,
-        )
+        return normalize_per_run_pcb_geometry_snapshot_path(value)
     return value
 
 
@@ -380,6 +464,6 @@ def run_mcp_parity(case_type: type[McpParityHarness], method_name: str) -> None:
         case.setUp()
         asyncio.run(getattr(case, method_name)())
     finally:
-        temporary = getattr(case, "temporary", None)
+        temporary = case.temporary
         if temporary is not None:
             temporary.cleanup()

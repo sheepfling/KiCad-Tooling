@@ -2,125 +2,36 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
-import shutil
-import sys
-import tempfile
-import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
-from io import StringIO
-from pathlib import Path
 from unittest.mock import patch
 
+from kicad_tooling.hwrepo import release as release_module
 from kicad_tooling.hwrepo.contracts import read_model, write_model
+from kicad_tooling.hwrepo.governance_models import GovernanceRecord, TeamPolicy
 from kicad_tooling.hwrepo.models import (
     DeviationStatus,
-    InterfacesCatalog,
-    LibrariesCatalog,
-    PolicyIssue,
     ProductIndex,
-    ProductIndexEntry,
     ProductRecord,
     ProjectKind,
-    ProjectManifest,
-    ReleaseArtifact,
-    ReleaseArtifactKind,
+    ReleaseApproval,
     ReleaseClass,
     ReleaseDeviation,
-    ReleaseExportReport,
-    ReleaseInterface,
-    ReleaseLibrary,
-    ReleaseManifest,
-    ReleasePackageReport,
-    ReleaseReadinessReport,
     ReleaseStatus,
-    ReleaseVariant,
 )
-from kicad_tooling.hwrepo.release import check, load_release_repository, selected_project_records
-from kicad_tooling.hwrepo.release_operation_models import ReleasePreparationRequest
+from kicad_tooling.hwrepo.release import (
+    check,
+)
+from kicad_tooling.hwrepo.release_approval import review_release_approval
+from kicad_tooling.hwrepo.release_repository import (
+    load_release_repository,
+    load_release_repository_capture,
+    selected_project_records,
+)
 from kicad_tooling.hwrepo.scaffold import new_project
-from kicad_tooling.hwrepo.source_state_models import SourceState
-from kicad_tooling.release import main as release_main
-
-ROOT = Path()
-COMMIT = "a" * 40
+from tests.release_test_support import ReleaseReadinessFixture
 
 
-class ReleaseReadinessTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory(prefix="release-readiness-")
-        self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name) / "template"
-        shutil.copytree(
-            ROOT,
-            self.root,
-            ignore=shutil.ignore_patterns(".git", "build", ".evidence", "__pycache__"),
-        )
-        product_path = self.root / "examples/products/status-indicator-system/product.json"
-        product = read_model(product_path, ProductRecord)
-        write_model(product_path, product.model_copy(update={"maturity": "engineering_review"}))
-
-    def manifest(self, **updates: object) -> ReleaseManifest:
-        artifact_path = self.root / "docs/workflow/PRODUCT_WORKFLOW.md"
-        base = ReleaseManifest(
-            release_id="status-review-A",
-            release_class=ReleaseClass.ENGINEERING_REVIEW,
-            status=ReleaseStatus.CANDIDATE,
-            source_commit=COMMIT,
-            toolchain_id="kicad-10.0.5",
-            variants=(
-                ReleaseVariant(
-                    product="status-indicator-system",
-                    product_revision="A",
-                    variant="STANDARD",
-                    variant_revision="A",
-                ),
-            ),
-            libraries=tuple(
-                ReleaseLibrary(
-                    id=library.id,
-                    version=library.version,
-                    provenance_sha256=library.provenance_sha256,
-                    licensing_sha256=library.licensing_sha256,
-                )
-                for library in read_model(
-                    self.root / "catalog/libraries.json", LibrariesCatalog
-                ).libraries
-            ),
-            interfaces=tuple(
-                ReleaseInterface(id=interface.id, revision=interface.revision)
-                for interface in read_model(
-                    self.root / "catalog/interfaces.json", InterfacesCatalog
-                ).interfaces
-            ),
-            checks={
-                "repository": "PASS",
-                "product_model": "PASS",
-                "generation_drift": "PASS",
-                "harness": "PASS",
-                "kicad": "PASS",
-            },
-            artifacts=(
-                ReleaseArtifact(
-                    id="review-workflow-record",
-                    kind=ReleaseArtifactKind.REVIEW_RECORD,
-                    path="docs/workflow/PRODUCT_WORKFLOW.md",
-                    sha256=hashlib.sha256(artifact_path.read_bytes()).hexdigest(),
-                    intended_use="Independent engineering review workflow record.",
-                ),
-            ),
-        )
-        return base.model_copy(update=updates)
-
-    def git(self, _root: Path, *args: str) -> str:
-        if args == ("rev-parse", "HEAD"):
-            return COMMIT
-        if args == ("status", "--porcelain=v1", "--untracked-files=all"):
-            return ""
-        raise AssertionError(f"Unexpected Git query: {args}")
-
+class ReleaseReadinessTests(ReleaseReadinessFixture):
     def test_self_declared_passing_checks_cannot_supply_release_evidence(self) -> None:
         with patch("kicad_tooling.hwrepo.release.git", side_effect=self.git):
             report = check(self.root, self.manifest())
@@ -166,6 +77,221 @@ class ReleaseReadinessTests(unittest.TestCase):
         with patch("kicad_tooling.hwrepo.release.git", side_effect=self.git):
             report = check(self.root, manifest)
         self.assertIn("RELEASE_ASSURANCE", {finding.code for finding in report.issues})
+
+    def test_release_catalog_capture_rejects_changed_library_and_interface_sources(self) -> None:
+        capture = load_release_repository_capture(self.root, self.manifest())
+        catalogs = capture.require_catalog_inputs()
+        for source in (
+            catalogs.library_catalog_source,
+            catalogs.product_catalog_inputs.interfaces.source,
+        ):
+            with self.subTest(path=source.path):
+                path = self.root / source.path
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                try:
+                    with self.assertRaisesRegex(ValueError, "source changed"):
+                        capture.require_current(self.root)
+                finally:
+                    path.write_bytes(original)
+
+    def test_release_policy_inputs_share_registry_and_reject_stale_policy_sources(self) -> None:
+        capture = load_release_repository_capture(self.root, self.manifest())
+        policy_inputs = capture.policy_inputs
+        self.assertIs(
+            policy_inputs.registry_snapshot,
+            capture.related_project_configuration_selection.registry,
+        )
+        self.assertIsNotNone(policy_inputs.release_policies)
+        assert policy_inputs.release_policies is not None
+        release_policy_path = self.root / policy_inputs.release_policies.source.path
+        original_release_policy = release_policy_path.read_bytes()
+        release_policy_path.write_bytes(original_release_policy + b"\n")
+        try:
+            with self.assertRaisesRegex(ValueError, "source changed"):
+                capture.require_current(self.root)
+        finally:
+            release_policy_path.write_bytes(original_release_policy)
+
+        approval = ReleaseApproval(
+            electrical_reviewer="Reviewer A",
+            integrator="Integrator B",
+            approved_at=date(2026, 1, 1),
+            evidence=("review-workflow-record",),
+        )
+        approved_capture = load_release_repository_capture(
+            self.root,
+            self.manifest(approval=approval),
+        )
+        team_policy = approved_capture.policy_inputs.require_team_policy()
+        team_policy_path = self.root / team_policy.source.path
+        original_team_policy = team_policy_path.read_bytes()
+        team_policy_path.write_bytes(original_team_policy + b"\n")
+        try:
+            with self.assertRaisesRegex(ValueError, "changed"):
+                approved_capture.require_current(self.root)
+        finally:
+            team_policy_path.write_bytes(original_team_policy)
+
+        with (
+            patch.object(release_module, "assurance_policy", side_effect=AssertionError),
+            patch.object(release_module, "git", side_effect=self.git),
+        ):
+            readiness = check(
+                self.root,
+                self.manifest(),
+                date(2026, 1, 2),
+                capture=capture,
+            )
+        self.assertNotIn("RELEASE_ASSURANCE_POLICY", {issue.code for issue in readiness.issues})
+        with patch(
+            "kicad_tooling.hwrepo.release_approval.capture_release_policy_inputs",
+            side_effect=AssertionError,
+        ):
+            review = review_release_approval(
+                self.root,
+                self.manifest(approval=approval),
+                (),
+                frozenset({"review-workflow-record"}),
+                date(2026, 1, 2),
+                policy_inputs=approved_capture.policy_inputs,
+            )
+        self.assertEqual(review.issues, ())
+        self.assertIs(review.policy_inputs, approved_capture.policy_inputs)
+
+    def test_release_approval_binds_governance_assignment_bytes(self) -> None:
+        manifest = self.manifest(
+            release_class=ReleaseClass.PROTOTYPE,
+            status=ReleaseStatus.APPROVED,
+            approval=ReleaseApproval(
+                electrical_reviewer="Reviewer A",
+                integrator="Integrator B",
+                release_authority="Authority C",
+                approved_at=date(2026, 1, 1),
+                evidence=("review-workflow-record",),
+            ),
+        )
+        capture = load_release_repository_capture(self.root, manifest)
+        sources = capture.related_project_configuration_selection.projects
+        project = next(item.project for item in sources if item.project.kind is not ProjectKind.PCB)
+        governance_path = "records/release-reviewers.json"
+        project = project.model_copy(update={"governance_record": governance_path})
+        governance_path_on_disk = self.root / governance_path
+        governance_path_on_disk.parent.mkdir(parents=True)
+        write_model(
+            governance_path_on_disk,
+            GovernanceRecord(
+                branch="master",
+                required_status_checks=("tests",),
+                authors=("Contributor A",),
+                reviewers=("Reviewer A",),
+                integrators=("Integrator B",),
+                release_authorities=("Authority C",),
+                branch_protection_evidence=("review-workflow-record",),
+                branch_protection_verified_at="2026-01-01T00:00:00Z",
+            ),
+        )
+
+        review = review_release_approval(
+            self.root,
+            manifest,
+            (project,),
+            frozenset({"review-workflow-record"}),
+            date(2026, 1, 2),
+            policy_inputs=capture.policy_inputs,
+        )
+
+        self.assertEqual(review.issues, ())
+        assignment = review.governance_records[project.id]
+        self.assertEqual(assignment.source.path, governance_path)
+        review.require_current(self.root)
+        original = governance_path_on_disk.read_bytes()
+        governance_path_on_disk.write_bytes(original + b"\n")
+        try:
+            with self.assertRaisesRegex(ValueError, "changed during operation"):
+                review.require_current(self.root)
+        finally:
+            governance_path_on_disk.write_bytes(original)
+
+    def test_independent_release_review_rejects_project_authors(self) -> None:
+        manifest = self.manifest(
+            release_class=ReleaseClass.PROTOTYPE,
+            status=ReleaseStatus.APPROVED,
+            approval=ReleaseApproval(
+                electrical_reviewer="Reviewer A",
+                integrator="Integrator B",
+                release_authority="Authority C",
+                approved_at=date(2026, 1, 1),
+                evidence=("review-workflow-record",),
+            ),
+        )
+        capture = load_release_repository_capture(self.root, manifest)
+        project = next(
+            item.project
+            for item in capture.related_project_configuration_selection.projects
+            if item.project.kind is not ProjectKind.PCB
+        )
+        governance_path = "records/release-reviewers.json"
+        project = project.model_copy(update={"governance_record": governance_path})
+        governance_path_on_disk = self.root / governance_path
+        governance_path_on_disk.parent.mkdir(parents=True)
+        write_model(
+            governance_path_on_disk,
+            GovernanceRecord(
+                branch="master",
+                required_status_checks=("tests",),
+                authors=("Reviewer A",),
+                reviewers=("Reviewer A",),
+                integrators=("Integrator B",),
+                release_authorities=("Authority C",),
+                branch_protection_evidence=("review-workflow-record",),
+                branch_protection_verified_at="2026-01-01T00:00:00Z",
+            ),
+        )
+
+        review = review_release_approval(
+            self.root,
+            manifest,
+            (project,),
+            frozenset({"review-workflow-record"}),
+            date(2026, 1, 2),
+            policy_inputs=capture.policy_inputs,
+        )
+        self.assertTrue(
+            any(
+                "independent electrical reviewer: Reviewer A" in issue.message
+                for issue in review.issues
+            ),
+            review.issues,
+        )
+
+        team_policy_document = capture.policy_inputs.require_team_policy()
+        policy_path = self.root / team_policy_document.source.path
+        original_policy_bytes = policy_path.read_bytes()
+        original_policy = read_model(policy_path, TeamPolicy)
+        write_model(
+            policy_path,
+            original_policy.model_copy(update={"independent_review": False}),
+        )
+        try:
+            non_independent_capture = load_release_repository_capture(self.root, manifest)
+            permitted_review = review_release_approval(
+                self.root,
+                manifest,
+                (project,),
+                frozenset({"review-workflow-record"}),
+                date(2026, 1, 2),
+                policy_inputs=non_independent_capture.policy_inputs,
+            )
+            self.assertFalse(
+                any(
+                    "independent electrical reviewer" in issue.message
+                    for issue in permitted_review.issues
+                ),
+                permitted_review.issues,
+            )
+        finally:
+            policy_path.write_bytes(original_policy_bytes)
 
     def test_pcb_only_project_cannot_enter_a_build_release(self) -> None:
         created = new_project(self.root, "legacy-layout", ProjectKind.PCB_ONLY, "kicad-10.0.5")
@@ -234,227 +360,3 @@ class ReleaseReadinessTests(unittest.TestCase):
                 {finding.code for finding in report.issues}
             )
         )
-
-    def test_prepare_json_is_one_document_and_default_output_remains_human(self) -> None:
-        manifest = self.manifest()
-        argv = [
-            "kicad_tooling.release",
-            "prepare",
-            "--root",
-            str(self.root),
-            "--release-id",
-            manifest.release_id,
-            "--project",
-            "passive-signal-reference",
-        ]
-        with patch(
-            "kicad_tooling.hwrepo.releasing.prepare_request", return_value=manifest
-        ) as prepared:
-            machine_output = StringIO()
-            with patch.object(sys, "argv", [*argv, "--json"]), redirect_stdout(machine_output):
-                self.assertEqual(release_main(), 0)
-            request = prepared.call_args.args[1]
-            self.assertIsInstance(request, ReleasePreparationRequest)
-            self.assertEqual(request.release_id, manifest.release_id)
-            self.assertEqual(request.project_ids, ("passive-signal-reference",))
-            self.assertEqual(
-                json.loads(machine_output.getvalue()), manifest.model_dump(mode="json")
-            )
-
-            alias_output = StringIO()
-            with (
-                patch.object(sys, "argv", [*argv, "--format", "json"]),
-                redirect_stdout(alias_output),
-            ):
-                self.assertEqual(release_main(), 0)
-            self.assertEqual(alias_output.getvalue(), machine_output.getvalue())
-
-            human_output = StringIO()
-            with patch.object(sys, "argv", argv), redirect_stdout(human_output):
-                self.assertEqual(release_main(), 0)
-        self.assertEqual(
-            human_output.getvalue(),
-            f"Prepared engineering_review candidate {manifest.release_id}\n"
-            f"Source: {manifest.source_commit}; toolchain: {manifest.toolchain_id}\n"
-            f"Retained {len(manifest.artifacts)} artifacts. Review is required before manufacture.\n"
-            f"Candidate written to build/releases/{manifest.release_id}/manifest.json\n",
-        )
-
-        with (
-            patch.object(sys, "argv", [*argv, "--json", "--format", "text"]),
-            redirect_stderr(StringIO()),
-            self.assertRaises(SystemExit) as error,
-        ):
-            release_main()
-        self.assertEqual(error.exception.code, 2)
-
-    def test_prepare_variant_lookup_skips_unrelated_product_and_names_bad_selection(self) -> None:
-        index_path = self.root / "catalog/products.json"
-        index = read_model(index_path, ProductIndex)
-        broken_path = self.root / "examples/products/broken-legacy/product.json"
-        broken_path.parent.mkdir(parents=True)
-        broken_path.write_bytes(b"{bad JSON")
-        write_model(
-            index_path,
-            index.model_copy(
-                update={
-                    "products": (
-                        *index.products,
-                        ProductIndexEntry(
-                            id="broken-legacy",
-                            path="examples/products/broken-legacy/product.json",
-                            project_ids=(),
-                        ),
-                    )
-                }
-            ),
-        )
-        argv = [
-            "kicad_tooling.release",
-            "prepare",
-            "--root",
-            str(self.root),
-            "--release-id",
-            "scoped-variant",
-            "--variant",
-            "status-indicator-system:STANDARD",
-        ]
-        with (
-            patch(
-                "kicad_tooling.hwrepo.releasing.prepare_request", return_value=self.manifest()
-            ) as prepared,
-            patch.object(sys, "argv", argv),
-            redirect_stdout(StringIO()),
-        ):
-            self.assertEqual(release_main(), 0)
-        request = prepared.call_args.args[1]
-        self.assertIsInstance(request, ReleasePreparationRequest)
-        self.assertEqual(request.variants[0].product, "status-indicator-system")
-
-        for selection, expected in (
-            ("unknown:STANDARD", "Unknown release product"),
-            ("status-indicator-system:missing", "Unknown variant"),
-        ):
-            with self.subTest(selection=selection):
-                error_text = StringIO()
-                with (
-                    patch.object(sys, "argv", [*argv[:-1], selection]),
-                    redirect_stderr(error_text),
-                    self.assertRaises(SystemExit) as error,
-                ):
-                    release_main()
-                self.assertEqual(error.exception.code, 2)
-                self.assertIn(expected, error_text.getvalue())
-
-    def test_release_check_text_shows_issues_and_default_remains_json(self) -> None:
-        manifest = self.manifest()
-        manifest_name = "release-cli-test.json"
-        write_model(self.root / manifest_name, manifest)
-        issue = PolicyIssue(
-            code="RELEASE_EVIDENCE",
-            location="evidence.native",
-            message="Native evidence is missing",
-        )
-        report = ReleaseReadinessReport(
-            release_id=manifest.release_id,
-            release_class=manifest.release_class,
-            status="FAIL",
-            issues=(issue,),
-        )
-        argv = [
-            "kicad_tooling.release",
-            "check",
-            "--root",
-            str(self.root),
-            "--manifest",
-            manifest_name,
-        ]
-        with patch("kicad_tooling.release.check", return_value=report):
-            human_output = StringIO()
-            with (
-                patch.object(sys, "argv", [*argv, "--format", "text"]),
-                redirect_stdout(human_output),
-            ):
-                self.assertEqual(release_main(), 1)
-            self.assertIn("FAIL: release readiness", human_output.getvalue())
-            self.assertIn(
-                "RELEASE_EVIDENCE at evidence.native: Native evidence is missing",
-                human_output.getvalue(),
-            )
-
-            machine_output = StringIO()
-            with patch.object(sys, "argv", argv), redirect_stdout(machine_output):
-                self.assertEqual(release_main(), 1)
-            self.assertEqual(json.loads(machine_output.getvalue()), report.model_dump(mode="json"))
-
-    def test_export_and_package_operations_accept_text_format(self) -> None:
-        project = read_model(
-            self.root / "examples/projects/arduino-uno-status-led/project.json", ProjectManifest
-        )
-        self.assertIsNotNone(project.release_exports)
-        assert project.release_exports is not None
-        export_report = ReleaseExportReport(
-            project_id=project.id,
-            source=SourceState(commit=COMMIT, clean=True),
-            toolchain_id=project.toolchain_id,
-            settings=project.release_exports,
-            commands={},
-            artifacts_sha256={},
-            status="PASS",
-        )
-        output = self.root / "build/export-cli-test"
-        with patch("kicad_tooling.hwrepo.exports.export", return_value=export_report):
-            captured = StringIO()
-            argv = [
-                "kicad_tooling.release",
-                "export",
-                "--root",
-                str(self.root),
-                "--project",
-                project.id,
-                "--output",
-                str(output),
-                "--format",
-                "text",
-            ]
-            with patch.object(sys, "argv", argv), redirect_stdout(captured):
-                self.assertEqual(release_main(), 0)
-            self.assertIn(f"PASS: release export for {project.id}", captured.getvalue())
-            self.assertIn(f"Output: {output}", captured.getvalue())
-
-        package_report = ReleasePackageReport(
-            status="PASS",
-            source_commit=COMMIT,
-            package="/tmp/release.zip",
-            package_sha256="b" * 64,
-            manifest="build/releases/test/manifest.json",
-        )
-        for command, arguments in (
-            ("package", ["--manifest", package_report.manifest, "--output", "/tmp/release.zip"]),
-            ("verify", ["--archive", package_report.package]),
-            ("restore", ["--archive", package_report.package, "--destination", "/tmp/restored"]),
-        ):
-            with (
-                self.subTest(command=command),
-                patch(f"kicad_tooling.hwrepo.packaging.{command}", return_value=package_report),
-            ):
-                captured = StringIO()
-                argv = [
-                    "kicad_tooling.release",
-                    command,
-                    "--root",
-                    str(self.root),
-                    *arguments,
-                    "--format",
-                    "text",
-                ]
-                with patch.object(sys, "argv", argv), redirect_stdout(captured):
-                    self.assertEqual(release_main(), 0)
-                self.assertIn(f"PASS: release {command}", captured.getvalue())
-                self.assertIn("SHA-256: " + package_report.package_sha256, captured.getvalue())
-                if command == "restore":
-                    self.assertIn(f"Restored to: {Path('/tmp/restored')}", captured.getvalue())
-
-
-if __name__ == "__main__":
-    unittest.main()

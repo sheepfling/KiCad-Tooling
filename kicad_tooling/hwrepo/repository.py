@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -13,8 +15,10 @@ from urllib.parse import urlsplit
 
 from ..git import run_git_text
 from .contracts import lexical_absolute_path, repo_path, repo_path_is_within
-from .discovery import load_config, load_registry, settings
+from .discovery import load_config, load_registry_snapshot, settings
 from .evidence import digest
+from .model_primitives import Digest
+from .project_configuration_sources import ProjectConfigurationSelection
 from .repository_policy_models import RepositoryPolicyReport
 from .source_state_models import SourceHashInventory
 
@@ -39,6 +43,7 @@ LOCAL_STATE_DIRECTORIES = frozenset(
         ".idea",
         ".pytest_cache",
         ".ruff_cache",
+        ".rumdl_cache",
         ".spotlight-v100",
         ".trashes",
         ".vscode",
@@ -229,6 +234,16 @@ def checkout_input_hashes(root: Path) -> SourceHashInventory:
     return result
 
 
+def checkout_input_inventory_sha256(hashes: SourceHashInventory) -> Digest:
+    """Fingerprint an exact path-to-digest inventory with deterministic encoding."""
+    encoded = json.dumps(
+        sorted(hashes.items()),
+        ensure_ascii=True,
+        separators=(",", ":"),
+    ).encode("ascii")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def unmanaged_artifact(name: str) -> bool:
     """Return whether a force-added Office, archive, installer or media file is forbidden."""
     path = PurePosixPath(name)
@@ -286,9 +301,12 @@ def cad_dependencies(
     inventoried_inputs: frozenset[str],
     source_roots: frozenset[str],
     exposed_inputs: frozenset[str] | None = None,
+    source_bytes: bytes | None = None,
 ) -> list[str]:
     issues: list[str] = []
-    text = file.read_text(encoding="utf-8")
+    text = (
+        file.read_text(encoding="utf-8") if source_bytes is None else source_bytes.decode("utf-8")
+    )
     embedded = set(
         re.findall(
             r'\(file\s+\(name\s+"([^"\n]+)"\)\s+\(type\s+model\)\s+'
@@ -365,14 +383,31 @@ def cad_dependencies(
 
 
 def check_repository(
-    root: Path, selected_project_ids: tuple[str, ...] | None = None
+    root: Path,
+    selected_project_ids: tuple[str, ...] | None = None,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> RepositoryPolicyReport:
     """Check shared hygiene plus CAD dependencies for all or selected projects."""
     root = root.resolve()
     selected = None if selected_project_ids is None else frozenset(selected_project_ids)
     issues: list[str] = []
     try:
-        registry = load_registry(root)
+        if project_configuration_selection is not None:
+            project_configuration_selection.require_scope(
+                selected_project_ids,
+                label="Repository policy",
+            )
+            project_configuration_selection.require_current(
+                root,
+                label="Repository policy project configuration",
+            )
+        registry_snapshot = (
+            project_configuration_selection.registry
+            if project_configuration_selection is not None
+            else load_registry_snapshot(root)
+        )
+        registry = registry_snapshot.registry
         inventories: set[str] = set()
         selected_roots: set[Path] = set()
         available_ids = {project.id for project in registry.projects}
@@ -381,7 +416,12 @@ def check_repository(
         for project in registry.projects:
             if selected is not None and project.id not in selected:
                 continue
-            config = load_config(root, project.config)
+            captured = (
+                None
+                if project_configuration_selection is None
+                else project_configuration_selection.project(project.id)
+            )
+            config = captured.config if captured is not None else load_config(root, project.config)
             directory = repo_path(root, project.project).parent
             selected_roots.add(repo_path(root, project.config).parent)
             inventories.update(config.required_inputs)
@@ -426,6 +466,11 @@ def check_repository(
                 issues.append(f"TRACKED_LOCAL_STATE: {name}")
             elif name and unmanaged_artifact(name):
                 issues.append(f"TRACKED_UNMANAGED_ARTIFACT: {name}")
+        if project_configuration_selection is not None:
+            project_configuration_selection.require_current(
+                root,
+                label="Repository policy project configuration",
+            )
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         issues.append(f"REPOSITORY_LOAD: {exc}")
     return RepositoryPolicyReport(

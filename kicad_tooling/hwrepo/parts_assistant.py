@@ -16,24 +16,26 @@ from typing import cast
 from urllib.parse import parse_qsl
 
 from .cad_source_models import CadImportReport, CadSourceReport, CadSourcingReview, CadStepReport
-from .contract_coach import AutoNetlistRunner, NetlistRunner, project_context
+from .contract_coach import AutoNetlistRunner, NetlistRunner
 from .contracts import repo_path
 from .digikey_handoff_models import DigiKeyHandoffResult
+from .electrical_project_context import resolve_electrical_project_context
 from .evidence import digest
 from .model_primitives import StrictModel
-from .models import (
+from .part_picker import selection
+from .part_picker_publication import prepare_picker_receipt
+from .part_selection_models import (
     PartPickerReport,
     PartSelectionAssignment,
     PartSelectionMap,
 )
-from .part_picker import create_picker, selection
-from .part_picker_view import save_picker, save_selection
+from .parts_operation_models import PartsPreparationRequest
 from .parts_workflow import (
     input_hashes,
     load_preferences,
     new_receipt,
-    prepare,
-    save_report,
+    planned_receipt,
+    prepare_request,
     selected_project,
 )
 from .purchasing_models import (
@@ -260,9 +262,8 @@ class Assistant:
         self.picker = None
         self.selection_plan = None
         self.selection_diff = None
-        output = new_receipt(self.root, self.project_id, None)
-        report = create_picker(self.root, self.project_id, output, self.runner)
-        save_picker(output, report)
+        output = planned_receipt(self.root, self.project_id, None)
+        report = prepare_picker_receipt(self.root, self.project_id, output, self.runner)
         self.picker = report
         return report
 
@@ -285,7 +286,6 @@ class Assistant:
         path.write_text(spec.model_dump_json(indent=2) + "\n", encoding="utf-8")
         output = new_receipt(self.root, self.project_id, None)
         report = selection(self.root, self.project_id, path, output)
-        save_selection(output, report)
         if report.status == "PLAN" and report.locked_map is not None:
             self.selection_plan = Path(report.locked_map)
             self.selection_diff = output / "selection.diff"
@@ -297,23 +297,22 @@ class Assistant:
         path = self.selection_plan
         self.invalidate()
         output = new_receipt(self.root, self.project_id, None)
-        report = selection(self.root, self.project_id, path, output, apply=True)
-        save_selection(output, report)
-        return report
+        return selection(self.root, self.project_id, path, output, apply=True)
 
     def prepare_order(self, preferences: PurchasingPreferences) -> PurchasingReport:
         self.reset_order()
-        output = new_receipt(self.root, self.project_id, None)
-        report = prepare(
+        output = planned_receipt(self.root, self.project_id, None)
+        report = prepare_request(
             self.root,
-            self.project_id,
-            output,
-            self.runner,
-            boards=preferences.boards,
-            spare_percent=preferences.spare_percent,
-            spare_minimum=preferences.spare_minimum,
+            PartsPreparationRequest(
+                project_id=self.project_id,
+                output=output,
+                boards=preferences.boards,
+                spare_percent=preferences.spare_percent,
+                spare_minimum=preferences.spare_minimum,
+            ),
+            runner=self.runner,
         )
-        save_report(output, report)
         self.order = report
         allowed = (
             ("bom.csv", "digikey.csv")
@@ -329,7 +328,7 @@ class Assistant:
     def current_order(self) -> PurchasingReport:
         if self.order is None:
             raise ValueError("Prepare a current order review first")
-        _, _, current = project_context(self.root, self.project_id)
+        current = resolve_electrical_project_context(self.root, self.project_id).source_hashes
         if (
             current != self.order.source_hashes
             or input_hashes(self.root, self.project_id, None) != self.order.input_hashes

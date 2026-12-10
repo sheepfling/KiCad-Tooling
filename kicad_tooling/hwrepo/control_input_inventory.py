@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from .connector_identity import power_function_key
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .resistor_paths import visible_resistor_paths
 from .return_nets import is_return_like_net_name
 
@@ -74,6 +76,8 @@ class UnconnectedControlInput:
     function: str
     family: str
     electrical_type: str
+    observed: NetlistContract = field(repr=False, compare=False)
+    netlist_sha256: Digest | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +94,8 @@ class ControlInputBiasGap:
     net: str
     controls: tuple[ConnectedControlInput, ...]
     output_capable_peers: tuple[str, ...]
+    observed: NetlistContract = field(repr=False, compare=False)
+    netlist_sha256: Digest | None = field(default=None, repr=False, compare=False)
 
 
 def control_input_family(function: str) -> str | None:
@@ -109,15 +115,14 @@ def control_input_family(function: str) -> str | None:
     )
 
 
-def _bootstrap_power_pin_keys(observed: NetlistContract) -> frozenset[str]:
+def _bootstrap_power_pin_keys(
+    observed: NetlistContract, pin_nets: NetlistPinNetIndex
+) -> frozenset[str]:
     """Recognize exact BOOT-to-switch bootstrap-capacitor topology."""
-    pin_nets: dict[str, set[str]] = {}
     pins_by_net: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         net_key = net.casefold()
         for pin in pins:
-            pin_key = pin.casefold()
-            pin_nets.setdefault(pin_key, set()).add(net_key)
             pins_by_net.setdefault(net_key, set()).add(pin)
 
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
@@ -138,7 +143,11 @@ def _bootstrap_power_pin_keys(observed: NetlistContract) -> frozenset[str]:
             continue
 
         capacitor_nets = [
-            pin_nets.get(f"{reference}.{pin_number}".casefold(), set()) for pin_number in ("1", "2")
+            {
+                net.casefold()
+                for net in pin_nets.get(f"{reference}.{pin_number}".casefold(), frozenset())
+            }
+            for pin_number in ("1", "2")
         ]
         if any(len(nets) != 1 for nets in capacitor_nets):
             continue
@@ -165,7 +174,11 @@ def _bootstrap_power_pin_keys(observed: NetlistContract) -> frozenset[str]:
     return frozenset(bootstrap_pins)
 
 
-def unconnected_control_inputs(observed: NetlistContract) -> tuple[UnconnectedControlInput, ...]:
+def unconnected_control_inputs(
+    observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
+) -> tuple[UnconnectedControlInput, ...]:
     """Find unassigned input pins with a bounded reset, enable, or boot alias."""
     connected_pins = {pin.casefold() for pins in observed.nets.values() for pin in pins}
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
@@ -191,6 +204,8 @@ def unconnected_control_inputs(observed: NetlistContract) -> tuple[UnconnectedCo
                     function=function,
                     family=family,
                     electrical_type=electrical_type,
+                    observed=observed,
+                    netlist_sha256=netlist_sha256,
                 )
             )
     return tuple(sorted(candidates, key=lambda item: (item.pin.casefold(), item.function)))
@@ -198,13 +213,14 @@ def unconnected_control_inputs(observed: NetlistContract) -> tuple[UnconnectedCo
 
 def connected_control_inputs_without_visible_rail_resistor(
     observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[ControlInputBiasGap, ...]:
     """Find connected controls without a fitted resistor path to a named rail."""
-    pin_nets: dict[str, set[str]] = {}
+    pin_nets = netlist_pin_net_index(observed)
     pins_by_net: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
             pins_by_net.setdefault(net, set()).add(pin)
 
     dnp_components = {reference.casefold() for reference in observed.dnp_components}
@@ -212,7 +228,7 @@ def connected_control_inputs_without_visible_rail_resistor(
         pin.casefold(): value.strip().casefold()
         for pin, value in observed.pin_electrical_types.items()
     }
-    bootstrap_pins = _bootstrap_power_pin_keys(observed)
+    bootstrap_pins = _bootstrap_power_pin_keys(observed, pin_nets)
     controls_by_net: dict[str, list[ConnectedControlInput]] = {}
     for pin, function in observed.pin_functions.items():
         if pin.rsplit(".", maxsplit=1)[0].casefold() in dnp_components:
@@ -221,7 +237,7 @@ def connected_control_inputs_without_visible_rail_resistor(
             continue
         family = control_input_family(function)
         electrical_type = pin_types.get(pin.casefold(), "")
-        assigned_nets = pin_nets.get(pin.casefold(), set())
+        assigned_nets = pin_nets.get(pin.casefold(), frozenset())
         if family is None or electrical_type not in _CONTROL_INPUT_TYPES or len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
@@ -279,6 +295,8 @@ def connected_control_inputs_without_visible_rail_resistor(
                     sorted(controls, key=lambda item: (item.pin.casefold(), item.function))
                 ),
                 output_capable_peers=output_capable_peers,
+                observed=observed,
+                netlist_sha256=netlist_sha256,
             )
         )
     return tuple(sorted(gaps, key=lambda item: (item.net.casefold(), item.net)))

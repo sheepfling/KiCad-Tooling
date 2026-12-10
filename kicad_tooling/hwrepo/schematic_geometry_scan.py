@@ -8,6 +8,7 @@ from dataclasses import replace
 
 from .kicad_sexpr import sexpr_atoms as _atoms
 from .schematic_geometry_models import SchematicGeometryRuleId
+from .schematic_geometry_no_connect import schematic_no_connect_markers
 from .schematic_geometry_source import (
     schematic_library_symbols,
     schematic_nodes,
@@ -212,6 +213,14 @@ def scan_unconnected_pin_wire_geometry(
     )
     record_unsupported(text_wire_issues, ("schematic.free_text_over_wire",))
     no_connects = no_connect_points(text, root)
+    no_connect_marker_evidence = schematic_no_connect_markers(
+        text,
+        root,
+        pins,
+        source_path=source_path,
+        source_sha256=sha256,
+        sheet_instance_path=sheet_instance_path,
+    )
     findings, interior_touches, near_tip_endpoints = unconnected_pin_wire_near_misses(
         pins,
         unconnected_pins,
@@ -269,6 +278,7 @@ def scan_unconnected_pin_wire_geometry(
         free_text_wire_overlaps=text_wire_findings,
         free_text_symbol_body_overlaps=text_body_findings,
         wires_through_symbol_bodies=body_wire_findings,
+        no_connect_markers=no_connect_marker_evidence,
         unsupported=tuple(sorted(set(unsupported))),
         unsupported_by_rule={
             rule_id: tuple(sorted(set(issues)))

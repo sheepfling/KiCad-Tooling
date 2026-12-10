@@ -3,32 +3,19 @@
   "ceilings": {
     "kicad_tooling/ci_hosted.py": 846,
     "kicad_tooling/hwrepo/cad_assets.py": 597,
-    "kicad_tooling/hwrepo/cad_library.py": 525,
     "kicad_tooling/hwrepo/contract_coach.py": 625,
     "kicad_tooling/hwrepo/diagnostics.py": 999,
     "kicad_tooling/hwrepo/electrical_runner.py": 856,
-    "kicad_tooling/hwrepo/hosted_governance.py": 740,
-    "kicad_tooling/hwrepo/mcp_server.py": 1264,
-    "kicad_tooling/hwrepo/model_population.py": 633,
     "kicad_tooling/hwrepo/models.py": 2983,
     "kicad_tooling/hwrepo/part_cad.py": 660,
     "kicad_tooling/hwrepo/part_picker.py": 623,
     "kicad_tooling/hwrepo/parts_assistant.py": 974,
     "kicad_tooling/hwrepo/product.py": 864,
     "kicad_tooling/hwrepo/release.py": 793,
-    "kicad_tooling/hwrepo/releasing.py": 510,
-    "kicad_tooling/hwrepo/test_access.py": 522,
     "kicad_tooling/hwrepo/three_d.py": 512,
     "kicad_tooling/parts.py": 560,
-    "tests/test_artifact_parity.py": 705,
-    "tests/test_ci_driver.py": 536,
     "tests/test_diagnostics.py": 613,
-    "tests/test_part_picker.py": 618,
     "tests/test_parts_assistant.py": 917,
-    "tests/test_parts_extensions.py": 853,
-    "tests/test_product.py": 697,
-    "tests/test_release_evidence.py": 500,
-    "tests/test_test_access.py": 604,
-    "tests/test_validation.py": 565
+    "tests/test_test_access.py": 604
   }
 }

@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.bus_signal_roles import usb_c_cc_role
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
+from kicad_tooling.hwrepo.design_lint_named_rail_candidate_evidence import (
+    NamedRailSignalCandidate,
+    UsbCCSignalNamedRailEvidence,
+)
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride, NetlistContract
+from kicad_tooling.hwrepo.named_rail_pin_evidence import NamedRailPinSource
+from kicad_tooling.hwrepo.usb_c_cc_named_rail import usb_c_cc_signal_on_named_rail_candidates
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_c_cc_named_rail import usb_c_cc_named_rail_netlist
 
@@ -79,6 +87,37 @@ def test_cc_function_aliases_are_bounded_and_share_one_parser() -> None:
         for item in _report(source).findings
         if item.rule_id == RULE_ID
     ) == (("CC1",), ("CC2",))
+
+
+def test_candidate_retains_current_cc_pair_and_rejects_stale_source_or_projection() -> None:
+    source_netlist = usb_c_cc_named_rail_netlist()
+    candidate = usb_c_cc_signal_on_named_rail_candidates(source_netlist)[0]
+
+    assert isinstance(candidate, NamedRailSignalCandidate)
+    assert isinstance(candidate.source_evidence, UsbCCSignalNamedRailEvidence)
+    assert candidate.source_evidence.pin.observed == source_netlist
+    assert candidate.source_evidence.role == "CC1"
+    assert tuple(candidate.evidence) == (
+        "pin",
+        "pin_function",
+        "usb_c_cc_role",
+        "assigned_net",
+        "net_label_role_clue",
+        "component_pin_inventory",
+    )
+
+    pin_functions = dict(source_netlist.pin_functions)
+    pin_functions["U1.3"] = "CC1"
+    changed_pair = source_netlist.model_copy(update={"pin_functions": pin_functions})
+    changed_pin = NamedRailPinSource(
+        observed=changed_pair,
+        evidence=candidate.source_evidence.pin.evidence,
+    )
+    with pytest.raises(ValueError, match="complete native CC1/CC2 pair"):
+        replace(candidate.source_evidence, pin=changed_pin)
+
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "assigned_net": ("CC1_BUS",)})
 
 
 def test_neutral_labels_and_non_cc_functions_are_quiet() -> None:

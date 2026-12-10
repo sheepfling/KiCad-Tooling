@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.adoption import adopt
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.doctor import doctor
 from kicad_tooling.hwrepo.models import TemplateAdoptionRecord, TemplateContract
+from kicad_tooling.hwrepo.static_pipeline_models import RepositoryStaticPipelineRequest
 from tests.support import initialize_git, reference_root
 
 
@@ -141,7 +142,8 @@ class AdoptionUsabilityTests(unittest.TestCase):
             patch("kicad_tooling.hwrepo.doctor.shutil.which", return_value="/usr/bin/git"),
             patch("kicad_tooling.hwrepo.doctor.command_output", side_effect=self.command_output),
             patch(
-                "kicad_tooling.ci.static_pipeline", return_value=SimpleNamespace(status="PASS")
+                "kicad_tooling.hwrepo.adoption.run_portable_pipeline",
+                return_value=SimpleNamespace(status="PASS"),
             ) as pipeline,
         ):
             report = adopt(self.root, "company-hardware")
@@ -149,7 +151,7 @@ class AdoptionUsabilityTests(unittest.TestCase):
         self.assertEqual(report.initialization, "PASS")
         self.assertEqual(report.portable, "PASS")
         self.assertIn("template-adoption.json", report.changed)
-        pipeline.assert_called_once_with(self.root.resolve(), None)
+        pipeline.assert_called_once_with(self.root.resolve(), RepositoryStaticPipelineRequest())
 
     def test_adopt_stops_before_initialization_when_preflight_fails(self) -> None:
         (self.root / "docs/workflow/START_HERE.md").unlink()

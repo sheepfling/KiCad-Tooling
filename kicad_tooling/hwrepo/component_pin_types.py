@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 
 _OUTPUT_CAPABLE_PIN_TYPES = frozenset(
     {
@@ -31,10 +35,7 @@ def fitted_output_pins_on_net(
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     excluded = {reference.casefold() for reference in excluded_references}
-    nets_by_pin: dict[str, list[str]] = {}
-    for assigned_net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(assigned_net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
     types = {
         pin.casefold(): kind.strip().casefold()
         for pin, kind in observed.pin_electrical_types.items()
@@ -49,7 +50,7 @@ def fitted_output_pins_on_net(
             reference_key not in fitted
             or reference_key in dnp
             or reference_key in excluded
-            or nets_by_pin.get(pin.casefold()) != [net]
+            or nets_by_pin.get(pin.casefold()) != (net,)
             or not is_output_capable_pin_type(pin_type)
         ):
             continue

@@ -100,6 +100,36 @@ def test_ethernet_management_unconnected_rule_has_a_bounded_theme_owner() -> Non
     assert line_count(HWREPO / "bus_ethernet_unconnected_management.py") < IMPLEMENTATION_MAX_LINES
 
 
+def test_generic_connector_pair_review_uses_exact_native_pair_predicate() -> None:
+    from kicad_tooling.hwrepo.design_lint import rule_catalog
+
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "bus.ethernet_generic_connector_pair_review"
+    )
+    owner = (
+        "kicad_tooling/hwrepo/ethernet_generic_connector_candidates.py#"
+        "generic_ethernet_connector_pairs"
+    )
+    assert rule.theme == "interfaces"
+    assert rule.implementation_owner == owner
+    assert owner in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/design_lint_ethernet_generic_connector_candidate_evidence.py#"
+        "EthernetGenericConnectorCandidate"
+    ) in rule.implementation_refs
+    assert all(
+        line_count(HWREPO / name) < IMPLEMENTATION_MAX_LINES
+        for name in (
+            "ethernet_generic_connector_candidates.py",
+            "ethernet_generic_connector_models.py",
+            "design_lint_ethernet_generic_connector_candidates.py",
+            "design_lint_ethernet_generic_connector_candidate_evidence.py",
+        )
+    )
+
+
 def test_ethernet_label_adapters_retain_the_native_source_and_project_typed_evidence() -> None:
     owner_path = HWREPO / "design_lint_bus_ethernet_label_candidate_evidence.py"
     route_path = HWREPO / "bus_ethernet_pair_labels.py"

@@ -45,7 +45,7 @@ def test_request_rejects_unknown_fields_and_incompatible_runner_depth() -> None:
 
 def test_cli_and_mcp_adapters_construct_the_shared_typed_operation() -> None:
     cli = _ROOT / "kicad_tooling/verify.py"
-    mcp = _ROOT / "kicad_tooling/hwrepo/mcp_server.py"
+    mcp = _ROOT / "kicad_tooling/hwrepo/mcp_verification_tools.py"
     service = _ROOT / "kicad_tooling/hwrepo/project_verification.py"
 
     assert {"verify_request", "ProjectVerificationRequest"} <= _calls(_function(cli, "main"))
@@ -86,9 +86,13 @@ def test_project_check_adapters_use_owned_stage_requests() -> None:
     native_cli = _ROOT / "kicad_tooling/check_all.py"
     mcp = _ROOT / "kicad_tooling/hwrepo/mcp_checks.py"
 
-    assert {"run_project_static_pipeline", "ProjectStaticPipelineRequest"} <= _calls(
-        _function(ci, "static_pipeline")
-    )
+    ci_calls = _calls(_function(ci, "static_pipeline"))
+    assert {
+        "run_portable_pipeline",
+        "ProjectStaticPipelineRequest",
+        "RepositoryStaticPipelineRequest",
+    } <= ci_calls
+    assert "run_project_static_pipeline" not in ci_calls
     assert {"run_native_project_check", "NativeProjectCheckRequest"} <= _calls(
         _function(native_cli, "main")
     )
@@ -132,3 +136,85 @@ def test_native_validation_adapters_use_the_typed_service() -> None:
     assert {"validate_project", "NativeProjectValidationRequest"} <= _calls(
         _function(release, "run_native")
     )
+
+
+def test_project_verification_reuses_captured_configuration_through_native_and_lint() -> None:
+    service = _ROOT / "kicad_tooling/hwrepo/project_verification.py"
+    operation = _function(service, "verify_request")
+    calls = [node for node in ast.walk(operation) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Name) and node.func.id == "capture_project_configuration_by_id"
+        for node in calls
+    )
+    native_stage_call = next(
+        node
+        for node in calls
+        if isinstance(node.func, ast.Name) and node.func.id == "run_native_verification_stage"
+    )
+    assert any(
+        keyword.arg == "project_configuration_sources"
+        and isinstance(keyword.value, ast.Name)
+        and keyword.value.id == "project_configuration_sources"
+        for keyword in native_stage_call.keywords
+    )
+    portable_call = next(
+        node
+        for node in calls
+        if isinstance(node.func, ast.Name) and node.func.id == "run_project_static_pipeline"
+    )
+    assert any(
+        keyword.arg == "project_configuration_selection" for keyword in portable_call.keywords
+    )
+    lint_call = next(
+        node
+        for node in calls
+        if isinstance(node.func, ast.Name) and node.func.id == "inspect_design_lint_request"
+    )
+    lint_configuration = next(
+        keyword.value
+        for keyword in lint_call.keywords
+        if keyword.arg == "project_configuration_sources"
+    )
+    assert isinstance(lint_configuration, ast.Name)
+    assert lint_configuration.id == "project_configuration_sources"
+
+    native_service = _ROOT / "kicad_tooling/hwrepo/project_verification_native.py"
+    assert len(native_service.read_text(encoding="utf-8").splitlines()) < 500
+    native_operation = _function(native_service, "run_native_verification_stage")
+    native_calls = [node for node in ast.walk(native_operation) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Name) and node.func.id == "validate_native_summary_binding"
+        for node in native_calls
+    )
+    native_call = next(
+        node
+        for node in native_calls
+        if isinstance(node.func, ast.Name) and node.func.id == "run_native_project_check"
+    )
+    native_configuration = next(
+        keyword.value
+        for keyword in native_call.keywords
+        if keyword.arg == "project_configuration_sources"
+    )
+    assert isinstance(native_configuration, ast.Name)
+    assert native_configuration.id == "project_configuration_sources"
+    assert "capture_project_configuration_by_id" not in _calls(native_operation)
+
+
+def test_native_project_check_passes_each_capture_through_validation_and_lint() -> None:
+    service = _ROOT / "kicad_tooling/hwrepo/native_project_check.py"
+    operation = _function(service, "run_native_project_check")
+    calls = [node for node in ast.walk(operation) if isinstance(node, ast.Call)]
+    for function_name in ("validate_project", "inspect_design_lint_request"):
+        call = next(
+            node
+            for node in calls
+            if isinstance(node.func, ast.Name) and node.func.id == function_name
+        )
+        configuration = next(
+            keyword.value
+            for keyword in call.keywords
+            if keyword.arg == "project_configuration_sources"
+        )
+        assert isinstance(configuration, ast.Name)
+        assert configuration.id == "configuration_sources"

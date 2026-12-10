@@ -8,11 +8,10 @@ from typing import Literal
 from uuid import uuid4
 
 from .artifact_access import artifact_file, artifact_path, read_regular_bytes
-from .contract_coach import receipt_directory
-from .contracts import parse_model_text, read_model, repo_path, write_model
+from .contracts import parse_model_text, repo_path, write_model
 from .design_lint_report_models import DesignLintReport
-from .discovery import load_config
 from .evidence import digest
+from .findings_view_freshness import FindingsViewFreshnessEvidence
 from .findings_view_html import render_findings_view
 from .findings_view_mapping import design_lint_finding
 from .findings_view_models import FindingsViewReport, ReviewDrawing
@@ -20,11 +19,11 @@ from .findings_view_native import NativeArtifacts, drawings, native_findings
 from .findings_view_sheets import bind_schematic_drawings
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
-from .project_models import ProjectManifest
+from .project_configuration_sources import capture_project_configuration_by_id
 from .project_source_hashes import hash_project_sources as hashes
 from .schematic_geometry_source import schematic_root, schematic_scalar, schematic_sheet_references
-from .selection import resolve_project
-from .source_state_models import SourceHashInventory
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import SourceHashInventory, freeze_path_digest_inventory
 
 
 def _artifact(root: Path, requested: Path) -> Path:
@@ -78,13 +77,13 @@ def build_findings_view(
 ) -> FindingsViewReport:
     """Render saved evidence without rerunning KiCad, design lint or project hooks."""
     root = root.resolve()
-    project = resolve_project(root, project_id)
-    manifest_path = repo_path(root, project.config)
-    manifest_before = digest(manifest_path)
-    manifest = read_model(manifest_path, ProjectManifest)
+    configuration_sources = capture_project_configuration_by_id(root, project_id)
+    manifest_path = repo_path(root, configuration_sources.entry.source.path)
+    manifest_before = configuration_sources.entry.source.sha256
+    manifest = configuration_sources.entry.manifest
     policy_path = repo_path(manifest_path.parent, manifest.checks)
     policy_before = digest(policy_path)
-    config = load_config(root, project.config)
+    config = configuration_sources.config
     source_hashes = hashes(root, config.source_roots)
     selected = _artifact(root, native_summary)
     if selected.is_dir():
@@ -94,7 +93,12 @@ def build_findings_view(
     summary_bytes, _ = read_regular_bytes(selected, maximum=8 * 1024 * 1024)
     summary_hash = hashlib.sha256(summary_bytes).hexdigest()
     summary = parse_model_text(summary_bytes.decode("utf-8"), ValidationSummary)
-    validate_native_summary_binding(summary, config, source_hashes)
+    validate_native_summary_binding(
+        summary,
+        config,
+        source_hashes,
+        configuration_sources.toolchains_catalog_source,
+    )
     for checks, extension in (
         (("erc", "schematic_svg"), ".kicad_sch"),
         (("drc", "pcb_svg"), ".kicad_pcb"),
@@ -111,13 +115,16 @@ def build_findings_view(
     native = NativeArtifacts(root, selected.parent, summary)
     output_drawings = drawings(native, config)
     primary = Path(config.project).with_suffix(".kicad_sch").as_posix()
-    output_drawings, source_bindings, source_tree_hash, sheet_issues = bind_schematic_drawings(
+    binding = bind_schematic_drawings(
         root, primary, config.kicad_version, source_hashes, output_drawings
     )
-    schematic = tuple(drawing for drawing, _ in output_drawings if drawing.kind == "schematic")
-    board = next((drawing for drawing, _ in output_drawings if drawing.kind == "pcb"), None)
+    output_drawings = binding.drawings
+    source_bindings = binding.source_bindings
+    source_tree_hash = binding.source_tree_sha256
+    schematic = tuple(item.drawing for item in output_drawings if item.drawing.kind == "schematic")
+    board = next((item.drawing for item in output_drawings if item.drawing.kind == "pcb"), None)
     findings, native_issues = native_findings(native, config, board, schematic, source_hashes)
-    issues = [*native_issues, *sheet_issues]
+    issues = [*native_issues, *binding.issues]
     if not schematic:
         issues.append("No validated schematic SVG is available in this native receipt.")
     if board is None:
@@ -126,7 +133,7 @@ def build_findings_view(
         issues.append(
             "Multiple schematic sheets are displayed; markers need exact sheet-instance binding."
         )
-    if any(not item.mapping_supported for item, _ in output_drawings):
+    if any(not item.drawing.mapping_supported for item in output_drawings):
         issues.append(
             "At least one SVG has an unsupported coordinate frame; it is displayed without markers."
         )
@@ -238,46 +245,54 @@ def build_findings_view(
     if not issues:
         issues.append("Markers show reported locations for review, not electrical approval.")
 
-    def verify_inputs() -> None:
-        native.verify()
-        if digest(selected) != summary_hash or hashes(root, config.source_roots) != source_hashes:
-            raise ValueError("Native summary or project source changed during review export")
-        if digest(manifest_path) != manifest_before or digest(policy_path) != policy_before:
-            raise ValueError("Project manifest or policy changed during review export")
-        if load_config(root, project.config) != config:
-            raise ValueError("Project configuration changed during review export")
-        if lint_report is not None and digest(_artifact(root, lint_report)) != lint_hash:
-            raise ValueError("Design-lint snapshot changed during review export")
-
-    verify_inputs()
-    target = output or Path("build/findings-view") / f"{project_id}-{uuid4().hex[:12]}"
-    directory = receipt_directory(root, project_id, target)
-    for drawing, content in output_drawings:
-        (directory / drawing.file).write_bytes(content)
-    report = FindingsViewReport(
-        project_id=project_id,
-        native_status=summary.status,
-        lint_status=lint_status,
-        native_summary=selected.relative_to(root).as_posix(),
+    freshness = FindingsViewFreshnessEvidence(
+        root=root,
+        configuration_sources=configuration_sources,
+        native=native,
+        native_summary_path=selected,
         native_summary_sha256=summary_hash,
-        lint_report=None
-        if lint_report is None
-        else _artifact(root, lint_report).relative_to(root).as_posix(),
-        lint_report_sha256=lint_hash,
         source_hashes=source_hashes,
-        drawings=tuple(item for item, _ in output_drawings),
-        findings=findings,
-        issues=tuple(issues),
-        output_directory=str(directory),
+        manifest_path=manifest_path,
+        manifest_sha256=manifest_before,
+        policy_path=policy_path,
+        policy_sha256=policy_before,
+        lint_report_path=None if lint_report is None else _artifact(root, lint_report),
+        lint_report_sha256=lint_hash,
     )
-    (directory / "index.html").write_text(render_findings_view(report), encoding="utf-8")
-    verify_inputs()
-    report = report.model_copy(
-        update={
-            "artifacts_sha256": {
-                path.name: digest(path) for path in sorted(directory.iterdir()) if path.is_file()
+    freshness.verify()
+    target = output or Path("build/findings-view") / f"{project_id}-{uuid4().hex[:12]}"
+    with staged_source_bound_receipt(freshness, project_id, target) as publication:
+        for item in output_drawings:
+            (publication.staging_directory / item.drawing.file).write_bytes(item.content)
+        report = FindingsViewReport(
+            project_id=project_id,
+            native_status=summary.status,
+            lint_status=lint_status,
+            native_summary=selected.relative_to(root).as_posix(),
+            native_summary_sha256=summary_hash,
+            lint_report=None
+            if lint_report is None
+            else _artifact(root, lint_report).relative_to(root).as_posix(),
+            lint_report_sha256=lint_hash,
+            source_hashes=source_hashes,
+            drawings=tuple(item.drawing for item in output_drawings),
+            findings=findings,
+            issues=tuple(issues),
+            output_directory=str(publication.output_directory),
+        )
+        (publication.staging_directory / "index.html").write_text(
+            render_findings_view(report), encoding="utf-8"
+        )
+        report = report.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory(
+                    {
+                        path.name: digest(path)
+                        for path in sorted(publication.staging_directory.iterdir())
+                        if path.is_file()
+                    }
+                ),
             }
-        }
-    )
-    write_model(directory / "review.json", report)
+        )
+        write_model(publication.staging_directory / "review.json", report)
     return report

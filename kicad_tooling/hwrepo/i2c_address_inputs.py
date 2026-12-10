@@ -29,3 +29,8 @@ class I2cAddressCandidateInput:
             address_map=address_map,
             coverage=coverage if coverage is not None else I2cAddressCoverageReport(),
         )
+
+    def require_resolved_coverage(self, coverage: I2cAddressCoverageReport) -> None:
+        """Keep I2C address candidates on the resolved report admitted for evaluation."""
+        if self.coverage != coverage:
+            raise ValueError("I2C address candidates must use resolved address coverage")

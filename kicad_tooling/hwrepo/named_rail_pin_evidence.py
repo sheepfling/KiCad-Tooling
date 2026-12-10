@@ -8,6 +8,7 @@ from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
 from .named_rail_roles import named_rail_role_clue
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,11 +77,7 @@ def named_rail_pin_evidence_matches_source(
     ):
         return False
 
-    assigned_nets = {
-        net
-        for net, pins in observed.nets.items()
-        if any(pin.casefold() == evidence.pin.casefold() for pin in pins)
-    }
+    assigned_nets = netlist_pin_net_index(observed).get(evidence.pin.casefold(), frozenset())
     return (
         len(assigned_nets) == 1
         and evidence.net_name in assigned_nets
@@ -90,10 +87,7 @@ def named_rail_pin_evidence_matches_source(
 
 def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPinEvidence, ...]:
     """Collect fitted IC pins with exactly one native assignment to a named rail."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
 
     functions_by_pin: dict[str, list[tuple[str, str]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -122,7 +116,7 @@ def assigned_named_rail_ic_pins(observed: NetlistContract) -> tuple[NamedRailPin
         if len(inventory_keys) != len(inventory) or number.casefold() not in inventory_keys:
             continue
 
-        assigned_nets = nets_by_pin.get(folded_pin, set())
+        assigned_nets = nets_by_pin.get(folded_pin, frozenset())
         if len(assigned_nets) != 1:
             continue
         net_name = next(iter(assigned_nets))

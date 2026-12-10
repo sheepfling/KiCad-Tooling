@@ -12,18 +12,14 @@ from .crystal_network_models import (
     CrystalNetworkMap,
     CrystalNetworkRequirement,
 )
+from .design_lint_component_map_identity import component_map_sha256
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains
-
-
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_inventory_contains,
+    netlist_pin_net_index,
+    netlist_pin_nets_sorted,
+)
 
 
 def _check_identity(
@@ -54,6 +50,7 @@ def _check_identity(
 def _entry(
     requirement: CrystalNetworkRequirement,
     observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
 ) -> CrystalNetworkCoverageEntry:
     issues: list[str] = []
     components = (
@@ -93,7 +90,7 @@ def _entry(
             for pin in (cap.signal_pin, cap.reference_pin)
         ),
     )
-    node_nets = {pin: _pin_nets(observed, pin) for pin in pins}
+    node_nets = {pin: netlist_pin_nets_sorted(pin_net_index, pin) for pin in pins}
     extra_capacitors: tuple[str, ...] = ()
     extra_capacitor_pin_nets: dict[str, tuple[str, ...]] = {}
     for pin in pins:
@@ -158,7 +155,10 @@ def _entry(
             inventory = _lookup(observed.component_pin_numbers, reference)
             if inventory is None or len(inventory) != 2:
                 continue
-            assigned = tuple(_pin_nets(observed, f"{reference}.{number}") for number in inventory)
+            assigned = tuple(
+                netlist_pin_nets_sorted(pin_net_index, f"{reference}.{number}")
+                for number in inventory
+            )
             if any(len(nets) != 1 for nets in assigned):
                 continue
             normalized = {nets[0].casefold() for nets in assigned}
@@ -267,10 +267,21 @@ def scan_crystal_network_map(
     netlist_sha256: str,
 ) -> CrystalNetworkCoverageReport:
     """Compare every authored network with one exact native netlist export."""
-    entries = tuple(_entry(requirement, observed) for requirement in requirement_map.networks)
+    if not requirement_map.networks:
+        return CrystalNetworkCoverageReport(
+            status="COMPLETE",
+            map_sha256=component_map_sha256(requirement_map),
+            netlist_sha256=netlist_sha256,
+            entries=(),
+        )
+    pin_net_index = netlist_pin_net_index(observed)
+    entries = tuple(
+        _entry(requirement, observed, pin_net_index) for requirement in requirement_map.networks
+    )
     status = "INCOMPLETE" if any(entry.status == "INCOMPLETE" for entry in entries) else "COMPLETE"
     return CrystalNetworkCoverageReport(
         status=status,
+        map_sha256=component_map_sha256(requirement_map),
         netlist_sha256=netlist_sha256,
         entries=entries,
     )

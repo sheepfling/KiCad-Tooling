@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal, cast
 
+from .design_lint_pcb_coverage_common import PcbRuleMode
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprintCoverage
@@ -29,7 +31,70 @@ from .pcb_required_fitted_reference_models import (
     PcbRequiredFittedReferenceCoverage,
     PcbRequiredFittedReferenceMap,
 )
+from .pcb_snapshot_schema import (
+    PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS,
+    PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS,
+)
 from .pcb_variant_population_capture import PcbVariantPopulationCapture
+
+
+@dataclass(frozen=True, slots=True)
+class PcbComponentInventoryRuleModes:
+    """Resolved modes for comparisons sharing one native footprint snapshot."""
+
+    inventory: PcbRuleMode
+    population: PcbRuleMode
+    value: PcbRuleMode
+    pad_net: PcbRuleMode
+    board_only: PcbRuleMode
+    required_fitted_reference: PcbRuleMode
+
+    @property
+    def scan_mode(self) -> PcbRuleMode:
+        selected: PcbRuleMode | None = next(
+            (mode for mode in self.as_tuple if mode != "off"),
+            None,
+        )
+        return "off" if selected is None else selected
+
+    @property
+    def required(self) -> bool:
+        return any(mode != "off" for mode in self.as_tuple)
+
+    @property
+    def as_tuple(self) -> tuple[PcbRuleMode, ...]:
+        return (
+            self.inventory,
+            self.population,
+            self.value,
+            self.pad_net,
+            self.board_only,
+            self.required_fitted_reference,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PcbComponentInventorySourceIdentity:
+    """Netlist, board, snapshot, and probe identity for inventory comparisons."""
+
+    netlist_sha256: Digest | None
+    board_path: RepositoryPath
+    board_sha256: Digest
+    snapshot_path: RepositoryPath
+    snapshot_sha256: Digest
+    probe_sha256: Digest
+
+
+@dataclass(frozen=True, slots=True)
+class PcbComponentInventoryCoverageInput:
+    """Typed inputs for one inventory comparison and its related subchecks."""
+
+    netlist: NetlistContract | None
+    snapshot: PcbConnectivitySnapshot
+    source_identity: PcbComponentInventorySourceIdentity
+    rule_modes: PcbComponentInventoryRuleModes
+    required_fitted_reference_map: PcbRequiredFittedReferenceMap | None
+    variant_population: PcbVariantPopulationCapture | None = None
 
 
 def compare_fitted_schematic_pcb_inventory(
@@ -37,9 +102,10 @@ def compare_fitted_schematic_pcb_inventory(
     snapshot: PcbConnectivitySnapshot,
 ) -> PcbComponentInventoryComparison:
     """Compare fitted schematic footprint assignments with native PCB placements."""
-    if snapshot.schema_version not in {"12", "13", "14", "15"}:
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
         raise ValueError(
-            "PCB component inventory requires native footprint snapshot schema 12, 13, 14, or 15"
+            "PCB component inventory requires supported native footprint snapshot schema "
+            "12 through 18"
         )
 
     schematic_references: dict[str, str] = {}
@@ -113,7 +179,54 @@ def evaluate_native_component_inventory_coverage(
     required_fitted_reference_mode: Literal["review", "block", "off"] = "off",
     variant_population: PcbVariantPopulationCapture | None = None,
 ) -> PcbComponentInventoryCoverageReport:
-    """Build complete inventory coverage or retain the precise comparison gap."""
+    """Compatibility adapter for callers using the former scalar input contract."""
+    return evaluate_component_inventory_coverage(
+        PcbComponentInventoryCoverageInput(
+            netlist=netlist,
+            snapshot=snapshot,
+            source_identity=PcbComponentInventorySourceIdentity(
+                netlist_sha256=netlist_sha256,
+                board_path=board_path,
+                board_sha256=board_sha256,
+                snapshot_path=snapshot_path,
+                snapshot_sha256=snapshot_sha256,
+                probe_sha256=probe_sha256,
+            ),
+            rule_modes=PcbComponentInventoryRuleModes(
+                inventory=mode,
+                population="off",
+                value=value_mode,
+                pad_net=pad_net_mode,
+                board_only=board_only_mode,
+                required_fitted_reference=required_fitted_reference_mode,
+            ),
+            required_fitted_reference_map=required_fitted_reference_map,
+            variant_population=variant_population,
+        )
+    )
+
+
+def evaluate_component_inventory_coverage(
+    inputs: PcbComponentInventoryCoverageInput,
+) -> PcbComponentInventoryCoverageReport:
+    """Build coverage from grouped source identity, rule modes, and comparisons."""
+    source_identity = inputs.source_identity
+    rule_modes = inputs.rule_modes
+    netlist = inputs.netlist
+    snapshot = inputs.snapshot
+    mode = rule_modes.scan_mode
+    netlist_sha256 = source_identity.netlist_sha256
+    board_path = source_identity.board_path
+    board_sha256 = source_identity.board_sha256
+    snapshot_path = source_identity.snapshot_path
+    snapshot_sha256 = source_identity.snapshot_sha256
+    probe_sha256 = source_identity.probe_sha256
+    value_mode = rule_modes.value
+    pad_net_mode = rule_modes.pad_net
+    board_only_mode = rule_modes.board_only
+    required_fitted_reference_mode = rule_modes.required_fitted_reference
+    required_fitted_reference_map = inputs.required_fitted_reference_map
+    variant_population = inputs.variant_population
     if all(
         item == "off"
         for item in (
@@ -195,8 +308,10 @@ def evaluate_native_component_inventory_coverage(
         issue = "Source-bound native schematic netlist is unavailable"
     elif netlist_sha256 is None:
         issue = "Source-bound native schematic netlist digest is unavailable"
-    elif snapshot.schema_version not in {"12", "13", "14", "15"}:
-        issue = "PCB component inventory needs native footprint snapshot schema 12, 13, 14, or 15"
+    elif snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
+        issue = (
+            "PCB component inventory needs supported native footprint snapshot schema 12 through 18"
+        )
     else:
         try:
             comparison = compare_fitted_schematic_pcb_inventory(netlist, snapshot)
@@ -256,7 +371,7 @@ def evaluate_native_component_inventory_coverage(
                 ),
             )
             if value_mode != "off":
-                if snapshot.schema_version in {"13", "14", "15"}:
+                if snapshot.schema_version in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS:
                     if variant_coverage.status == "BLOCKED":
                         value_comparison_issue = (
                             "Named-variant value evidence is unavailable: "
@@ -278,7 +393,10 @@ def evaluate_native_component_inventory_coverage(
                         except ValueError as exc:
                             value_comparison_issue = str(exc)
                 else:
-                    value_comparison_issue = "PCB component value comparison needs native footprint snapshot schema 13 or later"
+                    value_comparison_issue = (
+                        "PCB component value comparison needs supported native footprint "
+                        "snapshot schema 13 through 18"
+                    )
         except ValueError as exc:
             issue = str(exc)
 
@@ -328,9 +446,10 @@ def evaluate_native_component_inventory_coverage(
             issue=issue,
         )
 
-    if snapshot.schema_version not in {"12", "13", "14", "15"}:
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
         raise ValueError(
-            "PCB component inventory requires native footprint snapshot schema 12, 13, 14, or 15"
+            "PCB component inventory requires supported native footprint snapshot schema "
+            "12 through 18"
         )
     return PcbComponentInventoryCoverageReport(
         status="COMPLETE",
@@ -340,7 +459,9 @@ def evaluate_native_component_inventory_coverage(
         board_sha256=board_sha256,
         snapshot_path=snapshot_path,
         snapshot_sha256=snapshot_sha256,
-        snapshot_schema=cast(Literal["12", "13", "14", "15"], snapshot.schema_version),
+        snapshot_schema=cast(
+            Literal["12", "13", "14", "15", "16", "17", "18"], snapshot.schema_version
+        ),
         kicad_version=snapshot.kicad_version,
         image=snapshot.image,
         probe_sha256=probe_sha256,

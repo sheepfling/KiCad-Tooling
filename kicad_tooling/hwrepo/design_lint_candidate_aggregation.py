@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Sequence
 from dataclasses import replace
 
@@ -11,11 +9,11 @@ from typing_extensions import Unpack
 
 from .component_peer_pin_candidate_types import ComponentPeerCandidateInputs
 from .component_peer_pin_evaluation import component_peer_pin_assignment_scans
+from .connector_peer_pin_candidate_results import ConnectorPeerPinFindingCounts
 from .design_lint_bus_candidates import scan_bus_candidates
 from .design_lint_bus_inputs import BusCandidateInputs
 from .design_lint_candidate_inputs import (
     ComponentCandidateInputs,
-    ConnectorCandidateInputs,
     DesignLintCandidateInputs,
     MappedCandidateInputs,
 )
@@ -27,30 +25,37 @@ from .design_lint_component_candidates import (
     scan_component_candidates,
 )
 from .design_lint_component_peer_candidates import scan_component_peer_candidates
-from .design_lint_connector_candidates import scan_connector_candidates
+from .design_lint_connector_candidates import scan_connector_candidate_scan
+from .design_lint_connector_inputs import (
+    ConnectorCandidateInputs,
+    ConnectorCandidateScanInputs,
+)
+from .design_lint_connector_no_connect_evidence import (
+    bind_schematic_no_connect_markers_to_connector_findings,
+)
 from .design_lint_control_candidates import scan_control_candidates
 from .design_lint_control_inputs import ControlCandidateInputs
+from .design_lint_finding_identity import candidate_fingerprint
 from .design_lint_mapped_coverage_candidates import (
     MappedCoverageCandidateInputs,
     scan_mapped_coverage_candidates,
 )
 from .design_lint_mapped_topology_results import MappedTopologyFindingCounts
-from .design_lint_pcb_board_only_candidates import pcb_board_only_footprint_candidates
-from .design_lint_pcb_component_inventory_candidates import (
-    pcb_component_inventory_candidates,
+from .design_lint_open_output_bias_candidates import (
+    OpenOutputBiasCandidateInputs,
+    scan_open_output_bias_candidates,
 )
-from .design_lint_pcb_inputs import PcbCandidateInputs
-from .design_lint_pcb_measurement_candidates import scan_pcb_measurement_candidates
-from .design_lint_pcb_pad_net_candidates import pcb_pad_net_candidates
-from .design_lint_pcb_required_fitted_reference_candidates import (
-    pcb_required_fitted_reference_candidates,
+from .design_lint_pcb_candidates import scan_pcb_candidate_inputs
+from .design_lint_pcb_inputs import (
+    PcbCandidateInputs,
+    PcbMeasurementCandidateInputs,
+    PcbRequirementCandidateInputs,
+    PcbThermalViaCandidateInputs,
 )
-from .design_lint_pcb_requirement_candidates import scan_pcb_requirement_candidates
-from .design_lint_peer_candidates import scan_peer_candidates
 from .design_lint_peer_inputs import PeerCandidateInputs, PeerCandidateScanInputs
+from .design_lint_peer_scan import scan_peer_candidates
 from .design_lint_power_candidates import scan_power_candidates
-from .design_lint_power_inputs import PowerCandidateInputs
-from .design_lint_return_distribution_candidates import return_distribution_candidates
+from .design_lint_power_inputs import PowerCandidateInputs, PowerCandidateScanInputs
 from .design_lint_rule_models import DesignLintRuleCatalog
 from .design_lint_schematic_geometry import schematic_geometry_candidates
 from .design_lint_stm32_candidates import stm32_candidates
@@ -58,19 +63,13 @@ from .design_lint_types import Candidate
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
 from .i2c_address_inputs import I2cAddressCandidateInput
 from .i2c_pullup_inputs import I2cPullupSnifferInput
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
-from .peer_reference_candidate_keys import PeerReferenceCandidateKeys
 
 
-def fingerprint(item: Candidate) -> str:
-    """Bind an ignore to exact observed pins/nets, independent of unrelated files."""
-    payload = {
-        "rule_id": item.rule_id,
-        "subject": item.subject,
-        "evidence": {key: sorted(value) for key, value in sorted(item.evidence.items())},
-    }
-    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
+def fingerprint(candidate: Candidate) -> Digest:
+    """Keep the historical candidate-aggregation import as a compatibility alias."""
+    return candidate_fingerprint(candidate)
 
 
 def validate_catalogued_candidates(
@@ -98,6 +97,7 @@ def candidates(
             observed=observed,
             catalog=resolved_catalog,
             schematic_geometry=legacy.get("schematic_geometry"),
+            stm32_pin_map_coverage=legacy.get("stm32_pin_map_coverage"),
             reviewed_connector_references=legacy.get("reviewed_connector_references", ()),
             connector=ConnectorCandidateInputs(
                 coverage=legacy.get("connector_coverage"),
@@ -116,6 +116,10 @@ def candidates(
             control=ControlCandidateInputs.from_legacy_arguments(
                 observed,
                 legacy.get("control_input_bias_coverage"),
+                netlist_sha256=legacy.get("netlist_sha256"),
+                electrical_contract_source_identity=legacy.get(
+                    "electrical_contract_source_identity"
+                ),
             ),
             power=PowerCandidateInputs(
                 component_role_map=legacy.get("component_role_map"),
@@ -133,7 +137,11 @@ def candidates(
                     legacy.get("i2c_address_coverage"),
                 ),
                 i2c_pullup=I2cPullupSnifferInput.from_legacy_arguments(
-                    observed, legacy.get("i2c_pullup_heuristic_coverage")
+                    observed,
+                    legacy.get("i2c_pullup_heuristic_coverage"),
+                    electrical_contract_source_identity=legacy.get(
+                        "electrical_contract_source_identity"
+                    ),
                 ),
                 complementary_alias_resolution=legacy.get("complementary_alias_resolution"),
                 i2c_peer_reference_scan=legacy.get("i2c_peer_reference_scan"),
@@ -143,6 +151,7 @@ def candidates(
                 rs485_peer_reference_scan=legacy.get("rs485_peer_reference_scan"),
                 pcb_differential_pair_rule_map=legacy.get("pcb_differential_pair_rule_map"),
                 reviewed_connector_references=legacy.get("reviewed_connector_references", ()),
+                netlist_sha256=legacy.get("netlist_sha256"),
             ),
             peer=PeerCandidateInputs(
                 digital_voltage_context=legacy.get("digital_peer_voltage_context"),
@@ -151,6 +160,7 @@ def candidates(
                 serial_reference_scan=legacy.get("serial_peer_reference_scan"),
                 serial_roster=legacy.get("serial_peer_roster"),
                 usb_c_port_roster=legacy.get("usb_c_port_roster"),
+                netlist_sha256=legacy.get("netlist_sha256"),
             ),
             mapped=MappedCandidateInputs(
                 external_protection=legacy.get("external_protection_coverage"),
@@ -158,23 +168,33 @@ def candidates(
                 regulator_feedback=legacy.get("regulator_feedback_coverage"),
                 signal_divider=legacy.get("signal_divider_coverage"),
                 rc_filter=legacy.get("rc_filter_coverage"),
+                netlist_sha256=legacy.get("netlist_sha256"),
             ),
             pcb=PcbCandidateInputs(
                 component_inventory=legacy.get("pcb_component_inventory_coverage"),
-                decoupling=legacy.get("pcb_decoupling_coverage"),
-                protection_path=legacy.get("pcb_protection_path_coverage"),
-                track_width=legacy.get("pcb_track_width_coverage"),
-                reference_plane=legacy.get("pcb_reference_plane_coverage"),
-                switching_loop=legacy.get("pcb_switching_loop_coverage"),
-                differential_pair=legacy.get("pcb_differential_pair_coverage"),
-                signal_path=legacy.get("pcb_signal_path_coverage"),
-                keepout=legacy.get("pcb_keepout_coverage"),
-                rf_antenna=legacy.get("pcb_rf_module_antenna_coverage"),
-                touch_pad_clearance=legacy.get("pcb_touch_pad_clearance_coverage"),
-                stm32_pin_map=legacy.get("stm32_pin_map_coverage"),
+                measurements=PcbMeasurementCandidateInputs(
+                    decoupling=legacy.get("pcb_decoupling_coverage"),
+                    protection_path=legacy.get("pcb_protection_path_coverage"),
+                    track_width=legacy.get("pcb_track_width_coverage"),
+                    reference_plane=legacy.get("pcb_reference_plane_coverage"),
+                    thermal_via=PcbThermalViaCandidateInputs(
+                        coverage=legacy.get("pcb_thermal_via_coverage"),
+                        authored_map=legacy.get("pcb_thermal_via_map"),
+                    ),
+                ),
+                requirements=PcbRequirementCandidateInputs(
+                    switching_loop=legacy.get("pcb_switching_loop_coverage"),
+                    differential_pair=legacy.get("pcb_differential_pair_coverage"),
+                    signal_path=legacy.get("pcb_signal_path_coverage"),
+                    keepout=legacy.get("pcb_keepout_coverage"),
+                    rf_antenna=legacy.get("pcb_rf_module_antenna_coverage"),
+                    touch_pad_clearance=legacy.get("pcb_touch_pad_clearance_coverage"),
+                ),
+                is_pcb_project=legacy.get("is_pcb_project", False),
             ),
             usb_data_path=UsbDataPathCandidateInputs(authored_map=legacy.get("usb_data_path_map")),
             netlist_sha256=legacy.get("netlist_sha256"),
+            electrical_contract_source_identity=legacy.get("electrical_contract_source_identity"),
         )
     )
 
@@ -187,10 +207,6 @@ def scan_candidate_result(
     catalog = inputs.catalog
     schematic_geometry = inputs.schematic_geometry
     reviewed_connector_references = inputs.reviewed_connector_references
-    connector_coverage = inputs.connector.coverage
-    connector_return_distribution = inputs.connector.return_distribution
-    connector_stateful_contact_map = inputs.connector.stateful_contact_map
-    connector_power_output_review_enabled = inputs.connector.power_output_review_enabled
     component_role_map = inputs.power.component_role_map
     power_path_map = inputs.power.power_path_map
     oscillator_output_path_map = inputs.power.oscillator_output_path_map
@@ -198,14 +214,14 @@ def scan_candidate_result(
     peer_pin_assignment_scans = inputs.component.peer_pin_assignment_scans
     peer_power_output_review_enabled = inputs.component.peer_power_output_review_enabled
     power_sequence_map = inputs.power.power_sequence_map
-    pcb_component_inventory_coverage = inputs.pcb.component_inventory
-    stm32_pin_map_coverage = inputs.pcb.stm32_pin_map
+    stm32_pin_map_coverage = inputs.stm32_pin_map_coverage
     usb_data_path = inputs.usb_data_path
     spi_roster = inputs.bus.spi_roster
     found: list[Candidate] = []
     peer_pin_scans = peer_pin_assignment_scans or component_peer_pin_assignment_scans(
         observed,
         reviewed_connector_references,
+        netlist_sha256=inputs.netlist_sha256,
     )
     peer_unconnected_power_output_pins: frozenset[str] = (
         frozenset(
@@ -217,21 +233,30 @@ def scan_candidate_result(
         if peer_power_output_review_enabled
         else frozenset[str]()
     )
-    connector_result = scan_connector_candidates(
-        observed,
-        connector_coverage=connector_coverage,
-        reviewed_connector_references=reviewed_connector_references,
-        power_output_review_enabled=connector_power_output_review_enabled,
-        stateful_contact_map=connector_stateful_contact_map,
+    connector_result = scan_connector_candidate_scan(
+        ConnectorCandidateScanInputs(
+            observed=observed,
+            connector=inputs.connector,
+            reviewed_connector_references=reviewed_connector_references,
+            netlist_sha256=inputs.netlist_sha256,
+        )
     )
-    found.extend(connector_result.candidates)
-    found.extend(return_distribution_candidates(connector_return_distribution))
-    found.extend(pcb_component_inventory_candidates(pcb_component_inventory_coverage))
-    found.extend(pcb_board_only_footprint_candidates(pcb_component_inventory_coverage))
-    found.extend(pcb_required_fitted_reference_candidates(pcb_component_inventory_coverage))
-    found.extend(pcb_pad_net_candidates(pcb_component_inventory_coverage))
+    found.extend(
+        bind_schematic_no_connect_markers_to_connector_findings(
+            connector_result.candidates,
+            inputs.connector.schematic_no_connect_markers,
+        )
+    )
     control_result = scan_control_candidates(inputs.control)
     found.extend(control_result.candidates)
+    found.extend(
+        scan_open_output_bias_candidates(
+            OpenOutputBiasCandidateInputs(
+                observed=observed,
+                netlist_sha256=inputs.control.netlist_sha256,
+            )
+        )
+    )
     component_result = scan_component_candidates(
         ComponentTopologyCandidateInputs(
             observed=observed,
@@ -246,10 +271,13 @@ def scan_candidate_result(
     found.extend(component_result.candidates)
     found.extend(
         scan_power_candidates(
-            observed,
-            inputs.power,
-            reviewed_connector_references=reviewed_connector_references,
-            peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
+            PowerCandidateScanInputs(
+                observed=observed,
+                power=inputs.power,
+                reviewed_connector_references=reviewed_connector_references,
+                peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
+                netlist_sha256=inputs.netlist_sha256,
+            )
         )
     )
     component_peer_result = scan_component_peer_candidates(
@@ -281,6 +309,7 @@ def scan_candidate_result(
                 reviewed_connector_references=reviewed_connector_references,
                 spi_roster=spi_roster,
                 usb_data_path=usb_data_path,
+                netlist_sha256=inputs.netlist_sha256,
             )
         )
     )
@@ -294,29 +323,26 @@ def scan_candidate_result(
         )
     )
     found.extend(mapped_coverage_result.candidates)
-    found.extend(scan_pcb_measurement_candidates(inputs.pcb))
-    found.extend(scan_pcb_requirement_candidates(inputs.pcb))
+    pcb_result = scan_pcb_candidate_inputs(observed, inputs.pcb)
+    found.extend(pcb_result.candidates)
     found.extend(stm32_candidates(stm32_pin_map_coverage))
-    found.extend(inputs.pcb.dru_rule_candidates)
-    found.extend(inputs.pcb.native_drc_candidates)
     items = tuple(sorted(found, key=lambda item: (item.rule_id, item.subject)))
     validate_catalogued_candidates(items, catalog)
-    pcb_peer_keys = PeerReferenceCandidateKeys.from_candidates(
-        (*inputs.pcb.dru_rule_candidates, *inputs.pcb.native_drc_candidates)
-    )
     return DesignLintCandidateScanResult(
         candidates=items,
-        peer_reference_keys=bus_result.peer_reference_keys.merge(pcb_peer_keys),
-        connector_peer_pin_finding_counts=connector_result.peer_pin_finding_counts,
+        peer_reference_candidates=(
+            *bus_result.peer_reference_candidates,
+            *pcb_result.peer_reference_candidates,
+        ),
+        peer_reference_keys=bus_result.peer_reference_keys.merge(pcb_result.peer_reference_keys),
+        connector_peer_pin_finding_counts=ConnectorPeerPinFindingCounts.from_candidates(items),
         component_peer_pin_finding_counts=component_peer_result.finding_counts,
         mapped_topology_finding_counts=MappedTopologyFindingCounts(
             usb_data_path_mismatch=mapped_coverage_result.usb_data_path_finding_count,
             power_series_path_mismatch=mapped_coverage_result.power_path_finding_count,
             power_sequence_dependency_mismatch=mapped_coverage_result.power_sequence_finding_count,
             oscillator_output_path_mismatch=component_result.oscillator_output_path_finding_count,
-            led_current_range_mismatch=sum(
-                item.rule_id == "component.mapped_led_current_range_mismatch" for item in items
-            ),
+            led_current_range_mismatch=component_result.led_current_range_finding_count,
         ),
     )
 

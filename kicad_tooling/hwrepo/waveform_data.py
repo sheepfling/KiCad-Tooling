@@ -10,6 +10,8 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Literal
 
+from .contracts import read_regular_bytes
+
 AxisName = Literal["time", "frequency"]
 
 
@@ -72,10 +74,10 @@ def _sample(token: str, *, complex_mode: bool) -> complex:
     return complex(real, imag)
 
 
-def read_waveform(path: Path, expected_axis: AxisName | None = None) -> WaveformData:
-    """Read complete ASCII raw data; reject inconsistent counts, axes and samples."""
+def parse_waveform_bytes(content: bytes, expected_axis: AxisName | None = None) -> WaveformData:
+    """Parse complete ASCII raw bytes; reject inconsistent counts, axes and samples."""
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = content.decode("utf-8").splitlines()
     except UnicodeError as exc:
         raise ValueError("Waveform artifact is not UTF-8 ASCII raw data") from exc
     variables_index = _section_index(lines, "Variables:")
@@ -142,3 +144,9 @@ def read_waveform(path: Path, expected_axis: AxisName | None = None) -> Waveform
             for index in range(1, width)
         ),
     )
+
+
+def read_waveform(path: Path, expected_axis: AxisName | None = None) -> WaveformData:
+    """Read one stable waveform artifact before parsing its complete contents."""
+    captured = read_regular_bytes(path)
+    return parse_waveform_bytes(captured.content, expected_axis)

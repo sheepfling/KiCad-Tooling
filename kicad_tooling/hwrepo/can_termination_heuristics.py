@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .bus_signal_roles import can_function_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .resistor_paths import DirectResistor, direct_resistors
 
 CAN_TERMINATION_MIN_OHMS = 108.0
@@ -39,10 +40,7 @@ class CanTerminationExcess:
 
 def recognized_can_signal_pairs(observed: NetlistContract) -> tuple[CanSignalPair, ...]:
     """Return fitted, uniquely assigned CANH/CANL pairs on distinct nets."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     signal_pins: dict[str, dict[str, set[str]]] = {}
     dnp = {reference.casefold() for reference in observed.dnp_components}

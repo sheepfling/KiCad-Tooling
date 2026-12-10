@@ -1,16 +1,21 @@
-"""Project-authored test and service access checks against native netlists."""
+"""Project-authored test access checks against netlists and captured PCB evidence."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from math import ceil
-from pathlib import Path
 
-from . import kicad_sexpr as sx
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 from .pcb_connectivity_observations import PcbAccessProbeObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_test_access_board import (
+    PcbTestAccessBoardRead,
+    PcbTestAccessBoardSource,
+    PcbTestAccessBoardUnavailable,
+    PcbTestAccessPad,
+    parse_pcb_test_access_board,
+)
 from .pcb_test_access_models import (
     PcbAccessAnalysis,
     PcbAccessProbeRequest,
@@ -20,21 +25,7 @@ from .pcb_test_access_models import (
 )
 
 
-@dataclass(frozen=True, slots=True)
-class _BoardPad:
-    number: str
-    net: str | None
-    layers: frozenset[str]
-
-
-@dataclass(frozen=True, slots=True)
-class _BoardFootprint:
-    identity: str
-    dnp: bool
-    pads: dict[str, tuple[_BoardPad, ...]]
-
-
-def _exposed_outer_sides(pads: tuple[_BoardPad, ...]) -> tuple[str, ...]:
+def _exposed_outer_sides(pads: tuple[PcbTestAccessPad, ...]) -> tuple[str, ...]:
     """Return outer pad sides with both copper and solder-mask declarations."""
     sides: set[str] = set()
     for pad in pads:
@@ -46,105 +37,25 @@ def _exposed_outer_sides(pads: tuple[_BoardPad, ...]) -> tuple[str, ...]:
     return tuple(side for side in ("front", "back") if side in sides)
 
 
-def _board_footprints(path: Path) -> dict[str, _BoardFootprint]:
-    """Read only KiCad 10 board footprints and pad net/mask declarations."""
-    source = path.read_text(encoding="utf-8")
-    roots = sx.sexpr_children(source, 0, len(source))
-    if len(roots) != 1 or sx.sexpr_atoms(source, roots[0])[:1] != ("kicad_pcb",):
-        raise ValueError("PCB source does not have one native kicad_pcb root")
-    root = roots[0]
-    net_ids: dict[str, str] = {}
-    for span in sx.sexpr_nodes(source, root, "net"):
-        atoms = sx.sexpr_atoms(source, span)
-        if len(atoms) != 3 or not atoms[1].isdigit() or atoms[1] in net_ids:
-            raise ValueError("PCB source contains a malformed or duplicate net identity")
-        net_ids[atoms[1]] = atoms[2]
-
-    footprints: dict[str, _BoardFootprint] = {}
-    for span in sx.sexpr_nodes(source, root, "footprint"):
-        header = sx.sexpr_atoms(source, span)
-        if len(header) != 2:
-            raise ValueError("PCB footprint has no exact library identity")
-        properties: dict[str, str] = {}
-        for property_span in sx.sexpr_nodes(source, span, "property"):
-            atoms = sx.sexpr_atoms(source, property_span)
-            if len(atoms) != 3 or atoms[1] in properties:
-                raise ValueError("PCB footprint has malformed or duplicate properties")
-            properties[atoms[1]] = atoms[2]
-        reference = properties.get("Reference")
-        if not reference:
-            legacy = tuple(
-                item
-                for item in sx.sexpr_nodes(source, span, "fp_text")
-                if sx.sexpr_atoms(source, item)[:2] == ("fp_text", "reference")
-            )
-            if len(legacy) == 1:
-                atoms = sx.sexpr_atoms(source, legacy[0])
-                reference = atoms[2] if len(atoms) >= 3 else None
-            elif len(legacy) > 1:
-                raise ValueError("PCB footprint has duplicate legacy reference text")
-        if not reference or reference.casefold() in footprints:
-            raise ValueError("PCB footprint has no reference or duplicates another footprint")
-
-        grouped_pads: dict[str, list[_BoardPad]] = {}
-        for pad_span in sx.sexpr_nodes(source, span, "pad"):
-            pad_header = sx.sexpr_atoms(source, pad_span)
-            if len(pad_header) < 3:
-                raise ValueError(f"{reference}: malformed PCB pad")
-            number = pad_header[1]
-            net_nodes = sx.sexpr_nodes(source, pad_span, "net")
-            if len(net_nodes) > 1:
-                raise ValueError(f"{reference}.{number}: duplicate pad net assignments")
-            net: str | None = None
-            if net_nodes:
-                net_atoms = sx.sexpr_atoms(source, net_nodes[0])
-                if len(net_atoms) != 3 or not net_atoms[1].isdigit():
-                    raise ValueError(f"{reference}.{number}: malformed pad net assignment")
-                if net_ids.get(net_atoms[1]) != net_atoms[2]:
-                    raise ValueError(
-                        f"{reference}.{number}: pad net identity differs from board net table"
-                    )
-                net = net_atoms[2]
-            layer_nodes = sx.sexpr_nodes(source, pad_span, "layers")
-            if len(layer_nodes) != 1:
-                raise ValueError(f"{reference}.{number}: expected one pad layer declaration")
-            layer_atoms = sx.sexpr_atoms(source, layer_nodes[0])
-            if len(layer_atoms) < 2:
-                raise ValueError(f"{reference}.{number}: pad has no assigned layers")
-            grouped_pads.setdefault(number, []).append(
-                _BoardPad(number=number, net=net, layers=frozenset(layer_atoms[1:]))
-            )
-        attr = sx.sexpr_nodes(source, span, "attr")
-        if len(attr) > 1:
-            raise ValueError(f"{reference}: duplicate PCB footprint attributes")
-        attributes: set[str] = set(sx.sexpr_atoms(source, attr[0])[1:]) if attr else set()
-        dnp_property = next(
-            (value.casefold() for key, value in properties.items() if key.casefold() == "dnp"),
-            "",
-        )
-        dnp = "dnp" in attributes or dnp_property in {"yes", "true", "1"}
-        footprints[reference.casefold()] = _BoardFootprint(
-            identity=header[1],
-            dnp=dnp,
-            pads={number: tuple(items) for number, items in grouped_pads.items()},
-        )
-    return footprints
-
-
 def pcb_accessibility_checks(
-    spec: TestAccessAnalysis, board: PcbAccessAnalysis, board_path: Path
+    spec: TestAccessAnalysis,
+    board: PcbAccessAnalysis,
+    board_capture: PcbTestAccessBoardRead,
 ) -> tuple[ElectricalCheck, ...]:
     """Check exact placed pad/net and outer mask-layer declaration."""
-    try:
-        footprints = _board_footprints(board_path)
-    except (OSError, ValueError) as exc:
-        return (
-            ElectricalCheck(
-                id="test-access/pcb-accessibility/source",
-                status="FAIL",
-                detail=f"Could not inspect the configured KiCad 10 PCB source: {exc}",
-            ),
-        )
+    match parse_pcb_test_access_board(board_capture):
+        case PcbTestAccessBoardUnavailable(detail=detail):
+            return (
+                ElectricalCheck(
+                    id="test-access/pcb-accessibility/source",
+                    status="FAIL",
+                    detail=f"Could not inspect the configured KiCad 10 PCB source: {detail}",
+                ),
+            )
+        case PcbTestAccessBoardSource(footprints=board_footprints):
+            footprints = {
+                footprint.reference.casefold(): footprint for footprint in board_footprints
+            }
 
     def endpoint_issues(
         endpoint: TestAccessEndpointRequirement, expected_net: str
@@ -160,7 +71,8 @@ def pcb_accessibility_checks(
                 f"{endpoint.reference} PCB footprint is {footprint.identity}; "
                 f"expected {endpoint.footprint}"
             )
-        pads = footprint.pads.get(endpoint.pin.rsplit(".", 1)[1], ())
+        pad_number = endpoint.pin.rsplit(".", 1)[1]
+        pads = tuple(pad for pad in footprint.pads if pad.number == pad_number)
         if not pads:
             issues.append(f"{endpoint.pin} has no matching pad on the PCB")
             return tuple(issues), ()
@@ -392,21 +304,10 @@ def evaluate_test_access_checks(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    pin_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pin in observed.pin_electrical_types)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
+    known_pins = pin_evidence.all_reported_pin_keys
+    pin_types = pin_evidence.electrical_types_by_pin_key
 
     def endpoint_issues(endpoint: TestAccessEndpointRequirement, expected_net: str) -> list[str]:
         reference_key = endpoint.reference.casefold()
@@ -431,7 +332,7 @@ def evaluate_test_access_checks(
         inventory = pin_numbers.get(reference.casefold())
         if inventory is None or number.casefold() not in inventory or pin_key not in known_pins:
             issues.append(f"{endpoint.pin} is absent from the native symbol pin inventory")
-        actual_nets = pin_nets.get(pin_key, set())
+        actual_nets = pin_nets.get(pin_key, frozenset())
         if actual_nets != {expected_net}:
             assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
             issues.append(f"{endpoint.pin} is assigned to {assigned}; expected {expected_net}")

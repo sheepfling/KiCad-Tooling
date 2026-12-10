@@ -6,10 +6,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from .hwrepo.ci_matrix_models import CiMatrix, MatrixEntry
 from .hwrepo.discovery import load_config, load_registry
 from .hwrepo.governance_lint import lint
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import CiMatrix, MatrixEntry
 from .hwrepo.selection import ProjectSelector, resolve_project_ids
 
 

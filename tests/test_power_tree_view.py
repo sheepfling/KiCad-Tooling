@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import html
+import json
+import os
+import re
 import shutil
+import subprocess
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
 from mcp import Client
 
+from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.electrical_simulation_models import PowerAnalysis
@@ -25,6 +31,7 @@ from tests.electrical_power_connectivity_support import (
 from tests.electrical_simulation_support import ISLAND, install_fixture
 from tests.electrical_view_support import saved_electrical_view
 from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
+from tests.power_tree_view_support import attach_power_tree_board_snapshot
 from tests.support import reference_root
 
 pytestmark = pytest.mark.template_checkout
@@ -87,10 +94,155 @@ def test_authored_rail_and_budget_join_exact_native_membership(repository: Path)
     path = Path(view.output_directory)
     assert read_model(path / "power-tree-view.json", PowerTreeViewReport) == view
     assert digest(path / "index.html") == view.artifacts_sha256["index.html"]
+    with pytest.raises(TypeError):
+        view.artifacts_sha256["other.html"] = "0" * 64  # type: ignore[index]
     html = (path / "index.html").read_text(encoding="utf-8")
     assert "Sources" in html and "Loads" in html
     assert "simultaneous-load budget, not measured current" in html
     assert "https://" not in html and "http://" not in html
+
+
+def test_native_board_overlay_shows_exact_pads_and_copper_group(repository: Path) -> None:
+    contract = authored_contract(repository)
+    receipt = saved_electrical_view(repository, contract, power_connectivity_netlist())
+    attach_power_tree_board_snapshot(repository, receipt)
+
+    view = build_power_tree_view(repository, receipt, "supply")
+
+    assert view.pcb_native_status == "CURRENT"
+    assert view.pcb_snapshot_sha256 and view.pcb_board_sha256
+    assert view.pcb_kicad_version and view.pcb_image
+    assert {item.status for item in view.pcb_endpoints} == {"MATCHED"}
+    assert len({item.copper_component for item in view.pcb_endpoints}) == 1
+    assert view.pcb_undeclared_pads == ("C40.1",)
+    assert len(view.pcb_copper_components) == 1
+    assert {item.pad for item in view.pcb_copper_components[0].pads} == {
+        "J40.1",
+        "J41.1",
+        "U40.1",
+        "U41.1",
+        "C40.1",
+    }
+    output = Path(view.output_directory)
+    html = (output / "index.html").read_text(encoding="utf-8")
+    assert 'aria-label="Native PCB copper group copper-group-1"' in html
+    assert "Native PCB copper" in html and "C40.1" in html
+    assert "manufactured continuity" in html
+    assert read_model(output / "power-tree-view.json", PowerTreeViewReport) == view
+    assert digest(output / "index.html") == view.artifacts_sha256["index.html"]
+
+
+@pytest.mark.slow
+def test_offline_power_tree_uses_responsive_columns_and_no_network(
+    repository: Path, tmp_path: Path
+) -> None:
+    browser_name = os.environ.get("KICAD_VIEWER_BROWSER")
+    if not browser_name:
+        pytest.skip("Set KICAD_VIEWER_BROWSER to a Chrome-family browser executable")
+    browser = Path(browser_name)
+    assert browser.is_file()
+    contract = authored_contract(repository)
+    receipt = saved_electrical_view(repository, contract, power_connectivity_netlist())
+    attach_power_tree_board_snapshot(repository, receipt)
+    report = build_power_tree_view(repository, receipt, "supply")
+    page = (Path(report.output_directory) / "index.html").read_text(encoding="utf-8")
+    probe = """<script>try {
+const columns=getComputedStyle(document.querySelector('.flow')).gridTemplateColumns.trim().split(/\\s+/).length;
+const viewport=document.documentElement.clientWidth;
+const copperPanel=document.querySelector('.panel');
+const result={columns,overflow:document.documentElement.scrollWidth>viewport,
+copperTableScrolls:copperPanel.scrollWidth>copperPanel.clientWidth,
+resources:performance.getEntriesByType('resource').map(item=>item.name)};
+const output=document.createElement('pre');output.id='power-tree-probe-result';output.textContent=JSON.stringify(result);document.body.append(output);
+} catch(error) {const output=document.createElement('pre');output.id='power-tree-probe-result';output.textContent=JSON.stringify({error:String(error)});document.body.append(output);}</script>"""
+
+    def inspect_width(width: int) -> dict[str, object]:
+        path = tmp_path / f"power-tree-{width}.html"
+        path.write_text(page.replace("</html>", probe + "</html>"), encoding="utf-8")
+        completed = subprocess.run(
+            (
+                str(browser),
+                "--headless=new",
+                "--no-first-run",
+                "--no-default-browser-check",
+                "--disable-background-networking",
+                "--disable-extensions",
+                f"--window-size={width},900",
+                f"--user-data-dir={tmp_path / f'browser-profile-{width}'}",
+                "--dump-dom",
+                path.as_uri(),
+            ),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert completed.returncode == 0, completed.stderr[-1200:]
+        match = re.search(r'<pre id="power-tree-probe-result">(.*?)</pre>', completed.stdout)
+        assert match is not None, completed.stdout[-1200:]
+        result = cast(dict[str, object], json.loads(html.unescape(match.group(1))))
+        assert "error" not in result
+        return result
+
+    desktop = inspect_width(1280)
+    mobile = inspect_width(400)
+    assert desktop["columns"] == 3
+    assert mobile["columns"] == 1
+    assert desktop["overflow"] is False
+    assert mobile["overflow"] is False
+    assert desktop["copperTableScrolls"] is True
+    assert mobile["copperTableScrolls"] is True
+    assert desktop["resources"] == mobile["resources"] == []
+
+
+def test_open_and_stale_board_copper_groups_remain_distinct(repository: Path) -> None:
+    contract = authored_contract(repository)
+    receipt = saved_electrical_view(repository, contract, power_connectivity_netlist())
+    attach_power_tree_board_snapshot(repository, receipt, connected=False)
+
+    open_view = build_power_tree_view(repository, receipt, "supply")
+    assert open_view.pcb_native_status == "CURRENT"
+    assert len(open_view.pcb_copper_components) == 2
+    source_groups = {
+        item.copper_component for item in open_view.pcb_endpoints if item.role == "SOURCE_GROUP"
+    }
+    load_groups = {item.copper_component for item in open_view.pcb_endpoints if item.role == "LOAD"}
+    assert len(source_groups | load_groups) == 2
+    assert source_groups.isdisjoint(load_groups)
+    assert "copper-group-2" in (Path(open_view.output_directory) / "index.html").read_text()
+
+    board = repository / ISLAND / "kicad/controller.kicad_pcb"
+    board.write_bytes(board.read_bytes() + b"\n")
+    stale_view = build_power_tree_view(repository, receipt, "supply")
+    assert stale_view.pcb_native_status == "STALE"
+    assert len(stale_view.pcb_copper_components) == 2
+    stale_html = (Path(stale_view.output_directory) / "index.html").read_text()
+    assert "Native evidence: <strong>STALE</strong>" in stale_html
+
+
+@pytest.mark.parametrize(
+    ("fault", "expected"),
+    [
+        ("missing", "MISSING"),
+        ("wrong-net", "DIFFERENT_NET"),
+        ("dnp", "DNP"),
+        ("wrong-footprint", "DIFFERENT_FOOTPRINT"),
+    ],
+)
+def test_native_board_pad_mismatches_remain_visible(
+    repository: Path,
+    fault: Literal["missing", "wrong-net", "dnp", "wrong-footprint"],
+    expected: str,
+) -> None:
+    contract = authored_contract(repository)
+    receipt = saved_electrical_view(repository, contract, power_connectivity_netlist())
+    attach_power_tree_board_snapshot(repository, receipt, fault=fault)
+
+    view = build_power_tree_view(repository, receipt, "supply")
+    source_pad = next(item for item in view.pcb_endpoints if item.pin == "J40.1")
+
+    assert source_pad.status == expected
+    assert view.pcb_native_status == "CURRENT"
 
 
 def test_pin_reference_case_matches_canonical_power_check() -> None:
@@ -186,6 +338,43 @@ def test_missing_authored_map_is_rejected(repository: Path) -> None:
         build_power_tree_view(repository, receipt, "supply")
 
 
+@pytest.mark.parametrize(
+    "state",
+    (
+        AnalysisPending(reason="The power-connectivity map still needs review."),
+        AnalysisNotApplicable(mode="not_applicable", reason="The project has no power rails."),
+    ),
+)
+def test_pending_or_not_applicable_power_map_is_not_rendered(
+    repository: Path, state: AnalysisPending | AnalysisNotApplicable
+) -> None:
+    contract = install_fixture(repository).model_copy(update={"power_connectivity": state})
+    receipt = saved_electrical_view(repository, contract, None)
+
+    with pytest.raises(ValueError, match="authored power-connectivity"):
+        build_power_tree_view(repository, receipt, "supply")
+
+
+@pytest.mark.parametrize(
+    "state",
+    (
+        AnalysisPending(reason="The current budget needs review."),
+        AnalysisNotApplicable(mode="not_applicable", reason="No current budget is required."),
+    ),
+)
+def test_power_tree_keeps_required_connectivity_when_budget_is_unresolved(
+    repository: Path, state: AnalysisPending | AnalysisNotApplicable
+) -> None:
+    contract = authored_contract(repository).model_copy(update={"power": state})
+    receipt = saved_electrical_view(repository, contract, power_connectivity_netlist())
+
+    view = build_power_tree_view(repository, receipt, "supply")
+
+    assert view.source_status == "CURRENT"
+    assert view.observation_status == "RETAINED"
+    assert view.budget is None
+
+
 def test_unreviewed_observation_and_exact_rail_selection(repository: Path) -> None:
     contract = authored_contract(repository)
     receipt = saved_electrical_view(repository, contract, None)
@@ -211,6 +400,7 @@ class _PowerTreeParity(McpParityHarness):
     async def _case_test_cli_mcp_power_tree_view_parity(self) -> None:
         contract = authored_contract(self.root)
         receipt = saved_electrical_view(self.root, contract, power_connectivity_netlist())
+        attach_power_tree_board_snapshot(self.root, receipt)
         cli = await self.cli(
             "kicad_tooling.power_tree_view",
             PowerTreeViewReport,
@@ -235,8 +425,11 @@ class _PowerTreeParity(McpParityHarness):
             (Path(cli.output_directory) / "index.html").read_bytes(),
             (Path(mcp.output_directory) / "index.html").read_bytes(),
         )
+        self.assertEqual(cli.pcb_native_status, mcp.pcb_native_status)
+        self.assertEqual(cli.pcb_snapshot_sha256, mcp.pcb_snapshot_sha256)
 
 
+@pytest.mark.parity_lint
 @pytest.mark.slow
 def test_cli_mcp_power_tree_view_parity() -> None:
     run_mcp_parity(_PowerTreeParity, "_case_test_cli_mcp_power_tree_view_parity")

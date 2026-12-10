@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from .hwrepo.connectivity_view import build_connectivity_view
+from .hwrepo.connectivity_view_models import ConnectivityViewRequest
 from .hwrepo.layout import default_project_root
 
 
@@ -19,7 +20,14 @@ def main() -> int:
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args()
     try:
-        report = build_connectivity_view(args.root, args.receipt, args.net, args.output)
+        report = build_connectivity_view(
+            ConnectivityViewRequest(
+                root=args.root,
+                receipt=args.receipt,
+                net=args.net,
+                output_directory=args.output,
+            )
+        )
     except (OSError, ValueError, TypeError) as exc:
         print(f"Connectivity view could not finish: {exc}", file=sys.stderr)
         return 2

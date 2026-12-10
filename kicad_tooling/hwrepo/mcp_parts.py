@@ -7,7 +7,7 @@ from pathlib import Path
 from . import parts_workflow
 from .contracts import repo_path
 from .doctor import NativeRunner
-from .mcp_workflow import artifact_file, fresh_output, native_summary_path, selected_project
+from .mcp_workflow_paths import artifact_file, fresh_output, native_summary_path, selected_project
 from .parts_operation_models import PartsPreparationRequest
 from .purchasing_models import PurchasingReport
 from .purchasing_preferences import save_parts_preferences
@@ -69,5 +69,4 @@ def prepare_parts(
         spare_minimum=spare_minimum,
         runner_mode=runner,
     )
-    output.mkdir(parents=True, exist_ok=False)
     return parts_workflow.prepare_request(root, request)

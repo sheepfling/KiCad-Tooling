@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -17,6 +17,11 @@ from .model_primitives import (
     Stm32PortPin,
     Stm32SymbolPin,
     StrictModel,
+)
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    SourceHashInventory,
+    freeze_path_digest_inventory,
 )
 
 
@@ -132,7 +137,7 @@ class Stm32PinMapCoverageReport(StrictModel):
     mode: Literal["review", "block", "off"] | None = None
     map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
-    ioc_source_hashes: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    ioc_source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
     mapped_pin_count: NonNegativeCount = 0
     excluded_pin_count: NonNegativeCount = 0
     mismatches: tuple[Stm32PinMapMismatch, ...] = ()
@@ -149,4 +154,20 @@ class Stm32PinMapCoverageReport(StrictModel):
             raise ValueError("Blocked STM32 pin-map coverage must explain the evidence gap")
         if self.status == "DISABLED" and self.mode != "off":
             raise ValueError("Disabled STM32 pin-map coverage must record the off policy")
+        object.__setattr__(
+            self,
+            "ioc_source_hashes",
+            freeze_path_digest_inventory(self.ioc_source_hashes),
+        )
         return self
+
+
+@dataclass(frozen=True, slots=True)
+class Stm32PinMapCoverageResolution:
+    """Resolved STM32 coverage and the source inventory admitted with it."""
+
+    coverage: Stm32PinMapCoverageReport
+    source_hashes: SourceHashInventory
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "source_hashes", freeze_path_digest_inventory(self.source_hashes))

@@ -55,17 +55,29 @@ cannot be read as resolution. The page must be regenerated after inputs change.
 Historical source differences do not, by themselves, corrupt intact saved
 verification files.
 
-When a release manifest is selected, the view compares its declared artifact
-IDs, paths, hashes, and present byte state. It also compares the manifest's
-source commit with the snapshot's hash-verified native commit. A mismatch or
-unknown commit is explicit. The authored release status is displayed as
-source data, separate from actual packaging, approval, electrical judgment,
-or manufacturing authorization. This command performs none of those actions.
+When both baseline and candidate select readable release manifests, the view
+compares their declared artifact IDs, paths, hashes, and present byte state.
+Schema 4 records `artifact_comparison_available`; if either manifest was not
+selected or could not be read, artifact deltas are unavailable rather than
+treating that side as an empty inventory. Schema 5 applies the same availability
+contract to manifest-status and named-approval deltas. It retains the raw
+before/after values when either selected manifest is unavailable, sets both
+typed deltas to `None`, and records `comparison_available: false`; the saved
+JSON omits the null delta members. Older reports remain readable; the renderer
+infers comparison availability from their retained manifest identities without
+rewriting their JSON. Manifest-to-snapshot commit relation and each artifact's
+byte integrity remain separate from whether the inventories can be compared.
+The authored release status is displayed as source data, separate from actual
+packaging, approval, electrical judgment, or manufacturing authorization. This
+command performs none of those actions.
 
 When readiness receipts are selected, the view compares the computed policy
 statuses and issue codes from each saved check. It rechecks the receipt page,
 selected release manifest hash, native snapshot commit and source inventory,
 and directly declared evidence/artifact files. A missing, changed, or malformed
 input makes the receipt `MISSING`, `STALE`, or `UNAVAILABLE`; its saved policy
-status stays labeled as a historical outcome. No check is rerun during history
+status stays labeled as a historical outcome. Issue-code deltas are available
+only when both receipts are `CURRENT` and all four recorded readiness checks
+passed. Older schemas keep unrecorded checks unknown, so a current receipt can
+still have unavailable issue-code comparison. No check is rerun during history
 export.

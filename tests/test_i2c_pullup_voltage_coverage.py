@@ -6,6 +6,9 @@ import pytest
 
 from kicad_tooling.hwrepo.bus_heuristics import i2c_pullup_heuristic_coverage
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.i2c_pullup_models import I2cPullupAnalysis, I2cPullupLineRequirement
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
@@ -34,6 +37,12 @@ def coverage(netlist: NetlistContract, spec: I2cPullupAnalysis | None = None):
         state="required",
         spec=spec,
     )
+
+
+def source_identity(report) -> ElectricalContractSourceIdentity:
+    assert report.source_path is not None
+    assert report.source_sha256 is not None
+    return ElectricalContractSourceIdentity(report.source_path, report.source_sha256)
 
 
 def _i2c_netlist_with_second_endpoint(*, dnp: bool = False) -> NetlistContract:
@@ -153,8 +162,36 @@ def test_exact_input_limits_cover_all_recognized_endpoint_pins() -> None:
     assert all(entry.status == "COVERED" for entry in result.voltage_entries)
     assert all(not entry.missing_input_pins for entry in result.voltage_entries)
     assert "bus.i2c_pullup_input_limit_coverage" not in {
-        item.rule_id for item in candidates(netlist, i2c_pullup_heuristic_coverage=result)
+        item.rule_id
+        for item in candidates(
+            netlist,
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=source_identity(result),
+        )
     }
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.i2c_pullup_input_limit_coverage")
+def test_casefolded_native_endpoint_pin_assignments_keep_voltage_coverage() -> None:
+    netlist = i2c_series_pullup_netlist()
+    casefolded = netlist.model_copy(
+        update={
+            "nets": {
+                net: tuple(pin.casefold() if pin.startswith("U1.") else pin for pin in pins)
+                for net, pins in netlist.nets.items()
+            }
+        }
+    )
+
+    result = coverage(casefolded, i2c_pullup_voltage_requirement())
+
+    assert [
+        (entry.line, entry.status, entry.endpoint_pins, entry.covered_input_pins)
+        for entry in result.voltage_entries
+    ] == [
+        ("SDA", "COVERED", ("U1.1",), ("U1.1",)),
+        ("SCL", "COVERED", ("U1.2",), ("U1.2",)),
+    ]
 
 
 @pytest.mark.design_lint_rule(rule_id="bus.i2c_pullup_input_limit_coverage")
@@ -203,7 +240,12 @@ def test_no_visible_local_pullup_is_outside_this_coverage_prompt() -> None:
     result = coverage(netlist, i2c_pullup_voltage_requirement())
     assert result.voltage_entries == ()
     assert "bus.i2c_pullup_input_limit_coverage" not in {
-        item.rule_id for item in candidates(netlist, i2c_pullup_heuristic_coverage=result)
+        item.rule_id
+        for item in candidates(
+            netlist,
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=source_identity(result),
+        )
     }
 
 
@@ -237,7 +279,12 @@ def test_exact_voltage_limits_cover_source_bound_array_channels() -> None:
         ("SCL", "COVERED", ("U1.2",)),
     ]
     assert "bus.i2c_pullup_input_limit_coverage" not in {
-        item.rule_id for item in candidates(netlist, i2c_pullup_heuristic_coverage=result)
+        item.rule_id
+        for item in candidates(
+            netlist,
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=source_identity(result),
+        )
     }
 
 

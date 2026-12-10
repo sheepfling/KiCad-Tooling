@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
@@ -11,6 +13,10 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintRuleOverride,
 )
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_spi_shared_chip_select_candidate_evidence import (
+    SpiSharedChipSelectCandidate,
+    SpiSharedChipSelectEvidence,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.spi_participants import (
     is_spi_chip_select_function,
@@ -61,6 +67,12 @@ def test_multiple_fitted_device_select_inputs_on_one_net_are_reviewed() -> None:
         "pin_types": ("input", "input"),
         "net": ("SPI_CS0",),
     }
+    candidate = spi_chip_select_inputs_share_net_candidates(netlist)[0]
+    assert isinstance(candidate, SpiSharedChipSelectCandidate)
+    assert isinstance(candidate.source_evidence, SpiSharedChipSelectEvidence)
+    assert candidate.source_evidence.observed == netlist
+    assert candidate.source_evidence.netlist_sha256 is None
+    assert candidate.source_evidence.net == "SPI_CS0"
     default = evaluate(
         "synthetic-spi-shared-chip-select",
         coach(netlist),
@@ -186,6 +198,17 @@ def test_alias_recognition_ordering_and_separating_one_select_is_metamorphic() -
     assert is_spi_ic_reference("IC12")
     assert not is_spi_ic_reference("J12")
 
+    for function in ("CS", "CS_N", "NCS", "NSS", "SS", "SS_N", "SSEL", "SPI2_NSS"):
+        alias_source = spi_shared_chip_select_netlist().model_copy(
+            update={
+                "pin_functions": {
+                    **spi_shared_chip_select_netlist().pin_functions,
+                    "U2.1": function,
+                }
+            }
+        )
+        assert len(spi_chip_select_inputs_share_net_candidates(alias_source)) == 1
+
     source = spi_shared_chip_select_netlist()
     reordered = source.model_copy(
         update={
@@ -201,3 +224,23 @@ def test_alias_recognition_ordering_and_separating_one_select_is_metamorphic() -
     assert not spi_chip_select_inputs_share_net_candidates(
         spi_shared_chip_select_netlist(shared=False)
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_source_rejects_changed_assignments_and_report_projection() -> None:
+    source = spi_shared_chip_select_netlist()
+    candidate = spi_chip_select_inputs_share_net_candidates(source)[0]
+    source_evidence = candidate.source_evidence
+    changed_assignments = source.model_copy(update={"nets": {"SPI_CS1": ("U2.1",)}})
+
+    with pytest.raises(ValueError, match="complete current net source"):
+        replace(source_evidence, observed=changed_assignments)
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("SPI_CS1",)})
+
+    digest = "a" * 64
+    digest_candidate = spi_chip_select_inputs_share_net_candidates(
+        source,
+        netlist_sha256=digest,
+    )[0]
+    assert digest_candidate.source_evidence.netlist_sha256 == digest

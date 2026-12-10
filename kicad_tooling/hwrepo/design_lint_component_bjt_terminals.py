@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 
 from .component_bjt_symbols import BjtPinRoleNumbers, basic_bjt_role_numbers
 from .design_lint_component_terminal_candidate_evidence import (
@@ -10,6 +10,10 @@ from .design_lint_component_terminal_candidate_evidence import (
     ComponentTerminalSameNetEvidence,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 
 COLLECTOR_EMITTER_RULE_ID = "component.bjt_collector_emitter_same_net"
 BASE_EMITTER_RULE_ID = "component.bjt_base_emitter_same_net"
@@ -18,7 +22,7 @@ BASE_COLLECTOR_RULE_ID = "component.bjt_base_collector_same_net"
 
 def _fitted_bjt_role_mappings(
     observed: NetlistContract,
-) -> Iterator[tuple[str, str, BjtPinRoleNumbers, Mapping[str, list[str]]]]:
+) -> Iterator[tuple[str, str, BjtPinRoleNumbers, NetlistPinNetAssignmentsByPin]]:
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
     inventories = {
@@ -30,10 +34,7 @@ def _fitted_bjt_role_mappings(
         for pin, function in observed.pin_functions.items()
         if function.strip()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     for reference, symbol in sorted(
         observed.component_symbols.items(), key=lambda item: (item[0].casefold(), item[0])

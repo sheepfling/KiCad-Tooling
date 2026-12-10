@@ -19,6 +19,17 @@ def assert_ret_return_label_cases(results):
     assert unindexed["lint_status"] == "REVIEW"
     assert "net.return_labels_without_pin_roles" in unindexed["findings"].split(",")
     assert "net.numbered_returns" not in unindexed["findings"].split(",")
+    avss_dvss = results["connector-return-fixture/avss-dvss-fault"]
+    assert avss_dvss["status"] == "PASS"
+    assert avss_dvss["lint_status"] == "REVIEW"
+    assert "net.return_labels_without_pin_roles" in avss_dvss["findings"].split(",")
+    assert "net.numbered_returns" not in avss_dvss["findings"].split(",")
+    avss_dvss_control = results["connector-return-fixture/avss-dvss-control"]
+    assert avss_dvss_control["status"] == "PASS"
+    assert not {
+        "net.numbered_returns",
+        "net.return_labels_without_pin_roles",
+    } & set(avss_dvss_control["findings"].split(","))
     control = results["connector-return-fixture/ret-control"]
     assert control["status"] == "PASS"
     assert not {
@@ -141,6 +152,7 @@ def assert_grounding_contract_cases(results, version):
         "ground-contract-common-control": "PASS",
         "ground-contract-isolated-fault": "PASS",
         "ground-contract-isolated-control": "FAIL",
+        "ground-contract-partial-coverage": "FAIL",
     }
     for case, expected_contract_status in grounding_expectations.items():
         result = results[f"connector-return-fixture/{case}"]
@@ -151,11 +163,15 @@ def assert_grounding_contract_cases(results, version):
         assert re.search("^[0-9a-f]{64}$", result["grounding_contract_sha256"])
     assert (
         results["connector-return-fixture/ground-contract-common-fault"]["checks"]
-        == "grounding/COMMON_RETURN=FAIL;grounding/component-coverage=PASS;grounding/return-net-review=FAIL"
+        == "grounding/COMMON_RETURN=FAIL;grounding/component-coverage=PASS;grounding/return-component-pin-role-evidence=PASS;grounding/return-net-review=FAIL;grounding/return-pin-coverage=PASS"
     )
     assert (
         results["connector-return-fixture/ground-contract-common-control"]["checks"]
-        == "grounding/COMMON_RETURN=PASS;grounding/component-coverage=PASS"
+        == "grounding/COMMON_RETURN=PASS;grounding/component-coverage=PASS;grounding/return-component-pin-role-evidence=PASS;grounding/return-pin-coverage=PASS"
+    )
+    assert (
+        results["connector-return-fixture/ground-contract-partial-coverage"]["checks"]
+        == "grounding/COMMON_RETURN=FAIL;grounding/component-coverage=PASS;grounding/return-component-pin-role-evidence=PASS;grounding/return-pin-coverage=FAIL"
     )
     pin_connectivity_expectations = {
         "common-fault": "FAIL",

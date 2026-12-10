@@ -6,7 +6,7 @@ from .design_lint_pcb_differential_pair_coverage_evidence import (
     PcbDifferentialPairCoverageCandidate,
     PcbDifferentialPairCoverageFindingEvidence,
 )
-from .design_lint_pcb_inputs import PcbCandidateInputs
+from .design_lint_pcb_inputs import PcbRequirementCandidateInputs
 from .design_lint_pcb_keepout_candidate_evidence import (
     PcbKeepoutCandidate,
     PcbKeepoutFindingEvidence,
@@ -41,8 +41,10 @@ from .pcb_switching_loop_models import (
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 
-def scan_pcb_requirement_candidates(inputs: PcbCandidateInputs) -> tuple[Candidate, ...]:
-    """Route the PCB group's resolved requirement coverage to its translators."""
+def scan_pcb_requirement_candidates(
+    inputs: PcbRequirementCandidateInputs,
+) -> tuple[Candidate, ...]:
+    """Route only authored requirement coverage to its translators."""
     return pcb_requirement_coverage_candidates(
         pcb_switching_loop_coverage=inputs.switching_loop,
         pcb_differential_pair_coverage=inputs.differential_pair,

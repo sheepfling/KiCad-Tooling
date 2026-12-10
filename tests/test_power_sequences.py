@@ -45,6 +45,23 @@ def test_explicit_power_good_to_enable_map_passes_including_firmware_control() -
     assert not power_sequence_graph_has_cycle(sequence_map)
 
 
+def test_pin_assignment_lookup_preserves_casefolding_net_names_and_ambiguity() -> None:
+    sequence_map = power_sequence_map()
+    observed = power_sequence_netlist()
+    same_net_duplicates = dict(observed.nets)
+    same_net_duplicates["RAIL_A"] = ("u1.2", "U1.2")
+    casefolded = observed.model_copy(update={"nets": same_net_duplicates})
+
+    assert power_sequence_mismatches(sequence_map, casefolded) == ()
+
+    multiply_assigned = dict(casefolded.nets)
+    multiply_assigned["OTHER_RAIL"] = ("u1.2",)
+    ambiguous = casefolded.model_copy(update={"nets": multiply_assigned})
+    mismatches = power_sequence_mismatches(sequence_map, ambiguous)
+    assert len(mismatches) == 1
+    assert "U1.2 is assigned to OTHER_RAIL, RAIL_A; expected RAIL_A" in mismatches[0].issues
+
+
 @pytest.mark.parametrize(
     ("fault", "expected_issue", "expected_stage"),
     (

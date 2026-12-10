@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import json
+import tomllib
+from collections import defaultdict
 from pathlib import Path
 
 import pytest
@@ -12,6 +14,7 @@ from tests.design_lint_fixture_reachability import (
     RULE_FIXTURE_FIELDS,
     fixture_function_exists,
     fixture_module_path,
+    implementation_source_path,
     pytest_discovers_fixture_target,
 )
 from tests.lint_architecture_support import HWREPO, REPO_ROOT, line_count
@@ -76,6 +79,43 @@ def test_active_rule_fixture_references_resolve_to_pytest_discoverable_tests() -
                     missing.append(reference)
 
     assert not missing, f"Active rule fixture references must resolve to pytest tests: {missing}"
+
+
+@pytest.mark.rule_gate_integrity
+def test_active_rule_fixture_modules_have_direct_source_test_routes() -> None:
+    catalog = json.loads((HWREPO / "design-lint-rules.json").read_text(encoding="utf-8"))
+    policy = tomllib.loads((REPO_ROOT / "quality-gates.toml").read_text(encoding="utf-8"))
+    relationships = policy["checks"]["source_test_coverage"]["relationships"]
+    mapped = {item["source"]: set(item["tests"]) for item in relationships}
+    expected: dict[str, set[str]] = defaultdict(set)
+    unresolved: list[str] = []
+
+    for rule in catalog["rules"]:
+        if rule.get("status") != "active":
+            continue
+        owner = implementation_source_path(rule["implementation_owner"])
+        references = tuple(
+            reference for field in RULE_FIXTURE_FIELDS for reference in rule.get(field, [])
+        )
+        assert references, f"Active rule must declare catalogued test fixtures: {rule['rule_id']}"
+        for reference in references:
+            module = fixture_module_path(reference)
+            if module is None:
+                unresolved.append(reference)
+            else:
+                expected[owner].add(module.relative_to(REPO_ROOT).as_posix())
+
+    missing = {
+        owner: sorted(modules - mapped.get(owner, set()))
+        for owner, modules in expected.items()
+        if modules - mapped.get(owner, set())
+    }
+    assert len(mapped) == len(relationships), "Source/test map source rows must be unique"
+    assert not unresolved, f"Active rule fixtures must resolve to test modules: {unresolved}"
+    assert not missing, (
+        "Every active rule owner must map its catalogued fault, control, and "
+        f"metamorphic test modules directly: {missing}"
+    )
 
 
 @pytest.mark.rule_gate_integrity

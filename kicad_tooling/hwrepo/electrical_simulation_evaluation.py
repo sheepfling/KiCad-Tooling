@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import model_validator
@@ -16,12 +15,13 @@ from .electrical_simulation_evidence import (
     SimulationVersionUnavailable,
 )
 from .electrical_simulation_models import SimulationCase
-from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
+from .model_primitives import Identifier, NonEmptyText, StrictModel
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 from .spice import (
     SimulatorVersionMismatch,
     executable_path,
+    execute_case,
     observed_versions,
-    run_case,
     simulator_version,
 )
 
@@ -34,7 +34,7 @@ class ElectricalSimulationEvaluationRequest(StrictModel):
     output: Path
     ngspice: NonEmptyText
     expected_version: NonEmptyText
-    source_sha256: Mapping[RepositoryPath, Digest]
+    source_sha256: SerializedPathDigestInventory
     cases: tuple[SimulationCase, ...]
 
     @model_validator(mode="after")
@@ -45,6 +45,7 @@ class ElectricalSimulationEvaluationRequest(StrictModel):
         for case in self.cases:
             if dict(case.source_sha256) != dict(self.source_sha256):
                 raise ValueError(f"{case.id}: stale or incomplete reviewed design source hashes")
+        object.__setattr__(self, "source_sha256", freeze_path_digest_inventory(self.source_sha256))
         return self
 
 
@@ -79,7 +80,7 @@ def evaluate_electrical_simulations(
             SimulationCaseResult(
                 project_id=request.project_id,
                 case=case,
-                command=None,
+                execution=None,
                 checks=(ElectricalCheck(id=case.id, status="NOT_RUN", detail=str(exc)),),
             )
             for case in request.cases
@@ -99,25 +100,18 @@ def evaluate_electrical_simulations(
     cases: list[SimulationCaseResult] = []
     for case in request.cases:
         try:
-            command, checks = run_case(request.root, request.output, executable, case)
+            execution = execute_case(request.root, request.output, executable, case)
         except (OSError, ValueError) as exc:
             cases.append(
                 SimulationCaseResult(
                     project_id=request.project_id,
                     case=case,
-                    command=None,
+                    execution=None,
                     checks=(ElectricalCheck(id=case.id, status="FAIL", detail=str(exc)),),
                 )
             )
         else:
-            cases.append(
-                SimulationCaseResult(
-                    project_id=request.project_id,
-                    case=case,
-                    command=command,
-                    checks=checks,
-                )
-            )
+            cases.append(SimulationCaseResult.from_execution(request.project_id, execution))
     return ElectricalSimulationEvaluation(
         project_id=request.project_id,
         version=version,

@@ -11,6 +11,10 @@ from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.cross_probe import build_cross_probe
+from kicad_tooling.hwrepo.cross_probe_admission import (
+    admit_cross_probe_inputs,
+    verify_cross_probe_inputs,
+)
 from kicad_tooling.hwrepo.cross_probe_board import (
     BoardFootprintAnchor,
     BoardFootprintAnchorsByCasefoldedReference,
@@ -18,6 +22,7 @@ from kicad_tooling.hwrepo.cross_probe_board import (
 )
 from kicad_tooling.hwrepo.cross_probe_html import render_cross_probe
 from kicad_tooling.hwrepo.cross_probe_models import CrossProbeReport
+from kicad_tooling.hwrepo.cross_probe_operation_models import CrossProbeBuildRequest
 from kicad_tooling.hwrepo.cross_probe_reconciliation import (
     CrossProbeLocationEvidence,
     build_cross_probe_entry,
@@ -43,6 +48,7 @@ from tests.mcp_parity_support import (
     parity_workspace,
     run_mcp_parity,
 )
+from tests.native_summary_support import replace_native_summary_catalog_digest
 
 pytestmark = pytest.mark.template_checkout
 
@@ -120,6 +126,37 @@ def test_matched_unplaced_excluded_and_duplicate_references(tmp_path: Path) -> N
     assert read_model(output / "cross-probe.json", CrossProbeReport) == report
     assert all(digest(output / name) == sha for name, sha in report.artifacts_sha256.items())
 
+    source_index = dict(report.source_hashes)
+    variant_index = dict(report.variant_evidence_sha256)
+    artifact_index = dict(report.artifacts_sha256)
+    validated = CrossProbeReport.model_validate(
+        {
+            **report.model_dump(),
+            "source_hashes": source_index,
+            "variant_evidence_sha256": variant_index,
+            "artifacts_sha256": artifact_index,
+        }
+    )
+    source_index.clear()
+    variant_index["variant/standard.csv"] = "a" * 64
+    artifact_index.clear()
+    assert validated.source_hashes == report.source_hashes
+    assert "variant/standard.csv" not in validated.variant_evidence_sha256
+    assert validated.artifacts_sha256 == report.artifacts_sha256
+    assert not isinstance(validated.source_hashes, dict)
+    assert not isinstance(validated.variant_evidence_sha256, dict)
+    assert not isinstance(validated.artifacts_sha256, dict)
+    serialized = validated.model_dump(mode="json")
+    assert serialized["source_hashes"] == dict(validated.source_hashes)
+    assert serialized["variant_evidence_sha256"] == dict(validated.variant_evidence_sha256)
+    assert serialized["artifacts_sha256"] == dict(validated.artifacts_sha256)
+    with pytest.raises(TypeError):
+        validated.source_hashes["projects/controller/extra.kicad_sch"] = "b" * 64  # type: ignore[index]
+    with pytest.raises(TypeError):
+        validated.variant_evidence_sha256["variant/standard.csv"] = "c" * 64  # type: ignore[index]
+    with pytest.raises(TypeError):
+        validated.artifacts_sha256["other.html"] = "d" * 64  # type: ignore[index]
+
 
 def test_stale_source_or_drawing_is_rejected(tmp_path: Path) -> None:
     root, island, _ = parity_workspace(tmp_path)
@@ -152,6 +189,31 @@ def test_stale_admitted_inputs_are_rejected_before_receipt_creation(
         build_cross_probe(root, "controller", parts, findings, output)
 
     assert not (root / output).exists()
+
+
+def test_rejects_native_summary_from_a_different_toolchain_catalog(tmp_path: Path) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    parts, findings = saved_inputs(root, island)
+    replace_native_summary_catalog_digest(root, findings)
+
+    with pytest.raises(ValueError, match="toolchain-catalog source differs"):
+        build_cross_probe(root, "controller", parts, findings)
+
+
+def test_revalidates_captured_toolchain_catalog_after_admission(tmp_path: Path) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    parts, findings = saved_inputs(root, island)
+    request = CrossProbeBuildRequest(
+        project_id="controller",
+        parts_report=parts,
+        findings_view=findings,
+    )
+    admitted = admit_cross_probe_inputs(root, request)
+    catalog = root / admitted.project_configuration_sources.toolchains_catalog_source.path
+    catalog.write_bytes(catalog.read_bytes() + b" ")
+
+    with pytest.raises(ValueError, match="Cross-probe project configuration source changed"):
+        verify_cross_probe_inputs(root, admitted)
 
 
 def test_back_side_and_unsupported_frame_keep_coordinates_without_markers(
@@ -364,5 +426,6 @@ class _CrossProbeParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_cross_probe_parity() -> None:
     run_mcp_parity(_CrossProbeParity, "_case_test_cli_mcp_cross_probe_parity")

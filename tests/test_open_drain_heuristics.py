@@ -134,6 +134,28 @@ def test_open_collector_signal_without_visible_pullup_is_review_candidate() -> N
     assert "does not establish that a resistor is required" in finding.message
 
 
+def test_case_variant_native_nets_do_not_merge_open_output_peers() -> None:
+    observed = signal_netlist()
+    pin_functions = dict(observed.pin_functions)
+    pin_functions.update({"U3.1": "STATUS_OUT", "U4.1": "STATUS_IN"})
+    pin_types = dict(observed.pin_electrical_types)
+    pin_types.update({"U3.1": "open_collector", "U4.1": "input"})
+    ambiguous = observed.model_copy(
+        update={
+            "nets": {
+                "ALERT_N": ("U1.1", "U2.1"),
+                "alert_n": ("U3.1", "U4.1"),
+                "+3V3": (),
+                "GND": (),
+            },
+            "pin_functions": pin_functions,
+            "pin_electrical_types": pin_types,
+        }
+    )
+
+    assert open_output_bias_gaps(ambiguous) == ()
+
+
 def test_rule_policy_can_review_block_disable_and_exactly_ignore_candidate() -> None:
     observed = signal_netlist()
     candidate = next(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import NotRequired, get_type_hints
+
 import pytest
 
 from kicad_tooling.hwrepo.can_peer_reference_scan import (
@@ -12,6 +14,7 @@ from kicad_tooling.hwrepo.can_peer_reference_scan import (
 from kicad_tooling.hwrepo.design_lint_can_peer_reference_candidate_evidence import (
     CanPeerReferenceCandidate,
     CanPeerReferenceFindingEvidence,
+    CanPeerReferenceReportFields,
     project_can_peer_reference_evidence,
 )
 from kicad_tooling.hwrepo.peer_reference_assignments import PeerReferencePinAssignment
@@ -19,6 +22,8 @@ from kicad_tooling.hwrepo.peer_reference_candidate_keys import (
     CanPeerBusKey,
     PeerReferenceCandidateKeys,
 )
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 
 def _scan(
@@ -97,6 +102,16 @@ def test_can_peer_projection_preserves_identity_and_bus_assignments() -> None:
     assert PeerReferenceCandidateKeys.from_candidates((candidate,)).can_buses == frozenset(
         {("can_h", "can_l")}
     )
+    report_fields = get_type_hints(CanPeerReferenceReportFields, include_extras=True)
+    assert set(report_fields) == {
+        "CANH",
+        "CANL",
+        "participants",
+        "line_assignments",
+        "reference_assignments",
+        "incomplete_reference_evidence",
+    }
+    assert report_fields["incomplete_reference_evidence"] == NotRequired[tuple[str, ...]]
 
 
 def test_can_peer_projection_keeps_incomplete_reference_clues_conditional() -> None:

@@ -35,6 +35,7 @@ from kicad_tooling.hwrepo.models import (
     ToolSurfaceReport,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import capture_project_configuration_by_id
 from kicad_tooling.validate import hashes
 from tests.design_lint_fixtures.i2c_serial_parity import (
     KICAD_VERSION,
@@ -194,6 +195,7 @@ class I2cSerialParityHarness(unittest.IsolatedAsyncioTestCase):
             returncode=0,
         )
         write_model(self.native / "netlist.command.json", command)
+        configuration_sources = capture_project_configuration_by_id(self.root, PROJECT_ID)
         source_hashes = hashes(self.root, (f"projects/{PROJECT_ID}/source",))
         write_model(
             self.summary_path,
@@ -202,9 +204,15 @@ class I2cSerialParityHarness(unittest.IsolatedAsyncioTestCase):
                 checked_commit="SYNTHETIC_FIXTURE_NOT_A_RELEASE_COMMIT",
                 project_id=PROJECT_ID,
                 project_kind=ProjectKind.PCB,
+                toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
                 checks={
                     "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
                     "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
+                    "project_configuration_sources": CheckEvidence(
+                        status="PASS",
+                        files=tuple(configuration_sources.source_hashes),
+                        source_hashes=configuration_sources.source_hashes,
+                    ),
                     "toolchain": CheckEvidence(
                         status="PASS",
                         observed_version=KICAD_VERSION,

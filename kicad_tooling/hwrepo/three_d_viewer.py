@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from html import escape
 from pathlib import Path
 
 from .evidence import digest
+from .model_primitives import Digest
+from .source_state_models import PathDigestInventory, SourceHashInventory
 from .three_d_glb import inspect_glb
 
 _ASSET = Path(__file__).parent / "assets" / "three_d_viewer.js"
@@ -19,13 +21,13 @@ def write_viewer(
     directory: Path,
     project_id: str,
     model_status: str,
-    glb_sha256: str,
+    glb_sha256: Digest,
     actions: Sequence[str],
     assembly_variant: str | None,
-    source_sha256: Mapping[str, str],
+    source_sha256: SourceHashInventory,
     *,
     has_step: bool,
-) -> dict[str, str] | None:
+) -> PathDigestInventory | None:
     """Embed the exact verified GLB so file:// viewing needs no network server."""
     path = directory / "board.glb"
     info = inspect_glb(path)

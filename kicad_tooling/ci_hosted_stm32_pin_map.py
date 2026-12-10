@@ -14,12 +14,14 @@ from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
-from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from .hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from .hwrepo.design_lint_evaluator import evaluate_request
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.design_lint_stm32_coverage import scan_stm32_pin_maps
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.stm32_pin_map_models import (
     Stm32CubeMxPinMap,
@@ -215,11 +217,15 @@ def stm32_pin_map_fixture_lane(root: Path, *, project: str, image: str, log: Hos
                 observed=observed,
                 netlist_sha256=raw_hashes[(case, run)],
             )
-            reports[(case, run)] = evaluate(
-                coach.project_id,
-                coach,
-                policy,
-                stm32_pin_map_coverage=coverage,
+            reports[(case, run)] = evaluate_request(
+                DesignLintEvaluationRequest(
+                    project_id=coach.project_id,
+                    coach=coach,
+                    policy=policy,
+                    component_map_coverage=ComponentMapCoverageInputs(),
+                    stm32_pin_map_coverage=coverage,
+                    current_stm32_ioc_source_hashes=coverage.ioc_source_hashes,
+                )
             )
 
     if any(

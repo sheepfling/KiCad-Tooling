@@ -18,12 +18,13 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_model, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.design_lint_rule_types import DesignLintRuleId
 from .hwrepo.electrical import selected_config
+from .hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .hwrepo.evidence import digest
 from .hwrepo.model_primitives import Digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.serial_participants import SerialPeerRosterContext
@@ -169,8 +170,10 @@ def serial_peer_net_label_fixture_lane(
     mapped_roster = SerialPeerRosterContext(
         state="required",
         analysis=analysis,
-        source_path=map_fixture.relative_to(repository).as_posix(),
-        source_sha256=map_hash,
+        source_identity=ElectricalContractSourceIdentity(
+            path=map_fixture.relative_to(repository).as_posix(),
+            sha256=map_hash,
+        ),
     )
     rosters = {
         "unrostered": SerialPeerRosterContext(state="not_configured"),

@@ -9,6 +9,7 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 CAN_TX_RX_SAME_NET_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_same_net"
 
@@ -25,14 +26,6 @@ def _current_reference(observed: NetlistContract, reference: str) -> str:
     if current.casefold() in {item.casefold() for item in observed.dnp_components}:
         raise ValueError("CAN TX/RX evidence requires a fitted component")
     return current
-
-
-def _assignments(observed: NetlistContract, pin: str) -> frozenset[str]:
-    return frozenset(
-        net
-        for net, pins in observed.nets.items()
-        if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-    )
 
 
 def _electrical_type(observed: NetlistContract, pin: str) -> str:
@@ -75,6 +68,7 @@ class CanTxRxSameNetEvidence:
         if len(inventory_matches) != 1:
             raise ValueError("CAN TX/RX evidence requires a unique native pin inventory")
         inventory = {number.casefold() for number in inventory_matches[0]}
+        pin_assignments: NetlistPinNetIndex = netlist_pin_net_index(self.observed)
 
         for role, endpoint in (("tx", self.tx), ("rx", self.rx)):
             pin_reference, separator, number = endpoint.pin.rpartition(".")
@@ -93,7 +87,8 @@ class CanTxRxSameNetEvidence:
                 or identity != (role, self.channel)
             ):
                 raise ValueError("CAN TX/RX endpoint must match its current native role and pin")
-            if _assignments(self.observed, endpoint.pin) != frozenset((self.net,)):
+            assigned_nets = pin_assignments.get(endpoint.pin.casefold(), frozenset())
+            if assigned_nets != frozenset((self.net,)):
                 raise ValueError("CAN TX/RX net must match both unique native assignments")
             if _electrical_type(self.observed, endpoint.pin) != endpoint.electrical_type:
                 raise ValueError("CAN TX/RX electrical type must match its current native pin")
@@ -105,7 +100,7 @@ class CanTxRxSameNetEvidence:
                 continue
             if number.casefold() not in inventory:
                 continue
-            assignments = _assignments(self.observed, pin)
+            assignments = pin_assignments.get(pin.casefold(), frozenset())
             if len(assignments) != 1:
                 continue
             identity = can_signal_role_and_channel(function)

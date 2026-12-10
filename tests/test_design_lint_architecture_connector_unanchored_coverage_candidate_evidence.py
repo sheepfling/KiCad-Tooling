@@ -51,6 +51,7 @@ def test_unanchored_coverage_rule_uses_the_typed_source_projection() -> None:
     source_ref = f"{owner}#ConnectorUnanchoredCoverageEvidence"
     candidate_ref = f"{owner}#ConnectorUnanchoredCoverageCandidate"
     projector_ref = f"{owner}#project_connector_unanchored_coverage_evidence"
+    reference_key_ref = f"{owner}#connector_coverage_reference_key"
     validator_ref = (
         "kicad_tooling/hwrepo/design_lint_connector_unanchored_source_evidence.py#"
         "validate_current_unanchored_peer_contacts"
@@ -65,7 +66,7 @@ def test_unanchored_coverage_rule_uses_the_typed_source_projection() -> None:
         "kicad_tooling/hwrepo/connector_footprint_peer_unanchored_coverage_review.py#"
         "uncovered_unanchored_connector_alias_scope"
     )
-    assert {source_ref, candidate_ref, projector_ref, validator_ref} <= set(
+    assert {source_ref, candidate_ref, projector_ref, reference_key_ref, validator_ref} <= set(
         rule.implementation_refs
     )
     assert rule.implementation_owner in rule.implementation_refs

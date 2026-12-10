@@ -82,6 +82,11 @@ def render_board_variant_comparison(report: BoardVariantComparisonReport) -> str
         + "</li>"
         for side in (report.before, report.after)
     )
+    quantity_scope = {
+        "ALL_FITTED_REFERENCES": "all fitted references",
+        "IDENTIFIED_REFERENCES_ONLY": "identified references only",
+        None: "not recorded in this schema-1 report",
+    }[report.quantity_scope]
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Board variant comparison: {escape(report.project_id)}</title>
@@ -98,6 +103,7 @@ th,td{{padding:.6rem;text-align:left;border-bottom:1px solid #dce5e9;vertical-al
 {len(excluded)} excluded or DNP in both</p>
 <p class="note">Population comes from saved named KiCad schematic and PCB exports. Fitted
 quantities include only matching fitted PCB and schematic references with a PART_ID.
+Grouped quantity scope: {escape(quantity_scope)}.
 This view does not approve parts, purchasing, assembly, or release.</p>
 <section><h2>Reference changes</h2><div class="scroll"><table><thead><tr>
 <th>Reference</th><th>Change</th><th>{escape(report.before.name)}</th>
@@ -105,7 +111,7 @@ This view does not approve parts, purchasing, assembly, or release.</p>
 <details><summary>{len(unchanged)} unchanged references</summary><div class="scroll"><table>
 <thead><tr><th>Reference</th><th>Change</th><th>Before</th><th>After</th></tr></thead>
 <tbody>{_reference_rows(unchanged)}</tbody></table></div></details></section>
-<section><h2>Grouped fitted quantities</h2><div class="scroll"><table><thead><tr>
+<section><h2>Grouped fitted quantities ({escape(quantity_scope)})</h2><div class="scroll"><table><thead><tr>
 <th>Part ID</th><th>Value</th><th>Footprint</th><th>Change</th>
 <th>{escape(report.before.name)}</th><th>{escape(report.after.name)}</th></tr></thead>
 <tbody>{quantity_rows}</tbody></table></div></section>

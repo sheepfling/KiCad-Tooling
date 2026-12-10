@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from .bus_signal_pairs import usb_data_function_identity, usb_superspeed_function_identity
 from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_adjacency_index
 from .peer_reference_assignments import peer_reference_assignments
 from .usb_peer_reference_types import (
     UsbEndpoint,
@@ -20,25 +21,17 @@ IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
 
 
 def pin_net_index(observed: NetlistContract) -> UsbPeerPinNetIndex:
-    by_pin: dict[str, set[str]] = {}
-    by_net: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        net_key = net.casefold()
-        for pin in pins:
-            pin_key = pin.casefold()
-            by_pin.setdefault(pin_key, set()).add(net)
-            by_net.setdefault(net_key, set()).add(pin_key)
-    return UsbPeerPinNetIndex(
-        nets_by_pin_key={pin: frozenset(nets) for pin, nets in by_pin.items()},
-        pin_keys_by_net_key={net: frozenset(pins) for net, pins in by_net.items()},
-    )
+    return UsbPeerPinNetIndex(adjacency=netlist_pin_adjacency_index(observed))
 
 
 def usb_endpoint_reference_pins(
-    observed: NetlistContract, reference: str
+    observed: NetlistContract,
+    reference: str,
+    assignments: UsbPeerPinNetIndex | None = None,
 ) -> tuple[UsbReferencePinAssignment, ...] | None:
     """Return complete, uniquely assigned explicit signal-reference pins for one endpoint."""
-    assignments = pin_net_index(observed)
+    if assignments is None:
+        assignments = pin_net_index(observed)
     pin_inventories = casefolded_unique_index(observed.component_pin_numbers)
     numbers = pin_inventories.get(reference.casefold())
     if not numbers:
@@ -100,7 +93,7 @@ def usb_endpoint(
                 continue
             group[side].append((pin, next(iter(nets))))
 
-    reference_pins = usb_endpoint_reference_pins(observed, reference)
+    reference_pins = usb_endpoint_reference_pins(observed, reference, assignments=assignments)
     if not reference_pins:
         return ()
     reference_nets = {item.net.casefold() for item in reference_pins}
@@ -253,7 +246,7 @@ def usb_superspeed_endpoints(
             )
         ):
             continue
-        reference_pins = usb_endpoint_reference_pins(observed, reference)
+        reference_pins = usb_endpoint_reference_pins(observed, reference, assignments=assignments)
         if not reference_pins:
             continue
         grouped: dict[UsbPeerSignalFamily, dict[str, list[str]]] = {}

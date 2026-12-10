@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
 from mcp.types import CallToolResult
 
@@ -40,7 +41,7 @@ class McpPlanningTests(unittest.IsolatedAsyncioTestCase):
     async def cli(self, module: str, *arguments: str) -> subprocess.CompletedProcess[str]:
         return await asyncio.to_thread(
             subprocess.run,
-            (sys.executable, "-B", "-m", module, "--root", str(self.root), *arguments),
+            (sys.executable, "-I", "-B", "-m", module, "--root", str(self.root), *arguments),
             cwd=SOURCE_ROOT,
             capture_output=True,
             text=True,
@@ -84,6 +85,7 @@ class McpPlanningTests(unittest.IsolatedAsyncioTestCase):
             ),
         )
 
+    @pytest.mark.parity_lint
     async def test_impact_cli_and_mcp_match_paths_full_and_manual_modes(self) -> None:
         cases = (
             (("--path", "README.md"), {"paths": ["README.md"]}),
@@ -125,6 +127,7 @@ class McpPlanningTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse((self.root / "build").exists())
         self.assertEqual(self.source_snapshot(), before)
 
+    @pytest.mark.parity_lint
     async def test_impact_cli_and_mcp_match_git_refs_and_block_option_injection(self) -> None:
         await asyncio.to_thread(initialize_git, self.root)
 
@@ -202,6 +205,7 @@ class McpPlanningTests(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue((await client.call_tool("plan_impact", request)).is_error)
         self.assertFalse((self.root / "build").exists())
 
+    @pytest.mark.parity_lint
     async def test_model_map_cli_and_mcp_match_draft_content_and_authority(self) -> None:
         project = "arduino-uno-status-led"
         before = self.source_snapshot()
@@ -310,6 +314,7 @@ class McpPlanningTests(unittest.IsolatedAsyncioTestCase):
                 )
         self.assertFalse((self.root / "build/escape").exists())
 
+    @pytest.mark.parity_lint
     async def test_sourcing_cli_and_mcp_match_artifact_and_semantic_failures(self) -> None:
         snapshot = self.sourcing_snapshot()
         path = self.root / "build/sourcing/snapshot.json"

@@ -5,7 +5,13 @@ from __future__ import annotations
 from .can_line_named_rail import can_line_on_named_rail_candidates
 from .can_line_polarity import can_line_polarity_label_candidates
 from .can_peer_heuristics import can_peer_assignment_divergences
+from .can_peer_reference_models import (
+    CanPeerReferenceCandidateSource,
+    CanPeerReferenceCoverageReport,
+)
 from .can_peer_reference_scan import (
+    CanPeerReferenceBus,
+    CanPeerReferenceEndpoint,
     CanPeerReferenceScan,
     scan_can_peer_references,
 )
@@ -29,6 +35,8 @@ from .design_lint_can_peer_reference_candidate_evidence import (
 from .design_lint_can_termination_candidate_evidence import CanTerminationCandidate
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .peer_reference_assignments import PeerReferencePinAssignment
+from .peer_reference_candidate_keys import PeerReferenceCandidateBatch
 
 
 def can_candidates(
@@ -39,6 +47,23 @@ def can_candidates(
     connector_coverage: ConnectorCoverageReport | None = None,
 ) -> tuple[Candidate, ...]:
     """Build CAN termination and peer-assignment review prompts."""
+    return scan_can_candidates(
+        observed,
+        peer_reference_scan,
+        component_peer_findings,
+        reviewed_connector_references,
+        connector_coverage,
+    ).candidates
+
+
+def scan_can_candidates(
+    observed: NetlistContract,
+    peer_reference_scan: CanPeerReferenceScan | None = None,
+    component_peer_findings: tuple[Candidate, ...] = (),
+    reviewed_connector_references: tuple[str, ...] = (),
+    connector_coverage: ConnectorCoverageReport | None = None,
+) -> PeerReferenceCandidateBatch:
+    """Return CAN candidates and retain the typed peer-reference subset."""
     found: list[Candidate] = []
     for bus in can_buses_without_local_termination(observed):
         found.append(
@@ -94,21 +119,20 @@ def can_candidates(
                 ),
             )
         )
-    found.extend(
-        can_peer_reference_candidates(
-            observed,
-            peer_reference_scan,
-            component_peer_findings,
-        )
+    peer_candidates = can_peer_reference_candidates(
+        observed,
+        peer_reference_scan,
+        component_peer_findings,
     )
-    return tuple(found)
+    found.extend(peer_candidates)
+    return PeerReferenceCandidateBatch(tuple(found), peer_candidates)
 
 
 def can_peer_reference_candidates(
     observed: NetlistContract,
     scan: CanPeerReferenceScan | None = None,
     component_peer_findings: tuple[Candidate, ...] = (),
-) -> tuple[Candidate, ...]:
+) -> tuple[CanPeerReferenceCandidate, ...]:
     """Build split-reference prompts not already covered by component-peer review."""
     reference_scan = scan or scan_can_peer_references(observed)
     component_reference_assignments = {
@@ -122,7 +146,7 @@ def can_peer_reference_candidates(
         if "." in pin and len(nets) == 1
     }
 
-    found: list[Candidate] = []
+    found: list[CanPeerReferenceCandidate] = []
     for bus in reference_scan.reviews:
         expected_assignments = {
             (pin.pin.casefold(), pin.net.casefold())
@@ -136,17 +160,67 @@ def can_peer_reference_candidates(
             and len({net for _, net in expected_assignments}) > 1
         ):
             continue
-        participants = tuple(item.reference for item in bus.endpoints)
-        found.append(
-            CanPeerReferenceCandidate.from_source_evidence(
-                CanPeerReferenceFindingEvidence(reference_scan, bus),
-                subject=f"CANH {bus.canh_net} / CANL {bus.canl_net}: {', '.join(participants)}",
-                message=(
-                    "Fitted CAN peers share the same native CANH/CANL net pair, and at least "
-                    "two peers have explicit reference pins on separate nets. Review the "
-                    "approved common, bonded, or isolated reference policy; this heuristic "
-                    "does not require a common return or prove physical continuity."
+        found.append(_can_peer_reference_candidate(reference_scan, bus))
+    return tuple(found)
+
+
+def can_peer_reference_candidates_from_coverage(
+    coverage: CanPeerReferenceCoverageReport,
+) -> tuple[CanPeerReferenceCandidate, ...]:
+    """Rebuild persisted CAN candidates from exact report-retained source rows."""
+    if coverage.candidate_sources is None:
+        raise ValueError("CAN peer-reference candidate source rows are not available")
+    buses = tuple(_bus_from_candidate_source(source) for source in coverage.candidate_sources)
+    scan = CanPeerReferenceScan(
+        recognized_endpoint_count=coverage.recognized_endpoint_count,
+        buses=buses,
+    )
+    return tuple(_can_peer_reference_candidate(scan, bus) for bus in scan.reviews)
+
+
+def _bus_from_candidate_source(source: CanPeerReferenceCandidateSource) -> CanPeerReferenceBus:
+    """Restore native CAN scan rows from one validated report source record."""
+    return CanPeerReferenceBus(
+        canh_net=source.canh_net,
+        canl_net=source.canl_net,
+        endpoints=tuple(
+            CanPeerReferenceEndpoint(
+                reference=item.reference,
+                canh_pin=item.canh_pin,
+                canh_net=item.canh_net,
+                canl_pin=item.canl_pin,
+                canl_net=item.canl_net,
+                reference_net=item.reference_net,
+                reference_pins=tuple(
+                    PeerReferencePinAssignment(
+                        pin=pin.pin,
+                        function=pin.function,
+                        electrical_type=pin.electrical_type,
+                        net=pin.net,
+                    )
+                    for pin in item.reference_pins
                 ),
             )
-        )
-    return tuple(found)
+            for item in source.endpoints
+        ),
+        incomplete_references=source.incomplete_references,
+        disposition=source.disposition,
+    )
+
+
+def _can_peer_reference_candidate(
+    scan: CanPeerReferenceScan,
+    bus: CanPeerReferenceBus,
+) -> CanPeerReferenceCandidate:
+    """Project one retained CAN source bus into its stable review candidate."""
+    participants = tuple(item.reference for item in bus.endpoints)
+    return CanPeerReferenceCandidate.from_source_evidence(
+        CanPeerReferenceFindingEvidence(scan, bus),
+        subject=f"CANH {bus.canh_net} / CANL {bus.canl_net}: {', '.join(participants)}",
+        message=(
+            "Fitted CAN peers share the same native CANH/CANL net pair, and at least "
+            "two peers have explicit reference pins on separate nets. Review the "
+            "approved common, bonded, or isolated reference policy; this heuristic "
+            "does not require a common return or prove physical continuity."
+        ),
+    )

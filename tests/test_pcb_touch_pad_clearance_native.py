@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import os
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
 from kicad_tooling.hwrepo.contract_coach import docker_prefix, pinned_image, run_command
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.contracts import model_json_bytes
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_capture import capture_pcb_geometry_source
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan import scan_pcb_geometry
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy, DesignLintRuleOverride
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     ComponentIdentity,
     IgnoredChecks,
@@ -16,16 +23,11 @@ from kicad_tooling.hwrepo.models import (
     ProjectKind,
 )
 from kicad_tooling.hwrepo.pcb_drc_rule_parser import read_native_pcb_drc_fixture_report
-from kicad_tooling.hwrepo.pcb_return_path_capture import (
-    capture_native_pcb_connectivity,
-    expected_probe_sha256,
-    native_pcb_command_matches,
-)
-from kicad_tooling.hwrepo.pcb_touch_pad_clearance import touch_pad_clearance_entries
+from kicad_tooling.hwrepo.pcb_return_path_capture import expected_probe_sha256
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceMap,
-    PcbTouchPadClearanceRequestSet,
 )
+from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
 from tests.pcb_touch_pad_clearance_support import native_pad_shapes_netlist, requirement
 
 pytestmark = [
@@ -61,6 +63,7 @@ NATIVE_IMAGES = (
 @pytest.mark.parametrize(("expected_version", "image"), NATIVE_IMAGES, ids=lambda value: value)
 def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     expected_version: str,
     image: str,
 ) -> None:
@@ -130,25 +133,62 @@ def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
         ),
         requirements=authored_requirements,
     )
-    requests = PcbTouchPadClearanceRequestSet(requests=authored.requirements)
+    source_netlist = native_pad_shapes_netlist()
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id=config.project_id,
+        project_kind=ProjectKind.PCB,
+        source_hashes=hash_project_sources(root, config.source_roots),
+        netlist_sha256=sha256(model_json_bytes(source_netlist)).hexdigest(),
+        observed=source_netlist,
+    )
+    policy = DesignLintPolicy(
+        pcb_touch_pad_clearance_map=authored,
+        rules=tuple(
+            DesignLintRuleOverride(
+                rule_id=rule_id,
+                mode="off",
+                reason="Synthetic native fixture isolates touch-pad clearance evidence",
+            )
+            for rule_id in (
+                "pcb.schematic_component_inventory",
+                "pcb.schematic_pcb_dnp_mismatch",
+                "pcb.schematic_pcb_value_mismatch",
+                "pcb.schematic_pcb_pad_net_mismatch",
+                "pcb.board_only_footprint",
+            )
+        ),
+    )
+    captured = []
 
-    command, observed = capture_native_pcb_connectivity(
+    def capture_source(*args, **kwargs):
+        evidence = capture_pcb_geometry_source(*args, **kwargs)
+        captured.append(evidence)
+        return evidence
+
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.design_lint_pcb_geometry_scan.capture_pcb_geometry_source",
+        capture_source,
+    )
+    reports = scan_pcb_geometry(
         root,
         config,
-        root / "build/tests/touch-pad-clearance" / expected_version,
-        touch_pad_clearance_requests=requests,
+        coach,
+        policy,
+        root / "build/native/summary.json",
     )
+    coverage = reports.touch_pad_clearance
+    assert len(captured) == 1
+    evidence = captured[0]
+    observed = evidence.snapshot
 
-    assert command.returncode == 0, command.stderr or command.error
+    assert evidence.command.returncode == 0, evidence.command.stderr or evidence.command.error
     assert observed is not None
+    assert evidence.board_sha256 == digest(board)
+    assert evidence.command_sha256
     assert observed.kicad_version == expected_version
-    assert observed.schema_version == "15"
+    assert observed.schema_version == "18"
     assert observed.probe_sha256 == expected_probe_sha256()
-    assert native_pcb_command_matches(
-        command,
-        config,
-        touch_pad_clearance_probes=True,
-    )
     measurements = {item.pad: item for item in observed.touch_pad_clearance_observations}
     assert set(measurements) == {"J1.1", "J1.2", "J1.3", "J1.4", "J1.5", "J1.6"}
     for authored_requirement in authored_requirements:
@@ -174,7 +214,8 @@ def test_native_measurement_is_bound_to_exact_pad_zone_and_authored_request(
     assert measurements["J1.6"].closest_zone_uuid == "87654321-4321-8765-4321-876543210004"
     assert measurements["J1.6"].distance_nm == 1_000_000
 
-    entries = touch_pad_clearance_entries(authored, observed, native_pad_shapes_netlist())
+    entries = coverage.entries
+    assert coverage.status == "COMPLETE"
     assert {item.pad for item in entries} == {
         "J1.1",
         "J1.2",

@@ -13,6 +13,7 @@ from .digital_peer_voltage_types import (
     VoltageNamedRail,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .return_nets import is_return_like_net_name
 from .serial_participants import serial_function_role_and_channel
 
@@ -62,6 +63,8 @@ def nominal_voltage_from_net_name(name: str) -> Decimal | None:
     if len(matches) != 1:
         return None
     match = matches[0]
+    if match.start() > 0 and name[match.start() - 1] == "/" and not match.group(0).startswith("+"):
+        return None
     whole = Decimal(match.group("whole"))
     suffix_fraction = match.group("suffix_fraction")
     decimal_fraction = match.group("decimal_fraction")
@@ -76,18 +79,12 @@ def nominal_voltage_from_net_name(name: str) -> Decimal | None:
 def pin_assignment_index(
     observed: NetlistContract,
 ) -> DigitalPeerPinAssignmentIndex:
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
     references = {reference.casefold(): reference for reference in observed.components}
     symbols = {
         reference.casefold(): symbol for reference, symbol in observed.component_symbols.items()
     }
     return DigitalPeerPinAssignmentIndex(
-        net_names_by_pin_key={
-            pin_key: frozenset(net_names) for pin_key, net_names in pin_nets.items()
-        },
+        net_names_by_pin_key=netlist_pin_net_index(observed),
         canonical_references_by_key=references,
         symbols_by_reference_key=symbols,
     )

@@ -6,178 +6,30 @@ its tiny payloads establish no physical, geometry or manufacturing validity.
 
 from __future__ import annotations
 
-import asyncio
-import hashlib
 import json
 import os
-import subprocess
-import sys
-import unittest
-import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
-from pydantic import BaseModel, JsonValue
 
-from kicad_tooling.hwrepo.contracts import parse_model_text, read_model
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
     DEFAULT_THREE_D_VIEWS,
-    CommandEvidence,
-    PartsCatalog,
     ReleaseExportReport,
     ReleasePackageReport,
     ReleaseReadinessReport,
     ThreeDReport,
 )
-from tests import test_release_evidence, test_visualize
-from tests.contract_coach_support import fake_executable
+from tests import test_visualize
+from tests.artifact_parity_test_support import ArtifactParitySupport
+from tests.support import captured_source_state
 
 
-class ArtifactParityTests(unittest.IsolatedAsyncioTestCase):
-    def setUp(self) -> None:
-        fixture = test_release_evidence.ReleaseEvidenceTests()
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
-        self.fixture = fixture
-        self.root = fixture.root
-        self.base = fixture.parent
-
-    async def cli_process(self, module, *arguments):
-        return await asyncio.to_thread(
-            subprocess.run,
-            (
-                sys.executable,
-                "-B",
-                "-m",
-                module,
-                "--root",
-                str(self.root),
-                *arguments,
-                "--format",
-                "json",
-            ),
-            cwd=self.base,
-            env=os.environ.copy(),
-            text=True,
-            capture_output=True,
-            check=False,
-            timeout=60,
-        )
-
-    async def cli(self, module, model, *arguments, expected_exit=0):
-        result = await self.cli_process(module, *arguments)
-        self.assertEqual(result.returncode, expected_exit, result.stderr + result.stdout)
-        return parse_model_text(result.stdout, model)
-
-    async def call(self, client, name, model, arguments):
-        result = await client.call_tool(name, arguments)
-        self.assertFalse(result.is_error, result.content)
-        self.assertIsNotNone(result.structured_content)
-        return model.model_validate_json(json.dumps(result.structured_content))
-
-    @staticmethod
-    def semantic(report: BaseModel, output: Path):
-        """Normalize only one known output directory and command start timestamps."""
-
-        def normalize(value: JsonValue, field: str | None = None) -> JsonValue:
-            if isinstance(value, dict):
-                return {key: normalize(item, key) for key, item in value.items()}
-            if isinstance(value, list):
-                return [normalize(item) for item in value]
-            if isinstance(value, str):
-                return (
-                    "<command-start>"
-                    if field == "started_utc"
-                    else value.replace(str(output), "<output>")
-                )
-            return value
-
-        return normalize(report.model_dump(mode="json"))
-
-    @staticmethod
-    def archive_members(archive: Path):
-        with zipfile.ZipFile(archive) as opened:
-            return {name: opened.read(name) for name in opened.namelist()}
-
-    @staticmethod
-    def archive_metadata(archive: Path):
-        # Date/time is the sole permitted ZIP metadata difference. The archive
-        # comment and every content/encoding/permission field stay comparable.
-        with zipfile.ZipFile(archive) as opened:
-            return opened.comment, {
-                item.filename: (
-                    item.compress_type,
-                    item.compress_size,
-                    item.file_size,
-                    item.CRC,
-                    item.create_system,
-                    item.create_version,
-                    item.extract_version,
-                    item.flag_bits,
-                    item.internal_attr,
-                    item.external_attr,
-                    item.extra,
-                    item.comment,
-                )
-                for item in opened.infolist()
-            }
-
-    def native_executable(self) -> Path:
-        """Create a subprocess fixture outside the committed source checkout."""
-        binary = self.base / "native-bin"
-        binary.mkdir()
-        part = read_model(self.root / "catalog/parts.json", PartsCatalog).parts[0].id
-        script = f"""import os
-import sys
-from pathlib import Path
-args = sys.argv[1:]
-if args == ["version"]:
-    print("10.0.5")
-    raise SystemExit(0)
-if "-o" in args:
-    destination = Path(args[args.index("-o") + 1])
-    payloads = {{".png": {test_visualize.PNG!r}, ".step": {test_visualize.STEP!r},
-                ".glb": {test_visualize.GLB!r}}}
-    payload = payloads[destination.suffix]
-    if os.environ.get("PARITY_INVALID_IMAGE") == "1" and destination.name == "top.png":
-        payload = b"synthetic-invalid-image"
-    destination.write_bytes(payload)
-    raise SystemExit(0)
-output = Path(args[args.index("--output") + 1])
-kind = args[2]
-if kind == "gerbers" and os.environ.get("PARITY_MUTATE_SOURCE") == "1":
-    board = Path(args[-1])
-    board.write_bytes(board.read_bytes() + b"\\n")
-if kind == "gerbers" and os.environ.get("PARITY_FAILED_EXPORT") == "1":
-    print("Synthetic Gerber command failure", file=sys.stderr)
-    raise SystemExit(17)
-if kind == "gerbers":
-    (output / "board.gbr").write_text("Synthetic parity Gerber\\n")
-elif kind == "drill":
-    (output / "board.drl").write_text("Synthetic parity drill\\n")
-elif kind == "pos":
-    output.write_text("Ref,PosX,PosY\\nR1,0,0\\n")
-elif kind == "pdf":
-    output.write_bytes(b"%PDF-1.5\\nSynthetic parity review packet\\n")
-elif kind == "stats":
-    output.write_text("{{}}\\n")
-elif kind in {{"odb", "ipc2581"}}:
-    import zipfile
-    with zipfile.ZipFile(output, "w") as archive:
-        archive.writestr(zipfile.ZipInfo("synthetic.txt"), "Synthetic supplier output")
-elif kind == "ipcd356":
-    output.write_text("Synthetic IPC-D-356\\n")
-elif kind == "bom":
-    output.write_text("Reference,Value,Footprint,PartID,DNP\\n"
-                      "R1,1k,Resistor_SMD:R_0805_2012Metric,{part},\\n")
-else:
-    raise SystemExit("Unexpected synthetic KiCad command: " + repr(args))
-"""
-        return fake_executable(binary / "kicad-cli", script)
-
+class ArtifactParityTests(ArtifactParitySupport):
+    @pytest.mark.parity_lint
     async def test_release_readiness_and_archive_lifecycle_parity(self) -> None:
         fixture = self.fixture
         cli_ready = await self.cli(
@@ -193,6 +45,7 @@ else:
             )
             self.assertEqual(cli_ready, mcp_ready)
             self.assertEqual(mcp_ready.status, "PASS")
+            self.assertEqual(mcp_ready.source, fixture.source)
             self.assertFalse(mcp_ready.build_authorized)
             cli_archive = self.root / "build/packages/cli-review.zip"
             mcp_archive = self.root / "build/packages/mcp-review.zip"
@@ -248,6 +101,7 @@ else:
                     self.assertEqual(cli_verified, mcp_verified)
                     self.assertEqual(mcp_verified.status, "PASS")
                     self.assertFalse(mcp_verified.build_authorized)
+                    self.assertIsNone(mcp_verified.restored_to)
             cli_destination = self.root / "build/restores/cli-review"
             cli_destination.parent.mkdir(parents=True)
             cli_restored = await self.cli(
@@ -268,10 +122,15 @@ else:
                     "restore_id": "mcp-review",
                 },
             )
-            self.assertEqual(cli_restored, mcp_restored)
+            self.assertEqual(
+                cli_restored.model_copy(update={"restored_to": "<restore>"}),
+                mcp_restored.model_copy(update={"restored_to": "<restore>"}),
+            )
             mcp_destination = self.root / "build/restores/mcp-review"
-            self.assertEqual(source_state(cli_destination), fixture.source)
-            self.assertEqual(source_state(mcp_destination), fixture.source)
+            self.assertEqual(cli_restored.restored_to, str(cli_destination))
+            self.assertEqual(mcp_restored.restored_to, str(mcp_destination))
+            self.assertEqual(captured_source_state(cli_destination), fixture.source)
+            self.assertEqual(captured_source_state(mcp_destination), fixture.source)
             for name, content in self.archive_members(mcp_archive).items():
                 if name.startswith("payload/"):
                     relative = name.removeprefix("payload/")
@@ -316,9 +175,41 @@ else:
             self.assertFalse((self.root / "build/packages/cli-stale.zip").exists())
             self.assertFalse((self.root / "build/packages/mcp-stale.zip").exists())
 
+    @pytest.mark.parity_lint
+    async def test_failed_restore_is_a_transport_error_and_writes_no_destination(self) -> None:
+        archive = self.root / "build/broken-restore.zip"
+        archive.parent.mkdir(parents=True, exist_ok=True)
+        archive.write_text("incomplete download", encoding="utf-8")
+        cli_destination = self.root / "build/restores/cli-broken"
+        cli_destination.parent.mkdir(parents=True, exist_ok=True)
+
+        cli_result = await self.cli_process(
+            "kicad_tooling.release",
+            "restore",
+            "--archive",
+            str(archive),
+            "--destination",
+            str(cli_destination),
+        )
+        self.assertEqual(cli_result.returncode, 2)
+        self.assertEqual(cli_result.stdout, "")
+        self.assertIn("File is not a zip file", cli_result.stderr)
+        self.assertFalse(cli_destination.exists())
+
+        async with Client(create_server(self.root, allow_exports=True), mode="legacy") as client:
+            mcp_result = await client.call_tool(
+                "restore_package",
+                {"archive": "build/broken-restore.zip", "restore_id": "mcp-broken"},
+            )
+        self.assertTrue(mcp_result.is_error)
+        self.assertIsNone(mcp_result.structured_content)
+        self.assertIn("File is not a zip file", str(mcp_result.content))
+        self.assertFalse((self.root / "build/restores/mcp-broken").exists())
+
+    @pytest.mark.parity_lint
     async def test_3d_export_parity(self) -> None:
         executable = self.native_executable()
-        before = source_state(self.root)
+        before = captured_source_state(self.root)
         with patch.dict(
             os.environ, {"PATH": str(executable.parent) + os.pathsep + os.environ.get("PATH", "")}
         ):
@@ -380,7 +271,7 @@ else:
                             expected_files = {f"{view}.png" for view in DEFAULT_THREE_D_VIEWS}
                             expected_files.update({"board.step", "board.glb", "index.html"})
                             self.assertTrue(expected_files <= set(mcp.artifacts_sha256))
-                        self.assertEqual(source_state(self.root), before)
+                        self.assertEqual(captured_source_state(self.root), before)
 
                 views = ("back", "angled-90")
                 cli_directory = self.root / "build/3d/cli-selected"
@@ -414,7 +305,7 @@ else:
                     {"back.png", "angled-90.png", "board.step", "board.glb", "index.html"}
                     <= set(mcp_selected.artifacts_sha256)
                 )
-                self.assertEqual(source_state(self.root), before)
+                self.assertEqual(captured_source_state(self.root), before)
 
     def configure_variants(self) -> None:
         project = self.root / test_visualize.BOARD.replace(".kicad_pcb", ".kicad_pro")
@@ -436,10 +327,11 @@ else:
             "Synthetic variant configuration",
         )
 
+    @pytest.mark.parity_lint
     async def test_assembly_variant_export_and_3d_parity(self) -> None:
         self.configure_variants()
         executable = self.native_executable()
-        before = source_state(self.root)
+        before = captured_source_state(self.root)
         with patch.dict(
             os.environ, {"PATH": str(executable.parent) + os.pathsep + os.environ.get("PATH", "")}
         ):
@@ -494,7 +386,7 @@ else:
                             self.assertEqual(argv[argv.index("--variant") + 1], selected)
                         for name in ("drill", "board_stats", "ipcd356"):
                             self.assertNotIn("--variant", mcp.commands[name].argv)
-                        self.assertEqual(source_state(self.root), before)
+                        self.assertEqual(captured_source_state(self.root), before)
                 cli_directory = self.root / "build/3d/cli-variant"
                 cli_3d = await self.cli(
                     "kicad_tooling.visualize",
@@ -528,7 +420,7 @@ else:
                 for name in (*DEFAULT_THREE_D_VIEWS, "step", "glb"):
                     argv = mcp_3d.commands[name].argv
                     self.assertEqual(argv[argv.index("--variant") + 1], "Pilot B")
-                self.assertEqual(source_state(self.root), before)
+                self.assertEqual(captured_source_state(self.root), before)
 
     async def test_unknown_assembly_variant_is_rejected_before_native_export(self) -> None:
         self.configure_variants()
@@ -538,7 +430,7 @@ else:
             for index, variant in enumerate(("Missing population", " ")):
                 with (
                     self.subTest(variant=variant),
-                    patch("kicad_tooling.hwrepo.mcp_workflow.selected_cli") as select,
+                    patch("kicad_tooling.hwrepo.mcp_release_workflow.selected_cli") as select,
                 ):
                     result = await client.call_tool(
                         "export_project",
@@ -592,114 +484,3 @@ else:
             )
             self.assertEqual(mcp_3d.status, "FAIL")
             self.assertFalse(mcp_3d.artifacts_sha256)
-
-    def export_semantic(self, report: ReleaseExportReport, directory: Path):
-        artifact_hashes = {}
-        for name, expected in report.artifacts_sha256.items():
-            path = directory / name
-            self.assertEqual(digest(path), expected)
-            if name.endswith(".command.json"):
-                # Retained log hashes include output paths/start times. Compare
-                # canonical content while validating each real file hash above.
-                command = read_model(path, CommandEvidence)
-                content = json.dumps(self.semantic(command, directory), sort_keys=True).encode()
-                artifact_hashes[name] = hashlib.sha256(content).hexdigest()
-            else:
-                artifact_hashes[name] = expected
-        data = self.semantic(report, directory)
-        data["artifacts_sha256"] = artifact_hashes
-        return data
-
-    async def test_native_fabrication_export_parity(self) -> None:
-        executable = self.native_executable()
-        before = source_state(self.root)
-        board = self.root / test_visualize.BOARD
-        original_board = board.read_bytes()
-        with patch.dict(
-            os.environ, {"PATH": str(executable.parent) + os.pathsep + os.environ.get("PATH", "")}
-        ):
-            async with Client(
-                create_server(self.root, allow_checks=True, allow_exports=True), mode="legacy"
-            ) as client:
-                for suffix, failing, mutating in (
-                    ("good", False, False),
-                    ("failed", True, False),
-                    ("mutated", False, True),
-                ):
-                    with (
-                        self.subTest(scenario=suffix),
-                        patch.dict(
-                            os.environ,
-                            {
-                                "PARITY_FAILED_EXPORT": "1" if failing else "0",
-                                "PARITY_MUTATE_SOURCE": "1" if mutating else "0",
-                            },
-                        ),
-                    ):
-                        cli_directory = self.root / f"build/exports/cli-{suffix}"
-                        mcp_directory = self.root / f"build/exports/mcp-{suffix}/files"
-                        cli = await self.cli(
-                            "kicad_tooling.release",
-                            ReleaseExportReport,
-                            "export",
-                            "--project",
-                            test_visualize.PROJECT,
-                            "--cli",
-                            str(executable),
-                            "--output",
-                            str(cli_directory),
-                            expected_exit=int(failing or mutating),
-                        )
-                        if mutating:
-                            self.assertNotEqual(board.read_bytes(), original_board)
-                            board.write_bytes(original_board)
-                        mcp = await self.call(
-                            client,
-                            "export_project",
-                            ReleaseExportReport,
-                            {
-                                "project_id": test_visualize.PROJECT,
-                                "export_id": f"mcp-{suffix}",
-                                "runner": "local",
-                            },
-                        )
-                        self.assertEqual(mcp.status, "FAIL" if failing or mutating else "PASS")
-                        self.assertEqual(cli.source, mcp.source)
-                        self.assertEqual(mcp.source, before)
-                        self.assertEqual(set(cli.artifacts_sha256), set(mcp.artifacts_sha256))
-                        self.assertEqual(
-                            self.export_semantic(cli, cli_directory),
-                            self.export_semantic(mcp, mcp_directory),
-                        )
-                        for name in (
-                            "fabrication/board.drl",
-                            "assembly/positions.csv",
-                            "assembly/bom.csv",
-                            "assembly/purchasing-bom.csv",
-                        ):
-                            self.assertEqual(
-                                (cli_directory / name).read_bytes(),
-                                (mcp_directory / name).read_bytes(),
-                            )
-                        if failing:
-                            self.assertEqual(mcp.commands["gerbers"].returncode, 17)
-                            self.assertIn(
-                                "Synthetic Gerber command failure", mcp.commands["gerbers"].stderr
-                            )
-                            self.assertFalse((mcp_directory / "fabrication/board.gbr").exists())
-                        else:
-                            self.assertEqual(
-                                (cli_directory / "fabrication/board.gbr").read_bytes(),
-                                (mcp_directory / "fabrication/board.gbr").read_bytes(),
-                            )
-                        if mutating:
-                            self.assertNotEqual(board.read_bytes(), original_board)
-                            self.assertTrue(
-                                all(command.returncode == 0 for command in mcp.commands.values())
-                            )
-                            board.write_bytes(original_board)
-                        self.assertEqual(source_state(self.root), before)
-
-
-if __name__ == "__main__":
-    unittest.main()

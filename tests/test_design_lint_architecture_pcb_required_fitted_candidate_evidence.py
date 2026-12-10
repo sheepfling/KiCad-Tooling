@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import ast
+from typing import NotRequired, get_args, get_origin, get_type_hints
 
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_pcb_required_fitted_candidate_evidence import (
     PcbBlockedRequiredFittedReferenceCandidate,
+    PcbBlockedRequiredFittedReferenceReportFields,
     PcbRequiredFittedReferenceCandidate,
+    PcbRequiredFittedReferenceReportFields,
 )
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
-pytestmark = [pytest.mark.architecture, pytest.mark.design_lint, pytest.mark.pcb_lint]
+pytestmark = [
+    pytest.mark.architecture,
+    pytest.mark.design_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.evidence_lint,
+]
 
 
 def test_required_fitted_translation_uses_typed_complete_and_blocked_sources() -> None:
@@ -62,3 +70,52 @@ def test_required_fitted_translation_uses_typed_complete_and_blocked_sources() -
         and node.func.id == "Candidate"
         for node in ast.walk(translator_function)
     )
+
+
+def test_required_fitted_wire_contracts_cover_complete_and_blocked_states() -> None:
+    required_fields = {
+        "reference",
+        "basis",
+        "violations",
+        "expected_footprint",
+        "schematic_footprint",
+        "board_footprint",
+        "expected_symbol",
+        "observed_symbol",
+        "expected_part_id",
+        "observed_part_id",
+        "schematic_dnp",
+        "board_dnp",
+        "requirement_map_sha256",
+        "netlist_sha256",
+        "board_path",
+        "board_sha256",
+        "snapshot_sha256",
+        "snapshot_schema",
+        "kicad_version",
+        "image",
+        "probe_sha256",
+    }
+    blocked_fields = {
+        "coverage_issue",
+        "requirement_map_sha256",
+        "netlist_sha256",
+        "board_path",
+        "board_sha256",
+        "snapshot_sha256",
+    }
+
+    required_hints = get_type_hints(PcbRequiredFittedReferenceReportFields, include_extras=True)
+    assert set(required_hints) == required_fields | {"variant", "variant_evidence"}
+    assert {
+        field: hint for field, hint in required_hints.items() if get_origin(hint) is not NotRequired
+    } == {field: tuple[str, ...] for field in required_fields}
+    for field in ("variant", "variant_evidence"):
+        hint = required_hints[field]
+        assert get_origin(hint) is NotRequired
+        assert get_args(hint) == (tuple[str, ...],)
+
+    assert set(get_type_hints(PcbBlockedRequiredFittedReferenceReportFields)) == blocked_fields
+    assert get_type_hints(PcbBlockedRequiredFittedReferenceReportFields) == {
+        field: tuple[str, ...] for field in blocked_fields
+    }

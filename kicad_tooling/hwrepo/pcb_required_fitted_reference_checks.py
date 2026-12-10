@@ -19,6 +19,7 @@ from .pcb_required_fitted_reference_models import (
     PcbRequiredFittedReferenceVariant,
     PcbRequiredFittedReferenceViolation,
 )
+from .pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 
 ValueT = TypeVar("ValueT")
 
@@ -30,8 +31,10 @@ def compare_required_fitted_references(
     variants: tuple[PcbVariantPopulationSource, ...] = (),
 ) -> tuple[PcbRequiredFittedReferenceMismatch, ...]:
     """Compare base and named-variant requirements with source-bound native evidence."""
-    if snapshot.schema_version not in {"12", "13", "14", "15"}:
-        raise ValueError("Required fitted PCB references need snapshot schema 12, 13, or 14")
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
+        raise ValueError(
+            "Required fitted PCB references need supported snapshot schema 12 through 18"
+        )
 
     schematic = _unique_casefolded(
         netlist.components,

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .mcp_workflow import fresh_output
-from .models import McpNativeScopeReport
+from .mcp_response_models import McpNativeScopeReport
+from .mcp_workflow_paths import fresh_output
 from .native_project_check import run_native_project_check
 from .native_project_check_models import NativeProjectCheckRequest
 from .native_toolchain import cli_executable

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint import candidates, evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -12,6 +14,10 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
 )
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_usb_data_same_net_candidate_evidence import (
+    UsbDataSameNetCandidate,
+    UsbDataSameNetFindingEvidence,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.usb_data_same_net import (
     RULE_ID,
@@ -20,7 +26,7 @@ from kicad_tooling.hwrepo.usb_data_same_net import (
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_data_same_net import usb_data_same_net_netlist
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 
 def _findings(source: NetlistContract) -> tuple[DesignLintFinding, ...]:
@@ -59,6 +65,11 @@ def test_usb_data_pins_on_same_net_are_reviewed_and_separate_lines_are_control()
 
     assert len(findings) == 1
     assert findings[0].subject == "U1: USB data port unindexed D+/D- pins share USB_SHARED"
+    assert findings[0].message == (
+        "The explicit USB 2.0 D+ pin U1.1 and D- pin U1.2 on U1 share one schematic net "
+        "(USB_SHARED). Review whether this is intentional. Function names are clues only; "
+        "this check does not prove the part implements USB or establish the intended topology."
+    )
     assert findings[0].evidence == {
         "component": ("U1",),
         "USB_port_group": ("unindexed",),
@@ -69,6 +80,26 @@ def test_usb_data_pins_on_same_net_are_reviewed_and_separate_lines_are_control()
         "net": ("USB_SHARED",),
     }
     assert not _findings(usb_data_same_net_netlist(shared=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_current_netlist_and_rejects_stale_projection() -> None:
+    source = usb_data_same_net_netlist()
+    source_digest = "a" * 64
+    candidate = next(
+        item for item in candidates(source, netlist_sha256=source_digest) if item.rule_id == RULE_ID
+    )
+
+    assert isinstance(candidate, UsbDataSameNetCandidate)
+    assert isinstance(candidate.source_evidence, UsbDataSameNetFindingEvidence)
+    assert candidate.source_evidence.observed is source
+    assert candidate.source_evidence.netlist_sha256 == source_digest
+    legacy_candidate = usb_data_same_net_candidates(source)[0]
+    assert legacy_candidate.source_evidence.netlist_sha256 is None
+    with pytest.raises(ValueError, match="exact native net assignment"):
+        replace(candidate.source_evidence, net="STALE_NET")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("STALE_NET",)})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,7 +17,7 @@ class ResistorArrayNetlistEvidence:
     symbols: Mapping[str, str]
     pin_numbers: Mapping[str, frozenset[str]]
     dnp: frozenset[str]
-    pin_nets: Mapping[str, frozenset[str]]
+    pin_nets: NetlistPinNetIndex
 
     @classmethod
     def from_netlist(cls, observed: NetlistContract) -> ResistorArrayNetlistEvidence:
@@ -34,7 +35,7 @@ class ResistorArrayNetlistEvidence:
                 for reference, numbers in observed.component_pin_numbers.items()
             },
             dnp=frozenset(reference.casefold() for reference in observed.dnp_components),
-            pin_nets=_pin_nets(observed),
+            pin_nets=netlist_pin_net_index(observed),
         )
 
 
@@ -120,11 +121,3 @@ def resistor_array_channel_issue(
         f"{reference} channel {channel_id}: {pin_a} is on {observed_a} and "
         f"{pin_b} is on {observed_b}; expected one pin on {net_a} and one on {net_b}"
     )
-
-
-def _pin_nets(observed: NetlistContract) -> Mapping[str, frozenset[str]]:
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-    return {pin: frozenset(nets) for pin, nets in pin_nets.items()}

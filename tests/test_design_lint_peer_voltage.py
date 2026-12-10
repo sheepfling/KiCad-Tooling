@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import MutableMapping
+from decimal import Decimal
 from typing import cast
 
 import pytest
@@ -13,8 +14,16 @@ from kicad_tooling.hwrepo.design_lint import (
     fingerprint,
     text_report,
 )
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
 from kicad_tooling.hwrepo.design_lint_peer_candidates import DigitalPeerVoltageLintContext
-from kicad_tooling.hwrepo.digital_peer_voltage_analysis import pin_assignment_index
+from kicad_tooling.hwrepo.design_lint_peer_evaluation import PeerDesignLintScanInputs
+from kicad_tooling.hwrepo.digital_peer_voltage_analysis import (
+    nominal_voltage_from_net_name,
+    pin_assignment_index,
+)
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     DesignLintIgnore,
@@ -22,6 +31,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.netlist_pin_assignments import netlist_pin_net_index
 from tests.design_lint_fixtures import (
     coach,
     header_only_spi_uart_netlist,
@@ -29,6 +39,11 @@ from tests.design_lint_fixtures import (
     serial_peer_voltage_netlist,
     spi_peer_voltage_map,
     spi_peer_voltage_netlist,
+)
+
+_SOURCE_IDENTITY = ElectricalContractSourceIdentity(
+    path="tests/fixtures/synthetic-peer-voltage/electrical.json",
+    sha256="b" * 64,
 )
 
 pytestmark = [
@@ -88,6 +103,7 @@ def test_peer_pin_assignment_indexes_have_named_immutable_fields() -> None:
 
     assignments = pin_assignment_index(observed)
 
+    assert assignments.net_names_by_pin_key == netlist_pin_net_index(observed)
     assert assignments.net_names_by_pin_key["u1.2"] == frozenset({"SPI_MOSI"})
     assert assignments.canonical_references_by_key["u1"] == "U1"
     assert assignments.symbols_by_reference_key["u1"] == "Synthetic:Controller"
@@ -111,6 +127,23 @@ def test_spi_peer_voltage_prompt_requires_unambiguous_native_evidence() -> None:
     assert finding.evidence["input_supply_label_value"] == ("3.3 V",)
     assert len(finding.evidence["shared_SPI_pin_assignments"]) == 2
     assert "does not establish incompatibility" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.spi_peer_voltage_review")
+def test_voltage_looking_path_suffix_does_not_hide_spi_signal_assignment() -> None:
+    source = spi_peer_voltage_netlist()
+    nets = dict(source.nets)
+    nets["SDIO_CMD/3V3"] = nets.pop("SPI_MOSI")
+    source = source.model_copy(update={"nets": nets})
+
+    finding = next(
+        item for item in candidates(source) if item.rule_id == "bus.spi_peer_voltage_review"
+    )
+
+    assignments = finding.evidence["shared_SPI_pin_assignments"]
+    assert len(assignments) == 2
+    assert any(assignment.startswith("SDIO_CMD/3V3:") for assignment in assignments)
+    assert nominal_voltage_from_net_name("POWER/+3V3") == Decimal("3.3")
 
 
 @pytest.mark.parametrize(
@@ -214,13 +247,20 @@ def test_peer_voltage_coverage_distinguishes_evaluated_and_incomplete_scope() ->
     )
     assert unsupported_spi.status == "NO_SUPPORTED_ENDPOINTS"
 
-    mapped = evaluate(
-        "peer-voltage",
-        coach(serial_peer_voltage_netlist()),
-        DesignLintPolicy(),
-        digital_peer_voltage_context=DigitalPeerVoltageLintContext(
-            state="required",
-            analysis=serial_peer_voltage_map(),
+    mapped = evaluate_request(
+        DesignLintEvaluationRequest(
+            project_id="peer-voltage",
+            coach=coach(serial_peer_voltage_netlist()),
+            policy=DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(),
+            peer_scan_inputs=PeerDesignLintScanInputs(
+                digital_peer_voltage_context=DigitalPeerVoltageLintContext(
+                    state="required",
+                    analysis=serial_peer_voltage_map(),
+                    source_identity=_SOURCE_IDENTITY,
+                ),
+            ),
+            electrical_contract_source_identity=_SOURCE_IDENTITY,
         ),
     )
     mapped_serial = next(

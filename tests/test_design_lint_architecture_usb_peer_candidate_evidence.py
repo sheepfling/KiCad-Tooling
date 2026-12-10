@@ -24,6 +24,9 @@ def test_usb_peer_evidence_has_a_focused_owner() -> None:
 
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(adapter) < IMPLEMENTATION_MAX_LINES
+    assert line_count(HWREPO / "usb_peer_reference_candidate_models.py") < IMPLEMENTATION_MAX_LINES
+    report_owner = HWREPO / "design_lint_usb_peer_candidate_report.py"
+    assert line_count(report_owner) < IMPLEMENTATION_MAX_LINES
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_usb_peer_reference_evidence"
         for node in tree.body
@@ -31,6 +34,17 @@ def test_usb_peer_evidence_has_a_focused_owner() -> None:
     assert any(
         isinstance(node, ast.ClassDef) and node.name == "UsbPeerReferenceCandidate"
         for node in tree.body
+    )
+    assert any(
+        isinstance(node, ast.FunctionDef)
+        and node.name == "project_usb_peer_reference_coverage_evidence"
+        for node in tree.body
+    )
+    report_tree = ast.parse(report_owner.read_text(encoding="utf-8"), filename=report_owner.name)
+    assert any(
+        isinstance(node, ast.FunctionDef)
+        and node.name == "usb_peer_reference_candidates_from_coverage"
+        for node in report_tree.body
     )
 
 

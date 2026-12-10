@@ -14,6 +14,7 @@ from .connector_stateful_contact_models import ConnectorStatefulContactMap
 from .control_input_models import ControlInputBiasHeuristicCoverage
 from .crystal_network_models import CrystalNetworkCoverageReport
 from .digital_peer_voltage_types import DigitalPeerVoltageLintContext, DigitalPeerVoltageScan
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .external_protection_models import ExternalProtectionCoverageReport
 from .i2c_address_models import I2cAddressCoverageReport, I2cAddressMap
 from .i2c_peer_reference_scan import I2cPeerReferenceScan
@@ -33,6 +34,7 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport, PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .power_path_models import PowerPathMap
@@ -79,6 +81,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     pcb_reference_plane_coverage: PcbReferencePlaneCoverageReport | None
     control_input_bias_coverage: ControlInputBiasHeuristicCoverage | None
     i2c_pullup_heuristic_coverage: I2cPullupHeuristicCoverage | None
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None
     digital_peer_voltage_context: DigitalPeerVoltageLintContext | None
     component_role_map: ComponentRoleMap | None
     serial_peer_roster: SerialPeerRosterContext | None
@@ -92,6 +95,9 @@ class LegacyCandidateArguments(TypedDict, total=False):
     pcb_keepout_coverage: PcbKeepoutCoverageReport | None
     pcb_rf_module_antenna_coverage: PcbRfModuleAntennaCoverageReport | None
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport | None
+    pcb_thermal_via_coverage: PcbThermalViaCoverageReport | None
+    pcb_thermal_via_map: PcbThermalViaMap | None
+    is_pcb_project: bool
     peer_pin_assignment_scans: ComponentPeerPinAssignmentScans | None
     pcb_component_inventory_coverage: PcbComponentInventoryCoverageReport | None
     i2c_peer_reference_scan: I2cPeerReferenceScan | None

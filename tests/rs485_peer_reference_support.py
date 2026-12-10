@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
-from kicad_tooling.hwrepo.models import ComponentContract, NetlistContract
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.design_lint_peer_evaluation import PeerDesignLintScanInputs
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
+from kicad_tooling.hwrepo.models import (
+    ComponentContract,
+    DesignLintPolicy,
+    DesignLintReport,
+    NetlistContract,
+)
 from kicad_tooling.hwrepo.rs485_models import (
     Rs485Analysis,
     Rs485BusRequirement,
@@ -15,6 +25,7 @@ from kicad_tooling.hwrepo.rs485_models import (
     Rs485TerminationEndpointRequirement,
 )
 from kicad_tooling.hwrepo.rs485_peer_reference_types import Rs485PeerReferenceContext
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 
 
 def rs485_peer_reference_fixture(
@@ -122,8 +133,10 @@ def rs485_peer_reference_fixture(
     context = Rs485PeerReferenceContext(
         state="required",
         analysis=analysis,
-        source_path="contracts/electrical.json",
-        source_sha256="a" * 64,
+        source_identity=ElectricalContractSourceIdentity(
+            path="contracts/electrical.json",
+            sha256="a" * 64,
+        ),
     )
     netlist = NetlistContract(
         components=components,
@@ -135,3 +148,24 @@ def rs485_peer_reference_fixture(
         dnp_components=dnp,
     )
     return analysis, context, netlist
+
+
+def evaluate_rs485_peer_reference(
+    project_id: str,
+    report_coach: ContractCoachReport,
+    policy: DesignLintPolicy,
+    *,
+    context: Rs485PeerReferenceContext | None = None,
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None = None,
+) -> DesignLintReport:
+    """Evaluate one report through the mapped RS-485 scan route."""
+    request = empty_design_lint_evaluation_request(project_id, report_coach, policy)
+    return evaluate_request(
+        replace(
+            request,
+            peer_scan_inputs=PeerDesignLintScanInputs(
+                rs485_peer_reference_context=context,
+            ),
+            electrical_contract_source_identity=electrical_contract_source_identity,
+        )
+    )

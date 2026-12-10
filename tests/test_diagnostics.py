@@ -9,27 +9,31 @@ import json
 import shutil
 import subprocess
 import sys
-import tempfile
-import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from kicad_tooling.hwrepo.contracts import read_model, write_model
+from kicad_tooling.hwrepo.catalog_source_documents import (
+    CatalogSourceDocument,
+    require_catalog_document_current,
+)
+from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
 from kicad_tooling.hwrepo.diagnostic_journal import DiagnosticJournal
+from kicad_tooling.hwrepo.diagnostic_operation_models import ProjectDiagnosticRequest
 from kicad_tooling.hwrepo.diagnostic_reporting import format_text
 from kicad_tooling.hwrepo.diagnostics import (
     bom_binding_findings,
     bom_findings,
     diagnose_import,
     diagnose_project,
+    diagnose_project_request,
     finding,
     native_findings,
     quote_argument,
     report,
     repository_guidance,
 )
-from kicad_tooling.hwrepo.discovery import load_config
+from kicad_tooling.hwrepo.discovery import load_config, load_registry
 from kicad_tooling.hwrepo.models import (
     CheckEvidence,
     PcbValidationContract,
@@ -37,16 +41,13 @@ from kicad_tooling.hwrepo.models import (
     ProjectTestContract,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.part_catalog_models import PartsCatalog
 from kicad_tooling.validate import hashes
+from tests.diagnostic_test_support import DiagnosticFixture
 from tests.support import initialize_git, reference_root
 
 
-class DiagnosticTests(unittest.TestCase):
-    def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory(prefix="kicad-diagnostics-")
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
-
+class DiagnosticTests(DiagnosticFixture):
     def test_import_coaches_missing_sheet_without_copying_source(self) -> None:
         source = self.root / "legacy"
         source.mkdir()
@@ -252,6 +253,43 @@ class DiagnosticTests(unittest.TestCase):
         bom.write_text("Reference,Value,Footprint,PartID,DNP\nR2,1k\n")
         self.assertEqual(bom_findings(reference_root(), bom)[0].code, "BOM_INPUT")
 
+    def test_bom_catalog_change_during_evaluation_blocks_stale_guidance(self) -> None:
+        repository = self.root / "repository"
+        shutil.copytree(reference_root(), repository, ignore=shutil.ignore_patterns(".git"))
+        bom = self.root / "bom.csv"
+        bom.write_text("Reference,Value,Footprint,PartID,DNP\nR1,1k,R_Axial,,\n")
+        parts_catalog = repo_path(repository, load_registry(repository).catalogs.parts)
+
+        def change_then_check_catalog(
+            root: Path,
+            document: CatalogSourceDocument[PartsCatalog],
+            *,
+            label: str,
+        ) -> None:
+            parts_catalog.write_bytes(parts_catalog.read_bytes() + b"\n")
+            require_catalog_document_current(root, document, label=label)
+
+        native_report = self.root / "native"
+        with (
+            patch("kicad_tooling.hwrepo.diagnostics.portable_findings", return_value=[]),
+            patch("kicad_tooling.hwrepo.diagnostics.native_findings", return_value=[]),
+            patch("kicad_tooling.hwrepo.diagnostics.bom_binding_findings", return_value=[]),
+            patch(
+                "kicad_tooling.hwrepo.diagnostic_input_identity.require_catalog_document_current",
+                side_effect=change_then_check_catalog,
+            ),
+        ):
+            result = diagnose_project_request(
+                repository,
+                ProjectDiagnosticRequest(
+                    project_id="controller",
+                    native_report=native_report,
+                    bom=bom,
+                ),
+            )
+
+        self.assertIn("STALE_BOM_CATALOG", {item.code for item in result.findings})
+
     def test_bom_must_match_selected_project_native_netlist(self) -> None:
         native = self.root / "native"
         native.mkdir()
@@ -295,110 +333,6 @@ class DiagnosticTests(unittest.TestCase):
             bom_binding_findings(reference_root(), "controller", bom, None)[0].code, "BOM_BINDING"
         )
 
-    def test_cli_explains_import_in_text_and_json(self) -> None:
-        source = self.root / "legacy"
-        source.mkdir()
-        project = source / "legacy.kicad_pro"
-        project.write_text("{}")
-        (source / "legacy.kicad_sch").write_text('(property "Sheetfile" "lost.kicad_sch")')
-        command = (
-            sys.executable,
-            "-I",
-            "-B",
-            "-m",
-            "kicad_tooling.template",
-            "diagnose",
-            "--root",
-            str(reference_root()),
-            "--source",
-            str(project),
-            "--project-id",
-            "legacy-board",
-            "--toolchain",
-            "kicad-10.0.5",
-        )
-        text_log = self.root / "text-log"
-        text_result = subprocess.run(
-            (*command, "--log-dir", str(text_log)), capture_output=True, text=True, check=False
-        )
-        self.assertEqual(text_result.returncode, 1)
-        self.assertIn("Fix: Find the intended sheet", text_result.stdout)
-        self.assertIn(str(text_log.resolve() / "events.log"), text_result.stdout)
-        self.assertIn("import-preview done", text_result.stderr)
-        self.assertIn("Missing schematic sheet", (text_log / "import-preview.json").read_text())
-        self.assertEqual(json.loads((text_log / "run.json").read_text())["status"], "NEEDS_WORK")
-        self.assertEqual(
-            json.loads((text_log / "diagnosis.json").read_text())["run_directory"],
-            str(text_log.resolve()),
-        )
-        json_log = self.root / "json-log"
-        json_result = subprocess.run(
-            (*command, "--format", "json", "--log-dir", str(json_log)),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(json_result.returncode, 1)
-        self.assertEqual(json.loads(json_result.stdout)["run_directory"], str(json_log.resolve()))
-        full_log = self.root / "full-log"
-        full_result = subprocess.run(
-            (*command, "--detail", "full", "--log-dir", str(full_log)),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(full_result.returncode, 1)
-        self.assertIn("[BLOCKING] IMPORT", full_result.stdout)
-        self.assertEqual(
-            (full_log / "diagnosis.txt").read_text().strip(), full_result.stdout.strip()
-        )
-        incompatible = subprocess.run(
-            (*command, "--format", "json", "--detail", "full"),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(incompatible.returncode, 2)
-        self.assertIn("JSON already includes every finding", incompatible.stderr)
-        doctor_text = subprocess.run(
-            (
-                sys.executable,
-                "-I",
-                "-B",
-                "-m",
-                "kicad_tooling.template",
-                "doctor",
-                "--root",
-                str(reference_root()),
-                "--format",
-                "text",
-            ),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(doctor_text.returncode, 0, doctor_text.stderr)
-        self.assertIn("Template doctor: PASS", doctor_text.stdout)
-        unbound_bom = subprocess.run(
-            (
-                sys.executable,
-                "-I",
-                "-B",
-                "-m",
-                "kicad_tooling.template",
-                "diagnose",
-                "--project-id",
-                "controller",
-                "--bom",
-                str(self.root / "bom.csv"),
-            ),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        self.assertEqual(unbound_bom.returncode, 2)
-        self.assertIn("requires --native-report", unbound_bom.stderr)
-
     def test_crash_preserves_stage_log_and_traceback(self) -> None:
         from kicad_tooling.template import main
 
@@ -423,7 +357,7 @@ class DiagnosticTests(unittest.TestCase):
         with (
             patch.object(sys, "argv", argv),
             patch(
-                "kicad_tooling.hwrepo.diagnostics.import_project",
+                "kicad_tooling.hwrepo.diagnostics_import.import_project",
                 side_effect=RuntimeError("probe failure"),
             ),
             redirect_stderr(stderr),
@@ -607,7 +541,3 @@ class DiagnosticTests(unittest.TestCase):
         self.assertIn("project-controller", failing.location)
         self.assertIn("connector contract changed", failing.observed)
         self.assertIn("requirement", failing.action)
-
-
-if __name__ == "__main__":
-    unittest.main()

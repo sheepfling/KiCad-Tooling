@@ -9,14 +9,20 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from . import auto_cad, contract_coach, part_picker, part_picker_view, supplier_handoff
+from . import (
+    auto_cad,
+    contract_coach,
+    part_picker,
+    part_picker_publication,
+    supplier_handoff,
+)
+from .auto_cad_models import AutoCadReport
 from .contracts import read_model, write_model
 from .doctor import NativeRunner
 from .mcp_files import read_regular_bytes
-from .mcp_workflow import artifact_file, fresh_output, native_summary_path, selected_project
+from .mcp_workflow_paths import artifact_file, fresh_output, native_summary_path, selected_project
 from .model_primitives import Digest
-from .models import (
-    AutoCadReport,
+from .part_selection_models import (
     PartPickerReport,
     PartSelectionAssignment,
     PartSelectionMap,
@@ -75,10 +81,10 @@ def prepare_part_picker(
         if runner == "container"
         else contract_coach.AutoNetlistRunner("kicad-cli")
     )
-    output = _output(root, view_id)
-    report = part_picker.create_picker(root, project_id, output, native_runner, summary)
-    part_picker_view.save_picker(output, report)
-    return report
+    output = fresh_output(root, "parts", view_id)
+    return part_picker_publication.prepare_picker_receipt(
+        root, project_id, output, native_runner, summary
+    )
 
 
 def preview_part_selection(
@@ -111,7 +117,6 @@ def preview_part_selection(
         draft = Path(temporary) / "selection.json"
         write_model(draft, spec)
         report = part_picker.selection(root, project_id, draft, output)
-    part_picker_view.save_selection(output, report)
     return report
 
 
@@ -129,16 +134,13 @@ def apply_part_selection(
         path = Path(temporary) / "selection.json"
         path.write_bytes(data)
         report = part_picker.selection(root, project_id, path, output, apply=True)
-    part_picker_view.save_selection(output, report)
     return report
 
 
 def preview_model_sync(root: Path, project_id: str, view_id: str) -> PartSelectionReport:
     selected_project(root, project_id)
     output = _output(root, view_id)
-    report = part_picker.resume_selection(root, project_id, output)
-    part_picker_view.save_selection(output, report)
-    return report
+    return part_picker.resume_selection(root, project_id, output)
 
 
 def preview_auto_cad(

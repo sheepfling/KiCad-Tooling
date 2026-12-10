@@ -271,6 +271,7 @@ def scan_usb_peer_reference_reviews(
                         phy.reference,
                         connector.reference_net,
                         phy.reference_net,
+                        assignments=assignments,
                     ),
                 )
             )

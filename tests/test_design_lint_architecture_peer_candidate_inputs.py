@@ -14,7 +14,9 @@ from kicad_tooling.hwrepo import (
     design_lint_candidate_inputs,
     design_lint_peer_candidates,
     design_lint_peer_inputs,
+    design_lint_peer_scan,
 )
+from kicad_tooling.hwrepo.component_peer_pin_evaluation import component_peer_pin_assignment_scans
 from kicad_tooling.hwrepo.design_lint_candidate_aggregation import candidates, scan_candidates
 from kicad_tooling.hwrepo.design_lint_peer_inputs import (
     PeerCandidateInputs,
@@ -61,6 +63,7 @@ def test_peer_services_import_the_owner_and_legacy_bundle_keeps_identity() -> No
         },
         "design_lint_evaluation_preparation": {"PeerCandidateInputs"},
         "design_lint_peer_candidates": {"PeerCandidateInputs", "PeerCandidateScanInputs"},
+        "design_lint_peer_scan": {"PeerCandidateScanInputs"},
     }
 
     for module_name, expected_imports in modules.items():
@@ -80,14 +83,22 @@ def test_peer_services_import_the_owner_and_legacy_bundle_keeps_identity() -> No
         design_lint_peer_candidates.PeerCandidateScanInputs
         is design_lint_peer_inputs.PeerCandidateScanInputs
     )
+    assert (
+        design_lint_peer_scan.PeerCandidateScanInputs
+        is design_lint_peer_inputs.PeerCandidateScanInputs
+    )
+    assert (
+        design_lint_peer_candidates.scan_peer_candidates
+        is design_lint_peer_scan.scan_peer_candidates
+    )
 
 
 def test_peer_candidate_service_accepts_one_typed_scan_request() -> None:
-    signature = inspect.signature(design_lint_peer_candidates.scan_peer_candidates)
+    signature = inspect.signature(design_lint_peer_scan.scan_peer_candidates)
 
     assert tuple(signature.parameters) == ("inputs",)
     assert (
-        get_type_hints(design_lint_peer_candidates.scan_peer_candidates)["inputs"]
+        get_type_hints(design_lint_peer_scan.scan_peer_candidates)["inputs"]
         is design_lint_peer_inputs.PeerCandidateScanInputs
     )
 
@@ -139,8 +150,78 @@ def test_candidate_aggregation_forwards_one_complete_peer_request(
     request = received[0]
     assert request.observed is inputs.observed
     assert request.peer is peer
+    assert isinstance(request.peer, ExtendedPeerInputs)
     assert request.peer.extension_marker == "new peer evidence"
     assert request.reviewed_connector_references == reviewed
     assert request.spi_roster is spi_roster
     assert request.usb_data_path is inputs.usb_data_path
     assert request.usb_data_path.map_sha256 is not None
+    assert request.netlist_sha256 == inputs.netlist_sha256
+
+
+def test_candidate_bundle_rejects_component_scans_from_another_netlist() -> None:
+    observed = i2c_netlist(pullups=())
+    source_digest = "a" * 64
+    stale_digest = "b" * 64
+    inputs = candidate_inputs(observed, netlist_sha256=source_digest)
+    stale_scans = component_peer_pin_assignment_scans(
+        observed,
+        netlist_sha256=stale_digest,
+    )
+
+    with pytest.raises(ValueError, match="Component peer-pin scans must match"):
+        replace(
+            inputs,
+            component=replace(
+                inputs.component,
+                peer_pin_assignment_scans=stale_scans,
+            ),
+        )
+
+
+def test_candidate_bundle_accepts_component_scans_for_current_netlist() -> None:
+    observed = i2c_netlist(pullups=())
+    source_digest = "a" * 64
+    inputs = candidate_inputs(observed, netlist_sha256=source_digest)
+    current_scans = component_peer_pin_assignment_scans(
+        observed,
+        netlist_sha256=source_digest,
+    )
+
+    prepared = replace(
+        inputs,
+        component=replace(
+            inputs.component,
+            peer_pin_assignment_scans=current_scans,
+        ),
+    )
+
+    assert prepared.component.peer_pin_assignment_scans is current_scans
+
+
+def test_candidate_bundle_rejects_peer_scans_from_another_netlist() -> None:
+    observed = i2c_netlist(pullups=())
+    source_digest = "a" * 64
+    stale_digest = "b" * 64
+    inputs = candidate_inputs(observed, netlist_sha256=source_digest)
+    stale_peer = replace(inputs.peer, netlist_sha256=stale_digest)
+
+    with pytest.raises(ValueError, match="Peer candidate scans must match"):
+        replace(inputs, peer=stale_peer)
+
+
+def test_peer_scan_request_rejects_digest_mismatched_peer_group() -> None:
+    observed = i2c_netlist(pullups=())
+    source_digest = "a" * 64
+    inputs = candidate_inputs(observed, netlist_sha256=source_digest)
+    stale_peer = replace(inputs.peer, netlist_sha256="b" * 64)
+
+    with pytest.raises(ValueError, match="Peer candidate scans must match"):
+        PeerCandidateScanInputs(
+            observed=observed,
+            peer=stale_peer,
+            reviewed_connector_references=(),
+            spi_roster=None,
+            usb_data_path=inputs.usb_data_path,
+            netlist_sha256=source_digest,
+        )

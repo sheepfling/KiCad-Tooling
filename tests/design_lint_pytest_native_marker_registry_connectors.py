@@ -12,6 +12,16 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         ),
         "test_pin_connectivity_acceptance.py": frozenset({"connector_lint"}),
         "test_connector_peer_pin_all_open.py": frozenset({"connector_lint"}),
+        "test_connector_numeric_peer_open_outlier.py": frozenset({"connector_lint"}),
+        "test_connector_numeric_peer_open_native_fixture_lane.py": frozenset(
+            {"connector_lint", "interface_lint"}
+        ),
+        "test_design_lint_mcp_parity_connector_numeric_peer_open.py": frozenset(
+            {"connector_lint", "interface_lint", "parity_lint"}
+        ),
+        "test_design_lint_architecture_numeric_peer_open_outliers.py": frozenset(
+            {"connector_lint", "evidence_lint"}
+        ),
         "test_design_lint_architecture_connector_all_open_candidate_evidence.py": frozenset(
             {"connector_lint", "evidence_lint"}
         ),
@@ -38,12 +48,21 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_connector_named_power_input_native_fixture_lane.py": frozenset(
             {"connector_lint", "power_lint"}
         ),
+        "test_connector_footprint_passive_supply_all_open_native.py": frozenset(
+            {"connector_lint", "power_lint"}
+        ),
+        "test_connector_footprint_passive_return_divergence_native.py": frozenset(
+            {"connector_lint", "return_path_lint"}
+        ),
         "test_connector_named_power_output_native_fixture_lane.py": frozenset(
             {"connector_lint", "power_lint"}
         ),
         "test_native_db9_return_contracts.py": frozenset({"connector_lint", "return_path_lint"}),
-        "test_connector_split_return_peers_native.py": frozenset(
+        "test_native_grounding_return_pin_role_metadata.py": frozenset(
             {"connector_lint", "return_path_lint"}
+        ),
+        "test_connector_split_return_peers_native.py": frozenset(
+            {"connector_lint", "evidence_lint", "return_path_lint"}
         ),
         "test_design_lint_determinism_component_peers.py": frozenset(
             {"component_lint", "connector_lint", "power_lint"}

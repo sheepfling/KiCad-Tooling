@@ -2,41 +2,33 @@
 
 from __future__ import annotations
 
-import hashlib
 import shutil
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import TypeVar
 from uuid import uuid4
 
-from pydantic import BaseModel
-
-from .artifact_access import read_regular_bytes
-from .contract_coach import receipt_directory
-from .contracts import parse_model_text, repo_path, write_model
+from .contracts import write_model
 from .evidence import digest
-from .measured_series import (
-    MAX_SOURCE_BYTES,
-    parse_measured_samples,
+from .measured_channel_evidence import (
+    OptionalProjectModelRead,
+    ProjectModelCapture,
+    load_measured_channel,
+    read_optional_project_model,
+    read_project_model,
 )
 from .measured_series_models import MeasuredSeriesReport
-from .measured_series_receipts import (
-    RETAINED_MEASUREMENT_ARTIFACTS,
-    measured_artifact_issues,
-    read_measured_receipt,
-)
+from .measured_series_receipts import RETAINED_MEASUREMENT_ARTIFACTS
+from .measured_source_freshness_models import MeasuredSourceFreshnessRecord
 from .physical_voltage_html import render_physical_voltage
 from .physical_voltage_models import (
     PhysicalVoltageReviewReport,
-    RequirementState,
     VoltageCapture,
     VoltageRequirement,
     VoltageViolation,
 )
-from .project_source_access import project_owned_source_path
-
-Model = TypeVar("Model", bound=BaseModel)
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,128 +36,98 @@ class VoltageInputs:
     measured_path: Path
     measured_sha256: str
     measured: MeasuredSeriesReport
-    capture_path: Path
-    capture_sha256: str
-    capture: VoltageCapture
-    requirement_path: Path | None
-    requirement_sha256: str | None
-    requirement_state: RequirementState
-    requirement: VoltageRequirement | None
-    source_current: bool
+    capture_source: ProjectModelCapture[VoltageCapture]
+    requirement_source: OptionalProjectModelRead[VoltageRequirement]
+    source_freshness: MeasuredSourceFreshnessRecord
     artifact_issues: tuple[str, ...]
     times: tuple[Decimal, ...]
     values: tuple[Decimal, ...]
     issues: tuple[str, ...]
 
-
-def _read_project_model(
-    root: Path, project_id: str, selected: Path, model: type[Model]
-) -> tuple[Path, str, Model]:
-    path, _ = project_owned_source_path(root, project_id, selected, ".json")
-    raw, _ = read_regular_bytes(path, maximum=1024 * 1024)
-    return path, hashlib.sha256(raw).hexdigest(), parse_model_text(raw.decode("utf-8"), model)
+    @property
+    def source_current(self) -> bool:
+        """Keep the existing review policy on the captured typed observation."""
+        return self.source_freshness.is_current
 
 
-def _requirement(
-    root: Path, project_id: str, selected: Path | None
-) -> tuple[Path | None, str | None, RequirementState, VoltageRequirement | None, tuple[str, ...]]:
-    if selected is None:
-        return None, None, "NOT_SELECTED", None, ("No requirement was selected.",)
-    path, _ = project_owned_source_path(root, project_id, selected, ".json", require_existing=False)
-    if not path.is_file():
-        return path, None, "MISSING", None, ("Selected requirement file is missing.",)
-    raw, _ = read_regular_bytes(path, maximum=1024 * 1024)
-    checksum = hashlib.sha256(raw).hexdigest()
-    try:
-        requirement = parse_model_text(raw.decode("utf-8"), VoltageRequirement)
-    except (UnicodeDecodeError, ValueError) as exc:
-        return path, checksum, "INVALID", None, (f"Requirement is invalid: {exc}",)
-    return path, checksum, "CURRENT", requirement, ()
+@dataclass(frozen=True, slots=True)
+class PhysicalVoltageFreshnessEvidence:
+    """Captured physical-test inputs that must remain unchanged through publication."""
+
+    root: Path
+    project_id: str
+    measured_receipt: Path
+    capture_file: Path
+    requirement_file: Path | None
+    inputs: VoltageInputs
+
+    def verify(self) -> None:
+        """Reject source/evidence changes while keeping captured stale states reportable."""
+        if (
+            load_voltage_inputs(
+                self.root,
+                self.project_id,
+                self.measured_receipt,
+                self.capture_file,
+                self.requirement_file,
+            )
+            != self.inputs
+        ):
+            raise ValueError("Physical-test source or selected evidence changed during export")
 
 
-def _load_inputs(
+def load_voltage_inputs(
     root: Path,
     project_id: str,
     measured_receipt: Path,
     capture_file: Path,
     requirement_file: Path | None,
 ) -> VoltageInputs:
-    selected, measured, measured_sha = read_measured_receipt(root, project_id, measured_receipt)
-    capture_path, capture_sha, capture = _read_project_model(
-        root, project_id, capture_file, VoltageCapture
-    )
+    capture_source = read_project_model(root, project_id, capture_file, VoltageCapture)
+    capture = capture_source.model
     if capture.project_id != project_id:
         raise ValueError("Capture context identifies a different project")
-    req_path, req_sha, req_state, requirement, req_issues = _requirement(
-        root, project_id, requirement_file
+    channel = load_measured_channel(
+        root,
+        project_id,
+        measured_receipt,
+        capture.source_csv,
+        capture.source_sha256,
+        capture.channel,
     )
-    issues: list[str] = list(req_issues)
+    requirement_source = read_optional_project_model(
+        root, project_id, requirement_file, VoltageRequirement
+    )
+    requirement = requirement_source.model
+    issues: list[str] = list(requirement_source.issues)
     if requirement is not None and requirement.project_id != project_id:
-        issues.append("Requirement identifies a different project.")
+        requirement_source = requirement_source.invalidated(
+            "Requirement identifies a different project."
+        )
         requirement = None
-        req_state = "INVALID"
-    source_current = False
-    try:
-        source, _ = project_owned_source_path(root, project_id, Path(capture.source_csv), ".csv")
-        raw_current, _ = read_regular_bytes(source, maximum=MAX_SOURCE_BYTES)
-        source_current = hashlib.sha256(raw_current).hexdigest() == capture.source_sha256
-    except (OSError, ValueError):
-        pass
-    if not source_current:
-        issues.append("Project-owned measurement CSV is missing or differs from the capture hash.")
-    if measured.source != capture.source_csv or measured.source_sha256 != capture.source_sha256:
-        issues.append("Measured receipt source identity differs from the capture context.")
-    artifact_issues = measured_artifact_issues(selected, measured)
-    issues.extend(artifact_issues)
-    if measured.status != "PASS":
-        issues.append("Measured-series import did not pass; inspect its retained errors.")
-    times: tuple[Decimal, ...] = ()
-    values: tuple[Decimal, ...] = ()
-    if measured.status == "PASS" and not artifact_issues:
-        try:
-            raw_saved, _ = read_regular_bytes(
-                selected.parent / "source.csv", maximum=MAX_SOURCE_BYTES
-            )
-            all_times, groups = parse_measured_samples(
-                raw_saved, measured.time_column, measured.time_unit, measured.channels
-            )
-            matches = [
-                index
-                for index, channel in enumerate(measured.channels)
-                if channel.column == capture.channel
-            ]
-            if not matches:
-                issues.append("Capture channel is absent from the selected measured receipt.")
-            else:
-                times = all_times
-                values = groups[matches[0]]
-            if measured.samples != len(all_times):
-                issues.append("Measured receipt sample count differs from retained source CSV.")
-                artifact_issues = (*artifact_issues, "Retained sample count mismatch.")
-        except (OSError, ValueError) as exc:
-            issues.append(f"Retained measurement source could not be parsed: {exc}")
-            artifact_issues = (*artifact_issues, "Retained source parse failed.")
+        issues = list(requirement_source.issues)
+    issues.extend(channel.issues)
     return VoltageInputs(
-        measured_path=selected,
-        measured_sha256=measured_sha,
-        measured=measured,
-        capture_path=capture_path,
-        capture_sha256=capture_sha,
-        capture=capture,
-        requirement_path=req_path,
-        requirement_sha256=req_sha,
-        requirement_state=req_state,
-        requirement=requirement,
-        source_current=source_current,
-        artifact_issues=artifact_issues,
-        times=times,
-        values=values,
+        measured_path=channel.measured_path,
+        measured_sha256=channel.measured_sha256,
+        measured=channel.measured,
+        capture_source=capture_source,
+        requirement_source=requirement_source,
+        source_freshness=channel.source_freshness,
+        artifact_issues=channel.artifact_issues,
+        times=channel.times,
+        values=channel.values,
         issues=tuple(issues),
     )
 
 
-def _evaluate(root: Path, directory: Path, inputs: VoltageInputs) -> PhysicalVoltageReviewReport:
-    measured, capture, requirement = inputs.measured, inputs.capture, inputs.requirement
+def evaluate_voltage_inputs(
+    root: Path, directory: Path, inputs: VoltageInputs
+) -> PhysicalVoltageReviewReport:
+    """Apply the existing exact-sample voltage review to loaded source evidence."""
+    measured = inputs.measured
+    capture = inputs.capture_source.model
+    requirement = inputs.requirement_source.model
     issues = list(inputs.issues)
     measured_unit = next(
         (channel.unit for channel in measured.channels if channel.column == capture.channel),
@@ -224,16 +186,17 @@ def _evaluate(root: Path, directory: Path, inputs: VoltageInputs) -> PhysicalVol
         project_id=capture.project_id,
         measured_receipt=inputs.measured_path.relative_to(root).as_posix(),
         measured_receipt_sha256=inputs.measured_sha256,
-        capture_path=inputs.capture_path.relative_to(root).as_posix(),
-        capture_sha256=inputs.capture_sha256,
+        capture_path=inputs.capture_source.path.relative_to(root).as_posix(),
+        capture_sha256=inputs.capture_source.sha256,
         requirement_path=None
-        if inputs.requirement_path is None
-        else inputs.requirement_path.relative_to(root).as_posix(),
-        requirement_sha256=inputs.requirement_sha256,
-        requirement_state=inputs.requirement_state,
+        if inputs.requirement_source.path is None
+        else inputs.requirement_source.path.relative_to(root).as_posix(),
+        requirement_sha256=inputs.requirement_source.sha256,
+        requirement_state=inputs.requirement_source.state,
         capture=capture,
         requirement=requirement,
         source_current=inputs.source_current,
+        source_freshness=inputs.source_freshness,
         source_sha256=capture.source_sha256,
         samples=len(inputs.values),
         measured_unit=measured_unit,
@@ -257,42 +220,52 @@ def build_physical_voltage_review(
     """Display saved voltage data and apply only compatible, authored numeric limits."""
     root = root.resolve()
     target = output or Path("build/physical-voltage") / f"{project_id}-{uuid4().hex[:12]}"
-    relative = target.relative_to(root) if target.is_absolute() else target
-    directory = repo_path(root, relative.as_posix())
-    inputs = _load_inputs(root, project_id, measured_receipt, capture_file, requirement_file)
-    report = _evaluate(root, directory, inputs)
-
-    def verify_inputs() -> None:
-        if (
-            _load_inputs(root, project_id, measured_receipt, capture_file, requirement_file)
-            != inputs
-        ):
-            raise ValueError("Physical-test source or selected evidence changed during export")
-
-    verify_inputs()
-    directory = receipt_directory(root, project_id, target)
-    files: dict[str, str] = {}
-    if not inputs.artifact_issues:
-        for name in RETAINED_MEASUREMENT_ARTIFACTS:
-            shutil.copy2(inputs.measured_path.parent / name, directory / name)
-            files[name] = digest(directory / name)
-            if files[name] != inputs.measured.artifacts_sha256[name]:
-                raise ValueError(f"Retained measurement artifact changed during copy: {name}")
-    shutil.copy2(inputs.capture_path, directory / "capture.json")
-    files["capture.json"] = digest(directory / "capture.json")
-    if files["capture.json"] != inputs.capture_sha256:
-        raise ValueError("Capture context changed during copy")
-    if inputs.requirement_path is not None and inputs.requirement_sha256 is not None:
-        shutil.copy2(inputs.requirement_path, directory / "requirement.json")
-        files["requirement.json"] = digest(directory / "requirement.json")
-        if files["requirement.json"] != inputs.requirement_sha256:
-            raise ValueError("Selected requirement changed during copy")
-    (directory / "index.html").write_text(
-        render_physical_voltage(report, inputs.times, inputs.values, bool(files.get("source.csv"))),
-        encoding="utf-8",
+    inputs = load_voltage_inputs(root, project_id, measured_receipt, capture_file, requirement_file)
+    freshness = PhysicalVoltageFreshnessEvidence(
+        root=root,
+        project_id=project_id,
+        measured_receipt=measured_receipt,
+        capture_file=capture_file,
+        requirement_file=requirement_file,
+        inputs=inputs,
     )
-    files["index.html"] = digest(directory / "index.html")
-    verify_inputs()
-    report = report.model_copy(update={"artifacts_sha256": files})
-    write_model(directory / "physical-voltage.json", report)
+    freshness.verify()
+    with staged_source_bound_receipt(freshness, project_id, target) as publication:
+        report = evaluate_voltage_inputs(root, publication.output_directory, inputs)
+        files: dict[str, str] = {}
+        if not inputs.artifact_issues:
+            for name in RETAINED_MEASUREMENT_ARTIFACTS:
+                shutil.copy2(
+                    inputs.measured_path.parent / name,
+                    publication.staging_directory / name,
+                )
+                files[name] = digest(publication.staging_directory / name)
+                if files[name] != inputs.measured.artifacts_sha256[name]:
+                    raise ValueError(f"Retained measurement artifact changed during copy: {name}")
+        capture_copy = publication.staging_directory / "capture.json"
+        capture_copy.write_bytes(inputs.capture_source.content)
+        files["capture.json"] = digest(capture_copy)
+        if files["capture.json"] != inputs.capture_source.sha256:
+            raise ValueError("Capture context changed during copy")
+        requirement_source = inputs.requirement_source
+        if (
+            requirement_source.path is not None
+            and requirement_source.sha256 is not None
+            and requirement_source.content is not None
+        ):
+            requirement_copy = publication.staging_directory / "requirement.json"
+            requirement_copy.write_bytes(requirement_source.content)
+            files["requirement.json"] = digest(requirement_copy)
+            if files["requirement.json"] != requirement_source.sha256:
+                raise ValueError("Selected requirement changed during copy")
+        index = publication.staging_directory / "index.html"
+        index.write_text(
+            render_physical_voltage(
+                report, inputs.times, inputs.values, bool(files.get("source.csv"))
+            ),
+            encoding="utf-8",
+        )
+        files["index.html"] = digest(index)
+        report = report.model_copy(update={"artifacts_sha256": freeze_path_digest_inventory(files)})
+        write_model(publication.staging_directory / "physical-voltage.json", report)
     return report

@@ -312,10 +312,13 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
         expected_common,
         expected_outliers,
         expected_divergences,
+        expected_exact_symbol_groups,
     ) in (
-        ("peer-pin-part-id-open-fault", 1, 1, 1, 1, 0),
-        ("peer-pin-part-id-common-control", 0, 0, 2, 0, 0),
-        ("peer-pin-part-id-split-fault", 0, 1, 1, 0, 1),
+        ("peer-pin-part-id-open-fault", 1, 1, 1, 1, 0, 0),
+        ("peer-pin-part-id-common-control", 0, 0, 2, 0, 0, 0),
+        ("peer-pin-part-id-split-fault", 0, 1, 1, 0, 1, 0),
+        ("numeric-peer-part-id-assignment-outlier-fault", 0, 1, 1, 1, 0, 1),
+        ("numeric-peer-part-id-assignment-divergence-fault", 0, 1, 1, 0, 1, 0),
     ):
         report = ctx.reports[case, "first"]
         coverage = report.connector_peer_pin_coverage
@@ -324,7 +327,7 @@ def verify_peer_pin_assignments(ctx: ConnectorReturnFixtureContext) -> dict[str,
             coverage is None
             or alias_coverage is None
             or coverage.netlist_sha256 != ctx.netlist_hashes[case, "first"]
-            or (coverage.exact_symbol_peer_group_count != 0)
+            or (coverage.exact_symbol_peer_group_count != expected_exact_symbol_groups)
             or (alias_coverage.status != "EVALUATED")
             or (alias_coverage.candidate_group_count != 1)
             or (alias_coverage.eligible_peer_group_count != 1)

@@ -6,7 +6,7 @@ from .bus_signal_roles import usb_c_cc_role
 from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
-from .design_lint_usb_c_cc_same_net_candidate_evidence import (
+from .design_lint_usb_c_cc_candidate_evidence import (
     UsbCcConnectorSameNetEvidence,
     UsbCcPinEvidence,
     UsbCcSameNetCandidate,

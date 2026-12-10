@@ -9,18 +9,27 @@ from .design_lint_unconnected_interface_candidate_evidence import (
     UnconnectedInterfaceCandidate,
     unconnected_interface_pin_description,
 )
+from .design_lint_usb_netlist_candidates import (
+    UsbNetlistCandidateInputs,
+    usb_unconnected_data_candidates,
+)
 from .i2c_unconnected_pins import unconnected_i2c_signal_pins
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .rs485_unconnected_line_pin import rs485_unconnected_line_pin_candidates
 from .serial_unconnected_pins import unconnected_serial_function_pins
 from .spi_unconnected_clock_pin import unconnected_spi_clock_function_pins
 from .spi_unconnected_data_pins import unconnected_spi_data_function_pins
 from .usb_c_sbu_unconnected_pin import usb_c_sbu_unconnected_pin_candidates
-from .usb_unconnected_data import unconnected_usb_data_pins
 
 
-def unconnected_interface_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
-    """Build review prompts for unconnected protocol pins."""
+def unconnected_interface_candidates(
+    observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
+    include_usb_data: bool = True,
+) -> tuple[Candidate, ...]:
+    """Build review prompts for unconnected protocol pins, optionally excluding USB data."""
     found: list[Candidate] = []
     for pin in unconnected_i2c_signal_pins(observed):
         found.append(
@@ -63,20 +72,10 @@ def unconnected_interface_candidates(observed: NetlistContract) -> tuple[Candida
                 ),
             )
         )
-    for pin in unconnected_usb_data_pins(observed):
-        side = "D+" if pin.side == "positive" else "D−"
-        paired_side = "D−" if pin.side == "positive" else "D+"
-        port = f" port {pin.port_index}" if pin.port_index is not None else ""
-        found.append(
-            UnconnectedInterfaceCandidate.from_source_evidence(
-                source_evidence=pin,
-                subject=f"{pin.pin}: {pin.function}",
-                message=(
-                    f"This native USB 2.0 {side}{port} data pin has no net assignment while its "
-                    f"paired {paired_side} pin {pin.paired_pin} is assigned to {pin.paired_net}. "
-                    "Review whether the interface is intentionally partial or a connection is "
-                    "missing. The pin functions do not establish bus membership or PCB routing."
-                ),
+    if include_usb_data:
+        found.extend(
+            usb_unconnected_data_candidates(
+                UsbNetlistCandidateInputs(observed=observed, netlist_sha256=netlist_sha256)
             )
         )
     for pin in unconnected_spi_data_function_pins(observed):
@@ -120,5 +119,5 @@ def unconnected_interface_candidates(observed: NetlistContract) -> tuple[Candida
             )
         )
     found.extend(rs485_unconnected_line_pin_candidates(observed))
-    found.extend(usb_c_sbu_unconnected_pin_candidates(observed))
+    found.extend(usb_c_sbu_unconnected_pin_candidates(observed, netlist_sha256=netlist_sha256))
     return tuple(found)

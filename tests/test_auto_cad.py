@@ -12,11 +12,12 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo import auto_cad
+from kicad_tooling.hwrepo import auto_cad, cad_source_transaction
+from kicad_tooling.hwrepo.auto_cad_models import AutoCadPlan, AutoCadReport
 from kicad_tooling.hwrepo.cad_assets import resolve_footprint
 from kicad_tooling.hwrepo.contracts import read_model
-from kicad_tooling.hwrepo.models import AutoCadPlan, AutoCadReport, ProjectManifest
 from kicad_tooling.hwrepo.parts_workflow import new_receipt
+from kicad_tooling.hwrepo.project_models import ProjectManifest
 from tests.support import reference_root
 from tests.test_cad_assets import FOOTPRINT, MODEL, TRANSFORM, board
 
@@ -144,7 +145,7 @@ class AutoCadTests(unittest.TestCase):
                 raise OSError("test interruption")
             replace_file(source, target)
 
-        with patch("kicad_tooling.hwrepo.auto_cad.os.replace", side_effect=fail_once):
+        with patch("kicad_tooling.hwrepo.cad_source_transaction.os.replace", side_effect=fail_once):
             result = self.apply(report)
         self.assertEqual(result.status, "BLOCKED")
         after = {
@@ -153,6 +154,44 @@ class AutoCadTests(unittest.TestCase):
             if path.is_file() and "build" not in path.parts
         }
         self.assertEqual(after, before)
+
+    def test_receipt_publication_failure_rolls_back_every_source(self) -> None:
+        report = self.plan()
+        before = {
+            path: path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file() and "build" not in path.parts
+        }
+        publish = cad_source_transaction.StagedCadReceipt.publish
+        calls = 0
+
+        def fail_once(publication: cad_source_transaction.StagedCadReceipt) -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("test receipt publication failure")
+            publish(publication)
+
+        with patch.object(
+            cad_source_transaction.StagedCadReceipt,
+            "publish",
+            autospec=True,
+            side_effect=fail_once,
+        ):
+            applied = self.apply(report)
+        self.assertEqual(applied.status, "BLOCKED")
+        self.assertIn("receipt publication failure", " ".join(applied.issues))
+        after = {
+            path: path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file() and "build" not in path.parts
+        }
+        self.assertEqual(after, before)
+        receipt = Path(applied.receipt_directory)
+        self.assertEqual(
+            {path.name for path in receipt.iterdir()},
+            {"cad-plan.json", "cad.diff", "cad-report.json"},
+        )
 
     def test_existing_wrong_model_is_not_labeled_aligned(self) -> None:
         self.board.write_text(board(model=f'(model "{MODEL}" (rotate (xyz 0 0 37)))'))

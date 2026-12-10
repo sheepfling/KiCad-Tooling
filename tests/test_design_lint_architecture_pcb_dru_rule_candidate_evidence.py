@@ -159,8 +159,8 @@ def test_custom_drc_adapter_only_routes_through_typed_candidate_builders() -> No
         for alias in node.names
     }
     assert {
-        "native_ignored_rules",
+        "native_ignored_rules_from_declarations",
         "native_rule_declarations",
-        "native_rules_with_severity",
-        "native_rules_with_conflicting_severities",
+        "native_rules_with_severity_from_declarations",
+        "native_rules_with_conflicting_severities_from_declarations",
     } <= parser_imports

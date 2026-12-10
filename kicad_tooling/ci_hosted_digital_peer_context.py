@@ -277,16 +277,9 @@ def prepare_digital_peer_fixture_context(
         if not path.is_file():
             raise ValueError(f"Native SPI fixture omitted {path.name}")
         observed = read_netlist(path)
-        normalized = json.dumps(
-            observed.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        ).encode("utf-8")
-        return NativeNetlistRunEvidence(
-            contract=observed,
+        return NativeNetlistRunEvidence.from_contract(
+            observed,
             netlist_sha256=digest(path),
-            normalized_sha256=hashlib.sha256(normalized).hexdigest(),
         )
 
     def load_erc_run(case: DigitalPeerFixtureCase, run: NativeRun) -> NativeErcRunEvidence:

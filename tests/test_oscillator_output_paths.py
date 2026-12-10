@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from typing import Literal, TypedDict
 
 import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_candidates import component_candidates
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ContractCoachReport,
@@ -17,11 +19,15 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.oscillator_output_path_candidate_evidence import (
+    OscillatorOutputPathCandidate,
+)
 from kicad_tooling.hwrepo.oscillator_output_path_models import (
     OscillatorOutputLoadRequirement,
     OscillatorOutputPathMap,
     OscillatorOutputPathRequirement,
     OscillatorOutputSeriesResistorRequirement,
+    oscillator_output_path_map_sha256,
 )
 from kicad_tooling.hwrepo.oscillator_output_paths import oscillator_output_path_mismatches
 
@@ -190,6 +196,94 @@ def lint_report(
             rules=() if override is None else (override,),
             ignores=() if ignore is None else (ignore,),
         ),
+    )
+
+
+def test_candidate_retains_authored_map_and_native_netlist_identity() -> None:
+    observed = oscillator_output_netlist(resistor_value="1k")
+    path_map = oscillator_output_path_map()
+    netlist_sha256 = hashlib.sha256(observed.model_dump_json().encode("utf-8")).hexdigest()
+    candidate = next(
+        item
+        for item in component_candidates(
+            observed,
+            oscillator_output_path_map=path_map,
+            netlist_sha256=netlist_sha256,
+        )
+        if item.rule_id == RULE_ID
+    )
+    report_finding = next(
+        item for item in lint_report(observed, path_map).findings if item.rule_id == RULE_ID
+    )
+    run = next(
+        item
+        for item in lint_report(observed, path_map).mapped_check_runs
+        if item.rule_id == RULE_ID
+    )
+    unbound_candidate = next(
+        item
+        for item in component_candidates(observed, oscillator_output_path_map=path_map)
+        if item.rule_id == RULE_ID
+    )
+
+    assert isinstance(candidate, OscillatorOutputPathCandidate)
+    assert candidate.source_evidence.path_map is path_map
+    assert candidate.source_evidence.netlist_sha256 == netlist_sha256
+    assert candidate.source_evidence.map_sha256 == oscillator_output_path_map_sha256(path_map)
+    assert candidate.source_evidence.map_sha256 == run.map_sha256
+    assert candidate.source_evidence.netlist_sha256 == run.netlist_sha256
+    assert isinstance(unbound_candidate, OscillatorOutputPathCandidate)
+    assert unbound_candidate.source_evidence.netlist_sha256 is None
+    assert unbound_candidate.evidence == candidate.evidence
+    assert candidate.rule_id == report_finding.rule_id
+    assert candidate.subject == report_finding.subject
+    assert candidate.message == report_finding.message
+    assert candidate.evidence == report_finding.evidence
+    assert tuple(candidate.evidence) == (
+        "path_id",
+        "basis",
+        "oscillator_output_pin",
+        "expected_topology",
+        "load_pins",
+        "series_resistor",
+        "map_sha256",
+        "issues",
+    )
+
+    with pytest.raises(ValueError, match="retained source projection"):
+        replace(candidate, evidence={"issues": ("tampered",)})
+    with pytest.raises(ValueError, match="match the retained map requirement"):
+        replace(
+            candidate.source_evidence,
+            mismatch=replace(candidate.source_evidence.mismatch, basis="different authored basis"),
+        )
+
+
+def test_missing_netlist_digest_keeps_candidate_review_blocked() -> None:
+    observed = oscillator_output_netlist(resistor_value="1k")
+    path_map = oscillator_output_path_map()
+    coach = ContractCoachReport(
+        status="READY_FOR_REVIEW",
+        project_id="synthetic-oscillator-output-path",
+        observed=observed,
+        netlist_sha256=None,
+    )
+
+    report = evaluate(
+        coach.project_id,
+        coach,
+        DesignLintPolicy(oscillator_output_path_map=path_map),
+    )
+    finding = next(item for item in report.findings if item.rule_id == RULE_ID)
+    run = next(item for item in report.mapped_check_runs if item.rule_id == RULE_ID)
+
+    assert report.status == "BLOCKED"
+    assert finding.evidence["map_sha256"] == (oscillator_output_path_map_sha256(path_map),)
+    assert run.status == "BLOCKED"
+    assert run.netlist_sha256 is None
+    assert run.map_sha256 == oscillator_output_path_map_sha256(path_map)
+    assert any(
+        "Restore a source-bound native netlist digest" in item for item in report.next_actions
     )
 
 

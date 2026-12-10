@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import ContractCoachReport
+from tests.connector_mapped_interface_support import interface_catalog_source_identity
 from tests.design_lint_fixtures.connector_mapped_other_named_rail import (
     native_return_board_coverage,
 )
@@ -27,13 +28,15 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
     pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
     pytest.mark.native_kicad,
     pytest.mark.slow,
 ]
 
 RULE_ID = "connector.mapped_interface_other_named_rail"
-FIXTURE_CASE = "ret-control"
-EXPECTED_SOURCE_SHA256 = "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7f3c3d70efa"
+FIXTURE_CASES = ("ret-control", "vmot-rail", "vminus-rail")
+EXPECTED_NET_NAMES = {"ret-control": "RET", "vmot-rail": "VMOT", "vminus-rail": "V-"}
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -44,7 +47,7 @@ EXPECTED_SOURCE_SHA256 = "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7
 @pytest.mark.parametrize(
     ("project", "version"), (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5"))
 )
-def test_native_single_other_pin_on_ret_is_reviewed_and_role_control_is_clean(
+def test_native_named_rail_labels_are_reviewed_and_role_control_is_clean(
     tmp_path: Path,
     project: str,
     version: str,
@@ -59,10 +62,17 @@ def test_native_single_other_pin_on_ret_is_reviewed_and_role_control_is_clean(
     )
 
     fixture_root = Path(__file__).resolve().parent / "fixtures/design_lint"
-    source = connector_return_fixture_sources(fixture_root)[FIXTURE_CASE]
-    assert source == fixture_root / "four-port-db9-returns/ret-control.kicad_sch"
-    assert hashlib.sha256(source.read_bytes()).hexdigest() == EXPECTED_SOURCE_SHA256
-    assert CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[FIXTURE_CASE] == EXPECTED_SOURCE_SHA256
+    fixture_sources = connector_return_fixture_sources(fixture_root)
+    expected_source_hashes = {
+        "ret-control": "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7f3c3d70efa",
+        "vmot-rail": "b8f6402249d6eb69b311366fc6c37192e2c0bd430c787fbe765c8d9f5f48a694",
+        "vminus-rail": "e8409c1cd2d25ef00762a4379ae58b3bc69a9be373e32c57dc94742601097478",
+    }
+    for fixture_case, expected_hash in expected_source_hashes.items():
+        source = fixture_sources[fixture_case]
+        assert source == fixture_root / "four-port-db9-returns" / f"{fixture_case}.kicad_sch"
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == expected_hash
+        assert CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[fixture_case] == expected_hash
 
     image = PINNED_NATIVE_KICAD_IMAGES[version]
     root, _ = synthetic_design_lint_project(
@@ -81,7 +91,7 @@ def test_native_single_other_pin_on_ret_is_reviewed_and_role_control_is_clean(
         project=project,
         image=config.image,
         log=log,
-        case_names=(FIXTURE_CASE,),
+        case_names=FIXTURE_CASES,
         stage_prefix="mapped-other-named-rail-native",
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
@@ -92,43 +102,54 @@ def test_native_single_other_pin_on_ret_is_reviewed_and_role_control_is_clean(
     )
     assert tuple(item["status"] for item in native_events) == ("START", "PASS")
     assert native_events[-1]["kicad_version"] == version
-    assert context.source_hashes == {FIXTURE_CASE: EXPECTED_SOURCE_SHA256}
+    assert context.source_hashes == expected_source_hashes
     assert_native_fixture_mounts(root, native_events[-1]["command_receipt"])
 
-    observed = context.observed_contracts[FIXTURE_CASE, "first"]
-    assert "7" in observed.component_pin_numbers["J1"]
-    assert observed.pin_functions["J1.7"] == "7"
-    assert (
-        context.normalized_netlist_hashes[FIXTURE_CASE, "first"]
-        == context.normalized_netlist_hashes[FIXTURE_CASE, "repeat"]
-    )
-    assert observed.nets["RET"].count("J1.7") == 1
+    for fixture_case, net_name in EXPECTED_NET_NAMES.items():
+        observed = context.observed_contracts[fixture_case, "first"]
+        assert "7" in observed.component_pin_numbers["J1"]
+        assert observed.pin_functions["J1.7"] == "7"
+        assert (
+            context.normalized_netlist_hashes[fixture_case, "first"]
+            == (context.normalized_netlist_hashes[fixture_case, "repeat"])
+        )
+        assert observed.nets[net_name].count("J1.7") == 1
 
-    fault_coverage = native_return_board_coverage(observed, other_pins=frozenset({"J1.7"}))
-    control_coverage = native_return_board_coverage(observed)
-    netlist_sha256 = hashlib.sha256(model_json_bytes(observed)).hexdigest()
-    coach = ContractCoachReport(
-        status="READY_FOR_REVIEW",
-        project_id="synthetic-native-mapped-other-rail",
-        observed=observed,
-        netlist_sha256=netlist_sha256,
-    )
-    fault = evaluate(
-        coach.project_id,
-        coach,
-        DesignLintPolicy(),
-        connector_coverage=fault_coverage,
-    )
-    control = evaluate(
-        coach.project_id,
-        coach,
-        DesignLintPolicy(),
-        connector_coverage=control_coverage,
-    )
-    fault_findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
-    control_findings = tuple(item for item in control.findings if item.rule_id == RULE_ID)
-    assert fault_coverage.status == control_coverage.status == "COMPLETE"
-    assert len(fault_findings) == 1
-    assert fault_findings[0].evidence["component_pin"] == ("J1.7",)
-    assert fault_findings[0].evidence["assigned_nets"] == ("RET",)
-    assert not control_findings
+        fault_coverage = native_return_board_coverage(observed, other_pins=frozenset({"J1.7"}))
+        control_coverage = native_return_board_coverage(observed)
+        assert fault_coverage.status == control_coverage.status == "COMPLETE"
+        assert fault_coverage.interface_catalog_path is not None
+        assert fault_coverage.interface_catalog_sha256 is not None
+        assert control_coverage.interface_catalog_path is not None
+        assert control_coverage.interface_catalog_sha256 is not None
+        netlist_sha256 = hashlib.sha256(model_json_bytes(observed)).hexdigest()
+        coach = ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic-native-mapped-other-rail",
+            observed=observed,
+            netlist_sha256=netlist_sha256,
+        )
+        fault = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(),
+            connector_coverage=fault_coverage,
+            current_interface_catalog_source_identity=interface_catalog_source_identity(
+                fault_coverage
+            ),
+        )
+        control = evaluate(
+            coach.project_id,
+            coach,
+            DesignLintPolicy(),
+            connector_coverage=control_coverage,
+            current_interface_catalog_source_identity=interface_catalog_source_identity(
+                control_coverage
+            ),
+        )
+        fault_findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
+        control_findings = tuple(item for item in control.findings if item.rule_id == RULE_ID)
+        assert len(fault_findings) == 1
+        assert fault_findings[0].evidence["component_pin"] == ("J1.7",)
+        assert fault_findings[0].evidence["assigned_nets"] == (net_name,)
+        assert not control_findings

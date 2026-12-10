@@ -398,7 +398,7 @@ intended requirement.
 - Use `catalog_lint` to run catalog metadata, implementation-owner, fixture
   reachability, and backlog-synchronization regressions without executing every
   lint theme: `python -I -m pytest -m 'design_lint and catalog_lint'`. Annotated
-  prerelease tags can select the same slice with `Lint-Area: catalog_lint`.
+  `Lint-Area: catalog_lint` tags also collect cross-rule gate-integrity tests.
 - The I2C address-map suite follows this layout: coverage, address collisions,
   strap decoding, and contract validation have separate test modules, with
   shared synthetic builders in `tests/design_lint_fixtures/i2c_addresses.py`.
@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 275 rules are implemented with synthetic regression coverage.
+The following 299 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 275 active rules.
+The catalog currently contains 299 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -445,6 +445,7 @@ skipped under prerelease policy.
 - `connector.footprint_peer_pin_metadata_open_outlier`
 - `connector.footprint_peer_pin_missing_metadata_assignment_divergence`
 - `connector.footprint_peer_pin_missing_metadata_open_outlier`
+- `connector.footprint_peer_pin_missing_metadata_all_open`
 - `connector.footprint_peer_pin_open_outlier`
 - `connector.footprint_named_power_input_open_outlier`
 - `connector.footprint_named_signal_input_open_outlier`
@@ -457,11 +458,16 @@ skipped under prerelease policy.
 - `connector.footprint_same_voltage_power_input_unanchored`
 - `connector.footprint_named_power_output_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence`
+- `connector.footprint_passive_supply_assignment_divergence`
+- `connector.footprint_passive_supply_open_outlier`
+- `connector.footprint_passive_supply_all_open`
+- `connector.footprint_passive_return_assignment_divergence`
 - `connector.footprint_named_power_input_all_open`
 - `connector.footprint_named_power_output_all_open`
 - `connector.footprint_named_signal_all_open`
 - `connector.footprint_peer_pin_all_open`
 - `connector.generic_peer_pin_all_open`
+- `connector.generic_peer_pin_open_outlier`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
 - `connector.peer_power_output_open_assignment`
@@ -517,6 +523,10 @@ skipped under prerelease policy.
 - `connector.mapped_interface_shield_on_supply_rail`
 - `connector.mapped_interface_power_contact_unassigned`
 - `connector.unconnected_power_input`
+- `connector.footprint_only_unconnected_power_input`
+- `connector.footprint_only_unconnected_power_output`
+- `connector.footprint_only_unconnected_passive_pin`
+- `connector.footprint_only_unconnected_signal_pin`
 - `connector.unconnected_power_output`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
@@ -568,6 +578,7 @@ skipped under prerelease policy.
 - `bus.i2c_signal_label_role_mismatch`
 - `bus.i2c_signal_on_named_rail`
 - `bus.i3c_signal_on_named_rail`
+- `bus.i3c_generic_connector_pair_review`
 - `bus.i3c_sda_scl_same_net`
 - `bus.i3c_unconnected_pin`
 - `bus.i2c_sda_scl_same_net`
@@ -589,6 +600,7 @@ skipped under prerelease policy.
 - `bus.rs485_data_direction_label_mismatch`
 - `bus.rs485_data_input_output_same_net`
 - `bus.rs485_generic_connector_pair_review`
+- `bus.debug_generic_connector_pair_review`
 - `bus.rs485_ab_same_net`
 - `bus.rs485_line_label_mismatch`
 - `bus.rs485_line_on_named_rail`
@@ -638,6 +650,7 @@ skipped under prerelease policy.
 - `bus.can_signal_on_named_rail`
 - `bus.can_line_on_named_rail`
 - `bus.ethernet_data_label_mismatch`
+- `bus.ethernet_generic_connector_pair_review`
 - `bus.ethernet_data_unconnected_pin`
 - `bus.ethernet_management_label_mismatch`
 - `bus.ethernet_management_unconnected_pin`
@@ -666,6 +679,7 @@ skipped under prerelease policy.
 - `oscillator.crystal_load_network_mismatch`
 - `power.regulator_feedback_mismatch`
 - `power.regulator_required_passive_topology_mismatch`
+- `power.series_capacitor_balance_review`
 - `interface.signal_divider_input_range_mismatch`
 - `filter.rc_corner_mismatch`
 - `pcb.decoupling_proximity`
@@ -701,6 +715,16 @@ skipped under prerelease policy.
 - `pcb.board_only_footprint`
 - `pcb.required_fitted_reference`
 - `pcb.touch_pad_reference_clearance`
+- `pcb.thermal_via_coverage`
+- `pcb.explicit_thermal_pad_scope_unreviewed`
+- `pcb.export_contact_identity`
+- `pcb.export_copper_open`
+- `pcb.export_copper_short`
+- `pcb.export_plated_span`
+- `pcb.export_return_domain`
+- `pcb.export_pin_relationship`
+- `pcb.export_uncontacted_copper`
+- `pcb.export_copper_no_d356_contact`
 - `connector.return_distribution`
 - `net.return_labels_without_pin_roles`
 - `mcu.stm32_cubemx_pin_map`
@@ -726,6 +750,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-356 native topology controls (2026-12-10):** Carry authored
+  `common_net`, `separate_nets`, `assigned`, and `unconnected` relationships
+  through exact native board and fabrication evidence. Keep copied D356 faults
+  localized and identical across CLI/MCP.
 - **LINT-352 exact pin-map relationship consistency (2026-12-08):** Reject
   contradictions between exact authored pin/net maps and explicit pin
   relationship requirements. Pending maps remain unknown; no topology or missing
@@ -743,6 +771,10 @@ standalone parity work when it closes a demonstrated feature regression.
   assignments with grounding, power-connectivity, and component-rating maps.
   External peer pins are unknown; pending and not-applicable maps create no
   assignments. Intentional separate reference domains remain valid.
+- **LINT-346 USB-C pin-map consistency (2026-12-08):** Compare exact USB-C
+  port and mapped-component pin/net assignments with grounding, power, and
+  component rating maps. Pending or not-applicable USB-C sections remain
+  unknown; the check does not infer shared-ground intent.
 - **LINT-345 control-input assignment consistency (2026-12-08):** Compare
   control endpoint and resistor-array pin/net assignments with grounding,
   power-connectivity, and component rating maps. Pending and not-applicable
@@ -784,6 +816,195 @@ standalone parity work when it closes a demonstrated feature regression.
   deterministic authored-requirement validation, not a connectivity heuristic
   or design-lint catalog rule. Focused conflict/control and existing pin
   contract and coverage tests passed (`20 passed`).
+- **LINT-327 all-open connector peers with missing role metadata
+  (2026-12-05, extended 2026-12-06):** A deterministic default-`REVIEW` heuristic compares fitted
+  connector peers when value, footprint, complete pin inventory, and native
+  symbol identity provide similarity evidence. Exact same-symbol instances now
+  qualify alongside distinct symbol aliases. It reports a pin left
+  open on every peer when role metadata is missing or unnamed on at least one,
+  available metadata agrees, and either another pin supplies one exact
+  common-net anchor or every scoped peer has the same exact native symbol ID
+  or exact nonempty `PART_ID`. The same-symbol and same-part paths cover
+  all-open contacts even when other pins are split across independent nets or
+  supply no common anchor. The evidence asks for
+  pinout and requirement review; it does not claim the contacts should be
+  connected. Focused synthetic and CLI/MCP parity
+  selection passed (`17 passed`); the digest-pinned Docker lane passed on
+  KiCad 10.0.0 and 10.0.5 (`2 passed`). Targeted architecture, catalog, and
+  fixture-registry selection passed (`13 passed`). Applicability was screened
+  on the clean public 0BSD KiCad-Test template at commit
+  `7c65f972d106d421108ea528e53acb45e9e9e6d3`. Three board projects produced
+  source-stable component netlists but no matching connector peer groups; one
+  schematic-only project was blocked because its netlist had no component
+  records, and two interface/wiring projects produced no netlist. This sample
+  had no eligible rule units or independent reviewer dispositions; it is not a
+  precision or reviewer-value result. The three existing source-hash-bound
+  native netlists were replayed after enabling same-symbol peers and still had
+  no matching groups or candidates; the other three projects still lacked
+  component-netlist evidence. The updated replay is in ignored receipt
+  `build/lint-327-public-template-same-symbol-recheck-20261205.json`.
+  A second read-only screen used the licensed public four-port USB hub at
+  [pinned revision `a6288e2`](https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674).
+  Two pinned KiCad 10.0.5 exports normalized to the same typed contract.
+  LINT-327 now recognizes J1–J4 as one exact-symbol peer group, but its
+  predicate stays quiet because all five pin roles are complete. The existing
+  default-`REVIEW` connector-role rule surfaced VBUS
+  assignments on separate `VUSB1`–`VUSB4` nets and the USB-A D+/D− per-port
+  nets. This is useful review coverage, not a confirmed defect: no independent
+  power-domain disposition was available. The schematic also assigns the
+  connector ground/shield contacts to common `GND`; copper continuity was not
+  evaluated. Source hashes, normalized output, and exact image are recorded in
+  the cohort trial and ignored receipt
+  `build/lint-327-public-usb-hub-same-symbol-recheck-20261205.json`; no project
+  source or netlist was copied into this checkout.
+- **LINT-328 connector inventory from standard footprint-library identity
+  (2026-12-06):** Connector coverage now includes custom symbols under unusual
+  references when the source-bound native netlist assigns a standard
+  `Connector` or `Connector_*` footprint. The report retains the exact
+  footprint library and name. The standard `TestPoint` library and ordinary
+  component libraries are controls; custom `Connector_TestPoint*` aliases are
+  also excluded. The native fixture uses the actual two-pin header and test-point
+  footprint files from the pinned KiCad images. This discovery applies only to
+  inventory coverage; electrical heuristics keep the existing connector identity
+  boundary. Synthetic fault/control and CLI/MCP parity tests pass, and the
+  digest-pinned Docker lane exercises the custom-footprint candidate and
+  test-point control on KiCad 10.0.0 and 10.0.5. It does not infer interface
+  role, pinout, or required connectivity; source-library aliases outside the
+  recognized families remain outside automatic discovery.
+- **LINT-329 terminal-block footprint inventory coverage (2026-12-06):**
+  Inventory-only discovery now also recognizes native footprint identities in
+  the standard `TerminalBlock` and `TerminalBlock_*` library families. Both
+  families appear in the packaged footprint trees of the pinned KiCad 10.0.0
+  and 10.0.5 images. The source-hashed synthetic fault assigns a custom symbol
+  under unusual reference `A8` to the actual
+  `TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal`
+  footprint; test-point and ordinary-library controls remain quiet. CLI/MCP
+  parity retains the exact footprint identity. This broadens connector
+  inventory coverage only; it does not change electrical connector heuristics,
+  infer a pinout or interface role, or require any pins to be connected. Other
+  footprint-library families remain outside automatic discovery unless a
+  project-authored interface review names them. Exact KiCad 10.0.0 and 10.0.5
+  images also contain separate `Socket`, `Battery`, `Jumper`, and `Display`
+  libraries. Standard-footprint negative controls keep those families outside
+  connector discovery: a family name alone does not establish an off-board
+  interface. Reviewed component and interface contracts remain the path for
+  applicable socket, battery, jumper, or display requirements.
+- **LINT-332 review-only contact footprint coverage (2026-12-06):** Standard
+  `Battery`, `Display`, `Jumper`, and `Socket` footprint identities now create
+  source-bound connector-inventory candidates. The family name does not assert
+  an off-board interface; it asks the project to provide an exact interface
+  map or a reasoned `not_applicable` disposition. These candidates remain
+  outside automatic connector electrical heuristics, including the
+  footprint-only open-pin rules. The native synthetic fault/control exports
+  use actual library footprints on both digest-pinned KiCad versions. The
+  control explicitly marks all four local components not applicable; the
+  source-bound inventory then passes. The focused typed-netlist test also maps
+  a battery contact pair to an authored supply/return interface and confirms
+  mapped-pin evidence remains source-bound. This closes a coverage blind spot
+  without inferring which components should connect or whether any contact is
+  an external interface.
+- **LINT-333 open generic passive pin on a footprint-only connector candidate
+  (2026-12-06):** The default-`REVIEW` rule localizes an unassigned native
+  passive pin only when the component has a source-matched `UNDECLARED`
+  standard connector or terminal-block footprint and a generic pin function.
+  It excludes DNP, named pins, stale or mismatched evidence, test-point and
+  ordinary footprints, and the Battery/Display/Jumper/Socket inventory-only
+  families. A passive type does not establish the contact's role or a required
+  connection. Synthetic controls cover connectivity, pin role, policy, exact
+  ignores, and CLI/MCP parity. The existing source-hashed native fault/control
+  pair now marks fault pin `A9.3` explicitly no-connect. The shared geometry
+  path attaches that exact marker as source-bound context, while both CLI and
+  MCP preserve the same REVIEW; ambiguous matches are ignored. The updated
+  native pair passes on digest-pinned KiCad 10.0.0 and 10.0.5. This adds
+  pin-local review evidence alongside component-level coverage; it does not
+  claim a defect or PCB continuity.
+- **Single open passive pin on a recognized connector audit (2026-12-06; no
+  new lint):** The tooling-owned native inventory fault includes a standard
+  `Connector_Generic:Conn_01x02` with both generic passive contacts open.
+  The source-bound `UNDECLARED` connector inventory already retains each exact
+  pin number, generic function, passive type, and empty net assignment. The
+  digest-pinned native lane now asserts this evidence on KiCad 10.0.0 and
+  10.0.5. A standalone open-passive rule would repeat that inventory evidence
+  without identifying a required connection; peer rules already add context
+  when comparable connectors provide assignment evidence. No distinct
+  detection gain was demonstrated, so explicit connector and connectivity
+  requirements remain the path for required pin assignments.
+- **Generic connector power-input peer coverage audit (2026-12-05):** No new
+  lint rule was warranted. `connector.unconnected_power_input` already reviews
+  each open generic native `power_in` pin, while
+  `connector.peer_pin_assignment_divergence` reviews different assignments on
+  exact-symbol generic peers. The named power-input rules cover their guarded
+  alias cases. Added a synthetic split-assignment fault/common-net control and
+  a mixed-open case confirming the typed pin finding takes precedence over a
+  duplicate peer-outlier prompt. Findings remain `REVIEW`; separate supply
+  nets are not inferred to be wrong or joined. The focused connector and
+  catalog/architecture selection passed 124 tests, catalog integrity passed
+  19 tests, and the pinned Docker connector-power lane passed for KiCad 10.0.0
+  and 10.0.5 (2 passed, 27 deselected; 269 seconds setup). The native export
+  used tooling-owned synthetic fixtures. Other connectors without comparable
+  native identity or a reviewed peer scope still need project-authored pinout
+  requirements for deterministic comparison.
+- **Unnamed split-return peer regression (2026-12-05):** No new rule was
+  warranted. `connector.peer_pin_assignment_divergence` already reviews fully
+  assigned, conflicting connector peers when native pin-function metadata is
+  absent or generic. The synthetic DB9 abstraction now uses unnamed functions
+  on pins 7 and 9 for both the split-net fault and common-net control. The rule
+  emits findings for both split pins and stays quiet for the common-net
+  control; the report still shows `REVIEW` for incomplete role metadata. The
+  focused selector passed four synthetic cases, and digest-pinned Docker
+  exports passed the fault/control pair on KiCad 10.0.0 and 10.0.5 (`2
+  passed`). This verifies schematic net assignments only; it does not establish
+  that returns must be common or prove PCB copper continuity. The fixtures are
+  tooling-owned and contain no external project source.
+- **LINT-326 connected pin-function evidence on return-bearing components
+  (2026-12-05):** Required grounding now checks connected pins present in the
+  native component inventory when another pin on that component has a
+  recognized return function. Missing or unnamed native role metadata must be
+  explicitly assigned to a ground domain or dispositioned by exact
+  `reviewed_unclassified_pins` rationale. It does not guess the pin role.
+  Synthetic fault/control, CLI/MCP parity, and a dedicated digest-pinned native
+  missing-role fault/control pass. Applicability across public board examples
+  remains unmeasured.
+- **LINT-324 passive return assignments split across matching connector peers
+  (2026-12-05):** The default-off review adds passive-return function,
+  connector-peer, and common-anchor context when matching peers assign separate
+  nets. Focused synthetic fault/control, CLI/MCP parity, selector, architecture,
+  and exact-version native fixtures pass. Docker exports passed on pinned KiCad
+  10.0.0 and 10.0.5. This is contextual review coverage; it does not establish
+  that returns must be connected. Applicability and reviewer value remain
+  unmeasured.
+- **LINT-322 passive supply contact open on a similar peer (2026-12-05):** The
+  default-off rule adds exact peer identity, passive pin-type, common-anchor,
+  and assignment evidence for a supported VCC/VDD/VBUS function assigned on
+  one matching connector and left open on another. It complements the broader
+  repeated-pin review; it is not an independent detection claim. Synthetic
+  fault/control, policy, order-stability, CLI/MCP parity, catalog/selector, and
+  exact-version native fault/control coverage pass. Docker exports passed on
+  pinned KiCad 10.0.0 and 10.0.5. Applicability and reviewer value remain
+  unmeasured.
+- **LINT-319 I3C generic connector pair review (2026-11-08):** The focused
+  synthetic, CLI/MCP parity, catalog, tag-selection, and architecture selection
+  passed 211 tests. The exact-native Docker lane passed both pinned KiCad
+  10.0.0 and 10.0.5 parameters, repeating exports for the synthetic fault and
+  control sources. The public KiCad-Test examples at `ed89536` contain no
+  explicit I3C signal functions, so they provide no applicability or reviewer
+  value measurement for this rule.
+- **Focused revalidation (2026-11-10):** The nine generic-interface lint suites
+  selected 54 fast synthetic tests; the separate CLI/MCP selector passed 10
+  cases. Digest-pinned Docker lanes passed 25 native cases across the USB, CAN,
+  I2C, SPI, UART, RS-485, debug, Ethernet, I3C, numeric-peer, thermal-via, and
+  exposed-pad checks. The focused thermal suites passed 28 synthetic and 12
+  parity tests; the combined interface and thermal architecture selection
+  passed 37 tests. The marker architecture check now protects separate fast,
+  parity, and native selectors. These results confirm current-tree regression
+  behavior and exact-version repeatability; they do not measure field
+  precision, reviewer effort, or electrical approval.
+- **LINT-289–294 focused family verification (2026-11-08):** The six USB,
+  CAN, I2C, SPI, UART, and RS-485 generic-connector gates passed a combined
+  48-test synthetic/CLI-MCP selector, 12 exact-native Docker cases (two KiCad
+  versions per rule), and 90 architecture checks. This verifies the registered
+  synthetic behavior and exact-version execution, not field precision or
+  reviewer value.
 - **LINT-293 generic UART connector pair review:** When native U/IC TX/RX
   functions with compatible electrical directions share two distinct nets with
   generic contacts on a complete connector, ask whether the connector belongs
@@ -803,18 +1024,24 @@ standalone parity work when it closes a demonstrated feature regression.
   metadata, ambiguous assignments, and partial or same-net triads stay quiet.
   It does not infer connector identity, chip-select/power/return requirements,
   off-board wiring, or PCB continuity. Synthetic fault/control checks, CLI/MCP
-  parity, and repeatable exact-native exports on KiCad 10.0.0/10.0.5 pass;
-  field applicability and reviewer value remain unmeasured.
+  parity, and repeatable exact-native exports on KiCad 10.0.0/10.0.5 pass. The
+  current focused synthetic/CLI-MCP selector passed 8 tests; both Docker
+  native parameters also passed. Field applicability and reviewer value remain
+  unmeasured.
 - **LINT-291 generic I2C connector pair review:** A complete connector with
   generic `Pin_N` contacts on both exact SDA/SCL nets of a fitted, completely
   inventoried U/IC endpoint prompts for pinout review. A source-matched map or
   reviewed `NOT_APPLICABLE` disposition suppresses it. Named pins, DNP parts,
   incomplete metadata, and ambiguous or one-sided assignments stay quiet.
   The prompt does not infer connector purpose or common grounds and does not
-  prove bus topology, off-board wiring, or PCB continuity. Synthetic fault and
-  named-role control schematics are registered for repeated digest-pinned
-  KiCad 10.0.0/10.0.5 export; real-board applicability and reviewer value are
-  unmeasured.
+  prove bus topology, off-board wiring, or PCB continuity. The focused
+  synthetic/CLI-MCP selection passed 8 tests, and Docker native acceptance
+  passed both digest-pinned KiCad 10.0.0 and 10.0.5 fault/control cases with
+  repeatable source-hashed exports. A source-only pre-screen of all six public
+  template example schematics at commit `ed89536f0dbbcb013145af2994fef41b2250143`
+  found no SDA/SCL pin-function declarations or I2C role text, so that example
+  set cannot exercise this rule. This was not a native replay; real-board
+  applicability and reviewer value remain unmeasured.
 - **LINT-290 generic CAN connector pair review:** A complete connector with
   generic `Pin_N` contacts on both exact CANH/CANL nets of a fitted,
   completely inventoried U/IC endpoint prompts for pinout review. A
@@ -859,8 +1086,11 @@ standalone parity work when it closes a demonstrated feature regression.
   assignments prompt `REVIEW`; matching categories do not assert that contacts
   must be tied. Negative, return, shield, sense, detection, monitoring,
   feedback, switching, enable, status, and multiple-rail names stay out of this
-  inference. Findings include the normalized category and each matched native
-  pin function. An all-open `USB_VBUS`/`SERIAL_VBUS` group with a shared return
+  inference. Short control/status qualifiers `EN` and `PG` are included in
+  those exclusions, so `USB_VCC`/`SERIAL_VCC_EN` and
+  `USB_3V3`/`SERIAL_3V3_PG` remain separate roles. Findings include the
+  normalized category and each matched native pin function. An all-open
+  `USB_VBUS`/`SERIAL_VBUS` group with a shared return
   anchor also prompts review; its common-supply control stays clear, and the
   generic unconnected-power rule does not duplicate it. CLI/MCP parity covers
   split, compound-to-exact, and all-open cases. Source-hashed native
@@ -953,9 +1183,10 @@ standalone parity work when it closes a demonstrated feature regression.
   map can mark a generic contact `other` while its only assigned net has a
   recognized supply or return-like label. The default REVIEW localizes that
   map/assignment for inspection without inferring the pin role, required
-  connectivity, or shared return domains. Synthetic fault/control, policy,
-  hash-seed, and exact-version native export coverage use the same
-  source-hashed tooling-owned DB9 schematic.
+  connectivity, or shared return domains. Exact `V-` and `VMOT` labels are
+  supply-like review clues; compound signal names remain controls. Synthetic
+  fault/control, policy, hash-seed, and exact-version native export coverage
+  use source-hashed tooling-owned DB9 schematics.
 - **LINT-212 mapped supply contact on a return-labeled net:** A complete,
   source-matched interface can classify a generic connector pin as `supply`
   while its only assigned net has a bounded return-like label. The default
@@ -2359,7 +2590,7 @@ is not a reason by itself to expand its scope or change its default policy.
 
 #### LINT-001 — Report contract and interface coverage gaps
 
-- **Status:** Implemented v5. Reports preserve coverage separately from
+- **Status:** Implemented v6. Reports preserve coverage separately from
   electrical findings. The same bounded connector identity feeds inventory
   coverage and connector pin, power-input, decoupling, return-anchor, and USB-C
   heuristics; an exact project-reviewed interface reference can extend those
@@ -2375,14 +2606,20 @@ is not a reason by itself to expand its scope or change its default policy.
   catalog pin to an exported component pin. Every unlisted symbol pin needs a
   reason. `connector_inventory_review` records the project owner's basis for
   checking the full schematic interface inventory. Native KiCad netlist
-  evidence supplies symbol identity, pin numbers, pin functions, and net
-  assignments. The report names `UNDECLARED`, `INCOMPLETE`, and `STALE`
+  evidence supplies symbol identity, pin numbers, pin functions, footprint
+  identity, and net assignments. The report names `UNDECLARED`, `INCOMPLETE`, and `STALE`
   references and unaccounted/unknown interface and symbol pins. Missing scope
   review or an empty `UNASSESSED` scope keeps the lane at `REVIEW`; an explicit
   inventory review can confirm a project with no external connectors.
   Connector candidates are discovered by the bounded numeric `J`, `P`, `X`,
-  and `CN` reference-prefix scan and by standard `Connector`/`Connector_*`
-  symbol-library identities, excluding `Connector:TestPoint*`; project-reviewed
+  and `CN` reference-prefix scan, standard `Connector`/`Connector_*`
+  symbol-library identities excluding `Connector:TestPoint*`, and standard
+  `Connector`/`Connector_*` or `TerminalBlock`/`TerminalBlock_*`
+  footprint-library identities in the source-bound native netlist, excluding
+  connector and terminal-block test-point aliases; the standard `TestPoint`
+  library is outside those families. The footprint clue expands inventory
+  coverage only and retains its exact library/name as report evidence; it does
+  not broaden connector electrical heuristics. Project-reviewed
   interface references are also included in connector pin, missing-return,
   power-rail, and USB-C candidate checks. For inventory coverage, each
   project-reviewed custom connector additionally brings every instance with
@@ -2400,8 +2637,9 @@ is not a reason by itself to expand its scope or change its default policy.
   appears on the schematic or uses a recognized reference prefix or library
   family. Custom aliases and third-party symbol libraries remain outside the
   automatic scan unless one instance with the same native symbol has a
-  project-owned interface review; this expands inventory coverage but does
-  not infer roles for an unreviewed peer. `UNASSESSED`
+  project-owned interface review or a recognized standard connector footprint;
+  the footprint clue expands inventory coverage but does not infer roles for
+  an unreviewed component. `UNASSESSED`
   means the scan found no candidate and no review declaration; without an
   inventory review basis it keeps the lane at `REVIEW`. The basis is a
   project-owned assertion, not proof that the schematic contains every
@@ -2420,7 +2658,15 @@ is not a reason by itself to expand its scope or change its default policy.
   references, missing catalog records, a missing inventory review, and the
   `UNASSESSED` no-candidate state. A reviewed custom connector brings other
   instances with the same symbol into coverage while an unrelated custom
-  symbol stays outside that inferred group. A typed-netlist test and CLI/MCP
+  symbol stays outside that inferred group. The dedicated
+  `tests/test_connector_footprint_inventory_coverage.py` suite covers unusual
+  references with standard connector footprints, exact footprint evidence,
+  test-point and ordinary-footprint controls, and the unchanged boundary of
+  electrical connector heuristics. Its CLI/MCP parity suite confirms the same
+  source-bound coverage report on both surfaces, and
+  `tests/test_ci_hosted_connector_inventory_native.py` repeats the custom
+  footprint fault and test-point control with the exact KiCad 10.0.0 and 10.0.5
+  Docker images. A typed-netlist test and CLI/MCP
   parity confirm that an omitted peer remains `UNDECLARED`; this new discovery
   case is stable under mapping-order changes, and an explicit
   `not_applicable` disposition closes the sibling coverage gap. It does not
@@ -2731,6 +2977,13 @@ is not a reason by itself to expand its scope or change its default policy.
   pytest item and two version subtests. The test revalidated repeated native
   exports and the expected split-return review and common-return control.
   Hosted acceptance for the current branch is not recorded.
+- **Focused local Docker rerun (2026-11-07):** The source-bound DB9 grounding
+  and pin-connectivity contract suite passed on digest-pinned KiCad 10.0.0 and
+  10.0.5 (`2 passed, 2 deselected`). The split-return fault failed the
+  common-return requirement and passed the intentionally isolated requirement;
+  the common-return control showed the inverse results. Each export repeated
+  deterministically. This validates the current local worktree only; hosted
+  acceptance is not recorded.
 - **Hosted scoped-gate confirmation (2026-10-11):** The connector-focused
   prerelease tag `v0.5.0rc123` (commit `371dc42`, GitHub Actions run
   `38205232934`) passed with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. Its
@@ -2828,6 +3081,11 @@ is not a reason by itself to expand its scope or change its default policy.
   `38139244092`, including the new synthetic nine-contact split-return case.
   No native fixture switch was needed because this addition expanded
   regression coverage without changing the analyzer.
+- **Source-evidence selection (2026-12-06):** Re-ran the exact-version
+  DB9 heuristic fault/control lane on the pinned KiCad 10.0.0 and 10.0.5 Docker
+  images (`2 passed`). The suite now carries the `evidence_lint` marker in
+  addition to its connector and return-path markers, so native export and
+  source-hash regressions can be selected directly. No product source was used.
 - **Done:** The new default-review finding is catalogued, source-bound to exact
   pin/net evidence, independently configurable, and exercised by synthetic
   fault/control, exact-version native export, and CLI/MCP parity checks. No
@@ -3377,6 +3635,19 @@ is not a reason by itself to expand its scope or change its default policy.
   status and direct reviewers to the per-check results. This keeps gate status
   distinct from the status of individual native commands; it does not weaken
   evidence acceptance.
+- **Native connector-inventory source binding (2026-12-05):** The native
+  inventory fixture now binds every `ConnectorCoverageReport` to the normalized
+  typed native-netlist digest and asserts that binding before recording a
+  receipt. Raw XML digests remain alongside the normalized identity because
+  KiCad 10.0.5 emits repeatable typed netlists with timestamp-varying raw XML.
+  The old `unittest.TestCase` wrapper is now a pytest parameterization over the
+  exact KiCad 10.0.0 and 10.0.5 template toolchains; its focused Docker run
+  passed (`2 passed`). The test verifies fault/control inventory coverage,
+  report digest, source hash, exact fixture mounts, and netlist binding. This
+  strengthens evidence and test selection without changing connector
+  classification or electrical policy. Pytest marker, theme, and tag-selection
+  architecture checks passed (`107 passed`); Ruff, formatting, Rumdl, and the
+  scoped diff check passed.
 - **Next:** Reopen only when a new enabled check family lacks an observable
   outcome or a fixture demonstrates that a configured check can be skipped
   silently. Connector peer-pin coverage closes the identified gap without
@@ -3616,7 +3887,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 275 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 299 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -7937,11 +8208,13 @@ control are documented in the
 - **Unsupported-topology coverage:** When one unmapped multi-pin component has
   assigned native pins on both connector-side and PHY-side nets for both
   D+/D−, the typed coverage report records the endpoint pair, component
-  identity, inventory size, port group, and exact component pins/net names.
-  This is coverage-only evidence: it does not claim that the component passes
-  USB data, count the pair as a supported path, or create an electrical
-  finding. Other unsupported arrangements can remain unreported. A current
-  exact project-authored map remains necessary to evaluate this topology.
+  identity, inventory size, port group, exact component pins/net names, and
+  the connector and PHY reference-net assignments. This is coverage-only
+  evidence: it does not claim that the component passes USB data, count the pair
+  as a supported path, require the references to be common, or create an
+  electrical finding. Other unsupported arrangements can remain unreported. A
+  current exact project-authored map remains necessary to evaluate this
+  topology.
 - **Fixtures:** Synthetic split-reference fault and common-reference control,
   including native `UD+`/`UD−` PHY-pin aliases and a VSS return pin whose native
   electrical type is `unspecified`; a matching common-reference control and a
@@ -9044,13 +9317,19 @@ control are documented in the
   member shares one nonempty native `PART_ID`, matching nonempty value and
   footprint, a complete identical pin-number inventory, and matching nonempty
   native function and electrical-type metadata for every pin. Apply the
-  existing generic-function outlier/divergence predicates per pin. Skip DNP
-  instances, incomplete identity/inventory/metadata, ambiguous multi-net
-  assignments, and groups reduced below two peers by reviewed peer scope.
+  existing generic-function outlier/divergence predicates per pin. Numeric-only
+  native pin functions are also eligible for fully assigned contacts when a
+  separate pin in the same peer scope provides one exact common-net anchor;
+  numeric open contacts remain with LINT-316. Skip DNP instances, incomplete
+  identity/inventory/metadata, ambiguous multi-net assignments, unanchored
+  numeric assignments, and groups reduced below two peers by reviewed peer
+  scope.
 - **Boundary:** A shared `PART_ID` and matching metadata identify a comparison
   candidate. They do not prove the contacts have the same system role or must
-  share a net. Keep project-authored connector and connectivity contracts as
-  the authority for required bonds, common supplies, and intentional isolation.
+  share a net. A common-net anchor supports comparison only; it does not define
+  target-pin intent. Keep project-authored connector and connectivity contracts
+  as the authority for required bonds, common supplies, and intentional
+  isolation.
 - **Fixtures:** The pytest fault leaves J2.2 unassigned while J1.2 is assigned;
   its control assigns both peer pins to one synthetic return. Typed tests and
   the exact-version native lane also cover two assigned contacts on distinct
@@ -9066,6 +9345,12 @@ control are documented in the
   `db6f556278611edb21a66f8445f7dfc3a2e456a63783dc3d1e8a79a56a69d478`; the
   split-assignment fault is
   `8530bab2ac3537a821be48321e9bb713aa8b2933d714902cc5a30fb4168fa192`.
+- **Numeric-only assigned contacts:** Additional native synthetic fixtures
+  exercise a numeric-function minority assignment and a tied divergence, each
+  with a separate exact common-net anchor. The control/no-anchor tests ensure
+  the review depends on the anchor; numeric open contacts continue to produce
+  only the dedicated LINT-316 finding. These cases use the existing numeric
+  peer fixture set and do not store product schematics.
 - **Incremental value:** Adds comparison across symbol aliases that exact-symbol
   grouping cannot see. It does not expand broad similarity matching: identity
   and all-pin metadata must agree, and each result remains subject to the
@@ -9143,8 +9428,8 @@ control are documented in the
   the placed identity. Projects can select `review`, `block`, or `off`.
 - **Priority:** P1 source consistency at the fabrication handoff.
 - **Predicate:** Compare case-insensitive component references from the
-  source-bound native schematic netlist and KiCad PCB snapshot schema 12, 13,
-  or 14. For
+  source-bound native schematic netlist and supported KiCad PCB footprint
+  snapshot schemas 12 through 18. For
   each non-DNP schematic component with a nonempty assigned footprint, report
   a missing-placement candidate when no native board reference matches. When a
   board footprint is present, report a second candidate if its exact
@@ -9691,7 +9976,7 @@ control are documented in the
 
 - **Status:** Implemented as `pcb.schematic_pcb_value_mismatch`, default
   `REVIEW`, using source-bound schematic values and native PCB footprint values
-  from snapshot schema 13 or later.
+  from supported snapshot schemas 13 through 18.
 - **Priority:** P1 fabrication-handoff consistency. The schematic component
   value and board footprint value can drift after separate edits or an
   incomplete board update.
@@ -9713,7 +9998,7 @@ control are documented in the
 - **Evidence:** Findings bind the netlist, board, native snapshot, KiCad
   version, image, and probe digests. Snapshot schema 12 remains supported for
   footprint inventory and population checks; it keeps value coverage blocked
-  until schema 13 or later is captured.
+  until a supported snapshot schema from 13 through 18 is captured.
 - **Fixtures:** Synthetic unit cases cover changed base and named-variant value
   text, matching trimmed values, DNP and incomplete-reference controls,
   incomplete variant exports, case sensitivity, ordering, policy modes, and
@@ -9738,9 +10023,9 @@ control are documented in the
 #### LINT-113 — Schematic pin and PCB pad net assignments differ
 
 - **Status:** Implemented as `pcb.schematic_pcb_pad_net_mismatch`, default
-  `REVIEW`, using the native schematic netlist and PCB pad snapshot schema 12
-  or 13. Project policy can choose `block` or `off`; exact reviewed findings
-  use the existing ignore lifecycle.
+  `REVIEW`, using the native schematic netlist and supported PCB pad snapshot
+  schemas 12 through 18. Project policy can choose `block` or `off`; exact
+  reviewed findings use the existing ignore lifecycle.
 - **Priority:** P1 source consistency. Separate schematic and board edits can
   leave a connected schematic pin's same-numbered PCB pad unassigned or on a
   different net, or assign a PCB net to a pin the schematic exports as
@@ -11843,28 +12128,33 @@ control are documented in the
   blank, or KiCad unnamed (`~`) metadata on at least one peer, agreement among
   all available function and electrical-type values, at least one exact
   single-net assignment, and at least one open peer. All assigned peers must
-  use the same exact net. A separate pin in the same scope must have one exact
-  common net assignment.
+  use the same exact net. Require a separate exact common-net anchor, or—when
+  no anchor exists—one exact shared nonempty PART_ID across every peer.
 - **Policy boundary:** The candidate defaults to REVIEW. Similar symbols,
-  metadata, assignments, and an anchor do not prove the pin roles match or that
-  the open pin should connect. Project policy can retain REVIEW, disable the
-  rule, block on it, or exact-fingerprint-ignore a finding. Project-authored
-  pinout and connectivity contracts remain authoritative. The heuristic does
-  not establish PCB copper or off-board continuity.
-- **Evidence:** Tooling-owned fault and common-net control tests cover the
+  metadata, assignments, an anchor, and PART_ID do not prove the pin roles
+  match or that the open pin should connect. PART_ID only admits a no-anchor
+  REVIEW prompt; it is not electrical evidence. Project policy can retain
+  REVIEW, disable the rule, block on it, or exact-fingerprint-ignore a finding.
+  Project-authored pinout and connectivity contracts remain authoritative.
+  The heuristic does not establish PCB copper or off-board continuity.
+- **Evidence:** Tooling-owned fault and control tests cover the
   missing-function case, same-role metadata, conflicting available metadata,
-  missing anchor, common target, all-open target, ambiguity, incomplete pin
-  inventory, DNP exclusion, source-matched peer scopes, deterministic output,
-  policy overrides, exact ignores, and CLI/MCP parity. Separate source-hashed
-  [native schematic fixtures](../tests/fixtures/design_lint/connector-footprint-peer-missing-metadata-open-native/README.md)
-  exercise an explicit no-connect fault and common-net control on KiCad 10.0.0
-  and 10.0.5; both version-parameterized tests passed locally on 2026-10-22.
-  The fixtures contain no product source or cohort fixture. Reviewer precision
-  and field value remain unmeasured.
+  missing anchor with absent or mismatched PART_ID, common target, all-open
+  target, ambiguity, incomplete pin inventory, DNP exclusion, source-matched
+  peer scopes, deterministic output, policy overrides, exact ignores, and
+  CLI/MCP parity. Source-hashed synthetic fixtures cover both an anchored
+  partial-open fault/control and a PART_ID-scoped no-anchor fault/common-target
+  control in the pinned KiCad 10.0.0 and 10.0.5 native lane. No product source
+  or cohort fixture is used. On 2026-12-06, the focused lint/evidence slice
+  passed 25 tests, with the two Docker cases skipped in that run; the pinned
+  Docker lane then passed both exact-version cases. Catalog and architecture
+  checks passed 75 tests. Reviewer precision and field value remain
+  unmeasured.
 - **Focused selection:**
 
   ```sh
   python -I -m pytest tests/test_connector_footprint_peer_missing_metadata_open.py \
+    tests/test_connector_footprint_peer_missing_metadata_open_part_id.py \
     -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_missing_metadata_open_outlier")'
   ```
 
@@ -13520,7 +13810,8 @@ control are documented in the
 
   ```sh
   .venv/bin/python -I -m pytest tests/test_connector_supply_domain_net_sharing.py \
-    -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
+    tests/test_design_lint_mcp_parity_connector_supply_domains.py \
+    -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.mapped_supply_domains_share_net")'
 
   KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
     tests/test_ci_hosted_connector_returns.py \
@@ -13659,6 +13950,20 @@ control are documented in the
     -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.return_supply_scope_singleton")'
   ```
 
+- **Exact-native source-binding correction (2026-12-05):** A local Docker run
+  found that the mixed-interface fixture lane created connector coverage
+  without binding it to the exact exported netlist digest and current interface
+  catalog identity. Evaluation correctly rejected the stale map, so the lane
+  was not exercising its intended return and peer scopes. The lane now binds
+  both digests for the fault, common, all-open, and separate-scope cases and
+  checks them before evaluation. The digest-pinned KiCad 10.0.0 and 10.0.5
+  runs passed (`2 passed`); split/all-open returns retained REVIEW evidence,
+  common returns stayed quiet, the separate-scope control stayed quiet across
+  groups, native exports were repeatable, and ERC reported no errors.
+  The focused synthetic return-role, scope, and peer selections passed
+  (`12 passed`), catalog fixture/integrity checks passed (`5 passed`), and
+  Ruff, formatting, Rumdl, and the scoped diff check passed.
+
 #### LINT-209 — Courtyard-to-edge DRC rule coverage
 
 - **Status:** Implemented as the opt-in, default-review coverage rule
@@ -13764,7 +14069,8 @@ control are documented in the
 - **Predicate:** For a fitted connector with complete, source-matched interface
   coverage and a current catalog digest, emit a REVIEW candidate when a generic
   or missing native pin function mapped as `other` has exactly one assigned net
-  whose label matches the narrow supply vocabulary or a bounded return token.
+  whose label matches the narrow supply vocabulary, exactly `V-` or `VMOT`, or
+  a bounded return token.
   DNP, named-function, multiply assigned, stale, incomplete, digestless, and
   unrelated-net cases are excluded.
 - **Boundary:** This is naming evidence for review. It does not change the
@@ -13772,12 +14078,13 @@ control are documented in the
   contacts to share a net, or declare return domains common. It does not prove
   PCB copper continuity, off-board wiring, or physical bonding. Projects can
   use the normal rule mode and exact-ignore controls.
-- **Fixtures:** Synthetic cases cover `+5V`, `VBUS`, `GND`, `0V`, and `RET`,
-  unrelated data, explicit return/supply maps, named native functions, DNP,
-  stale and incomplete coverage, multiply assigned pins, block/off/ignore, and
-  deterministic input reordering. Exact KiCad 10.0.0 and 10.0.5 exports reuse
-  the source-hashed tooling-owned `ret-control` schematic; the fault maps J1.7
-  as `other` and the control maps the same pin as `return`.
+- **Fixtures:** Synthetic cases cover `+5V`, `VBUS`, `GND`, `0V`, `RET`, exact
+  `V-`, exact `VMOT`, compound-name negative controls, unrelated data, explicit
+  return/supply maps, named native functions, DNP, stale and incomplete
+  coverage, multiply assigned pins, block/off/ignore, and deterministic input
+  reordering. Exact KiCad 10.0.0 and 10.0.5 exports use the source-hashed
+  tooling-owned `ret-control`, `vmot-rail`, and `vminus-rail` schematics; the
+  fault maps J1.7 as `other` and the control maps the same pin as `return`.
 - **Incremental-value test:** A single `RET_USB` label with one generic mapped
   `other` pin triggers this localized rule while the existing
   `net.return_labels_without_pin_roles` group rule stays quiet. The assignment
@@ -13853,22 +14160,24 @@ control are documented in the
 - **Predicate:** For a fitted connector with complete, source-matched
   interface coverage and a current catalog digest, emit a REVIEW candidate
   when a generic or missing native pin function mapped as `signal` has exactly
-  one assigned net whose label matches the narrow supply vocabulary or a
-  bounded return token. DNP, named-function, multiply assigned, stale,
-  incomplete, digestless, and unrelated-net cases are excluded.
+  one assigned net whose label matches the narrow supply vocabulary, exactly
+  `V-` or `VMOT`, or a bounded return token. DNP, named-function, multiply
+  assigned, stale, incomplete, digestless, and unrelated-net cases are
+  excluded.
 - **Boundary:** This is a heuristic review clue. Signal contacts can be
   intentionally strapped to a rail, and a net label does not prove voltage or
   electrical function. The rule does not alter project intent, select a net,
   prove a wiring defect, or establish PCB copper continuity, external wiring,
   or physical bonding. Project policy can keep review mode, set `block` or
   `off`, or ignore a finding by exact fingerprint.
-- **Fixtures:** Synthetic cases cover bounded return and supply labels,
-  ordinary-net and mapped-role controls, named native functions, DNP, stale,
-  incomplete, digestless, and multiply assigned evidence, policy and exact
-  ignores, stable ordering, and a four-connector map mutation that localizes
-  one pin without changing the native netlist. Exact KiCad 10.0.0 and 10.0.5
-  exports reuse the source-hashed tooling-owned `ret-control` schematic; the
-  fault maps J1.7 as `signal` and the control maps it as `return`.
+- **Fixtures:** Synthetic cases cover bounded return and supply labels, exact
+  `V-` and `VMOT`, compound-name negative controls, ordinary-net and mapped-role
+  controls, named native functions, DNP, stale, incomplete, digestless, and
+  multiply assigned evidence, policy and exact ignores, stable ordering, and a
+  four-connector map mutation that localizes one pin without changing the
+  native netlist. Exact KiCad 10.0.0 and 10.0.5 exports reuse the source-hashed
+  tooling-owned `ret-control` schematic; the fault maps J1.7 as `signal` and
+  the control maps it as `return`.
 - **Incremental-value test:** The synthetic and exact-native fault/control
   cases emit only for the generic source-matched signal contact on `RET`; the
   return-role map is quiet. This checks an independently authored interface
@@ -14713,6 +15022,15 @@ control are documented in the
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`; unit tests, Pyright, Windows typing,
   wheel/source builds, and the external-project playtest passed. Package and
   preview jobs were skipped under prerelease policy.
+- **Four-port split-return follow-up (2026-12-05):** A tooling-owned synthetic
+  J1–J4 case assigns pins 7 and 9 to four separately named `0V PWM 1`–`4`
+  nets. `net.numbered_returns` reports the exact pin/net memberships at its
+  default `REVIEW` mode; the regression covers project `block`, `off`, and
+  exact-fingerprint ignore dispositions. The source-hashed native fault and
+  common-return control passed repeated digest-pinned Docker exports on KiCad
+  10.0.0 and 10.0.5 (`4 passed, 2 deselected`). This is a suspicious-name
+  review clue, not a claim that these returns must be joined. No external or
+  proprietary project source was used.
 
 #### LINT-280 — Review matching compound connector supply roles
 
@@ -14731,19 +15049,35 @@ control are documented in the
   use their existing categories. Distinct categories such as `VBUS` and `VCC`
   remain separate. A compound candidate is suppressed when return, shield,
   negative-polarity, sense, detection, monitoring, feedback, switching,
-  enable, status, or multiple rail-category tokens make its role ambiguous.
+  enable (including `EN`), power-good (`PG`), status, or multiple
+  rail-category tokens make its role ambiguous.
 - **Boundary:** A matching category is a review clue, not proof that the
   contacts should share a net. The check does not establish bonding,
   isolation, off-board wiring, or PCB copper continuity. Project-specific
   intent remains in authored connector and grounding contracts.
-- **Evidence:** Synthetic tests cover split and open `USB_VBUS`/`SERIAL_VBUS`
-  assignments, a both-open compound supply fault with a shared return anchor,
-  a common-net control, distinct rails, negative and compound role exclusions,
-  and mapping-order stability. The both-open case has a focused CLI/MCP parity
-  check and does not duplicate `connector.unconnected_power_input`. The
-  source-hashed native compound connector fixture carries the split supply
-  fault/control and keeps separate return and shield controls. Both exact KiCad
-  10.0.0 and 10.0.5 lanes pass; no new surface operation was added.
+- **Evidence:** Synthetic tests cover split and open `USB_VBUS`/`SERIAL_VBUS` assignments, a
+  both-open compound supply fault with a shared return anchor, a common-net control, distinct rails,
+  negative and compound role exclusions, and mapping-order stability. The both-open case has a
+  focused CLI/MCP parity check and does not duplicate `connector.unconnected_power_input`. The
+  source-hashed native compound connector fixture carries the split supply fault/control and keeps
+  separate return and shield controls. Separate tooling-owned controls cover `EN` and `PG`
+  qualifiers through CLI/MCP parity and a focused native test that exports only the two cases on
+  exact KiCad 10.0.0 and 10.0.5. These names are not grouped as supply peers; their common-net
+  control also stays quiet. The focused selector passed 27 synthetic/parity tests; Docker passed
+  both exact-version native cases with repeated, source-matched netlist exports. Source hashes and
+  case boundaries are recorded in the
+  [compound-qualifier fixture note](../tests/fixtures/design_lint/connector-power-control-qualifiers/README.md).
+  No new surface operation was added.
+- **Focused native command:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
+    tests/test_connector_compound_power_qualifiers_native.py \
+    -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.repeated_pin_function")'
+  ```
+
 - **Hosted acceptance (2026-11-05):** Tag `v0.5.3rc444` passed GitHub Actions
   run `42060470089`. The rule-scoped installed-wheel gate ran with both
   `KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1` and
@@ -16009,6 +16343,14 @@ control are documented in the
 
 - **Status:** Detailed source audits, feature trials, and public applicability
   screens are maintained in the [cohort trial register](DESIGN_LINT_COHORT_TRIALS.md).
+  The v3.0.2 name-boundary comparison corrected a bounded `AVSS`/`DVSS`
+  return-token omission. A new synthetic and exact-version native test confirms
+  that the power-pin role check uses opposite native pin functions as contextual
+  evidence on an otherwise unclassified `COM` net; `COM` remains excluded from
+  the global return-name classifier. The built-in `power.kicad_sym` in both
+  pinned KiCad 10.0.0 and 10.0.5 images has no literal `COM` symbol; custom
+  project power-symbol semantics remain project-specific. Negative-source `VSS`
+  handling remains deferred.
 - **Purpose:** Compare each candidate feature against synthetic faults, valid
   controls, and the existing baseline. Record detection, review, and maintenance
   gains separately; do not adopt a framework wholesale or infer real-board
@@ -16222,6 +16564,8 @@ control are documented in the
 
 - **Status:** Implemented as `power.regulator_feedback_mismatch`; synthetic
   regression-tested in the shared design-lint service and CLI/MCP parity lane.
+  Optional tolerance and resistor-temperature corner evaluation is implemented
+  when both resistor records and their supporting bases are authored.
 - **Inspiration:** [kicad-happy](https://github.com/aklofas/kicad-happy)
 - **Cohort evidence:** Current project documentation describes a deterministic
   extraction step, regulator feedback-divider calculations, part-family Vref
@@ -16236,19 +16580,32 @@ control are documented in the
   checks native pin inventory and connectivity, DNP state, recognized direct
   resistors touching the feedback node, source-bound values, and
   `Vout = Vref * (1 + Rupper/Rlower)`. Reported nominal bounds use observed
-  resistor values and the authored Vref range.
+  resistor values and the authored Vref range. When both mapped resistors have
+  an authored maximum tolerance and basis, the report also calculates the
+  conservative independent-corner output interval and records those inputs.
+  When both resistors have authored maximum absolute linear TCR, body-temperature
+  bounds, reference temperature, and separate bases, the report calculates the
+  independent tolerance-and-temperature output corners. The resistor-body
+  bounds must include self-heating.
 - **Incremental-value test:** A synthetic upper-resistor mutation leaves the
   existing power source/load membership check at PASS while the new lint
   reports OUT_OF_RANGE with the resistor values, mapped nodes, equation,
-  output interval, target range, and project basis. The local source/load
+  output interval, target range, and project basis. A second synthetic case
+  keeps nominal output within target while explicit resistor corners fall
+  outside it, with a wider-target control that contains both corners. The local source/load
   membership check has no setpoint predicate. A project-specific SPICE model
   may evaluate the output independently; that model-dependent comparison and
   the cohort tool's runtime were not benchmarked.
 - **Boundary:** Only the mapped conventional non-inverting two-resistor DC
   divider is evaluated. Do not infer device type, topology, or Vref from an IC
   name. Alternate topologies and fixed-output regulators need separate
-  authored profiles and supported equations. Nominal value ranges do not model
-  resistor tolerance. The check does not prove stability, compensation,
+  authored profiles and supported equations. Nominal resistor ranges remain
+  nominal; tolerance-corner calculation runs only if both independent bounds
+  and their bases are explicitly authored. Those bounds are not independently
+  verified. Temperature-corner results assume a linear TCR bound over the
+  authored body-temperature range, use independent resistor extremes, and do
+  not verify the evidence, model correlation, or infer operating temperatures.
+  The check does not prove stability, compensation,
   startup, load response, device ratings, copper continuity, or PCB feedback
   routing. Extra recognized fitted direct resistors touching FB make coverage
   incomplete; resistor arrays and unrecognized branches are not detected.
@@ -16256,17 +16613,33 @@ control are documented in the
   wrong output/reference net; stale regulator identity; changed resistor value;
   unsupported value; DNP resistor; extra direct fitted resistor on FB;
   compensation capacitor; unmapped fixed-output control; and a non-finite
-  arithmetic range that must report incomplete coverage. Tooling-owned native
+  arithmetic range that must report incomplete coverage. Tolerance fixtures
+  cover incomplete authored bounds, a nominal-pass/tolerance-fail fault, and a
+  wider-target control. Temperature fixtures cover a nominal-pass/temperature-
+  corner-fail fault, zero-TCR inclusive boundaries, narrower temperature bounds,
+  and incomplete netlist evidence. Tooling-owned native
   control, out-of-range-value, and split-feedback fixtures now exercise the
   authored map against repeated KiCad 10.0.0/10.0.5 netlist and ERC exports.
+  The tolerance-only failure also runs against the source-hashed native
+  control schematic at both pinned KiCad versions. The temperature-corner
+  failure reuses that same synthetic source at both pinned versions with only
+  the independently authored TCR and resistor-temperature requirement changed.
   The native lane checks exact source hashes, mapped pin nets and functions,
   resistor values, output calculations, and the target rule's no-finding
   control. Aggregate reports may contain unrelated advisory findings; the lane
   does not establish datasheet truth or analog performance.
 - **Done:** Typed project map, source-bound coverage report, review/block/off
-  policy, catalogued rule, CLI/MCP parity, and an explicit synthetic baseline
-  test are implemented. No external cohort source, dependency, or private
-  project fixture was imported.
+  policy, catalogued rule, CLI/MCP parity, and explicit nominal, tolerance, and
+  temperature-corner synthetic tests are implemented. No external cohort
+  source, dependency, or private project fixture was imported.
+- **Verification (2026-11-07):** Focused regulator and determinism selections
+  passed 30 tests; six native cases were skipped in that non-Docker run and
+  then all six passed in the digest-pinned Docker lane across KiCad 10.0.0 and
+  10.0.5. Catalog, fixture, selector, marker, model-owner, and size architecture
+  checks passed 172 tests. CLI/MCP parity passed one test using the separate public template
+  checkout. Scoped Pyright reported zero errors or warnings; Ruff, formatting,
+  and the documented JSON configuration example passed. No full-suite run is
+  claimed.
 
 #### LINT-037 — Project-scoped first-order RC filter review
 
@@ -17028,7 +17401,9 @@ control are documented in the
   passed twice on each pinned KiCad 10.0.0 and 10.0.5 image with the same exact
   4/15 coverage result, a 0.3 fault threshold, and a 0.25 control threshold. A
   separate native via-hole fixture repeats an exact 2799/4000 coverage result
-  on both versions with 0.75 fault and 0.5 control thresholds. A new synthetic
+  on both versions with 0.75 fault and 0.5 control thresholds. A schema-2
+  opt-in reports 1/1 on the same native snapshots and names the exact endpoint
+  via on both KiCad versions. A new synthetic
   narrow-void pair uses a 0.65 fixture threshold to distinguish its continuous
   control from a 0.2 mm midpoint notch. Installed KiCad 10.0.6 compatibility
   evidence measured `2799/4000` and `2399/4000`, respectively; the hosted
@@ -17040,12 +17415,15 @@ control are documented in the
   track-to-reference-plane screen with a minimum track length and covered
   fraction. Its manual examples use 5 mm and 0.9; these are not copied as
   defaults. A kicad-happy changelog entry records a false positive when a
-  route's own via antipad was counted as a plane gap. This check currently
-  counts that clearance as uncovered too. It now annotates a mapped endpoint
-  via whose center falls inside a same-net reference-zone hole, but does not
-  claim the hole belongs to that via; synthetic model and native regressions
-  preserve the known review false-positive instead of claiming it as new defect
-  detection. See
+  route's own via antipad was counted as a plane gap. The default map still
+  counts that clearance as uncovered and reports the endpoint-via context.
+  Schema 2 now allows a project-authored opt-in to exclude only the centerline
+  interval inside a unique, convex, center-aligned,
+  near-circular native hole at an exact single-via track endpoint. This is a
+  declared measurement assumption, not proof that the hole belongs to the via.
+  Schema 1 cannot enable it; nonmatching and merged holes remain uncovered.
+  Synthetic and pinned native regressions check both default and opt-in scores.
+  See
   [pcb-inspector's manual](https://github.com/takzen/pcb-inspector/blob/main/MANUAL.md)
   and [kicad-happy's changelog](https://github.com/aklofas/kicad-happy/blob/main/CHANGELOG.md).
   The separate pinned kicad-happy `GP-001` runtime trial under LINT-031 misses
@@ -17060,19 +17438,22 @@ control are documented in the
   It records an exact rational covered fraction per reference layer; for a
   track between two copper layers, a below-threshold finding is emitted only
   when both adjacent layers miss the authored threshold. The project also
-  supplies the minimum segment length. Arc, absent-layer, missing-track, and
-  no-adjacent-layer cases remain visible as incomplete coverage.
+  supplies the minimum segment length. A schema-2 project opt-in excludes the
+  matching centered endpoint-via interval from the measured denominator and
+  records the via ID. Arc, absent-layer, missing-track, and no-adjacent-layer
+  cases remain visible as incomplete coverage.
 - **Boundary:** This measures centerline geometry only. It does not infer which
   ground domain or reference net a signal should use, inspect trace-width
   overlap or electromagnetic return fields, prove that the plane connects to
   endpoint pads, or establish current capacity, emissions, continuity, or
-  electrical performance. Hole and clearance regions count as uncovered;
-  the expected antipad around the signal's own via can lower a short segment's
-  score. The report adds possible endpoint-via context when a mapped via center
-  falls inside a same-net reference-zone hole, but does not establish hole
-  ownership or remove the interval from the score. Intentionally split planes
-  can also prompt review. It defaults to `review` and supports `block`, `off`,
-  and exact reasoned ignores.
+  electrical performance. By default, hole and clearance regions count as
+  uncovered. A schema-2 project map may explicitly exclude a uniquely matched
+  convex, center-aligned, near-circular native hole interval at a single-via
+  route endpoint; the report names the via and preserves the opt-in in evidence.
+  This geometric predicate does not establish ownership. Merged, offset,
+  irregular, ambiguous, and non-via holes remain uncovered. Intentionally split
+  planes can also prompt review. It defaults to `review` and supports `block`,
+  `off`, and exact reasoned ignores.
 - **Fixtures:** Exact rational hole-subtraction and threshold controls;
   adjacent-layer and wrong-net controls; inner-layer two-sided coverage;
   split-zone gap with REVIEW plus explicit alternate-reference-net control;
@@ -17080,16 +17461,30 @@ control are documented in the
   missing track/layer and unsupported arc controls; configured fault/control;
   project policy; a known signal-via-antipad review false-positive with a
   shifted-hole control that leaves the measured score unchanged; native via
-  antipad, endpoint-contact, and hole-context controls on KiCad 10.0.0 and 10.0.5;
+  antipad, endpoint-contact, and hole-context controls on KiCad 10.0.0 and
+  10.0.5;
   a native two-layer 0.2 mm narrow-void fault/control lane is configured for
-  the same pinned versions; source-bound report equality through CLI and MCP.
+  the same pinned versions; default versus schema-2 via-antipad measurement on
+  KiCad 10.0.0 and 10.0.5; centered-hole opt-in, unrelated-gap, schema-1,
+  square-hole, merged-hole, ambiguous-hole, and entire-track-exclusion controls;
+  off-center near-circular hole with its center still inside the hole and a
+  measured 3/5 track fraction; source-bound report equality through CLI and
+  MCP.
   No proprietary board or project fixture is used.
-- **Remaining:** The center-in-hole annotation is context, not proof of via
-  ownership; a synthetic merged-clearance regression now confirms that a hole
-  containing an unrelated via remains fully uncovered and is not attributed to
-  the endpoint via. The finding explicitly says the contours do not identify
-  which clearance created a merged hole. Keep counting those intervals as
-  uncovered and keep this rule review-only. Synthetic split-plane and branch
+- **Focused extension (2026-12-05):** The synthetic selector passed all five
+  via-exclusion tests. An off-center near-circular hole remains uncovered even
+  when it contains the endpoint via center; the track retains its measured
+  `3/5` coverage and no exclusion attribution. Multiple matching native hole
+  candidates remain uncovered, and excluding the entire measured segment
+  leaves coverage `INCOMPLETE` with the via identity retained.
+- **Remaining:** Via-clearance exclusion is opt-in and geometry-based; it
+  still does not prove hole ownership. Synthetic merged-clearance and
+  ambiguous-hole regressions confirm those geometries remain fully uncovered
+  and are not attributed to the endpoint via. Continue treating ambiguous or
+  merged clearance geometry as uncovered, keep this rule review-only, and
+  gather reviewed public examples before considering broader hole-shape
+  support.
+  Synthetic split-plane and branch
   controls now verify the mapped-net comparison and per-segment localization.
   Short tracks below the authored minimum are always listed in both report
   surfaces. The new per-requirement `review_excluded_short_tracks` option can
@@ -17543,8 +17938,12 @@ control are documented in the
   10.0.5 export coverage. The same rule reports a `REVIEW` when exact mapped
   output/enable endpoints form a closed topology cycle even if the project's
   declared dependency graph is acyclic. Project adoption remains an owner
-  decision. Numeric timing checks are deferred until an approved source
-  requirement supplies exact limits and operating conditions.
+  decision. Electrical transient cases now support opt-in threshold-to-threshold
+  delay checks using project-authored expressions, thresholds, edges, search
+  starts, and time bounds. This is a reusable simulation check; it does not yet
+  connect `power_sequence_map` endpoints to model vectors. Map-based timing lint
+  remains deferred until an approved source requirement supplies exact limits
+  and operating conditions.
 - **Cohort input:** kicad-happy documents `PS-001` as a power-sequencing
   dependency-graph check based on regulator output and enable-pin connections.
   The pinned [detector implementation][kicad-happy-sequence-detector]
@@ -17581,11 +17980,20 @@ control are documented in the
   `rail-a`/`rail-b` REVIEW while its declared dependency graph remains acyclic.
   Exact source hashes and canonical netlist hashes are retained in the
   [native fixture record](../tests/fixtures/design_lint/power-sequence-native/README.md).
+- **Transient-delay smoke:** A synthetic two-pulse model was run through the
+  source-bound `run_case` path using ngspice 47 built in a temporary Docker
+  image from the checksum-pinned upstream source archive. The selected 2.5 V
+  and 1.65 V rising events measured a 0.975 ms interval; the amplitude, delay,
+  and waveform-coverage checks passed. This validates execution and result
+  parsing for the sample model, not a regulator, PCB, or physical power
+  sequence.
 - **Remaining:** A missing map or omitted stage remains a coverage question;
   the cycle prompt needs exact mapped endpoint records and cannot discover the
-  relevant regulator set. Evaluate a separate numeric timing contract only
-  when an approved source schema explicitly supplies exact thresholds, units,
-  tolerances, operating conditions, and boundary controls.
+  relevant regulator set. The reusable simulation delay measurement is
+  documented in [electrical transient timing checks](ELECTRICAL_TRANSIENT_TIMING.md).
+  Evaluate a separate numeric map-level timing contract only when an approved
+  source schema explicitly supplies exact thresholds, units, tolerances,
+  operating conditions, and boundary controls.
 - **Boundary:** Never decide that a project needs sequencing from a processor
   keyword or `EN`/`PG` pin name alone. A schematic cannot prove ramp timing,
   startup under load, firmware states, supervisor thresholds, brownout
@@ -18023,6 +18431,10 @@ control are documented in the
   USB fixture inventory assertion; follow-up commit `be2649d` added the already
   registered `intentional-isolation-boundary` case, and the rerun passed. Source
   hashes and repeated native exports are recorded in the fixture README.
+  A local recheck on 2026-12-09 passed the exact collector and emitter pytest
+  selectors separately (11 passed and two native cases skipped per rule), the
+  combined tagged interface/power slice (26 passed, including both Docker
+  versions), and the active-interface source/test-map architecture check.
   Measure applicability and false-positive behavior on approved
   nonconfidential projects before considering any policy promotion.
 
@@ -18488,43 +18900,43 @@ reviewable candidate. “Adopted” means an independent local implementation ha
 synthetic tests; it does not mean a cohort tool was benchmarked or that its
 engineering advice applies to every design.
 
-| Concept                                                | Source input                                                                                       | Local disposition and next evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Multiple global or hierarchical labels on one net      | kicad-happy `LB-001`                                                                               | Deferred after a partial exact-version trial: KiCad 10.0.0/10.0.5 ERC reports both distinct labels and the canonical net name for a synthetic alias fault; a repeated-name control is quiet. The candidate runtime and reviewer-time benefit were not measured. See the detailed disposition and fixture record below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Repeated connector supply/return functions             | Existing native-netlist patterns and the return-disconnect scenario                                | Adopted as review candidates in LINT-001/002 and synthetic-tested. Exact common, bonded, or isolated intent still belongs in project contracts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Numbered positive supply rail names                    | User's similar-connector power-pin scenario                                                        | LINT-040 adds a bounded, explicitly delimited net-name grouping hint for generic or numeric connector pin functions. Intentional isolation and independent sources remain valid; the feature is review-only and not a cohort runtime benchmark.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Connector return-contact distribution                  | kicad-happy reports a signal-to-ground contact ratio                                               | LINT-038 adopted as an optional project threshold over explicit interface pin roles; synthetic fault/control tests distinguish the ratio question from missing-return and repeated-return findings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| I2C pull-ups and responder addresses                   | kilint and kicad-happy rule families                                                               | LINT-010/033 provide direct-resistor, authored rail-to-input voltage-limit, and address checks. LINT-042 adds a review prompt for likely U/IC responders omitted from the authored address map, based on native SDA/SCL pin functions. Array channels and collisions have synthetic controls. Optional pull-up feasibility requires project-authored voltage, capacitance, sink-current, and timing bounds; it does not model internal pulls or unreviewed off-board loading.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| I2C pull-up feasible resistance window                 | kicad-happy rise-time metrics; NXP UM10204 §7.1; TI SLVA689                                        | LINT-010 derives a lower resistance bound from authored rail maximum, VOL limit, and minimum sink current, plus an upper bound from authored capacitance and rise-time limit. Source-bound controls cover both sides and an empty window; exact CLI/MCP results match. This is an idealized RC calculation over reviewed inputs, not a capacitance extraction, tolerance analysis, or waveform measurement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| MOSFET operating-state terminal stress                 | kicad-tools 0.21.1 `component-stress`                                                              | LINT-073 uses the cohort trial as a requirements lead and defers its analyzer because the trial passed DNP and changed-part controls. The local `mosfet_stress` contract checks exact three-pin identity and role mapping, required-state potential intervals, and VDS/VGS utilization; synthetic parity, retained-receipt, and digest-pinned KiCad 10.0.0/10.0.5 acceptance passed on 2026-10-02. The native lane validates synthetic source and calculation behavior, not device suitability.                                                                                                                                                                                                                                                                                                                                                                                    |
-| I2C pull-up rail families                              | kicad-happy bus voltage/pull-up summaries; NXP UM10204                                             | LINT-059 prompts when visible fitted pull-up paths use different recognized rail-name families across SDA/SCL. It does not resolve rail values, assert incompatibility, or replace project-authored endpoint voltage limits. Same-family aliases, DNP devices, custom names, and unmodeled pull-up circuits have controls or explicit boundaries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| SPI participant and CS review                          | kicad-happy `detect_sensor_interfaces` and `validate_spi_bus`                                      | LINT-052 compares bounded SPI-like native pin functions with the source-hashed project roster; it prompts for review when a likely participant is unlisted or no roster exists. Exact-version native exports on KiCad 10.0.0/10.0.5 preserve prefixed SCLK/COPI/CIPO/NSS functions and distinguish an absent-roster prompt from a complete-roster control. Pinned source inspection found that sensor peers are listed by shared extracted nets but not compared with authored membership; its CS detector covers pull-up topology. LINT-045 separately implements the CS-bias prompt. The inventory is a clue, not proof that a device belongs on that bus.                                                                                                                                                                                                                       |
-| Unmapped cross-supply digital peers                    | kicad-happy `VM-001`                                                                               | LINT-066 implements default-REVIEW prompts for recognized SPI and UART/USART TX-to-RX peers using complete native pin-type and exact voltage-explicit supply-label evidence. It does not infer incompatibility; complete exact LINT-061 maps take over covered links. Synthetic fault/control and CLI/MCP parity pass. SPI repeated native exports pass on pinned KiCad 10.0.0/10.0.5; UART repeated local KiCad 10.0.6 exports pass and the pinned-version lane is configured. A source-informed GPIO-to-regulator-EN anti-control now protects the protocol-only boundary; this does not measure field false-positive rates. See both fixture notes.                                                                                                                                                                                                                             |
-| CAN peer pair net asymmetry                            | kicad-happy v2.2.1 CAN protocol checks; repeated native CAN pin assignments                        | LINT-067 prompts when fitted complete CANH/CANL pairs share one exact schematic net but diverge on the other. It is a review-localization hint, not a determination that the pairs must be joined. Synthetic same-pair, one-side split, separate-bus, and DNP controls plus repeated native exports without ERC errors pass on KiCad 10.0.0/10.0.5; isolated-library warnings are recorded. The LINT-031 runtime trial emitted the same empty-net missing-termination message on control and fault and did not expose PR-003 in JSON. Reviewer effort and field false positives remain unmeasured.                                                                                                                                                                                                                                                                                 |
-| USB-C port role-map coverage                           | kicad-happy USB-C CC validation                                                                    | LINT-053 prompts when a connector exports both CC1/CC2 pin functions but is absent from the authored role map. Native exports on KiCad 10.0.0/10.0.5 prove this bounded pin-function field and mapped/unmapped behavior. A pinned v2.1.0 runtime trial recognized simple 56 kΩ source and 5.1 kΩ sink controls, but for an unknown role it emitted sink-specific missing-pull-down findings while reporting the role as unknown. It adds no unique coverage over the local role-map prompt and authored role checks; details and hashes are in the synthetic fixture notes.                                                                                                                                                                                                                                                                                                        |
-| LED current-limiter presence                           | kicad-happy `validate_led_resistors`, LR-001; LED audit `LA-AUD`                                   | LINT-048 keeps exact `Device:LED` direct positive-rail/return assignments as a review hint; LINT-063 prompts when a native output-capable pin directly shares an LED terminal and the other terminal is on a recognized rail. A read-only `LA-AUD` trial corroborates the simple direct-output case but misclassifies the parallel-resistor fault as `resistor_limited`; the local rule retains that finding. Native exports on KiCad 10.0.0/10.0.5 assert the parallel resistor shares both LED nets before testing. ERC, current, and electrical qualification remain open; exact cohort hashes and reports are in the synthetic fixture notes.                                                                                                                                                                                                                                  |
-| USB external series-resistor topology                  | kicad-happy PR-004; ST AN4879; TI TUSB2036 datasheet                                               | LINT-049 implements an opt-in exact connector-to-PHY path map. The source-backed integrated STM32 direct-path control and TI TUSB2036 27R control both pass; removing a mapped resistor is detected. The generic cohort rule prompts on both PHY classes, so its universal resistor assumption is not adopted. Native source-to-netlist regressions now pass synthetic direct, series, and bypass cases on KiCad 10.0.0 and 10.0.5. Native ERC and electrical qualification remain open.                                                                                                                                                                                                                                                                                                                                                                                           |
-| STM32CubeMX to KiCad MCU pin assignments               | jbmata/STM32-KiCad-Pin-Checker README and selected `ioc.py` source                                 | LINT-050 implements a configurable, source-hashed map from exact package pins to KiCad symbol pins, schematic nets, CubeMX signals, and labels. Service and CLI/MCP parity pass, as do repeated native exports on KiCad 10.0.0 and 10.0.5. The pinned trial found order-dependent PA13 suffix conflicts and ignored escaped PH0; local parsing rejects conflicts and accepts PH0. The candidate remains unadopted; GUI behavior and reviewer value were not measured. See LINT-031.                                                                                                                                                                                                                                                                                                                                                                                                |
-| IC power-pin DC-source path                            | kicad-happy `audit_power_pin_dc_paths`, PP-001                                                     | LINT-031's mapped wrong-rail follow-up shows PP-001 detects the ERC-clean synthetic fault when no map exists, while the valid path control is quiet. The project-authored LINT-055 map already catches it when supplied. LINT-056 adopts a configurable fallback REVIEW using a narrower explicit passive set; it does not copy the candidate's severity or “AC-coupled” diagnosis. External source recognition, custom paths, and broader false-positive behavior remain open.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Connector/capacitor-only net without visible DC anchor | kicad_skills `analog.no_dc_path`                                                                   | LINT-065 adds a default REVIEW when every fitted pin on a non-return net is a supported connector or capacitor and at least one of each is present. It does not trace DC paths and allows off-board/internal bias. Native KiCad 10.0.0/10.0.5 runs repeat the fault, output-driver control, and DNP-capacitor control; ERC is clean in all. The pinned cohort runtime duplicates the fitted fault, stays quiet on the output-driver control, and warns on the DNP control because it counts unpopulated C/J/P-prefixed symbols. No unique detection; see LINT-031. This is synthetic evidence, not field validation.                                                                                                                                                                                                                                                               |
-| Unmapped decoupled power-input source path             | kicad-happy `PP-001`                                                                               | LINT-056 uses native `power_in`, fitted capacitor-to-return evidence, recognized positive rails or `power_out` pins, and a bounded fitted path graph. It recognizes bidirectional passive elements and the exact bridged solder-jumper symbol, and traverses exact supported diodes in the source-to-load direction. It prompts REVIEW when no supported path is found and suppresses the prompt for endpoints covered by an authored LINT-055 map. The synthetic assigned-wrong-rail case is missed by the mapless baseline and native ERC; the check does not infer required connectivity or prove conduction.                                                                                                                                                                                                                                                                   |
-| IC decoupling-to-return coverage                       | kicad-happy `DO-DET`; kicad_skills `analog.missing_decoupling`                                     | LINT-046 emits a review prompt for a source-backed no-cap schematic whose `power_in` and `power_out` pins share `+3V3`; native KiCad 10.0.0/10.0.5 report no `power_pin_not_driven` violation. kicad-happy reports the no-cap fault and also synthetic source U2; kicad_skills duplicates the fitted fault/control result in `--no-cli` fallback mode. The kicad_skills DNP case stays quiet although native exports preserve the DNP flag and LINT-046 reports it. These trials add no unique detection; capacitor need/value, placement, and PCB return path remain open. See LINT-031 and the synthetic fixture record.                                                                                                                                                                                                                                                         |
-| External connector protection coverage                 | kicad-happy and ThomsonLint `EMC_ESD_001`                                                          | LINT-034 adopted as a source-bound per-pin coverage contract. Applicability is authored; clamp suitability and PCB return geometry remain unverified.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Crystal load network                                   | kicad-happy crystal analysis                                                                       | LINT-035 adopted for an explicitly mapped Pierce topology, nominal value ranges, and source-bound pins. Startup, tolerance, and placement are not established.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Adjustable regulator setpoint                          | kicad-happy feedback-divider analysis                                                              | LINT-036 adopted for a project-mapped two-resistor topology and reviewed reference range. No part-name inference or general converter model is used.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Reset/enable/boot default state                        | ThomsonLint `MS_RST_001`; kicad-happy control-signal review                                        | LINT-017 includes an exact project contract and an optional REVIEW hint for unassigned supported input pins; DNP parts are excluded. Read-only exports from public KiCad demo projects exercised recognized reset, enable, and boot aliases with native input types. These names remain clues and do not establish required polarity, bias, or successful runtime behavior.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| RC filter cutoff                                       | kicad-happy passive-network analysis                                                               | LINT-037 adopted as an explicitly mapped first-order source-bound review; a synthetic value mutation preserves connectivity and triggers a corner-range finding. Multi-stage and loaded networks need separate models.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Decoupling placement                                   | pcb-inspector, ThomsonLint, and kicad-happy EMC `DC-003`                                           | LINT-020 now optionally checks an authored maximum distance from an exact capacitor return pad to the nearest via in that pad's native copper component. The rule reports the via identity and measured geometry; it does not estimate loop inductance or require a via when the project omits the limit. KiCad 10.0.0/10.0.5 fixtures cover a connected via at the boundary, a moved-via fault, and unconnected nearby-via control. No cohort implementation or board fixture was imported.                                                                                                                                                                                                                                                                                                                                                                                       |
-| Mapped track-width screen                              | pcb-inspector power-width analysis; ThomsonLint thermal/power guidance                             | LINT-021 implements project-authored per-net minimum-width screening with native segment evidence. Zone-only nets remain incomplete; current, thermal, via, and plane analysis is deferred.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Adjacent reference-plane coverage                      | pcb-inspector `HEUR-GND-001`; kicad-happy `GP-001`                                                 | LINT-058 maps exact signal nets/layers and measures centerline fraction over adjacent same-net filled copper. The 5 mm/0.9 cohort example is not a default. A pinned kicad-happy `GP-001` run sampled only the endpoints of a 2 mm route and missed a 0.2 mm midpoint void; a pinned pcb-inspector `HEUR-GND-001` run detects the same fault and clears the control at a fixture-only 0.65 threshold, but reports the full segment affected and adds no unique detection. LINT-058's exact native geometry distinguishes the synthetic fault from its continuous control and reports endpoint-via clearance context while keeping those intervals uncovered; merged-hole ownership remains unknown. The hosted split-suite repeat passed. This review rule does not prove return-current continuity.                                                                               |
-| Differential-pair constraints                          | pcb-inspector and ThomsonLint `HS_DIFF_001`                                                        | LINT-022 comparison on synthetic boards showed KiCad 10.0.0/10.0.5 DRC catches configured width, gap, skew, and uncoupled-length faults; no pair finding appears without an authored rule. The tooling now audits project-authored limits against the exact source-bound active native rules. Independent geometry checking is deferred; no cohort implementation or board was imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Missing differential-pair review coverage              | pcb-inspector `HEUR-DIFF-001`                                                                      | LINT-031 measured a unique 0.50 mm skew warning without native pair rules, but its default 0.15 mm limit is not universal and it misses equal-length gap/uncoupled faults. LINT-041 adopts only a deterministic name-pattern prompt for an explicit project pair requirement; native geometry limits remain project-authored under LINT-022.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Switching-loop geometry                                | pcb-inspector and ThomsonLint buck hot-loop guidance                                               | LINT-023 reports a project-authored pad-center polygon proxy and same-island return-plane check. Native F.Cu, connected In1.Cu, and split In1.Cu synthetic fixtures pass on KiCad 10.0.0/10.0.5. LINT-039 captures why routed comparison needs explicit edge roles and unique route resolution; converter-topology coverage remains open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Schematic near-miss localization                       | kicad-sch-lint and KiDiff                                                                          | LINT-024 has eleven opt-in review rules. kicad-sch-lint text-overlap, text-over-wire, text-over-body, and wire-through-body trials each distinguish the synthetic graphical fault from its control while native ERC/netlist signatures remain unchanged. First-party text checks use bounded font envelopes; body checks use supported embedded symbol graphics and axis-aligned envelopes. LINT-044 scopes unsupported coverage to enabled rules. Public-template review found one unique J1 wire/body layout repeated in two examples; KiCad 10.0.6 ERC was clean, but neither project records intent, so the result is unresolved rather than a false-positive measurement. All rules remain default-off review hints; intentional overlaps, crossings, and T-shaped contacts remain possible, and no geometry auto-fix is allowed. Remaining fixture classes are listed there. |
-| Analyzer execution and skipped-check coverage          | kicad-happy v2.2.1 `checks_run`, `connectivity_graph_error`, and skipped conditional DRC reporting | LINT-076 adds source-bound execution receipts for the three mapped checks that lacked dedicated coverage. Its audit found no other current service gap that justifies a global per-rule ledger; reopen when a new check can skip without observable status. No cohort code or report format is imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Clock termination and driver topology                  | ThomsonLint `HS_CLK_001`; kicad_skills `analog.clock_no_series_resistor`                           | LINT-031 records the pinned no-CLI trial in LINT-075. It shows a useful direct-load hint but also an over-prompt on an authored direct-drive alternative and misses DNP/wrong-value components. Do not adopt a universal series-resistor rule. A source-bound path map remains conditional on reviewed part requirements and native evidence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ADC/op-amp protection and operating range              | ThomsonLint `AN_ADC_001` and analog rule families                                                  | Deferred as a generic rule. Device limits, source impedance, protection ratings, filter targets, and operating conditions need reviewed device-specific inputs; some protection coverage already belongs to LINT-034.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Universal ESD requirement for every connector          | ThomsonLint `EMC_ESD_001` and kicad-happy protection review                                        | Rejected as a universal blocking rule. LINT-034 instead requires an explicit per-pin protection or not-required decision for scoped external interfaces.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Concept                                                | Source input                                                                                       | Local disposition and next evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Multiple global or hierarchical labels on one net      | kicad-happy `LB-001`                                                                               | Deferred after a partial exact-version trial: KiCad 10.0.0/10.0.5 ERC reports both distinct labels and the canonical net name for a synthetic alias fault; a repeated-name control is quiet. The candidate runtime and reviewer-time benefit were not measured. See the detailed disposition and fixture record below.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Repeated connector supply/return functions             | Existing native-netlist patterns and the return-disconnect scenario                                | Adopted as review candidates in LINT-001/002 and synthetic-tested. Exact common, bonded, or isolated intent still belongs in project contracts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Numbered positive supply rail names                    | User's similar-connector power-pin scenario                                                        | LINT-040 adds a bounded, explicitly delimited net-name grouping hint for generic or numeric connector pin functions. Intentional isolation and independent sources remain valid; the feature is review-only and not a cohort runtime benchmark.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Connector return-contact distribution                  | kicad-happy reports a signal-to-ground contact ratio                                               | LINT-038 adopted as an optional project threshold over explicit interface pin roles; synthetic fault/control tests distinguish the ratio question from missing-return and repeated-return findings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| I2C pull-ups and responder addresses                   | kilint and kicad-happy rule families                                                               | LINT-010/033 provide direct-resistor, authored rail-to-input voltage-limit, and address checks. LINT-042 adds a review prompt for likely U/IC responders omitted from the authored address map, based on native SDA/SCL pin functions. Array channels and collisions have synthetic controls. Optional pull-up feasibility requires project-authored voltage, capacitance, sink-current, and timing bounds; it does not model internal pulls or unreviewed off-board loading.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| I2C pull-up feasible resistance window                 | kicad-happy rise-time metrics; NXP UM10204 §7.1; TI SLVA689                                        | LINT-010 derives a lower resistance bound from authored rail maximum, VOL limit, and minimum sink current, plus an upper bound from authored capacitance and rise-time limit. Source-bound controls cover both sides and an empty window; exact CLI/MCP results match. This is an idealized RC calculation over reviewed inputs, not a capacitance extraction, tolerance analysis, or waveform measurement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| MOSFET operating-state terminal stress                 | kicad-tools 0.21.1 `component-stress`                                                              | LINT-073 uses the cohort trial as a requirements lead and defers its analyzer because the trial passed DNP and changed-part controls. The local `mosfet_stress` contract checks exact three-pin identity and role mapping, required-state potential intervals, and VDS/VGS utilization; synthetic parity, retained-receipt, and digest-pinned KiCad 10.0.0/10.0.5 acceptance passed on 2026-10-02. The native lane validates synthetic source and calculation behavior, not device suitability.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| I2C pull-up rail families                              | kicad-happy bus voltage/pull-up summaries; NXP UM10204                                             | LINT-059 prompts when visible fitted pull-up paths use different recognized rail-name families across SDA/SCL. It does not resolve rail values, assert incompatibility, or replace project-authored endpoint voltage limits. Same-family aliases, DNP devices, custom names, and unmodeled pull-up circuits have controls or explicit boundaries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| SPI participant and CS review                          | kicad-happy `detect_sensor_interfaces` and `validate_spi_bus`                                      | LINT-052 compares bounded SPI-like native pin functions with the source-hashed project roster; it prompts for review when a likely participant is unlisted or no roster exists. Exact-version native exports on KiCad 10.0.0/10.0.5 preserve prefixed SCLK/COPI/CIPO/NSS functions and distinguish an absent-roster prompt from a complete-roster control. Pinned source inspection found that sensor peers are listed by shared extracted nets but not compared with authored membership; its CS detector covers pull-up topology. LINT-045 separately implements the CS-bias prompt. The inventory is a clue, not proof that a device belongs on that bus.                                                                                                                                                                                                                                                                                                                                                        |
+| Unmapped cross-supply digital peers                    | kicad-happy `VM-001`                                                                               | LINT-066 implements default-REVIEW prompts for recognized SPI and UART/USART TX-to-RX peers using complete native pin-type and exact voltage-explicit supply-label evidence. It does not infer incompatibility; complete exact LINT-061 maps take over covered links. Synthetic fault/control and CLI/MCP parity pass. SPI repeated native exports pass on pinned KiCad 10.0.0/10.0.5; UART repeated local KiCad 10.0.6 exports pass and the pinned-version lane is configured. A source-informed GPIO-to-regulator-EN anti-control now protects the protocol-only boundary; this does not measure field false-positive rates. See both fixture notes.                                                                                                                                                                                                                                                                                                                                                              |
+| CAN peer pair net asymmetry                            | kicad-happy v2.2.1 CAN protocol checks; repeated native CAN pin assignments                        | LINT-067 prompts when fitted complete CANH/CANL pairs share one exact schematic net but diverge on the other. It is a review-localization hint, not a determination that the pairs must be joined. Synthetic same-pair, one-side split, separate-bus, and DNP controls plus repeated native exports without ERC errors pass on KiCad 10.0.0/10.0.5; isolated-library warnings are recorded. The LINT-031 runtime trial emitted the same empty-net missing-termination message on control and fault and did not expose PR-003 in JSON. Reviewer effort and field false positives remain unmeasured.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| USB-C port role-map coverage                           | kicad-happy USB-C CC validation                                                                    | LINT-053 prompts when a connector exports both CC1/CC2 pin functions but is absent from the authored role map. Native exports on KiCad 10.0.0/10.0.5 prove this bounded pin-function field and mapped/unmapped behavior. A pinned v2.1.0 runtime trial recognized simple 56 kΩ source and 5.1 kΩ sink controls, but for an unknown role it emitted sink-specific missing-pull-down findings while reporting the role as unknown. It adds no unique coverage over the local role-map prompt and authored role checks; details and hashes are in the synthetic fixture notes.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| LED current-limiter presence                           | kicad-happy `validate_led_resistors`, LR-001; LED audit `LA-AUD`                                   | LINT-048 keeps exact `Device:LED` direct positive-rail/return assignments as a review hint; LINT-063 prompts when a native output-capable pin directly shares an LED terminal and the other terminal is on a recognized rail. A read-only `LA-AUD` trial corroborates the simple direct-output case but misclassifies the parallel-resistor fault as `resistor_limited`; the local rule retains that finding. Native exports on KiCad 10.0.0/10.0.5 assert the parallel resistor shares both LED nets before testing. ERC, current, and electrical qualification remain open; exact cohort hashes and reports are in the synthetic fixture notes.                                                                                                                                                                                                                                                                                                                                                                   |
+| USB external series-resistor topology                  | kicad-happy PR-004; ST AN4879; TI TUSB2036 datasheet                                               | LINT-049 implements an opt-in exact connector-to-PHY path map. The source-backed integrated STM32 direct-path control and TI TUSB2036 27R control both pass; removing a mapped resistor is detected. The generic cohort rule prompts on both PHY classes, so its universal resistor assumption is not adopted. Native source-to-netlist regressions now pass synthetic direct, series, and bypass cases on KiCad 10.0.0 and 10.0.5. Native ERC and electrical qualification remain open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| STM32CubeMX to KiCad MCU pin assignments               | jbmata/STM32-KiCad-Pin-Checker README and selected `ioc.py` source                                 | LINT-050 implements a configurable, source-hashed map from exact package pins to KiCad symbol pins, schematic nets, CubeMX signals, and labels. Service and CLI/MCP parity pass, as do repeated native exports on KiCad 10.0.0 and 10.0.5. The pinned trial found order-dependent PA13 suffix conflicts and ignored escaped PH0; local parsing rejects conflicts and accepts PH0. The candidate remains unadopted; GUI behavior and reviewer value were not measured. See LINT-031.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| IC power-pin DC-source path                            | kicad-happy `audit_power_pin_dc_paths`, PP-001                                                     | LINT-031's mapped wrong-rail follow-up shows PP-001 detects the ERC-clean synthetic fault when no map exists, while the valid path control is quiet. The project-authored LINT-055 map already catches it when supplied. LINT-056 adopts a configurable fallback REVIEW using a narrower explicit passive set; it does not copy the candidate's severity or “AC-coupled” diagnosis. External source recognition, custom paths, and broader false-positive behavior remain open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Connector/capacitor-only net without visible DC anchor | kicad_skills `analog.no_dc_path`                                                                   | LINT-065 adds a default REVIEW when every fitted pin on a non-return net is a supported connector or capacitor and at least one of each is present. It does not trace DC paths and allows off-board/internal bias. Native KiCad 10.0.0/10.0.5 runs repeat the fault, output-driver control, and DNP-capacitor control; ERC is clean in all. The pinned cohort runtime duplicates the fitted fault, stays quiet on the output-driver control, and warns on the DNP control because it counts unpopulated C/J/P-prefixed symbols. No unique detection; see LINT-031. This is synthetic evidence, not field validation.                                                                                                                                                                                                                                                                                                                                                                                                |
+| Unmapped decoupled power-input source path             | kicad-happy `PP-001`                                                                               | LINT-056 uses native `power_in`, fitted capacitor-to-return evidence, recognized positive rails or `power_out` pins, and a bounded fitted path graph. It recognizes bidirectional passive elements and the exact bridged solder-jumper symbol, and traverses exact supported diodes in the source-to-load direction. It prompts REVIEW when no supported path is found and suppresses the prompt for endpoints covered by an authored LINT-055 map. The synthetic assigned-wrong-rail case is missed by the mapless baseline and native ERC; the check does not infer required connectivity or prove conduction.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| IC decoupling-to-return coverage                       | kicad-happy `DO-DET`; kicad_skills `analog.missing_decoupling`                                     | LINT-046 emits a review prompt for a source-backed no-cap schematic whose `power_in` and `power_out` pins share `+3V3`; native KiCad 10.0.0/10.0.5 report no `power_pin_not_driven` violation. kicad-happy reports the no-cap fault and also synthetic source U2; kicad_skills duplicates the fitted fault/control result in `--no-cli` fallback mode. The kicad_skills DNP case stays quiet although native exports preserve the DNP flag and LINT-046 reports it. These trials add no unique detection; capacitor need/value, placement, and PCB return path remain open. See LINT-031 and the synthetic fixture record.                                                                                                                                                                                                                                                                                                                                                                                          |
+| External connector protection coverage                 | kicad-happy and ThomsonLint `EMC_ESD_001`                                                          | LINT-034 adopted as a source-bound per-pin coverage contract. Applicability is authored; clamp suitability and PCB return geometry remain unverified.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Crystal load network                                   | kicad-happy crystal analysis                                                                       | LINT-035 adopted for an explicitly mapped Pierce topology, nominal value ranges, and source-bound pins. Startup, tolerance, and placement are not established.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Adjustable regulator setpoint                          | kicad-happy feedback-divider analysis                                                              | LINT-036 adopted for a project-mapped two-resistor topology and reviewed reference range. No part-name inference or general converter model is used.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Reset/enable/boot default state                        | ThomsonLint `MS_RST_001`; kicad-happy control-signal review                                        | LINT-017 includes an exact project contract and an optional REVIEW hint for unassigned supported input pins; DNP parts are excluded. Read-only exports from public KiCad demo projects exercised recognized reset, enable, and boot aliases with native input types. These names remain clues and do not establish required polarity, bias, or successful runtime behavior.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| RC filter cutoff                                       | kicad-happy passive-network analysis                                                               | LINT-037 adopted as an explicitly mapped first-order source-bound review; a synthetic value mutation preserves connectivity and triggers a corner-range finding. Multi-stage and loaded networks need separate models.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Decoupling placement                                   | pcb-inspector, ThomsonLint, and kicad-happy EMC `DC-003`                                           | LINT-020 now optionally checks an authored maximum distance from an exact capacitor return pad to the nearest via in that pad's native copper component. The rule reports the via identity and measured geometry; it does not estimate loop inductance or require a via when the project omits the limit. KiCad 10.0.0/10.0.5 fixtures cover a connected via at the boundary, a moved-via fault, and unconnected nearby-via control. No cohort implementation or board fixture was imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Mapped track-width screen                              | pcb-inspector power-width analysis; ThomsonLint thermal/power guidance                             | LINT-021 implements project-authored per-net minimum-width screening with native segment evidence. Zone-only nets remain incomplete; current, thermal, via, and plane analysis is deferred.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Adjacent reference-plane coverage                      | pcb-inspector `HEUR-GND-001`; kicad-happy `GP-001`                                                 | LINT-058 maps exact signal nets/layers and measures centerline fraction over adjacent same-net filled copper. The 5 mm/0.9 cohort example is not a default. A pinned kicad-happy `GP-001` run sampled only the endpoints of a 2 mm route and missed a 0.2 mm midpoint void; a pinned pcb-inspector `HEUR-GND-001` run detects the same fault and clears the control at a fixture-only 0.65 threshold, but reports the full segment affected and adds no unique detection. LINT-058's exact native geometry distinguishes the synthetic fault from its continuous control. Via-antipad intervals remain uncovered by default; schema 2 may opt in to exclude a uniquely matched centered, near-circular endpoint-via hole, while ambiguous and merged holes remain uncovered. The pinned 10.0.0/10.0.5 opt-in fixture reports 1/1 on the same source. Hole ownership and return-current continuity remain unproven. The hosted split-suite repeat passed. This review rule does not prove return-current continuity. |
+| Differential-pair constraints                          | pcb-inspector and ThomsonLint `HS_DIFF_001`                                                        | LINT-022 comparison on synthetic boards showed KiCad 10.0.0/10.0.5 DRC catches configured width, gap, skew, and uncoupled-length faults; no pair finding appears without an authored rule. The tooling now audits project-authored limits against the exact source-bound active native rules. Independent geometry checking is deferred; no cohort implementation or board was imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Missing differential-pair review coverage              | pcb-inspector `HEUR-DIFF-001`                                                                      | LINT-031 measured a unique 0.50 mm skew warning without native pair rules, but its default 0.15 mm limit is not universal and it misses equal-length gap/uncoupled faults. LINT-041 adopts only a deterministic name-pattern prompt for an explicit project pair requirement; native geometry limits remain project-authored under LINT-022.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Switching-loop geometry                                | pcb-inspector and ThomsonLint buck hot-loop guidance                                               | LINT-023 reports a project-authored pad-center polygon proxy and same-island return-plane check. Native F.Cu, connected In1.Cu, and split In1.Cu synthetic fixtures pass on KiCad 10.0.0/10.0.5. LINT-039 captures why routed comparison needs explicit edge roles and unique route resolution; converter-topology coverage remains open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Schematic near-miss localization                       | kicad-sch-lint and KiDiff                                                                          | LINT-024 has eleven opt-in review rules. kicad-sch-lint text-overlap, text-over-wire, text-over-body, and wire-through-body trials each distinguish the synthetic graphical fault from its control while native ERC/netlist signatures remain unchanged. First-party text checks use bounded font envelopes; body checks use supported embedded symbol graphics and axis-aligned envelopes. LINT-044 scopes unsupported coverage to enabled rules. Public-template review found one unique J1 wire/body layout repeated in two examples; KiCad 10.0.6 ERC was clean, but neither project records intent, so the result is unresolved rather than a false-positive measurement. All rules remain default-off review hints; intentional overlaps, crossings, and T-shaped contacts remain possible, and no geometry auto-fix is allowed. Remaining fixture classes are listed there.                                                                                                                                  |
+| Analyzer execution and skipped-check coverage          | kicad-happy v2.2.1 `checks_run`, `connectivity_graph_error`, and skipped conditional DRC reporting | LINT-076 adds source-bound execution receipts for the three mapped checks that lacked dedicated coverage. Its audit found no other current service gap that justifies a global per-rule ledger; reopen when a new check can skip without observable status. No cohort code or report format is imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Clock termination and driver topology                  | ThomsonLint `HS_CLK_001`; kicad_skills `analog.clock_no_series_resistor`                           | LINT-031 records the pinned no-CLI trial in LINT-075. It shows a useful direct-load hint but also an over-prompt on an authored direct-drive alternative and misses DNP/wrong-value components. Do not adopt a universal series-resistor rule. A source-bound path map remains conditional on reviewed part requirements and native evidence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ADC/op-amp protection and operating range              | ThomsonLint `AN_ADC_001` and analog rule families                                                  | Deferred as a generic rule. Device limits, source impedance, protection ratings, filter targets, and operating conditions need reviewed device-specific inputs; some protection coverage already belongs to LINT-034.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Universal ESD requirement for every connector          | ThomsonLint `EMC_ESD_001` and kicad-happy protection review                                        | Rejected as a universal blocking rule. LINT-034 instead requires an explicit per-pin protection or not-required decision for scoped external interfaces.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Disposition — multiple global or hierarchical labels on one net (LB-001):**
 **Status (2026-10-03):** Keep the electrical lint deferred. A Tooling-owned
@@ -18596,15 +19008,15 @@ these descriptions with existing tooling so new work targets a demonstrated
 gap. This documentary re-audit was recorded on 2026-10-01; pin the exact
 candidate commit and installation inputs before any new runtime comparison.
 
-| Candidate                                          | Existing local coverage                                                                                                                                                                                                                  | Disposition and evidence required                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CC-001 connector/contact current versus PCB copper | LINT-021 measures project-mapped net track widths; LINT-071 checks authored component power dissipation. LINT-077 now checks owner-authored current against an exact per-contact rating. Neither local check calculates copper ampacity. | The contact slice is implemented in LINT-077 with exact identity/pin binding; hosted native pass, run 38143123091. Defer copper-capacity work until an independently reviewed model defines stack-up, temperature, vias/zones, route topology, branching, and current allocation. Do not infer ratings or current sharing from net names or a net-wide minimum width. The public candidate implementation was not installed or runtime-tested; only its documented question informed this narrower local contract. |
-| EG-001 external-connector ESD coverage             | LINT-034 requires a reviewed protection disposition per scoped connector pin; LINT-060 checks mapped PCB entry and return-via geometry.                                                                                                  | Pinned source review found no bounded gap beyond LINT-034; retain no new rule. See the source-review note below.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| DA-001 decoupling strategy adequacy                | LINT-046 reviews fitted-capacitor presence; LINT-020 measures project-mapped PCB placement; LINT-136 compares exact mapped capacitors with an authored nominal minimum for one IC power pin.                                             | LINT-136 closes a narrow explicit-requirement gap without adopting the cohort's inferred one-capacitor-per-IC suggestion. Its exact-version hosted gate passed on `v0.5.1rc35` (run `39311021307`). The rule does not choose a universal value or replace placement/return checks.                                                                                                                                                                                                                                 |
-| XV-001..003 schematic/PCB consistency              | Existing verification binds native schematic/netlist and PCB artifacts.                                                                                                                                                                  | LINT-102 compares schematic references and assigned footprints; LINT-111 compares base and declared named-variant DNP flags; LINT-112 compares schematic/PCB values for the base and same-name declared variants; LINT-129 reviews board-only footprint references; LINT-130 checks explicitly required fitted references for the base and mapped variants. Variant export gaps block LINT-112 coverage. Cohort source review informed the audit; no code was imported or executed.                                |
-| CC-001 style ampacity-target net-class proposal    | LINT-021 accepts project-authored minimum widths and records exact native track measurements.                                                                                                                                            | Treat the public [kicad-tools ampacity-target proposal](https://github.com/rjwalters/kicad-tools/issues/4216) as an unimplemented research lead, not a cohort feature to import. Any future derivation needs a documented, licensed/available calculation basis, explicit copper and temperature assumptions, boundary tests, and comparison with an independent reference. Preserve authored widths as screens until that evidence exists.                                                                        |
-| Mapped bundle route length and inter-signal skew   | LINT-095 audits project-authored exact endpoints, bundle membership, and active native DRC length/skew rules; LINT-022 covers differential-pair constraint coverage.                                                                     | Keep using native DRC for route measurement and LINT-095 for authored intent and rule coverage. Reconsider a separate geometry engine only if it adds independently confirmed coverage or materially clearer localization beyond those checks.                                                                                                                                                                                                                                                                     |
-| Thermal-via coverage for mapped dissipating parts  | LINT-071 compares exact-part dissipated power with an authored derated power limit; it does not estimate package temperature or via benefit.                                                                                             | Keep deferred until a project-authored thermal requirement identifies the exact package, heat path, layers, connected via population, copper stack, and boundary basis. Test any narrow geometry screen against pad-connected, unconnected, wrong-plane, DNP, and datasheet-supported alternatives. Stop if via count or density is presented as thermal adequacy without an independently reviewed model.                                                                                                         |
+| Candidate                                          | Existing local coverage                                                                                                                                                                                                                                                                                             | Disposition and evidence required                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CC-001 connector/contact current versus PCB copper | LINT-021 measures project-mapped net track widths; LINT-071 checks authored component power dissipation. LINT-077 now checks owner-authored current against an exact per-contact rating. Neither local check calculates copper ampacity.                                                                            | The contact slice is implemented in LINT-077 with exact identity/pin binding; hosted native pass, run 38143123091. Defer copper-capacity work until an independently reviewed model defines stack-up, temperature, vias/zones, route topology, branching, and current allocation. Do not infer ratings or current sharing from net names or a net-wide minimum width. The public candidate implementation was not installed or runtime-tested; only its documented question informed this narrower local contract. |
+| EG-001 external-connector ESD coverage             | LINT-034 requires a reviewed protection disposition per scoped connector pin; LINT-060 checks mapped PCB entry and return-via geometry.                                                                                                                                                                             | Pinned source review found no bounded gap beyond LINT-034; retain no new rule. See the source-review note below.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| DA-001 decoupling strategy adequacy                | LINT-046 reviews fitted-capacitor presence; LINT-020 measures project-mapped PCB placement; LINT-136 compares exact mapped capacitors with an authored nominal minimum for one IC power pin.                                                                                                                        | LINT-136 closes a narrow explicit-requirement gap without adopting the cohort's inferred one-capacitor-per-IC suggestion. Its exact-version hosted gate passed on `v0.5.1rc35` (run `39311021307`). The rule does not choose a universal value or replace placement/return checks.                                                                                                                                                                                                                                 |
+| XV-001..003 schematic/PCB consistency              | Existing verification binds native schematic/netlist and PCB artifacts.                                                                                                                                                                                                                                             | LINT-102 compares schematic references and assigned footprints; LINT-111 compares base and declared named-variant DNP flags; LINT-112 compares schematic/PCB values for the base and same-name declared variants; LINT-129 reviews board-only footprint references; LINT-130 checks explicitly required fitted references for the base and mapped variants. Variant export gaps block LINT-112 coverage. Cohort source review informed the audit; no code was imported or executed.                                |
+| CC-001 style ampacity-target net-class proposal    | LINT-021 accepts project-authored minimum widths and records exact native track measurements.                                                                                                                                                                                                                       | Treat the public [kicad-tools ampacity-target proposal](https://github.com/rjwalters/kicad-tools/issues/4216) as an unimplemented research lead, not a cohort feature to import. Any future derivation needs a documented, licensed/available calculation basis, explicit copper and temperature assumptions, boundary tests, and comparison with an independent reference. Preserve authored widths as screens until that evidence exists.                                                                        |
+| Mapped bundle route length and inter-signal skew   | LINT-095 audits project-authored exact endpoints, bundle membership, and active native DRC length/skew rules; LINT-022 covers differential-pair constraint coverage.                                                                                                                                                | Keep using native DRC for route measurement and LINT-095 for authored intent and rule coverage. Reconsider a separate geometry engine only if it adds independently confirmed coverage or materially clearer localization beyond those checks.                                                                                                                                                                                                                                                                     |
+| Thermal-pad via coverage                           | The opt-in `pcb.thermal_via_coverage` rule checks exact mapped pad/footprint/net identity, native connected-via membership, authored center-distance radius, copper-layer spans, minimum multiplicities, optional per-span diameter and drill minima, and center or full-diameter containment in mapped pad copper. | Synthetic fault/control, threshold, CLI/MCP, and exact-version native fixtures verify the authored constraints on KiCad 10.0.0 and 10.0.5. It does not infer dissipating parts, account for fabrication registration tolerance, calculate temperature or thermal resistance, or establish thermal adequacy. Each optional geometry limit needs an independent requirement basis; any thermal conclusion remains separate and deferred.                                                                             |
 
 **EG-001 source review (2026-10-10):** The pinned
 [kicad-happy `check_esd_coverage_gaps` source](https://github.com/aklofas/kicad-happy/blob/06840467ad0f5d76af45f64449b1f5ecb10f052f/skills/kicad/scripts/cross_analysis.py)
@@ -18644,16 +19056,16 @@ only when its project-specific source data, applicability, deterministic
 comparison, and valid alternatives can be tested without importing a product
 design.
 
-| Candidate family                                     | Existing overlap                                                                                                                                                                                                                        | First bounded work                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Stop or defer when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wireless module antenna and RF feed review           | Covered by implemented opt-in LINT-097                                                                                                                                                                                                  | No extra check from KO-001 review; keep its project map and synthetic fault/control suite. Reconsider only if a runtime trial shows a distinct, bounded gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Defer if exact module identity, vendor-backed geometry, or module-versus-external-antenna distinction is unavailable.                                                                                                                                                                                                                                                                                                                                                                                    |
-| Critical signal routes near the board edge           | LINT-095 now binds exact source and PCB endpoints, copper connectivity, authored length/skew limits, and an optional authored net-wide minimum edge clearance to active native DRC rules.                                               | The LINT-095 extension in v0.5.3rc302-304 requires an exact mapped net and project-authored minimum, then verifies the exact A.NetName edge_clearance rule. Synthetic near-edge fault and interior control pass native DRC on KiCad 10.0.0/10.0.5. This improves requirement-to-rule coverage; KiCad DRC remains the geometry detector. NR-001 source review found fixed 1 mm/2 mm bands and segment-midpoint sampling, with endpoint/short-excursion misses and unsupported outline types. No cohort implementation or runtime was adopted or benchmarked.                                                                                                                                                            | Do not infer criticality from net names or choose universal edge distances. Treat the native fault/control as synthetic evidence only. Reopen a cohort runtime trial only if it demonstrates clearer review evidence or distinct detection beyond the source-bound native DRC lane without flagging valid controls.                                                                                                                                                                                      |
-| Transformer-isolated converter feedback topology     | LINT-036 regulator feedback and LINT-034 interface/protection contracts                                                                                                                                                                 | Trial an authored map for exact controller feedback pins, optocoupler/secondary reference parts, and expected connectivity. Use source-bound device limits only for explicit comparisons; do not label topology matching as loop-stability proof.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The candidate depends on generic component-name guesses, copied reference designs, or undocumented compensation assumptions; the local check duplicates a source-bound feedback contract without clearer findings.                                                                                                                                                                                                                                                                                       |
-| Supercapacitor and energy-storage operating envelope | LINT-064 voltage ratings, LINT-071 power ratings, and power-path maps                                                                                                                                                                   | Inventory the distinct requirement fields needed for exact storage-part identity, working voltage, charge/discharge path, and owner-authored operating bounds. Build fault/control cases only after selecting a narrow source-backed use case.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Safe charge current, inrush, hold-up, life, or energy behavior would be inferred from symbol connectivity without part-specific ratings, state assumptions, and reviewed calculations.                                                                                                                                                                                                                                                                                                                   |
-| Regulator-required passive topology                  | LINT-046 reviews capacitor presence; LINT-136 checks an authored decoupling minimum; LINT-036 checks adjustable feedback; LINT-055 recognizes a narrow bootstrap topology; mapped series paths already have exact component/pin checks. | LINT-270 now compares a project-authored exact regulator and required-passive map against native-netlist component identity, complete pin inventory, DNP state, and pin-to-net assignments. A synthetic missing-compensation-capacitor case is quiet under LINT-036 but reported by the new rule. The external [kicad-happy datasheet-verification notes](https://github.com/aklofas/kicad-happy/blob/main/CHANGELOG.md) motivated the gap; no cohort runtime or reviewer-value trial is claimed. The local gate has synthetic fault/control coverage, an explicitly authored alternate-population control, exact-version KiCad 10.0.0/10.0.5 source-hashed native exports, and tooling-owned CLI/MCP parity coverage. | Do not import extracted facts as requirements or infer passives from regulator names, reference circuits, or pin labels. The authored basis is not independently verified. Keep the rule at REVIEW until part-specific evidence is reviewed; do not claim electrical adequacy, placement, or copper continuity. An explicitly approved alternate topology now has synthetic and exact-version native control coverage; independent source review remains necessary before any project relies on the map. |
-| PWM LED driver-to-load topology                      | LINT-048 direct LED assignment and LINT-063 output-driven LED path review                                                                                                                                                               | The explicit power map now covers two synthetic channels: both exact A-to-K paths suppress their prompts, while a partial map leaves the unmatched channel reviewable. One- and two-channel native source fixtures are registered for KiCad 10.0.0/10.0.5.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The proposal merely rediscovers a directly driven LED, assumes PWM means a missing resistor, or needs current/brightness limits that the project has not supplied. The mapped role does not establish current regulation or adequacy.                                                                                                                                                                                                                                                                    |
-| Audio jack switch-contact state                      | Implemented by LINT-178 using project-authored exact connector identity and contact-state maps                                                                                                                                          | Keep the synthetic fault/control and exact-version native gate; add mapped variants only when a distinct stateful-contact failure has source-backed pin identity and a valid control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Defer any broader discovery rule if exact part identity, source-backed contact states, or a useful deterministic failure cannot be supplied without guessing from symbol or reference names.                                                                                                                                                                                                                                                                                                             |
-| Symbol-library convention admission                  | Board design lint does not validate symbol-library authoring conventions                                                                                                                                                                | LINT-031's pinned KLC S5.1 trial detects its upstream fault/control pair, but warns on a valid generic `Connector` symbol. Consider a separate optional library-admission preflight only if custom or supplier library intake becomes an explicit workflow.                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Keep outside electrical design lint; KLC permits exceptions and manual review, and the current checker misclassifies generic Connector libraries.                                                                                                                                                                                                                                                                                                                                                        |
+| Candidate family                                 | Existing overlap                                                                                                                                                                                                                        | First bounded work                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Stop or defer when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wireless module antenna and RF feed review       | Covered by implemented opt-in LINT-097                                                                                                                                                                                                  | No extra check from KO-001 review; keep its project map and synthetic fault/control suite. Reconsider only if a runtime trial shows a distinct, bounded gap.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Defer if exact module identity, vendor-backed geometry, or module-versus-external-antenna distinction is unavailable.                                                                                                                                                                                                                                                                                                                                                                                    |
+| Critical signal routes near the board edge       | LINT-095 now binds exact source and PCB endpoints, copper connectivity, authored length/skew limits, and an optional authored net-wide minimum edge clearance to active native DRC rules.                                               | The LINT-095 extension in v0.5.3rc302-304 requires an exact mapped net and project-authored minimum, then verifies the exact A.NetName edge_clearance rule. Synthetic near-edge fault and interior control pass native DRC on KiCad 10.0.0/10.0.5. This improves requirement-to-rule coverage; KiCad DRC remains the geometry detector. NR-001 source review found fixed 1 mm/2 mm bands and segment-midpoint sampling, with endpoint/short-excursion misses and unsupported outline types. No cohort implementation or runtime was adopted or benchmarked.                                                                                                                                                                                                                                                     | Do not infer criticality from net names or choose universal edge distances. Treat the native fault/control as synthetic evidence only. Reopen a cohort runtime trial only if it demonstrates clearer review evidence or distinct detection beyond the source-bound native DRC lane without flagging valid controls.                                                                                                                                                                                      |
+| Transformer-isolated converter feedback topology | LINT-036 regulator feedback and LINT-034 interface/protection contracts                                                                                                                                                                 | Trial an authored map for exact controller feedback pins, optocoupler/secondary reference parts, and expected connectivity. Use source-bound device limits only for explicit comparisons; do not label topology matching as loop-stability proof.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The candidate depends on generic component-name guesses, copied reference designs, or undocumented compensation assumptions; the local check duplicates a source-bound feedback contract without clearer findings.                                                                                                                                                                                                                                                                                       |
+| High-capacitance series-cell balance review      | LINT-064 voltage ratings, LINT-071 power ratings, and power-path maps cover related ratings and routes, but do not screen simple series chains for a cell without a visible shunt.                                                      | LINT-334 adds a default-off heuristic for recognized two-pin capacitor symbols with explicit values >=100 mF, complete assignments, simple series-chain topology, and fitted direct resistor evidence. It emits REVIEW when any cell lacks a visible direct resistor; it does not require one. Panasonic describes per-cell bleeder resistors for its series-connected EDLC use conditions ([FAQ0024](https://industrial.panasonic.com/ww/faq/faq0024)); KYOCERA AVX describes passive or active balancing for series supercapacitors ([application paper](https://www.kyocera-avx.com/docs/techinfo/PulseSupercapacitors/supercapacitors-reliable-backup-power-solution.pdf)). Synthetic fault/control cases, source-bound native exports on exact KiCad 10.0.0/10.0.5 images, and CLI/MCP parity are covered. | Do not infer EDLC identity, balancing requirements, or an approved strategy from reference/value text. The 100 mF cutoff is a screening heuristic. Active or module-integrated methods are not recognized and may be valid. Resistor presence does not establish sizing, electrical adequacy, placement, copper continuity, or manufacturing readiness.                                                                                                                                                  |
+| Regulator-required passive topology              | LINT-046 reviews capacitor presence; LINT-136 checks an authored decoupling minimum; LINT-036 checks adjustable feedback; LINT-055 recognizes a narrow bootstrap topology; mapped series paths already have exact component/pin checks. | LINT-270 now compares a project-authored exact regulator and required-passive map against native-netlist component identity, complete pin inventory, DNP state, and pin-to-net assignments. A synthetic missing-compensation-capacitor case is quiet under LINT-036 but reported by the new rule. The external [kicad-happy datasheet-verification notes](https://github.com/aklofas/kicad-happy/blob/main/CHANGELOG.md) motivated the gap; no cohort runtime or reviewer-value trial is claimed. The local gate has synthetic fault/control coverage, an explicitly authored alternate-population control, exact-version KiCad 10.0.0/10.0.5 source-hashed native exports, and tooling-owned CLI/MCP parity coverage.                                                                                          | Do not import extracted facts as requirements or infer passives from regulator names, reference circuits, or pin labels. The authored basis is not independently verified. Keep the rule at REVIEW until part-specific evidence is reviewed; do not claim electrical adequacy, placement, or copper continuity. An explicitly approved alternate topology now has synthetic and exact-version native control coverage; independent source review remains necessary before any project relies on the map. |
+| PWM LED driver-to-load topology                  | LINT-048 direct LED assignment and LINT-063 output-driven LED path review                                                                                                                                                               | The explicit power map now covers two synthetic channels: both exact A-to-K paths suppress their prompts, while a partial map leaves the unmatched channel reviewable. One- and two-channel native source fixtures are registered for KiCad 10.0.0/10.0.5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The proposal merely rediscovers a directly driven LED, assumes PWM means a missing resistor, or needs current/brightness limits that the project has not supplied. The mapped role does not establish current regulation or adequacy.                                                                                                                                                                                                                                                                    |
+| Audio jack switch-contact state                  | Implemented by LINT-178 using project-authored exact connector identity and contact-state maps                                                                                                                                          | Keep the synthetic fault/control and exact-version native gate; add mapped variants only when a distinct stateful-contact failure has source-backed pin identity and a valid control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Defer any broader discovery rule if exact part identity, source-backed contact states, or a useful deterministic failure cannot be supplied without guessing from symbol or reference names.                                                                                                                                                                                                                                                                                                             |
+| Symbol-library convention admission              | Board design lint does not validate symbol-library authoring conventions                                                                                                                                                                | LINT-031's pinned KLC S5.1 trial detects its upstream fault/control pair, but warns on a valid generic `Connector` symbol. Consider a separate optional library-admission preflight only if custom or supplier library intake becomes an explicit workflow.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Keep outside electrical design lint; KLC permits exceptions and manual review, and the current checker misclassifies generic Connector libraries.                                                                                                                                                                                                                                                                                                                                                        |
 
 #### kicad-happy TF-001 isolated-feedback trial (2026-10-19)
 
@@ -18849,8 +19261,10 @@ regression when a shared service or interface changes, not the lead work item.
    narrowest area marker, an active catalog owner, metamorphic coverage, and an
    exact native fault/control lane when native exports are part of the evidence.
    Keep each feature in its theme-owned implementation module and below the
-   architecture size limit. Commit, tag, and push after its focused release
-   gate passes.
+   architecture size limit. PCB snapshot version and feature thresholds live
+   in `pcb_snapshot_schema.py`; its regression checks align those ranges with
+   the typed model and exact native probe output. Commit, tag, and push after
+   each focused release gate passes.
 3. Continue from unimplemented rows in the domain-specific backlog only when
    they add a distinct deterministic check. Reviewer-effort measurement may
    guide default policy, but does not block additive project-configurable
@@ -19069,11 +19483,37 @@ acceptance threads while new lint features proceed:
   with the exact KiCad 10.0.0 and 10.0.5 container images. These establish
   deterministic fixture behavior and export compatibility, not field
   precision or reviewer value.
-- **Selection:** `.venv/bin/python -I -m pytest -q
-  tests/test_i2c_generic_connector_pair_review.py -m 'design_lint and
-  interface_lint and design_lint_rule(rule_id="bus.i2c_generic_connector_pair_review")'`.
-  The exact native test uses
-  `KICAD_RUN_NATIVE_I2C_GENERIC_CONNECTOR_FIXTURES=1`.
+- **Focused synthetic and CLI/MCP selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_i2c_generic_connector_pair_review.py \
+    tests/test_design_lint_mcp_parity_i2c_generic_connector_pair.py \
+    tests/test_i2c_generic_connector_native_fixture_registry.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_generic_connector_pair_review")'
+  ```
+
+- **Focused native selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  KICAD_RUN_NATIVE_I2C_GENERIC_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_i2c_generic_connector_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_generic_connector_pair_review")'
+  ```
+
+- **Local verification (2026-11-08):** The focused synthetic/CLI-MCP selector
+  passed 8 tests. The Docker native selector passed both exact-version
+  parameters, KiCad 10.0.0 and 10.0.5; each fault/control schematic was
+  exported twice and normalized netlists and lint findings matched.
+- **Public example pre-screen:** The six-project public template checkout at
+  commit `ed89536f0dbbcb013145af2994fef41b2250143` was clean. Its six example
+  schematics contained no declared SDA/SCL pin functions or I2C role text, so
+  none was an applicable input for LINT-291. This source-text screen is not a
+  native replay or field precision measurement; no schematic or board source
+  was copied into Tooling.
 
 #### LINT-292 — Prompt review of generic connector pins assigned to SPI triads
 
@@ -19103,11 +19543,31 @@ acceptance threads while new lint features proceed:
   schematics are hash-pinned and exported twice in digest-pinned KiCad 10.0.0
   and 10.0.5 images. These verify predicate behavior and export compatibility,
   not field precision or reviewer value.
-- **Selection:** `.venv/bin/python -I -m pytest -q
-  tests/test_spi_generic_connector_triad_review.py -m 'design_lint and
-  interface_lint and design_lint_rule(rule_id="bus.spi_generic_connector_triad_review")'`.
-  The exact native test uses
-  `KICAD_RUN_NATIVE_SPI_GENERIC_CONNECTOR_FIXTURES=1`.
+- **Focused synthetic and CLI/MCP selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_spi_generic_connector_triad_review.py \
+    tests/test_design_lint_mcp_parity_spi_generic_connector_triad.py \
+    tests/test_spi_generic_connector_native_fixture_registry.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.spi_generic_connector_triad_review")'
+  ```
+
+- **Focused native selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+  KICAD_RUN_NATIVE_SPI_GENERIC_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_spi_generic_connector_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.spi_generic_connector_triad_review")'
+  ```
+
+- **Local verification (2026-11-08):** The focused synthetic/CLI-MCP selector
+  passed 8 tests. The Docker native selector passed both exact-version
+  parameters, KiCad 10.0.0 and 10.0.5; each fault/control schematic was
+  exported twice and normalized netlists and lint findings matched.
 
 #### LINT-293 — Prompt review of generic connector pins assigned to UART pairs
 
@@ -19175,11 +19635,1258 @@ acceptance threads while new lint features proceed:
   and exported twice with digest-pinned KiCad 10.0.0 and 10.0.5 images. These
   establish deterministic fixture behavior and export compatibility, not field
   precision or reviewer value.
+- **Public-demo applicability screen (2026-11-07):** At public template
+  revision `ed89536f0dbbcb013145af2994fef41b2250143e`, the source-bound native
+  verification workflow produced no `bus.rs485_generic_connector_pair_review`
+  candidates for `arduino-uno-status-led`, `controller`, or
+  `raspberry-pi-status-led`. Those reports retained lint output while native
+  checks failed. The `passive-signal-reference` project was blocked before
+  native evidence and supplies no rule result. These training examples do not
+  establish RS-485 applicability, false-positive rate, or reviewer value. The
+  checkout was temporary and no project source was retained.
 - **Selection:** `.venv/bin/python -I -m pytest -q
   tests/test_rs485_generic_connector_pair_review.py -m 'design_lint and
   interface_lint and design_lint_rule(rule_id="bus.rs485_generic_connector_pair_review")'`.
   The exact native test uses
   `KICAD_RUN_NATIVE_RS485_GENERIC_CONNECTOR_FIXTURES=1`.
+
+#### LINT-310 — Project-authored thermal-pad via count coverage
+
+- **Status:** Implemented as opt-in `pcb.thermal_via_coverage`, defaulting to
+  `review` when a project authors `design_lint.pcb_thermal_via_map`.
+- **Predicate:** For each exact reference.pad, require the reviewed footprint,
+  net, fitted state, copper stack, maximum via-center distance, layer spans,
+  and minimum via multiplicity. Count only vias in KiCad's native connected
+  component for the mapped pad, within the authored radius and on the required
+  span. LINT-312 adds optional project-authored minimum diameter and drill per
+  span; omitted limits preserve the original count behavior. Source-bound
+  output retains native dimensions, snapshot, probe, board, netlist, and map
+  digests. CLI and MCP use the same typed report and finding service.
+- **Boundary:** This deterministic geometry/connectivity screen does not infer
+  which packages need thermal vias, thermal resistance, temperature,
+  solderability, or thermal adequacy. Unless the optional LINT-313 minimum is
+  authored, it does not check whether via centers lie inside the pad outline.
+  Each count, distance, and optional size threshold needs an independent project
+  basis. It does not prove fabrication readiness.
+- **Fixture note:** The tooling-owned synthetic PCB geometry and authored thresholds are recorded in
+  the [thermal-via fixture note](../kicad_tooling/hwrepo/fixtures/pcb-thermal-via-pad-README.md).
+- **Fixtures:** Synthetic fault/control and threshold metamorphic checks,
+  candidate source-evidence validation, CLI/MCP parity, and exact-version
+  KiCad 10.0.0/10.0.5 native fault/control fixtures pass. The focused catalog,
+  architecture, CLI/MCP, and surface selection passed (90 tests); the native
+  Docker selection passed both version cases. Scoped Ruff check/format and the
+  full configured Pyright package check pass. No proprietary board source is
+  included.
+- **Selection:** Synthetic and CLI/MCP cases can be selected with
+  `.venv/bin/python -I -m pytest -q tests/test_pcb_thermal_vias.py
+  tests/test_pcb_thermal_via_mcp_parity.py -m 'design_lint and pcb_lint'`.
+  Exact native checks use
+  `KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_PCB_FIXTURES=1
+  .venv/bin/python -I -m pytest -q tests/test_pcb_thermal_via_native_fixture_lane.py
+  -m 'design_lint and pcb_lint and native_kicad'`.
+
+#### LINT-311 — Explicit exposed-pad scope review
+
+- **Status:** Implemented as `pcb.explicit_thermal_pad_scope_unreviewed`,
+  default `review`. Candidate generation is limited to PCB and PCB-only
+  project kinds, as reported by the source-bound contract coach.
+- **Predicate:** Match only exact exported pin functions `EP`, `EPAD`,
+  `EXPOSED PAD`, or `THERMAL PAD` after case folding and separator removal.
+  Prompt when a fitted component with an assigned footprint lacks an exact
+  reference.pad entry in the project thermal-via map. A mapped pin is covered;
+  other unmapped pins are still prompted. DNP and footprint-less components
+  are excluded. Unknown project kind is not treated as a PCB.
+- **Boundary:** This finds explicit symbol metadata that may deserve an
+  independently reviewed layout requirement. It does not infer that an exposed
+  pad needs vias, set geometry or count, establish thermal performance, or
+  certify a board. Rule `off` and exact fingerprint ignores are available when
+  the review establishes that no via requirement applies.
+- **Fixtures:** Synthetic controls cover exact labels, near-match suppression,
+  map matching, deterministic ordering, DNP and missing-footprint exclusions,
+  and project kind. Project `review`, `block`, `off`, and exact-ignore outcomes
+  are checked. The CLI/MCP reports match. A tooling-owned 2-pin symbol fixture
+  (SHA-256 `7473c405de142ff363699b1953d3b39cfbfcdcfd68733ff67e65a781d92ac754`)
+  was exported twice in digest-pinned KiCad 10.0.0 and 10.0.5 Docker images;
+  the normalized component, function, and DNP evidence matched and the scope
+  prompt identified only fitted U1.9. The final focused catalog, marker,
+  architecture, functional, parity, and native selection passed 62 tests.
+  Ruff, formatting, project-configured Pyright (0 errors), and Markdown checks
+  also passed; the full test suite was not run.
+  The source schematic and its hash are recorded in the
+  [exposed-pad fixture note](../tests/fixtures/design_lint/thermal-pad-scope/README.md).
+- **Selection:**
+  `.venv/bin/python -I -m pytest -q tests/test_pcb_thermal_pad_scope.py
+  tests/test_design_lint_architecture_thermal_pad_scope.py
+  -m 'design_lint and pcb_lint'`; CLI/MCP parity uses
+  `tests/test_pcb_thermal_pad_scope_mcp_parity.py -m 'design_lint and pcb_lint and parity_lint'`.
+  Exact native exports use
+  `KICAD_RUN_NATIVE_THERMAL_PAD_SCOPE=1 .venv/bin/python -I -m pytest -q
+  tests/test_pcb_thermal_pad_scope_native.py
+  -m 'design_lint and pcb_lint and native_kicad'`. Package acceptance enables
+  this switch, and the prerelease tag resolver passes declared native switches
+  into the scoped run; `test_design_lint_native_gate_architecture.py` guards
+  that every active rule's native fixture is enabled by the workflow.
+
+#### LINT-312 — Project-authored minimum thermal-via diameter and drill
+
+- **Status:** Implemented as an optional extension to `pcb.thermal_via_coverage`.
+  Existing project maps that omit the new fields keep their current behavior.
+- **Predicate:** For an exact mapped pad and layer span, count a via only when
+  it already meets the authored connectivity, radius, and layer-span conditions
+  and its native via diameter and drill meet any project-authored minima.
+  Diameter and drill are independently optional positive micrometer values;
+  exact threshold equality passes. Findings remain `REVIEW` by default and
+  follow the project's normal `block`, `review`, or `off` override.
+- **Boundary:** This checks measured geometry against project-owned limits. It
+  does not infer via dimensions, thermal or current capacity, a universal via
+  size, or adequacy of the requirement basis.
+- **Fixtures:** Synthetic cases cover exact-size boundaries, undersized
+  diameter and drill, determinism under reordered native vias, and unchanged
+  behavior when limits are omitted. CLI/MCP parity exercises missing-count and
+  size fault/control cases. The tooling-owned PCB fault/control fixture checks
+  native 0.6 mm diameter and 0.3 mm drill evidence in exact KiCad 10.0.0 and
+  10.0.5 Docker images.
+- **Selection:** `.venv/bin/python -I -m pytest -q
+  tests/test_pcb_thermal_vias.py tests/test_pcb_thermal_via_mcp_parity.py
+  -m 'design_lint and pcb_lint'`. Exact native cases use
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1` with
+  `tests/test_pcb_thermal_via_native_fixture_lane.py` and the same markers.
+
+#### LINT-313 — Optional via-center containment in mapped pad copper
+
+- **Status:** Implemented as an optional per-span extension to
+  `pcb.thermal_via_coverage`. Existing project maps that omit
+  `minimum_vias_inside_pad_copper` keep their prior behavior.
+- **Predicate:** When a project authors the minimum, count a via only if it
+  already satisfies native pad connectivity, the authored radius and exact
+  layer span, any authored size minima, and KiCad's exact point-in-effective-pad
+  copper result on at least one copper layer shared by the pad and via. A point
+  on the pad-shape boundary counts as inside. The request is derived from the
+  exact map; snapshot schema v16 retains the request digest and per-via result.
+  Missing, omitted, or stale source-bound geometry remains incomplete.
+- **Boundary:** This checks the via center only; it does not require the full
+  via annulus to fit inside the pad, infer which pads need vias, or estimate
+  thermal performance. The project must provide an independent basis. The rule
+  remains `review` by default and follows ordinary per-project overrides.
+- **Fixtures:** Synthetic fault/control and stale-request cases, threshold
+  request stability, CLI/MCP parity, catalog and architecture checks pass. The
+  tooling-owned native board has two via centers inside the pad, one on its
+  boundary, and one outside while all four are electrically connected. Exact
+  KiCad 10.0.0 and 10.0.5 Docker runs confirm the edge is included, the outside
+  center is excluded, the 4-via fault and 3-via control separate, and repeated
+  evidence is deterministic. No user project source was used.
+- **Selection:** `.venv/bin/python -I -m pytest -q
+  tests/test_pcb_thermal_vias.py tests/test_pcb_thermal_via_mcp_parity.py
+  tests/test_design_lint_architecture_pcb_thermal_vias.py -m
+  'design_lint and pcb_lint'`. The exact native lane uses
+  `KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_PCB_FIXTURES=1`
+  with `tests/test_pcb_thermal_via_native_fixture_lane.py` and the
+  `design_lint and pcb_lint and native_kicad` markers.
+
+#### LINT-314 — Optional full via-copper containment in mapped pad copper
+
+- **Status:** Implemented as a second optional per-span minimum for
+  `pcb.thermal_via_coverage`. Existing center-only requirements and maps without
+  either containment threshold keep their behavior.
+- **Predicate:** When a project authors
+  `minimum_vias_fully_contained_in_pad_copper`, count a via only if it already
+  meets the native connectivity, authored radius, exact span, and optional
+  diameter/drill limits, and its full outer copper diameter fits inside the
+  mapped pad's effective KiCad copper polygon on at least one shared copper
+  layer. The check measures integer distance from the via center to every
+  polygon boundary segment, including holes. Exact tangency passes. The
+  independently authored center-only threshold remains available.
+- **Evidence boundary:** Native PCB snapshot schema v17 records center and full
+  diameter containment with the source-bound request digest. Older schema-v16
+  center-only snapshots remain valid for LINT-313; they are incomplete for the
+  new full-diameter minimum. All other native PCB snapshot consumers accept the
+  additive v17 evidence. The check does not account for fabrication registration
+  tolerance or decide which packages need vias.
+- **Fixtures:** Synthetic fault/control verifies that three via centers pass
+  while only two outer copper diameters fit; threshold independence, stale
+  schema rejection, and CLI/MCP report parity are covered. The tooling-owned
+  board fixture has two interior vias, one exactly tangent to the pad edge, one
+  centered on the edge, and one outside; all five vias are connected. Exact
+  KiCad 10.0.0 and 10.0.5 Docker runs confirm that the tangent via passes, the
+  edge-centered and outside vias fail full containment, the center-only fault
+  and full-diameter fault separate, and repeated evidence is stable. No product
+  board source was used.
+- **Selection:** Synthetic and CLI/MCP cases use
+  `.venv/bin/python -I -m pytest -q tests/test_pcb_thermal_vias.py
+  tests/test_pcb_thermal_via_mcp_parity.py -m 'design_lint and pcb_lint'`.
+  Exact native checks use `KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test
+  KICAD_RUN_NATIVE_PCB_FIXTURES=1` with
+  `tests/test_pcb_thermal_via_native_fixture_lane.py` and the
+  `design_lint and pcb_lint and native_kicad` markers.
+
+#### LINT-315 — Optional project-authored thermal-via copper edge margin
+
+- **Status:** Implemented as an optional geometric qualifier for the existing
+  `pcb.thermal_via_coverage` full-copper containment minimum. It has no effect
+  unless a project authors `minimum_via_copper_edge_margin_um` alongside
+  `minimum_vias_fully_contained_in_pad_copper`.
+- **Predicate:** For each native-connected, in-radius via on the exact mapped
+  span, measure the minimum distance from the via's outer copper boundary to
+  the effective pad-copper polygon boundary on each shared copper layer. Use
+  the greatest measured margin across shared layers where the via is fully
+  contained. Count a via only when it meets the authored margin in addition to
+  the existing connectivity, size, center, span, and containment requirements.
+  Threshold equality passes; nanometer margins are conservatively rounded down
+  before comparison with the authored micrometer value. The map validator
+  rejects a margin without a full-containment count.
+- **Evidence boundary:** Native PCB schema v18 records the edge-margin
+  measurement. Schema-v17 snapshots remain valid for LINT-314; older snapshots
+  are incomplete when a margin is authored. The margin is an explicit project
+  geometry requirement. It does not infer a fabrication allowance, model
+  registration tolerance or process capability, infer which pads need vias,
+  or estimate thermal performance.
+- **Fixtures:** Synthetic fault/control cases differ by one nanometer at the
+  authored 700 um boundary; the exact 700 um control passes and 699,999 nm
+  fails. Additional tests reject margin-only requirements and stale schema-v17
+  or schema-v18 evidence missing the measurement. CLI/MCP parity covers the
+  fault and inclusive control. The tooling-owned PCB fixture measures 700 um
+  on each of two interior vias, zero at exact tangency, and no containment for
+  the edge-centered and outside vias. The native lane repeats all cases on
+  digest-pinned KiCad 10.0.0 and 10.0.5. Synthetic geometry tests call the
+  exact assembled probe helper with diagonal contours and pad holes, checking
+  interior-segment projection, conservative integer-nanometer rounding, hole-
+  limited margin, and exclusion of a via center inside a hole. These helper
+  tests complement the native square-pad board and are not reported as native
+  KiCad runs. No product board source is used.
+- **Selection:** Synthetic, evidence, and CLI/MCP cases use
+  `.venv/bin/python -I -m pytest -q tests/test_pcb_thermal_vias.py
+  tests/test_pcb_thermal_via_mcp_parity.py
+  tests/test_design_lint_architecture_pcb_thermal_vias.py -m
+  'design_lint and pcb_lint'`. Exact native checks use
+  `KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_PCB_FIXTURES=1`
+  with `tests/test_pcb_thermal_via_native_fixture_lane.py` and the
+  `design_lint and pcb_lint and native_kicad` markers.
+
+#### LINT-316 — Numeric-only generic connector contact open on a peer
+
+- **Status:** Implemented as the default-review rule
+  `connector.generic_peer_pin_open_outlier`.
+- **Predicate:** Compare fitted connectors using the same exact native symbol,
+  or distinct symbol aliases with one nonempty native `PART_ID`. Alias peers
+  must also share a nonempty value and footprint. Require a complete identical
+  native pin inventory and matching nonempty function and electrical-type
+  metadata for every pin. For a numeric-only function with a passive or
+  supported signal electrical type, report when a contact is open on one or
+  more peers and all assigned peers use one exact net. A different pin must
+  have one exact common net across the same peer scope. Current project-reviewed
+  `peer_assignment_group` scopes partition the comparison; a source-matched
+  connector pin map, explicit not-applicable disposition, or DNP state
+  suppresses the prompt. KiCad's native netlist represents an explicit
+  no-connect and an ordinary open identically, so an explicit no-connect may
+  still prompt unless project evidence or an exact reviewed ignore dispositions
+  it.
+- **Schematic marker evidence:** When the source-bound schematic geometry scan
+  is enabled, a marker that uniquely maps to an open peer pin is included in
+  the finding's `schematic_no_connect_markers` evidence with its UUID, source
+  path and digest, sheet-instance path, and coordinates. Ambiguous or unmatched
+  markers do not attach. The marker remains review context and does not suppress
+  the prompt or establish that the open is intentional. A repeated-child-sheet
+  regression also confirms the shared source marker remains bound to each
+  instance-specific reference and sheet path. A separate project-inspection
+  parity regression verifies CLI and MCP retain identical pin, source-path, and
+  digest evidence.
+- **Evidence boundary:** Numeric pin functions and repeated assignments
+  provide review context. They do not identify a pin role, require a common
+  net, establish isolation, or prove PCB continuity or off-board wiring.
+  Missing metadata, incomplete inventories, ambiguous or split assignments,
+  and scopes without an anchor stay outside the predicate. Project policy can
+  set the rule to `review`, `block`, or `off`, and exact findings can be
+  ignored after review.
+- **Fixtures:** Tooling-owned synthetic fault, cross-symbol PART_ID alias, common-assignment,
+  no-anchor, DNP, source-map, not-applicable, explicit no-connect, ambiguous, split-net,
+  incomplete-inventory, incomplete-metadata, peer-scope, policy, and ordering cases cover the
+  predicate. Separate KiCad schematics verify a numeric-only native function, an assigned control,
+  and the explicit no-connect ambiguity on digest-pinned KiCad 10.0.0 and 10.0.5. The fixture hashes
+  and case boundaries are recorded in the
+  [numeric-peer fixture note](../tests/fixtures/design_lint/connector-numeric-peer-open-native/README.md).
+  No product board source is stored.
+- **Selection:** Synthetic cases use
+  `.venv/bin/python -I -m pytest tests/test_connector_numeric_peer_open_outlier.py`
+  with `design_lint`, `connector_lint`, and the exact `design_lint_rule`
+  selector. Run exact native cases with
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
+  `tests/test_connector_numeric_peer_open_native_fixture_lane.py` using the
+  `native_kicad` marker.
+
+#### LINT-317 — Prompt review of generic connector contacts on Ethernet data pairs
+
+- **Status:** Implemented as the default-review rule
+  `bus.ethernet_generic_connector_pair_review`.
+- **Predicate:** For each fitted U/IC with complete native pin/function and
+  electrical-type metadata, recognize exactly one assigned Ethernet TX or RX
+  positive/negative function pair on distinct exact nets. Prompt when a
+  completely inventoried connector has generic `Pin_N` contacts assigned to
+  both exact nets. Only bounded Ethernet data-pair function aliases are used;
+  names, references, values, and footprints do not establish protocol intent.
+- **Evidence boundary:** A source-matched connector pin map that covers the
+  generic contacts with exact nets and matching pair roles, or an explicit
+  `NOT_APPLICABLE` disposition, suppresses the prompt. DNP, named-role,
+  incomplete, ambiguous, same-net, and one-sided assignments remain quiet. The
+  prompt does not infer connector identity, require common reference or shield,
+  determine whether magnetics or termination are required, prove PCB copper,
+  or establish off-board wiring.
+- **Fixtures:** Synthetic fault/control, source-matched map, not-applicable,
+  stale-map, incomplete inventory, ambiguous assignment, mode, ignore, and
+  mapping-order cases cover the predicate. Separate tooling-owned KiCad sources
+  verify a generic-pin fault and named-role control on digest-pinned KiCad
+  10.0.0 and 10.0.5. No product board source is stored.
+- **Selection:** Use
+  `.venv/bin/python -I -m pytest tests/test_ethernet_generic_connector_pair_review.py
+  tests/test_design_lint_mcp_parity_ethernet_generic_connector_pair.py -m
+  'design_lint and interface_lint'`. Run exact native checks with
+  `KICAD_RUN_NATIVE_ETHERNET_GENERIC_CONNECTOR_FIXTURES=1` and
+  `tests/test_ethernet_generic_connector_native_fixture_lane.py` using
+  `design_lint and interface_lint and native_kicad` markers.
+
+#### LINT-318 — Prompt review of generic connector contacts on MCU debug pairs
+
+- **Status:** Implemented as the default-review rule
+  `bus.debug_generic_connector_pair_review`.
+- **Predicate:** For each fitted U/IC with a complete unique native pin
+  inventory and function/electrical metadata, recognize one exact SWDIO/SWCLK
+  pair or JTAG TMS/TCK pair on distinct assigned nets. Prompt when a complete
+  fitted connector inventory has generic `Pin_N` contacts on both exact nets.
+  An exact source-matched connector map covering the contacts with compatible
+  debug roles and nets, or `NOT_APPLICABLE`, suppresses the prompt.
+- **Evidence boundary:** This is a pinout-review candidate. It does not infer
+  that the connector is a debug header, that reset/reference/power/shield/SWO/
+  TDI/TDO contacts are required, or that grounds should be common. It does not
+  establish PCB copper or off-board wiring. Net names and connector identity
+  do not supply endpoint roles; only bounded native pin-function aliases do.
+- **Fixtures:** Tooling-owned synthetic cases cover SWD and JTAG aliases,
+  generic and named connector contacts, source-matched and not-applicable
+  maps, DNP, incomplete, ambiguous, open, same-net, mode/ignore, and
+  deterministic ordering. Source-hashed native fault/control schematics
+  repeat on digest-pinned KiCad 10.0.0 and 10.0.5. CLI/MCP output equality is
+  covered against the separate public template checkout. No product source or
+  cohort fixture is stored.
+- **Selection:** Use
+  `.venv/bin/python -I -m pytest tests/test_debug_generic_connector_pair_review.py
+  tests/test_design_lint_mcp_parity_debug_generic_connector_pair.py -m
+  'design_lint and interface_lint'`. Run exact native checks with
+  `KICAD_RUN_NATIVE_DEBUG_GENERIC_CONNECTOR_FIXTURES=1` and
+  `tests/test_debug_generic_connector_native_fixture_lane.py` using
+  `design_lint and interface_lint and native_kicad` markers.
+
+#### LINT-319 — Prompt review of generic connector contacts on I3C pairs
+
+- **Rule:** `bus.i3c_generic_connector_pair_review`, default `review`.
+- **Trigger:** A fitted U/IC endpoint with complete unique native pin metadata
+  has one explicitly identified I3C SDA and SCL function on distinct,
+  unambiguous nets and in the same optional channel. A complete connector
+  inventory has generic `Pin_N` contacts on both exact nets. A source-matched
+  connector map for that channel, or a reviewed `NOT_APPLICABLE` disposition,
+  suppresses the prompt.
+- **Purpose and limits:** Ask whether the generic connector belongs to that
+  I3C pair and whether its pinout is documented. This does not infer connector
+  identity, require common grounds or power, establish bus topology, or prove
+  PCB continuity or off-board wiring. I2C-only role names and incomplete,
+  ambiguous, same-net, DNP, named-role, or one-sided evidence stay quiet.
+- **Fixtures:** Synthetic fault/control and map cases cover exact channel,
+  wrong channel, I2C-only endpoint, incomplete evidence, policy, exact ignore,
+  deterministic ordering, and CLI/MCP parity. Hash-pinned tooling-owned
+  schematic fixtures repeat under digest-pinned KiCad 10.0.0 and 10.0.5.
+  These establish deterministic predicate behavior and native export
+  compatibility, not field precision or reviewer value.
+- **Local verification (2026-11-08):** The focused synthetic, parity,
+  catalog, tag-selection, and architecture command passed 211 tests. The
+  Docker native lane passed both pinned version parameters. A source-text
+  screen of all six public KiCad-Test example schematics at revision
+  `ed89536` found no explicit I3C function names; the examples were therefore
+  not applicable and provide no field-performance evidence. No project source
+  was copied into this repository.
+- **Selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_i3c_generic_connector_pair_review.py \
+    tests/test_design_lint_mcp_parity_i3c_generic_connector_pair.py \
+    tests/test_i3c_generic_connector_native_fixture_registry.py \
+    -m 'design_lint and interface_lint and
+    design_lint_rule(rule_id="bus.i3c_generic_connector_pair_review")'
+  ```
+
+  Run the exact native lane with `KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES=1`
+  and `tests/test_i3c_generic_connector_native_fixture_lane.py`, selecting
+  `design_lint and interface_lint and native_kicad`.
+
+#### LINT-320 — Exclude serial protocol numbers from return-domain indexing
+
+- **Status:** Implemented as a bounded false-positive correction to
+  `net.numbered_returns`; the rule stays default-`review`.
+- **Gap:** The LINT-279 compact identifier pattern could read `RS232_GND` and
+  `RS485_GND` as two returns with a shared `RS` prefix and indexes 232 and 485.
+  Those numbers identify serial protocol families in these labels, not sibling
+  interface instances.
+- **Predicate:** When a numeric index appears immediately before a return
+  token, exclude exact canonical protocol names `RS232`, `RS422`, and `RS485`
+  after removing supported separators. Other recognized ASCII prefix/index
+  forms such as `USB1_GND`, `CPU_1_GND`, and `CAN2_GND` retain their existing
+  behavior.
+- **Boundary:** The exclusion is lexical and narrowly scoped. It does not
+  classify every `RS` label or infer electrical relationships. Numbered return
+  groups remain review clues; separate interface grounds may be intentional.
+- **Fixtures:** Three typed-netlist controls cover compact, hyphenated, and
+  underscored spellings of the recognized serial protocol identifiers. A
+  source-hashed native schematic keeps `RS232_GND` and `RS485_GND` on separate
+  connector groups while two other returns share `RET`; the native gate checks
+  that the names and pin membership survive export without a numbered-return
+  finding.
+  Existing DB9-style `0V PWM 1`–`0V PWM 4` fault/control fixtures remain in the
+  same exact-rule gate, including repeatable KiCad 10.0.0 and 10.0.5 exports.
+- **Local verification (2026-11-15):** The exact-rule synthetic selector passed
+  14 tests. The digest-pinned native connector lane passed 4 fault/control cases
+  across KiCad 10.0.0 and 10.0.5; 2 unrelated cases were deselected.
+- **Local verification (2026-12-04):** The focused return-name, native-lane
+  orchestration, and fixture-registry selection passed 17 tests; four native
+  tests were skipped without the explicit Docker switch. The digest-pinned
+  Docker selector passed four KiCad 10.0.0/10.0.5 cases, including the new
+  protocol-number false-positive control; two unrelated cases were deselected.
+  CLI/MCP return-label parity and native-rule/interface architecture checks
+  passed 23 tests. These results cover this local tree; hosted acceptance has
+  not been checked.
+- **Selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_protocol_return_name_groups.py \
+    -m 'design_lint and return_path_lint and design_lint_rule(rule_id="net.numbered_returns")'
+  ```
+
+  The native lane uses `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` with
+  `tests/test_numbered_return_native_fixture_lane.py` and the same exact-rule
+  selector.
+
+#### LINT-321 — Review split named supply contacts on passive connector pins
+
+- **Status:** Implemented as `connector.footprint_passive_supply_assignment_divergence`.
+  It is configurable and defaults to `off` because the general
+  `connector.repeated_pin_function` rule can already flag the same split.
+- **Gap:** Connector symbol libraries often model VCC/VDD/VBUS contacts as
+  `passive`, so the existing named power-input peer rules do not see them.
+  Existing passive-contact divergence checks deliberately exclude recognized
+  supply and return names. The remaining review gap is the extra peer, pin-type,
+  and common-anchor context for a passive supply contact assigned to separate
+  nets.
+- **Predicate:** Require distinct fitted connector symbols without `PART_ID`,
+  exact matching nonempty value and footprint, complete identical native pin
+  inventories, and matching nonempty pin-function and electrical-type metadata.
+  A supported exact supply function on a native passive pin is eligible when
+  every peer has one assigned net, the nets differ, and a separate pin in the
+  same current scope has one shared assigned net. Source-matched peer scopes
+  are honored.
+- **Policy and evidence limits:** This adds review context rather than
+  independent defect detection. A VCC/VBUS name does not prove common voltage,
+  source identity, or a requirement to join rails. Switched sources, filters,
+  isolation, open or ambiguous assignments, missing metadata, DNP parts, and
+  incomplete inventories stay outside the predicate. Projects can opt in with
+  `review`, escalate to `block`, disable, or add an exact fingerprint ignore.
+  Project-authored requirements remain authoritative for required connection.
+- **Fixtures:** Tooling-owned typed-netlist fault/control, policy, exact-ignore, mapping-order,
+  CLI/MCP parity, and source-hashed native fault/control schematics cover KiCad 10.0.0 and 10.0.5.
+  Both native schematics place `VCC` on passive pin 2 and use pin 1 as the common anchor; the fault
+  splits pin 2 across two nets and the control assigns both pins 2 to one net. No product project
+  source or cohort fixture is used. See the
+  [synthetic passive supply divergence fixture README](../tests/fixtures/design_lint/connector-footprint-passive-supply-divergence-native/README.md).
+- **Local Docker result (2026-12-05):** The exact-version native selector
+  passed on digest-pinned KiCad 10.0.0 and 10.0.5 (`2 passed, 1 deselected`).
+  It verified the source hashes, repeated normalized netlist stability, the
+  split-pin review, and the quiet common-net control. This is local worktree
+  evidence; hosted acceptance and field value are not recorded.
+- **Focused selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_divergence.py \
+    tests/test_connector_footprint_passive_supply_divergence_parity.py \
+    -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_assignment_divergence")'
+
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_divergence_native.py \
+    -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_assignment_divergence")'
+  ```
+
+#### LINT-322 — Review a passive supply contact open on a similar connector peer
+
+- **Status:** Implemented as `connector.footprint_passive_supply_open_outlier`.
+  It defaults to `off` because `connector.repeated_pin_function` may already
+  report the same open contact; opt in when the additional peer, pin-type, and
+  anchor evidence improves review.
+- **Predicate:** Require distinct fitted connector symbols without `PART_ID`,
+  exact nonempty value and footprint matches, complete identical pin
+  inventories, and matching nonempty per-pin function and electrical-type
+  metadata. For a supported named supply function on a native passive pin,
+  review when at least one peer has one exact assignment, at least one peer is
+  open, all assigned peers use the same exact net, and a different pin is
+  assigned to one common net across peers. Source-matched peer scopes are
+  honored.
+- **Policy and evidence limits:** The signal name and connector similarity do
+  not prove that the open contact must connect. Split assigned rails, all-open
+  contacts, unanchored groups, ambiguous assignments, incomplete inventories
+  or metadata, DNP parts, and `PART_ID`-bearing groups remain outside the
+  predicate. The rule does not establish a required voltage, electrical role,
+  PCB continuity, or off-board wiring. Project-authored connector and
+  connectivity contracts remain authoritative.
+- **Fixtures:** Tooling-owned typed-netlist fault/control tests cover an open VCC contact against a
+  same-net control, split-rail and unsupported controls, DNP/incomplete/ambiguous boundaries,
+  deterministic mapping order, project overrides, and exact ignores. A source-matched scope
+  regression verifies reviewed connector groups partition peers only while their mapped pin-to-net
+  evidence remains current. CLI/MCP parity compares the opt-in fault and valid control.
+  Source-hashed KiCad schematics and native replay are isolated under
+  `tests/fixtures/design_lint/connector-footprint-passive-supply-open-native/`; no product or cohort
+  design source is used. See the
+  [synthetic passive supply open-outlier fixture README](../tests/fixtures/design_lint/connector-footprint-passive-supply-open-native/README.md).
+- **Local Docker result (2026-12-05):** Both pinned KiCad 10.0.0 and 10.0.5
+  parameters passed, with repeated normalized netlists and fault/control
+  evidence (`2 passed, 1 deselected`). This verifies synthetic export
+  compatibility, not field applicability or reviewer value.
+- **Focused selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_open.py \
+    tests/test_connector_footprint_passive_supply_open_parity.py \
+    tests/test_design_lint_architecture_connector_passive_supply_open.py \
+    -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_open_outlier")'
+
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_open_native.py \
+    -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_open_outlier")'
+  ```
+
+#### LINT-323 — Review passive named supply contacts open on every connector peer
+
+- **Status:** Implemented as `connector.footprint_passive_supply_all_open`.
+  It defaults to `off` because `connector.repeated_pin_function` already
+  reports the open contacts; enable it when peer identity, passive pin type,
+  and common-anchor evidence improve review.
+- **Predicate:** Compare fitted connectors with distinct native symbols and no
+  `PART_ID`, exact nonempty value and footprint matches, complete identical pin
+  inventories, and matching nonempty per-pin function and electrical-type
+  metadata. For a supported named supply function on native passive pins,
+  review only when every peer leaves that contact open and a different contact
+  provides one exact common-net anchor. Current source-matched peer scopes are
+  honored.
+- **Policy and evidence limits:** A supply-like pin name and similarity do not
+  establish required connectivity. Assigned/split contacts, unanchored groups,
+  generic functions, active power pin types, DNP parts, `PART_ID` groups, and
+  ambiguous or incomplete evidence remain outside the predicate. It does not
+  establish a required supply domain, voltage, PCB copper continuity, or
+  off-board wiring. Field applicability and reviewer value remain unmeasured.
+- **Fixtures:** Synthetic fault and valid controls cover assigned, split, unanchored, generic,
+  active-type, DNP, `PART_ID`, incomplete, and ambiguous cases, mapping-order stability, policy
+  overrides, and exact ignores. The CLI/MCP parity test exercises the same fault/control pair.
+  Source-hashed tooling-owned native schematics and a fixture README are under
+  `tests/fixtures/design_lint/connector-footprint-passive-supply-all-open-native/`. See the
+  [synthetic passive supply all-open fixture README](../tests/fixtures/design_lint/connector-footprint-passive-supply-all-open-native/README.md).
+- **Local Docker result (2026-12-05):** Exact native exports passed on pinned
+  KiCad 10.0.0 and 10.0.5 (`2 passed, 1 deselected`). The fault produced both
+  this contextual finding and the existing repeated-pin finding; the assigned
+  control passed with no findings. Both fixtures produced repeatable normalized
+  netlists. This verifies only synthetic export and predicate behavior, not
+  field applicability or reviewer value.
+- **Focused selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_all_open.py \
+    tests/test_connector_footprint_passive_supply_all_open_parity.py \
+    tests/test_design_lint_architecture_connector_passive_supply_all_open.py \
+    -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_passive_supply_all_open")'
+
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_supply_all_open_native.py \
+    -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_supply_all_open")'
+  ```
+
+#### LINT-324 — Review split passive return contacts on matching connector peers
+
+- **Status:** Implemented as
+  `connector.footprint_passive_return_assignment_divergence`. It defaults to
+  `off` because repeated-pin and numbered-return checks overlap its pattern.
+- **Predicate:** Compare fitted connector peers with distinct native symbols
+  and no `PART_ID`, exact nonempty value and footprint matches, complete
+  identical pin inventories, and matching nonempty per-pin function and
+  electrical-type metadata. For a supported passive return function assigned
+  to distinct exact nets across peers, review when another pin gives one exact
+  common-net anchor. Honor current source-matched peer scopes.
+- **Policy and evidence limits:** The rule describes a suspicious assignment
+  pattern; it does not establish that the returns must be bonded. Similarity,
+  labels, and a common anchor are not an electrical requirement. Active pin
+  types, generic functions, unanchored groups, DNP parts, `PART_ID` groups,
+  incomplete metadata, and ambiguous evidence remain outside the predicate.
+  Use project-authored connectivity and grounding requirements for required
+  common or isolated domains. Field applicability and reviewer value remain
+  unmeasured.
+- **Open-return boundary check (2026-12-05):** A single open passive `GND`
+  contact is outside this assigned-net-divergence predicate and is surfaced by
+  `connector.repeated_pin_function`; a generic `Pin_7` open on one otherwise
+  common four-connector peer group is surfaced by
+  `connector.peer_pin_assignment_outlier`. A two-peer passive `GND` split on
+  neutral `RETURN_A`/`RETURN_B` labels with no common anchor is also surfaced by
+  `connector.repeated_pin_function`; the return-specific rule remains quiet
+  and its coverage records the unanchored group. Synthetic regressions now
+  preserve all three boundaries. A separate source-hashed unanchored-return
+  schematic now confirms the repeated-pin finding on exact KiCad 10.0.0 and
+  10.0.5 exports, with repeatable netlists. It also reports missing peer-scope
+  coverage because the synthetic project has no authored scope; it produces
+  no passive-return-specific candidate. This comparison does not justify a new
+  return-open or unanchored-return rule; either would duplicate existing
+  findings for these cases.
+- **Fixtures:** Synthetic fault/control tests cover split return assignments, common-net controls,
+  policy overrides, mapping-order stability, exact ignores, coverage accounting, and CLI/MCP parity.
+  Source-hashed tooling-owned native schematics and a fixture README are under
+  `tests/fixtures/design_lint/connector-footprint-passive-return-divergence-native/`. See the
+  [synthetic passive return divergence fixture README](../tests/fixtures/design_lint/connector-footprint-passive-return-divergence-native/README.md).
+- **Local Docker result (2026-12-05):** Exact native exports passed on pinned
+  KiCad 10.0.0 and 10.0.5 (`2 passed, 1 deselected`). The split-net fault
+  produced this contextual finding plus the existing repeated-pin finding;
+  the shared-net control passed without findings. The unanchored split fault
+  produced the existing repeated-pin and missing peer-scope coverage findings,
+  with no passive-return-specific candidate. All three fixture exports produced
+  repeatable normalized netlists. This confirms synthetic predicate behavior
+  and native export repeatability only. Focused rule/catalog/owner tests passed
+  (`10 passed, 17 deselected`), and pytest-marker, theme, and catalog integrity
+  checks passed (`48 passed, 4 deselected`). Ruff, formatting, JSON parsing, and
+  `git diff --check` passed for the changed files.
+- **Focused selection:**
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_return_divergence.py \
+    tests/test_connector_footprint_passive_return_divergence_parity.py \
+    tests/test_design_lint_architecture_connector_passive_return_divergence.py \
+    -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.footprint_passive_return_assignment_divergence")'
+
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_connector_footprint_passive_return_divergence_native.py \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_passive_return_assignment_divergence")'
+  ```
+
+#### LINT-325 — Require pin-level coverage for recognized native returns
+
+- **Status:** Implemented as the required-grounding check
+  `grounding/return-pin-coverage`. This is a deterministic contract-coverage
+  gate, not a heuristic that decides whether domains should be common.
+- **Problem:** A component-level grounding entry can cover a connector after
+  only one of its native `GND`/`RTN` pins is included. Neutral net names avoid
+  numbered-return review, so the omitted contact was absent from both the
+  authored-domain check and the named-net heuristic.
+- **Check:** For every exact native pin function accepted by the shared return
+  classifier, require a pin reference in one authored `GroundDomain` or an
+  exact `reviewed_return_pin_exceptions` entry with a rationale. Stale pin
+  exceptions fail. Exact pin exceptions also count toward component coverage;
+  they do not assign the pin to a domain. Pending grounding adds native return
+  pin functions and their exact exported net assignments to its detail.
+- **Limits:** Pin discovery is bounded by native exported pin-function
+  metadata. No recognized function is not proof that a design has no other
+  returns. The gate does not join domains, infer pin roles from net names, or
+  prove PCB copper, net-tie bonds, or physical continuity. The existing exact
+  domain comparison still diagnoses a declared pin on the wrong net. Saved
+  electrical reports from before this check lack its check row and must be
+  regenerated before they can pass exact retained-check replay; report schema
+  `1` shape is unchanged.
+- **Pending-contract localization follow-up (2026-12-05):** A tooling-owned
+  four-port DB9 case with no authored grounding contract returns
+  `NOT_CONFIGURED` and lists all eight recognized return pins with their
+  separate `0V PWM 1`–`0V PWM 4` net assignments. Reordering the native maps
+  leaves the report identical. The detail asks for connector-pinout review;
+  it does not claim those domains must be common. The focused return-path
+  contract suite passed 19 tests.
+- **Fixtures:** Synthetic split-return fault with a deliberately partial
+  authored domain, complete separate-domain control, exact reasoned pin
+  exception control, stale-exception fault, and pending-detail assertion.
+  CLI/MCP parity compares a partial DB9 return contract against the same
+  typed service. The existing tooling-owned DB9 native fixture lane includes
+  a partial-coverage fault and complete common/isolated controls; no project
+  source or external board fixture is used.
+- **Local verification (2026-12-05):** Focused grounding, CLI/MCP parity,
+  connector-pin relationship, deterministic-report, DB9 lane orchestration,
+  and hosted connector-return selection passed (`24 passed, 31 deselected`).
+  Core electrical runner and connector-pin tests passed (`20 passed, 6
+  subtests`). Electrical model and replay architecture selection passed (`13
+  passed`). The pinned Docker DB9 lane passed on exact KiCad 10.0.0 and 10.0.5
+  (`2 passed, 2 deselected`). Ruff, formatting, `git diff --check`, and Rumdl
+  passed. The native result confirms repeatable export and contract behavior
+  only; it does not establish board copper or physical continuity.
+- **Selection:** Focused synthetic and CLI/MCP parity tests:
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_electrical_return_contracts.py \
+    tests/test_electrical_return_pin_role_evidence.py \
+    tests/test_electrical_connector_return_parity.py \
+    tests/test_electrical_connector_pin_relationship_parity.py \
+    tests/test_design_lint_determinism_returns.py \
+    tests/test_native_db9_return_contracts.py \
+    tests/test_ci_hosted_connector_returns.py \
+    -m 'design_lint and return_path_lint and not native_kicad'
+  ```
+
+  The digest-pinned native selection is:
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+  KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_native_db9_return_contracts.py \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad'
+  ```
+
+#### LINT-326 — Require disposition of connected pins with missing role metadata
+
+- **Status:** Implemented as `grounding/return-component-pin-role-evidence`, a
+  deterministic evidence-completeness check inside required grounding.
+- **Problem:** A component can expose one recognized return pin while another
+  connected pin in its native pin inventory has absent or unnamed function
+  metadata. LINT-325 cannot classify that second pin, so its return-pin
+  coverage can pass without revealing the role-evidence gap.
+- **Check:** On a component with at least one recognized native return
+  function, inspect inventoried pins that have an exported net assignment. A
+  connected pin whose function metadata is absent, blank, or `~` must either
+  be explicitly assigned to an authored ground domain or have an exact
+  `reviewed_unclassified_pins` reason. Stale exact reviews fail when the pin
+  gains function metadata, loses its connection, or leaves the inventory.
+  The typed service is shared by CLI and MCP.
+- **Limits:** The check does not infer that an unknown pin is a return or
+  ground. It discovers candidates only among connected inventoried pins on
+  components with a recognized return pin; it does not search unconnected pins
+  or contracts without native inventory. Exact reviews that no longer match a
+  candidate fail as stale. Generic but present labels such as `Pin_9` are not
+  treated as missing. Pending grounding lists missing-role contacts as review
+  context. A reasoned exact review records the unresolved native metadata and
+  is not electrical approval. The check does not prove PCB copper or physical
+  continuity.
+- **Fixtures:** Synthetic connected unnamed-pin fault, exact reasoned
+  disposition control, stale-disposition fault, disconnected-pin control,
+  and component-without-return control. CLI/MCP parity exercises the fault and
+  disposition control through the shared electrical service. The exact native
+  fixture gives pin 1 `~` function metadata on the fault and `VDD` on the
+  control; both pins remain connected and pin 2 is explicitly `GND`. The native
+  lane verifies the typed `FAIL`/`PASS` results on digest-pinned KiCad 10.0.0
+  and 10.0.5. See the [synthetic return-pin role metadata fixture
+  README](../tests/fixtures/design_lint/grounding-return-pin-role-native/README.md).
+- **Local verification (2026-12-05):** The focused return-path regression
+  selection, including architecture, hosted orchestration, retained replay,
+  and CLI/MCP parity, passed (`31 passed, 40 deselected`). The digest-pinned
+  DB9 lane passed on KiCad 10.0.0 and 10.0.5 (`2 passed, 2 deselected`), and
+  the dedicated native missing-role fixture passed both versions (`2 passed`).
+  The fault failed role coverage, the control passed, and each normalized
+  netlist repeated. Ruff, formatting, Pyright, Rumdl, and `git diff --check`
+  passed. The pytest marker and theme-suite architecture selection passed
+  (`16 passed`); repository-wide return-path selectors collect all three
+  synthetic role-evidence tests and both exact-version native parameters. No
+  external board or proprietary project source was used.
+- **Selection:** Synthetic and CLI/MCP parity tests:
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_electrical_return_contracts.py \
+    tests/test_electrical_return_pin_role_evidence.py \
+    tests/test_electrical_connector_return_parity.py \
+    tests/test_electrical_connector_pin_relationship_parity.py \
+    tests/test_design_lint_determinism_returns.py \
+    tests/test_native_db9_return_contracts.py \
+    tests/test_ci_hosted_connector_returns.py \
+    tests/test_design_lint_architecture_electrical_models.py \
+    tests/test_electrical_netlist_contract_replay_architecture.py \
+    -m 'design_lint and return_path_lint and not native_kicad'
+  ```
+
+  The exact-version native fault/control selection is:
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+  KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_native_grounding_return_pin_role_metadata.py \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad'
+  ```
+
+#### LINT-327 — Review matching connector peers left open with missing metadata
+
+- **Status:** Active deterministic heuristic, default `REVIEW`.
+- **Problem:** Native netlists can show equivalent-looking connector peers
+  where the same numbered contact is unassigned everywhere and one peer lacks
+  its pin function or electrical type. Existing partial-open peer checks do
+  not surface this all-open case. ERC cannot establish whether an open contact
+  is intentional or required by the external interface contract.
+- **Check:** Require fitted connector peers that may share an exact native
+  symbol identity or use distinct native symbol identities, matching
+  nonempty case-folded values and footprints, complete identical pin
+  inventories, and either absent `PART_ID` on every peer or one exact matching
+  `PART_ID`. Within each current peer-assignment scope, require every peer to
+  leave the same pin number unassigned; at least one peer must have missing,
+  blank, or KiCad unnamed (`~`) function or electrical-type metadata; and all
+  available metadata must agree. Emit a review candidate when another pin has
+  one exact common assigned net, or when every peer in the current scope has
+  the same exact native symbol identity or exact nonempty `PART_ID`. The rule
+  uses only source-bound native netlist evidence and runs through the shared
+  typed CLI and MCP service.
+- **Policy and limits:** The finding prompts review of the exact connector
+  pinouts and project-authored requirements. Similarity clues do not prove
+  interchangeable roles or a required connection. It never directs the user
+  to connect open pins. Intentional NC contacts, incomplete or DNP peers,
+  differing available metadata, distinct-symbol groups without a common
+  anchor or exact shared `PART_ID`, ambiguous net assignments, and
+  independently scoped peers are excluded. The heuristic cannot establish
+  PCB copper continuity, connector-cable wiring, or electrical approval. This
+  is incremental coverage beyond the existing opt-in generic all-open peer
+  rule, which requires known matching generic pin functions and electrical
+  types; the fault regression asserts that rule remains quiet on this case.
+- **Fixtures:** Synthetic fault and valid controls cover same-symbol and
+  distinct-symbol peer cases, common anchors, split anchors, no-anchor
+  same-symbol peers, complete-metadata no-anchor controls, missing function
+  or type metadata,
+  metadata disagreement, partial-open sibling ownership, DNP and incomplete
+  peer exclusions, policy overrides and ignores, mapping-order stability, and
+  CLI/MCP parity. Separate synthetic `.kicad_sch` fault/control sources are
+  digest-pinned, registered in the hosted native fixture lane, and paired with
+  typed netlist contracts. The matching-`PART_ID` no-anchor fault, complete
+  metadata and mismatched-ID controls, and order-stability regression live in
+  the focused `tests/test_connector_footprint_peer_missing_metadata_part_id_all_open.py`
+  suite.
+- **Local verification (2026-12-05):** The focused rule module passed (`17
+  passed`), including same-symbol common-anchor fault, split-anchor control,
+  mapping-order stability for both peer identity modes, and CLI/MCP parity.
+  Targeted connector peer, evidence, catalog, native
+  registry, and fixture-inventory architecture files passed (`13 passed`).
+  The fixture source/registry module passed (`5 passed`); its digest-pinned
+  Docker fault/control exports passed on KiCad 10.0.0 and 10.0.5 (`2 passed`).
+  On 2026-12-06, the extension's focused synthetic and CLI/MCP selection
+  passed (`22 passed, 2 skipped`); catalog ownership, fixture reachability,
+  marker, and connector architecture checks passed (`82 passed`). The
+  source-hashed Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5
+  (`2 passed`). The fault uses split reference nets and no common anchor; the
+  valid control has complete role metadata with the same no-anchor topology.
+  Distinct-symbol peers without a common anchor remain quiet unless they share
+  an exact nonempty `PART_ID` and satisfy the remaining peer checks. No
+  reviewer-time or field-precision measurement has been made.
+  Ruff, formatting, package-wide Pyright (`0 errors`), Rumdl, and the full
+  working-tree diff check passed. Other connector peer-group consumers retain
+  their default distinct-symbol filter. Replaying the three prior
+  source-hash-bound public-template netlists after the extension still found
+  no eligible peer groups; the public USB hub produced one eligible
+  same-symbol group but no LINT-327
+  candidate because its role metadata is complete. No independent
+  reviewer-time study has been run.
+  Ruff, formatting, package-wide Pyright, Rumdl, and `git diff --check` passed.
+  A broader peer/evidence selection initially exposed two stale schema-test
+  assumptions: one expected report schema v12 after the default advanced to
+  v15, and one labeled a payload v3 while retaining the v13 typed status
+  basis. The tests now match the current schema and legacy payload shape; the
+  selection passes (`83 passed, 5 deselected`).
+  On 2026-12-06, the no-anchor path was extended to distinct symbol aliases
+  only when they share the exact nonempty `PART_ID` already required by peer
+  grouping, in addition to matching value, footprint, complete pin inventory,
+  and available pin-role metadata. Synthetic matching-part fault and
+  complete-role/mismatched-ID controls run through CLI/MCP parity. The
+  source-hashed Docker fault/control pair exports distinct symbols with the
+  same `PART_ID`; the fault prompts review and the complete-role control stays
+  quiet on both pinned KiCad versions. This adds review evidence only; it does
+  not claim the connectors are interchangeable or that any contact must
+  connect.
+  The focused synthetic, parity, and exact-native regression selection passed
+  27 tests; its Docker cases passed on KiCad 10.0.0 and 10.0.5. The new
+  path's ordering test confirms stable fingerprint and evidence under mapping
+  reordering. The 12-case catalog, fixture-registry, architecture, and backlog
+  selection also passed. Ruff, formatting, changed-runtime Pyright (0
+  diagnostics), JSON catalog parsing, and `git diff --check` passed. Rumdl
+  reports 41 pre-existing issues in older backlog entries; it reports no
+  issues in this new LINT-327 section or its fixture README.
+  The focused synthetic, parity, and exact-native regression selection passed
+  26 tests; its Docker cases passed on KiCad 10.0.0 and 10.0.5. The new
+  path's ordering test confirms stable fingerprint and evidence under mapping
+  reordering.
+
+#### Production pin-relationship coverage gate
+
+- **Status:** Implemented as a production electrical-policy requirement, not a
+  heuristic or a new design-lint rule.
+- **Policy:** A production PCB or schematic project must have an electrical
+  contract and explicitly set `pin_connectivity` to exact `required` rules or
+  to `not_applicable` with a review reason. A missing contract, omitted section,
+  or pending assessment appears as a policy issue and prevents retained
+  evidence admission. Electrical reports fail for production projects with a
+  missing or incomplete assessment; the pin-specific row is `NOT_CONFIGURED`.
+  Older contracts remain parseable; training and development profiles and
+  non-schematic project kinds retain their prior behavior.
+- **Limits:** This gate exposes missing requirement coverage. It does not infer
+  connector pinouts, validate that an authored pinout is correct, or prove PCB
+  copper continuity and physical bonds. A `not_applicable` decision remains
+  project-authored and reviewable.
+- **Full connector-pin coverage (2026-12-06):** A nonempty set of exact pin
+  rules alone could still omit a reviewed connector's power, return, signal,
+  shield, or spare contacts. Production PCB and schematic contracts now require
+  `scope: all_reviewed_connector_pins`. Against the current native netlist and
+  project manifest, the coverage check requires complete connector inventory
+  review and accounts for every interface-mapped or specifically reviewed
+  unlisted pin with an exact relationship rule or a nonempty
+  `connector_pin_review_exceptions` rationale. Explicit `not_applicable`
+  connector dispositions have no pins. Exceptions document another review;
+  they do not assert that a pin is connected or unconnected. Missing, stale,
+  incomplete, or mismatched source evidence fails closed. This is an exact
+  coverage gate, not a heuristic, and it does not validate the authored pinout
+  or prove PCB copper continuity.
+- **Synthetic regression:** Missing-contract, omitted-section, and explicit
+  N/A cases use the public training template only after copying it into a
+  temporary repository and adding a synthetic Git baseline. The tests cover
+  training-profile compatibility, policy issues, report failure rows, and the
+  reviewed N/A report row. An incomplete `selected_pins` scope also yields a
+  production `FAIL` with the connector-coverage row `NOT_CONFIGURED`; a policy
+  issue alone is not treated as evidence of enforcement. The code runs on the
+  source-contract boundary and does not need a KiCad native adapter.
+- **Coverage regression:** Synthetic typed source-bound connector reports cover
+  uncovered pins, exact per-pin exceptions, stale exceptions, incomplete
+  inventory review, absent source digests, and projects with no reviewed
+  connector pins. The CLI and MCP parity case verifies that production
+  connector-coverage findings are identical across both adapters. Retained
+  electrical replay uses the same coverage check and preserves report order.
+- **CLI/MCP source-bound coverage controls (2026-12-06):** A synthetic project
+  with two reviewed two-pin connectors checks three outcomes through both
+  adapters: split return nets fail the authored common-return relationship
+  while connector coverage passes; a common-return control passes both checks;
+  and an omitted reviewed-pin requirement fails coverage while identifying
+  the uncovered contact. The reports match and retain project-manifest and
+  interface-catalog digests. The focused parity selection passes all three
+  cases. This demonstrates requirement coverage and adapter parity, not
+  correctness of the authored pinout or copper continuity.
+- **Local verification (2026-12-05):** The focused pytest selection passed
+  (`10 passed`), covering the missing-contract, omitted-section, explicit N/A,
+  and training-profile cases. Pyright reported no errors for the edited
+  electrical services and regression module; Ruff and the two edited Markdown
+  files passed. The repository-wide module-size architecture check remains
+  blocked by 19 other oversized modules without registered ceilings already
+  present in this worktree; this change added no module at or above 500 lines.
+  On 2026-12-06, the digest-pinned Docker DB9 and connected-role lanes passed
+  (`4 passed, 2 deselected`, 9.36 seconds) on KiCad 10.0.0 and 10.0.5. Their
+  tooling-owned synthetic fault/control sources verify common and intentionally
+  isolated return requirements against repeated native netlists; no external
+  board source was used. This native lane does not execute the new connector-
+  coverage gate; that gate's source-matched catalog path is exercised by
+  synthetic project tests.
+  The 2026-12-06 coverage extension passed 47 focused source, policy,
+  connector-inventory, CLI/MCP parity, and retained-replay architecture tests.
+  Focused Pyright on the changed production modules reported zero errors;
+  Ruff, formatting, and `git diff --check` passed. Package-wide Pyright still
+  reports nine errors in other worktree modules. The local Rumdl wrapper could
+  not run because its native binary is absent. No native KiCad adapter changed;
+  the existing Docker DB9 lane was separate native evidence and was not
+  represented as a test of this coverage check.
+- **Native coverage integration (2026-12-06):**
+  `tests/test_connector_pin_coverage_native_fixture_lane.py` now passes the
+  repeated, digest-pinned DB9 fault and control exports through the
+  source-bound pin-coverage check on KiCad 10.0.0 and 10.0.5 (`2 passed`). The
+  synthetic project review maps all 36 connector pins; the authored common-net
+  rule covers the eight returns and reasoned fixture-scoped exceptions cover
+  the other 28 contacts. Coverage passes on both netlists, while the separate
+  common-return comparison fails the split-net fault and passes the common-net
+  control. This closes the native-integration gap above for schematic netlist
+  evidence only; it does not establish PCB copper continuity. The check detail
+  includes the native-netlist and project-manifest digests and, for mapped
+  connectors, the interface-catalog path and digest. The test uses tooling-owned
+  fixture sources and copies no external project source.
+- **Production-scope follow-up (2026-12-06):** The policy regression now runs
+  report assembly with a production contract left at `selected_pins` and
+  asserts `FAIL` plus `pin-connectivity/connector-coverage=NOT_CONFIGURED`.
+  The policy suite passed all three cases; the typed coverage and retained
+  replay suite passed 11 tests. Marker/collection architecture passed 19 tests,
+  module/suite-size architecture passed 5 tests, documentation policy passed
+  13 tests, and Rumdl passed the connector review guide and test-selection
+  guide. Rumdl reports 41 existing formatting findings elsewhere in the
+  backlog; none are in this coverage section.
+- **Coverage failure preservation (2026-12-06):** The exact-version native
+  DB9 fixture now removes the disposition for synthetic pin `J1.8` from an
+  otherwise complete, source-matched contract; the checker reports
+  `FAIL` with `uncovered=['J1.8']` against the full 36-pin native inventory on
+  KiCad 10.0.0 and 10.0.5. A separate synthetic retained-protocol test injects
+  a connector-coverage `FAIL` and verifies replay preserves that status. The
+  focused coverage selector passed 11 tests, the Docker lane passed 2 native
+  cases, and replay, evidence-admission, and closeout architecture tests passed
+  14 cases. Marker, collection, theme-size, module-size, and backlog tests
+  passed 22 cases. Ruff, formatting, Rumdl on the connector guide and test
+  selector guide, and `git diff --check` passed. The native case proves that an
+  omitted reviewed-pin disposition is detected from a bound schematic export;
+  the replay sentinel proves status propagation only. Neither establishes PCB
+  copper continuity or independently verifies a project's authored pinout.
+- **Footprint-only open power-input review (2026-12-06):** Added
+  `connector.footprint_only_unconnected_power_input` after the synthetic trial
+  showed a specific review gain: the prior generic connector-pin scan omitted
+  open `A7.1` because the symbol was custom and its reference was outside the
+  existing connector-identity patterns; inventory coverage only named the
+  component. The new REVIEW-only candidate localizes that open generic
+  `power_in` pin and carries the exact standard footprint, symbol function,
+  electrical type, and current normalized-netlist binding. It runs only for
+  exact `UNDECLARED` inventory entries whose footprint matches the native
+  component. Connected, `not_applicable`, test-point-alias, ordinary-footprint,
+  stale-digest, and already-recognized connector controls stay quiet for this
+  new rule. Fast connector regressions passed 7 tests, CLI/MCP parity passed 1,
+  catalog/owner/marker/reachability/backlog checks passed 70, and mode/tag/native
+  gate checks passed 99. The pinned Docker lane passed both KiCad 10.0.0 and
+  10.0.5 cases. The native fault localized `A7.1`; connected `A8.1` stayed
+  quiet. This is a review-localization gain, not evidence that a contact must
+  connect or that the board copper has continuity.
+- **Footprint-only open power-output review (2026-12-06):** Added
+  `connector.footprint_only_unconnected_power_output` as a separate default-
+  REVIEW rule for an open native `power_out` pin on an exact, undeclared
+  standard connector or terminal-block footprint. It reuses the input rule's
+  source-bound inventory scope and does not broaden the regular connector scan
+  or infer required connectivity. The synthetic fault localizes `A7.2`; tests
+  keep a connected pin, `not_applicable` entry, test-point alias, ordinary
+  footprint, stale binding, and recognized connector out of scope. CLI/MCP
+  parity passed in the focused suite (15 tests across the input/output and
+  inventory fixture-lane selections); the digest-pinned Docker lane passed
+  both KiCad 10.0.0 and 10.0.5 cases. This is a pin-local review prompt, not
+  evidence that the contact must connect or that board copper is continuous.
+  Rule-specific policy regressions also verify that `block` produces `FAIL`,
+  `off` is retained as `RULE_OFF`, and an exact fingerprint ignore is recorded
+  as `IGNORED`. The output-rule, marker, and module-size selection passed 20
+  tests; the catalog-wide focused audit passed 184 tests.
+
+#### LINT-331 — Open generic directional signal pin on an undeclared connector footprint
+
+- **Status:** Active deterministic heuristic, default `REVIEW`.
+- **Problem:** Native connector recognition does not cover every custom symbol
+  paired with a standard connector or terminal-block footprint. Inventory
+  coverage can identify the undeclared component without identifying an open
+  generic directional signal contact on it.
+- **Check:** For exact `UNDECLARED` connector-inventory entries with a
+  source-matched current netlist and matching exact standard footprint, report
+  unassigned generic pins whose native electrical types are `input`, `output`,
+  `bidirectional`, `tri_state`, `open_collector`, or `open_emitter`. Preserve
+  symbol, native pin function/type, exact footprint identity, and netlist
+  digest. Reuse the connector inventory and generic pin services; do not infer
+  an interface role or required net.
+- **Policy and limits:** This is a `REVIEW` prompt with normal per-project
+  `review`, `block`, and `off` policy and exact reviewed ignores. A standard
+  footprint does not establish that the component is an external interface.
+  Named-function pins, passive pins, power pins, test-point aliases, ordinary
+  footprints, recognized connectors, DNP instances, stale/mismatched source
+  evidence, and project-reviewed `not_applicable` inventory entries stay
+  outside this predicate. The check does not prove board copper continuity or
+  electrical approval.
+- **Fixtures:** Synthetic fault/control tests cover all six directional
+  native types, connected pins, named functions, passive/power types,
+  `not_applicable`, test-point and ordinary footprints, stale/mismatched
+  evidence, mapping-order stability, rule modes, exact ignores, and CLI/MCP
+  parity. The source-hashed native pair adds custom symbol `A9` with open
+  `input` and `bidirectional` pins plus an open passive control pin, on an
+  exact standard 1x03 footprint; the inventory-control schematic remains
+  quiet. The same Docker lane exports both fixtures twice under pinned KiCad
+  10.0.0 and 10.0.5, checks exact versions and footprint files, and binds
+  normalized netlist and coverage report hashes.
+- **Value and verification:** This adds a distinct pin-local prompt to the
+  existing component-level footprint inventory. It deliberately records
+  potential connectivity for review rather than declaring open signal pins
+  defective. The focused synthetic suite passed 14 tests; the combined
+  footprint-only power input/output and signal suite passed 30; connector
+  inventory orchestration passed 2; catalog and native-registry checks passed
+  16; design-lint architecture, marker, theme-size, and fixture-inventory
+  checks passed 51; and the catalog-wide selector passed 184. The source-hashed
+  Docker fault/control pair passed on KiCad 10.0.0 and 10.0.5 (2 cases).
+  Ruff and `git diff --check` passed on the changed slice. No field precision
+  or reviewer-time study has been made.
+
+#### LINT-333 — Open generic passive pin on an undeclared connector footprint
+
+- **Status:** Active deterministic heuristic, default `REVIEW`.
+- **Problem:** A custom symbol paired with a standard connector or
+  terminal-block footprint can leave a passive contact unassigned without
+  triggering the footprint-only power-input, power-output, or directional
+  signal rules. Native ERC does not establish that the contact is intentional
+  or required.
+- **Check:** Require a source-matched `UNDECLARED` connector-inventory entry
+  whose exact standard footprint matches the current netlist component. For
+  that fitted component, report unassigned pins whose native electrical type is
+  `passive` and whose native pin function is generic, absent, blank, or
+  numeric-only. Exclude DNP instances and reuse the existing connector
+  inventory and generic-pin services.
+- **Policy and limits:** The rule defaults to `REVIEW`; project policy can set
+  `block`, `off`, or an exact fingerprint ignore. Passive type and footprint
+  identity do not identify the interface or establish that the contact must be
+  connected. Named functions, stale/mismatched evidence, covered or
+  `not_applicable` entries, test-point aliases, ordinary footprints, and the
+  Battery/Display/Jumper/Socket review-only families stay outside the
+  predicate. The native netlist does not retain a schematic no-connect marker.
+  When current geometry source and coverage bindings match and exactly one
+  source pin matches a marker, the finding now carries that marker's ID,
+  project-relative path, SHA-256, sheet instance, and location as review
+  context. An explicit marker does not suppress the finding or prove that the
+  contact is appropriate under the pinout. Ambiguous marker matches are omitted.
+  This rule does not prove PCB copper continuity.
+- **Fixtures:** Synthetic tests cover an open generic passive pin, connected
+  passive and named-pin controls, non-passive types, DNP state,
+  `not_applicable`, test-point and ordinary footprints, stale and mismatched
+  netlist/footprint evidence, ordering stability, policy overrides, exact
+  ignores, ambiguous marker rejection, and CLI/MCP parity. The parity case
+  scans the source-hashed fault schematic, binds its explicit `A9.3`
+  no-connect marker to current geometry and coverage hashes, and verifies both
+  surfaces report the same path, sheet, marker ID, location, and digest while
+  retaining the REVIEW. The source-hashed native connector-inventory pair
+  verifies open `A9.3` on the fault and no passive candidate on the control;
+  it repeats under the digest-pinned KiCad 10.0.0 and 10.0.5 images.
+- **Value and verification:** This is a pin-localization gain over the existing
+  component-level inventory coverage prompt, not a declaration that an open
+  passive contact is defective. Unique source-bound no-connect evidence adds
+  explicit schematic intent to the review without promoting it to approval.
+  Synthetic regressions cover unique and ambiguous marker binding; the existing
+  source-binding helper also requires current schematic and coverage identities.
+  The focused no-connect, CLI/MCP, catalog, fixture, and architecture selection
+  passed 81 focused tests after the evidence path was added; the updated Docker lane
+  passed both exact KiCad versions (2 cases). Reviewer value and field precision
+  remain unmeasured.
+
+#### LINT-334 — Review high-capacitance series-cell balance coverage
+
+- **Status:** Active deterministic heuristic, default `off`.
+- **Problem:** The existing power checks compare authored ratings, requirements,
+  or paths, but do not screen a simple series chain of large capacitors for a
+  cell with no visible balance-related shunt. A netlist alone cannot establish
+  that balancing is required or identify the approved balancing strategy.
+- **Check:** For fitted, recognized two-pin capacitor symbols with explicit
+  values of at least 100 mF and one unambiguous net assignment per pin, build
+  connected cell graphs. Review simple unbranched paths containing at least two
+  cells when any cell has no fitted recognized resistor directly across its
+  terminal nets. Report the cells, ordered stack nets, and visible shunts as
+  source-bound evidence. This is a bounded topology prompt, not an authored
+  requirement check.
+- **Policy and limits:** The 100 mF threshold is a screening heuristic, not an
+  EDLC classifier or universal storage boundary. The rule defaults to `off`
+  and supports project `review`, `block`, `off`, and exact-fingerprint ignores.
+  Active or module-integrated balancing can be valid and is not recognized.
+  Unknown/smaller values, DNP parts, incomplete or ambiguous pin inventories,
+  parallel cells, branched/cyclic graphs, and custom unrecognized capacitor
+  symbols stay outside the predicate. A direct resistor is presence evidence
+  only; the check does not evaluate its value or suitability, voltage sharing,
+  charge current, inrush, hold-up, energy, life, PCB placement, copper
+  continuity, or manufacturing readiness. It does not infer the design
+  requirement from names or topology.
+- **Fixtures:** Tooling-owned synthetic typed-netlist cases cover an unshunted
+  series chain, a complete direct-shunt control, a partial or DNP shunt, values
+  below and exactly at the inclusive threshold, parallel/branched/cyclic cells,
+  open/incomplete/DNP cells, an unrecognized symbol, policy and exact-ignore
+  behavior, and deterministic ordering. The
+  source-hashed native pair covers an unshunted fault and a fully shunted
+  control. KiCad exports repeat to identical normalized netlist and ERC hashes
+  on digest-pinned 10.0.0 and 10.0.5 images. CLI and MCP report semantics are
+  compared on the same synthetic source-bound netlist.
+- **Value and verification:** This adds an opt-in heuristic category that
+  flags a review opportunity where no project-authored cell-balance map exists;
+  it does not claim a confirmed electrical defect. The Panasonic and KYOCERA
+  AVX sources motivate reviewer attention while documenting more than one
+  possible approach; they do not establish a universal rule for arbitrary
+  capacitor chains. Focused typed-netlist, capacitance parser, power evidence,
+  architecture, and catalog tests passed 55 cases; CLI/MCP parity passed 1
+  case; the exact-version Docker lane passed 2 version cases. Ruff and
+  `git diff --check` passed for the changed slice. Reviewer value and field
+  precision remain unmeasured.
+
+#### LINT-335 — Require reviewed connector supply pins in the power map
+
+- **Status:** Implemented as an opt-in electrical contract coverage check; not a
+  heuristic and not a design-lint catalog rule.
+- **Problem:** A power map can name one valid source from a `selection: "any"`
+  group and pass while another connector pin explicitly reviewed as a supply
+  contact is absent from the source/load map or assigned to a different net.
+  This leaves connector intent and power-map coverage disconnected.
+- **Check:** When `power_connectivity.connector_supply_scope` is set to
+  `all_reviewed_connector_supply_pins`, compare each source-bound connector pin
+  with interface-catalog role `supply` against all exact source and load
+  endpoints and require its exact native net assignment to match the endpoint
+  rail. Require complete connector inventory, interface-role, current
+  native-netlist, project-manifest, and interface-catalog evidence. A mapped
+  supply pin with an explicit no-connect reason is exempt only when the native
+  netlist shows it unassigned and it is absent from the power map. The existing
+  power-connectivity checks still validate declared endpoint identities.
+- **Policy and limits:** The setting is opt-in to keep earlier contracts
+  compatible. No connector role is inferred from names, footprints, or net
+  names. It only covers contacts explicitly marked as supply in the reviewed
+  interface catalog; it cannot detect an omitted or mistaken role declaration.
+  This check catches missing or mismatched endpoints in an authored map; it
+  does not validate the external pinout, electrical direction or ratings, board
+  copper, physical continuity, or whether the project-authored inventory is
+  correct.
+- **Fixtures:** Synthetic fault/control cases cover a fully represented supply
+  map, a connector supply omitted from an otherwise passing `selection: "any"`
+  group, a wrong-net connector contact hidden by that same any-selection
+  behavior, an intentionally open supply contact with a reason, conflicting
+  open dispositions, non-supply-role controls, and incomplete connector review.
+  CLI/MCP parity covers pass and
+  omission-fault reports with identical source-bound checks. The source-bound
+  native DB9 lane verifies full-map controls and an omitted J4.1 fault against
+  repeatable KiCad 10.0.0 and 10.0.5 exports. All passing results include the
+  current netlist, project-manifest, and interface-catalog identities.
+- **Value and verification:** The regression demonstrates concrete coverage
+  gaps: the ordinary `selection: "any"` source check passes with J4.1 absent
+  or assigned to a different net, while the opt-in check fails on the same
+  source. The focused
+  electrical, CLI/MCP parity, replay, model-architecture, report-architecture,
+  module-size, and theme-suite selection passed 57 tests. The exact-version
+  Docker lane passed both KiCad cases (2 tests). Ruff, formatting, changed
+  runtime Pyright (0 diagnostics), and `git diff --check` passed. This check
+  does not measure reviewer time or prove the connector role declaration is
+  correct.
+
+#### LINT-336 — Require reviewed connector return pins in grounding domains
+
+- **Status:** Implemented as an opt-in electrical contract coverage check; not
+  a heuristic and not a design-lint catalog rule.
+- **Problem:** Required grounding already covers pins whose native symbol
+  functions identify a return. A custom or generic connector symbol may have a
+  reviewed interface-catalog `return` role without native `GND`/`RTN` function
+  metadata, allowing that contact to be omitted from every ground domain.
+- **Check:** When
+  `grounding.connector_return_scope="all_reviewed_connector_return_pins"` is
+  enabled, require a complete source-bound connector inventory and interface
+  catalog. Every mapped interface pin explicitly assigned role `return` must
+  appear in a ground domain or have a valid exact exception for a pin also
+  recognized by the native return-function classifier. Reuse the existing
+  connector-coverage source adapter and exact grounding-domain checks.
+- **Policy and limits:** The scope is opt-in and does not infer roles from
+  names, pin numbers, or net names. A missed or incorrect interface-catalog
+  role remains outside the check. It checks requirement coverage; the existing
+  domain comparison verifies exact net assignment. Separate domains can
+  represent intentional isolation. This does not prove copper continuity,
+  off-board wiring, or that the authored pinout is correct.
+- **Fixtures:** Synthetic generic-pin fault/control cases cover complete and
+  omitted return-role pins, incomplete connector coverage, missing source
+  identities, native-recognized exact exceptions, and disabled scope. CLI/MCP
+  parity compares a complete map and an omitted-return fault. The existing
+  source-hashed four-DB9 Docker lane extends its reviewed interface roles with
+  pins 7 and 9 as returns, checking complete and partial grounding maps on
+  digest-pinned KiCad 10.0.0 and 10.0.5 exports. Synthetic boundary controls
+  confirm isolated return domains remain valid and a passing role-coverage
+  result does not mask a split net against an authored common-domain
+  requirement.
+- **Value and verification:** This closes a contract-coverage gap when native
+  symbol functions are generic. It does not add a pin-name heuristic or decide
+  that separately named return domains must be common. Reviewer value and
+  project applicability remain unmeasured. The focused synthetic, CLI/MCP,
+  retained-replay architecture, selector, and module-size suite passed 52
+  tests. The digest-pinned Docker lane passed both KiCad 10.0.0 and 10.0.5
+  cases. Ruff, formatting, Pyright (0 diagnostics), `git diff --check`, and
+  Rumdl on the updated user-facing contract docs passed.
+  On 2026-12-07, the focused electrical architecture selection was extended
+  to enforce bounded owners for connector return, connector supply, and
+  connector pin-relationship coverage, plus reuse of the shared source-bound
+  connector coverage adapter by live and retained report paths. The updated
+  architecture selection passed 11 tests.
+- **Isolation boundary follow-up (2026-12-08):** Two synthetic cases verify
+  that source-reviewed connector return coverage accepts explicitly isolated
+  return domains and that a passing coverage check does not hide a split net
+  when the authored grounding contract requires one common domain. The focused
+  contract and CLI/MCP parity selection passed 9 tests; the source-hashed DB9
+  Docker lane passed on KiCad 10.0.0 and 10.0.5 (2 cases). Package-wide strict
+  Pyright reported zero errors; focused Ruff check/format and changed-file
+  `git diff --check` passed. The tests use tooling-owned synthetic maps and the
+  existing public template checkout only for disposable CLI/MCP parity setup.
 
 #### LINT-337 — Reject contradictory authored pin-relationship rules
 
@@ -19362,6 +21069,32 @@ acceptance threads while new lint features proceed:
   compatibility evidence does not make a native export necessary for this
   typed consistency check. Reviewer value and project applicability are
   unmeasured.
+
+#### LINT-343 — Check MOSFET stress pin maps against electrical contracts
+
+- **Status:** Implemented as typed authored-contract validation; not a
+  design-lint catalog rule or heuristic.
+- **Problem:** MOSFET stress requirements already declare exact drain, gate,
+  and source pins and nets. Those pin/net pairs could contradict grounding,
+  power-connectivity, or component voltage/power rating maps even though each
+  contract section validates independently.
+- **Check:** Treat every MOSFET stress terminal assignment as an exact authored
+  rating assignment. Compare case-insensitive pin identities and exact net
+  names against the other fixed assignments and report both requirement
+  sources when they disagree.
+- **Policy and limits:** Pending and not-applicable MOSFET maps remain unknown.
+  This check detects only contradictions among present contract sections; it
+  does not infer terminal function, missing stress coverage, device suitability,
+  circuit intent, source connectivity, or PCB copper continuity.
+- **Fixtures:** Synthetic faults cover conflicts with grounding, mandatory
+  power endpoints, and component voltage ratings. Controls cover exact matching
+  terminal nets and pending/not-applicable stress maps. Existing MOSFET
+  analysis regression tests remain a separate check of the stress analyzer.
+- **Verification:** Focused contract and architecture counts, Ruff, formatting,
+  targeted type checks, and the tagged hosted acceptance result are recorded
+  after this increment's verification completes. No native KiCad export is
+  needed for typed contract satisfiability. Reviewer value and project
+  applicability are unmeasured.
 
 #### LINT-344 — Check mapped I2C resistor-array pin nets against electrical contracts
 
@@ -19717,6 +21450,662 @@ acceptance threads while new lint features proceed:
   seconds (91.6%) from the measured rule gate. Ruff check and format, Rumdl on
   the changed backlog, and `git diff --check` passed. The rule predicate,
   report behavior, and broad connector acceptance lane are unchanged.
+
+#### LINT-355 — Compare exported copper connectivity with IPC-D-356
+
+- **Priority and status:** P2 opt-in rule family; the X2 parser/evaluator is
+  integrated into source-bound CLI and MCP review surfaces, and all eight rules
+  are active in the catalog with default mode `off`. An enabled synthetic
+  receipt-to-report CLI/MCP fault-and-control regression covers the report
+  path. The registered exact-image native export-to-report matrix covers all
+  seven `pcb.export_*` rules on KiCad 10.0.0 and 10.0.5, including copied-D356
+  coordinate and wrong-net mismatches, a four-layer inner open, and partial-
+  stack vias. The separate native return-path lane also covers snapshot
+  capture on exact KiCad versions.
+  `pcb.export_uncontacted_copper` is separately configurable and defaults to
+  `off`. It reports a source-bound `REVIEW` when copper on a net with at least
+  one D356 contact matched to exported copper is not reached through modeled
+  plated spans. Synthetic controls cover a same-net exported island candidate,
+  a net with no D356
+  contact, inert-comment invariance, and CLI/MCP parity. The exact native
+  KiCad 10.0.0 and 10.0.5 lanes check a native export control and a
+  copied-Gerber island candidate while retaining the board and D356 hashes.
+  A separate `pcb.export_copper_no_d356_contact` rule (also default `off`)
+  reviews each attributed exported net absent from the complete D356 contact
+  inventory. It remains a `REVIEW` heuristic, yields to a more specific contact
+  net mismatch, and makes no electrical-intent inference. It requires at least
+  one supported D356 contact record; an empty or unsupported inventory blocks
+  through the existing evidence lane. Tooling-owned fault,
+  contacted-net control, mismatch-precedence, comment-invariance, CLI/MCP, and
+  exact KiCad 10.0.0/10.0.5 native-export regressions cover this extension.
+  Policy tests also verify independent review/block/off modes and an exact
+  fingerprint ignore that leaves changed evidence open for review.
+  On 2026-12-10, the focused synthetic, report-parity, catalog, fixture-
+  reachability, and PCB architecture selection passed 38 tests; dedicated
+  pytest selector and marker checks passed 16 tests; the digest-pinned native
+  Docker lane passed 2 cases, one per KiCad version. Targeted Ruff, formatting,
+  Pyright, Rumdl, and diff checks passed. These results validate the synthetic
+  rule path and exact exporter behavior, not customer-board applicability.
+  A follow-up fault empties only the copied D356 artifact, refreshes its receipt
+  digest, and verifies that an enabled rule returns matching CLI/MCP `BLOCKED`
+  reports with no topology findings; the intact supported-contact control stays
+  `PASS`. The focused incomplete-evidence, catalog, reachability, and PCB
+  architecture selection passed 30 tests.
+  Native plated-contact joins (2026-12-09) cover both native via spans and
+  drilled through-hole pads omitted from D356. A via joins only when one exact
+  plated Excellon hit and one attributed X2 ViaPad feature per layer match its
+  native span. A through-hole pad joins only when one full-stack PTH hit and
+  same-net ComponentPad geometry on every copper layer match its native
+  reference and center. Some inner-layer X2 objects omit the pad reference;
+  they are accepted only as the sole same-net ComponentPad at that native
+  center, with no conflicting pad attribution. Missing or ambiguous evidence
+  leaves the graph unjoined. Synthetic controls cover missing drill and missing
+  X2 via/pad evidence. The exact KiCad 10.0.0 and 10.0.5 Docker lanes remove via
+  records and the J5.1/J6.1 through-hole records from a synthetic four-layer
+  D356, confirm the intact route passes on CLI and MCP, then remove the In1.Cu
+  route and confirm both surfaces report REVIEW. No board source or project
+  requirement changes; the rules remain opt-in. Other plated paths not
+  represented by these native observations remain outside this join model.
+  A source-bound Gerber/IPC-D-356/Excellon evaluator detects copied-export
+  opens caused by a missing back-copper segment or plated via span, plus a
+  cross-net bridge on synthetic fault/control data. It also checks plated
+  through-hole connector pad barrels. Native board checks and source-bound PCB
+  snapshots describe the KiCad design. Release artifact parity proves that CLI
+  and MCP produce matching files, but neither establishes that exported Gerber
+  copper preserves the expected net connectivity.
+- **Goal:** For an explicitly opted-in release, compare the KiCad board's
+  source-bound `board.d356` contact assignments with the conductive geometry in
+  every exported copper Gerber layer, joined only by D356 plated contacts or
+  native via/pad observations bound to unique Excellon hits and matching X2
+  copper geometry across their native spans. Detect a same-net contact group
+  split into separate copper components and copper components that join
+  contacts assigned to different D356 nets. When a project also authors
+  direct or bonded return domains, compare exact endpoint identities and
+  expected nets against exported contacts, and require each domain's contacts
+  to connect through
+  exported copper or an exact authorized bond. Do not infer common-ground intent
+  from net names alone. Bind the board, D356, Gerber, drill, and native command
+  evidence by path, digest, and exact KiCad version.
+- **Evidence and policy:** Keep the check opt-in. A reproducible connectivity
+  mismatch is a `REVIEW` by default and may block only through explicit
+  project policy. Missing or unsupported copper-layer, aperture, polarity,
+  region, step-repeat, or plated-drill evidence must not be reported as a clean
+  pass; a configured check with incomplete evidence is `BLOCKED`. Treat a
+  cross-net copper component as a review finding. An X2 geometry implementation
+  may exempt only an intersection between the exact two pad features named by
+  both the source-bound fitted native net-tie evidence and independently
+  authored copper-bond requirement; do not exempt a whole component or an
+  overlap involving a track or another pad. Missing per-feature net identity
+  or required pad identity is `BLOCKED`. DNP metadata alone neither removes
+  exported copper nor proves
+  isolation; a DNP net-tie footprint still exported a cross-net copper join in
+  the synthetic trial. Do not suppress the physical join based on DNP status or
+  pad groups alone. If project intent says a DNP part must leave the assembled
+  circuit open, check that separately against explicit population requirements
+  and evidence.
+- **Required fault and control fixtures:** Use tooling-owned synthetic boards
+  and exact-version exports on KiCad 10.0.0 and 10.0.5. Include a connected
+  same-net path, a missing copper segment or via, an accidental cross-net
+  bridge, a valid isolated-net control, a zone-connected path, and an explicit
+  net-tie control. Include a copied-Gerber extra bridge outside a valid net tie
+  where topology alone is unchanged, plus a no-X2 missing-attribute case that
+  must block. Mutate only copied fabrication outputs for export faults; retain
+  the source board and D356 hashes so the mismatch is attributable to the
+  generated copper files. Include a through-hole connector pin whose missing
+  plated barrel separates same-net contacts on opposite sides. Where an
+  explicit return-domain requirement is supplied, include separately named
+  exported nets for endpoints required to share one domain, a missing required
+  D356 endpoint, and a same-net D356 control whose exported copper is open.
+- **Cohort trial to date:** `mfgs-us/pcb-dfm` at GitHub revision
+  `b94d0f7a39f4a743de736906f74f9973d74b989d` is Apache-2.0 and passed its
+  focused upstream design-data and return-path suites (18 tests) in the pinned
+  Python 3.11 Docker image recorded in `DESIGN_LINT_COHORT_TRIALS.md`. Its
+  `unrouted_or_partial_net` rule only detects multi-pin signal nets with no
+  copper routing and skips power/ground; it does not check partially connected
+  same-net copper. Its return-path screen overlaps existing source-bound local
+  coverage and did not demonstrate incremental value. This trial does not
+  implement or validate the export-to-IPC-D-356 comparison proposed here.
+  Native DRC also caught the in-board bridge faults in the net-tie trial, so
+  those cases validate parser and net-tie behavior rather than added detection.
+  Incremental value is limited to fabrication-output changes that occur after
+  the source board and native DRC evidence are fixed.
+- **Prototype evidence:** `jaseg/gerbonara` v1.5.0 plus temporary Shapely
+  geometry handling parsed tooling-owned two-layer KiCad 10.0.0 and 10.0.5
+  synthetic outputs. It joined F.Cu and B.Cu components only at plated drill
+  locations declared by the Excellon `FileFunction` header; copied-export
+  removal of a B.Cu track or one via hit split `RETURN_A`, while a copied F.Cu
+  bridge joined `RETURN_A` and `RETURN_B`. The valid separated-net control
+  stayed quiet, repeated parses matched, and a missing B.Cu file was reported as
+  incomplete evidence. This covers positive polarity, rectangular SMD pads,
+  circular vias, straight traces, and through spans across this two-layer board.
+  The prototype explicitly checks the Excellon plating header because
+  Gerbonara 1.5.0 parses its hit locations but leaves plating classification
+  unknown. A separate trial also parsed one same-net F.Cu filled region whose
+  no-arc `ArcPoly` outline could be repaired to a valid polygon without material
+  area change; the paired no-zone source fixture reported the expected open.
+  It lacks a broad feature-level independent geometry oracle and does not cover
+  general zone islands and holes, curved region edges, slots, aperture macros,
+  clear polarity, or blind/buried via spans in its topology-only path. A
+  focused X2 follow-up found
+  per-feature `.N` net and `.P` pad identity in default KiCad 10.0.0/10.0.5
+  Gerbers. On the synthetic overlapping net-tie control, only the exact
+  authored pad pair intersected across nets. A copied F.Cu Gerber mutation
+  added two unapproved cross-net overlaps while the topology-only component
+  result stayed unchanged. PyGerber's raster output and Gerbyx's merged vector
+  output independently confirm the copied bridge geometry and repeatability,
+  but neither returns the per-feature intersections needed to authorize a
+  net-tie pad pair. The no-X2 `--no-netlist` output blocked on missing net
+  identity. [PyGerber 2.4.3](https://pypi.org/project/pygerber/2.4.3/) is listed
+  as MIT and has no release-file provenance. [Gerbyx 0.4.0](https://pypi.org/project/gerbyx/0.4.0/)
+  is listed as MIT and has Trusted Publishing provenance for both release
+  files. Gerbonara 1.5.0 is listed as Apache-2.0 on its
+  [PyPI release page](https://pypi.org/project/gerbonara/1.5.0/), which reports
+  no release-file provenance. Details and digests are in
+  `DESIGN_LINT_COHORT_TRIALS.md`. SMD-only boards with a present but empty
+  exported copper layer and zero plated hits are accepted; missing layers still
+  block. A fitted overlapping-pad net tie is reported as a physical cross-net
+  join, and the split-net control remains separate. No cohort checker was
+  adopted as a runtime dependency.
+- **Implementation gate:** The X2 trial establishes a narrow same-layer path
+  for localizing an extra bridge past an exact net-tie pad overlap. PyGerber's
+  raster output and Gerbyx's merged vector output independently confirm the
+  fixture's added shape, but neither confirms pairwise X2 intersections. This
+  is not a production rule. Before selecting or adding an implementation, require
+  layer-aware connectivity and per-feature intersections to agree with an
+  independent reference, repeat deterministically, report each copied-output
+  mutation, preserve every valid control, and establish a maintained dependency
+  and license boundary. Unsupported apertures, clear polarity, zone contours,
+  blind/buried or ambiguous plated spans, missing X2 identity, or unmatched
+  net-tie evidence must return incomplete evidence rather than suppress the gap.
+- **Independent topology-engine trial:** `pcb-guardrails` 0.3.2 passed the
+  separated-net controls and independently detected the copied B.Cu open and
+  ordinary cross-net bridge on synthetic KiCad 10.0.0 and 10.0.5 outputs.
+  Repeated JSON reports matched byte-for-byte. It also passed a deliberately
+  over-bridged export when an authorized net tie already connected those same
+  nets, so it cannot localize that added geometry. IPC-D-356 mode uses the
+  board's exported net assignments, requires a known coordinate offset when
+  drill alignment is unavailable, and does not compare the schematic or
+  validate all fabrication layers. This was independent implementation
+  evidence for the existing topology prototype, not unique detection or a
+  production dependency; details and input digests are in
+  `DESIGN_LINT_COHORT_TRIALS.md`.
+- **First-party X2 feature-evidence core (2026-12-09):** Added
+  `pcb_gerber_x2_feature_geometry.py` as a bounded, theme-owned parser and
+  same-layer intersection evaluator. It preserves object net, exact pad, and
+  aperture-function identities; hash and geometry use the same bounded input
+  byte snapshot. Round-feature outer geometry is expanded by at most 19 ppm in
+  radius for conservative cross-net review. Same-net topology uses separate
+  inscribed definite geometry, so outward expansion cannot bridge a small
+  same-net gap. Only intersections between exact pad features are authorized through the
+  typed record created by `pcb_gerber_x2_authorization.py`. That adapter reads
+  current project requirements and current source-bound native PCB evidence,
+  reuses the existing return-bond predicate, and binds the requirement,
+  snapshot, native command, probe, board, exact KiCad version, and image
+  identities. It grants no exemption for stale evidence, DNP or unmatched ties,
+  any tie group with missing pad nets, or a Gerber net that disagrees with its
+  native pad net.
+  No-X2 identity, clear polarity, wrong layer identity, unsupported primitives,
+  and parser-version drift also fail closed. The optional `pcb-export-lint`
+  extra pins Gerbonara 1.5.0 and Shapely 2.1.2; no default runtime dependency
+  is added. Synthetic tests cover a valid NT1 overlap, extra unapproved bridge
+  intersections, mismatched Gerber/native pad nets, stale project/native
+  evidence, a DNP tie, missing X2 attributes, clear polarity, stable captured-
+  input identity, and repeated parse geometry. The analytic geometry oracle
+  independently checks parsed circle, rectangular-pad, and round-ended
+  straight-track bounds and areas, plus a rotated non-square rectangle
+  primitive, against closed-form expectations. Two copper-union cases also
+  compare bounds and area with the Gerbyx 0.4.0 trial reference. Twenty-six
+  focused tests pass
+  across the parser, authorization, and architecture suites; Ruff and strict
+  Pyright pass on all
+  three production modules. Subsequent slices added all-layer topology,
+  Excellon and IPC-D-356 matching, persisted policy/reporting, and CLI/MCP
+  adapters. The rule family is now cataloged as default-off; complete enabled
+  fault/control report parity remains required before broader release use.
+- **Release-export source binding (2026-12-09):** Added
+  `pcb_gerber_x2_release_inputs.py` to compare export and electrical evidence
+  for one exact project commit and project-configuration identity. It checks
+  that the native board hash and KiCad version match current native evidence,
+  all native copper layers are selected in release settings, and the retained
+  Gerber, drill, and IPC-D-356 commands match the canonical release command
+  builder. Each layer is mapped by the configured board name, parsed against
+  its expected X2 `FileFunction`, and checked against the export receipt digest
+  before and after parsing. PTH and NPTH files must have their matching
+  Excellon `FileFunction`; both and the D356 output remain tied to report
+  digests. Gerber reads now reject symlinks and parse one stable regular-file
+  snapshot. Synthetic tests cover missing layers, file mutation, source-commit
+  mismatch, a stale electrical receipt from another commit, swapped drill
+  roles, and invocation of the existing release and electrical evidence
+  verifiers. Six release-binding tests, twelve geometry tests, five
+  authorization tests, and three architecture tests pass. The pinned KiCad
+  10.0.5 Docker image regenerated the two Gerbers, separate PTH/NPTH drill
+  files, and D356 output. At this point the binding established file provenance
+  only; it did not yet compare Gerber topology against D356 contacts or plated
+  drill spans.
+- **Source-bound copper topology slice (2026-12-09):** Added focused owners for
+  pinned Excellon and IPC-D-356 parsing, connected-copper graph construction,
+  typed `REVIEW` findings, and topology coordination. The evaluator re-hashes
+  each current release artifact, requires the exact ordered copper stack and
+  full-stack PTH `FileFunction`, maps named D356 pads and plated contacts to X2
+  geometry, joins same-net features only on definite inner geometry or at a
+  matched plated barrel, and preserves exact source-bound net-tie pad
+  exemptions. Conservative outer geometry remains in use for cross-net short
+  candidates; an outer-only cross-net overlap remains a possible-short review
+  and cannot be suppressed by a net-tie authorization. A copied Gerber
+  coordinate-step track-to-via gap (0.000001 mm with this fixture's 4:6
+  millimetre format) now produces an open review instead of being joined by
+  round-polygon expansion. Synthetic fault/control tests cover this gap, an
+  open B.Cu path, a cross-net
+  F.Cu bridge, a missing via drill, and a missing through-hole connector
+  barrel; the valid control is repeatable. A separate four-layer fixture routes
+  `RETURN_A` only on `In1.Cu`; the valid export passes and removing that inner
+  route reports the open across contacted components. Missing or unsupported
+  evidence raises incomplete evidence. Topology findings are review candidates;
+  the shared project policy can keep them in review, explicitly block them, or
+  turn individual rules off.
+- **Exact cohort topology comparison (2026-12-09):** Ran `pcb-guardrails`
+  0.3.2 against copied variants of the same repository-owned synthetic board
+  and export files used by LINT-355 regressions. Its netcheck matched the local
+  evaluator on the intact control, a definite bridge, same-net opens, a
+  missing via drill, and a missing through-hole connector barrel. Repeated
+  JSON reports matched byte-for-byte. The candidate returned clean for the
+  outer-only cross-net near-overlap that the local feature-attributed check
+  reports as `possible_short` REVIEW. Its IPC alignment failed closed after a
+  fault removed one of four plated hits unless the offset from the intact
+  control was supplied. Keep the candidate as a non-runtime comparison oracle;
+  it does not provide the local near-overlap review or check independently
+  authored grounding requirements. Full versions, hashes, and findings are in
+  `DESIGN_LINT_COHORT_TRIALS.md`.
+- **Authored return-domain comparison (2026-12-09):** The topology service now
+  retains explicitly authored direct/bonded return domains in its source-bound
+  authorization and compares each required endpoint identity, expected net,
+  and connected exported-copper component with those requirements. Synthetic
+  regressions cover a domain split across separately named D356 nets, a
+  missing D356 endpoint, and an open export whose D356 net labels still match
+  the requirement; each produces a localized `REVIEW`. Exact source-bound
+  net-tie pad-feature intersections can join a bonded domain, while an
+  unapproved pad pair cannot. The public cohort checker consumes board,
+  Gerber, drill, and D356 evidence but has no input for these independently
+  authored return requirements, so internally consistent separated D356 nets
+  remain outside its detection scope. The six LINT-355 rules are cataloged
+  with default mode `off` and are available through the source-bound CLI and
+  MCP review surfaces.
+- **Opt-in catalog and surfaces (2026-12-09):** Added independent default-off
+  rules for same-net copper opens, cross-net copper shorts, plated-span
+  mismatches, D356 contact identity, project-authored direct/bonded return
+  domains, and uncontacted exported copper on nets with D356 contacts. Each
+  rule inherits its project's `design_lint.rules` mode and exact
+  fingerprint ignore policy. The new `pcb-export-lint` CLI command and
+  `inspect_pcb_export_connectivity` MCP operation call the same typed service.
+  Reports bind project configuration, policy identity, source commit, board,
+  release/electrical receipts, native snapshot/command/probe, copper Gerbers,
+  drills, and D356 bytes. Synthetic parity covers the all-off default and an
+  explicitly enabled rule with missing required receipts; both surfaces agree
+  on `OFF` and `BLOCKED`. An additional service parity lane injects the same
+  exact-source synthetic topology input through both transports and matches
+  clean `PASS`, fault `REVIEW`, and explicit `FAIL` outcomes. That lane
+  bypasses receipt parsing; receipt-to-topology validation remains separately
+  covered.
+  The six rules remain opt-in and do not establish fabrication approval. An
+  inert-Gerber-comment metamorphic regression confirms their finding sets
+  remain semantically stable when nonconductive comments change source bytes.
+- **End-to-end receipt parity (2026-12-09):** Added a synthetic project with
+  independently authored direct-return requirements and complete export and
+  electrical receipt files. The enabled CLI and MCP paths now agree on the
+  intact `PASS`, copied-Gerber open `REVIEW`, and explicit blocking `FAIL`, and
+  both bind the report to the same commit, configuration, receipt digests,
+  native snapshot, probe, and fabrication files. A rehashed electrical receipt
+  whose requirements differ from the current project-authored contract is
+  `BLOCKED` on both surfaces. The test uses typed synthetic native evidence;
+  it does not claim that its snapshot was captured by KiCad. Separately, the
+  exact KiCad 10.0.5 Docker lane passed all 15 repository-owned synthetic PCB
+  return fixture cases, including the four-port connected control, connector
+  island fault, and single-open fault; this validates native snapshot capture,
+  not LINT-355 export topology in the report service. The focused CLI/MCP,
+  policy, geometry, authorization, release-input, and architecture selection
+  passed 95 tests with 1 skipped test. This closes the synthetic receipt-to-
+  report parity gap; the exact-image native report lane is recorded below.
+  Broader geometry-oracle and complex-stack limits above remain.
+- **Native receipt-to-report fault/control (2026-12-09):** The digest-pinned
+  KiCad 10.0.5 Docker lane runs the production release exporter and native PCB
+  snapshot probe against tooling-owned two-layer synthetic boards. The direct
+  common-return control (J1.1 and J2.1 on `RETURN_A`) passes through CLI and
+  MCP. A separate authored common-domain fault requires J1.1 and J3.1 together
+  on `RETURN_A`; KiCad's native snapshot confirms J1.1 is on `RETURN_A` and
+  J3.1 is on `RETURN_B`, and the electrical requirement check identifies
+  J3.1. The `pcb.export_return_domain` report is matching `REVIEW` on CLI and
+  MCP. The same-net copper-open control changes only the copied B.Cu Gerber,
+  producing matching `REVIEW` findings for `pcb.export_copper_open`. A second
+  copied-export fault replaces only the F.Cu Gerber with the tooling-owned
+  bridge mutation; the valid export is `PASS`, and the `pcb.export_copper_short`
+  fault is matching `REVIEW` on CLI and MCP with `RETURN_A`, `RETURN_B`, and
+  `F.Cu` evidence. Both copper mutations leave the committed board and D356
+  hashes unchanged. A third copied-export fault removes the J5.1 plated barrel
+  from only `controller-PTH.drl`; the source board and D356 still identify J5.1,
+  and both surfaces return `REVIEW` with a localized plated-span finding. A
+  fourth copied-export fault changes only J1.1's coordinate in `board.d356`
+  and updates that retained artifact digest; both surfaces return `REVIEW` with
+  a source-bound `contact_missing_copper` finding. The committed board and
+  source identity remain unchanged. A fifth copied-export fault changes only
+  J1.1's D356 net assignment, preserving coordinates; both surfaces return
+  `REVIEW` with a source-bound `contact_net_mismatch`, without a return-domain
+  finding. The committed board and source identity remain unchanged. A sixth
+  copied-export fault removes the In1.Cu route between J1.1/J2.1 and
+  their vias on a four-layer fixture; both surfaces return `REVIEW` with open
+  contact evidence spanning F.Cu, In1.Cu, In2.Cu, and B.Cu. The native board
+  snapshot and electrical requirement stay `PASS`; only the copied Gerber and
+  its receipt digest change. The release-input adapter derives the required
+  PTH/NPTH FileFunction span from the source-matched authorized copper stack.
+  The seven native report tests passed in the focused run (`7 passed, 82.21
+  seconds`). This exercises the exporter, exact native snapshot, authored
+  return requirement, source binding, and report-service boundary; it does not
+  infer requirements from net names. At this point, the broader exact report
+  matrix on KiCad 10.0.0 remained incomplete.
+  A 2026-12-09 follow-up parameterized the missing-D356 plated-path fault/control
+  across both digest-pinned native images. Each version independently exported
+  the four-layer board, omitted native via and J5.1/J6.1 through-hole records
+  from copied D356, verified CLI/MCP PASS on the intact route, then verified
+  CLI/MCP REVIEW after the copied In1.Cu open. Both exact-version selections
+  passed (`1 passed` each, about 13 seconds); this closes only this specific
+  report path on 10.0.0, not the full report matrix.
+  Container command paths are
+  normalized only when they identify the same checkout-relative files; outside
+  paths and `..` traversal are rejected. Native KiCad's `.kicad_prl` preference
+  sidecar is ignored in the synthetic checkout so its creation does not weaken
+  committed-source verification.
+  A separate four-layer blind-via fixture changes two native through vias to
+  blind F.Cu-to-In1.Cu vias, then adds a same-net B.Cu bypass between their
+  coordinates. It checks that topology joins each barrel only across its
+  native span, uses KiCad's separate partial-stack Excellon output, and still
+  reports the copied In1.Cu open through both CLI and MCP. The IPC-D-356 `307`
+  via record is parsed as plated, consistent with [KiCad's IPC-D-356 export
+  notes](https://gitlab.com/kicad/code/kicad/-/work_items/10697); unsupported
+  `027` continuation records fail closed.
+  The fixture also confirms the board-wide `Plated,1,4,PTH` file is not treated
+  as evidence for those blind vias. The exact pinned KiCad 10.0.5 Docker
+  selection for this blind-via case and the four-layer inner-route control
+  passed (`2 passed`, 25.69 seconds). The focused synthetic, source-binding,
+  catalog, and architecture selection passed (`115 passed`, 11.21 seconds).
+  A second native chain covers a buried In1.Cu-to-In2.Cu transition and a
+  microvia F.Cu-to-In1.Cu transition, with a source-bound blind via completing
+  each route to the surface-mounted return pads. Both pinned KiCad images write
+  microvia drill hits under the corresponding Blind Excellon FileFunction; the
+  native snapshot retains the `micro` via kind. Both chain controls pass and their
+  copied In1.Cu opens produce matching CLI/MCP `REVIEW` findings (`2 passed`,
+  23.53 seconds).
+  The combined synthetic, source-binding, surface-parity, catalog, and
+  architecture selection passed (`124 passed`, 20.97 seconds). The complete
+  pinned KiCad 10.0.5 stack lane passed all four cases (`4 passed`, 47.94
+  seconds), including full-stack, blind, buried, and microvia controls/faults.
+- **Both-image report matrix (2026-12-09):** The registered native LINT-355
+  report fixtures are parameterized against the digest-pinned KiCad 10.0.0 and
+  10.0.5 images, with each report asserting the observed native version and
+  image. All 12 selected fault/control cases passed for each image: two-layer
+  same-net opens, authored return-domain mismatch, cross-net bridge, missing
+  connector barrel, D356 coordinate and net mismatch, uncontacted copper,
+  missing-D356 via/pad records with a four-layer open, four-layer inner-route
+  open, blind via span, and buried/microvia chains. This closes the registered
+  exact-version report matrix; it does not expand geometry support beyond the
+  listed synthetic cases or prove behavior on product boards.
+- **Rotated-rectangle geometry oracle (2026-12-09):** Inspecting the pinned
+  Gerbonara primitive contract showed that `Rectangle.rotation` is in radians,
+  while the local adapter had passed the value to Shapely as degrees. A rotated
+  X2 rectangle could therefore be evaluated at the wrong angle. The adapter
+  now preserves radians, and its regression constructs Gerbonara's actual
+  `Rectangle` primitive, checks a 30-degree rotation against analytic bounds,
+  and verifies area conservation. The feature-geometry source-test map now
+  routes direct and integration regressions. This closes the rotation-unit
+  defect, not the broader independent oracle gap for all aperture and region
+  geometry.
+- **Circular Gerber arc geometry (2026-12-09):** The X2 geometry reader now
+  supports stroked circular arcs in a theme-owned module. It samples the
+  centerline with a deterministic sagitta bound, subtracts that error from
+  definite copper used for same-net connectivity, and adds the error to the
+  outer candidate shape used for cross-net review. It allows at most 4,096
+  segments per arc and 1,000,000 across a layer; radius-mismatched or
+  resource-heavy arcs fail closed. A tooling-owned quarter-circle Gerber fixture
+  is checked against analytic area, bounds, round caps, and dense point samples;
+  clockwise major arcs, full-circle strokes, radius mismatch, and the
+  tessellation ceiling have separate regressions. The source map and PCB/evidence
+  marker registries route this suite. A committed native export regression runs
+  the same synthetic board through digest-pinned KiCad 10.0.0 and 10.0.5,
+  confirms each emitted one parseable arc, checks source-bound Gerber hashes,
+  and repeats geometry parsing deterministically (`2 passed`). The parsed
+  bounds and area agree across both exporters. This supports stroked arcs only;
+  curved region contours remain unsupported.
+- **Arc topology controls (2026-12-09):** The same-net graph now has focused
+  controls for a robust arc-to-track endpoint overlap, a one-micrometre gap at
+  that endpoint, and a different-net line crossing the arc. The control joins
+  in definite geometry, the tiny gap remains separate, and the cross-net case
+  emits a definite intersection while the connectivity graph keeps the nets
+  separate. These exercise the existing open/short graph predicates; they do
+  not add a new ground-intent inference or replace the source-bound native
+  report matrix.
+- **Native oval and rounded-rectangle pads (2026-12-09):** A probe board
+  exported through the pinned KiCad 10.0.0 and 10.0.5 images shows the oval as
+  a stroked Gerber line and the rounded rectangle as a union of a straight
+  outline plus simple copper primitives. The current reader preserves each
+  source pad identity and produces conservative geometry enclosing the
+  analytic pad area. A new native regression checks both shapes, same-net pad
+  to route joins, and one-micrometre open gaps for each shape, while binding
+  assertions to the release export receipt and exact KiCad version. The exact
+  pinned-image cases passed in the opt-in native lane (`2 passed`, 16.36
+  seconds). These results cover the observed pad exports only; they do not add
+  support for curved Gerber region contours or other aperture decompositions.
+- **Curved Gerber region identity boundary (2026-12-09):** A synthetic circular
+  region exposes a Gerbonara 1.5.0 limitation: the parsed `Region` does not
+  retain an instance per-feature attribute map, even when `.TO.N` precedes it.
+  The reader previously dereferenced the library's dataclass field descriptor
+  and raised an uncaught `AttributeError`. It now validates the attribute map
+  and aperture metadata before use, returning typed `IncompleteGerberEvidence`
+  for this region. An analytic primitive-level control confirms curved `ArcPoly`
+  geometry also fails closed. The source-bound report regression confirms the
+  copied region changes the matching CLI/MCP control from `PASS` to `BLOCKED`.
+  The focused parser, report-parity, marker, source-map, and architecture
+  selection passed (`41 passed`, 13.70 seconds).
+  This protects the error path; curved-region geometry remains unsupported
+  until per-feature net identity is preserved.
+- **Source-bound copper region support (2026-12-10):** A synthetic filled
+  KiCad zone exported one dark `G36/G37` region with `.TO.N` active at the
+  region start under both digest-pinned KiCad 10.0.0 and 10.0.5. Gerbonara
+  1.5.0 drops that region attribute map and its aperture metadata. The reader
+  now recovers X2 object attributes from the same bounded Gerber snapshot,
+  verifies the parsed-region count and one-contour profile, and fails closed
+  when identity changes inside a region or is missing. Region objects retain
+  `aperture_function=None` rather than inventing aperture metadata. Straight
+  contours use their parsed polygon exactly; curved `ArcPoly` contours use
+  deterministic circular tessellation with an inscribed definite shape and an
+  outward candidate bound. Fault/control tests cover missing identity,
+  reordered and deleted attributes, multi-contour rejection, conservative
+  curved-sector area, deterministic geometry, and the tessellation limit.
+  A source-bound curved `RETURN_A` region crossing the synthetic `RETURN_B`
+  route produces a copper-short `REVIEW` through both CLI and MCP; deleting its
+  `.TO.N` instead keeps both surfaces `BLOCKED`.
+  Exact native arc and zone exports passed across both pinned images (`4
+  passed`, 32.35 seconds). The focused parser, CLI/MCP parity, architecture,
+  marker, fixture-reachability, and source-map selection passed (`61 passed`,
+  18.24 seconds). Multi-contour regions, cut-ins/holes, and clear-polarity
+  composites remain unsupported and fail closed.
+- **Multi-contour region and contour-integrity follow-up (2026-12-10):** The
+  [Ucamco Gerber specification](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf#page=96)
+  permits multiple contours in one `G36/G37` statement and defines their filled
+  area as the union of each contour; holes use cut-in contours. With the pinned
+  Gerbonara 1.5.0 parser, a tooling-owned two-contour region yields one `Region`
+  object per contour. The source-bound reader now repeats the active X2 object
+  attributes in contour order and still blocks if parser and source contour
+  counts differ. Geometry evaluation also verifies that adjacent segments
+  connect and that each contour explicitly closes, preventing implicit polygon
+  closure from concealing malformed paths. Source coordinates support leading
+  and trailing zero suppression in absolute mode. Incremental-coordinate
+  Gerbers fail closed because the pinned geometry parser reads those coordinates
+  as absolute. Synthetic controls cover two valid islands in one region
+  statement, an unclosed contour, a disconnected segment, an identity-count
+  mismatch, both accepted zero-suppression modes, and unsupported incremental
+  mode. Cut-in/hole contours and clear-polarity composites were outside this
+  follow-up's scope. The focused Gerber parser, report, marker, fixture-
+  reachability, source-map, and architecture selection passed (`82 passed`);
+  the exact KiCad 10.0.0 and 10.0.5 native zone controls passed (`2 passed`).
+- **Bounded cut-in hole support (2026-12-10):** The LINT-355 region evaluator
+  now recognizes exact reversed straight-segment pairs as cut-ins when each
+  bridge is horizontal or vertical and all bridges in the region share that
+  orientation. It reconstructs the closed shell and hole rings, requires
+  opposite winding, one enclosing shell, and non-touching, non-overlapping
+  holes, then computes copper as shell minus holes. Curved ring geometry keeps
+  conservative bounds, and a curved cut-in hole must fit inside the shell's
+  definite bound. Unsupported or ambiguous geometry remains incomplete
+  evidence. Hand-authored controls cover one and two same-direction holes,
+  exact area and net identity, wrong winding, and a diagonal bridge. A native
+  synthetic keepout inside a filled copper zone exports the expected void
+  through digest-pinned KiCad 10.0.0 and 10.0.5; both reports preserve copper
+  around the hole and exclude its center (`4 passed`). This confirms the
+  straight cut-in profile only; native curved-hole exports remain unconfirmed.
+  A synthetic mixed-axis fault now confirms that cut-ins with different bridge
+  orientations fail closed. The expanded parser, feature, incomplete-evidence,
+  architecture, marker, fixture-reachability, and source-map selections passed
+  (`42`, `45`, and `6` tests across the focused runs). Ruff, Pyright, Rumdl,
+  and `git diff --check` also
+  passed. The focused native matrix passed again (`4 passed`).
+- **Ordered object-polarity composition (2026-12-10):** The reader now applies
+  Gerber object polarity in creation order while retaining positive file
+  polarity as a required boundary. Ucamco's 2026.05 specification (§2.3.2,
+  p. 14; see the [official Gerber format site](https://www.ucamco.com/en/gerber))
+  defines clear objects as erasing all earlier image content and later dark
+  objects as darkening their area again. The reader now composes each clear
+  geometry against all previously attributed copper, permits a clear region
+  with no net, and preserves subsequent dark object net identity. Curved masks
+  use conservative inner/outer subtraction bounds, and a 100,000 clear-to-object
+  operation budget bounds composition work. Negative file polarity remains
+  incomplete evidence. The tooling-owned fixture has a dark `RETURN_A`
+  shell, an unattributed clear region, and a later dark `RETURN_B` island;
+  exact areas, object identity, and no remaining A/B intersection are asserted.
+  Pure composition controls verify that clear masks erase every earlier net,
+  later dark objects refill cleared areas, and approximate geometry maintains
+  conservative bounds. This models Gerber polarity behavior in synthetic
+  inputs; the current pinned KiCad keepout controls emit cut-in regions and do
+  not independently exercise `LPC`. The focused parser, report parity,
+  composition, architecture, marker, fixture-reachability, and source-route
+  selection passed (`47` and `51` tests). The exact native KiCad 10.0.0 and
+  10.0.5 zone/keepout matrix passed (`4` tests). Ruff, Pyright, and the focused
+  documentation checks passed.
+- **Plated routed-slot boundary (2026-12-09):** A tooling-owned Excellon
+  mutation retains four round PTH hits and adds one routed slot. Gerbonara
+  represents that slot as a line, and the plated-drill reader rejects the file
+  with `IncompleteGerberEvidence`; the full topology evaluator propagates the
+  incomplete evidence instead of returning a connectivity result. A separate
+  source-bound report regression starts from a passing receipt, replaces the
+  copied PTH artifact with the routed slot, refreshes its digest, and verifies
+  that CLI and MCP agree on `BLOCKED`. The round-drill control remains accepted.
+  Parser/topology, report-parity, marker, source-map, architecture, and catalog
+  checks passed. Slot geometry remains unsupported; these gates protect the
+  fail-closed boundary.
+- **Docker reproduction and limits:** The pinned KiCad 10.0.0 and 10.0.5 images
+  generated the two-layer and four-layer synthetic boards' Gerbers, full-stack PTH/NPTH,
+  partial-stack blind-via Excellon, and IPC-D-356 into ignored `build/`. The
+  four-layer export contains 12 F.Cu
+  features, five In1.Cu features, four In2.Cu features, five B.Cu features,
+  four full-stack PTH hits, and eight D356 contacts. Parsed feature geometry,
+  drill hits, and D356 contacts match the committed controls. The evaluator
+  contact connectivity uses D356 net assignments plus the exact native pad and
+  via observations; it cannot infer that separately named ground nets were
+  supposed to be common. The opt-in
+  uncontacted-copper heuristic
+  reports attributed components on a net with a D356 contact matched to
+  exported copper when none of those contacts reaches the component through
+  the modeled D356 or native plated spans. It cannot assess nets with no D356
+  contact, and other unmodeled plated cross-layer paths may
+  cause REVIEW candidates. Its fixed coordinate tolerance and conservative
+  outer round geometry can report near-tangent cross-net intersections. Same-
+  net joins use inscribed definite geometry, so a true near-tangent join can
+  instead remain an open REVIEW candidate. Outer-only cross-net overlap is
+  reported as a possible short and cannot be cleared by a net-tie exemption.
+  cut-in/hole contours outside the bounded profile above, negative-file-
+  polarity composites, slots, unrecognized via transitions, incomplete pad identities, and
+  net-tie short suppression outside the exact pad pair remain unsupported or
+  fail closed. Analytic feature checks and Gerbyx-derived copper-union
+  references now catch simple geometry drift, but independent per-feature
+  intersections and net-labelled connectivity still lack a broader oracle.
+  Broader layer-stack controls and complete enabled report parity remain
+  required before broader release use. The fixture set now exercises
+  two-layer and four-layer full-stack through-hole exports and exact KiCad
+  10.0.0/10.0.5 blind, buried, and microvia transitions in synthetic stack chains.
+  The native snapshot supplies each via's start and end layers; a separately
+  source-bound partial-stack Excellon file must match that transition. KiCad
+  10.0.0 and 10.0.5 exports microvia hits under the Blind FileFunction, so the
+  native snapshot remains authoritative for the via kind. Missing an expected
+  partial-stack file blocks evaluation, while a missing hit within a valid
+  expected file remains a localized `REVIEW` candidate. Other complex via
+  arrangements remain outside the supported profile.
+- **Negative file-polarity report boundary (2026-12-10):** The parser already
+  rejected a negative-polarity Gerber directly, but the source-bound report
+  path lacked a regression proving that a copied artifact with its receipt
+  digest refreshed could not produce a clean result. The incomplete-evidence
+  CLI/MCP fixture now changes only the copied F.Cu file to negative polarity,
+  refreshes that artifact's receipt digest, and requires matching `BLOCKED`
+  reports with no topology result or findings. The intact export control still
+  passes. This verifies fail-closed report propagation; it does not add support
+  for negative-polarity Gerber.
+- **Limits:** This compares manufacturing exports with KiCad's authored net
+  assignments. It does not infer whether grounds should be common, prove
+  electrical adequacy, validate solderability or fabrication quality, or replace
+  first-article continuity tests. No product project or cohort fixture is to be
+  copied into this repository. Integrate through the shared release report and
+  add CLI/MCP parity if either surface changes.
+
+#### LINT-356 — Preserve authored pin relationships across PCB export
+
+- **Status:** Implemented as an opt-in source-bound PCB export rule. It consumes
+  all four project-authored `pin_connectivity` topologies (`common_net`,
+  `separate_nets`, `assigned`, and `unconnected`) with exact native PCB pad
+  assignments and IPC-D-356 contacts from the verified release receipt.
+  Enabling the rule without an applicable authored relationship blocks with an
+  explicit coverage issue.
+- **Check:** Require each exact `reference.pad` endpoint to exist in the current
+  PCB snapshot. Common-net groups must remain on one assigned native board net
+  (and on the authored net when the contract names it); separate-net groups
+  must use distinct assigned nets; assigned pins must each have one board net;
+  and unconnected pins must have none. Assigned D356 contacts must retain the
+  corresponding native pad net, while an unconnected pad must have no named-net
+  D356 contact and an explicit `N/C` pad record. Existing copper-open and
+  direct/bonded return rules retain ownership of physical continuity. A
+  direct-return relation is deduplicated here only while the project has
+  enabled `pcb.export_return_domain`; with that rule off,
+  the pin-relationship rule still evaluates its own endpoints.
+- **Policy and limits:** Default mode is `off`; projects can independently set
+  `review`, `block`, or `off`. This does not infer whether connector power,
+  signal, or return pins ought to be common. It compares only authored
+  relationships with exact pad identities. For `unconnected`, it verifies the
+  board pad has no assigned net, the D356 file has an explicit `N/C` pad record,
+  and no named-net contact; it does not prove that anonymous or unnetted copper
+  cannot physically touch the pad.
+  It does not prove off-board wiring, electrical adequacy, or manufacturing
+  quality.
+- **Fixtures and version boundary:** Tooling-owned synthetic fault/control
+  cases cover split assignments, missing D356 endpoints, D356-to-board net
+  mismatches, assigned pins on shared nets, a missing unconnected-pad record,
+  explicit `N/C` controls, unexpected assignment/contact faults, direct-return
+  precedence, missing requirement coverage, and CLI/MCP parity. The exact KiCad
+  10.0.0 and 10.0.5 native lane carries all four authored topologies through the
+  intact export, including the native `N/C` record. It then mutates copied D356
+  records for a separate-net fault and an unexpected named-net contact on an
+  unconnected pad. No proprietary
+  project source or fixture is used.
+- **Verification:** On 2026-12-10, the focused pin-relationship, IPC-D-356,
+  and CLI/MCP selection passed `20 passed, 4 deselected`. Catalog, marker,
+  architecture, fixture-reachability, and direct source-test-route checks passed
+  `74 passed`. The digest-pinned Docker lane passed both exact-version cases
+  (`2 passed`): `ghcr.io/kicad/kicad:10.0.0` image digest
+  `sha256:9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3`,
+  and `ghcr.io/kicad/kicad:10.0.5` image digest
+  `sha256:fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`.
+  Each lane exported an intact synthetic board with the explicit native `N/C`
+  J7.1 record, passed CLI/MCP, then changed copied D356 records for a separate
+  net mismatch and a named-net contact on J7.1. Both mutations produced matching
+  localized `REVIEW` results. The initial Docker rerun found that the parser
+  rejected KiCad's explicit `N/C` row as incomplete; the parser now preserves
+  that exact pad identity separately from named-net contacts. Ruff check and
+  format, Rumdl for the two edited documents, Pyright for both changed analysis
+  modules, JSON parsing, and `git diff --check` passed. The full repository test
+  suite and broader Pyright configuration were not run.
 
 ## Completion and release gate
 

@@ -401,33 +401,50 @@ def usb_data_path_requirements() -> dict[str, UsbDataPathMap]:
         "U6.4": "GND",
         "U6.5": "GND",
     }
-    inline_shunt = UsbDataPathProtectionShuntRequirement.model_validate(
-        {
-            **protection_shunt.model_dump(),
-            "data_pins": (
-                UsbDataPathProtectionShuntDataPinRequirement(
-                    pin="U6.1", line="D+", net="USB_DP_PORT"
-                ),
-                UsbDataPathProtectionShuntDataPinRequirement(
-                    pin="U6.3", line="D-", net="USB_DM_PHY"
-                ),
-            ),
-            "pins": tuple(
-                item.model_copy(update={"net": inline_shunt_nets[item.pin]})
-                if item.pin in inline_shunt_nets
-                else item
-                for item in protection_shunt.pins
-            ),
-        }
+    inline_shunt = UsbDataPathProtectionShuntRequirement(
+        reference=protection_shunt.reference,
+        expected_symbol=protection_shunt.expected_symbol,
+        expected_footprint=protection_shunt.expected_footprint,
+        data_pins=(
+            UsbDataPathProtectionShuntDataPinRequirement(pin="U6.1", line="D+", net="USB_DP_PORT"),
+            UsbDataPathProtectionShuntDataPinRequirement(pin="U6.3", line="D-", net="USB_DM_PHY"),
+        ),
+        pins=tuple(
+            UsbDataPathInlinePinRequirement(
+                pin=item.pin,
+                disposition=item.disposition,
+                net=inline_shunt_nets[item.pin],
+            )
+            if item.pin in inline_shunt_nets
+            else item
+            for item in protection_shunt.pins
+        ),
     )
-    inline_combined_interface = UsbDataInterfaceRequirement.model_validate(
-        {
-            **inline_component_map.interfaces[0].model_dump(),
-            "protection_shunts": (inline_shunt,),
-        }
+    inline_component_interface = inline_component_map.interfaces[0]
+    inline_combined_interface = UsbDataInterfaceRequirement(
+        id=inline_component_interface.id,
+        basis=inline_component_interface.basis,
+        connector_reference=inline_component_interface.connector_reference,
+        expected_connector_symbol=inline_component_interface.expected_connector_symbol,
+        expected_connector_footprint=inline_component_interface.expected_connector_footprint,
+        phy_reference=inline_component_interface.phy_reference,
+        expected_phy_symbol=inline_component_interface.expected_phy_symbol,
+        expected_phy_footprint=inline_component_interface.expected_phy_footprint,
+        data_port_group=inline_component_interface.data_port_group,
+        positive=inline_component_interface.positive,
+        negative=inline_component_interface.negative,
+        inline_component=inline_component_interface.inline_component,
+        protection_shunts=(inline_shunt,),
+        connector_reference_pins=inline_component_interface.connector_reference_pins,
+        phy_reference_pins=inline_component_interface.phy_reference_pins,
+        reference_policy=inline_component_interface.reference_policy,
+        reference_bond=inline_component_interface.reference_bond,
     )
-    inline_protection_shunt_map = UsbDataPathMap.model_validate(
-        {**inline_component_map.model_dump(), "interfaces": (inline_combined_interface,)}
+    inline_protection_shunt_map = UsbDataPathMap(
+        schema_version=inline_component_map.schema_version,
+        basis=inline_component_map.basis,
+        interfaces=(inline_combined_interface,),
+        superspeed_interfaces=inline_component_map.superspeed_interfaces,
     )
     requirements = {
         "integrated-direct": direct_map,

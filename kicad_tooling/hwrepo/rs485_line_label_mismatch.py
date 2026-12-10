@@ -9,6 +9,7 @@ from .design_lint_signal_label_role_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .rs485_data_functions import explicit_rs485_transceiver_identity
 from .rs485_line_functions import rs485_bus_line_label_role, rs485_bus_line_role
 
@@ -30,10 +31,7 @@ def rs485_line_label_mismatch_candidates(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     roles_by_reference: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():

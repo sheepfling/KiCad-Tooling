@@ -5,7 +5,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .hwrepo.hosted_governance import audit, format_text
+from .hwrepo.hosted_governance import audit
+from .hwrepo.hosted_governance_reporting import format_text
 from .hwrepo.layout import default_project_root
 
 

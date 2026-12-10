@@ -7,6 +7,10 @@ import pytest
 from tests.design_lint_fixtures.hashseed_reports import hashseed_probe_reports
 
 RULE_ID = "pcb.mechanical_edge_clearance_rule_coverage"
+RULES_SOURCE_PATH = (
+    "projects/synthetic-mechanical-edge-clearance/kicad/"
+    "synthetic-mechanical-edge-clearance.kicad_dru"
+)
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.slow,
@@ -33,15 +37,12 @@ def test_mechanical_edge_fault_and_control_reports_are_source_bound_and_determin
     fault = fault_case["report"]
     control = control_case["report"]
     assert fault["status"] == "REVIEW"
-    assert (
-        fault["source_hashes"]["projects/synthetic-mechanical-edge-clearance/board.kicad_dru"]
-        == (fault_case["rules_sha256"])
-    )
+    assert fault["source_hashes"][RULES_SOURCE_PATH] == fault_case["rules_sha256"]
     assert {
         path
         for path, digest in fault["source_hashes"].items()
         if digest != control["source_hashes"].get(path)
-    } == {"projects/synthetic-mechanical-edge-clearance/board.kicad_dru"}
+    } == {RULES_SOURCE_PATH}
     (finding,) = fault["findings"]
     assert finding["rule_id"] == RULE_ID
     assert finding["evidence"]["expected_minimum_clearance_nm"] == ["1500000"]
@@ -50,8 +51,5 @@ def test_mechanical_edge_fault_and_control_reports_are_source_bound_and_determin
     ]
 
     assert control["status"] == "PASS"
-    assert (
-        control["source_hashes"]["projects/synthetic-mechanical-edge-clearance/board.kicad_dru"]
-        == (control_case["rules_sha256"])
-    )
+    assert control["source_hashes"][RULES_SOURCE_PATH] == control_case["rules_sha256"]
     assert control["findings"] == []

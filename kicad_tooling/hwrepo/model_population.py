@@ -2,37 +2,30 @@
 
 from __future__ import annotations
 
-import difflib
 import hashlib
 import os
 import re
 import tempfile
-from collections.abc import Mapping
-from collections.abc import Set as AbstractSet
 from pathlib import Path
 from typing import Literal
 
-from kicad_tooling.hwrepo.models import ModelMap
-
-from .contracts import (
-    read_model,
-    repo_path,
-    repo_path_is_within,
-    update_project_manifest_inputs,
-)
+from .contracts import repo_path
 from .diagnostic_journal import DiagnosticJournal
-from .discovery import load_config, load_registry
-from .kicad_sexpr import sexpr_atoms as _atoms
-from .kicad_sexpr import sexpr_children as _children
-from .layout import layout
 from .model_inventory import inspect_models
+from .model_population_inputs import ModelPopulationInputs
+from .model_population_plan import (
+    ModelPopulationPlan,
+    prepare_model_population_plan,
+    require_shared_consumer_inventory,
+    validate_shared_model_roots,
+)
 from .model_population_sources import ModelSourceResolution, resolve_model_source_path
-from .models import (
-    LibrariesCatalog,
+from .project_models import ProjectKind
+from .three_d_models import (
+    ModelMap,
     ModelMapAssignment,
     ModelPopulationReport,
 )
-from .project_models import ProjectKind, ProjectManifest, ProjectRegistry
 
 # Preserve the original service-module import surface for existing consumers.
 __all__ = [
@@ -51,153 +44,6 @@ __all__ = [
 
 def _digest(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
-
-
-def _diff(before: str, after: str, name: str) -> str:
-    return "".join(
-        difflib.unified_diff(
-            before.splitlines(keepends=True),
-            after.splitlines(keepends=True),
-            fromfile=f"a/{name}",
-            tofile=f"b/{name}",
-        )
-    )
-
-
-def validate_shared_model_roots(
-    root: Path, registry: ProjectRegistry, manifest: ProjectManifest
-) -> None:
-    """Accept shared model roots only through this project's registered libraries."""
-    catalog = read_model(repo_path(root, registry.catalogs.libraries), LibrariesCatalog)
-    libraries = {item.id: item for item in catalog.libraries}
-    if len(libraries) != len(catalog.libraries):
-        raise ValueError("Library catalog has duplicate IDs")
-    if len(set(manifest.library_ids)) != len(manifest.library_ids):
-        raise ValueError("Project has duplicate library_ids")
-    missing = sorted(set(manifest.library_ids) - set(libraries))
-    if missing:
-        raise ValueError(f"Project names unregistered shared libraries: {missing}")
-    expected = {libraries[identifier].path for identifier in manifest.library_ids}
-    if set(manifest.shared_source_roots) != expected:
-        raise ValueError(
-            "Project shared_source_roots must match its registered library_ids catalog paths"
-        )
-    for name in expected:
-        if Path(name).parent.as_posix() not in layout(root).library_roots:
-            raise ValueError(f"Shared model root is not a registered library island: {name}")
-        repo_path(root, name)
-
-
-def require_shared_consumer_inventory(
-    root: Path,
-    registry: ProjectRegistry,
-    selected_config: str,
-    manifest: ProjectManifest,
-    models: AbstractSet[str],
-) -> None:
-    """Do not introduce a shared asset that another consumer has not inventoried."""
-    if not models:
-        return
-    catalog = read_model(repo_path(root, registry.catalogs.libraries), LibrariesCatalog)
-    library_ids_by_root: dict[str, set[str]] = {}
-    for library in catalog.libraries:
-        library_ids_by_root.setdefault(library.path, set()).add(library.id)
-    model_roots: dict[str, str] = {}
-    for model in models:
-        matches = [
-            source for source in manifest.shared_source_roots if repo_path_is_within(model, source)
-        ]
-        if len(matches) != 1:
-            raise ValueError(f"Shared model has no unique registered library root: {model}")
-        model_roots[model] = matches[0]
-    missing: list[tuple[str, str]] = []
-    for consumer in registry.projects:
-        if consumer.config == selected_config:
-            continue
-        consumer_manifest = read_model(repo_path(root, consumer.config), ProjectManifest)
-        for model, library_root in model_roots.items():
-            consumes_root = library_root in consumer_manifest.shared_source_roots
-            consumes_id = bool(
-                library_ids_by_root[library_root].intersection(consumer_manifest.library_ids)
-            )
-            if (consumes_root or consumes_id) and model not in consumer_manifest.shared_inputs:
-                missing.append((consumer.config, model))
-    if missing:
-        repairs = "\n".join(
-            f"  {config}: add {model} to shared_inputs" for config, model in sorted(missing)
-        )
-        raise ValueError(
-            "Shared model is not inventoried by every consumer of its registered library. "
-            "Update these manifests, then regenerate the model-map plan:\n" + repairs
-        )
-
-
-def _board_edits(source: str, assignments: ModelMap, model_references: Mapping[str, str]) -> str:
-    roots = _children(source, 0, len(source))
-    if len(roots) != 1 or _atoms(source, roots[0])[:1] != ("kicad_pcb",):
-        raise ValueError("Expected exactly one kicad_pcb root expression")
-    nodes = _children(source, roots[0].start + 1, roots[0].end - 1)
-    wanted = {item.reference for item in assignments.assignments}
-    found: dict[str, tuple[int, str]] = {}
-    for node in nodes:
-        header = _atoms(source, node)
-        if not header or header[0] not in {"footprint", "module"}:
-            continue
-        reference = ""
-        models = 0
-        for child in _children(source, node.start + 1, node.end - 1):
-            atoms = _atoms(source, child)
-            if len(atoms) > 2 and (
-                atoms[:2] == ("property", "Reference")
-                or (atoms[:2] == ("fp_text", "reference") and not reference)
-            ):
-                reference = atoms[2]
-            elif atoms and atoms[0] == "model":
-                models += 1
-        if reference not in wanted:
-            continue
-        if reference in found:
-            raise ValueError(
-                f"Duplicate placed footprint reference {reference!r}; cannot assign safely"
-            )
-        if models:
-            raise ValueError(
-                f"{reference}: footprint already has a model assignment; edit it in KiCad instead"
-            )
-        reference_path = model_references[reference]
-        expression = (
-            f'(model "{reference_path}" (offset (xyz 0 0 0)) '
-            "(scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))"
-        )
-        # Insert at the containing footprint's closing parenthesis. Leave all
-        # existing KiCad source bytes and their ordering untouched.
-        close = node.end - 1
-        line_start = source.rfind("\n", 0, close) + 1
-        before_close = source[line_start:close]
-        if before_close.strip():
-            opening_line = source.rfind("\n", 0, node.start) + 1
-            opening_indent = source[opening_line : node.start]
-            if opening_indent.strip():
-                opening_indent = ""
-            insertion = f"\n{opening_indent}  {expression}\n{opening_indent}"
-        else:
-            insertion = f"  {expression}\n{before_close}"
-        found[reference] = (close, insertion)
-    missing = sorted(wanted - set(found))
-    if missing:
-        raise ValueError(f"No unique placed footprint for reference(s): {', '.join(missing)}")
-    updated = source
-    for position, insertion in sorted(found.values(), reverse=True):
-        updated = updated[:position] + insertion + updated[position:]
-    # A malformed insertion must never become authoritative source.
-    roots = _children(updated, 0, len(updated))
-    if len(roots) != 1 or _atoms(updated, roots[0])[:1] != ("kicad_pcb",):
-        raise ValueError("The proposed board edit did not retain a kicad_pcb root")
-    return updated
-
-
-def _new_manifest(source: str, additions: Mapping[str, AbstractSet[str]]) -> str:
-    return update_project_manifest_inputs(source, additions)
 
 
 def _replace_bytes(path: Path, value: bytes) -> None:
@@ -235,9 +81,45 @@ def render_population_text(report: ModelPopulationReport) -> str:
     lines.append(report.review_notice)
     if report.error:
         lines.append(f"Finding: {report.error}")
-    for command in report.next_commands:
-        lines.append(f"Next: {command}")
+    if report.receipt_error:
+        lines.append(f"Receipt finalization failed: {report.receipt_error}")
+        if report.status == "APPLIED":
+            lines.append(
+                "Source edits were applied; inspect the board and manifest before retrying."
+            )
+        elif report.status == "PLAN":
+            lines.append("This PLAN is not finalized and cannot authorize apply.")
+    if not report.receipt_error or report.status == "APPLIED":
+        for command in report.next_commands:
+            lines.append(f"Next: {command}")
     return "\n".join(lines)
+
+
+def _finish_population_report(
+    journal: DiagnosticJournal,
+    report: ModelPopulationReport,
+) -> ModelPopulationReport:
+    """Return the source result even when the journal cannot commit its receipt."""
+    try:
+        journal.finish_named(
+            "model-population",
+            report,
+            render_population_text(report),
+            report.status,
+        )
+    except Exception as exc:  # noqa: BLE001 - retain source outcome if receipt commit fails
+        receipt_error = f"{type(exc).__name__}: {exc}"
+        try:
+            journal.event("run", "RECEIPT_ERROR", receipt_error)
+        except OSError:
+            pass
+        return report.model_copy(
+            update={
+                "receipt_error": receipt_error,
+                "next_commands": report.next_commands if report.status == "APPLIED" else (),
+            }
+        )
+    return report
 
 
 def populate_models(
@@ -268,153 +150,107 @@ def populate_models(
     board_diff = ""
     manifest_diff = ""
     locked_map: str | None = None
+    locked_path: Path | None = None
+    locked_bytes: bytes | None = None
+    inputs: ModelPopulationInputs | None = None
+    source_plan: ModelPopulationPlan | None = None
     try:
         with journal.stage("map-and-project"):
             map_input: Path | ModelMap = map_path
-            spec = (
-                map_input
-                if isinstance(map_input, ModelMap)
-                else read_model(
-                    map_input if map_input.is_absolute() else root / map_input,
-                    ModelMap,
-                )
-            )
+            inputs = ModelPopulationInputs.capture(root, project_id, map_input)
+            spec = inputs.map_value
+            if spec is None:
+                raise ValueError("Model map capture did not produce a typed map")
+            board_name = inputs.board.board
+            manifest_name = inputs.manifest.path
+            board_digest = inputs.board.sha256
+            manifest_digest = inputs.manifest.sha256
             journal.save_model("model-map", spec)
-            if reviewed_plan is not None and (
-                not apply
-                or reviewed_plan.status != "PLAN"
-                or reviewed_plan.project_id != project_id
-            ):
-                raise ValueError("Apply requires a PLAN receipt for the selected project")
-            if spec.project_id != project_id:
-                raise ValueError(
-                    f"Map project {spec.project_id!r} differs from selected project {project_id!r}"
-                )
-            refs = [item.reference for item in spec.assignments]
-            if len(refs) != len(set(refs)):
-                raise ValueError("Map has duplicate footprint references")
-            if apply and any(item.model_sha256 is None for item in spec.assignments):
-                raise ValueError(
-                    "Apply requires a digest-locked map from a successful dry-run plan; "
-                    "review its board.diff and manifest.diff first"
-                )
-            registry = load_registry(root)
-            record = next((item for item in registry.projects if item.id == project_id), None)
-            if record is None:
-                raise ValueError(f"Unknown project {project_id!r}; run kicad_tooling.template list")
-            if record.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
-                raise ValueError(f"Project {project_id} has no PCB")
-            manifest_name = record.config
-            manifest_path = repo_path(root, manifest_name)
-            manifest = read_model(manifest_path, ProjectManifest)
-            validate_shared_model_roots(root, registry, manifest)
-            board_name = Path(record.project).with_suffix(".kicad_pcb").as_posix()
-            board_path = repo_path(root, board_name)
-            if not board_path.is_file():
-                raise ValueError(f"PCB source is missing: {board_name}")
-            board_before = board_path.read_bytes()
-            manifest_before = manifest_path.read_bytes()
-            board_digest = _digest(board_before)
-            manifest_digest = _digest(manifest_before)
-            if spec.board_sha256 != board_digest:
-                raise ValueError(
-                    f"Board changed since map review: expected {spec.board_sha256}, got {board_digest}"
-                )
-            if spec.manifest_sha256 != manifest_digest:
-                raise ValueError(
-                    "Project manifest changed since map review; create and review a fresh map"
-                )
         with journal.stage("source-plan"):
-            additions: dict[str, set[str]] = {"required_inputs": set(), "shared_inputs": set()}
-            references: dict[str, str] = {}
-            locked_assignments: list[ModelMapAssignment] = []
-            for item in spec.assignments:
-                if not item.model:
-                    raise ValueError(
-                        f"{item.reference}: choose a reviewed model path or remove this "
-                        "unneeded assignment from the draft map"
-                    )
-                resolution = resolve_model_source_path(
-                    root,
-                    manifest_path.parent,
-                    board_path.parent,
-                    manifest,
-                    item.model,
-                )
-                additions[resolution.manifest_field].add(resolution.manifest_input_path)
-                references[item.reference] = resolution.kicad_reference
-                digest = _digest(resolution.model_path.read_bytes())
-                if item.model_sha256 is not None and item.model_sha256 != digest:
-                    raise ValueError(
-                        f"{item.reference}: model source changed since review: {item.model}; "
-                        "create a fresh plan and inspect its diff"
-                    )
-                model_hashes[item.model] = digest
-                locked_assignments.append(item.model_copy(update={"model_sha256": digest}))
-            require_shared_consumer_inventory(
+            source_plan = prepare_model_population_plan(
                 root,
-                registry,
-                manifest_name,
-                manifest,
-                additions["shared_inputs"],
+                project_id,
+                inputs,
+                spec,
+                apply=apply,
+                reviewed_plan=reviewed_plan,
             )
-            source = board_before.decode("utf-8")
-            manifest_source = manifest_before.decode("utf-8")
-            board_after = _board_edits(source, spec, references).encode("utf-8")
-            manifest_after = _new_manifest(manifest_source, additions).encode("utf-8")
-            board_diff = _diff(source, board_after.decode("utf-8"), board_name)
-            manifest_diff = _diff(manifest_source, manifest_after.decode("utf-8"), manifest_name)
-            if reviewed_plan is not None and (
-                reviewed_plan.board != board_name
-                or reviewed_plan.manifest != manifest_name
-                or reviewed_plan.board_sha256 != board_digest
-                or reviewed_plan.manifest_sha256 != manifest_digest
-                or reviewed_plan.model_sha256 != model_hashes
-                or reviewed_plan.board_diff != board_diff
-                or reviewed_plan.manifest_diff != manifest_diff
-            ):
-                raise ValueError(
-                    "Source or model map changed since the reviewed plan; preview again"
-                )
+            inputs = source_plan.inputs
+            board_name = source_plan.board_name
+            manifest_name = source_plan.manifest_name
+            board_digest = source_plan.board_sha256
+            manifest_digest = source_plan.manifest_sha256
+            model_hashes.update(source_plan.model_sha256)
+            board_diff = source_plan.board_diff
+            manifest_diff = source_plan.manifest_diff
+            inputs.require_current(root)
             (journal.directory / "board.diff").write_text(board_diff, encoding="utf-8")
             (journal.directory / "manifest.diff").write_text(manifest_diff, encoding="utf-8")
             if not apply:
                 locked_path = journal.directory / "locked-model-map.json"
-                locked_spec = spec.model_copy(update={"assignments": tuple(locked_assignments)})
-                locked_path.write_text(
-                    locked_spec.model_dump_json(indent=2) + "\n", encoding="utf-8"
+                locked_spec = source_plan.spec.model_copy(
+                    update={"assignments": source_plan.locked_assignments}
                 )
+                locked_bytes = (locked_spec.model_dump_json(indent=2) + "\n").encode("utf-8")
+                locked_path.write_bytes(locked_bytes)
                 locked_map = str(locked_path)
+                try:
+                    inputs.require_current(root)
+                except (OSError, ValueError):
+                    try:
+                        if (
+                            not locked_path.is_symlink()
+                            and locked_path.read_bytes() == locked_bytes
+                        ):
+                            locked_path.unlink()
+                    except OSError:
+                        pass
+                    raise
         status: Literal["DRAFT", "PLAN", "APPLIED", "FAIL", "ERROR"] = "PLAN"
         if apply:
             with journal.stage("apply"):
-                if _digest(board_path.read_bytes()) != board_digest:
+                if source_plan.review_receipt is None:
+                    raise ValueError("Apply requires a finalized model-population PLAN receipt")
+                source_plan.review_receipt.require_current()
+                if _digest(source_plan.board_path.read_bytes()) != board_digest:
                     raise ValueError("Board changed after planning; no edits applied")
-                if _digest(manifest_path.read_bytes()) != manifest_digest:
+                if _digest(source_plan.manifest_path.read_bytes()) != manifest_digest:
                     raise ValueError("Manifest changed after planning; no edits applied")
                 for name, digest in model_hashes.items():
                     if _digest(repo_path(root, name).read_bytes()) != digest:
                         raise ValueError(f"Model source changed after planning: {name}")
                 require_shared_consumer_inventory(
                     root,
-                    registry,
-                    manifest_name,
-                    manifest,
-                    additions["shared_inputs"],
+                    inputs.registry,
+                    source_plan.manifest_name,
+                    inputs.manifest.value,
+                    source_plan.shared_input_additions,
+                    catalog=inputs.library_catalog.value,
+                    registry_snapshot=inputs.configuration.registry,
                 )
                 try:
-                    _replace_bytes(board_path, board_after)
-                    _replace_bytes(manifest_path, manifest_after)
+                    _replace_bytes(source_plan.board_path, source_plan.board_after)
+                    _replace_bytes(source_plan.manifest_path, source_plan.manifest_after)
                     if (
-                        board_path.read_bytes() != board_after
-                        or manifest_path.read_bytes() != manifest_after
+                        source_plan.board_path.read_bytes() != source_plan.board_after
+                        or source_plan.manifest_path.read_bytes() != source_plan.manifest_after
                     ):
                         raise ValueError("Source readback differs from the reviewed edit")
+                    inputs.require_current(
+                        root,
+                        expected_board=source_plan.board_after,
+                        expected_manifest=source_plan.manifest_after,
+                    )
+                    source_plan.review_receipt.require_current()
                 except (OSError, ValueError):
                     # Restore only our exact bytes; never overwrite a separate editor's update.
                     for path, after, before in (
-                        (board_path, board_after, board_before),
-                        (manifest_path, manifest_after, manifest_before),
+                        (source_plan.board_path, source_plan.board_after, source_plan.board_before),
+                        (
+                            source_plan.manifest_path,
+                            source_plan.manifest_after,
+                            source_plan.manifest_before,
+                        ),
                     ):
                         if path.read_bytes() == after:
                             _replace_bytes(path, before)
@@ -449,6 +285,12 @@ def populate_models(
             next_commands=next_commands,
         )
     except (OSError, ValueError, UnicodeError) as exc:
+        if locked_path is not None and locked_bytes is not None:
+            try:
+                if not locked_path.is_symlink() and locked_path.read_bytes() == locked_bytes:
+                    locked_path.unlink()
+            except OSError:
+                pass
         result = ModelPopulationReport(
             status="FAIL",
             project_id=project_id,
@@ -463,7 +305,12 @@ def populate_models(
             error=str(exc),
         )
     except Exception as exc:  # noqa: BLE001 - retain a tooling-fault receipt for agent diagnosis
-        journal.fail(exc)
+        try:
+            journal.fail(exc)
+        except OSError as journal_exc:
+            journal_error = f"{type(journal_exc).__name__}: {journal_exc}"
+        else:
+            journal_error = None
         result = ModelPopulationReport(
             status="ERROR",
             project_id=project_id,
@@ -476,9 +323,9 @@ def populate_models(
             board_diff=board_diff,
             manifest_diff=manifest_diff,
             error=str(exc),
+            receipt_error=journal_error,
         )
-    journal.finish_named("model-population", result, render_population_text(result), result.status)
-    return result
+    return _finish_population_report(journal, result)
 
 
 def init_model_map(
@@ -505,6 +352,9 @@ def init_model_map(
     manifest_name: str | None = None
     board_digest: str | None = None
     manifest_digest: str | None = None
+    draft_bytes: bytes | None = None
+    published_draft: Path | None = None
+    inputs: ModelPopulationInputs | None = None
     try:
         with journal.stage("draft-map"):
             reserved_receipts = {
@@ -519,20 +369,19 @@ def init_model_map(
             }
             if destination.parent == journal.directory and destination.name in reserved_receipts:
                 raise ValueError(f"Draft map path collides with receipt file: {destination.name}")
-            record = next(
-                (item for item in load_registry(root).projects if item.id == project_id), None
-            )
-            if record is None or record.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
+            inputs = ModelPopulationInputs.capture(root, project_id)
+            record = inputs.configuration.entry.record
+            if record.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
                 raise ValueError(f"Select a registered PCB or PCB-only project: {project_id}")
             manifest_name = record.config
-            manifest_path = repo_path(root, manifest_name)
             board_name = Path(record.project).with_suffix(".kicad_pcb").as_posix()
-            board_path = repo_path(root, board_name)
-            if not board_path.is_file():
-                raise ValueError(f"PCB source is missing: {board_name}")
-            board_digest = _digest(board_path.read_bytes())
-            manifest_digest = _digest(manifest_path.read_bytes())
-            inventory = inspect_models(root, load_config(root, manifest_name))
+            board_digest = inputs.board.sha256
+            manifest_digest = inputs.manifest.sha256
+            inventory = inspect_models(
+                root,
+                inputs.configuration.config_document.value,
+                source=inputs.board,
+            )
             unassigned = tuple(item for item in inventory.footprints if not item.models)
             if not unassigned:
                 raise ValueError("This board has no unassigned footprints to draft")
@@ -552,17 +401,32 @@ def init_model_map(
                     for item in unassigned
                 ),
             )
+            inputs.require_current(root)
             destination.parent.mkdir(parents=True, exist_ok=True)
+            draft_bytes = (payload.model_dump_json(indent=2, exclude_none=True) + "\n").encode(
+                "utf-8"
+            )
             descriptor, name = tempfile.mkstemp(prefix=".draft-model-map-", dir=destination.parent)
             staged = Path(name)
             try:
-                with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
-                    stream.write(payload.model_dump_json(indent=2, exclude_none=True) + "\n")
+                with os.fdopen(descriptor, "wb") as stream:
+                    stream.write(draft_bytes)
                     stream.flush()
                     os.fsync(stream.fileno())
                 os.link(staged, destination)
+                published_draft = destination
             finally:
                 staged.unlink(missing_ok=True)
+            try:
+                inputs.require_current(root)
+            except (OSError, ValueError):
+                try:
+                    if not destination.is_symlink() and destination.read_bytes() == draft_bytes:
+                        destination.unlink()
+                except OSError:
+                    pass
+                published_draft = None
+                raise
             journal.event("draft-map", "SAVED", str(destination))
         result = ModelPopulationReport(
             status="DRAFT",
@@ -579,6 +443,12 @@ def init_model_map(
             ),
         )
     except (OSError, ValueError, UnicodeError) as exc:
+        if published_draft is not None and draft_bytes is not None:
+            try:
+                if not published_draft.is_symlink() and published_draft.read_bytes() == draft_bytes:
+                    published_draft.unlink()
+            except OSError:
+                pass
         result = ModelPopulationReport(
             status="FAIL",
             project_id=project_id,
@@ -590,7 +460,12 @@ def init_model_map(
             error=str(exc),
         )
     except Exception as exc:  # noqa: BLE001 - retain a tooling-fault receipt for agent diagnosis
-        journal.fail(exc)
+        try:
+            journal.fail(exc)
+        except OSError as journal_exc:
+            journal_error = f"{type(journal_exc).__name__}: {journal_exc}"
+        else:
+            journal_error = None
         result = ModelPopulationReport(
             status="ERROR",
             project_id=project_id,
@@ -600,6 +475,6 @@ def init_model_map(
             board_sha256=board_digest,
             manifest_sha256=manifest_digest,
             error=str(exc),
+            receipt_error=journal_error,
         )
-    journal.finish_named("model-population", result, render_population_text(result), result.status)
-    return result
+    return _finish_population_report(journal, result)

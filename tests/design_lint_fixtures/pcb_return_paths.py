@@ -83,6 +83,7 @@ def snapshot(
     zones_refilled: bool = True,
     zones: tuple[PcbZoneObservation, ...] = (),
     vias: tuple[PcbViaObservation, ...] = (),
+    copper_layers: tuple[str, ...] = (),
 ) -> PcbConnectivitySnapshot:
     return PcbConnectivitySnapshot(
         board_sha256=board_sha256,
@@ -94,6 +95,7 @@ def snapshot(
         net_ties=ties,
         zones=zones,
         vias=vias,
+        copper_layers=copper_layers,
     )
 
 

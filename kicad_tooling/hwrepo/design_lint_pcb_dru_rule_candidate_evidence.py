@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, TypeAlias
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -39,21 +38,18 @@ def is_supported_pcb_dru_kicad_version(version: str) -> bool:
 
 @dataclass(frozen=True, slots=True)
 class SourceBoundPcbDruRuleFile:
-    """A verified custom rule file plus its repository-local read path."""
+    """A verified custom rule file identity, independent of its read location."""
 
     source_path: RepositoryPath
     source_sha256: Digest
     project_kind: ProjectKind
     kicad_version: str
-    local_path: Path
 
     def __post_init__(self) -> None:
         if self.project_kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
             raise ValueError("Custom PCB DRC rules require a PCB project")
         if not self.source_path.endswith(".kicad_dru"):
             raise ValueError("Custom PCB DRC rule source must be a .kicad_dru file")
-        if not self.local_path.is_absolute():
-            raise ValueError("Custom PCB DRC rule read path must be resolved")
 
 
 @dataclass(frozen=True, slots=True)

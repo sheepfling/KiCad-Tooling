@@ -14,6 +14,7 @@ from .i2c_pullup_models import (
     I2cPullupVoltageCompatibilityRequirement,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .resistor_array_paths import (
     ResistorArrayNetlistEvidence,
     resistor_array_channel_issue,
@@ -51,6 +52,7 @@ def i2c_pullup_checks(
         or any(power_function_key(observed.pin_functions.get(pin, "")) for pin in pins)
     }
     results: list[ElectricalCheck] = []
+    pin_nets: NetlistPinNetIndex | None = None
     for bus in spec.buses:
         for name, line in (("SDA", bus.sda), ("SCL", bus.scl)):
             tolerance_elements: dict[str, str] = {}
@@ -192,17 +194,25 @@ def i2c_pullup_checks(
                     bus.id, name, line, tuple(tolerance_elements.values())
                 )
             )
-            if line.electrical_window is not None:
+            if (
+                line.electrical_window is not None
+                and line.electrical_window.capacitance_scope is not None
+            ):
+                if pin_nets is None:
+                    pin_nets = netlist_pin_net_index(observed)
                 capacitance_check = i2c_pullup_capacitance_check(
                     bus.id,
                     name,
                     line.net,
                     line.electrical_window,
                     observed,
+                    pin_nets=pin_nets,
                 )
                 if capacitance_check is not None:
                     results.append(capacitance_check)
             if line.voltage_compatibility is not None:
+                if pin_nets is None:
+                    pin_nets = netlist_pin_net_index(observed)
                 results.append(
                     _i2c_pullup_voltage_compatibility_check(
                         bus.id,
@@ -210,6 +220,7 @@ def i2c_pullup_checks(
                         line,
                         line.voltage_compatibility,
                         observed,
+                        pin_nets=pin_nets,
                     )
                 )
     return tuple(results)
@@ -356,6 +367,8 @@ def _i2c_pullup_voltage_compatibility_check(
     line: I2cPullupLineRequirement,
     requirement: I2cPullupVoltageCompatibilityRequirement,
     observed: NetlistContract,
+    *,
+    pin_nets: NetlistPinNetIndex,
 ) -> ElectricalCheck:
     """Compare an authored pull-up rail ceiling with exact mapped input limits."""
     components = {
@@ -368,10 +381,6 @@ def _i2c_pullup_voltage_compatibility_check(
         reference.casefold(): tuple(number.casefold() for number in numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
     dnp = {reference.casefold() for reference in observed.dnp_components}
     issues: list[str] = []
 
@@ -403,8 +412,9 @@ def _i2c_pullup_voltage_compatibility_check(
                     f"{input_limit.pin} is absent from the native pin inventory of {reference}"
                 )
 
-        actual_nets = pin_nets.get(input_limit.pin.casefold(), set())
-        if {net.casefold() for net in actual_nets} != {line.net.casefold()}:
+        actual_nets = pin_nets.get(input_limit.pin.casefold(), frozenset())
+        actual_net_keys = {net.casefold() for net in actual_nets}
+        if actual_net_keys != {line.net.casefold()}:
             actual = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
             issues.append(f"{input_limit.pin} is assigned to {actual}; expected only {line.net}")
         if requirement.maximum_rail_voltage_v > input_limit.maximum_bus_voltage_v:

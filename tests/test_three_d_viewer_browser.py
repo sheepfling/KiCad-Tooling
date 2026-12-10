@@ -7,6 +7,7 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -16,6 +17,7 @@ import pytest
 from kicad_tooling.hwrepo.assembly_review_html import render_assembly_review
 from kicad_tooling.hwrepo.assembly_review_models import AssemblyPlacement, AssemblyReviewReport
 from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.three_d_models import ThreeDReport
 from kicad_tooling.hwrepo.three_d_viewer import write_viewer
 
 pytestmark = pytest.mark.slow
@@ -143,3 +145,32 @@ def test_offline_assembly_loads_both_models_and_toggles_enclosure(tmp_path: Path
         "hidden": "false",
         "restored": "true",
     }
+
+
+def test_project_owned_retained_glb_opens_offline(tmp_path: Path) -> None:
+    receipt_value = os.environ.get("KICAD_3D_ACCEPTANCE_RECEIPT")
+    if not receipt_value:
+        pytest.skip("Set KICAD_3D_ACCEPTANCE_RECEIPT to a retained project 3D receipt")
+    receipt_path = Path(receipt_value).expanduser().resolve()
+    report = ThreeDReport.model_validate_json(receipt_path.read_text(encoding="utf-8"))
+    assert report.status == "PASS"
+    assert report.mode == "generate"
+    assert report.models is not None and report.models.status == "REVIEW"
+    assert any(item.code == "MODEL_UNASSIGNED" for item in report.models.findings)
+
+    source_dir = Path(report.run_directory)
+    for name in ("board.glb", "viewer.html", "viewer.js", "viewer-license.txt"):
+        assert digest(source_dir / name) == report.artifacts_sha256[name]
+    viewer_html = (source_dir / "viewer.html").read_text(encoding="utf-8")
+    embedded_hash = re.search(r"Retained GLB SHA-256: <code>([0-9a-f]{64})</code>", viewer_html)
+    assert embedded_hash is not None
+    assert hashlib.sha256(
+        (source_dir / "board.glb").read_bytes()
+    ).hexdigest() == embedded_hash.group(1)
+
+    page_dir = tmp_path / "project-owned-viewer"
+    page_dir.mkdir()
+    for name in ("board.glb", "viewer.html", "viewer.js", "viewer-license.txt"):
+        shutil.copy2(source_dir / name, page_dir / name)
+    observation = _browser_observation(page_dir, page_dir / "viewer.html")
+    assert observation["enclosure"] is None

@@ -7,7 +7,12 @@ import unittest
 from pathlib import Path
 
 from kicad_tooling.hwrepo.discovery import load_config
-from kicad_tooling.hwrepo.model_inventory import ModelInventoryReport, inspect_models
+from kicad_tooling.hwrepo.model_inventory import (
+    ModelInventoryReport,
+    ModelInventorySource,
+    capture_model_inventory_source,
+    inspect_models,
+)
 
 ROOT = Path()
 
@@ -201,6 +206,31 @@ class ModelInventoryTests(unittest.TestCase):
   (embedded_files (file (name "Part.step") (type model)
     (data |YWJj|) (checksum "AABB")))""")
         report = inspect_models(self.root, self.config)
+        self.assertEqual(report.status, "READY", report.findings)
+        self.assertEqual(report.footprints[0].models[0].resolution, "embedded_present")
+
+    def test_board_parser_and_dependency_scan_share_captured_bytes(self) -> None:
+        captured_board = """(kicad_pcb
+  (footprint "Lib:Part" (property "Reference" "U1")
+    (model "kicad-embed://Part.step"))
+  (embedded_files (file (name "Part.step") (type model)
+    (data |YWJj|) (checksum "AABB")))
+)"""
+        self.board.write_text(captured_board, encoding="utf-8")
+        captured: ModelInventorySource = capture_model_inventory_source(
+            self.root, "projects/test-board/kicad/test-board.kicad_pcb"
+        )
+        self.board.write_text(
+            captured_board.replace(
+                '  (embedded_files (file (name "Part.step") (type model)\n'
+                '    (data |YWJj|) (checksum "AABB")))\n',
+                "",
+            ),
+            encoding="utf-8",
+        )
+
+        report = inspect_models(self.root, self.config, source=captured)
+
         self.assertEqual(report.status, "READY", report.findings)
         self.assertEqual(report.footprints[0].models[0].resolution, "embedded_present")
 

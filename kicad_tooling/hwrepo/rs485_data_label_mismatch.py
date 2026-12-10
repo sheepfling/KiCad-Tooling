@@ -10,6 +10,7 @@ from .design_lint_signal_label_role_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .rs485_data_functions import rs485_data_pin_role
 from .serial_participants import serial_function_role_and_channel
 
@@ -26,10 +27,7 @@ def rs485_data_direction_label_candidates(
     must be present on one fitted IC, with explicit UART/USART labels on the
     same channel. This is a review clue, not an authored pin-map requirement.
     """
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     pins_by_reference: dict[str, dict[str, list[tuple[str, str]]]] = {}
     for pin, function in observed.pin_functions.items():

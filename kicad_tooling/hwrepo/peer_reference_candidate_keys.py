@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import TypeAlias
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
@@ -33,7 +34,16 @@ class Rs485PeerPairKey:
     pair_id: str
 
 
-PeerReferenceKey = I2cPeerBusKey | SpiPeerClockKey | CanPeerBusKey | Rs485PeerPairKey
+PeerReferenceKey: TypeAlias = I2cPeerBusKey | SpiPeerClockKey | CanPeerBusKey | Rs485PeerPairKey
+
+PEER_REFERENCE_RULE_IDS = frozenset(
+    {
+        "bus.i2c_peer_reference_review",
+        "bus.spi_peer_reference_review",
+        "bus.can_peer_reference_review",
+        "bus.rs485_peer_reference_review",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +129,37 @@ class PeerReferenceCandidate(Candidate):
                 )
 
 
+def validate_peer_reference_candidate_partition(
+    candidates: Sequence[Candidate],
+    peer_reference_candidates: Sequence[PeerReferenceCandidate],
+) -> None:
+    """Require the typed peer subset to contain the exact candidates in its group."""
+    candidate_ids = {id(candidate) for candidate in candidates}
+    peer_candidate_ids = {id(candidate) for candidate in peer_reference_candidates}
+    for candidate in candidates:
+        if candidate.rule_id in PEER_REFERENCE_RULE_IDS and id(candidate) not in peer_candidate_ids:
+            raise TypeError(f"{candidate.rule_id} candidate needs a typed peer identity")
+    for candidate in peer_reference_candidates:
+        if candidate.rule_id not in PEER_REFERENCE_RULE_IDS:
+            raise ValueError("typed peer candidate has a non-peer rule ID")
+        if id(candidate) not in candidate_ids:
+            raise ValueError("typed peer candidate must be retained in its candidate group")
+
+
+@dataclass(frozen=True, slots=True)
+class PeerReferenceCandidateBatch:
+    """One theme's findings plus the typed peer subset used by coverage."""
+
+    candidates: tuple[Candidate, ...]
+    peer_reference_candidates: tuple[PeerReferenceCandidate, ...]
+
+    def __post_init__(self) -> None:
+        validate_peer_reference_candidate_partition(
+            self.candidates,
+            self.peer_reference_candidates,
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class PeerReferenceCandidateKeys:
     """Candidate identities used to reconcile four peer coverage reports."""
@@ -129,23 +170,16 @@ class PeerReferenceCandidateKeys:
     rs485_pairs: frozenset[tuple[str, str]]
 
     @classmethod
-    def from_candidates(cls, items: Sequence[Candidate]) -> PeerReferenceCandidateKeys:
+    def from_candidates(
+        cls,
+        items: Sequence[PeerReferenceCandidate],
+    ) -> PeerReferenceCandidateKeys:
         i2c: set[tuple[str, str]] = set()
         spi: set[str] = set()
         can: set[tuple[str, str]] = set()
         rs485: set[tuple[str, str]] = set()
-        peer_rule_ids = {
-            "bus.i2c_peer_reference_review",
-            "bus.spi_peer_reference_review",
-            "bus.can_peer_reference_review",
-            "bus.rs485_peer_reference_review",
-        }
         for item in items:
-            if item.rule_id not in peer_rule_ids:
-                continue
-            if not isinstance(item, PeerReferenceCandidate):
-                raise TypeError(f"{item.rule_id} candidate needs a typed peer identity")
-            identity = item.identity
+            identity: PeerReferenceKey = item.identity
             if isinstance(identity, I2cPeerBusKey):
                 i2c.add((identity.sda_net.casefold(), identity.scl_net.casefold()))
             elif isinstance(identity, SpiPeerClockKey):

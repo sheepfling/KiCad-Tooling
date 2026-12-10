@@ -15,10 +15,10 @@ from .electrical import (
     model_digest,
     regular_input_bytes,
     selected_config,
-    simulation_cases,
 )
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
 from .electrical_report_models import ElectricalInputInventory, ElectricalSetupReport
+from .electrical_simulation_cases import simulation_cases
 from .project_models import (
     ProjectKind,
     ProjectManifest,

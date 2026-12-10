@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import ast
+import json
+from collections.abc import MutableMapping
 from pathlib import Path
+from typing import cast
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import cad_source_models, models
+from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
 
 pytestmark = pytest.mark.architecture
 
@@ -47,6 +52,7 @@ def test_cad_source_models_have_a_small_evidence_and_primitives_boundary() -> No
     assert len(source.splitlines()) < 500
     assert imported_modules == {
         "collections.abc",
+        "types",
         "typing",
         "pydantic",
         "command_evidence_models",
@@ -57,6 +63,7 @@ def test_cad_source_models_have_a_small_evidence_and_primitives_boundary() -> No
         "SerializedPathDigestInventory",
         "SerializedSourcePreconditionInventory",
         "SourceIndexPlan",
+        "freeze_path_digest_inventory",
     }
 
 
@@ -173,3 +180,44 @@ def test_registry_exports_preserve_cad_source_model_identity_and_json() -> None:
             )
             == record
         )
+
+
+def test_cad_step_report_freezes_typed_evidence_maps_and_keeps_json_objects() -> None:
+    artifact_hashes = {"step-top.png": "a" * 64}
+    commands = {
+        "version": CommandEvidence(
+            argv=("kicad-cli", "version"),
+            started_utc="2026-11-10T12:00:00Z",
+            returncode=0,
+        )
+    }
+    report = cad_source_models.CadStepReport(
+        status="REVIEW",
+        project_id="fixture",
+        supplier_id="C1",
+        receipt_directory="build/cad-step/receipt",
+        artifacts_sha256=artifact_hashes,
+        commands=commands,
+    )
+    artifact_hashes["step-top.png"] = "b" * 64
+    commands.clear()
+
+    assert report.artifacts_sha256 == {"step-top.png": "a" * 64}
+    assert "version" in report.commands
+    with pytest.raises(TypeError):
+        cast(MutableMapping[str, str], report.artifacts_sha256)["step-top.png"] = "c" * 64
+    with pytest.raises(TypeError):
+        cast(MutableMapping[str, CommandEvidence], report.commands)["version"] = CommandEvidence(
+            argv=("kicad-cli", "version"),
+            started_utc="2026-11-10T12:00:00Z",
+            returncode=1,
+        )
+
+    payload = json.loads(report.model_dump_json())
+    assert payload["artifacts_sha256"] == {"step-top.png": "a" * 64}
+    assert payload["commands"]["version"]["argv"] == ["kicad-cli", "version"]
+    assert cad_source_models.CadStepReport.model_validate_json(report.model_dump_json()) == report
+
+    payload["commands"]["unexpected"] = payload["commands"]["version"]
+    with pytest.raises(ValidationError):
+        cad_source_models.CadStepReport.model_validate(payload)

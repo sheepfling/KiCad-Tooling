@@ -1,29 +1,35 @@
-"""Bounded MCP workflow adapters over diagnostic, native and release services."""
+"""MCP diagnosis and review adapters with compatibility re-exports."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-from ..ci import static_pipeline
-from ..verify import run_command
 from . import (
     contract_coach,
     design_lint,
     diagnostics,
-    packaging,
-    releasing,
     rescue,
 )
-from . import mcp_3d_workflow as _mcp_3d_workflow
-from . import mcp_generation_workflow as _mcp_generation_workflow
-from . import mcp_workflow_paths as _mcp_workflow_paths
-from . import model_population as _model_population
+from . import (
+    mcp_3d_workflow as _mcp_3d_workflow,
+)
+from . import (
+    mcp_generation_workflow as _mcp_generation_workflow,
+)
+from . import (
+    mcp_workflow_paths as _mcp_workflow_paths,
+)
+from . import (
+    model_population as _model_population,
+)
 from .contract_coach_models import ContractCoachReport
-from .contracts import read_model, repo_path, write_model
 from .design_lint_inspection_models import DesignLintInspectionRequest
-from .design_lint_reconciliation import reconcile_design_lint_reports
+from .design_lint_reconciliation import (
+    parse_baseline_design_lint_report,
+)
 from .design_lint_reconciliation_models import DesignLintReconciliationReport
+from .design_lint_reconciliation_readback import build_design_lint_reconciliation_readback
+from .design_lint_reconciliation_readback_models import DesignLintReconciliationReadback
 from .design_lint_report_models import DesignLintReport
 from .diagnostic_operation_models import (
     ImportDiagnosticRequest,
@@ -32,43 +38,95 @@ from .diagnostic_operation_models import (
 )
 from .diagnostic_reporting import format_text
 from .diagnostics_models import DiagnosticReport, LocalRescueReport
-from .discovery import load_config
-from .doctor import NativeRunner, doctor
-from .evidence import source_state
-from .exports import export as generate_exports
-from .exports import require_declared_variant, verify_exports
+from .doctor import NativeRunner
+from .mcp_release_workflow import (
+    captured_command,
+    check_release,
+    clean_source,
+    export_project,
+    package_release,
+    prepare_review,
+    prepare_review_scope,
+    restore_package,
+    selected_cli,
+    verify_package,
+)
+from .mcp_response_models import McpScopeReport
 from .mcp_workflow_journal import journal
-from .models import (
-    McpScopeReport,
-    ReleaseExportReport,
-)
-from .native_toolchain import cli_executable
-from .portable_evidence import verify_release_portable
-from .project_models import ProjectManifest
-from .release import check as release_check
-from .release_contract_models import (
-    ReleaseManifest,
-    ReleaseStatus,
-)
-from .release_model_types import ReleaseClass
-from .release_operation_models import ReleasePreparationRequest
-from .release_report_models import ReleasePackageReport, ReleaseReadinessReport
-from .release_variants import resolve_variants
+from .portable_pipeline import run_portable_pipeline
+from .project_static_pipeline_models import ProjectStaticPipelineRequest
 from .selection import ProjectSelector, resolve_project_ids
 from .sharding import shard_projects
+from .static_pipeline_models import RepositoryStaticPipelineRequest
 
-# Preserve the former import surface while implementation lives in owner modules.
+__all__ = (
+    "apply_model_population",
+    "artifact_file",
+    "capture_contract",
+    "captured_command",
+    "check_release",
+    "check_scope",
+    "clean_source",
+    "diagnose_import",
+    "diagnose_project",
+    "export_3d",
+    "export_project",
+    "fresh_output",
+    "generate_views",
+    "identifier",
+    "inspect_3d_models",
+    "inspect_contract",
+    "inspect_design_lint",
+    "model_population",
+    "native_summary_path",
+    "package_release",
+    "pcb_config",
+    "prepare_review",
+    "prepare_review_scope",
+    "preview_model_population",
+    "reconcile_design_lint",
+    "reconcile_design_lint_with_current_report",
+    "rescue_project",
+    "restore_package",
+    "selected_cli",
+    "selected_project",
+    "verify_package",
+)
+
+
 model_population = _model_population
+
+
 generate_views = _mcp_generation_workflow.generate_views
+
+
 apply_model_population = _mcp_3d_workflow.apply_model_population
+
+
 export_3d = _mcp_3d_workflow.export_3d
+
+
 inspect_3d_models = _mcp_3d_workflow.inspect_3d_models
+
+
 pcb_config = _mcp_3d_workflow.pcb_config
+
+
 preview_model_population = _mcp_3d_workflow.preview_model_population
+
+
 artifact_file = _mcp_workflow_paths.artifact_file
+
+
 fresh_output = _mcp_workflow_paths.fresh_output
+
+
 identifier = _mcp_workflow_paths.identifier
+
+
 native_summary_path = _mcp_workflow_paths.native_summary_path
+
+
 selected_project = _mcp_workflow_paths.selected_project
 
 
@@ -161,7 +219,15 @@ def check_scope(
         )
     with journal(root, "scope") as receipt:
         with receipt.stage("portable"):
-            result = static_pipeline(root, selected, workers=jobs)
+            request = (
+                RepositoryStaticPipelineRequest(workers=jobs)
+                if selected is None
+                else ProjectStaticPipelineRequest(
+                    project_ids=tuple(selected),
+                    workers=jobs,
+                )
+            )
+            result = run_portable_pipeline(root, request)
         report = McpScopeReport(
             status=result.status,
             run_directory=str(receipt.directory),
@@ -196,9 +262,22 @@ def reconcile_design_lint(
     baseline_report_json: str,
 ) -> DesignLintReconciliationReport:
     """Compare a saved report with current source-bound lint, preserving both findings."""
-    if len(baseline_report_json.encode("utf-8")) > 10 * 1024 * 1024:
-        raise ValueError("Baseline design-lint report exceeds the 10 MiB input limit")
-    baseline = DesignLintReport.model_validate_json(baseline_report_json)
+    return reconcile_design_lint_with_current_report(
+        root,
+        project_id,
+        native_summary,
+        baseline_report_json,
+    ).reconciliation
+
+
+def reconcile_design_lint_with_current_report(
+    root: Path,
+    project_id: str,
+    native_summary: str,
+    baseline_report_json: str,
+) -> DesignLintReconciliationReadback:
+    """Return reconciliation plus the exact current report from that inspection."""
+    baseline = parse_baseline_design_lint_report(baseline_report_json)
     current = design_lint.inspect_request(
         root,
         DesignLintInspectionRequest(
@@ -206,7 +285,7 @@ def reconcile_design_lint(
             native_summary=native_summary_path(root, native_summary),
         ),
     )
-    return reconcile_design_lint_reports(baseline, current)
+    return build_design_lint_reconciliation_readback(baseline, current)
 
 
 def capture_contract(
@@ -229,270 +308,3 @@ def capture_contract(
     result = contract_coach.capture(root, project_id, output, native_runner)
     contract_coach.save_receipt(output, result)
     return result
-
-
-def selected_cli(root: Path, project_id: str, runner: NativeRunner) -> str | None:
-    """Use doctor selection and resolve the fixed local command; callers cannot supply one."""
-    result = doctor(root, native=True, project_id=project_id, runner=runner)
-    if result.status != "PASS":
-        raise ValueError("Native prerequisites failed: " + "; ".join(result.next_actions))
-    native = next((check.observed for check in result.checks if check.id == "native-runner"), None)
-    if native == "container":
-        return None
-    if native != "local":
-        raise ValueError("Doctor did not select an exact native runner")
-    executable = cli_executable("kicad-cli")
-    if executable is None:
-        raise ValueError("The selected local KiCad executable is no longer available")
-    return executable
-
-
-def clean_source(root: Path) -> None:
-    source = source_state(root)
-    if not source.clean or source.commit is None:
-        raise ValueError("Commit the reviewed source first; exports require a clean checkout")
-
-
-def captured_command(root: Path, argv: tuple[str, ...], log: Path, timeout: int) -> None:
-    """Keep subprocess output out of the MCP protocol and preserve failure evidence."""
-    repo_path(root, log.relative_to(root).as_posix())
-    if log.exists():
-        raise ValueError(f"Command receipt already exists: {log.relative_to(root)}")
-    log.parent.mkdir(parents=True, exist_ok=True)
-    command = run_command(root, argv, timeout=timeout)
-    write_model(log, command)
-    if command.returncode != 0 or command.error is not None:
-        raise ValueError(f"Workflow command failed; inspect {log.relative_to(root)}")
-
-
-def export_project(
-    root: Path,
-    project_id: str,
-    export_id: str,
-    runner: NativeRunner = "auto",
-    assembly_variant: str | None = None,
-) -> ReleaseExportReport:
-    """Export explicit PCB settings into a fresh ignored directory for review."""
-    root = root.resolve()
-    project = selected_project(root, project_id)
-    manifest = read_model(repo_path(root, project.config), ProjectManifest)
-    if manifest.release_exports is None or manifest.kind.value != "pcb":
-        raise ValueError("PCB release exports require project.json release_exports settings")
-    if assembly_variant is not None and not assembly_variant.strip():
-        raise ValueError("KiCad assembly variant cannot be blank")
-    selected_variant = assembly_variant or manifest.release_exports.assembly_variant
-    config = load_config(root, project.config)
-    require_declared_variant(repo_path(root, config.project), selected_variant)
-    directory = fresh_output(root, "exports", export_id)
-    output = repo_path(root, (directory / "files").relative_to(root).as_posix())
-    clean_source(root)
-    cli = selected_cli(root, project_id, runner)
-    dependency_path = (
-        fresh_output(root, "release-deps", "mcp-export-" + export_id) if cli is None else None
-    )
-    directory.mkdir(parents=True, exist_ok=False)
-    dependencies: Path | None = None
-    if dependency_path is not None:
-        dependencies = dependency_path.relative_to(root)
-        config = load_config(root, project.config)
-        captured_command(
-            root,
-            (
-                sys.executable,
-                "-I",
-                "-B",
-                "-m",
-                "kicad_tooling.native_deps",
-                "--root",
-                str(root),
-                "--image",
-                config.image,
-                "--output",
-                dependencies.as_posix(),
-            ),
-            directory / "dependencies.command.json",
-            600,
-        )
-    source = source_state(root)
-    if cli is not None:
-        report = generate_exports(root, project.config, output, cli, assembly_variant)
-    else:
-        try:
-            releasing.run_native(
-                root,
-                project,
-                output,
-                cli,
-                dependencies,
-                export_only=True,
-                assembly_variant=assembly_variant,
-            )
-        except ValueError:
-            # The CLI exits 1 for a typed domain FAIL. Preserve that report when
-            # present; startup/container failures without a report remain errors.
-            path = repo_path(root, (output / "exports.json").relative_to(root).as_posix())
-            if not path.is_file():
-                raise
-            report = read_model(path, ReleaseExportReport)
-            if report.status != "FAIL":
-                raise
-        else:
-            report = read_model(output / "exports.json", ReleaseExportReport)
-    if (
-        report.project_id != project_id
-        or report.source != source
-        or report.toolchain_id != load_config(root, project.config).toolchain_id
-        or report.settings != manifest.release_exports
-        or report.assembly_variant != selected_variant
-    ):
-        raise ValueError("Export report differs from the requested project/source/settings")
-    if report.status == "FAIL":
-        return report
-    return verify_exports(
-        root,
-        releasing.reference(root, output / "exports.json"),
-        source_state(root),
-        project_id,
-        project.config,
-        assembly_variant,
-    )
-
-
-def prepare_review_scope(
-    root: Path,
-    release_id: str,
-    project_ids: tuple[str, ...] = (),
-    variants: tuple[str, ...] = (),
-    portable: str | None = None,
-    runner: NativeRunner = "auto",
-) -> ReleaseManifest:
-    """Prepare an engineering-review scope using the same selections as the release CLI."""
-    root = root.resolve()
-    if runner not in {"auto", "local", "container"}:
-        raise ValueError(f"Unknown native runner: {runner}")
-    output = fresh_output(root, "releases", release_id)
-    fresh_output(root, "release-deps", release_id)
-    clean_source(root)
-    source = source_state(root)
-    if source.commit is None:
-        raise ValueError("Commit the reviewed source before preparing a review")
-    selections = resolve_variants(root, variants)
-    request = ReleaseManifest(
-        release_id=release_id,
-        release_class=ReleaseClass.ENGINEERING_REVIEW,
-        status=ReleaseStatus.CANDIDATE,
-        source_commit=source.commit,
-        toolchain_id="pending",
-        projects=project_ids,
-        variants=selections,
-        libraries=(),
-        interfaces=(),
-        artifacts=(),
-    )
-    projects = releasing.selected_projects(root, request)
-    portable_path = None if portable is None else artifact_file(root, portable)
-    if portable_path is not None:
-        verify_release_portable(
-            root,
-            releasing.reference(root, portable_path),
-            source,
-            tuple(project.id for project in projects),
-        )
-    cli = selected_cli(root, projects[0].id, runner)
-    if cli is not None:
-        return releasing.prepare_request(
-            root,
-            ReleasePreparationRequest(
-                release_id=release_id,
-                project_ids=project_ids,
-                variants=selections,
-                release_class=ReleaseClass.ENGINEERING_REVIEW,
-                cli=cli,
-                portable=None if portable_path is None else portable_path.relative_to(root),
-            ),
-        )
-    # Existing dependency preparation inherits stdout; capture the CLI so progress
-    # cannot enter the stdio protocol. Every option comes from a validated selection.
-    selection_args = tuple(
-        value for project_id in project_ids for value in ("--project", project_id)
-    )
-    variant_args = tuple(value for variant in variants for value in ("--variant", variant))
-    portable_args = (
-        ()
-        if portable_path is None
-        else (
-            "--portable",
-            portable_path.relative_to(root).as_posix(),
-        )
-    )
-    captured_command(
-        root,
-        (
-            sys.executable,
-            "-I",
-            "-B",
-            "-m",
-            "kicad_tooling.release",
-            "prepare",
-            "--root",
-            str(root),
-            *selection_args,
-            *variant_args,
-            *portable_args,
-            "--release-id",
-            release_id,
-            "--release-class",
-            "engineering_review",
-            "--format",
-            "json",
-        ),
-        output.parent / f"{output.name}.command.json",
-        1800,
-    )
-    candidate = read_model(
-        repo_path(root, (output / "manifest.json").relative_to(root).as_posix()),
-        ReleaseManifest,
-    )
-    if (
-        candidate.release_id != release_id
-        or candidate.projects != project_ids
-        or candidate.variants != selections
-        or candidate.release_class is not ReleaseClass.ENGINEERING_REVIEW
-        or candidate.status is not ReleaseStatus.CANDIDATE
-        or candidate.approval is not None
-        or candidate.source_commit != source.commit
-        or source_state(root) != source
-    ):
-        raise ValueError("Prepared candidate differs from the requested review or current source")
-    return candidate
-
-
-def prepare_review(
-    root: Path,
-    project_id: str,
-    release_id: str,
-    runner: NativeRunner = "auto",
-) -> ReleaseManifest:
-    """Prepare one engineering-review candidate without approval or production authority."""
-    return prepare_review_scope(root, release_id, (project_id,), runner=runner)
-
-
-def check_release(root: Path, manifest: str) -> ReleaseReadinessReport:
-    return release_check(root, read_model(artifact_file(root, manifest), ReleaseManifest))
-
-
-def package_release(root: Path, manifest: str, package_id: str) -> ReleasePackageReport:
-    path = artifact_file(root, manifest)
-    output = fresh_output(root, "packages", package_id, ".zip")
-    return packaging.package(root, path.relative_to(root).as_posix(), output)
-
-
-def verify_package(root: Path, archive: str) -> ReleasePackageReport:
-    return packaging.verify(artifact_file(root, archive))
-
-
-def restore_package(root: Path, archive: str, restore_id: str) -> ReleasePackageReport:
-    path = artifact_file(root, archive)
-    output = fresh_output(root, "restores", restore_id)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    return packaging.restore(path, output)

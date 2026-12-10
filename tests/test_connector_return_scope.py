@@ -14,12 +14,14 @@ from kicad_tooling.hwrepo.connector_coverage import (
 )
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     ContractCoachReport,
     DesignLintPolicy,
     NetlistContract,
 )
+from tests.connector_mapped_interface_support import netlist_contract_sha256
 from tests.design_lint_fixtures.connector_coverage import (
     interface_record,
     inventory_review,
@@ -43,10 +45,14 @@ def _lint(netlist: NetlistContract, coverage):
             status="READY_FOR_REVIEW",
             project_id="synthetic-return-comparison-scope",
             observed=netlist,
-            netlist_sha256="a" * 64,
+            netlist_sha256=netlist_contract_sha256(netlist),
         ),
         DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path="catalog/interfaces.json",
+            sha256="9" * 64,
+        ),
     )
 
 
@@ -111,7 +117,7 @@ def test_common_returns_in_one_reviewed_group_are_quiet() -> None:
     assert not _return_findings(_lint(netlist, coverage))
 
 
-def test_missing_or_stale_group_evidence_restores_global_comparison() -> None:
+def test_missing_group_scope_falls_back_but_stale_netlist_discards_mapped_roles() -> None:
     netlist, missing_coverage = two_usb_one_serial_return_case(
         common_return=False,
         return_comparison_groups={"J1": "external-returns", "J2": "external-returns"},
@@ -140,7 +146,10 @@ def test_missing_or_stale_group_evidence_restores_global_comparison() -> None:
     changed = split.model_copy(update={"nets": changed_nets})
     assert "J3" not in source_matched_connector_return_comparison_groups(changed, stale_coverage)
     stale_finding = _return_findings(_lint(changed, stale_coverage))[0]
-    assert {"J1.3", "J2.3", "J3.3"} <= set(stale_finding.evidence)
+    # A changed native netlist invalidates generic J2.3's mapped return role;
+    # only the peers whose native GND functions independently identify returns remain.
+    assert {"J1.3", "J3.3"} <= set(stale_finding.evidence)
+    assert "J2.3" not in stale_finding.evidence
     assert "return_comparison_group" not in stale_finding.evidence
 
 

@@ -13,7 +13,7 @@ import pytest
 from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.electrical_runner import analyze
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CommandEvidence,
     PcbAccessAnalysis,
@@ -43,6 +43,7 @@ from tests.electrical_simulation_support import (
     NA,
     PROJECT,
 )
+from tests.support import captured_source_state
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -145,7 +146,7 @@ def test_saved_pcb_access_stages_replay_source_bound_pad_evidence(
         check=True,
         capture_output=True,
     )
-    workspace.source = source_state(workspace.root)
+    workspace.source = captured_source_state(workspace.root)
     summary = read_model(native_path, ValidationSummary)
     current_hashes = hashes(workspace.root, config.source_roots)
     summary_checks = dict(summary.checks)

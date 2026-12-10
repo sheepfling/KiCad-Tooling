@@ -101,21 +101,36 @@ def test_return_label_precedence_prevents_duplicate_peer_role_finding() -> None:
     assert findings[0].evidence["opposite_net_role_sources"] == ("net_name=return_like",)
 
 
-def test_net_role_can_come_from_a_peer_pin_function_without_a_named_rail() -> None:
+@pytest.mark.parametrize(
+    "net_name",
+    ("LOCAL_REFERENCE", "COM"),
+    ids=("neutral-label", "ambiguous-com-label"),
+)
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_net_role_can_come_from_a_peer_pin_function_without_a_named_rail(
+    net_name: str,
+) -> None:
     observed = _netlist(
-        {"LOCAL_REFERENCE": ("U1.1", "U1.2", "U2.2")},
+        {net_name: ("U1.1", "U1.2", "U2.2")},
         {"U1.1": "VDD", "U1.2": "GND", "U2.2": "GND"},
     )
 
     findings = _findings(observed)
     assert {item.subject for item in findings} == {
-        "U1.1: VDD pin assigned to LOCAL_REFERENCE",
-        "U1.2: GND pin assigned to LOCAL_REFERENCE",
-        "U2.2: GND pin assigned to LOCAL_REFERENCE",
+        f"U1.1: VDD pin assigned to {net_name}",
+        f"U1.2: GND pin assigned to {net_name}",
+        f"U2.2: GND pin assigned to {net_name}",
     }
     assert next(item for item in findings if item.subject.startswith("U1.1")).evidence[
         "opposite_net_role_sources"
     ] == ("U1.2:native_function=GND", "U2.2:native_function=GND")
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unanchored_com_label_does_not_create_return_role_evidence() -> None:
+    observed = _netlist({"COM": ("U1.1",)}, {"U1.1": "VDD"})
+
+    assert not _findings(observed)
 
 
 def test_return_pin_on_positive_rail_is_reported_and_connector_rule_owns_connector_returns() -> (

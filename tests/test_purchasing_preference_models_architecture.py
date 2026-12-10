@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from pydantic import ValidationError
@@ -43,6 +44,22 @@ def test_registry_exports_are_identical_and_legacy_json_round_trips() -> None:
         )
 
 
+def test_digikey_sku_inventory_is_defensively_frozen_and_serialized() -> None:
+    skus = {"R1": "123-ABC"}
+    preferences = purchasing_preference_models.PurchasingPreferences(digikey_skus=skus)
+    skus["R1"] = "456-DEF"
+
+    assert isinstance(preferences.digikey_skus, MappingProxyType)
+    assert preferences.digikey_skus == {"R1": "123-ABC"}
+    assert preferences.model_dump(mode="json")["digikey_skus"] == {"R1": "123-ABC"}
+
+    restored = purchasing_preference_models.PurchasingPreferences.model_validate_json(
+        preferences.model_dump_json()
+    )
+    assert restored == preferences
+    assert isinstance(restored.digikey_skus, MappingProxyType)
+
+
 def test_preference_services_use_the_owner_without_registry_cycles() -> None:
     owner = ast.parse((PACKAGE / "purchasing_preference_models.py").read_text(encoding="utf-8"))
     assert all(
@@ -50,7 +67,7 @@ def test_preference_services_use_the_owner_without_registry_cycles() -> None:
     )
     for name in (
         "project_source_access.py",
-        "mcp_server.py",
+        "mcp_parts_tools.py",
         "part_picker.py",
         "purchasing.py",
         "parts_assistant.py",

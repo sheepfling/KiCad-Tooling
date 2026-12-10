@@ -8,6 +8,12 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinElectricalTypeIndex,
+    NetlistPinFunctionIndex,
+    netlist_pin_electrical_type_index,
+    netlist_pin_function_index,
+)
 from .return_nets import is_return_like_net_name
 
 _NON_SIGNAL_REFERENCE = re.compile(
@@ -56,6 +62,9 @@ def peer_reference_assignments(
     observed: NetlistContract,
     pin_nets: Mapping[str, AbstractSet[str]],
     pin_numbers: tuple[str, ...],
+    *,
+    functions_by_pin_key: NetlistPinFunctionIndex | None = None,
+    electrical_types_by_pin_key: NetlistPinElectricalTypeIndex | None = None,
 ) -> PeerReferenceAssignments:
     """Resolve explicit return pins from complete native pin metadata.
 
@@ -67,10 +76,16 @@ def peer_reference_assignments(
     """
     if not pin_numbers:
         return PeerReferenceAssignments(net=None, pins=())
-    functions = {pin.casefold(): value for pin, value in observed.pin_functions.items()}
-    electrical_types = {
-        pin.casefold(): value.casefold() for pin, value in observed.pin_electrical_types.items()
-    }
+    functions = (
+        functions_by_pin_key
+        if functions_by_pin_key is not None
+        else netlist_pin_function_index(observed)
+    )
+    electrical_types = (
+        electrical_types_by_pin_key
+        if electrical_types_by_pin_key is not None
+        else netlist_pin_electrical_type_index(observed)
+    )
     assignments: list[PeerReferencePinAssignment] = []
     for number in pin_numbers:
         pin = f"{reference}.{number}"

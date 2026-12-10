@@ -10,7 +10,7 @@ from .ci_hosted_digital_peer_models import DigitalPeerFixtureCase
 from .ci_hosted_native_fixture_models import NativeRun, NativeRunPair
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
-from .hwrepo.models import DesignLintPolicy
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.netlist_contract_models import NetlistContract
 
 _CASE: DigitalPeerFixtureCase = "serial-optical-isolation-control"

@@ -6,7 +6,8 @@ from pathlib import Path
 
 from .contract_coach import run_command
 from .doctor_models import EnvironmentCheck
-from .electrical import load_analysis, policy_issues, selected_config, simulation_cases
+from .electrical import load_analysis, policy_issues, selected_config
+from .electrical_simulation_cases import simulation_cases
 from .spice import executable_path, observed_versions
 
 

@@ -11,14 +11,21 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from .command_evidence_models import CommandEvidence
+from .command_evidence_models import CommandEvidence, command_evidence_for_timeout
 from .contracts import repo_path
 from .diagnostic_journal import DiagnosticJournal
 from .discovery import load_config, load_registry
 from .doctor import NativeRunner, doctor
 from .evidence import digest as file_digest
-from .model_inventory import inspect_models
-from .models import (
+from .model_inventory import capture_model_inventory_source, inspect_models
+from .model_primitives import Digest, RepositoryPath
+from .native_toolchain import cli_executable
+from .project_models import ProjectConfig, ProjectKind
+from .project_source_hashes import hash_project_sources as hashes
+from .source_state_models import PathDigestInventory, SourceHashInventory
+from .three_d_gallery import finalize_gallery
+from .three_d_gallery import valid_artifact as _valid_artifact
+from .three_d_models import (
     DEFAULT_THREE_D_VIEWS,
     THREE_D_VIEWS,
     ExportMode,
@@ -28,12 +35,6 @@ from .models import (
     ThreeDReport,
     ThreeDView,
 )
-from .native_toolchain import cli_executable
-from .project_models import ProjectConfig, ProjectKind
-from .project_source_hashes import hash_project_sources as hashes
-from .source_state_models import SourceHashInventory
-from .three_d_gallery import finalize_gallery
-from .three_d_gallery import valid_artifact as _valid_artifact
 
 __all__ = [
     "ExportMode",
@@ -67,24 +68,11 @@ def _command(root: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence
             stderr=result.stderr,
         )
     except subprocess.TimeoutExpired as exc:
-        stdout_value: str | bytes | None = exc.stdout
-        stderr_value: str | bytes | None = exc.stderr
-        stdout = (
-            stdout_value.decode(errors="replace")
-            if isinstance(stdout_value, bytes)
-            else stdout_value or ""
-        )
-        stderr = (
-            stderr_value.decode(errors="replace")
-            if isinstance(stderr_value, bytes)
-            else stderr_value or ""
-        )
-        return CommandEvidence(
-            argv=argv,
-            started_utc=started,
-            returncode=124,
-            stdout=stdout,
-            stderr=stderr,
+        return command_evidence_for_timeout(
+            argv,
+            started,
+            stdout=exc.stdout,
+            stderr=exc.stderr,
             error=f"3D command timed out after {timeout} seconds",
         )
     except (OSError, subprocess.SubprocessError) as exc:
@@ -344,7 +332,8 @@ def generate(
     inventory: ModelInventoryReport | None = None
     source: SourceHashInventory = {}
     commands: dict[str, CommandEvidence] = {}
-    artifacts: dict[str, str] = {}
+    artifacts: dict[RepositoryPath, Digest] = {}
+    finalized_artifacts: PathDigestInventory | None = None
     actions: tuple[str, ...] = ()
     error: str | None = None
     try:
@@ -356,13 +345,19 @@ def generate(
 
                 require_declared_variant(repo_path(root, config.project), assembly_variant)
         with journal.stage("model-inventory"):
-            inventory = inspect_models(root, config)
+            model_source = capture_model_inventory_source(root, board)
+            inventory = inspect_models(root, config, source=model_source)
             journal.save_model("models", inventory)
+        with journal.stage("project-source"):
+            captured_sources = _source_hashes(root, config)
+            if captured_sources.get(model_source.board) != model_source.sha256:
+                raise ValueError(
+                    "Board source changed between capture and model inventory; "
+                    "discard this receipt and rerun from a stable source"
+                )
+            source = captured_sources
         if inventory.status == "FAIL":
             actions = ("Repair the broken 3D model references in models.json, then rerun.",)
-        else:
-            with journal.stage("project-source"):
-                source = _source_hashes(root, config)
         if inventory.status != "FAIL" and check_models:
             status = "PASS"
             if inventory.status == "REVIEW":
@@ -447,14 +442,14 @@ def generate(
                             actions = (
                                 "Inspect PNG and exchange geometry before mechanical approval.",
                             )
-        if status == "PASS":
+        if source:
             with journal.stage("source-unchanged"):
                 if _source_hashes(root, config) != source:
                     raise ValueError(
                         "Project source changed while the 3D receipt was being generated; "
                         "discard this receipt and rerun from a stable source snapshot"
                     )
-        status, actions = finalize_gallery(
+        gallery_finalization = finalize_gallery(
             journal.directory,
             project_id,
             status,
@@ -464,6 +459,9 @@ def generate(
             assembly_variant,
             source,
         )
+        status = gallery_finalization.status
+        actions = gallery_finalization.actions
+        finalized_artifacts = gallery_finalization.artifact_sha256
     except KeyboardInterrupt as exc:
         journal.fail(exc)
         raise
@@ -498,7 +496,7 @@ def generate(
         source_sha256=source,
         models=inventory,
         commands=commands,
-        artifacts_sha256=artifacts,
+        artifacts_sha256=finalized_artifacts if finalized_artifacts is not None else artifacts,
         next_actions=actions,
         error=error,
     )

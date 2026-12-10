@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.control_input_bias import control_input_bias_heuristic_coverage
@@ -9,12 +11,17 @@ from kicad_tooling.hwrepo.design_lint import (
     evaluate,
     text_report,
 )
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     DesignLintIgnore,
     DesignLintPolicy,
     DesignLintRuleOverride,
 )
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 from tests.design_lint_fixtures import (
     coach,
     control_input_pins,
@@ -199,11 +206,19 @@ class TestDesignLintControlInput:
         assert coverage.status == "COMPLETE"
         assert len(coverage.entries) == 1
         assert coverage.entries[0].status == "COVERED"
-        report = evaluate(
-            "synthetic-control-bias",
-            coach(source),
-            DesignLintPolicy(),
-            control_input_bias_coverage=coverage,
+        assert coverage.source_path is not None
+        assert coverage.source_sha256 is not None
+        report = evaluate_request(
+            replace(
+                empty_design_lint_evaluation_request(
+                    "synthetic-control-bias", coach(source), DesignLintPolicy()
+                ),
+                control_input_bias_coverage=coverage,
+                electrical_contract_source_identity=ElectricalContractSourceIdentity(
+                    path=coverage.source_path,
+                    sha256=coverage.source_sha256,
+                ),
+            ),
         )
         assert rule_id not in {item.rule_id for item in report.findings}
         assert report.control_input_bias_coverage == coverage

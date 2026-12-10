@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Annotated, Literal
+from types import MappingProxyType
+from typing import Annotated, Literal, Self, TypeAlias
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, PlainSerializer, StringConstraints, model_validator
 
 from .command_evidence_models import CommandEvidence
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
@@ -13,6 +14,7 @@ from .source_state_models import (
     SerializedPathDigestInventory,
     SerializedSourcePreconditionInventory,
     SourceIndexPlan,
+    freeze_path_digest_inventory,
 )
 
 
@@ -64,6 +66,43 @@ class CadSourceReport(StrictModel):
     receipt_directory: str
 
 
+CadStepCommandName: TypeAlias = Literal[
+    "version",
+    "boards",
+    "wrl-top",
+    "wrl-turned",
+    "wrl-bottom",
+    "wrl-angled",
+    "step-top",
+    "step-turned",
+    "step-bottom",
+    "step-angled",
+    "assembly",
+]
+
+
+def serialize_cad_step_command_inventory(
+    value: Mapping[CadStepCommandName, CommandEvidence],
+) -> dict[CadStepCommandName, CommandEvidence]:
+    """Keep the JSON receipt object shape for named command evidence."""
+    return dict(value)
+
+
+CadStepCommandInventory: TypeAlias = Annotated[
+    Mapping[CadStepCommandName, CommandEvidence],
+    PlainSerializer(
+        serialize_cad_step_command_inventory,
+        return_type=dict[CadStepCommandName, CommandEvidence],
+        when_used="always",
+    ),
+]
+
+
+def _empty_cad_step_command_inventory() -> dict[CadStepCommandName, CommandEvidence]:
+    """Create a fresh typed command map for a report with no captured commands."""
+    return {}
+
+
 class CadStepReport(StrictModel):
     schema_version: Literal["1"] = "1"
     status: Literal["REVIEW", "BLOCKED"]
@@ -73,12 +112,23 @@ class CadStepReport(StrictModel):
     source_step_sha256: Digest | None = None
     kicad_version: str | None = None
     image: str | None = None
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
-    commands: Mapping[str, CommandEvidence] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+    commands: CadStepCommandInventory = Field(default_factory=_empty_cad_step_command_inventory)
     issues: tuple[NonEmptyText, ...] = ()
     receipt_directory: str
     alignment_verified: Literal[False] = False
     physical_fit_verified: Literal[False] = False
+
+    @model_validator(mode="after")
+    def freeze_evidence_inventories(self) -> Self:
+        """Keep source artifacts and command evidence immutable after validation."""
+        object.__setattr__(
+            self,
+            "artifacts_sha256",
+            freeze_path_digest_inventory(self.artifacts_sha256),
+        )
+        object.__setattr__(self, "commands", MappingProxyType(dict(self.commands)))
+        return self
 
 
 class CadBundleCheck(StrictModel):

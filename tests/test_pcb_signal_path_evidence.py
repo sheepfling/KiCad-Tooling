@@ -3,89 +3,80 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 from kicad_tooling.hwrepo import pcb_drc_source_evidence as drc_evidence
 from kicad_tooling.hwrepo import pcb_drc_source_scan
+from kicad_tooling.hwrepo.catalog_source_models import CatalogSourceIdentity
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     CheckEvidence,
     CommandEvidence,
-    ComponentIdentity,
-    IgnoredChecks,
+    DesignLintPolicy,
     PcbConnectivitySnapshot,
     PcbSignalPathRuleCoverageReport,
-    PcbValidationContract,
-    ProjectConfig,
     ProjectKind,
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.pcb_drc_source_scan import scan_source_bound_signal_path_map
 from kicad_tooling.hwrepo.pcb_geometry_receipts import write_pcb_geometry_snapshot
-from kicad_tooling.validate import hashes
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
+from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
+from kicad_tooling.hwrepo.source_state_models import SourceHashInventory
 from tests.design_lint_fixtures.pcb_signal_path import (
     native_rules,
     path_map,
     pcb_snapshot,
     source_netlist,
 )
+from tests.synthetic_design_lint_project import synthetic_design_lint_project
 
-SourceBoundFixture = tuple[
-    ProjectConfig,
-    dict[str, str],
-    Path,
-    PcbConnectivitySnapshot,
-    Path,
-    str,
-    CommandEvidence,
-    Path,
-    str,
-]
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
+
+
+@dataclass(frozen=True)
+class SourceBoundFixture:
+    root: Path
+    project_configuration_sources: ProjectConfigurationSources
+    source_hashes: SourceHashInventory
+    native: Path
+    snapshot: PcbConnectivitySnapshot
+    snapshot_path: Path
+    snapshot_sha256: str
+    pcb_command: CommandEvidence
+    pcb_command_path: Path
+    pcb_command_sha256: str
 
 
 def source_bound_fixture(root: Path) -> SourceBoundFixture:
-    source_root = root / "projects/signal-path"
-    source_root.mkdir(parents=True)
-    project = source_root / "synthetic.kicad_pro"
-    board = source_root / "synthetic.kicad_pcb"
-    rules = source_root / "synthetic.kicad_dru"
-    project.write_text("{}\n", encoding="utf-8")
-    board.write_text("(synthetic board source)\n", encoding="utf-8")
-    rules.write_text(native_rules(), encoding="utf-8")
-    config = ProjectConfig(
-        schema_version="1",
-        kind=ProjectKind.PCB,
-        assurance_profile="development",
-        not_for_manufacture=True,
+    project_root, summary_path = synthetic_design_lint_project(
+        root,
+        DesignLintPolicy(),
         project_id="synthetic-signal-path",
-        component_identity=ComponentIdentity(required=False, part_ids=()),
-        toolchain_id="synthetic-kicad-10-0-5",
-        kicad_version="10.0.5",
-        image="ghcr.io/kicad/kicad:10.0.5@sha256:" + "d" * 64,
-        project="projects/signal-path/synthetic.kicad_pro",
-        source_roots=("projects/signal-path",),
-        required_inputs=(),
-        validation=PcbValidationContract(
-            kind=ProjectKind.PCB,
-            components={},
-            nets={},
-            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-        ),
+        custom_rules_source=native_rules(),
     )
-    source_hashes = hashes(root, config.source_roots)
-
-    native = root / "build/native"
-    native.mkdir(parents=True)
+    project_configuration_sources = capture_project_configuration_by_id(
+        project_root,
+        "synthetic-signal-path",
+    )
+    config = project_configuration_sources.config
+    source_hashes = hash_project_sources(project_root, config.source_roots)
+    project = project_root / config.project
+    board = project.with_suffix(".kicad_pcb")
+    native = summary_path.parent
     drc_path = native / "drc.json"
     drc_path.write_text(
         json.dumps(
             {
                 "kicad_version": config.kicad_version,
-                "source": board.as_posix(),
+                "source": board.name,
                 "ignored_checks": [],
                 "violations": [],
             }
@@ -101,38 +92,34 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
             "json",
             "--severity-all",
             "--output",
-            drc_path.as_posix(),
-            board.as_posix(),
+            drc_path.relative_to(project_root).as_posix(),
+            board.relative_to(project_root).as_posix(),
         ),
         started_utc="synthetic",
         returncode=0,
     )
     drc_command_path = native / "drc.command.json"
     write_model(drc_command_path, drc_command)
-    summary = ValidationSummary(
-        timestamp_utc="synthetic",
-        checked_commit="synthetic",
-        project_id=config.project_id,
-        project_kind=config.kind,
-        checks={
-            "drc": CheckEvidence(status="PASS", returncode=0),
-            "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
-            "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
-            "toolchain": CheckEvidence(
-                status="PASS", observed_version=config.kicad_version, image=config.image
-            ),
-        },
-        status="PASS",
-        artifacts_sha256={
-            "drc.json": digest(drc_path),
-            "drc.command.json": digest(drc_command_path),
-        },
+    summary = read_model(summary_path, ValidationSummary)
+    checks = dict(summary.checks)
+    checks["drc"] = CheckEvidence(status="PASS", returncode=0)
+    write_model(
+        summary_path,
+        summary.model_copy(
+            update={
+                "checks": checks,
+                "artifacts_sha256": {
+                    **summary.artifacts_sha256,
+                    "drc.json": digest(drc_path),
+                    "drc.command.json": digest(drc_command_path),
+                },
+            }
+        ),
     )
-    write_model(native / "summary.json", summary)
 
     snapshot = pcb_snapshot().model_copy(
         update={
-            "board_sha256": source_hashes[board.relative_to(root).as_posix()],
+            "board_sha256": source_hashes[board.relative_to(project_root).as_posix()],
             "image": config.image,
         }
     )
@@ -145,16 +132,17 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
     )
     pcb_command_path = native / "pcb.command.json"
     write_model(pcb_command_path, pcb_command)
-    return (
-        config,
-        source_hashes,
-        native,
-        snapshot,
-        snapshot_path,
-        digest(snapshot_path),
-        pcb_command,
-        pcb_command_path,
-        digest(pcb_command_path),
+    return SourceBoundFixture(
+        root=project_root,
+        project_configuration_sources=project_configuration_sources,
+        source_hashes=source_hashes,
+        native=native,
+        snapshot=snapshot,
+        snapshot_path=snapshot_path,
+        snapshot_sha256=digest(snapshot_path),
+        pcb_command=pcb_command,
+        pcb_command_path=pcb_command_path,
+        pcb_command_sha256=digest(pcb_command_path),
     )
 
 
@@ -163,8 +151,8 @@ def source_bound_fixture(root: Path) -> SourceBoundFixture:
     ["project", "kind", "version", "image", "source_scope", "source_unchanged", "missing"],
 )
 def test_drc_evidence_rejects_unbound_native_summary(tmp_path: Path, failure: str) -> None:
-    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
-    summary_path = native / "summary.json"
+    fixture = source_bound_fixture(tmp_path)
+    summary_path = fixture.native / "summary.json"
     summary = read_model(summary_path, ValidationSummary)
     checks = dict(summary.checks)
     if failure == "project":
@@ -181,14 +169,57 @@ def test_drc_evidence_rejects_unbound_native_summary(tmp_path: Path, failure: st
     write_model(summary_path, summary.model_copy(update={"checks": checks}))
 
     with pytest.raises(ValueError, match="Native (summary|source_)"):
-        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+        drc_evidence.source_bound_drc_evidence(
+            fixture.root,
+            fixture.project_configuration_sources,
+            fixture.source_hashes,
+            fixture.native,
+        )
+
+
+def test_drc_evidence_rejects_native_summary_from_a_different_toolchain_catalog(
+    tmp_path: Path,
+) -> None:
+    fixture = source_bound_fixture(tmp_path)
+    summary_path = fixture.native / "summary.json"
+    summary = read_model(summary_path, ValidationSummary)
+    source = summary.toolchains_catalog_source
+    assert source is not None
+    mismatched = CatalogSourceIdentity(path=source.path, sha256="f" * 64)
+    write_model(summary_path, summary.model_copy(update={"toolchains_catalog_source": mismatched}))
+
+    with pytest.raises(ValueError, match="toolchain-catalog source differs"):
+        drc_evidence.source_bound_drc_evidence(
+            fixture.root,
+            fixture.project_configuration_sources,
+            fixture.source_hashes,
+            fixture.native,
+        )
+
+
+def test_drc_evidence_rejects_configuration_catalog_changed_after_capture(
+    tmp_path: Path,
+) -> None:
+    fixture = source_bound_fixture(tmp_path)
+    catalog_path = (
+        fixture.root / fixture.project_configuration_sources.toolchains_catalog_source.path
+    )
+    catalog_path.write_bytes(catalog_path.read_bytes() + b" ")
+
+    with pytest.raises(ValueError, match="Project DRC configuration source changed"):
+        drc_evidence.source_bound_drc_evidence(
+            fixture.root,
+            fixture.project_configuration_sources,
+            fixture.source_hashes,
+            fixture.native,
+        )
 
 
 def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> None:
-    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
-    summary_path = native / "summary.json"
+    fixture = source_bound_fixture(tmp_path)
+    summary_path = fixture.native / "summary.json"
     summary = read_model(summary_path, ValidationSummary)
-    command_path = native / "drc.command.json"
+    command_path = fixture.native / "drc.command.json"
     command = read_model(command_path, CommandEvidence).model_copy(update={"returncode": 5})
     write_model(command_path, command)
     checks = dict(summary.checks)
@@ -205,8 +236,17 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
     )
     write_model(summary_path, summary)
 
-    evidence = drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+    evidence = drc_evidence.source_bound_drc_evidence(
+        fixture.root,
+        fixture.project_configuration_sources,
+        fixture.source_hashes,
+        fixture.native,
+    )
     assert evidence.native_drc_sha256 == summary.artifacts_sha256["drc.json"]
+    assert (
+        evidence.toolchains_catalog_source
+        == fixture.project_configuration_sources.toolchains_catalog_source
+    )
 
 
 @pytest.mark.parametrize("name", ["summary.json", "drc.json", "drc.command.json"])
@@ -214,23 +254,33 @@ def test_failed_native_drc_can_still_supply_bound_evidence(tmp_path: Path) -> No
 def test_drc_evidence_rechecks_receipts_after_evaluation(
     tmp_path: Path, name: str, remove: bool
 ) -> None:
-    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
-    evidence = drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
-    target = native / name
+    fixture = source_bound_fixture(tmp_path)
+    evidence = drc_evidence.source_bound_drc_evidence(
+        fixture.root,
+        fixture.project_configuration_sources,
+        fixture.source_hashes,
+        fixture.native,
+    )
+    target = fixture.native / name
     if remove:
         target.unlink()
     else:
         target.write_bytes(target.read_bytes() + b" ")
     with pytest.raises(ValueError, match="changed while checking DRC"):
-        drc_evidence.verify_source_bound_drc_unchanged(tmp_path, config, source_hashes, evidence)
+        drc_evidence.verify_source_bound_drc_unchanged(
+            fixture.root,
+            fixture.project_configuration_sources,
+            fixture.source_hashes,
+            evidence,
+        )
 
 
 @pytest.mark.parametrize("name", ["summary.json", "drc.json", "drc.command.json"])
 def test_drc_evidence_rejects_receipt_changed_during_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    config, source_hashes, native, *_ = source_bound_fixture(tmp_path)
-    target = native / name
+    fixture = source_bound_fixture(tmp_path)
+    target = fixture.native / name
     original_read_text = Path.read_text
 
     def changing_read(path: Path, encoding: str | None = None, errors: str | None = None) -> str:
@@ -241,7 +291,12 @@ def test_drc_evidence_rejects_receipt_changed_during_read(
 
     monkeypatch.setattr(Path, "read_text", changing_read)
     with pytest.raises(ValueError, match="changed while checking DRC"):
-        drc_evidence.source_bound_drc_evidence(tmp_path, config, source_hashes, native)
+        drc_evidence.source_bound_drc_evidence(
+            fixture.root,
+            fixture.project_configuration_sources,
+            fixture.source_hashes,
+            fixture.native,
+        )
 
 
 def scan_fixture(
@@ -251,33 +306,24 @@ def scan_fixture(
     snapshot: PcbConnectivitySnapshot | None = None,
     snapshot_hash: str | None = None,
 ) -> PcbSignalPathRuleCoverageReport:
-    (
-        config,
-        source_hashes,
-        native,
-        default_snapshot,
-        snapshot_path,
-        default_snapshot_hash,
-        pcb_command,
-        pcb_command_path,
-        pcb_command_hash,
-    ) = source_bound_fixture(root) if fixture is None else fixture
-    chosen_snapshot = snapshot or default_snapshot
+    fixture = source_bound_fixture(root) if fixture is None else fixture
+    chosen_snapshot = snapshot or fixture.snapshot
     if snapshot is not None:
-        write_pcb_geometry_snapshot(snapshot_path, snapshot)
+        write_pcb_geometry_snapshot(fixture.snapshot_path, snapshot)
     return scan_source_bound_signal_path_map(
-        root,
-        config,
+        fixture.root,
+        fixture.project_configuration_sources,
         path_map(),
         source_netlist(),
-        source_hashes,
-        native,
+        fixture.source_hashes,
+        fixture.native,
         chosen_snapshot,
-        snapshot_path,
-        snapshot_hash or (digest(snapshot_path) if snapshot is not None else default_snapshot_hash),
-        pcb_command,
-        pcb_command_path,
-        pcb_command_hash,
+        fixture.snapshot_path,
+        snapshot_hash
+        or (digest(fixture.snapshot_path) if snapshot is not None else fixture.snapshot_sha256),
+        fixture.pcb_command,
+        fixture.pcb_command_path,
+        fixture.pcb_command_sha256,
         "review",
     )
 
@@ -300,7 +346,7 @@ def test_source_bound_signal_path_report_keeps_disconnected_copper_incomplete(
     tmp_path: Path,
 ) -> None:
     fixture = source_bound_fixture(tmp_path)
-    snapshot = fixture[3]
+    snapshot = fixture.snapshot
     pads = tuple(
         pad.model_copy(update={"connected_pads": (pad.pad,)})
         if pad.pad in {"J1.1", "U1.1"}
@@ -325,35 +371,27 @@ def test_source_bound_signal_path_report_rejects_stale_snapshot_digest(tmp_path:
 def test_signal_path_rejects_typed_record_not_matching_retained_receipt(
     tmp_path: Path, record: str
 ) -> None:
-    (
-        config,
-        source_hashes,
-        native,
-        snapshot,
-        snapshot_path,
-        snapshot_hash,
-        command,
-        command_path,
-        command_hash,
-    ) = source_bound_fixture(tmp_path)
+    fixture = source_bound_fixture(tmp_path)
+    snapshot = fixture.snapshot
+    command = fixture.pcb_command
     if record == "snapshot":
         snapshot = snapshot.model_copy(update={"zones_refilled": False})
     else:
         command = command.model_copy(update={"started_utc": "different"})
     with pytest.raises(ValueError, match=f"{record} differs"):
         scan_source_bound_signal_path_map(
-            tmp_path,
-            config,
+            fixture.root,
+            fixture.project_configuration_sources,
             path_map(),
             source_netlist(),
-            source_hashes,
-            native,
+            fixture.source_hashes,
+            fixture.native,
             snapshot,
-            snapshot_path,
-            snapshot_hash,
+            fixture.snapshot_path,
+            fixture.snapshot_sha256,
             command,
-            command_path,
-            command_hash,
+            fixture.pcb_command_path,
+            fixture.pcb_command_sha256,
             "review",
         )
 
@@ -367,12 +405,12 @@ def test_signal_path_rechecks_geometry_receipts_after_evaluation(
 
     def mutate_after_evaluation(
         root: Path,
-        config: ProjectConfig,
-        source_hashes: Mapping[str, str],
+        project_configuration_sources: ProjectConfigurationSources,
+        source_hashes: SourceHashInventory,
         evidence: drc_evidence.BoundDrcEvidence,
     ) -> None:
-        original(root, config, source_hashes, evidence)
-        target = fixture[2] / name
+        original(root, project_configuration_sources, source_hashes, evidence)
+        target = fixture.native / name
         target.write_bytes(target.read_bytes() + b" ")
 
     monkeypatch.setattr(

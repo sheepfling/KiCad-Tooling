@@ -20,6 +20,9 @@ from .layout import (
     source_directory,
 )
 from .model_primitives import Digest, RepositoryPath
+from .project_config_projection import build_project_config as _build_project_config
+from .project_config_projection import local_name as local_name  # noqa: PLC0414
+from .project_config_projection import project_record as _project_record
 from .project_models import (
     ProjectConfig,
     ProjectDiscovery,
@@ -263,14 +266,20 @@ def _manifest_paths(
     return tuple(sorted(found))
 
 
-def manifest_paths(root: Path, project_id: str | None = None) -> tuple[Path, ...]:
+def manifest_paths(
+    root: Path,
+    project_id: str | None = None,
+    *,
+    discovery_document: ProjectDiscoveryDocument | None = None,
+) -> tuple[Path, ...]:
     """Bounded discovery shared by inventory and malformed-manifest repair readers.
 
     Stop at each island: nesting groups does not make subprojects inside an island
     independent. Do not parse peer manifests when repairing one selected project.
     """
     root = root.resolve()
-    return _manifest_paths(root, settings(root), project_id)
+    policy = settings(root) if discovery_document is None else discovery_document.value
+    return _manifest_paths(root, policy, project_id)
 
 
 def project_destination(root: Path, project_id: str) -> Path:
@@ -295,36 +304,6 @@ def project_destination(root: Path, project_id: str) -> Path:
         if repo_path(ancestor, "project.json").exists():
             raise ValueError("Cannot create a project inside an existing project island")
     return destination
-
-
-def local_name(root: Path, directory: Path, name: str) -> str:
-    """Resolve a portable project-local path without permitting parent traversal."""
-    return repo_path(directory, name).relative_to(root.resolve()).as_posix()
-
-
-def _project_record(root: Path, path: Path, manifest: ProjectManifest) -> ProjectRecord:
-    return ProjectRecord(
-        id=manifest.id,
-        kind=manifest.kind,
-        status=manifest.status,
-        assurance_profile=manifest.assurance_profile,
-        config=path.relative_to(root).as_posix(),
-        project=local_name(root, path.parent, manifest.project),
-        component_identity=manifest.component_identity,
-        tags=manifest.tags,
-        interfaces=manifest.interfaces,
-        library_ids=manifest.library_ids,
-        mechanical_handoff=(
-            None
-            if manifest.mechanical_handoff is None
-            else local_name(root, path.parent, manifest.mechanical_handoff)
-        ),
-        governance_record=(
-            None
-            if manifest.governance_record is None
-            else local_name(root, path.parent, manifest.governance_record)
-        ),
-    )
 
 
 def load_registry_snapshot(root: Path) -> ProjectRegistrySnapshot:
@@ -376,50 +355,7 @@ def load_registry(root: Path) -> ProjectRegistry:
     return load_registry_snapshot(root).registry
 
 
-def _build_project_config(
-    root: Path,
-    manifest_path: RepositoryPath,
-    manifest: ProjectManifest,
-    toolchains: ToolchainsCatalog,
-    contract: ProjectTestContract,
-) -> ProjectConfig:
-    path = repo_path(root, manifest_path)
-    matching = [record for record in toolchains.toolchains if record.id == manifest.toolchain_id]
-    if len(matching) != 1:
-        raise ValueError(f"Need one declared toolchain: {manifest.toolchain_id}")
-    toolchain = matching[0]
-    return ProjectConfig(
-        schema_version="1",
-        project_id=manifest.id,
-        kind=manifest.kind,
-        component_identity=manifest.component_identity,
-        assurance_profile=manifest.assurance_profile,
-        not_for_manufacture=manifest.assurance_profile != "production",
-        toolchain_id=toolchain.id,
-        kicad_version=toolchain.kicad_version,
-        cli_profile=toolchain.cli_profile,
-        image=toolchain.image,
-        project=local_name(root, path.parent, manifest.project),
-        source_roots=tuple(local_name(root, path.parent, name) for name in manifest.source_roots)
-        + manifest.shared_source_roots,
-        required_inputs=tuple(
-            local_name(root, path.parent, name) for name in manifest.required_inputs
-        )
-        + manifest.shared_inputs,
-        validation=contract.validation,
-        electrical=(
-            None
-            if contract.electrical is None
-            else local_name(root, path.parent, contract.electrical)
-        ),
-        design_lint=contract.design_lint,
-        interfaces=manifest.interfaces,
-        connector_reviews=manifest.connector_reviews,
-        connector_inventory_review=manifest.connector_inventory_review,
-    )
-
-
-def _read_project_test_contract(
+def read_project_test_contract_document(
     root: Path,
     manifest_path: RepositoryPath,
     manifest: ProjectManifest,
@@ -451,16 +387,32 @@ def load_project_config_document_from_snapshot(
 ) -> ProjectConfigDocument:
     """Build a project config from one captured manifest and exact contract read."""
     root = root.resolve()
-    test_contract = _read_project_test_contract(root, entry.source.path, entry.manifest)
-    config = _build_project_config(
+    return project_config_document_from_manifest(
         root,
         entry.source.path,
         entry.manifest,
         toolchains,
+    )
+
+
+def project_config_document_from_manifest(
+    root: Path,
+    manifest_path: RepositoryPath,
+    manifest: ProjectManifest,
+    toolchains: ToolchainsCatalog,
+) -> ProjectConfigDocument:
+    """Build one config from captured manifest/catalog values and its selected contract."""
+    root = root.resolve()
+    test_contract = read_project_test_contract_document(root, manifest_path, manifest)
+    config = _build_project_config(
+        root,
+        manifest_path,
+        manifest,
+        toolchains,
         test_contract.value,
     )
     return ProjectConfigDocument(
-        project_id=entry.record.id,
+        project_id=manifest.id,
         test_contract=test_contract,
         value=config,
     )
@@ -486,7 +438,7 @@ def load_config(root: Path, value: str | Path) -> ProjectConfig:
         repo_path(root, discovery.value.catalogs.toolchains),
         ToolchainsCatalog,
     )
-    contract = _read_project_test_contract(root, relative, manifest)
+    contract = read_project_test_contract_document(root, relative, manifest)
     config = _build_project_config(root, relative, manifest, toolchains, contract.value)
     require_repository_layout_current(root, discovery.repository_configuration)
     return config

@@ -27,6 +27,7 @@ pytestmark = [
     pytest.mark.connector_lint,
     pytest.mark.interface_lint,
     pytest.mark.evidence_lint,
+    pytest.mark.return_path_lint,
 ]
 
 RULE_ID = "connector.mapped_shield_signal_share_net"

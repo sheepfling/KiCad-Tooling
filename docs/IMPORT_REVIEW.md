@@ -24,6 +24,12 @@ KiCad library path; it does not prove that the library exists in the installed
 native toolchain. Unsupported source formats and project ID conflicts remain
 visible. No source is copied while making the review.
 
+The HTML page and typed receipt are staged together. The service rechecks the
+captured project files and repository configuration after rendering, then
+publishes the receipt directory atomically. If an input changes, the incomplete
+receipt is removed. See the [import-review data route](IMPORT_REVIEW_DATA_ROUTING.md)
+for its freshness and publication contract.
+
 After addressing blockers and reviewing exclusions, apply the same saved
 preview explicitly:
 

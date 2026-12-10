@@ -13,7 +13,7 @@ from .electrical_report_models import (
     ElectricalSetupReport,
     ElectricalSuiteReport,
 )
-from .mcp_workflow import fresh_output, native_summary_path, selected_project
+from .mcp_workflow_paths import fresh_output, native_summary_path, selected_project
 from .selection import ProjectSelector
 
 

@@ -8,8 +8,16 @@ import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate
 from kicad_tooling.hwrepo.contracts import model_json_bytes
-from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
-from kicad_tooling.hwrepo.design_lint import text_report
+from kicad_tooling.hwrepo.design_lint import (
+    DesignLintEvaluationRequest,
+    text_report,
+)
+from kicad_tooling.hwrepo.design_lint import (
+    evaluate_request as evaluate_design_lint_request,
+)
+from kicad_tooling.hwrepo.design_lint_component_coverage import ComponentMapCoverageInputs
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
     ContractCoachReport,
@@ -35,6 +43,34 @@ pytestmark = [
 ]
 
 
+def _source_bound_return_report(
+    project_id: str,
+    netlist: NetlistContract,
+    coverage: ConnectorCoverageReport,
+    *,
+    current_catalog_sha256: str,
+    policy: DesignLintPolicy | None = None,
+) -> DesignLintReport:
+    netlist_sha256 = hashlib.sha256(model_json_bytes(netlist)).hexdigest()
+    return evaluate_design_lint_request(
+        DesignLintEvaluationRequest(
+            project_id=project_id,
+            coach=ContractCoachReport(
+                status="READY_FOR_REVIEW",
+                project_id=project_id,
+                observed=netlist,
+                netlist_sha256=netlist_sha256,
+            ),
+            policy=policy if policy is not None else DesignLintPolicy(),
+            component_map_coverage=ComponentMapCoverageInputs(connector_coverage=coverage),
+            current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+                path="catalog/interfaces.json",
+                sha256=current_catalog_sha256,
+            ),
+        )
+    )
+
+
 def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
     def role_coverage(
         netlist: NetlistContract,
@@ -49,6 +85,7 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
             interface_catalog_path="catalog/interfaces.json",
             interface_catalog_sha256=catalog_sha256,
             inventory_review=inventory_review(),
+            netlist_sha256=hashlib.sha256(model_json_bytes(netlist)).hexdigest(),
         )
 
     split = connector_return_role_netlist()
@@ -60,16 +97,11 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
         .role
     ) == ("return")
 
-    split_report = evaluate_design_lint(
+    split_report = _source_bound_return_report(
         "synthetic-reviewed-return-split",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-return-split",
-            observed=split,
-            netlist_sha256="a" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=split_coverage,
+        split,
+        split_coverage,
+        current_catalog_sha256="b" * 64,
     )
     assert (split_report.status) == ("REVIEW")
     return_finding = next(
@@ -122,30 +154,23 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="b" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256=hashlib.sha256(model_json_bytes(split)).hexdigest(),
     )
-    reordered_report = evaluate_design_lint(
+    reordered_report = _source_bound_return_report(
         "synthetic-reviewed-return-split",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-return-split",
-            observed=split,
-            netlist_sha256="a" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=reordered_coverage,
+        split,
+        reordered_coverage,
+        current_catalog_sha256="b" * 64,
     )
     assert (reordered_coverage) == (split_coverage)
     assert (reordered_report) == (split_report)
 
-    disabled_report = evaluate_design_lint(
+    disabled_report = _source_bound_return_report(
         "synthetic-reviewed-return-split-disabled",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-return-split-disabled",
-            observed=split,
-            netlist_sha256="a" * 64,
-        ),
-        DesignLintPolicy(
+        split,
+        split_coverage,
+        current_catalog_sha256="b" * 64,
+        policy=DesignLintPolicy(
             rules=(
                 DesignLintRuleOverride(
                     rule_id="connector.repeated_pin_function",
@@ -154,27 +179,22 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
                 ),
             )
         ),
-        connector_coverage=split_coverage,
     )
     assert (disabled_report.status) == ("PASS")
     assert (len(disabled_report.findings)) == (1)
     assert (disabled_report.findings[0].mode) == ("off")
     assert (disabled_report.findings[0].disposition) == ("RULE_OFF")
 
-    unbound_catalog_report = evaluate_design_lint(
+    unbound_catalog_report = _source_bound_return_report(
         "synthetic-unbound-return-catalog",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-unbound-return-catalog",
-            observed=split,
-            netlist_sha256="b" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=role_coverage(split, catalog_sha256=None),
+        split,
+        role_coverage(split, catalog_sha256=None),
+        current_catalog_sha256="b" * 64,
     )
-    assert ("connector.no_connected_return") in (
-        {finding.rule_id for finding in unbound_catalog_report.findings}
-    )
+    assert unbound_catalog_report.status == "BLOCKED"
+    assert unbound_catalog_report.connector_coverage is not None
+    assert unbound_catalog_report.connector_coverage.status == "BLOCKED"
+    assert unbound_catalog_report.connector_coverage.entries == ()
 
     incomplete_coverage = split_coverage.model_copy(
         update={
@@ -185,16 +205,11 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
             ),
         }
     )
-    incomplete_map_report = evaluate_design_lint(
+    incomplete_map_report = _source_bound_return_report(
         "synthetic-incomplete-return-map",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-incomplete-return-map",
-            observed=split,
-            netlist_sha256="b" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=incomplete_coverage,
+        split,
+        incomplete_coverage,
+        current_catalog_sha256="b" * 64,
     )
     assert ("connector.no_connected_return") in (
         {finding.rule_id for finding in incomplete_map_report.findings}
@@ -202,31 +217,21 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
 
     common = connector_return_role_netlist(common_return=True)
     common_coverage = role_coverage(common)
-    common_report = evaluate_design_lint(
+    common_report = _source_bound_return_report(
         "synthetic-reviewed-common-return",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-common-return",
-            observed=common,
-            netlist_sha256="c" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=common_coverage,
+        common,
+        common_coverage,
+        current_catalog_sha256="b" * 64,
     )
     assert (common_report.status) == ("PASS")
     assert not (common_report.findings)
 
     open_return = connector_return_role_netlist(common_return=True, open_return=True)
-    open_return_report = evaluate_design_lint(
+    open_return_report = _source_bound_return_report(
         "synthetic-reviewed-open-return",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-open-return",
-            observed=open_return,
-            netlist_sha256="e" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=role_coverage(open_return),
+        open_return,
+        role_coverage(open_return),
+        current_catalog_sha256="b" * 64,
     )
     assert (open_return_report.status) == ("REVIEW")
     return_pin_finding = next(
@@ -240,16 +245,11 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
     )
 
     open_supply = connector_return_role_netlist(common_return=True, open_supply=True)
-    open_supply_report = evaluate_design_lint(
+    open_supply_report = _source_bound_return_report(
         "synthetic-reviewed-open-supply",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-reviewed-open-supply",
-            observed=open_supply,
-            netlist_sha256="f" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=role_coverage(open_supply),
+        open_supply,
+        role_coverage(open_supply),
+        current_catalog_sha256="b" * 64,
     )
     supply_pin_finding = next(
         finding
@@ -272,20 +272,15 @@ def test_reviewed_return_roles_refine_connector_net_heuristics() -> None:
             }
         }
     )
-    stale_report = evaluate_design_lint(
+    stale_report = _source_bound_return_report(
         "synthetic-stale-return-coverage",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-stale-return-coverage",
-            observed=stale_netlist,
-            netlist_sha256="d" * 64,
-        ),
-        DesignLintPolicy(),
-        connector_coverage=common_coverage,
+        stale_netlist,
+        common_coverage,
+        current_catalog_sha256="b" * 64,
     )
-    assert ("connector.no_connected_return") in (
-        {finding.rule_id for finding in stale_report.findings}
-    )
+    assert stale_report.status == "BLOCKED"
+    assert stale_report.connector_coverage is not None
+    assert stale_report.connector_coverage.status == "BLOCKED"
 
 
 def test_split_return_across_two_usb_and_one_serial_peer_group_is_reviewed() -> None:
@@ -296,16 +291,12 @@ def test_split_return_across_two_usb_and_one_serial_peer_group_is_reviewed() -> 
         *,
         policy: DesignLintPolicy | None = None,
     ):
-        return evaluate_design_lint(
+        return _source_bound_return_report(
             project_id,
-            ContractCoachReport(
-                status="READY_FOR_REVIEW",
-                project_id=project_id,
-                observed=netlist,
-                netlist_sha256=hashlib.sha256(model_json_bytes(netlist)).hexdigest(),
-            ),
-            policy if policy is not None else DesignLintPolicy(),
-            connector_coverage=coverage,
+            netlist,
+            coverage,
+            policy=policy,
+            current_catalog_sha256="9" * 64,
         )
 
     observed, split_coverage = two_usb_one_serial_return_case(common_return=False)
@@ -377,16 +368,11 @@ def test_all_open_mapped_returns_across_usb_and_serial_peers_need_review() -> No
             "J3": "external-returns",
         },
     )
-    report = evaluate_design_lint(
+    report = _source_bound_return_report(
         "synthetic-two-usb-one-serial-all-open-return",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-two-usb-one-serial-all-open-return",
-            observed=observed,
-            netlist_sha256=hashlib.sha256(model_json_bytes(observed)).hexdigest(),
-        ),
-        DesignLintPolicy(),
-        connector_coverage=coverage,
+        observed,
+        coverage,
+        current_catalog_sha256="9" * 64,
     )
 
     findings = tuple(
@@ -407,15 +393,10 @@ def test_all_open_mapped_returns_across_usb_and_serial_peers_need_review() -> No
     assert "connector.no_connected_return" not in {item.rule_id for item in report.findings}
 
     common, common_coverage = two_usb_one_serial_return_case(common_return=True)
-    control = evaluate_design_lint(
+    control = _source_bound_return_report(
         "synthetic-two-usb-one-serial-common-return",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-two-usb-one-serial-common-return",
-            observed=common,
-            netlist_sha256=hashlib.sha256(model_json_bytes(common)).hexdigest(),
-        ),
-        DesignLintPolicy(),
-        connector_coverage=common_coverage,
+        common,
+        common_coverage,
+        current_catalog_sha256="9" * 64,
     )
     assert not any(item.rule_id == "connector.repeated_pin_function" for item in control.findings)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TypedDict, cast
 
 from .connector_return_distribution_models import (
     ConnectorReturnDistributionCoverageReport,
@@ -11,9 +12,32 @@ from .connector_return_distribution_models import (
 )
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .finding_evidence import FindingEvidence
 from .model_primitives import NonEmptyText, Reference
 
 _RULE_ID: DesignLintRuleId = "connector.return_distribution"
+
+
+class ConnectorReturnDistributionEvidenceFields(TypedDict):
+    """Stable finding fields projected from one authored coverage entry."""
+
+    profile: tuple[str, ...]
+    connector: tuple[str, ...]
+    interface: tuple[str, ...]
+    signal_contact_count: tuple[str, ...]
+    signal_pins: tuple[str, ...]
+    return_contact_count: tuple[str, ...]
+    return_pins: tuple[str, ...]
+    supply_pins_excluded: tuple[str, ...]
+    shield_pins_excluded: tuple[str, ...]
+    other_pins_excluded: tuple[str, ...]
+    unclassified_pins: tuple[str, ...]
+    required_return_contact_count: tuple[str, ...]
+    signal_to_return_ratio: tuple[str, ...]
+    minimum_signal_pin_count: tuple[str, ...]
+    maximum_signal_to_return_ratio: tuple[str, ...]
+    basis: tuple[str, ...]
+    issues: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +71,7 @@ def project_return_distribution_evidence(
         if entry.signal_to_return_ratio is None
         else f"{entry.signal_to_return_ratio:g} signals per return"
     )
-    evidence = {
+    evidence: ConnectorReturnDistributionEvidenceFields = {
         "profile": (entry.id,),
         "connector": (entry.connector_reference or "<no bound connector>",),
         "interface": (entry.interface_id,),
@@ -66,7 +90,10 @@ def project_return_distribution_evidence(
         "basis": (entry.basis,),
         "issues": entry.issues,
     }
-    return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
+    return CandidateEvidenceProjection(
+        rule_id=_RULE_ID,
+        evidence=cast(FindingEvidence, evidence),
+    )
 
 
 @dataclass(frozen=True, slots=True)

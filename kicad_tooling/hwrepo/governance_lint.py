@@ -33,6 +33,7 @@ from .governance_lint_project_policy import (
 from .governance_lint_scope import resolve_governance_lint_project_scope
 from .governance_records import governance_record_review_freshness_issues
 from .product_source_inputs import product_record_freshness_issues
+from .project_configuration_sources import ProjectConfigurationSelection
 from .project_file_membership import (
     capture_project_file_membership,
     project_file_membership_freshness_issues,
@@ -57,14 +58,34 @@ def _project_config_freshness_issues(
     return tuple(issues)
 
 
-def lint(root: Path, selected: Sequence[str] | None = None) -> GovernanceLintReport:
+def lint(
+    root: Path,
+    selected: Sequence[str] | None = None,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
+) -> GovernanceLintReport:
     """Lint all declared project inputs or an explicit project subset."""
     root = root.resolve()
     issues: list[str] = []
     requested = tuple(selected or ())
     try:
-        registry_snapshot = load_registry_snapshot(root)
-        shared_inputs = read_governance_lint_shared_inputs(root, registry_snapshot)
+        if project_configuration_selection is None:
+            registry_snapshot = load_registry_snapshot(root)
+        else:
+            project_configuration_selection.require_scope(
+                requested if selected is not None else None,
+                label="Governance",
+            )
+            project_configuration_selection.require_current(
+                root,
+                label="Governance project configuration",
+            )
+            registry_snapshot = project_configuration_selection.registry
+        shared_inputs = read_governance_lint_shared_inputs(
+            root,
+            registry_snapshot,
+            project_configuration_selection=project_configuration_selection,
+        )
         issues.extend(shared_inputs.issues)
         libraries = shared_inputs.libraries_catalog.lookup.by_id
         project_entries = registry_snapshot.by_id
@@ -76,7 +97,12 @@ def lint(root: Path, selected: Sequence[str] | None = None) -> GovernanceLintRep
         )
 
     scope = resolve_governance_lint_project_scope(
-        root, selected, requested, registry_snapshot, shared_inputs
+        root,
+        selected,
+        requested,
+        registry_snapshot,
+        shared_inputs,
+        project_configuration_selection,
     )
     project_ids = scope.project_ids
     selected_records = scope.selected_records
@@ -125,11 +151,17 @@ def lint(root: Path, selected: Sequence[str] | None = None) -> GovernanceLintRep
         if entry is None:
             issues.append(f"project registry: unknown project {identifier!r}")
             continue
+        captured = (
+            None
+            if project_configuration_selection is None
+            else project_configuration_selection.project(identifier)
+        )
         result = evaluate_governance_lint_project_policy(
             GovernanceLintProjectPolicyRequest(
                 root=root,
                 entry=entry,
                 shared_inputs=shared_inputs,
+                config_document=None if captured is None else captured.config_document,
             )
         )
         project_policy_results.append(result)
@@ -167,6 +199,14 @@ def lint(root: Path, selected: Sequence[str] | None = None) -> GovernanceLintRep
             )
     issues.extend(project_file_membership_freshness_issues(root, project_file_membership))
     issues.extend(governance_lint_filesystem_freshness_issues(root, filesystem_inputs))
+    if project_configuration_selection is not None:
+        try:
+            project_configuration_selection.require_current(
+                root,
+                label="Governance project configuration",
+            )
+        except (OSError, ValueError) as exc:
+            issues.append(f"project configuration selection: {exc}")
 
     return GovernanceLintReport(
         projects=project_ids,

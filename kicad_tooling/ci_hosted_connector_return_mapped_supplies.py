@@ -10,9 +10,10 @@ from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, Connecto
 from .hwrepo.connector_peer_pin_models import ConnectorPinRole
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
+from .hwrepo.interface_catalog_models import (
+    InterfaceCatalogSourceIdentity,
     InterfacePin,
     InterfaceRecord,
 )
@@ -140,6 +141,7 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             interfaces=interfaces,
             interface_catalog_path=catalog_path.relative_to(ctx.root).as_posix(),
             interface_catalog_sha256=catalog_sha256,
+            netlist_sha256=ctx.netlist_hashes[case, "first"],
             inventory_review=ConnectorInventoryReview(
                 basis="Synthetic fixture reviewed the complete connector inventory"
             ),
@@ -159,6 +161,10 @@ def verify_mapped_supply_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             ),
             DesignLintPolicy(),
             connector_coverage=connector_coverage,
+            current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+                path=catalog_path.relative_to(ctx.root).as_posix(),
+                sha256=catalog_sha256,
+            ),
         )
         expected_finding_ids: set[str] = (
             {"connector.return_supply_scope_singleton"}

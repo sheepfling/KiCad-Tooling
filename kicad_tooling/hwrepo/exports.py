@@ -6,6 +6,7 @@ import csv
 import zipfile
 from pathlib import Path
 
+from .command_evidence_models import CommandEvidence
 from .contracts import (
     kicad_variant_names,
     read_model,
@@ -14,19 +15,58 @@ from .contracts import (
     require_kicad_json_object,
     write_model,
 )
-from .discovery import load_config, load_registry
-from .evidence import digest, evidence_path, source_state, verify_source
+from .discovery import load_registry
+from .evidence import (
+    capture_source_state,
+    digest,
+    evidence_path,
+    require_source_state_capture,
+    verify_source,
+)
 from .generation import csv_cell
 from .kicad_compatibility import require_cli_profile
-from .models import ReleaseExportReport
 from .native_command import execute
 from .part_catalog_models import PartsCatalog
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_manifest,
+)
 from .project_models import (
+    ProjectConfig,
     ProjectManifest,
     ReleaseExportSettings,
 )
 from .release_contract_models import EvidenceFile
+from .release_export_contract import (
+    release_export_commands_succeeded,
+    release_export_inventories_complete,
+    required_release_export_artifacts,
+    required_release_export_command_names,
+)
+from .release_report_models import ReleaseExportReport
 from .source_state_models import SourceState
+
+
+def _project_configuration(
+    root: Path,
+    manifest_path: str,
+    project_configuration_sources: ProjectConfigurationSources | None,
+) -> tuple[ProjectConfig, ProjectManifest, ProjectConfigurationSources]:
+    """Resolve export settings from one captured project configuration."""
+    if project_configuration_sources is None:
+        project_configuration_sources = capture_project_configuration_by_manifest(
+            root,
+            manifest_path,
+        )
+    selected_path = repo_path(root, manifest_path).relative_to(root).as_posix()
+    if selected_path != project_configuration_sources.entry.source.path:
+        raise ValueError("Export manifest path differs from captured project configuration")
+    project_configuration_sources.require_current(root, label="Release export configuration")
+    return (
+        project_configuration_sources.config,
+        project_configuration_sources.entry.manifest,
+        project_configuration_sources,
+    )
 
 
 def command_arguments(
@@ -180,16 +220,26 @@ def require_declared_variant(base: Path, name: str | None) -> None:
 
 
 def export(
-    root: Path, manifest_path: str, output: Path, cli: str, assembly_variant: str | None = None
+    root: Path,
+    manifest_path: str,
+    output: Path,
+    cli: str,
+    assembly_variant: str | None = None,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+    expected_source_commit: str | None = None,
 ) -> ReleaseExportReport:
     root, output = root.resolve(), output.resolve()
     relative = output.relative_to(root).as_posix()
     repo_path(root, relative)
     if not repo_path_is_within(relative, "build"):
         raise ValueError("Release exports belong under the ignored build/ directory")
-    config = load_config(root, manifest_path)
+    config, manifest, project_configuration_sources = _project_configuration(
+        root,
+        manifest_path,
+        project_configuration_sources,
+    )
     require_cli_profile(config)
-    manifest = read_model(repo_path(root, manifest_path), ProjectManifest)
     settings = manifest.release_exports
     if settings is None or manifest.kind.value != "pcb":
         raise ValueError("PCB release exports require project.json release_exports settings")
@@ -197,9 +247,15 @@ def export(
         raise ValueError("KiCad assembly variant cannot be blank")
     selected_variant = assembly_variant or settings.assembly_variant
     require_declared_variant(repo_path(root, config.project), selected_variant)
-    source = source_state(root)
+    source_capture = capture_source_state(root)
+    source = require_source_state_capture(
+        source_capture,
+        purpose="Release exports cannot verify repository source identity",
+    )
     if not source.clean or source.commit is None:
         raise ValueError("Release exports require clean committed source")
+    if expected_source_commit is not None and source.commit != expected_source_commit:
+        raise ValueError("Release export source commit differs from the expected source commit")
     output.mkdir(parents=True, exist_ok=False)
     (output / "assembly").mkdir()
     (output / "fabrication").mkdir()
@@ -234,23 +290,40 @@ def export(
         for path in sorted(output.rglob("*"))
         if path.is_file()
     }
+    project_configuration_sources.require_current(
+        root,
+        label="Release export configuration",
+    )
+    captured_commands = {"version": version, **commands}
+    end_capture = capture_source_state(root)
+    source_changed = end_capture.source is None or end_capture.source != source
+    if end_capture.source is None:
+        issues.append(
+            "Project source could not be reverified during export: "
+            f"{end_capture.failure or end_capture.status.value}; artifacts are not passing evidence"
+        )
+    elif source_changed:
+        issues.append("Project source changed during export; artifacts are not passing evidence")
     passed = (
         not issues
-        and all(command.returncode == 0 and command.error is None for command in commands.values())
+        and release_export_commands_succeeded(captured_commands.values())
+        and release_export_inventories_complete(settings, captured_commands.keys(), files)
         and all(
             group and all(path.is_file() and path.stat().st_size for path in group)
             for group in expected
         )
         and review_artifacts_valid(output, settings)
-        and source_state(root) == source
+        and not source_changed
     )
     report = ReleaseExportReport(
+        schema_version="2",
         project_id=config.project_id,
         source=source,
+        project_configuration_identity=project_configuration_sources.identity,
         toolchain_id=config.toolchain_id,
         settings=settings,
         assembly_variant=selected_variant,
-        commands={"version": version, **commands},
+        commands=captured_commands,
         artifacts_sha256=files,
         status="PASS" if passed else "FAIL",
         issues=tuple(issues),
@@ -260,20 +333,7 @@ def export(
 
 
 def required_artifacts(settings: ReleaseExportSettings) -> tuple[str, ...]:
-    base = (
-        "assembly/positions.csv",
-        "assembly/bom.csv",
-        "assembly/purchasing-bom.csv",
-        "review/schematic.pdf",
-        "review/pcb.pdf",
-        "review/board-stats.json",
-    )
-    extras = {
-        "odb": "fabrication/board.odb.zip",
-        "ipc2581": "fabrication/board.ipc2581.zip",
-        "ipcd356": "fabrication/board.d356",
-    }
-    return (*base, *(extras[name] for name in settings.supplier_formats))
+    return required_release_export_artifacts(settings)
 
 
 def review_artifacts_valid(output: Path, settings: ReleaseExportSettings) -> bool:
@@ -345,13 +405,23 @@ def verify_exports(
     project_id: str,
     manifest_path: str,
     assembly_variant: str | None = None,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ReleaseExportReport:
     path = evidence_path(root, reference)
     report = read_model(path, ReleaseExportReport)
-    config = load_config(root, manifest_path)
+    config, manifest, project_configuration_sources = _project_configuration(
+        root,
+        manifest_path,
+        project_configuration_sources,
+    )
     require_cli_profile(config)
-    manifest = read_model(repo_path(root, manifest_path), ProjectManifest)
     verify_source(report.source, source)
+    if (
+        report.project_configuration_identity is not None
+        and report.project_configuration_identity != project_configuration_sources.identity
+    ):
+        raise ValueError("Release exports used a different project configuration identity")
     settings = manifest.release_exports
     if (
         report.status != "PASS"
@@ -365,16 +435,8 @@ def verify_exports(
         raise ValueError("Release exports differ from project or source settings")
     assert settings is not None
     require_declared_variant(repo_path(root, config.project), report.assembly_variant)
-    if set(report.commands) != {
-        "version",
-        *command_arguments(
-            settings,
-            repo_path(root, config.project),
-            path.parent,
-            report.assembly_variant,
-        ),
-    } or any(
-        command.returncode != 0 or command.error is not None for command in report.commands.values()
+    if frozenset(report.commands) != required_release_export_command_names(settings) or (
+        not release_export_commands_succeeded(report.commands.values())
     ):
         raise ValueError("Release export commands are incomplete or failed")
     for name in ("gerbers", "position", "bom", "schematic_pdf", "pcb_pdf", "odb", "ipc2581"):
@@ -385,17 +447,31 @@ def verify_exports(
                 raise ValueError(f"{name} does not use the selected KiCad assembly variant")
     if report.commands["version"].stdout.strip() != config.kicad_version:
         raise ValueError("Release exports used the wrong KiCad version")
+    for name, expected in report.commands.items():
+        receipt = repo_path(path.parent, f"{name}.command.json")
+        try:
+            captured = read_model(receipt, CommandEvidence)
+        except (OSError, ValueError) as exc:
+            raise ValueError(
+                f"Release export command receipt is missing or invalid: {name}"
+            ) from exc
+        if captured != expected:
+            raise ValueError(f"Release export command receipt differs from report: {name}")
     for name, expected in report.artifacts_sha256.items():
         if digest(repo_path(path.parent, name)) != expected:
             raise ValueError(f"Missing or changed release export: {name}")
-    if (
-        not any(name.endswith(".gbr") for name in report.artifacts_sha256)
-        or not any(name.endswith(".drl") for name in report.artifacts_sha256)
-        or not set(required_artifacts(settings)) <= report.artifacts_sha256.keys()
-        or not review_artifacts_valid(
-            path.parent,
-            settings,
-        )
-    ):
+    if not release_export_inventories_complete(
+        settings, report.commands.keys(), report.artifacts_sha256.keys()
+    ) or not review_artifacts_valid(path.parent, settings):
         raise ValueError("Release exports lack fabrication or assembly files")
+    project_configuration_sources.require_current(
+        root,
+        label="Release export verification configuration",
+    )
+    observed_source = require_source_state_capture(
+        capture_source_state(root),
+        purpose="Release export source identity could not be reverified",
+    )
+    if observed_source != source:
+        raise ValueError("Release export source changed during verification")
     return report

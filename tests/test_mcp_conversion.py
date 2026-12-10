@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from mcp import Client
 
 from kicad_tooling.hwrepo.contracts import read_model
@@ -160,6 +161,7 @@ if "source-drift" in text:
             self.assertFalse(report.build_authorized)
             self.assertFalse((self.root / "projects" / report.project_id).exists())
 
+    @pytest.mark.parity_lint
     async def test_all_formats_cli_and_mcp_match_without_registering_source(self) -> None:
         before = self.authored_snapshot()
         source_hash = digest(self.source)
@@ -184,6 +186,7 @@ if "source-drift" in text:
                     self.assertNotEqual(cli.run_directory, mcp.run_directory)
         self.assertEqual(self.authored_snapshot(), before)
 
+    @pytest.mark.parity_lint
     async def test_conversion_failure_receipts_match_cli(self) -> None:
         async with Client(
             create_server(self.root, allow_checks=True, allow_exports=True), mode="legacy"

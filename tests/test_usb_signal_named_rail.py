@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.models import (
 from tests.design_lint_fixtures.usb_signal_named_rail import usb_signal_on_named_rail_netlist
 
 RULE_ID = "bus.usb_signal_on_named_rail"
+_NETLIST_SHA256 = "a" * 64
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
 
@@ -22,7 +23,12 @@ def _report(observed: NetlistContract, policy: DesignLintPolicy | None = None):
     project_id = "synthetic-usb-signal-named-rail"
     return evaluate(
         project_id,
-        ContractCoachReport(status="READY_FOR_REVIEW", project_id=project_id, observed=observed),
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id=project_id,
+            observed=observed,
+            netlist_sha256=_NETLIST_SHA256,
+        ),
         policy or DesignLintPolicy(),
     )
 

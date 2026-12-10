@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ContractCoachReport,
@@ -19,7 +22,10 @@ from kicad_tooling.hwrepo.usb_c_models import (
     UsbCVbusCapacitanceRequirement,
     UsbCVbusCapacitorRequirement,
 )
-from kicad_tooling.hwrepo.usb_c_ports import UsbCPortRosterContext
+from kicad_tooling.hwrepo.usb_c_ports import (
+    UsbCPortRosterContext,
+    UsbCPortRosterSourceIdentity,
+)
 
 
 def usb_c_vbus_netlist(
@@ -137,8 +143,10 @@ def usb_c_capacitance_roster(mode: str) -> UsbCPortRosterContext:
     return UsbCPortRosterContext(
         state="required",
         analysis=analysis,
-        source_path="tests/fixtures/synthetic-usb-c/electrical.json",
-        source_sha256="c" * 64,
+        source=UsbCPortRosterSourceIdentity(
+            path="tests/fixtures/synthetic-usb-c/electrical.json",
+            sha256="c" * 64,
+        ),
     )
 
 
@@ -155,9 +163,18 @@ def usb_c_vbus_report(
         observed=netlist,
         netlist_sha256="a" * 64,
     )
+    current_source = (
+        None
+        if roster is None or roster.source is None
+        else ElectricalContractSourceIdentity(
+            path=roster.source.path,
+            sha256=roster.source.sha256,
+        )
+    )
     return evaluate(
         coach.project_id,
         coach,
         policy or DesignLintPolicy(),
         usb_c_port_roster=roster or UsbCPortRosterContext(state="not_configured"),
+        electrical_contract_source_identity=current_source,
     )

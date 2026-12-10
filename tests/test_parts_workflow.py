@@ -38,6 +38,9 @@ from kicad_tooling.hwrepo.parts_workflow import (
     prepare,
     save_report,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_by_manifest,
+)
 from kicad_tooling.validate import hashes
 from tests.support import reference_root
 
@@ -125,14 +128,24 @@ class PartsWorkflowTests(unittest.TestCase):
         (self.native / "netlist.xml").write_text(netlist, encoding="utf-8")
         write_model(self.native / "netlist.command.json", command())
         current = hashes(self.root, self.config.source_roots)
+        configuration_sources = capture_project_configuration_by_manifest(
+            self.root,
+            self.manifest_path,
+        )
         self.summary = ValidationSummary(
             timestamp_utc="2026-09-24T00:00:00+00:00",
             checked_commit="LOCAL_UNBOUND",
             project_id=self.project_id,
             project_kind=ProjectKind.PCB,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
             checks={
                 "source_scope": CheckEvidence(status="PASS", source_hashes=current),
                 "source_unchanged": CheckEvidence(status="PASS", source_hashes=current),
+                "project_configuration_sources": CheckEvidence(
+                    status="PASS",
+                    files=tuple(configuration_sources.source_hashes),
+                    source_hashes=configuration_sources.source_hashes,
+                ),
                 "toolchain": CheckEvidence(
                     status="PASS",
                     observed_version=self.config.kicad_version,

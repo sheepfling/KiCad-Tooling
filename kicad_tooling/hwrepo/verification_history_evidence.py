@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
 
@@ -11,33 +10,30 @@ from .artifact_access import read_regular_bytes
 from .contracts import parse_model_text, repo_path
 from .evidence import digest
 from .findings_view_models import FindingsViewReport
+from .model_primitives import Digest
 from .native_project_validation_models import ValidationSummary
-from .project_source_hashes import hash_project_sources as hashes
+from .project_configuration_sources import capture_project_configuration_by_id
+from .project_source_identity import project_source_relation
 from .project_verification_report_models import ProjectVerificationReport
 from .release_contract_models import ReleaseManifest
-from .review_overview_evidence import read_receipt, recorded_directory, selected_receipt
+from .report_receipt_access import (
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
 from .review_overview_models import OverviewItem, ReviewOverviewReport
 from .schematic_geometry_source import source_tree_sha256
-from .source_state_models import SourceHashInventory
+from .source_state_models import CurrentProjectSourceIdentity
 from .verification_history_models import (
     HistoryArtifact,
     HistoryEvidence,
     HistoryRelease,
     HistorySnapshot,
 )
+from .verification_history_snapshot_models import SavedSnapshot
 from .verification_history_verification import recheck_verification
 
 HistoryReceiptModel: TypeAlias = ValidationSummary | FindingsViewReport | ProjectVerificationReport
-
-
-@dataclass(frozen=True, slots=True)
-class SavedSnapshot:
-    identity: HistorySnapshot
-    overview: ReviewOverviewReport
-    evidence: tuple[HistoryEvidence, ...]
-    native: ValidationSummary | None
-    findings: FindingsViewReport | None
-    verification: ProjectVerificationReport | None
 
 
 def _relative(root: Path, requested: Path) -> str:
@@ -46,6 +42,18 @@ def _relative(root: Path, requested: Path) -> str:
     except ValueError as exc:
         raise ValueError("Select a path inside this project checkout") from exc
     return relative.as_posix()
+
+
+def _read_selected_receipt(path: Path, kind: str) -> tuple[HistoryReceiptModel, Digest] | None:
+    if kind == "native":
+        receipt = read_report_receipt(path, ValidationSummary)
+    elif kind == "findings":
+        receipt = read_report_receipt(path, FindingsViewReport)
+    elif kind == "verification":
+        receipt = read_report_receipt(path, ProjectVerificationReport)
+    else:
+        return None
+    return receipt.report, receipt.sha256
 
 
 def _item(root: Path, item: OverviewItem) -> tuple[HistoryEvidence, HistoryReceiptModel | None]:
@@ -59,21 +67,26 @@ def _item(root: Path, item: OverviewItem) -> tuple[HistoryEvidence, HistoryRecei
             ),
             None,
         )
-    path = selected_receipt(root, Path(item.selected_path), Path(item.selected_path).name)
+    path = selected_report_receipt_path(
+        root, Path(item.selected_path), Path(item.selected_path).name
+    )
     state = "MISSING" if not path.is_file() else "CURRENT"
     issues: list[str] = list(item.issues)
     parsed: HistoryReceiptModel | None = None
     if state == "CURRENT":
         try:
-            if item.report_sha256 is None or digest(path) != item.report_sha256:
+            if item.report_sha256 is None:
                 state = "STALE"
                 issues.append("Selected receipt no longer matches the overview hash.")
-            elif item.kind == "native":
-                parsed = read_receipt(path, ValidationSummary)[0]
-            elif item.kind == "findings":
-                parsed = read_receipt(path, FindingsViewReport)[0]
-            elif item.kind == "verification":
-                parsed = read_receipt(path, ProjectVerificationReport)[0]
+            else:
+                receipt = _read_selected_receipt(path, item.kind)
+                if receipt is not None:
+                    parsed_report, parsed_sha256 = receipt
+                    if parsed_sha256 != item.report_sha256:
+                        state = "STALE"
+                        issues.append("Selected receipt no longer matches the overview hash.")
+                    else:
+                        parsed = parsed_report
         except (OSError, ValueError, TypeError) as exc:
             state = "UNAVAILABLE"
             issues.append(f"Selected receipt is unavailable: {exc}")
@@ -98,18 +111,31 @@ def load_snapshot(
     root: Path,
     project_id: str,
     requested: Path,
-    current_source_hashes: SourceHashInventory,
-    current_manifest_sha256: str,
+    source_identity: CurrentProjectSourceIdentity,
 ) -> SavedSnapshot:
-    path = selected_receipt(root, requested, "overview.json")
-    overview, checksum = read_receipt(path, ReviewOverviewReport)
-    if overview.project_id != project_id or not recorded_directory(
-        root, overview.output_directory, path.parent
+    configuration_sources = capture_project_configuration_by_id(root, project_id)
+    path = selected_report_receipt_path(root, requested, "overview.json")
+    overview_receipt = read_report_receipt(path, ReviewOverviewReport)
+    overview = overview_receipt.report
+    checksum = overview_receipt.sha256
+    if (
+        overview.project_id != project_id
+        or not bind_report_receipt_directory(root, overview.output_directory, path.parent).matches
     ):
         raise ValueError("Selected overview identifies a different project or output directory")
     if len({item.kind for item in overview.items}) != len(overview.items):
         raise ValueError("Selected overview repeats an evidence category")
     issues: list[str] = []
+    captured_catalog_source = overview.toolchains_catalog_source
+    catalog_relation = (
+        "UNKNOWN"
+        if captured_catalog_source is None
+        else "CURRENT"
+        if captured_catalog_source == configuration_sources.toolchains_catalog_source
+        else "HISTORICAL"
+    )
+    if captured_catalog_source is None:
+        issues.append("Overview has no captured toolchain-catalog source identity.")
     index_hash = overview.artifacts_sha256.get("index.html")
     if index_hash is None or not (path.parent / "index.html").is_file():
         issues.append("Overview page is missing or has no saved hash.")
@@ -140,6 +166,20 @@ def load_snapshot(
                         ),
                     }
                 )
+            elif (
+                captured_catalog_source is None
+                or parsed.toolchains_catalog_source != captured_catalog_source
+            ):
+                native = None
+                record = record.model_copy(
+                    update={
+                        "integrity": "STALE",
+                        "issues": (
+                            *record.issues,
+                            "Native toolchain-catalog identity differs from the overview.",
+                        ),
+                    }
+                )
         if item.kind == "findings" and isinstance(parsed, FindingsViewReport):
             findings = parsed
             if (
@@ -162,9 +202,9 @@ def load_snapshot(
             if (
                 parsed.project_id != project_id
                 or item.selected_path is None
-                or not recorded_directory(
+                or not bind_report_receipt_directory(
                     root, parsed.run_directory, root / Path(item.selected_path).parent
-                )
+                ).matches
             ):
                 verification = None
                 record = record.model_copy(
@@ -182,15 +222,12 @@ def load_snapshot(
                     verification = None
         records.append(record)
     commit = native.checked_commit if native is not None else None
-    if not overview.current_source_hashes:
-        relation = "UNKNOWN"
-    elif (
-        dict(overview.current_source_hashes) == current_source_hashes
-        and overview.project_manifest_sha256 == current_manifest_sha256
-    ):
-        relation = "CURRENT"
-    else:
-        relation = "HISTORICAL"
+    relation = project_source_relation(
+        overview.current_source_hashes,
+        overview.project_manifest_sha256,
+        source_identity,
+    )
+    configuration_sources.require_current(root, label="Verification history project configuration")
     return SavedSnapshot(
         identity=HistorySnapshot(
             overview=path.relative_to(root).as_posix(),
@@ -200,6 +237,8 @@ def load_snapshot(
             source_fingerprint=source_tree_sha256(overview.current_source_hashes),
             source_relation=relation,
             source_commit=commit,
+            toolchains_catalog_source=captured_catalog_source,
+            toolchains_catalog_relation=catalog_relation,
             issues=tuple(issues),
         ),
         overview=overview,
@@ -217,42 +256,62 @@ def load_release(
         return HistoryRelease()
     relative = _relative(root, requested)
     path = repo_path(root, relative)
-    if not path.is_file():
+    if not path.exists():
         return HistoryRelease(
             manifest=relative,
             source_relation="UNKNOWN",
             status="MISSING",
             issues=("Selected release manifest is missing.",),
         )
-    content, _ = read_regular_bytes(path, maximum=16 * 1024 * 1024)
-    manifest = parse_model_text(content.decode("utf-8"), ReleaseManifest)
+    if not path.is_file():
+        return HistoryRelease(
+            manifest=relative,
+            source_relation="UNKNOWN",
+            status="UNAVAILABLE",
+            issues=("Selected release manifest is not a regular file.",),
+        )
+    try:
+        content, _ = read_regular_bytes(path, maximum=16 * 1024 * 1024)
+        manifest = parse_model_text(content.decode("utf-8"), ReleaseManifest)
+    except (OSError, TypeError, ValueError) as exc:
+        return HistoryRelease(
+            manifest=relative,
+            source_relation="UNKNOWN",
+            status="UNAVAILABLE",
+            issues=(f"Selected release manifest is unavailable: {exc}",),
+        )
     checksum = hashlib.sha256(content).hexdigest()
+    snapshot_commit = snapshot.identity.git_commit_value
     relation = (
         "UNKNOWN"
-        if snapshot.identity.source_commit is None or project_id not in manifest.projects
+        if snapshot_commit is None or project_id not in manifest.projects
         else "MATCHED"
-        if manifest.source_commit == snapshot.identity.source_commit
+        if manifest.source_commit == snapshot_commit
         else "MISMATCH"
     )
-    issues: tuple[str, ...] = ()
+    issues: list[str] = []
     if project_id not in manifest.projects:
-        issues += (
-            "Release manifest does not explicitly select this project; product scope is not resolved.",
+        issues.append(
+            "Release manifest does not explicitly select this project; product scope is not resolved."
         )
-    if snapshot.identity.source_commit is None:
-        issues += ("Snapshot has no verified native commit to bind this release manifest.",)
-    elif manifest.source_commit != snapshot.identity.source_commit:
-        issues += ("Release manifest commit differs from selected native snapshot.",)
+    if snapshot_commit is None:
+        issues.append("Snapshot has no Git commit hash to bind this release manifest.")
+    elif manifest.source_commit != snapshot_commit:
+        issues.append("Release manifest commit differs from selected native snapshot.")
     artifacts: list[HistoryArtifact] = []
     for item in manifest.artifacts:
-        selected = repo_path(root, item.path)
-        integrity = (
-            "MISSING"
-            if not selected.is_file()
-            else "CURRENT"
-            if digest(selected) == item.sha256
-            else "STALE"
-        )
+        try:
+            selected = repo_path(root, item.path)
+            actual = digest(selected) if selected.is_file() else None
+        except (OSError, ValueError):
+            actual = None
+            integrity = "UNAVAILABLE"
+        else:
+            integrity = (
+                "MISSING" if actual is None else "CURRENT" if actual == item.sha256 else "STALE"
+            )
+        if integrity == "UNAVAILABLE":
+            issues.append(f"Release artifact is unavailable: {item.path}")
         artifacts.append(
             HistoryArtifact(
                 id=item.id,
@@ -271,17 +330,7 @@ def load_release(
         source_commit=manifest.source_commit,
         source_relation=relation,
         status=manifest.status.value,
+        approval=manifest.approval,
         artifacts=tuple(artifacts),
-        issues=issues,
+        issues=tuple(issues),
     )
-
-
-def current_source(root: Path, project_id: str) -> tuple[SourceHashInventory, str]:
-    """Read current configured source for historical-versus-current labels."""
-    from .discovery import load_config
-    from .selection import resolve_project
-
-    project = resolve_project(root, project_id)
-    config = load_config(root, project.config)
-    manifest = repo_path(root, project.config)
-    return hashes(root, config.source_roots), digest(manifest)

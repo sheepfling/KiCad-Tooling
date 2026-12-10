@@ -26,6 +26,18 @@ Each endpoint also shows the authored and observed symbol and footprint, plus
 the observed DNP flag when available. An `any` source group can pass while an
 unused alternative is disconnected or DNP; that alternative stays visible.
 
+When that same electrical receipt retains `pcb-connectivity/snapshot.json`, the
+view also shows a native PCB copper panel. Each authored endpoint is joined by
+its exact reference/pad to the snapshot and checked against the authored net and
+footprint. The panel shows DNP state, exact-net pads outside the authored map,
+and layer-aware SVGs and inventories for captured connected copper groups. The
+board identity, native KiCad version/image, snapshot freshness, and capture
+issues are shown with the groups. Missing snapshots remain `UNREVIEWED`; stale
+snapshots remain visible with their stale status. This panel is available only
+for a rail with an authored `power_connectivity` endpoint map. Its endpoint
+table scrolls within the panel on narrow screens to keep the page itself within
+the viewport.
+
 If the same saved contract has an authored power budget, the page also shows
 the nominal voltage, steady and startup demand, limits, and the existing budget
 check calculations. These are calculated from declared loads; they are not measured
@@ -34,7 +46,9 @@ matches the current checkout, is stale, was not recorded, or is unavailable.
 Historical netlist evidence remains labeled as such when the source has changed.
 The saved analysis's overall status is shown separately from the selected rail.
 
-This review compares schematic netlist membership and authored budget math. It
-does not infer a required power path from a signal name or prove component
-behavior, PCB copper, thermal margin, or physical continuity. Broader
-connectivity tracing and measured power comparison remain separate backlog work.
+This review compares authored source/load intent, schematic netlist membership,
+exact project-scoped PCB copper observations when available, and authored budget
+math. Copper groups describe KiCad's retained board model; they do not prove
+manufactured continuity, current capacity, component behavior, thermal margin,
+or engineering approval. The view does not infer a required power path from a
+signal name.

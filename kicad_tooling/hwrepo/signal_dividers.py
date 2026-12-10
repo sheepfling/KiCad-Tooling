@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_source_identity import component_identity_issues
+from .design_lint_component_map_identity import component_map_sha256
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .netlist_pin_assignments import (
+    NetlistPinEvidenceIndex,
+    netlist_pin_evidence_index,
+    netlist_pin_inventory_contains,
+)
 from .resistor_paths import direct_resistors, resistance_ohms
 from .signal_divider_models import (
     SignalDividerCoverageEntry,
@@ -23,7 +27,7 @@ from .voltage_divider_math import divider_tap_fraction, divider_tolerance_voltag
 def evaluate_signal_divider_requirement(
     requirement: SignalDividerRequirement,
     observed: NetlistContract,
-    pins_by_net: Mapping[str, AbstractSet[str]],
+    pin_evidence: NetlistPinEvidenceIndex,
     dnp_references: AbstractSet[str],
 ) -> SignalDividerCoverageEntry:
     issues: list[str] = []
@@ -64,14 +68,6 @@ def evaluate_signal_divider_requirement(
         requirement.lower_resistor.divider_pin,
         requirement.lower_resistor.outer_pin,
     )
-    pin_evidence = {
-        pin.casefold()
-        for pin in (
-            *observed.pin_functions,
-            *observed.pin_electrical_types,
-            *(item for net_pins in observed.nets.values() for item in net_pins),
-        )
-    }
     observed_pin_nets: dict[str, tuple[str, ...]] = {}
     pins_valid = True
     for pin in mapped_pins:
@@ -82,10 +78,10 @@ def evaluate_signal_divider_requirement(
         elif not inventory:
             issues.append(f"{pin} is absent from the native component-pin inventory")
             pins_valid = False
-        if pin.casefold() not in pin_evidence:
+        if pin.casefold() not in pin_evidence.observed_pin_evidence_keys:
             issues.append(f"{pin} has no native pin evidence")
             pins_valid = False
-        observed_pin_nets[pin] = tuple(sorted(pins_by_net.get(pin.casefold(), ())))
+        observed_pin_nets[pin] = tuple(sorted(pin_evidence.net_assignments.get(pin.casefold(), ())))
 
     receiver_function = lookup_unique_casefold(observed.pin_functions, requirement.receiver_pin)
     if receiver_function is None:
@@ -284,15 +280,16 @@ def scan_signal_divider_map(
     netlist_sha256: str,
 ) -> SignalDividerCoverageReport:
     """Compare only explicitly authored signal dividers with native netlist evidence."""
-    pins_by_net = netlist_pin_net_index(observed)
+    pin_evidence = netlist_pin_evidence_index(observed)
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     entries = tuple(
-        evaluate_signal_divider_requirement(requirement, observed, pins_by_net, dnp_references)
+        evaluate_signal_divider_requirement(requirement, observed, pin_evidence, dnp_references)
         for requirement in specification.dividers
     )
     status = "INCOMPLETE" if any(entry.status == "INCOMPLETE" for entry in entries) else "COMPLETE"
     return SignalDividerCoverageReport(
         status=status,
+        map_sha256=component_map_sha256(specification),
         netlist_sha256=netlist_sha256,
         entries=entries,
     )

@@ -6,13 +6,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 from kicad_tooling.hwrepo.contract_coach import NetlistRunner
-from kicad_tooling.hwrepo.purchasing import write_csvs
 from kicad_tooling.hwrepo.purchasing_models import (
     PurchasingComponent,
     PurchasingPlan,
     PurchasingPreferences,
     PurchasingReport,
 )
+from kicad_tooling.hwrepo.purchasing_review_csv import write_csvs
 
 
 def projected_order_preparation(

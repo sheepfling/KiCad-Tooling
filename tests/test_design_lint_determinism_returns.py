@@ -95,19 +95,27 @@ def test_return_and_ground_reports_remain_deterministic() -> None:
     assert grounding_statuses["split_common"] == {
         "grounding/COMMON_RETURN": "FAIL",
         "grounding/return-net-review": "FAIL",
+        "grounding/return-component-pin-role-evidence": "PASS",
+        "grounding/return-pin-coverage": "PASS",
         "grounding/component-coverage": "PASS",
     }
     assert grounding_statuses["split_isolated"] == {
         **{f"grounding/RETURN_PORT_{reference}": "PASS" for reference in range(1, 5)},
         "grounding/return-net-review": "PASS",
+        "grounding/return-component-pin-role-evidence": "PASS",
+        "grounding/return-pin-coverage": "PASS",
         "grounding/component-coverage": "PASS",
     }
     assert grounding_statuses["common_common"] == {
         "grounding/COMMON_RETURN": "PASS",
+        "grounding/return-component-pin-role-evidence": "PASS",
+        "grounding/return-pin-coverage": "PASS",
         "grounding/component-coverage": "PASS",
     }
     assert grounding_statuses["common_isolated"] == {
         **{f"grounding/RETURN_PORT_{reference}": "FAIL" for reference in range(1, 5)},
+        "grounding/return-component-pin-role-evidence": "PASS",
+        "grounding/return-pin-coverage": "PASS",
         "grounding/component-coverage": "PASS",
     }
     pin_connectivity_statuses = {

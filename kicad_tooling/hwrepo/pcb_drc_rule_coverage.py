@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.pcb_drc_models import (
     PcbSignalPathRuleMap,
 )
 
+from .casefold_mapping_lookup import casefolded_unique_index
 from .netlist_contract_models import NetlistContract
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_drc_rule_parser import (
@@ -253,7 +254,7 @@ def compare_native_signal_path_rules(
 ) -> tuple[PcbSignalPathRuleCoverageEntry, ...]:
     """Audit exact native `fromTo` rules and verify their pads against source evidence."""
     native = native_constraints(rules_source)
-    source_nets = {name.casefold(): pins for name, pins in observed.nets.items()}
+    source_nets = casefolded_unique_index(observed.nets)
     pads = {item.pad.casefold(): item for item in snapshot.pads}
     paths = {item.id.casefold(): item for item in requirements.paths}
 
@@ -263,7 +264,10 @@ def compare_native_signal_path_rules(
         destination = pads.get(path.to_pad.casefold())
         net_pins = {pin.casefold() for pin in source_nets.get(path.net.casefold(), ())}
         if path.net.casefold() not in source_nets:
-            issues.append(f"Mapped net {path.net!r} is absent from the source-bound netlist.")
+            issues.append(
+                f"Mapped net {path.net!r} is absent or has multiple case-insensitive matches "
+                "in the source-bound netlist."
+            )
         for pad_ref in (path.from_pad, path.to_pad):
             if pad_ref.casefold() not in net_pins:
                 issues.append(

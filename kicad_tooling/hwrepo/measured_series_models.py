@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 
 
 class MeasuredChannel(StrictModel):
@@ -28,4 +28,11 @@ class MeasuredSeriesReport(StrictModel):
     samples: int = 0
     output_directory: str
     errors: tuple[str, ...] = ()
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_artifact_inventory(self) -> MeasuredSeriesReport:
+        object.__setattr__(
+            self, "artifacts_sha256", freeze_path_digest_inventory(self.artifacts_sha256)
+        )
+        return self

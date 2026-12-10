@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.model_primitives import Digest
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.usb_c_cc_endpoint_pairing import (
     RULE_ID,
@@ -48,6 +51,50 @@ def test_crossed_connector_controller_cc_assignments_request_review() -> None:
     }
     assert "does not establish" not in findings[0].message
     assert "not proof" in findings[0].message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_exact_typed_source_and_rejects_stale_assignments() -> None:
+    observed = usb_c_cc_endpoint_pairing_netlist()
+    digest = Digest("a" * 64)
+    candidate = crossed_usb_c_cc_endpoint_candidates(
+        observed,
+        netlist_sha256=digest,
+    )[0]
+    source = candidate.source_evidence
+
+    assert source.observed is observed
+    assert source.netlist_sha256 == digest
+    assert (source.connector_cc1.pin, source.connector_cc1.function) == ("J1.1", "CC1")
+    assert (source.controller_cc2.pin, source.controller_cc2.function) == ("U1.2", "CC2")
+    assert tuple(candidate.evidence) == (
+        "connector",
+        "controller",
+        "connector_CC1_net",
+        "connector_CC2_net",
+        "controller_CC1_net",
+        "controller_CC2_net",
+        "nets",
+    )
+    assert candidate.evidence == {
+        "connector": ("J1",),
+        "controller": ("U1",),
+        "connector_CC1_net": ("CC1_BUS",),
+        "connector_CC2_net": ("CC2_BUS",),
+        "controller_CC1_net": ("CC2_BUS",),
+        "controller_CC2_net": ("CC1_BUS",),
+        "nets": ("CC1_BUS", "CC2_BUS"),
+    }
+
+    changed_pair = observed.model_copy(
+        update={"nets": {"NEW_A": ("J1.1", "U1.2"), "NEW_B": ("J1.2", "U1.1")}}
+    )
+    with pytest.raises(ValueError, match="current assignments"):
+        replace(source, observed=changed_pair)
+    with pytest.raises(ValueError, match="current assignments"):
+        replace(source, connector_cc1_net="NEW_A")
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, evidence={**candidate.evidence, "nets": ("NEW_A", "NEW_B")})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

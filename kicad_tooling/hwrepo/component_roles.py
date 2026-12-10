@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TypedDict
 
 from .component_role_models import ComponentRoleBinding, ComponentRoleMap
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
@@ -18,6 +20,29 @@ class ComponentRoleResolution:
 
     by_reference: Mapping[str, ComponentRoleBinding]
     issues: tuple[str, ...]
+    role_map_sha256: Digest | None = None
+    netlist_sha256: Digest | None = None
+    observed: NetlistContract | None = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "by_reference", MappingProxyType(dict(self.by_reference)))
+        object.__setattr__(self, "issues", tuple(self.issues))
+
+    def require_source(
+        self,
+        observed: NetlistContract,
+        role_map: ComponentRoleMap | None,
+        netlist_sha256: Digest | None,
+    ) -> None:
+        """Reject reuse against a different netlist or authored role map."""
+        if self.observed is None:
+            raise ValueError("Component role resolution must retain its observed netlist")
+        if self.observed != observed:
+            raise ValueError("Component role resolution must match its observed netlist")
+        if self.netlist_sha256 != netlist_sha256:
+            raise ValueError("Component role resolution must match the candidate netlist source")
+        if self.role_map_sha256 != component_role_map_sha256(role_map):
+            raise ValueError("Component role resolution must match the current authored role map")
 
 
 class ComponentRoleBindingReportFields(TypedDict):
@@ -42,6 +67,13 @@ def component_role_binding_digest(binding: ComponentRoleBinding) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def component_role_map_sha256(role_map: ComponentRoleMap | None) -> Digest | None:
+    """Hash the exact validated project-owned component-role map."""
+    if role_map is None:
+        return None
+    return hashlib.sha256(role_map.model_dump_json().encode("utf-8")).hexdigest()
+
+
 def component_role_binding_report_fields(
     binding: ComponentRoleBinding,
 ) -> ComponentRoleBindingReportFields:
@@ -62,11 +94,20 @@ def component_role_binding_report_fields(
 
 
 def resolve_component_role_map(
-    observed: NetlistContract, role_map: ComponentRoleMap | None
+    observed: NetlistContract,
+    role_map: ComponentRoleMap | None,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> ComponentRoleResolution:
     """Resolve only exact project-authored part, symbol, footprint and pin identities."""
     if role_map is None:
-        return ComponentRoleResolution(by_reference={}, issues=())
+        return ComponentRoleResolution(
+            by_reference={},
+            issues=(),
+            role_map_sha256=None,
+            netlist_sha256=netlist_sha256,
+            observed=observed,
+        )
 
     components = {reference.casefold(): item for reference, item in observed.components.items()}
     references_by_part_id: dict[str, list[str]] = {}
@@ -150,4 +191,10 @@ def resolve_component_role_map(
                 )
                 continue
             resolved[key] = binding
-    return ComponentRoleResolution(by_reference=resolved, issues=tuple(issues))
+    return ComponentRoleResolution(
+        by_reference=resolved,
+        issues=tuple(issues),
+        role_map_sha256=component_role_map_sha256(role_map),
+        netlist_sha256=netlist_sha256,
+        observed=observed,
+    )

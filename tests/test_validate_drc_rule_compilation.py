@@ -11,18 +11,15 @@ from types import SimpleNamespace
 import pytest
 
 from kicad_tooling.hwrepo import native_project_validation as native_validation
-from kicad_tooling.hwrepo.models import (
-    CommandEvidence,
-    ComponentIdentity,
-    IgnoredChecks,
-    NetlistIdentityReport,
-    PcbValidationContract,
-    ProjectConfig,
-    ProjectKind,
+from kicad_tooling.hwrepo.models import CommandEvidence, DesignLintPolicy
+from kicad_tooling.hwrepo.netlist_identity_models import NetlistIdentityReport
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_by_manifest,
 )
 from kicad_tooling.validate import validate
 from tests.json_types import JsonObject
-from tests.support import initialize_git
+from tests.support import commit_test_baseline, initialize_git
+from tests.synthetic_design_lint_project import synthetic_design_lint_project
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
 
@@ -34,37 +31,20 @@ def test_project_validation_requires_compilation_proof_when_rules_file_exists(
     emit_sentinel: bool,
     expected_status: str,
 ) -> None:
-    root = tmp_path / "repository"
-    source_dir = root / "projects/fixture/kicad"
-    source_dir.mkdir(parents=True)
-    project = "projects/fixture/kicad/board.kicad_pro"
-    rules_relative = "projects/fixture/kicad/board.kicad_dru"
-    schematic = "projects/fixture/kicad/board.kicad_sch"
-    board = "projects/fixture/kicad/board.kicad_pcb"
-    for relative in (project, schematic, board, rules_relative):
-        (root / relative).write_text("synthetic source\n", encoding="utf-8")
-    initialize_git(root)
-
-    config = ProjectConfig(
-        schema_version="1",
-        kind=ProjectKind.PCB,
-        assurance_profile="development",
-        not_for_manufacture=True,
+    root, _ = synthetic_design_lint_project(
+        tmp_path,
+        DesignLintPolicy(),
         project_id="fixture",
-        component_identity=ComponentIdentity(required=False, part_ids=()),
-        toolchain_id="kicad-10.0.5",
-        kicad_version="10.0.5",
-        image="ghcr.io/example/kicad:10.0.5@sha256:" + "a" * 64,
-        project=project,
-        source_roots=("projects/fixture/kicad",),
-        required_inputs=(project, schematic, board, rules_relative),
-        validation=PcbValidationContract(
-            kind=ProjectKind.PCB,
-            components={},
-            nets={},
-            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-        ),
+        custom_rules_source="synthetic source\n",
     )
+    rules_relative = "projects/fixture/kicad/fixture.kicad_dru"
+    (root / ".gitignore").write_text("build/\n", encoding="utf-8")
+    initialize_git(root)
+    commit_test_baseline(root)
+    config = capture_project_configuration_by_manifest(
+        root,
+        "projects/fixture/project.json",
+    ).config
     source_hashes = {
         name: hashlib.sha256((root / name).read_bytes()).hexdigest()
         for name in config.required_inputs
@@ -164,14 +144,13 @@ def test_project_validation_requires_compilation_proof_when_rules_file_exists(
             )
         return command
 
-    monkeypatch.setattr(native_validation, "load_config", lambda *_args: config)
     monkeypatch.setattr(native_validation, "cli_executable", lambda _cli: "fake-kicad-cli")
     monkeypatch.setattr(native_validation, "execute", execute)
     monkeypatch.setattr(native_validation, "hash_project_sources", lambda *_args: source_hashes)
-    monkeypatch.setattr(native_validation, "check_netlist", lambda *_args: None)
+    monkeypatch.setattr(native_validation, "check_netlist_contract", lambda *_args: None)
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.product.check_project_netlist",
-        lambda *_args: NetlistIdentityReport(status="PASS"),
+        "kicad_tooling.hwrepo.product_netlist_identity.check_project_netlist_capture",
+        lambda *_args, **_kwargs: NetlistIdentityReport(status="PASS"),
     )
     monkeypatch.setattr(
         "kicad_tooling.hwrepo.product.check",
@@ -179,18 +158,17 @@ def test_project_validation_requires_compilation_proof_when_rules_file_exists(
     )
     monkeypatch.setattr(
         "kicad_tooling.hwrepo.repository.check_repository",
-        lambda *_args: SimpleNamespace(status="PASS", issues=()),
+        lambda *_args, **_kwargs: SimpleNamespace(status="PASS", issues=()),
     )
     monkeypatch.setattr(
         "kicad_tooling.hwrepo.governance_lint.lint",
-        lambda *_args: SimpleNamespace(status="PASS", issues=()),
+        lambda *_args, **_kwargs: SimpleNamespace(status="PASS", issues=()),
     )
-    monkeypatch.setattr(native_validation, "toolchain", lambda *_args: config)
     monkeypatch.setattr(native_validation, "require_cli_profile", lambda *_args: None)
 
     result = validate(
         root,
-        root / "build/native/fixture",
+        root / "build/native/fixture-validation",
         "fake-kicad-cli",
         Path("projects/fixture/project.json"),
     )

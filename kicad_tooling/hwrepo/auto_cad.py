@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-import difflib
-import hashlib
-import os
-import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 
+from .auto_cad_models import (
+    AutoCadAsset,
+    AutoCadItem,
+    AutoCadPlan,
+    AutoCadProvenance,
+    AutoCadReport,
+)
 from .cad_assets import (
     MissingFootprintError,
     ResolvedFootprint,
@@ -17,46 +20,23 @@ from .cad_assets import (
     resolve_footprint,
 )
 from .cad_download import fetch_official_footprint
+from .cad_source_transaction import (
+    CadSourceEdit,
+    apply_cad_source_edits,
+    render_cad_source_diff,
+    require_empty_cad_receipt,
+    staged_cad_receipt,
+)
+from .content_digest import digest_bytes
 from .contracts import read_model, repo_path, update_project_manifest_inputs
 from .discovery import load_config
-from .models import (
-    AutoCadAsset,
-    AutoCadItem,
-    AutoCadPlan,
-    AutoCadProvenance,
-    AutoCadReport,
-)
 from .part_selection_sources import (
     capture_part_cad_source_snapshot,
     part_cad_snapshot_from_preconditions,
-    require_part_cad_preconditions_current,
     require_part_cad_source_snapshot_current,
 )
 from .parts_workflow import local_path, selected_project
 from .project_models import ProjectManifest
-
-
-@dataclass(frozen=True, slots=True)
-class _Edit:
-    path: str
-    before: bytes | None
-    after: bytes
-
-
-def _sha(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
-
-
-def _receipt(root: Path, output: Path) -> Path:
-    output = local_path(root, output)
-    if (
-        not output.is_relative_to(root / "build")
-        or output == root / "build"
-        or not output.is_dir()
-        or any(output.iterdir())
-    ):
-        raise ValueError("CAD automation requires a fresh empty receipt under build/")
-    return output
 
 
 def _resolve(
@@ -81,7 +61,7 @@ def _resolve(
 
 def _build(
     root: Path, project_id: str, *, allow_downloads: bool
-) -> tuple[tuple[AutoCadItem, ...], tuple[_Edit, ...]]:
+) -> tuple[tuple[AutoCadItem, ...], tuple[CadSourceEdit, ...]]:
     project = selected_project(root, project_id)
     manifest_path = repo_path(root, project.config)
     manifest = read_model(manifest_path, ProjectManifest)
@@ -117,7 +97,7 @@ def _build(
             assets: list[AutoCadAsset] = []
             copied: dict[str, bytes] = {}
             for model in pair.models:
-                name = _sha(model.source_bytes)[:16] + "-" + model.source_path.name
+                name = digest_bytes(model.source_bytes)[:16] + "-" + model.source_path.name
                 destination = directory / name
                 relative = destination.relative_to(root).as_posix()
                 references[model.source_model_reference] = (
@@ -127,7 +107,7 @@ def _build(
                 assets.append(
                     AutoCadAsset(
                         source=str(model.source_path),
-                        sha256=_sha(model.source_bytes),
+                        sha256=digest_bytes(model.source_bytes),
                         destination=relative,
                     )
                 )
@@ -138,7 +118,7 @@ def _build(
             provenance = AutoCadProvenance(
                 footprint=pair.footprint_id,
                 source=pair.provenance,
-                source_sha256=_sha(pair.source_text.encode("utf-8")),
+                source_sha256=digest_bytes(pair.source_text.encode("utf-8")),
                 models=tuple(assets),
             )
             provenance_path = repo_path(
@@ -200,7 +180,7 @@ def _build(
         after = update_project_manifest_inputs(before, additions)
         if after != before:
             proposed[project.config] = after.encode("utf-8")
-    edits: list[_Edit] = []
+    edits: list[CadSourceEdit] = []
     for name, content in sorted(proposed.items()):
         path = repo_path(root, name)
         before_bytes = path.read_bytes() if path.is_file() else None
@@ -210,82 +190,16 @@ def _build(
                 raise ValueError(
                     f"Imported CAD asset was changed: {name}; retain it and resolve the conflict before importing"
                 )
-            edits.append(_Edit(name, before_bytes, content))
+            edits.append(CadSourceEdit(name, before_bytes, content))
     return tuple(items), tuple(edits)
-
-
-def _diff(edits: tuple[_Edit, ...]) -> str:
-    chunks: list[str] = []
-    for edit in edits:
-        if Path(edit.path).suffix in {".kicad_pcb", ".json"}:
-            chunks.append(
-                "".join(
-                    difflib.unified_diff(
-                        (edit.before or b"").decode("utf-8").splitlines(keepends=True),
-                        edit.after.decode("utf-8").splitlines(keepends=True),
-                        fromfile="a/" + edit.path,
-                        tofile="b/" + edit.path,
-                    )
-                )
-            )
-        else:
-            chunks.append(
-                f"Import {edit.path} ({len(edit.after)} bytes; SHA256 {_sha(edit.after)})\n"
-            )
-    return "".join(chunks)
-
-
-def _write_edits(root: Path, project_id: str, spec: AutoCadPlan, edits: tuple[_Edit, ...]) -> None:
-    expected = dict(spec.preconditions)
-    applied: list[_Edit] = []
-    with tempfile.TemporaryDirectory(prefix=".auto-cad-", dir=root / "build") as temporary:
-        stage = Path(temporary)
-        for index, edit in enumerate(edits):
-            path = stage / str(index)
-            path.write_bytes(edit.after)
-            target = repo_path(root, edit.path)
-            if target.exists():
-                path.chmod(target.stat().st_mode)
-        try:
-            for index, edit in enumerate(edits):
-                require_part_cad_preconditions_current(root, project_id, expected)
-                target = repo_path(root, edit.path)
-                current = target.read_bytes() if target.exists() else None
-                if current != edit.before:
-                    raise ValueError(f"{edit.path} changed since preview")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                os.replace(stage / str(index), target)
-                applied.append(edit)
-                expected[edit.path] = _sha(edit.after)
-            require_part_cad_preconditions_current(root, project_id, expected)
-        except (OSError, ValueError) as error:
-            failures: list[str] = []
-            for index, edit in enumerate(reversed(applied)):
-                try:
-                    target = repo_path(root, edit.path)
-                    if not target.is_file() or _sha(target.read_bytes()) != _sha(edit.after):
-                        raise ValueError(f"{edit.path} changed externally; retained for recovery")
-                    if edit.before is None:
-                        target.unlink()
-                    else:
-                        saved = stage / f"restore-{index}"
-                        saved.write_bytes(edit.before)
-                        saved.chmod(target.stat().st_mode)
-                        os.replace(saved, target)
-                except (OSError, ValueError) as failure:
-                    failures.append(str(failure))
-            if failures:
-                raise ValueError(
-                    f"Import failed: {error}. Recovery needs review: {'; '.join(failures)}"
-                ) from error
-            raise
 
 
 def _run(
     root: Path, project_id: str, output: Path, locked: Path | None, *, allow_downloads: bool
 ) -> AutoCadReport:
     root = root.resolve()
-    output = _receipt(root, output)
+    output = require_empty_cad_receipt(root, output)
+    receipt_artifacts: dict[str, bytes] = {}
     try:
         before = capture_part_cad_source_snapshot(root, project_id)
         spec = None if locked is None else read_model(local_path(root, locked), AutoCadPlan)
@@ -299,7 +213,7 @@ def _run(
             )
         items, edits = _build(root, project_id, allow_downloads=allow_downloads)
         require_part_cad_source_snapshot_current(root, project_id, before)
-        hashes = {edit.path: _sha(edit.after) for edit in edits}
+        hashes = {edit.path: digest_bytes(edit.after) for edit in edits}
         if spec is not None and hashes != spec.after_hashes:
             raise ValueError("CAD assets or plan changed since preview; scan and review again")
         locked_path = output / "cad-plan.json"
@@ -308,14 +222,14 @@ def _run(
             preconditions=before.preconditions,
             after_hashes=hashes,
         )
-        locked_path.write_text(plan_record.model_dump_json(indent=2) + "\n", encoding="utf-8")
-        diff = _diff(edits)
-        (output / "cad.diff").write_text(diff, encoding="utf-8")
+        diff = render_cad_source_diff(
+            edits,
+            text_suffixes=frozenset({".kicad_pcb", ".json"}),
+            summary_suffixes=frozenset(),
+        )
         issues = tuple(
             f"{item.reference}: {item.detail}" for item in items if item.status == "NEEDS_REVIEW"
         )
-        if spec is not None:
-            _write_edits(root, project_id, spec, edits)
         status = (
             ("APPLIED" if spec is not None else "PLAN")
             if edits
@@ -333,6 +247,23 @@ def _run(
             receipt_directory=str(output),
             diff=diff,
         )
+        receipt_artifacts = {
+            "cad-plan.json": (plan_record.model_dump_json(indent=2) + "\n").encode("utf-8"),
+            "cad.diff": diff.encode("utf-8"),
+            "cad-report.json": (report.model_dump_json(indent=2) + "\n").encode("utf-8"),
+        }
+        with staged_cad_receipt(root, output) as publication:
+            publication.write(receipt_artifacts)
+            if spec is None:
+                publication.publish()
+            else:
+                apply_cad_source_edits(
+                    root,
+                    project_id,
+                    spec.preconditions,
+                    edits,
+                    publish_receipt=publication.publish,
+                )
     except (OSError, ValueError) as error:
         report = AutoCadReport(
             project_id=project_id,
@@ -340,9 +271,14 @@ def _run(
             issues=(str(error),),
             receipt_directory=str(output),
         )
-    (output / "cad-report.json").write_text(
-        report.model_dump_json(indent=2) + "\n", encoding="utf-8"
-    )
+        receipt_artifacts["cad-report.json"] = (report.model_dump_json(indent=2) + "\n").encode(
+            "utf-8"
+        )
+        if not output.exists():
+            output.mkdir(parents=True)
+        with staged_cad_receipt(root, output) as publication:
+            publication.write(receipt_artifacts)
+            publication.publish()
     return report
 
 

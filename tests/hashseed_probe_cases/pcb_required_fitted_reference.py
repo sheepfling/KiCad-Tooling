@@ -65,7 +65,9 @@ def required_fitted_report(*, dnp: bool) -> JsonObject:
     coach = ContractCoachReport(
         status="READY_FOR_REVIEW",
         project_id="synthetic-required-fitted-reference",
-        source_hashes={},
+        source_hashes={
+            "projects/synthetic-required-fitted-reference/board.kicad_pcb": board_sha256
+        },
         netlist_sha256=netlist_sha256,
         observed=observed,
     )

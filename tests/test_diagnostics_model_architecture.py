@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import diagnostics_models, models
 
@@ -29,7 +30,7 @@ def test_diagnostic_contract_owner_has_only_primitive_dependencies() -> None:
     owner = _ROOT / "kicad_tooling/hwrepo/diagnostics_models.py"
 
     assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
-    assert _imports(owner) == {"typing", "model_primitives"}
+    assert _imports(owner) == {"typing", "pydantic", "model_primitives"}
 
 
 def test_production_consumers_import_diagnostic_models_from_the_owner() -> None:
@@ -89,3 +90,47 @@ def test_compatibility_exports_keep_identity_and_json_contracts() -> None:
     assert (
         diagnostics_models.LocalRescueReport.model_validate_json(rescue.model_dump_json()) == rescue
     )
+
+    with pytest.raises(
+        ValidationError,
+        match="status must reflect whether blocking findings exist",
+    ):
+        diagnostics_models.DiagnosticReport.model_validate(report.model_dump() | {"status": "PASS"})
+    with pytest.raises(
+        ValidationError,
+        match="status must reflect whether blocking findings exist",
+    ):
+        diagnostics_models.DiagnosticReport.model_validate(
+            report.model_dump() | {"status": "NEEDS_WORK", "findings": ()}
+        )
+
+    with pytest.raises(
+        ValidationError,
+        match="local_inspection must reflect whether blocking findings exist",
+    ):
+        diagnostics_models.LocalRescueReport.model_validate(
+            rescue.model_dump() | {"local_inspection": "CLEAR"}
+        )
+    with pytest.raises(
+        ValidationError,
+        match="local_inspection must reflect whether blocking findings exist",
+    ):
+        diagnostics_models.LocalRescueReport.model_validate(
+            rescue.model_dump() | {"local_inspection": "NEEDS_REPAIR", "findings": ()}
+        )
+
+    review_only = finding.model_copy(update={"severity": "REVIEW"})
+    pass_report = diagnostics_models.DiagnosticReport.model_validate(
+        report.model_dump() | {"status": "PASS", "findings": (review_only,)}
+    )
+    assert pass_report.status == "PASS"
+
+    clear = diagnostics_models.LocalRescueReport(
+        project_id="controller",
+        local_inspection="CLEAR",
+        findings=(review_only,),
+        omitted_checks=("Global registry uniqueness",),
+        next_command="kicad_tooling.template diagnose --project-id controller",
+        run_directory="build/diagnostics/controller",
+    )
+    assert clear.local_inspection == "CLEAR"

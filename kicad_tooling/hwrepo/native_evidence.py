@@ -5,51 +5,109 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TypeAlias
 
-import kicad_tooling.hwrepo.electrical_analysis_contract_models as electrical_contracts
-import kicad_tooling.hwrepo.models as model_contracts
-from kicad_tooling.hwrepo import pcb_test_access_models
+from kicad_tooling.hwrepo.project_models import (
+    HarnessInterfaceValidationContract,
+    PcbOnlyValidationContract,
+    PcbValidationContract,
+    ProjectKind,
+    SchematicValidationContract,
+    SystemWiringValidationContract,
+)
 
-from .can_termination_contract import can_termination_checks
 from .command_evidence_models import CommandEvidence
 from .contracts import read_model, repo_path
-from .control_input_checks import control_input_checks
-from .discovery import load_config
 from .electrical import grounding_checks, load_analysis
-from .evidence import digest, evidence_path, source_state, verify_source
-from .i2c_pullup_contract import i2c_pullup_checks
+from .evidence import (
+    capture_source_state,
+    digest,
+    evidence_path,
+    require_source_state_capture,
+    verify_source,
+)
 from .native_command import svg_files
+from .native_netlist_evidence import capture_native_netlist_observation
+from .native_netlist_evidence_models import NativeNetlistObservation
 from .native_project_validation_models import ValidationSummary
-from .native_report_parsing import check_netlist, check_report, read_netlist
-from .power_connectivity import power_connectivity_checks
-from .product import check_project_netlist
-from .project_models import ProjectKind
+from .native_report_parsing import check_netlist_contract, check_report
+from .netlist_contract_models import NetlistContract
+from .product_netlist_identity import check_project_netlist_capture
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .release_contract_models import EvidenceFile
-from .rs485_heuristics import rs485_checks
-from .selection import resolve_project
 from .source_state_models import SourceState
-from .test_access import evaluate_test_access_checks, pcb_accessibility_checks
 
-ElectricalAnalysisState: TypeAlias = (
-    electrical_contracts.AnalysisNotApplicable | electrical_contracts.AnalysisPending
-)
 ProjectValidation: TypeAlias = (
-    model_contracts.PcbValidationContract
-    | model_contracts.PcbOnlyValidationContract
-    | model_contracts.SchematicValidationContract
-    | model_contracts.SystemWiringValidationContract
-    | model_contracts.HarnessInterfaceValidationContract
+    PcbValidationContract
+    | PcbOnlyValidationContract
+    | SchematicValidationContract
+    | SystemWiringValidationContract
+    | HarnessInterfaceValidationContract
 )
+
+
+def _selected_native_configuration(
+    root: Path,
+    project_id: str,
+    project_configuration_sources: ProjectConfigurationSources | None,
+) -> tuple[ProjectConfigurationSources, bool]:
+    """Reuse an injected native config or capture one for a standalone verifier."""
+    injected = project_configuration_sources is not None
+    if project_configuration_sources is None:
+        project_configuration_sources = capture_project_configuration_by_id(root, project_id)
+    elif project_configuration_sources.project.id != project_id:
+        raise ValueError("Native evidence capture belongs to a different project")
+    project_configuration_sources.require_current(root, label="Native evidence configuration")
+    return project_configuration_sources, injected
+
+
+def _require_native_configuration_identity(
+    report: ValidationSummary,
+    project_configuration_sources: ProjectConfigurationSources,
+    *,
+    required: bool,
+) -> None:
+    """Bind a nested native summary to the exact config supplied by its caller."""
+    identity = report.project_configuration_identity
+    if identity is not None and identity != project_configuration_sources.identity:
+        raise ValueError("Native report used a different project configuration identity")
+    if not required:
+        return
+    configuration_check = report.checks.get("project_configuration_sources")
+    if (
+        configuration_check is None
+        or configuration_check.status != "PASS"
+        or configuration_check.source_hashes != project_configuration_sources.source_hashes
+        or (report.schema_version == "2" and identity != project_configuration_sources.identity)
+    ):
+        raise ValueError("Native report used a different project configuration capture")
+
+
+def _native_source_capture_checks(report: ValidationSummary) -> frozenset[str]:
+    if report.source_capture is None:
+        return frozenset()
+    return frozenset({"repository_source_capture"})
 
 
 def verify_native(
-    root: Path, reference: EvidenceFile, source: SourceState, project_id: str
+    root: Path,
+    reference: EvidenceFile,
+    source: SourceState,
+    project_id: str,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ValidationSummary:
 
     path = evidence_path(root, reference)
     report = read_model(path, ValidationSummary)
     verify_source(report.source, source)
-    project = resolve_project(root, project_id)
-    config = load_config(root, project.config)
+    project_configuration_sources, configuration_capture_supplied = _selected_native_configuration(
+        root, project_id, project_configuration_sources
+    )
+    project = project_configuration_sources.project
+    config = project_configuration_sources.config
     validation: ProjectValidation = config.validation
     if report.checked_commit != source.commit or report.project_id != project_id:
         raise ValueError("Native report identifies a different project or source commit")
@@ -67,6 +125,7 @@ def verify_native(
         "source_unchanged",
         "toolchain",
     }
+    required.update(_native_source_capture_checks(report))
     if project.kind is ProjectKind.PCB:
         required.update({"erc", "schematic_svg", "drc", "netlist", "pcb_svg"})
     elif project.kind is ProjectKind.PCB_ONLY:
@@ -82,10 +141,7 @@ def verify_native(
     if (
         config.electrical is not None
         or config.component_identity.required
-        or (
-            isinstance(validation, model_contracts.SchematicValidationContract)
-            and validation.components
-        )
+        or (isinstance(validation, SchematicValidationContract) and validation.components)
     ):
         required.add("netlist")
     if (
@@ -100,6 +156,11 @@ def verify_native(
         )
     ):
         raise ValueError("Native report contains failed or missing checks")
+    _require_native_configuration_identity(
+        report,
+        project_configuration_sources,
+        required=configuration_capture_supplied,
+    )
     toolchain = report.checks["toolchain"]
     if toolchain.observed_version != config.kicad_version or toolchain.image != config.image:
         raise ValueError("Native toolchain differs from the pinned project toolchain")
@@ -114,97 +175,33 @@ def verify_native(
     _verify_native_artifacts(path.parent, report)
     # Re-evaluate the retained native outputs, rather than trusting summary labels.
 
+    netlist_observation: NativeNetlistObservation | None = None
+    netlist: NetlistContract | None = None
+    if "netlist" in required:
+        expected_netlist_sha256 = report.artifacts_sha256.get("netlist.xml")
+        if expected_netlist_sha256 is None:
+            raise ValueError("Native netlist differs from the artifact captured by its summary")
+        netlist_observation = capture_native_netlist_observation(
+            path.parent / "netlist.xml",
+            expected_sha256=expected_netlist_sha256,
+        )
+        netlist = netlist_observation.netlist
+
     if config.electrical is not None:
         electrical = load_analysis(root, config)
         if electrical is not None:
-            i2c_pullups: electrical_contracts.I2cPullupAnalysis | ElectricalAnalysisState | None = (
-                electrical.i2c_pullups
-            )
-            can_termination: (
-                electrical_contracts.CanTerminationAnalysis | ElectricalAnalysisState | None
-            ) = electrical.can_termination
-            rs485: electrical_contracts.Rs485Analysis | ElectricalAnalysisState | None = (
-                electrical.rs485
-            )
-            control_inputs: (
-                electrical_contracts.ControlInputsAnalysis | ElectricalAnalysisState | None
-            ) = electrical.control_inputs
-            test_access: (
-                electrical_contracts.TestAccessAnalysis | ElectricalAnalysisState | None
-            ) = electrical.test_access
-            power_connectivity: (
-                electrical_contracts.PowerConnectivityAnalysis | ElectricalAnalysisState | None
-            ) = electrical.power_connectivity
-            netlist = read_netlist(path.parent / "netlist.xml")
+            if netlist is None:
+                raise ValueError("Retained netlist capture is unavailable")
+            # Native summaries own grounding; the full electrical contract is
+            # replayed by verify_electrical through its typed evidence route.
             if any(
                 row.status not in {"PASS", "NOT_APPLICABLE"}
                 for row in grounding_checks(electrical.grounding, netlist)
             ):
                 raise ValueError("Retained netlist fails current grounding requirements")
-            if isinstance(i2c_pullups, electrical_contracts.I2cPullupAnalysis) and any(
-                row.status != "PASS" for row in i2c_pullup_checks(i2c_pullups, netlist)
-            ):
-                raise ValueError("Retained netlist fails current I2C pull-up requirements")
-            if isinstance(i2c_pullups, electrical_contracts.AnalysisPending):
-                raise ValueError("Current I2C pull-up requirements remain pending")
-            if isinstance(can_termination, electrical_contracts.CanTerminationAnalysis) and any(
-                row.status not in {"PASS", "NOT_APPLICABLE"}
-                for row in can_termination_checks(can_termination, netlist)
-            ):
-                raise ValueError("Retained netlist fails current CAN termination requirements")
-            if isinstance(can_termination, electrical_contracts.AnalysisPending):
-                raise ValueError("Current CAN termination requirements remain pending")
-            if isinstance(rs485, electrical_contracts.Rs485Analysis) and any(
-                row.status not in {"PASS", "NOT_APPLICABLE"} for row in rs485_checks(rs485, netlist)
-            ):
-                raise ValueError("Retained netlist fails current RS-485 requirements")
-            if isinstance(rs485, electrical_contracts.AnalysisPending):
-                raise ValueError("Current RS-485 requirements remain pending")
-            if isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis) and any(
-                row.status not in {"PASS", "NOT_APPLICABLE"}
-                for row in control_input_checks(control_inputs, netlist)
-            ):
-                raise ValueError("Retained netlist fails current control-input requirements")
-            if isinstance(control_inputs, electrical_contracts.AnalysisPending):
-                raise ValueError("Current control-input requirements remain pending")
-            if isinstance(test_access, electrical_contracts.TestAccessAnalysis) and any(
-                row.status not in {"PASS", "NOT_APPLICABLE"}
-                for row in evaluate_test_access_checks(test_access, netlist)
-            ):
-                raise ValueError("Retained netlist fails current test-access requirements")
-            if isinstance(test_access, electrical_contracts.TestAccessAnalysis):
-                pcb_accessibility: (
-                    pcb_test_access_models.PcbAccessAnalysis | ElectricalAnalysisState
-                ) = test_access.pcb_accessibility
-                if isinstance(pcb_accessibility, pcb_test_access_models.PcbAccessAnalysis):
-                    if config.kind is not ProjectKind.PCB:
-                        raise ValueError("Current PCB access requirements need a PCB project")
-                    board_path = repo_path(root, config.project).with_suffix(".kicad_pcb")
-                    if any(
-                        row.status not in {"PASS", "NOT_APPLICABLE"}
-                        for row in pcb_accessibility_checks(
-                            test_access,
-                            pcb_accessibility,
-                            board_path,
-                        )
-                    ):
-                        raise ValueError("Retained PCB pad access fails current requirements")
-                elif isinstance(pcb_accessibility, electrical_contracts.AnalysisPending):
-                    raise ValueError("Current PCB test-access requirements remain pending")  # noqa: TRY004
-            if isinstance(test_access, electrical_contracts.AnalysisPending) or test_access is None:
-                raise ValueError("Current test-access requirements remain pending")
-            if isinstance(
-                power_connectivity, electrical_contracts.PowerConnectivityAnalysis
-            ) and any(
-                row.status not in {"PASS", "NOT_APPLICABLE"}
-                for row in power_connectivity_checks(power_connectivity, netlist)
-            ):
-                raise ValueError("Retained netlist fails current power connectivity requirements")
-            if isinstance(power_connectivity, electrical_contracts.AnalysisPending):
-                raise ValueError("Current power connectivity requirements remain pending")
 
     commands = {"version"}
-    if isinstance(validation, model_contracts.PcbOnlyValidationContract):
+    if isinstance(validation, PcbOnlyValidationContract):
         commands.update({"drc", "pcb_svg"})
         if check_report(path.parent / "drc.json", "drc", config):
             raise ValueError("Retained DRC report contains findings")
@@ -214,7 +211,7 @@ def verify_native(
         if check_report(path.parent / "erc.json", "erc", config):
             raise ValueError("Retained ERC report contains findings")
         svg_files(path.parent, "schematic_svg")
-    if isinstance(validation, model_contracts.PcbValidationContract):
+    if isinstance(validation, PcbValidationContract):
         commands.update({"drc", "netlist", "pcb_svg"})
         if check_report(path.parent / "drc.json", "drc", config):
             raise ValueError("Retained DRC report contains findings")
@@ -223,10 +220,21 @@ def verify_native(
         commands.add("netlist")
         if isinstance(
             validation,
-            (model_contracts.PcbValidationContract, model_contracts.SchematicValidationContract),
+            (PcbValidationContract, SchematicValidationContract),
         ):
-            check_netlist(path.parent / "netlist.xml", validation)
-        check_project_netlist(root, project_id, path.parent / "netlist.xml")
+            if netlist is None:
+                raise ValueError("Retained netlist capture is unavailable")
+            check_netlist_contract(netlist, validation)
+        if netlist_observation is None:
+            raise ValueError("Retained netlist capture is unavailable")
+        check_project_netlist_capture(
+            root,
+            project_id,
+            netlist_observation.capture,
+            project_configuration_selection=ProjectConfigurationSelection.from_project(
+                project_configuration_sources
+            ),
+        )
         if (
             config.component_identity.required
             and report.checks["netlist"].identity_status != "PASS"
@@ -241,8 +249,13 @@ def verify_native(
             raise ValueError(f"Retained native command failed: {name}")
     evidence_path(root, reference)
     _verify_native_artifacts(path.parent, report)
-    if source_state(root) != source:
+    current_source = require_source_state_capture(
+        capture_source_state(root),
+        purpose="Native evidence source recheck",
+    )
+    if current_source != source:
         raise ValueError("Repository source changed during native evidence verification")
+    project_configuration_sources.require_current(root, label="Native evidence configuration")
     return report
 
 

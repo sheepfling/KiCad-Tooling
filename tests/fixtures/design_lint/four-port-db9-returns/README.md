@@ -10,18 +10,23 @@ The other seven contacts are wired to matching `SIGNAL<n>` nets across all four
 connectors. This keeps the regression focused on the return contacts and avoids
 warnings caused by unrelated unassigned synthetic pins.
 
-| Fixture                          | Assignment                                                                                                      | Expected lint result                                            |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `fault.kicad_sch`                | J1–J4 pins 7/9 use `RETURN_PORT_n`                                                                              | `REVIEW` for repeated return functions and numbered return nets |
-| `control.kicad_sch`              | All J1–J4 pins 7/9 use `COMMON_RETURN`                                                                          | `PASS`                                                          |
-| `pwm-fault.kicad_sch`            | J1–J4 pins 7/9 use `0V PWM 1` through `0V PWM 4`                                                                | `REVIEW` for numbered return nets                               |
-| `pwm-control.kicad_sch`          | All J1–J4 pins 7/9 use `0V PWM`                                                                                 | `PASS`                                                          |
-| `cpu-numbered-fault.kicad_sch`   | J1–J4 pins 7/9 use `CPU1_GND` through `CPU4_GND`                                                                | `REVIEW` for a generic compact-prefix return family             |
-| `cpu-numbered-control.kicad_sch` | All J1–J4 pins 7/9 use `CPU_GND`                                                                                | `PASS`                                                          |
-| `ret-numbered-fault.kicad_sch`   | J1/J2 use `VSSA1`/`VSSA2`; J3/J4 use `PORT3_RET`/`PORT4_RET`; CAN, I2C, and SPI return labels are split by port | `REVIEW` with exact numbered-return evidence                    |
-| `ret-unindexed-fault.kicad_sch`  | J1/J2 use `RET_USB`/`RET_SERIAL`; J3/J4 use neutral labels                                                      | `REVIEW` for unindexed return-like labels                       |
-| `ret-control.kicad_sch`          | All J1–J4 pins 7/9 use one `RET` net with numeric pin functions                                                 | No numbered or unindexed RET-label finding                      |
-| `vss-control.kicad_sch`          | All J1–J4 pins 7/9 use one `VSSA` net with explicit `GND` pin roles                                             | `PASS`                                                          |
+| Fixture                               | Assignment                                                                                                      | Expected lint result                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `fault.kicad_sch`                     | J1–J4 pins 7/9 use `RETURN_PORT_n`                                                                              | `REVIEW` for repeated return functions and numbered return nets |
+| `control.kicad_sch`                   | All J1–J4 pins 7/9 use `COMMON_RETURN`                                                                          | `PASS`                                                          |
+| `pwm-fault.kicad_sch`                 | J1–J4 pins 7/9 use `0V PWM 1` through `0V PWM 4`                                                                | `REVIEW` for numbered return nets                               |
+| `pwm-control.kicad_sch`               | All J1–J4 pins 7/9 use `0V PWM`                                                                                 | `PASS`                                                          |
+| `cpu-numbered-fault.kicad_sch`        | J1–J4 pins 7/9 use `CPU1_GND` through `CPU4_GND`                                                                | `REVIEW` for a generic compact-prefix return family             |
+| `cpu-numbered-control.kicad_sch`      | All J1–J4 pins 7/9 use `CPU_GND`                                                                                | `PASS`                                                          |
+| `ret-numbered-fault.kicad_sch`        | J1/J2 use `VSSA1`/`VSSA2`; J3/J4 use `PORT3_RET`/`PORT4_RET`; CAN, I2C, and SPI return labels are split by port | `REVIEW` with exact numbered-return evidence                    |
+| `rs-protocol-numbers-fault.kicad_sch` | J1/J2 use `RS232_GND`/`RS485_GND`; J3/J4 share `RET`                                                            | No numbered-return finding; protocol IDs are not domain indices |
+| `ret-unindexed-fault.kicad_sch`       | J1/J2 use `RET_USB`/`RET_SERIAL`; J3/J4 use neutral labels                                                      | `REVIEW` for unindexed return-like labels                       |
+| `avss-dvss-fault.kicad_sch`           | J1/J2 use `AVSS`/`DVSS`; J3/J4 use neutral labels                                                               | `REVIEW` for unindexed analog/digital return-like labels        |
+| `avss-dvss-control.kicad_sch`         | J1/J2 use `AVSENSE`/`DVSENSE`; J3/J4 use neutral labels                                                         | No return-label finding                                         |
+| `ret-control.kicad_sch`               | All J1–J4 pins 7/9 use one `RET` net with numeric pin functions                                                 | No numbered or unindexed RET-label finding                      |
+| `vmot-rail.kicad_sch`                 | Same synthetic connector topology with pins 7/9 labeled exactly `VMOT`                                          | REVIEW when J1.7 is mapped as `other`; role control stays quiet |
+| `vminus-rail.kicad_sch`               | Same synthetic connector topology with pins 7/9 labeled exactly `V-`                                            | REVIEW when J1.7 is mapped as `other`; role control stays quiet |
+| `vss-control.kicad_sch`               | All J1–J4 pins 7/9 use one `VSSA` net with explicit `GND` pin roles                                             | `PASS`                                                          |
 
 The PWM-named pair is a tooling-owned synthetic reproduction of the supplied
 name pattern. It checks that native KiCad export preserves the spaces and
@@ -34,12 +39,28 @@ allowlist. It confirms that `CPU1_GND` through `CPU4_GND` receives a review
 prompt while one common `CPU_GND` net remains quiet. These labels are synthetic
 and do not assert that processor returns must be common.
 
+The RS-232/RS-485 case keeps two protocol-specific return labels split while
+the remaining connector returns share `RET`. This is a native false-positive
+control: protocol numbers must not be interpreted as numbered return domains.
+
+The `vmot-rail` and `vminus-rail` cases are source-hashed copies of the
+tooling-owned `ret-control` schematic with only the local net labels changed.
+The native lane exports each source twice, then applies the same independent
+interface-map fault/control: J1.7 is `other` for REVIEW and `return` for the
+quiet control. These exact names are REVIEW clues only; they do not establish a
+pin's role, voltage, or required connection.
+
 The fixture deliberately tests detection of a suspicious pattern. It does not
 assert that every DB9 return must be bonded. A real project's connector pinout
 and grounding contract must state whether returns are common, bonded through a
-specified path, or isolated. The fixture contains no proprietary project source or
-board reconstruction. All fixture labels and component attributes are generated
-synthetic values.
+specified path, or intentionally isolated. The exact-version connector-coverage
+lane authors a separate synthetic interface catalog assigning pins 7 and 9 the
+`return` role, then
+checks that those reviewed contacts enter the grounding domains. This remains
+useful when native symbol-function metadata is generic; the catalog and
+grounding map are tooling-owned fixtures, not a board-source reconstruction.
+The fixture contains no proprietary project source. All labels and component
+attributes are generated synthetic values.
 
 ## Bounded return-label native fault and control coverage
 
@@ -77,6 +98,12 @@ are test-owned values, not a project contract file or production approval. The
 matrix is enabled for KiCad 10.0.0 and 10.0.5. The hosted prerelease gate for
 `v0.5.0rc123` (commit `371dc42`, GitHub Actions run `38205232934`) passed,
 including these synthetic common/isolated contract cases on both executables.
+
+The source-bound native lane also authors a synthetic interface catalog that
+marks pin 1 as a supply contact solely for power-map coverage testing. A map
+containing J1.1 through J4.1 passes; omitting J4.1 fails on the same native
+netlist, even though the power source group uses selection any. This separate
+test does not assert a real DB9 pinout.
 
 The electrical service CLI/MCP parity test separately serializes synthetic
 common-return and isolated-return netlists as XML and checks all four

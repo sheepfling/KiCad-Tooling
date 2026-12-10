@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import MutableMapping
 from pathlib import Path
+from typing import Literal, cast, get_args, get_type_hints
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import models, product_models
+from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
 
 pytestmark = pytest.mark.architecture
 
@@ -60,8 +64,10 @@ def test_product_models_have_a_closed_domain_dependency_set() -> None:
         "enum",
         "typing",
         "pydantic",
+        "types",
         "model_primitives",
         "policy_issue_models",
+        "report_status",
     }
 
 
@@ -130,3 +136,70 @@ def test_registry_exports_and_product_contract_json_remain_compatible() -> None:
     assert (
         models.ProductRecord.model_json_schema() == product_models.ProductRecord.model_json_schema()
     )
+
+
+def test_product_mapping_contracts_freeze_indexes_and_keep_json_objects() -> None:
+    hints = get_type_hints(product_models.Variant, include_extras=True)
+    board_variant_metadata = get_args(hints["board_variants"])
+    inventory_metadata = get_args(product_models.VariantBoardInventory)
+    assert board_variant_metadata[: len(inventory_metadata)] == inventory_metadata
+    assert board_variant_metadata[-1].default_factory is dict
+    open_item_hints = get_type_hints(product_models.ProductPolicyReport, include_extras=True)
+    assert open_item_hints["open_items"] == product_models.ProductOpenItemInventory
+
+    board_variants = {"controller": "rev-a"}
+    variant = product_models.Variant(
+        id="baseline",
+        revision="A",
+        exclude=(),
+        board_variants=board_variants,
+    )
+    board_variants.clear()
+    assert variant.board_variants == {"controller": "rev-a"}
+    with pytest.raises(TypeError):
+        cast(MutableMapping[str, str], variant.board_variants)["injected"] = "rev-b"
+    variant_payload = variant.model_dump(mode="json")
+    assert variant_payload["board_variants"] == {"controller": "rev-a"}
+    assert product_models.Variant.model_validate_json(variant.model_dump_json()) == variant
+
+    open_items = {"controller-product": ("Review the power-entry note",)}
+    report = product_models.ProductPolicyReport(
+        status="PASS",
+        products=("controller-product",),
+        open_items=open_items,
+        issues=(),
+    )
+    open_items.clear()
+    assert report.open_items == {"controller-product": ("Review the power-entry note",)}
+    with pytest.raises(TypeError):
+        cast(MutableMapping[str, tuple[str, ...]], report.open_items)["injected-product"] = ()
+    report_payload = report.model_dump(mode="json")
+    assert report_payload["open_items"] == {"controller-product": ["Review the power-entry note"]}
+    assert (
+        product_models.ProductPolicyReport.model_validate_json(report.model_dump_json()) == report
+    )
+
+
+@pytest.mark.parametrize(("status", "has_issue"), (("PASS", True), ("FAIL", False)))
+def test_product_policy_status_matches_issues_not_open_items(
+    status: Literal["PASS", "FAIL"], has_issue: bool
+) -> None:
+    issues = (
+        (
+            PolicyIssue(
+                code="POLICY",
+                location="project",
+                message="repository policy issue",
+            ),
+        )
+        if has_issue
+        else ()
+    )
+
+    with pytest.raises(ValidationError, match="status must match whether issues were recorded"):
+        product_models.ProductPolicyReport(
+            status=status,
+            products=(),
+            open_items={"controller": ("Review this note",)},
+            issues=issues,
+        )

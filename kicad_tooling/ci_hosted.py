@@ -19,6 +19,7 @@ from .ci_hosted_can_peer_assignment import can_peer_assignment_fixture_lane
 from .ci_hosted_can_termination_arrays import can_termination_array_native_fixture_lane
 from .ci_hosted_can_termination_fixtures import can_termination_native_fixture_lane
 from .ci_hosted_can_unconnected_direction_pins import can_unconnected_direction_pin_fixture_lane
+from .ci_hosted_candidate import candidate_lane
 from .ci_hosted_complementary_pairs import complementary_pair_fixture_lane
 from .ci_hosted_component_peer_pins import (
     component_peer_bidirectional_fixture_lane,
@@ -42,6 +43,7 @@ from .ci_hosted_control_inputs import native_control_input_demo_lane
 from .ci_hosted_digital_peer_lane import digital_peer_fixture_lane as _digital_peer_fixture_lane
 from .ci_hosted_electrical_lane import electrical_lane, project_simulator
 from .ci_hosted_empty_netlist_evidence import empty_netlist_evidence_fixture_lane
+from .ci_hosted_ethernet_generic_connector_lane import ethernet_generic_connector_fixture_lane
 from .ci_hosted_i2c_peer_reference_fixtures import i2c_peer_reference_native_fixture_lane
 from .ci_hosted_i2c_pullup_fixtures import i2c_pullup_native_fixture_lane
 from .ci_hosted_i2c_unconnected_pin import i2c_unconnected_pin_fixture_lane
@@ -71,10 +73,12 @@ from .ci_hosted_pcb_signal_path_drc import pcb_signal_path_drc_fixture_lane
 from .ci_hosted_pcb_switching_loop_lane import (
     run_switching_loop_fixture_lane as _run_switching_loop_fixture_lane,
 )
+from .ci_hosted_pcb_thermal_vias import pcb_thermal_via_fixture_lane
 from .ci_hosted_planning import plan_scope, write_action_outputs
 from .ci_hosted_power_paths import power_path_fixture_lane
 from .ci_hosted_power_pin_net_roles import power_pin_net_role_fixture_lane
 from .ci_hosted_power_sequences import power_sequence_fixture_lane
+from .ci_hosted_preview import preview_lane
 from .ci_hosted_release_fixture import release_fixture
 from .ci_hosted_rs485_peer_reference import rs485_peer_reference_native_fixture_lane
 from .ci_hosted_rs485_unconnected_data import (
@@ -91,7 +95,7 @@ from .ci_hosted_spi_peer_reference_fixtures import spi_peer_reference_native_fix
 from .ci_hosted_spi_unconnected_clock import spi_unconnected_clock_fixture_lane
 from .ci_hosted_spi_unconnected_data import spi_unconnected_data_fixture_lane
 from .ci_hosted_stm32_pin_map import stm32_pin_map_fixture_lane
-from .ci_hosted_support import HostedCommandError, HostedLog
+from .ci_hosted_support import HostedCommandError, HostedLog, checked_source
 from .ci_hosted_transformer_windings import transformer_winding_fixture_lane
 from .ci_hosted_two_pin_component_cases import TWO_PIN_COMPONENT_FIXTURE_CASES
 from .ci_hosted_two_pin_components import two_pin_component_fixture_lane
@@ -105,9 +109,8 @@ from .hwrepo.contracts import (
     read_model,
     write_model,
 )
-from .hwrepo.hosted_preview import preview_lane
+from .hwrepo.foreign_pcb_models import ForeignPcbReport
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import ForeignPcbReport
 from .hwrepo.native_container_context import NATIVE_CONTAINER_IMAGE_ENV
 from .hwrepo.project_models import (
     ProjectImportReport,
@@ -145,6 +148,7 @@ __all__ = (
     "digital_peer_fixture_lane",
     "electrical_lane",
     "empty_netlist_evidence_fixture_lane",
+    "ethernet_generic_connector_fixture_lane",
     "gate_result",
     "generic_usb_connector_fixture_lane",
     "i2c_peer_reference_native_fixture_lane",
@@ -171,6 +175,7 @@ __all__ = (
     "pcb_return_fixture_lane",
     "pcb_signal_path_drc_fixture_lane",
     "pcb_switching_loop_fixture_lane",
+    "pcb_thermal_via_fixture_lane",
     "plan_lane",
     "plan_scope",
     "portable_lane",
@@ -371,11 +376,6 @@ def windows_smoke(root: Path, log: HostedLog) -> None:
     )
 
 
-def checked_source(root: Path, log: HostedLog) -> None:
-    log.run("source-diff", ("git", "diff", "--exit-code"), cwd=root)
-    log.run("index-diff", ("git", "diff", "--cached", "--exit-code"), cwd=root)
-
-
 def native_lane(
     root: Path, *, project: str, image: str, pr_head: str, fault_probes: bool, log: HostedLog
 ) -> None:
@@ -463,6 +463,7 @@ def native_lane(
         pcb_decoupling_fixture_lane(root, project=project, image=image, log=log)
         pcb_switching_loop_fixture_lane(root, project=project, image=image, log=log)
         pcb_reference_plane_via_fixture_lane(root, project=project, image=image, log=log)
+        pcb_thermal_via_fixture_lane(root, project=project, image=image, log=log)
         pcb_reference_plane_narrow_void_fixture_lane(root, project=project, image=image, log=log)
         log.run(
             "native-check",
@@ -487,32 +488,6 @@ def native_lane(
             )
     finally:
         checked_source(root, log)
-
-
-def candidate_lane(root: Path, project: str, release_id: str, log: HostedLog) -> None:
-    from .hwrepo.evidence import source_state
-    from .hwrepo.packaging import package, verify
-    from .hwrepo.release import check
-    from .hwrepo.releasing import prepare
-
-    source = source_state(root)
-    if os.environ.get("GITHUB_SHA") and source.commit != os.environ["GITHUB_SHA"]:
-        raise ValueError("Checkout differs from dispatched source commit")
-    simulator = project_simulator(root, project, log)
-    log.event("candidate-prepare", "START", project=project, release_id=release_id)
-    manifest = prepare(root, release_id, (project,), ngspice=simulator)
-    readiness = check(root, manifest)
-    write_model(log.directory / "readiness.json", readiness)
-    if readiness.status != "PASS":
-        raise ValueError(f"Release readiness failed: {readiness.issues}")
-    archive = root / "build" / f"{release_id}.zip"
-    write_model(
-        log.directory / "package.json",
-        package(root, f"build/releases/{release_id}/manifest.json", archive),
-    )
-    write_model(log.directory / "verified.json", verify(archive))
-    checked_source(root, log)
-    log.event("candidate-restore", "PASS", archive=str(archive))
 
 
 def release_lane(root: Path, log: HostedLog) -> None:

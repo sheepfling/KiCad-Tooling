@@ -5,10 +5,16 @@ from __future__ import annotations
 from .can_signal_functions import can_signal_role_and_channel
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_can_tx_rx_label_candidate_evidence import (
+    CAN_TX_RX_LABEL_MISMATCH_RULE_ID,
+    CanTxRxLabelMismatchCandidate,
+    CanTxRxLabelMismatchEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
-RULE_ID = "bus.can_tx_rx_label_mismatch"
+RULE_ID = CAN_TX_RX_LABEL_MISMATCH_RULE_ID
 
 
 def can_tx_rx_label_mismatch_candidates(
@@ -20,10 +26,7 @@ def can_tx_rx_label_mismatch_candidates(
     and one exact native net assignment. Generic TX/RX names and connector pins
     are intentionally outside the predicate.
     """
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
 
     function_entries: dict[str, list[tuple[str, str]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -61,9 +64,19 @@ def can_tx_rx_label_mismatch_candidates(
 
         pin_direction = pin_role[0].upper()
         net_direction = net_role[0].upper()
+        source = CanTxRxLabelMismatchEvidence(
+            observed=observed,
+            pin=pin,
+            function=function,
+            pin_role=pin_role[0],
+            pin_channel=pin_role[1],
+            net=net,
+            net_role=net_role[0],
+            net_channel=net_role[1],
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            CanTxRxLabelMismatchCandidate.from_source_evidence(
+                source,
                 subject=f"{pin}: {function} on {net}",
                 message=(
                     f"Explicit CAN/FDCAN pin function indicates {pin_direction}, but the net "
@@ -71,15 +84,6 @@ def can_tx_rx_label_mismatch_candidates(
                     "naming convention; labels alone do not establish required direction "
                     "or topology."
                 ),
-                evidence={
-                    "pin": (pin,),
-                    "pin_function": (function,),
-                    "pin_role": (pin_role[0],),
-                    "pin_channel": (pin_role[1],),
-                    "net": (net,),
-                    "net_role": (net_role[0],),
-                    "net_channel": (net_role[1],),
-                },
             )
         )
     return tuple(findings)

@@ -7,6 +7,7 @@ import hashlib
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
 from kicad_tooling.hwrepo.i2c_address_models import I2cAddressCoverageReport
 from kicad_tooling.hwrepo.i2c_addressing import scan_i2c_address_map
 from kicad_tooling.hwrepo.models import (
@@ -330,4 +331,5 @@ def test_native_identity_pin_function_and_bus_mismatches_leave_coverage_incomple
     for observed, expected in variants:
         coverage = scan_i2c_address_map(spec, observed, _NETLIST_HASH)
         assert coverage.status == "INCOMPLETE"
+        assert coverage.map_sha256 == component_map_sha256(spec)
         assert expected in " ".join(coverage.issues)

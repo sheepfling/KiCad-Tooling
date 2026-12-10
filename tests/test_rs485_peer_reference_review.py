@@ -7,9 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint_rs485_candidates import rs485_peer_reference_candidates
 from kicad_tooling.hwrepo.design_lint_types import Candidate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -22,12 +25,36 @@ from kicad_tooling.hwrepo.rs485_models import Rs485Analysis
 from kicad_tooling.hwrepo.rs485_peer_reference_scan import scan_rs485_peer_references
 from kicad_tooling.hwrepo.rs485_peer_reference_types import Rs485PeerReferenceContext
 from tests.design_lint_fixtures import coach
-from tests.rs485_peer_reference_support import rs485_peer_reference_fixture
+from tests.rs485_peer_reference_support import (
+    evaluate_rs485_peer_reference,
+    rs485_peer_reference_fixture,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
 RULE_ID = "bus.rs485_peer_reference_review"
 NATIVE_FIXTURES = Path(__file__).parent / "fixtures/design_lint/rs485-peer-reference-native"
+_CURRENT_ELECTRICAL_SOURCE = ElectricalContractSourceIdentity(
+    path="contracts/electrical.json",
+    sha256="a" * 64,
+)
+
+
+def _evaluate(
+    project_id: str,
+    report_coach: ContractCoachReport,
+    policy: DesignLintPolicy,
+    *,
+    rs485_peer_reference_context: Rs485PeerReferenceContext | None = None,
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None = None,
+) -> DesignLintReport:
+    return evaluate_rs485_peer_reference(
+        project_id,
+        report_coach,
+        policy,
+        context=rs485_peer_reference_context,
+        electrical_contract_source_identity=electrical_contract_source_identity,
+    )
 
 
 def _findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
@@ -39,11 +66,12 @@ def test_shared_mapped_pair_with_split_references_emits_exact_review() -> None:
         reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_A"}
     )
     scan = scan_rs485_peer_references(context, source)
-    report = evaluate(
+    report = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     findings = _findings(report)
 
@@ -77,11 +105,12 @@ def test_shared_mapped_pair_with_split_references_emits_exact_review() -> None:
 
 def test_common_references_and_unshared_native_pairs_are_controls() -> None:
     _, context, common_source = rs485_peer_reference_fixture()
-    common = evaluate(
+    common = _evaluate(
         "synthetic-rs485-reference",
         coach(common_source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     _, split_context, source = rs485_peer_reference_fixture(
         reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_A"}
@@ -96,17 +125,22 @@ def test_common_references_and_unshared_native_pairs_are_controls() -> None:
             net = f"OTHER_{reference}_{suffix}"
             mutated_nets[net] = (f"{reference}.{number}",)
     unshared = source.model_copy(update={"nets": mutated_nets})
-    unshared_report = evaluate(
+    unshared_report = _evaluate(
         "synthetic-rs485-reference",
         coach(unshared),
         DesignLintPolicy(),
         rs485_peer_reference_context=split_context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
 
     assert not _findings(common)
-    assert common.rs485_peer_reference_coverage.entries[0].disposition == "COMMON_REFERENCE"
+    common_coverage = common.rs485_peer_reference_coverage
+    assert common_coverage is not None
+    assert common_coverage.entries[0].disposition == "COMMON_REFERENCE"
     assert not _findings(unshared_report)
-    assert unshared_report.rs485_peer_reference_coverage.status == "NO_SHARED_ENDPOINTS"
+    unshared_coverage = unshared_report.rs485_peer_reference_coverage
+    assert unshared_coverage is not None
+    assert unshared_coverage.status == "NO_SHARED_ENDPOINTS"
 
 
 def test_partial_split_survives_missing_reference_assignment() -> None:
@@ -114,11 +148,12 @@ def test_partial_split_survives_missing_reference_assignment() -> None:
         reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_C"},
         incomplete_references=("U3",),
     )
-    report = evaluate(
+    report = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
 
     assert len(_findings(report)) == 1
@@ -137,11 +172,12 @@ def test_source_reference_drift_fails_contract_and_stays_incomplete_for_review()
     drifted_source = source.model_copy(update={"nets": nets})
 
     exact_checks = {item.id: item for item in rs485_checks(analysis, drifted_source)}
-    report = evaluate(
+    report = _evaluate(
         "synthetic-rs485-reference-source-drift",
         coach(drifted_source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     coverage = report.rs485_peer_reference_coverage
 
@@ -159,18 +195,19 @@ def test_source_reference_drift_fails_contract_and_stays_incomplete_for_review()
 
 def test_absent_map_dnp_and_no_reference_map_remain_visible_without_guessing() -> None:
     _, _, source = rs485_peer_reference_fixture()
-    absent = evaluate(
+    absent = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(),
         rs485_peer_reference_context=Rs485PeerReferenceContext(state="not_configured"),
     )
     _, dnp_context, dnp_source = rs485_peer_reference_fixture(dnp=("U3",))
-    dnp = evaluate(
+    dnp = _evaluate(
         "synthetic-rs485-reference",
         coach(dnp_source),
         DesignLintPolicy(),
         rs485_peer_reference_context=dnp_context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     analysis, context, mapped_source = rs485_peer_reference_fixture(
         reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_C"}
@@ -186,19 +223,26 @@ def test_absent_map_dnp_and_no_reference_map_remain_visible_without_guessing() -
     bus = analysis.buses[0].model_copy(update={"endpoints": endpoints})
     no_reference_map = analysis.model_copy(update={"buses": (bus,)})
     no_reference_context = replace(context, analysis=no_reference_map)
-    no_reference = evaluate(
+    no_reference = _evaluate(
         "synthetic-rs485-reference",
         coach(mapped_source),
         DesignLintPolicy(),
         rs485_peer_reference_context=no_reference_context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
 
     assert not _findings(absent)
-    assert absent.rs485_peer_reference_coverage.status == "NOT_CONFIGURED"
+    absent_coverage = absent.rs485_peer_reference_coverage
+    assert absent_coverage is not None
+    assert absent_coverage.status == "NOT_CONFIGURED"
     assert not _findings(dnp)
-    assert dnp.rs485_peer_reference_coverage.recognized_endpoint_count == 2
+    dnp_coverage = dnp.rs485_peer_reference_coverage
+    assert dnp_coverage is not None
+    assert dnp_coverage.recognized_endpoint_count == 2
     assert len(_findings(no_reference)) == 1
-    assert no_reference.rs485_peer_reference_coverage.entries[0].incomplete_references == ("U3",)
+    no_reference_coverage = no_reference.rs485_peer_reference_coverage
+    assert no_reference_coverage is not None
+    assert no_reference_coverage.entries[0].incomplete_references == ("U3",)
 
 
 def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
@@ -227,14 +271,15 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
             next(iter(exact_assignments)): next(iter(exact_assignments.values())),
         },
     )
-    baseline = evaluate(
+    baseline = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     finding = _findings(baseline)[0]
-    blocked = evaluate(
+    blocked = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(
@@ -247,8 +292,9 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
             )
         ),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
-    disabled = evaluate(
+    disabled = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(
@@ -261,8 +307,9 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
             )
         ),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
-    ignored = evaluate(
+    ignored = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(
@@ -275,13 +322,16 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
             )
         ),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
 
     assert not rs485_peer_reference_candidates(scan, (covering,))
     assert len(rs485_peer_reference_candidates(scan, (partial,))) == 1
     assert blocked.status == "FAIL"
     assert _findings(blocked)[0].mode == "block"
-    assert disabled.rs485_peer_reference_coverage.mode == "off"
+    disabled_coverage = disabled.rs485_peer_reference_coverage
+    assert disabled_coverage is not None
+    assert disabled_coverage.mode == "off"
     assert _findings(disabled)[0].disposition == "RULE_OFF"
     assert _findings(ignored)[0].disposition == "IGNORED"
 
@@ -290,11 +340,12 @@ def test_source_and_mapping_order_preserve_the_candidate_fingerprint() -> None:
     _, context, source = rs485_peer_reference_fixture(
         reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_A"}
     )
-    baseline = evaluate(
+    baseline = _evaluate(
         "synthetic-rs485-reference",
         coach(source),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
     reordered = source.model_copy(
         update={
@@ -306,11 +357,12 @@ def test_source_and_mapping_order_preserve_the_candidate_fingerprint() -> None:
             "nets": dict(reversed(tuple(source.nets.items()))),
         }
     )
-    reordered_report = evaluate(
+    reordered_report = _evaluate(
         "synthetic-rs485-reference",
         coach(reordered),
         DesignLintPolicy(),
         rs485_peer_reference_context=context,
+        electrical_contract_source_identity=_CURRENT_ELECTRICAL_SOURCE,
     )
 
     assert _findings(reordered_report)[0].fingerprint == _findings(baseline)[0].fingerprint

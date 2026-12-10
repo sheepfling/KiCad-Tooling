@@ -52,14 +52,18 @@ def _module_imports(source: str, owner_path: Path) -> tuple[str, ...]:
 
 
 def _surface_dependencies(imports: tuple[str, ...]) -> tuple[str, ...]:
+    forbidden_modules = {
+        *_forbidden_surface_modules(),
+        "kicad_tooling.ci",
+        "kicad_tooling.ci_matrix",
+    }
+    forbidden_prefixes = tuple(f"{module}." for module in forbidden_modules) + (
+        "kicad_tooling.ci.",
+        "kicad_tooling.ci_hosted",
+        "kicad_tooling.hwrepo.mcp_",
+    )
     return tuple(
-        item
-        for item in imports
-        if any(
-            item == forbidden or item.startswith(f"{forbidden}.")
-            for forbidden in _forbidden_surface_modules()
-        )
-        or item.startswith("kicad_tooling.hwrepo.mcp_")
+        item for item in imports if item in forbidden_modules or item.startswith(forbidden_prefixes)
     )
 
 
@@ -92,6 +96,8 @@ def test_active_rule_predicates_do_not_depend_on_application_surfaces() -> None:
         "import kicad_tooling.check_all",
         "from kicad_tooling import ci",
         "from .. import ci",
+        "from kicad_tooling.ci_hosted_preview import preview_lane",
+        "from ..ci_hosted_support import HostedLog",
         "from .mcp_files import read_project_file",
         "from . import mcp_files",
         "import kicad_tooling.hwrepo.mcp_workflow",
@@ -111,57 +117,33 @@ def test_domain_imports_are_not_rejected_as_surface_dependencies() -> None:
     assert _surface_dependencies(imports) == ()
 
 
-def test_stable_capability_services_do_not_depend_on_application_surfaces() -> None:
-    directory = _REPOSITORY_ROOT / "kicad_tooling/hwrepo"
-    prefixes = (
-        "design_lint_",
-        "electrical",
-        "parts_",
-        "cad_",
-        "native_",
-        "pcb_geometry_",
-        "project_static_pipeline",
-        "native_project_check",
-        "schematic_geometry_",
+def test_hosted_preview_retention_is_owned_by_ci_adapter() -> None:
+    domain_module = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/hosted_preview.py"
+    adapter = _REPOSITORY_ROOT / "kicad_tooling/ci_hosted_preview.py"
+
+    assert not domain_module.exists()
+    assert adapter.is_file()
+    adapter_imports = _module_imports(
+        adapter.read_text(encoding="utf-8"), Path("kicad_tooling/ci_hosted_preview.py")
     )
-    standalone = {
-        "design_lint",
-        "layout",
-        "selection",
-        "schematic_geometry",
-        "product",
-        "artifact_access",
-        "supplier_handoff",
-        "bounded_file_content",
-        "project_source_access",
-        "purchasing_preferences",
-        "release",
-        "release_board_variant_selection",
-        "portable_evidence",
-        "pcb_return_path_capture",
-        "pcb_drc_source_evidence",
-        "pcb_drc_source_scan",
-        "project_detail",
-        "project_verification",
-        "diagnostics",
-        "releasing",
-        "governance_lint",
-        "governance_lint_catalog_policy",
-        "governance_lint_filesystem_inputs",
-        "governance_lint_inputs",
-        "governance_lint_project_policy",
-        "governance_lint_scope",
-        "governance_records",
-        "project_source_hashes",
+    assert "kicad_tooling.ci_hosted_support" in adapter_imports
+
+
+def test_backend_service_modules_do_not_depend_on_application_surfaces() -> None:
+    directory = _REPOSITORY_ROOT / "kicad_tooling/hwrepo"
+    # models.py is the shrink-only compatibility registry; surface.py is the
+    # cross-surface inspector that must inspect live MCP registration.
+    boundary_exceptions = {
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/models.py",
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/surface.py",
     }
+    assert all(path.is_file() for path in boundary_exceptions)
     paths = sorted(
         path
-        for path in directory.glob("*.py")
-        if path.stem.startswith(prefixes) or path.stem in standalone
+        for path in directory.rglob("*.py")
+        if not path.stem.startswith("mcp_") and path not in boundary_exceptions
     )
-    names = {path.stem for path in paths}
-    assert standalone <= names
-    assert all(any(name.startswith(prefix) for name in names) for prefix in prefixes)
+    assert paths, "The backend package must contain domain and operation modules"
     violations: list[str] = []
     for path in paths:
         relative = path.relative_to(_REPOSITORY_ROOT)
@@ -170,6 +152,53 @@ def test_stable_capability_services_do_not_depend_on_application_surfaces() -> N
         )
         violations.extend(f"{relative} imports {dependency}" for dependency in dependencies)
     assert not violations, "Capability services must not import surfaces:\n" + "\n".join(violations)
+
+
+def test_mcp_scope_uses_the_shared_typed_portable_pipeline() -> None:
+    path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/mcp_workflow.py"
+    relative = Path("kicad_tooling/hwrepo/mcp_workflow.py")
+    source = path.read_text(encoding="utf-8")
+    imports = _module_imports(source, relative)
+    tree = ast.parse(source)
+    check_scope = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "check_scope"
+    )
+    calls = {
+        node.func.id
+        for node in ast.walk(check_scope)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+
+    assert "kicad_tooling.hwrepo.portable_pipeline" in imports
+    assert "kicad_tooling.ci" not in imports
+    assert "run_portable_pipeline" in calls
+
+
+def test_portable_pipeline_owners_are_bounded_and_cli_is_a_compatibility_facade() -> None:
+    owners = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/portable_pipeline.py",
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/repository_static_pipeline.py",
+    )
+    for path in owners:
+        source = path.read_text(encoding="utf-8")
+        assert len(source.splitlines()) < 500
+        imports = _module_imports(source, path.relative_to(_REPOSITORY_ROOT))
+        assert not _surface_dependencies(imports)
+
+    cli = ast.parse((_REPOSITORY_ROOT / "kicad_tooling/ci.py").read_text(encoding="utf-8"))
+    static_pipeline = next(
+        node
+        for node in ast.walk(cli)
+        if isinstance(node, ast.FunctionDef) and node.name == "static_pipeline"
+    )
+    calls = {
+        node.func.id
+        for node in ast.walk(static_pipeline)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    assert "run_portable_pipeline" in calls
 
 
 def test_declared_source_hashing_has_one_owner_and_a_legacy_facade() -> None:
@@ -299,9 +328,21 @@ def test_findings_view_mcp_adapter_uses_the_shared_typed_export() -> None:
     }
     adapter_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/mcp_visualization_exports.py"
     adapter_tree = ast.parse(adapter_path.read_text(encoding="utf-8"))
-    handler = next(
+    registration = next(
         node
         for node in ast.walk(adapter_tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "register_visualization_export_tools"
+    )
+    registration_calls = {
+        node.func.id
+        for node in ast.walk(registration)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    layout_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/mcp_visualization_layout_exports.py"
+    layout_tree = ast.parse(layout_path.read_text(encoding="utf-8"))
+    handler = next(
+        node
+        for node in ast.walk(layout_tree)
         if isinstance(node, ast.FunctionDef) and node.name == "export_findings_view"
     )
     handler_calls = {
@@ -311,6 +352,7 @@ def test_findings_view_mcp_adapter_uses_the_shared_typed_export() -> None:
     }
 
     assert "register_visualization_export_tools" in server_calls
+    assert "register_layout_visualization_exports" in registration_calls
     assert not any(
         isinstance(node, ast.FunctionDef) and node.name == "export_findings_view"
         for node in ast.walk(server_tree)

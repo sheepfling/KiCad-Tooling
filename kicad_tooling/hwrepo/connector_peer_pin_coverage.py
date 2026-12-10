@@ -23,7 +23,20 @@ from .connector_footprint_named_signal_all_open import evaluate_footprint_named_
 from .connector_footprint_named_signal_divergence import (
     evaluate_footprint_named_signal_assignment_divergence,
 )
-from .connector_footprint_peer_coverage import build_connector_footprint_peer_pin_coverage
+from .connector_footprint_passive_return_divergence import (
+    evaluate_footprint_passive_return_assignment_divergence,
+)
+from .connector_footprint_passive_supply_all_open import (
+    evaluate_footprint_passive_supply_all_open,
+)
+from .connector_footprint_passive_supply_divergence import (
+    evaluate_footprint_passive_supply_assignment_divergence,
+)
+from .connector_footprint_peer_coverage import (
+    ConnectorFootprintNamedCoverageEvaluations,
+    ConnectorFootprintPeerPinCoverageInput,
+    build_connector_footprint_peer_pin_coverage,
+)
 from .connector_footprint_peer_pins import scan_connector_footprint_peer_pin_assignments
 from .connector_identity import (
     connector_candidate_references,
@@ -31,13 +44,18 @@ from .connector_identity import (
     partition_peer_assignments,
     similar_connector_pin_groups,
 )
-from .connector_part_id_peer_models import ConnectorPartIdPeerPinCoverage
+from .connector_part_id_peer_coverage import build_connector_part_id_peer_pin_coverage
+from .connector_part_id_peer_report_sources import capture_connector_part_id_peer_candidate_sources
 from .connector_peer_pin_candidate_results import ConnectorPeerPinFindingCounts
 from .connector_peer_pin_models import ConnectorPeerPinHeuristicCoverage
 from .connector_peer_pin_scan import (
     scan_connector_part_id_peer_pins,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_exact_pin_net_index,
+    netlist_observed_pin_numbers_by_reference,
+)
 
 
 def connector_peer_pin_heuristic_coverage(
@@ -85,18 +103,7 @@ def connector_peer_pin_heuristic_coverage(
         for symbol_key, references in sorted(references_by_symbol.items())
         if len(references) >= 2
     )
-    observed_pin_numbers_by_reference: dict[str, set[str]] = {}
-    for pin in observed.pin_functions:
-        reference, pin_number = pin.rsplit(".", 1)
-        observed_pin_numbers_by_reference.setdefault(reference.casefold(), set()).add(
-            pin_number.casefold()
-        )
-    for assignments in (*observed.nets.values(), *observed.unconnected_nets.values()):
-        for pin in assignments:
-            reference, pin_number = pin.rsplit(".", 1)
-            observed_pin_numbers_by_reference.setdefault(reference.casefold(), set()).add(
-                pin_number.casefold()
-            )
+    observed_pin_numbers_by_reference = netlist_observed_pin_numbers_by_reference(observed)
     incomplete_inventory_reference_set: set[str] = set()
     for _, references in exact_symbol_groups:
         inventories_by_reference = {
@@ -124,18 +131,15 @@ def connector_peer_pin_heuristic_coverage(
             else:
                 incomplete_inventory_reference_set.update(references)
         for reference, inventory in inventories_by_reference.items():
-            if not inventory or not observed_pin_numbers_by_reference.get(
-                reference.casefold(), set()
+            if not inventory or not set(
+                observed_pin_numbers_by_reference.get(reference.casefold(), frozenset())
             ).issubset(inventory):
                 incomplete_inventory_reference_set.add(reference)
     incomplete_inventory_references = tuple(
         sorted(incomplete_inventory_reference_set, key=lambda item: (item.casefold(), item))
     )
 
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    exact_pin_net_index = netlist_exact_pin_net_index(observed)
     peer_pin_group_count = 0
     peer_pin_groups_with_unknown_function_count = 0
     peer_pin_groups_with_meaningful_functions_count = 0
@@ -150,7 +154,7 @@ def connector_peer_pin_heuristic_coverage(
         for pin_number in sorted(pin_numbers, key=lambda item: (item.casefold(), item)):
             assignments = {
                 f"{reference}.{pin_number}": tuple(
-                    sorted(pin_nets.get(f"{reference}.{pin_number}", ()))
+                    sorted(exact_pin_net_index.get(f"{reference}.{pin_number}", frozenset()))
                 )
                 for reference in references
                 if pin_number in pins_by_reference[reference.casefold()]
@@ -208,72 +212,12 @@ def connector_peer_pin_heuristic_coverage(
         declared_references,
         peer_assignment_groups,
     )
-    part_id_unknown_function_count = 0
-    part_id_meaningful_function_count = 0
-    part_id_ambiguous_assignment_count = 0
-    part_id_common_assignment_count = 0
-    part_id_different_assignment_count = 0
-    part_id_all_unassigned_count = 0
-    part_id_open_assignment_count = 0
-    for group in part_id_scan.pin_groups:
-        if has_meaningful_pin_function(group.pin_function):
-            part_id_meaningful_function_count += 1
-        else:
-            part_id_unknown_function_count += 1
-        assignments = tuple(group.assignments.values())
-        if any(len(nets) > 1 for nets in assignments):
-            part_id_ambiguous_assignment_count += 1
-            continue
-        if any(not nets for nets in assignments):
-            part_id_open_assignment_count += 1
-        if all(not nets for nets in assignments):
-            part_id_all_unassigned_count += 1
-        elif len(set(assignments)) > 1:
-            part_id_different_assignment_count += 1
-        else:
-            part_id_common_assignment_count += 1
-
-    incomplete_part_id_evidence_count = (
-        part_id_scan.incomplete_component_identity_group_count
-        + part_id_scan.incomplete_pin_inventory_group_count
-        + part_id_scan.incomplete_pin_metadata_group_count
-    )
-    part_id_coverage_status = (
-        "NO_CANDIDATES"
-        if part_id_scan.candidate_group_count == 0
-        else "INCOMPLETE_EVIDENCE"
-        if part_id_scan.eligible_peer_group_count == 0
-        and part_id_scan.differing_pin_metadata_group_count == 0
-        else "PARTIALLY_EVALUATED"
-        if part_id_scan.differing_pin_metadata_group_count > 0
-        else "NO_COMPARABLE_PIN_GROUPS"
-        if not part_id_scan.pin_groups
-        else "PARTIALLY_EVALUATED"
-        if incomplete_part_id_evidence_count > 0
-        else "EVALUATED"
-    )
-    part_id_alias_coverage = ConnectorPartIdPeerPinCoverage(
-        status=part_id_coverage_status,
-        netlist_sha256=netlist_sha256,
-        candidate_group_count=part_id_scan.candidate_group_count,
-        incomplete_component_identity_group_count=(
-            part_id_scan.incomplete_component_identity_group_count
-        ),
-        incomplete_pin_inventory_group_count=part_id_scan.incomplete_pin_inventory_group_count,
-        incomplete_pin_metadata_group_count=part_id_scan.incomplete_pin_metadata_group_count,
-        differing_pin_metadata_group_count=part_id_scan.differing_pin_metadata_group_count,
-        eligible_peer_group_count=part_id_scan.eligible_peer_group_count,
-        incomplete_pin_inventory_references=part_id_scan.incomplete_pin_inventory_references,
-        compared_pin_group_count=len(part_id_scan.pin_groups),
-        unknown_function_pin_group_count=part_id_unknown_function_count,
-        meaningful_function_pin_group_count=part_id_meaningful_function_count,
-        ambiguous_assignment_pin_group_count=part_id_ambiguous_assignment_count,
-        common_assignment_pin_group_count=part_id_common_assignment_count,
-        different_assignment_pin_group_count=part_id_different_assignment_count,
-        all_unassigned_pin_group_count=part_id_all_unassigned_count,
-        open_assignment_pin_group_count=part_id_open_assignment_count,
-        outlier_finding_count=finding_counts.part_id_peer_pin_outlier_finding_count,
-        divergence_finding_count=finding_counts.part_id_peer_pin_divergence_finding_count,
+    part_id_alias_coverage = build_connector_part_id_peer_pin_coverage(
+        part_id_scan,
+        netlist_sha256,
+        finding_counts.part_id_peer_pin_outlier_finding_count,
+        finding_counts.part_id_peer_pin_divergence_finding_count,
+        capture_connector_part_id_peer_candidate_sources(part_id_scan.candidate_sources),
     )
     footprint_scan = scan_connector_footprint_peer_pin_assignments(
         observed,
@@ -285,6 +229,7 @@ def connector_peer_pin_heuristic_coverage(
         footprint_scan
     )
     named_power_input_all_open = evaluate_footprint_named_power_input_all_open(footprint_scan)
+    passive_supply_all_open = evaluate_footprint_passive_supply_all_open(footprint_scan)
     named_power_output_all_open = evaluate_footprint_named_power_output_all_open(footprint_scan)
     named_signal_all_open = evaluate_footprint_named_signal_all_open(footprint_scan)
     named_power_output_divergence = evaluate_footprint_named_power_output_assignment_divergence(
@@ -293,50 +238,29 @@ def connector_peer_pin_heuristic_coverage(
     named_passive_divergence = evaluate_footprint_named_passive_assignment_divergence(
         footprint_scan
     )
+    passive_supply_divergence = evaluate_footprint_passive_supply_assignment_divergence(
+        footprint_scan
+    )
+    passive_return_divergence = evaluate_footprint_passive_return_assignment_divergence(
+        footprint_scan
+    )
     footprint_alias_coverage = build_connector_footprint_peer_pin_coverage(
-        footprint_scan,
-        netlist_sha256,
-        generic_divergence_finding_count=(
-            finding_counts.footprint_peer_pin_divergence_finding_count
-        ),
-        reviewed_unanchored_divergence_finding_count=(
-            finding_counts.footprint_peer_pin_unanchored_divergence_finding_count
-        ),
-        unreviewed_peer_assignment_scope_finding_count=(
-            finding_counts.footprint_peer_unreviewed_scope_finding_count
-        ),
-        uncovered_peer_assignment_scope_finding_count=(
-            finding_counts.footprint_peer_uncovered_scope_finding_count
-        ),
-        open_outlier_finding_count=(finding_counts.footprint_peer_pin_open_outlier_finding_count),
-        all_open_finding_count=finding_counts.footprint_peer_pin_all_open_finding_count,
-        named_signal_divergence=named_signal_divergence,
-        named_signal_divergence_finding_count=(
-            finding_counts.footprint_named_signal_divergence_finding_count
-        ),
-        named_power_input_divergence=named_power_input_divergence,
-        named_power_input_divergence_finding_count=(
-            finding_counts.footprint_named_power_input_divergence_finding_count
-        ),
-        named_power_input_all_open=named_power_input_all_open,
-        named_power_input_all_open_finding_count=(
-            finding_counts.footprint_named_power_input_all_open_finding_count
-        ),
-        named_power_output_all_open=named_power_output_all_open,
-        named_power_output_all_open_finding_count=(
-            finding_counts.footprint_named_power_output_all_open_finding_count
-        ),
-        named_signal_all_open=named_signal_all_open,
-        named_signal_all_open_finding_count=(
-            finding_counts.footprint_named_signal_all_open_finding_count
-        ),
-        named_power_output_divergence=named_power_output_divergence,
-        named_power_output_divergence_finding_count=(
-            finding_counts.footprint_named_power_output_divergence_finding_count
-        ),
-        named_passive_divergence=named_passive_divergence,
-        named_passive_divergence_finding_count=(
-            finding_counts.footprint_named_passive_divergence_finding_count
+        ConnectorFootprintPeerPinCoverageInput(
+            scan=footprint_scan,
+            netlist_sha256=netlist_sha256,
+            finding_counts=finding_counts,
+            named_evaluations=ConnectorFootprintNamedCoverageEvaluations(
+                signal_divergence=named_signal_divergence,
+                power_input_divergence=named_power_input_divergence,
+                power_input_all_open=named_power_input_all_open,
+                passive_supply_all_open=passive_supply_all_open,
+                power_output_all_open=named_power_output_all_open,
+                signal_all_open=named_signal_all_open,
+                power_output_divergence=named_power_output_divergence,
+                passive_divergence=named_passive_divergence,
+                passive_supply_divergence=passive_supply_divergence,
+                passive_return_divergence=passive_return_divergence,
+            ),
         ),
     )
 
@@ -404,9 +328,34 @@ def connector_peer_pin_heuristic_coverage(
             repeated_function_groups_with_open_assignment_count
         ),
         repeated_function_finding_count=finding_counts.repeated_function_finding_count,
+        repeated_function_candidate_sources=finding_counts.repeated_function_candidate_sources,
         peer_pin_outlier_finding_count=finding_counts.peer_pin_outlier_finding_count,
         peer_pin_divergence_finding_count=finding_counts.peer_pin_divergence_finding_count,
+        peer_pin_divergence_candidate_sources=(
+            finding_counts.peer_pin_divergence_candidate_sources
+        ),
         generic_peer_pin_all_open_finding_count=(
             finding_counts.generic_peer_pin_all_open_finding_count
+        ),
+        generic_peer_pin_open_outlier_finding_count=(
+            finding_counts.generic_peer_pin_open_outlier_finding_count
+        ),
+        generic_peer_pin_all_open_candidate_sources=(
+            finding_counts.generic_peer_pin_all_open_candidate_sources
+        ),
+        generic_peer_pin_open_outlier_candidate_sources=(
+            finding_counts.generic_peer_pin_open_outlier_candidate_sources
+        ),
+        peer_pin_assignment_outlier_candidate_sources=(
+            finding_counts.peer_pin_assignment_outlier_candidate_sources
+        ),
+        footprint_passive_return_candidate_sources=(
+            finding_counts.footprint_passive_return_candidate_sources
+        ),
+        footprint_named_divergence_candidate_sources=(
+            finding_counts.footprint_named_divergence_candidate_sources
+        ),
+        footprint_named_all_open_candidate_sources=(
+            finding_counts.footprint_named_all_open_candidate_sources
         ),
     )

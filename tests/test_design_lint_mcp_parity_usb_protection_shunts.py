@@ -185,6 +185,14 @@ class _UsbProtectionShuntParity(McpParityHarness):
                 topology_findings[0].evidence["USB_topology_kind"],
                 ("shared_data_net_attachment",),
             )
+            self.assertEqual(
+                topology_findings[0].evidence["connector_reference_net"],
+                ("USB_GND",),
+            )
+            self.assertEqual(
+                topology_findings[0].evidence["PHY_reference_net"],
+                ("BOARD_GND",),
+            )
 
 
 def test_usb_protection_shunt_review_cli_mcp_parity() -> None:

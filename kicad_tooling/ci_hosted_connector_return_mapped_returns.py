@@ -9,10 +9,11 @@ from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
+from .hwrepo.interface_catalog_models import (
+    InterfaceCatalogSourceIdentity,
     InterfacePin,
     InterfaceRecord,
 )
@@ -70,6 +71,7 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             interfaces={"synthetic-db9": mapped_return_interface},
             interface_catalog_path=mapped_return_catalog_path.relative_to(ctx.root).as_posix(),
             interface_catalog_sha256=mapped_return_catalog_sha256,
+            netlist_sha256=ctx.netlist_hashes[case, "first"],
             inventory_review=ConnectorInventoryReview(
                 basis="Synthetic fixture reviewed the complete connector inventory"
             ),
@@ -85,7 +87,14 @@ def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:
             netlist_sha256=ctx.netlist_hashes[case, "first"],
         )
         mapped_report = evaluate(
-            coach.project_id, coach, DesignLintPolicy(), connector_coverage=connector_coverage
+            coach.project_id,
+            coach,
+            DesignLintPolicy(),
+            connector_coverage=connector_coverage,
+            current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+                path=mapped_return_catalog_path.relative_to(ctx.root).as_posix(),
+                sha256=mapped_return_catalog_sha256,
+            ),
         )
         mapped_return_reports[case] = mapped_report
         expected_finding_ids: set[str] = (

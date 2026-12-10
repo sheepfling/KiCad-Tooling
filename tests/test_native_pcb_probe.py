@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-import runpy
 from collections.abc import Callable
 from collections.abc import Set as AbstractSet
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from types import ModuleType
 from typing import Protocol, TypedDict, cast
-from unittest.mock import patch
 
 import pytest
 
-from kicad_tooling.hwrepo.pcb_return_path_capture import native_probe_source
+from tests.native_pcb_probe_support import native_probe_helpers
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -21,7 +16,7 @@ pytestmark = [
 ]
 
 
-class NativeProbeHelpers(TypedDict):
+class NativeProbeHelpers(Protocol):
     """Callable probes exported by the isolated native PCB probe module."""
 
     canonical_ring_nm: Callable[[FakeLineChain], list[list[int]]]
@@ -71,7 +66,7 @@ class FootprintPlacementObservation(TypedDict):
 
 
 class NativePcbnewProbe(Protocol):
-    SHAPE_POLY_SET: Callable[[object], FakeShapePolySet]
+    SHAPE_POLY_SET: Callable[[FakeLineChain | FakeFilledPolygons], FakeShapePolySet]
 
 
 class FakePoint:
@@ -118,7 +113,7 @@ class FakeCollidableIsland(FakeLineChain):
         super().__init__(points)
         self.touches_pad = touches_pad
 
-    def Collide(self, _shape: object) -> bool:
+    def Collide(self, _shape: FakeCollidableIsland) -> bool:
         return self.touches_pad
 
     def AddHole(self, _hole: FakeLineChain, _error: int) -> None:
@@ -126,16 +121,22 @@ class FakeCollidableIsland(FakeLineChain):
 
 
 class FakePadShape:
-    def __init__(self, layers: AbstractSet[int]) -> None:
+    def __init__(
+        self,
+        layers: AbstractSet[int],
+        *,
+        shape: FakeCollidableIsland | None,
+    ) -> None:
         self.layers = layers
+        self.shape = shape
         self.requested_layers: list[int] = []
 
     def GetLayerSet(self) -> FakeLayerSet:
         return FakeLayerSet(self.layers)
 
-    def GetEffectiveShape(self, layer: int) -> object:
+    def GetEffectiveShape(self, layer: int) -> FakeCollidableIsland | None:
         self.requested_layers.append(layer)
-        return object()
+        return self.shape
 
 
 class FakeZone:
@@ -153,7 +154,7 @@ class FakeShapePolySet:
     def AddHole(self, hole: FakeLineChain, error: int) -> None:
         self.outline.AddHole(hole, error)
 
-    def Collide(self, shape: object) -> bool:
+    def Collide(self, shape: FakeCollidableIsland) -> bool:
         return self.outline.Collide(shape)
 
 
@@ -173,9 +174,7 @@ class FakeEnabledLayers:
 class FakeRuleArea:
     def __init__(self, *, is_rule_area: bool = True) -> None:
         self.is_rule_area = is_rule_area
-        self.m_Uuid = type(
-            "Uuid", (), {"AsString": lambda _self: "12345678-1234-5678-1234-567812345678"}
-        )()
+        self.m_Uuid = FakeUuid()
 
     def GetIsRuleArea(self) -> bool:
         return self.is_rule_area
@@ -217,6 +216,11 @@ class FakeBoard:
 
     def GetLayerName(self, layer: int) -> str:
         return ("F.Cu", "In1.Cu", "B.Cu")[layer]
+
+
+class FakeUuid:
+    def AsString(self) -> str:
+        return "12345678-1234-5678-1234-567812345678"
 
 
 class FakeFootprint:
@@ -262,18 +266,11 @@ class FakeFootprint:
 
 
 def probe_helpers() -> NativeProbeHelpers:
-    with TemporaryDirectory() as temporary_directory:
-        probe_path = Path(temporary_directory) / "native_pcb_probe.py"
-        probe_path.write_text(native_probe_source(), encoding="utf-8")
-        with patch.dict("sys.modules", {"pcbnew": ModuleType("pcbnew")}):
-            return cast(
-                NativeProbeHelpers,
-                runpy.run_path(str(probe_path), run_name="native_pcb_probe_test"),
-            )
+    return cast(NativeProbeHelpers, native_probe_helpers())
 
 
 def test_ring_canonicalization_ignores_rotation_direction_and_duplicate_points() -> None:
-    canonical_ring = probe_helpers()["canonical_ring_nm"]
+    canonical_ring = probe_helpers().canonical_ring_nm
     first = FakeLineChain(((3, 0), (3, 2), (0, 2), (0, 0), (3, 0)))
     rotated_reversed = FakeLineChain(((3, 2), (3, 2), (3, 0), (0, 0), (0, 2), (3, 2)))
 
@@ -283,7 +280,7 @@ def test_ring_canonicalization_ignores_rotation_direction_and_duplicate_points()
 
 
 def test_island_contours_keep_native_indexes_and_sort_canonical_holes() -> None:
-    filled_zone_islands = probe_helpers()["filled_zone_islands"]
+    filled_zone_islands = probe_helpers().filled_zone_islands
     outer = FakeLineChain(((0, 0), (10, 0), (10, 10), (0, 10)))
     larger_hole = FakeLineChain(((7, 7), (7, 9), (9, 9), (9, 7)))
     smaller_hole = FakeLineChain(((1, 1), (2, 1), (2, 2), (1, 2)))
@@ -305,7 +302,7 @@ def test_island_contours_keep_native_indexes_and_sort_canonical_holes() -> None:
 
 
 def test_canonicalization_rejects_degenerate_native_rings() -> None:
-    canonical_ring = probe_helpers()["canonical_ring_nm"]
+    canonical_ring = probe_helpers().canonical_ring_nm
 
     with pytest.raises(ValueError, match="fewer than three distinct points"):
         canonical_ring(FakeLineChain(((0, 0), (1, 1), (0, 0))))
@@ -313,11 +310,11 @@ def test_canonicalization_rejects_degenerate_native_rings() -> None:
 
 def test_zone_island_evidence_is_direct_to_pad_and_layer() -> None:
     helpers = probe_helpers()
-    helpers["native_pcbnew"].SHAPE_POLY_SET = lambda outline: FakeShapePolySet(
+    helpers.native_pcbnew.SHAPE_POLY_SET = lambda outline: FakeShapePolySet(
         cast(FakeCollidableIsland, outline)
     )
-    observe = helpers["zone_island_indexes_touching_pad"]
-    pad = FakePadShape({0})
+    observe = helpers.zone_island_indexes_touching_pad
+    pad = FakePadShape({0}, shape=FakeCollidableIsland(((0, 0), (2, 0), (2, 2)), touches_pad=True))
     filled = FakeFilledPolygons(
         outlines=(
             FakeCollidableIsland(((0, 0), (2, 0), (2, 2)), touches_pad=True),
@@ -330,9 +327,13 @@ def test_zone_island_evidence_is_direct_to_pad_and_layer() -> None:
     assert observe(pad, FakeZone(1), filled) == ()
     assert pad.requested_layers == [0]
 
+    missing_shape_pad = FakePadShape({0}, shape=None)
+    assert observe(missing_shape_pad, FakeZone(0), filled) == ()
+    assert missing_shape_pad.requested_layers == [0]
+
 
 def test_rule_area_observation_serializes_outline_holes_layers_and_restrictions() -> None:
-    rule_area_observation = probe_helpers()["rule_area_observation"]
+    rule_area_observation = probe_helpers().rule_area_observation
 
     result = rule_area_observation(FakeRuleArea(), FakeBoard())
 
@@ -356,13 +357,13 @@ def test_rule_area_observation_serializes_outline_holes_layers_and_restrictions(
 
 
 def test_rule_area_observation_ignores_non_rule_zones() -> None:
-    rule_area_observation = probe_helpers()["rule_area_observation"]
+    rule_area_observation = probe_helpers().rule_area_observation
 
     assert rule_area_observation(FakeRuleArea(is_rule_area=False), FakeBoard()) is None
 
 
 def test_footprint_placement_observation_records_canonical_source_transform() -> None:
-    observe = probe_helpers()["footprint_placement_observation"]
+    observe = probe_helpers().footprint_placement_observation
 
     result = observe(FakeFootprint(), FakeBoard())
 
@@ -378,7 +379,7 @@ def test_footprint_placement_observation_records_canonical_source_transform() ->
 
 
 def test_footprint_placement_normalizes_negative_angle_on_back_copper() -> None:
-    observe = probe_helpers()["footprint_placement_observation"]
+    observe = probe_helpers().footprint_placement_observation
 
     result = observe(FakeFootprint(angle_degrees=-90.0, layer=2), FakeBoard())
 
@@ -388,7 +389,7 @@ def test_footprint_placement_normalizes_negative_angle_on_back_copper() -> None:
 
 
 def test_footprint_placement_rejects_unsupported_and_non_finite_transforms() -> None:
-    observe = probe_helpers()["footprint_placement_observation"]
+    observe = probe_helpers().footprint_placement_observation
 
     with pytest.raises(ValueError, match="unsupported board side"):
         observe(FakeFootprint(layer=1), FakeBoard())
@@ -397,6 +398,6 @@ def test_footprint_placement_rejects_unsupported_and_non_finite_transforms() -> 
 
 
 def test_unreferenced_footprint_is_not_addressable_placement_evidence() -> None:
-    observe = probe_helpers()["footprint_placement_observation"]
+    observe = probe_helpers().footprint_placement_observation
 
     assert observe(FakeFootprint(reference=""), FakeBoard()) is None

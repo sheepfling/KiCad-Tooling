@@ -9,12 +9,15 @@ import subprocess
 import tarfile
 import tempfile
 import urllib.request
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Protocol
 from urllib.parse import urlsplit
 
-from .command_evidence_models import CommandEvidence
+from .command_evidence_models import CommandEvidence, command_evidence_for_timeout
 from .spice import observed_versions
 
 # Reviewed upstream archive pin already used by the template's electrical lane.
@@ -26,30 +29,143 @@ SOURCE_PINS = MappingProxyType(
 class SetupLog(Protocol):
     def event(self, stage: str, status: str, **details: str | float) -> None: ...
 
+    def command(self, stage: str, evidence: CommandEvidence) -> None: ...
+
     def run(self, stage: str, argv: tuple[str, ...], *, cwd: Path) -> Path: ...
 
 
-def exact_executable(executable: str, version: str) -> str | None:
+class ExactExecutableProbeStatus(StrEnum):
+    NOT_FOUND = "NOT_FOUND"
+    MATCHED = "MATCHED"
+    VERSION_MISMATCH = "VERSION_MISMATCH"
+    COMMAND_FAILED = "COMMAND_FAILED"
+    TIMED_OUT = "TIMED_OUT"
+    STARTUP_FAILED = "STARTUP_FAILED"
+
+
+@dataclass(frozen=True, slots=True)
+class ExactExecutableProbe:
+    """Typed result of checking one installed simulator against its exact version."""
+
+    status: ExactExecutableProbeStatus
+    requested_version: str
+    candidate_path: str | None
+    command: CommandEvidence | None
+
+    def __post_init__(self) -> None:
+        if self.status is ExactExecutableProbeStatus.NOT_FOUND:
+            if self.candidate_path is not None or self.command is not None:
+                raise ValueError("NOT_FOUND probe cannot contain an executable or command")
+            return
+        if self.candidate_path is None or self.command is None:
+            raise ValueError(f"{self.status} probe requires its executable and command")
+        if self.status is ExactExecutableProbeStatus.MATCHED:
+            if self.command.returncode != 0 or self.requested_version not in observed_versions(
+                self.command
+            ):
+                raise ValueError("MATCHED probe must report the requested version successfully")
+        elif self.status is ExactExecutableProbeStatus.VERSION_MISMATCH:
+            if self.command.returncode != 0 or self.requested_version in observed_versions(
+                self.command
+            ):
+                raise ValueError(
+                    "VERSION_MISMATCH probe must be successful and report another version"
+                )
+        elif self.status is ExactExecutableProbeStatus.TIMED_OUT:
+            if self.command.returncode != 124 or self.command.error is None:
+                raise ValueError("TIMED_OUT probe must retain timeout code and detail")
+        elif self.status is ExactExecutableProbeStatus.STARTUP_FAILED:
+            if self.command.returncode != 127 or self.command.error is None:
+                raise ValueError("STARTUP_FAILED probe must retain startup code and detail")
+        elif self.command.returncode == 0:
+            raise ValueError("COMMAND_FAILED probe must retain a nonzero process result")
+
+
+def probe_exact_executable(executable: str, version: str) -> ExactExecutableProbe:
+    """Retain the command outcome and distinguish every reason for source fallback."""
     path = shutil.which(executable)
     if path is None:
-        return None
-    try:
-        process = subprocess.run(
-            (path, "--version"), text=True, capture_output=True, check=False, timeout=30
+        return ExactExecutableProbe(
+            ExactExecutableProbeStatus.NOT_FOUND,
+            version,
+            None,
+            None,
         )
-    except (OSError, subprocess.TimeoutExpired):
-        return None
+    argv = (path, "--version")
+    started = datetime.now(UTC).isoformat()
+    try:
+        process = subprocess.run(argv, text=True, capture_output=True, check=False, timeout=30)
+    except subprocess.TimeoutExpired as exc:
+        command = command_evidence_for_timeout(
+            argv,
+            started,
+            stdout=exc.stdout,
+            stderr=exc.stderr,
+            error="Simulator version probe timed out after 30 seconds",
+        )
+        return ExactExecutableProbe(
+            ExactExecutableProbeStatus.TIMED_OUT,
+            version,
+            path,
+            command,
+        )
+    except OSError as exc:
+        command = CommandEvidence(
+            argv=argv,
+            started_utc=started,
+            returncode=127,
+            error=str(exc),
+        )
+        return ExactExecutableProbe(
+            ExactExecutableProbeStatus.STARTUP_FAILED,
+            version,
+            path,
+            command,
+        )
     command = CommandEvidence(
-        argv=(path, "--version"),
-        started_utc="setup-probe",
+        argv=argv,
+        started_utc=started,
         returncode=process.returncode,
         stdout=process.stdout,
         stderr=process.stderr,
     )
-    return (
-        str(Path(path).resolve())
-        if process.returncode == 0 and version in observed_versions(command)
-        else None
+    if process.returncode:
+        status = ExactExecutableProbeStatus.COMMAND_FAILED
+        selected_path = None
+    elif version not in observed_versions(command):
+        status = ExactExecutableProbeStatus.VERSION_MISMATCH
+        selected_path = None
+    else:
+        status = ExactExecutableProbeStatus.MATCHED
+        selected_path = str(Path(path).resolve())
+    return ExactExecutableProbe(
+        status,
+        version,
+        selected_path if selected_path is not None else path,
+        command,
+    )
+
+
+def exact_executable(executable: str, version: str) -> str | None:
+    """Compatibility projection for callers that need only an exact path or None."""
+    probe = probe_exact_executable(executable, version)
+    return probe.candidate_path if probe.status is ExactExecutableProbeStatus.MATCHED else None
+
+
+def _log_executable_probe(log: SetupLog, probe: ExactExecutableProbe) -> None:
+    details: dict[str, str | float] = {
+        "probe_status": probe.status.value,
+        "requested_version": probe.requested_version,
+    }
+    command = probe.command
+    if probe.candidate_path is not None:
+        details["executable"] = probe.candidate_path
+    if command is not None:
+        log.command("simulator-version-probe", command)
+    log.event(
+        "simulator-probe",
+        "PASS" if probe.status is ExactExecutableProbeStatus.MATCHED else "FALLBACK",
+        **details,
     )
 
 
@@ -88,8 +204,11 @@ def ensure(
     """Use the exact installed tool, or build in a fresh ignored directory with full logs."""
     if re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version) is None:
         raise ValueError("Review the exact ngspice version before hosted setup")
-    installed = exact_executable(executable, version)
-    if installed is not None:
+    probe = probe_exact_executable(executable, version)
+    _log_executable_probe(log, probe)
+    if probe.status is ExactExecutableProbeStatus.MATCHED:
+        installed = probe.candidate_path
+        assert installed is not None
         log.event("simulator", "PASS", executable=installed, version=version)
         return installed
     expected = expected_sha256 or SOURCE_PINS.get(version)
@@ -138,8 +257,11 @@ def ensure(
     )
     log.run("simulator-make", ("make", "-j2"), cwd=source)
     log.run("simulator-install", ("make", "install"), cwd=source)
-    installed = exact_executable(str(prefix / "bin/ngspice"), version)
-    if installed is None:
+    probe = probe_exact_executable(str(prefix / "bin/ngspice"), version)
+    _log_executable_probe(log, probe)
+    if probe.status is not ExactExecutableProbeStatus.MATCHED:
         raise ValueError("Built simulator did not report the approved version")
+    installed = probe.candidate_path
+    assert installed is not None
     log.event("simulator", "PASS", executable=installed, version=version)
     return installed

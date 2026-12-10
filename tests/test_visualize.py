@@ -1,96 +1,40 @@
-"""End-user 3D receipts and failures at the KiCad runner boundary."""
+"""3D receipt inspection, export, and retained-artifact failure behavior."""
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
-import shutil
-import subprocess
-import sys
-import tempfile
-import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+from kicad_tooling.hwrepo.model_inventory import (
+    ModelInventoryReport,
+    ModelInventorySource,
+    inspect_models,
+)
 from kicad_tooling.hwrepo.models import (
     DEFAULT_THREE_D_VIEWS,
     CommandEvidence,
-    EnvironmentCheck,
-    TemplateDoctorReport,
 )
+from kicad_tooling.hwrepo.project_models import ProjectConfig
 from kicad_tooling.hwrepo.three_d import ThreeDReport, generate
-from tests.support import reference_root
-
-PROJECT = "arduino-uno-status-led"
-BOARD = f"examples/projects/{PROJECT}/kicad/{PROJECT}.kicad_pcb"
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg=="
+from tests.visualize_test_support import (
+    BOARD,
+    GLB,
+    PNG,
+    PROJECT,
+    STEP,
+    VisualizeTestSupport,
+    evidence,
+    passing_doctor,
 )
-STEP = b"ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n"
-GLB = (Path(__file__).parent / "fixtures" / "three_d_board.glb").read_bytes()
+
+pytestmark = pytest.mark.template_checkout
 
 
-def passing_doctor() -> TemplateDoctorReport:
-    return TemplateDoctorReport(
-        native_requested=True,
-        checks=(
-            EnvironmentCheck(
-                id="native-runner",
-                required=True,
-                status="PASS",
-                expected="exact KiCad",
-                observed="local",
-                next_action="Run the selected board export.",
-            ),
-        ),
-        status="PASS",
-    )
-
-
-def evidence(
-    args: tuple[str, ...], *, stdout: str = "", stderr: str = "", returncode: int = 0
-) -> CommandEvidence:
-    return CommandEvidence(
-        argv=("fake-kicad-cli", *args),
-        started_utc="2026-09-24T00:00:00+00:00",
-        returncode=returncode,
-        stdout=stdout,
-        stderr=stderr,
-    )
-
-
-class VisualizeTests(unittest.TestCase):
-    def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory(prefix="visualize-test-")
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name).resolve() / "source"
-        shutil.copytree(reference_root(), self.root, ignore=shutil.ignore_patterns(".git"))
-        self.board = self.root / BOARD
-
-    def cli(self, project: str, *options: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            (
-                sys.executable,
-                "-I",
-                "-B",
-                "-m",
-                "kicad_tooling.visualize",
-                "--root",
-                str(self.root),
-                "--project",
-                project,
-                *options,
-                "--format",
-                "json",
-            ),
-            cwd=Path(__file__).resolve().parents[1],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=60,
-        )
-
+class VisualizeTests(VisualizeTestSupport):
     def test_check_models_is_read_only_and_retains_a_coachable_receipt(self) -> None:
         original = self.board.read_bytes()
         result = self.cli(PROJECT, "--check-models")
@@ -118,6 +62,38 @@ class VisualizeTests(unittest.TestCase):
             report.source_sha256[BOARD],
             hashlib.sha256(original).hexdigest(),
         )
+
+    def test_board_drift_during_inventory_blocks_the_source_identity(self) -> None:
+        original = self.board.read_bytes()
+
+        def mutating_inventory(
+            root: Path, config: ProjectConfig, *, source: ModelInventorySource
+        ) -> ModelInventoryReport:
+            self.board.write_bytes(original + b"\n")
+            return inspect_models(root, config, source=source)
+
+        with (
+            patch(
+                "kicad_tooling.hwrepo.three_d.inspect_models",
+                side_effect=mutating_inventory,
+            ),
+            patch(
+                "kicad_tooling.hwrepo.three_d.doctor",
+                side_effect=AssertionError("runner must not start after source drift"),
+            ) as doctor,
+        ):
+            report = generate(
+                self.root,
+                PROJECT,
+                check_models=True,
+                output=Path("build/inventory-source-drift"),
+            )
+
+        self.assertEqual(report.status, "FAIL")
+        self.assertIn("changed between capture and model inventory", report.error or "")
+        self.assertFalse(report.source_sha256)
+        self.assertIsNotNone(report.models)
+        doctor.assert_not_called()
 
     def test_non_pcb_selection_explains_scope_without_starting_a_runner(self) -> None:
         result = self.cli("passive-signal-reference", "--check-models")
@@ -452,16 +428,3 @@ class VisualizeTests(unittest.TestCase):
         self.assertIn('src="top.png"', gallery)
         self.assertNotIn('src="bottom.png"', gallery)
         self.assertNotIn('href="board.glb"', gallery)
-
-    def test_duplicate_views_are_rejected_before_native_runner_selection(self) -> None:
-        with patch("kicad_tooling.hwrepo.three_d.doctor") as native:
-            report = generate(
-                self.root, PROJECT, views=("top", "top"), output=Path("build/duplicate-views")
-            )
-        self.assertEqual(report.status, "FAIL")
-        self.assertIn("must be unique", report.error or "")
-        native.assert_not_called()
-
-
-if __name__ == "__main__":
-    unittest.main()

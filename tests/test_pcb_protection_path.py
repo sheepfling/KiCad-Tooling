@@ -303,7 +303,7 @@ def test_design_lint_emits_configurable_review_finding_for_fault() -> None:
     assert finding.evidence["connector_to_protection_pad_center_distance"] == ("100001 nm",)
 
 
-def test_design_lint_requires_current_map_and_board_for_coverage() -> None:
+def test_design_lint_requires_current_map_board_and_netlist_for_coverage() -> None:
     mapped = mapping()
     measured = coverage_report(mapped, snapshot())
     board_path = "projects/synthetic/project.kicad_pcb"
@@ -315,10 +315,17 @@ def test_design_lint_requires_current_map_and_board_for_coverage() -> None:
         source_hashes={board_path: "a" * 64},
     )
     stale_board = native.model_copy(update={"source_hashes": {board_path: "d" * 64}})
+    stale_netlist = native.model_copy(update={"netlist_sha256": "e" * 64})
 
     stale_source_report = evaluate(
         "synthetic-protection",
         stale_board,
+        DesignLintPolicy(pcb_protection_path_map=mapped),
+        pcb_protection_path_coverage=measured,
+    )
+    stale_netlist_report = evaluate(
+        "synthetic-protection",
+        stale_netlist,
         DesignLintPolicy(pcb_protection_path_map=mapped),
         pcb_protection_path_coverage=measured,
     )
@@ -331,4 +338,8 @@ def test_design_lint_requires_current_map_and_board_for_coverage() -> None:
     )
 
     assert stale_source_report.pcb_protection_path.status == "BLOCKED"
+    assert stale_netlist_report.pcb_protection_path.status == "BLOCKED"
+    assert stale_netlist_report.pcb_protection_path.entries == ()
+    assert stale_netlist_report.pcb_protection_path.map_sha256 is not None
+    assert "current native netlist" in (stale_netlist_report.pcb_protection_path.issue or "")
     assert stale_map_report.pcb_protection_path.status == "BLOCKED"

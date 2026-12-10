@@ -195,6 +195,43 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
     )
 
 
+@pytest.mark.rule_gate_integrity
+def test_catalog_and_backlog_invariants_are_in_each_rule_gate() -> None:
+    expected = {
+        "tests/test_design_lint_catalog.py": {
+            "test_catalog_ids_match_the_closed_policy_rule_type",
+            "test_default_block_requires_project_authored_population_evidence",
+            "test_backlog_baseline_ids_match_the_active_catalog",
+            "test_documented_catalog_counts_match_the_active_catalog",
+            "test_active_catalog_entries_require_fault_and_control_coverage",
+            "test_metamorphic_coverage_inventory_matches_the_backlog",
+        },
+        "tests/test_design_lint_backlog.py": {
+            "test_backlog_baseline_lists_every_active_rule_once",
+        },
+        "tests/test_design_lint_architecture_pytest_collection.py": {
+            "test_rule_gate_also_collects_cross_rule_integrity_checks",
+        },
+    }
+    unmarked: list[str] = []
+    for relative_path, required_tests in expected.items():
+        path = REPO_ROOT / relative_path
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative_path)
+        for node in tree.body:
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if node.name not in required_tests:
+                continue
+            if not any(
+                ast.unparse(decorator) == "pytest.mark.rule_gate_integrity"
+                for decorator in node.decorator_list
+            ):
+                unmarked.append(f"{relative_path}::{node.name}")
+    assert not unmarked, (
+        f"Per-rule lint tags must run catalog and backlog invariants: {sorted(unmarked)}"
+    )
+
+
 @pytest.mark.parametrize(
     ("module_name", "expected_markers"),
     (
@@ -299,6 +336,10 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
         ),
         (
             "test_stm32_pin_map.py",
+            {"design_lint", "component_lint", "interface_lint"},
+        ),
+        (
+            "test_stm32_pin_map_coverage.py",
             {"design_lint", "component_lint", "interface_lint"},
         ),
         (

@@ -10,6 +10,7 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 EthernetDirection: TypeAlias = Literal["TX", "RX"]
 EthernetPolarity: TypeAlias = Literal["positive", "negative"]
@@ -89,14 +90,6 @@ def _current_function(
         raise ValueError("Ethernet open-pair pins must belong to the same component")
 
 
-def _current_assignments(observed: NetlistContract, pin: str) -> frozenset[str]:
-    return frozenset(
-        net
-        for net, pins in observed.nets.items()
-        if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-    )
-
-
 def _validate_open_pair(
     observed: NetlistContract,
     *,
@@ -123,9 +116,10 @@ def _validate_open_pair(
         or open_pin.casefold() == paired_pin.casefold()
     ):
         raise ValueError("Ethernet open-pair pins must be distinct pins on the same component")
-    if _current_assignments(observed, open_pin):
+    assignments: NetlistPinNetIndex = netlist_pin_net_index(observed)
+    if assignments.get(open_pin.casefold(), frozenset()):
         raise ValueError("Ethernet open-pair candidate pin must remain unassigned")
-    if _current_assignments(observed, paired_pin) != frozenset((paired_net,)):
+    if assignments.get(paired_pin.casefold(), frozenset()) != frozenset((paired_net,)):
         raise ValueError("Ethernet paired net must match the current unique assignment")
 
 

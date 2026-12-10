@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from types import MappingProxyType
 from typing import Literal, TypedDict
 from unittest.mock import patch
 
@@ -46,6 +47,7 @@ class InteractivePlotTrace(TypedDict):
     statistic: str
     minimum: float | None
     maximum: float | None
+    comparable_limits: bool
 
 
 class InteractivePlotData(TypedDict):
@@ -107,11 +109,13 @@ def test_interactive_time_and_ac_views_retain_full_exports(
     assert transient["axis"] == "time"
     assert {trace["unit"] for trace in transient["traces"]} == {"A", "W", "V"}
     assert ac["axis"] == "frequency"
+    assert ac["traces"][0]["comparable_limits"]
     phase = ac["traces"][0]["phase_deg"]
     assert phase is not None
     assert phase[-1] == pytest.approx(-45)
     html = (directory / "passband.html").read_text()
     assert "Reset zoom" in html and "ArrowRight" in html and "Full CSV" in html
+    assert "Saved acceptance status is shown below." in html
     assert "<script src=" not in html and "https://" not in html
 
 
@@ -139,6 +143,11 @@ def test_ac_overlay_uses_exact_receipts_and_original_frequency_grids(
     assert report.quantity_kind == "SCALAR"
     assert report.baseline.report_sha256 != report.candidate.report_sha256
     assert report.baseline.waveform_sha256 != report.candidate.waveform_sha256
+    assert isinstance(report.artifacts_sha256, MappingProxyType)
+    assert isinstance(report.baseline.input_sha256, MappingProxyType)
+    assert isinstance(report.candidate.input_sha256, MappingProxyType)
+    with pytest.raises(TypeError):
+        report.artifacts_sha256["other.csv"] = "0" * 64  # type: ignore[index]
     output = Path(report.output_directory)
     assert read_model(output / "comparison.json", AcComparisonReport) == report
     assert report.artifacts_sha256["index.html"] == digest(output / "index.html")
@@ -148,7 +157,9 @@ def test_ac_overlay_uses_exact_receipts_and_original_frequency_grids(
     assert [trace["id"] for trace in data["traces"]] == ["baseline", "candidate"]
     assert data["traces"][0]["x"] != data["traces"][1]["x"]
     assert data["traces"][0]["y"] != data["traces"][1]["y"]
-    assert "No interpolation" in (output / "index.html").read_text()
+    comparison_html = (output / "index.html").read_text()
+    assert "No interpolation" in comparison_html
+    assert "consult the retained analysis receipts" in comparison_html
 
 
 def test_ac_overlay_rejects_changed_evidence_and_incompatible_scope(
@@ -199,6 +210,7 @@ def test_ac_overlay_rechecks_inputs_after_render(saved_runs: tuple[Path, Path, P
         compare_ac_runs(root, "controller", first, second, "passband", "gain")
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_ac_comparison_parity(saved_runs: tuple[Path, Path, Path]) -> None:
     root, first, second = saved_runs
     process = subprocess.run(

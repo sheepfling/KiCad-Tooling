@@ -8,8 +8,8 @@ from pathlib import Path
 
 from .hwrepo.layout import default_project_root
 from .hwrepo.model_population import init_model_map, populate_models, render_population_text
-from .hwrepo.models import THREE_D_VIEWS
 from .hwrepo.three_d import generate, render_text, selected_views
+from .hwrepo.three_d_models import THREE_D_VIEWS
 
 
 def main() -> int:
@@ -97,6 +97,8 @@ def main() -> int:
                 if args.format == "json"
                 else render_population_text(mapped)
             )
+            if mapped.receipt_error is not None:
+                return 2
             return (
                 0
                 if mapped.status in {"DRAFT", "PLAN", "APPLIED"}
@@ -111,6 +113,8 @@ def main() -> int:
                 if args.format == "json"
                 else render_population_text(mapped)
             )
+            if mapped.receipt_error is not None:
+                return 2
             return (
                 0
                 if mapped.status in {"DRAFT", "PLAN", "APPLIED"}

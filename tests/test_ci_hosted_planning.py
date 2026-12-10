@@ -272,6 +272,23 @@ class HostedCiPlanningTests(HostedRepoTestCase):
                 test_access=na,
             ),
         )
+        initialize_git(self.root)
+        subprocess.run(
+            (
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "user.name=Test fixture",
+                "-c",
+                "user.email=fixture@example.invalid",
+                "commit",
+                "-qm",
+                "Synthetic source",
+            ),
+            check=True,
+            capture_output=True,
+        )
         log = HostedLog(self.root, "electrical")
         electrical_lane(self.root, "controller", log)
         report = json.loads((self.root / "build/electrical-controller.json").read_text())

@@ -37,11 +37,12 @@ confirm that J3's narrower scope is intentional. It does not declare the
 returns common, separate, or electrically isolated.
 
 `interfaces.json` and both connector-review maps are part of the source-bound
-test input. The hosted lane verifies the exact source hashes, connector-map
-coverage, KiCad net assignments, no native ERC errors, and repeatability of
-netlist and ERC exports for the split, common, and all-open cases. It runs with
-the pinned KiCad 10.0.0 and 10.0.5
-toolchains declared by `kicad_tooling/ci_hosted_kicad10_images.py`.
+test input. The hosted lane binds each connector-coverage report to the exact
+native netlist digest and interface-catalog path and digest, then verifies the
+exact source hashes, connector-map coverage, KiCad net assignments, no native
+ERC errors, and repeatability of netlist and ERC exports for the split, common,
+and all-open cases. It runs with the pinned KiCad 10.0.0 and 10.0.5 toolchains
+declared by `kicad_tooling/ci_hosted_kicad10_images.py`.
 
 Reviewed input SHA-256 values:
 

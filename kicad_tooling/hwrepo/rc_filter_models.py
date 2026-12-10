@@ -53,6 +53,7 @@ class RcFilterCoverageReport(StrictModel):
         "are checked. Nominal cutoff estimates do not model source/load impedance, tolerances, "
         "transient behavior, or higher-order filters."
     )
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     entries: tuple[RcFilterCoverageEntry, ...] = ()
     issue: NonEmptyText | None = None

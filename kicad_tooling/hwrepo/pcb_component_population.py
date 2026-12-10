@@ -12,11 +12,20 @@ from .netlist_contract_models import NetlistContract
 from .pcb_component_inventory_models import PcbPopulationMismatch
 from .pcb_connectivity_observations import PcbFootprintPlacementObservation
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 
 
 @dataclass(frozen=True, slots=True)
 class PcbVariantPositionReceipt:
     """Identity for the all-placement export that produced one variant source."""
+
+    path: RepositoryPath
+    sha256: Digest
+
+
+@dataclass(frozen=True, slots=True)
+class PcbVariantNetlistReceipt:
+    """Identity for the exact variant netlist bytes parsed into its source model."""
 
     path: RepositoryPath
     sha256: Digest
@@ -33,6 +42,7 @@ class PcbVariantPopulationSource:
     board_values: Mapping[str, str] | None = None
     board_value_status: Literal["AVAILABLE", "UNSUPPORTED_KICAD_VERSION"] | None = None
     position_receipt: PcbVariantPositionReceipt | None = None
+    netlist_receipt: PcbVariantNetlistReceipt | None = None
 
     def __post_init__(self) -> None:
         values = None if self.board_values is None else MappingProxyType(dict(self.board_values))
@@ -51,9 +61,10 @@ def compare_schematic_pcb_population(
     variants: tuple[PcbVariantPopulationSource, ...] = (),
 ) -> tuple[PcbPopulationMismatch, ...]:
     """Review base and same-name variant DNP states for comparable CAD records."""
-    if snapshot.schema_version not in {"12", "13", "14", "15"}:
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
         raise ValueError(
-            "PCB population comparison requires native footprint snapshot schema 12, 13, or 14"
+            "PCB population comparison requires supported native footprint snapshot schema "
+            "12 through 18"
         )
 
     schematic_components: dict[str, tuple[str, str]] = {}

@@ -21,6 +21,7 @@ from .design_lint_bus_ethernet_label_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index, netlist_pin_adjacency_index
 
 RULE_ID = _RULE_ID
 MANAGEMENT_RULE_ID = _MANAGEMENT_RULE_ID
@@ -30,12 +31,7 @@ def ethernet_data_label_mismatch_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Find assigned Ethernet pins whose explicit net labels name another pair role."""
-    pin_nets: dict[str, set[str]] = {}
-    net_pins: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
-            net_pins.setdefault(net, set()).add(pin)
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     roles = {
         pin: role
@@ -48,7 +44,7 @@ def ethernet_data_label_mismatch_candidates(
         reference, separator, _number = pin.rpartition(".")
         if not separator or reference.casefold() in dnp_references:
             continue
-        assigned_nets = pin_nets.get(pin, set())
+        assigned_nets = pin_nets.get(pin, frozenset())
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
@@ -63,7 +59,7 @@ def ethernet_data_label_mismatch_candidates(
             and other_pin.rpartition(".")[0] == reference
             and other_role[0] == pin_role[0]
             and other_role[1] != pin_role[1]
-            for other_pin in net_pins.get(net, ())
+            for other_pin in observed.nets.get(net, ())
             if (other_role := roles.get(other_pin)) is not None
         ):
             continue
@@ -95,12 +91,9 @@ def ethernet_management_label_mismatch_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Review exact Ethernet MDC/MDIO pin functions against explicit net labels."""
-    pin_nets: dict[str, set[str]] = {}
-    net_pins: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
-            net_pins.setdefault(net.casefold(), set()).add(pin)
+    assignments = netlist_pin_adjacency_index(observed)
+    pin_nets = assignments.nets_by_pin_key
+    net_pins = assignments.pin_keys_by_net_key
 
     roles = {
         pin.casefold(): (pin, function, role)
@@ -124,11 +117,11 @@ def ethernet_management_label_mismatch_candidates(
 
         # This label-only rule skips a same-component MDC/MDIO short.
         if any(
-            other_pin.casefold() != folded_pin
-            and other_pin.rpartition(".")[0].casefold() == reference.casefold()
+            other_pin_key != folded_pin
+            and other_pin_key.rpartition(".")[0] == reference.casefold()
             and other_role[2] != pin_role
-            for other_pin in net_pins.get(net.casefold(), ())
-            if (other_role := roles.get(other_pin.casefold())) is not None
+            for other_pin_key in net_pins.get(net.casefold(), frozenset())
+            if (other_role := roles.get(other_pin_key)) is not None
         ):
             continue
 

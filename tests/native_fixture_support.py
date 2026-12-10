@@ -3,7 +3,33 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from collections.abc import Mapping
+from pathlib import Path, PurePosixPath
+
+from kicad_tooling.ci_hosted_component_lint_models import ComponentLintFixtureCase
+
+
+def typed_component_fixture_cases(
+    fixtures: Mapping[str, str],
+    expected_subjects: Mapping[str, str | tuple[str, ...] | None],
+) -> tuple[ComponentLintFixtureCase, ...]:
+    """Adapt legacy test constants into the typed component-lane request."""
+    if not fixtures or set(fixtures) != set(expected_subjects):
+        raise ValueError("Test fixture paths and expected subjects must have matching case IDs")
+    cases: list[ComponentLintFixtureCase] = []
+    for case_id, fixture_path in fixtures.items():
+        expected = expected_subjects[case_id]
+        subjects = (
+            () if expected is None else (expected,) if isinstance(expected, str) else expected
+        )
+        cases.append(
+            ComponentLintFixtureCase(
+                case_id=case_id,
+                fixture_path=PurePosixPath(fixture_path),
+                expected_subjects=subjects,
+            )
+        )
+    return tuple(cases)
 
 
 def assert_native_fixture_mounts(project_root: Path, command_receipt: str) -> None:

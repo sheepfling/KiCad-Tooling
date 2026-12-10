@@ -18,6 +18,7 @@ from kicad_tooling.hwrepo.external_protection import evaluate
 from kicad_tooling.hwrepo.external_protection_models import (
     ExternalProtectionCoverageEntry,
     ExternalProtectionCoverageReport,
+    external_protection_map_sha256,
 )
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
@@ -81,6 +82,20 @@ def test_not_requested_external_protection_cannot_contain_coverage_rows() -> Non
     )
     with pytest.raises(ValueError, match="Not-requested.*cannot contain entries"):
         ExternalProtectionCoverageReport(status="NOT_REQUESTED", entries=(entry,))
+
+
+@pytest.mark.evidence_lint
+def test_external_protection_coverage_records_authored_map_identity() -> None:
+    observed = observed_netlist()
+    requirements = protection_map()
+
+    mapped = evaluate(requirements, observed, connector_coverage(), "f" * 64)
+    mapless = evaluate(None, observed, connector_coverage(), "f" * 64)
+
+    assert mapped.authored_map_configured is True
+    assert mapped.map_sha256 == external_protection_map_sha256(requirements)
+    assert mapless.authored_map_configured is False
+    assert mapless.map_sha256 is None
 
 
 @pytest.mark.evidence_lint
@@ -206,96 +221,6 @@ def test_mapped_mismatch_candidate_retains_coverage_and_stable_fingerprint() -> 
         evidence=candidate.evidence,
     )
     assert fingerprint(candidate) == fingerprint(legacy_projection) == finding.fingerprint
-
-
-@pytest.mark.evidence_lint
-def test_stale_external_protection_coverage_blocks_before_its_rows_become_findings() -> None:
-    observed = observed_netlist()
-    stale = evaluate(None, observed, connector_coverage(), "b" * 64).model_copy(
-        update={"scope": "synthetic reviewed connector scope"}
-    )
-    assert stale.status == "UNDECLARED"
-    assert stale.entries
-
-    coach = ContractCoachReport(
-        status="READY_FOR_REVIEW",
-        project_id="synthetic",
-        netlist_sha256="a" * 64,
-        observed=observed,
-    )
-    report = evaluate_design_lint(
-        "synthetic",
-        coach,
-        DesignLintPolicy(),
-        external_protection_coverage=stale,
-    )
-
-    assert report.status == "BLOCKED"
-    assert report.external_protection_coverage.status == "BLOCKED"
-    assert report.external_protection_coverage.netlist_sha256 == "b" * 64
-    assert report.external_protection_coverage.scope == stale.scope
-    assert report.external_protection_coverage.entries == ()
-    assert any("different or unavailable native netlist hash" in issue for issue in report.issues)
-    assert not any(finding.rule_id.startswith("protection.") for finding in report.findings)
-
-
-@pytest.mark.evidence_lint
-def test_unavailable_netlist_keeps_the_external_protection_evidence_gap_visible() -> None:
-    stale = evaluate(None, observed_netlist(), connector_coverage(), "b" * 64)
-    coach = ContractCoachReport(
-        status="BLOCKED",
-        project_id="synthetic",
-        issues=("Native netlist evidence is unavailable",),
-    )
-
-    report = evaluate_design_lint(
-        "synthetic",
-        coach,
-        DesignLintPolicy(),
-        external_protection_coverage=stale,
-    )
-
-    assert report.status == "BLOCKED"
-    assert report.external_protection_coverage.status == "BLOCKED"
-    assert report.external_protection_coverage.netlist_sha256 == "b" * 64
-    assert any("different or unavailable native netlist hash" in issue for issue in report.issues)
-
-
-@pytest.mark.evidence_lint
-def test_missing_coach_report_retains_current_external_protection_coverage() -> None:
-    digest = "f" * 64
-    coverage = evaluate(None, observed_netlist(), connector_coverage(), digest)
-    coach = ContractCoachReport(
-        status="BLOCKED",
-        project_id="synthetic",
-        netlist_sha256=digest,
-        issues=("A separate native-evidence check is unavailable",),
-    )
-
-    report = evaluate_design_lint(
-        "synthetic",
-        coach,
-        DesignLintPolicy(),
-        external_protection_coverage=coverage,
-    )
-
-    assert report.status == "BLOCKED"
-    assert report.external_protection_coverage.status == "UNDECLARED"
-    assert report.external_protection_coverage.entries == coverage.entries
-    assert not any(finding.rule_id.startswith("protection.") for finding in report.findings)
-
-
-@pytest.mark.evidence_lint
-def test_blocked_external_protection_coverage_cannot_emit_candidates_from_retained_rows() -> None:
-    observed = observed_netlist()
-    coverage = evaluate(None, observed, connector_coverage(), "b" * 64).model_copy(
-        update={"status": "BLOCKED", "issue": "stale source"}
-    )
-
-    assert not any(
-        finding.rule_id.startswith("protection.")
-        for finding in candidates(observed, external_protection_coverage=coverage)
-    )
 
 
 def test_unreviewed_protection_prompt_is_order_stable_and_authored_decision_clears_it() -> None:

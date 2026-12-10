@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import MutableMapping
+from types import MappingProxyType
+from typing import cast
 
 import pytest
 
@@ -11,6 +14,7 @@ from kicad_tooling.hwrepo.schematic_geometry_models import SchematicInstanceRefe
 from kicad_tooling.hwrepo.schematic_geometry_source import (
     SchematicSourceDocument,
     schematic_instance_references,
+    schematic_library_symbols,
     schematic_root,
 )
 from kicad_tooling.hwrepo.schematic_wire_geometry import (
@@ -73,6 +77,17 @@ def test_schematic_geometry_records_retain_unsupported_parse_reasons() -> None:
     assert labels.unsupported_reasons == (expected_label_reason,)
 
 
+def test_embedded_library_symbol_index_is_read_only() -> None:
+    document = schematic_root(REPEATED_CHANNEL.read_bytes())
+
+    symbols_by_name = schematic_library_symbols(document.text, document.root)
+
+    assert symbols_by_name
+    assert isinstance(symbols_by_name, MappingProxyType)
+    with pytest.raises(TypeError):
+        cast(MutableMapping[str, object], symbols_by_name)["manual:symbol"] = document.root
+
+
 def test_instance_reference_resolution_is_typed_read_only_and_source_bound() -> None:
     source = REPEATED_CHANNEL.read_bytes()
     document = schematic_root(source)
@@ -103,7 +118,7 @@ def test_instance_reference_resolution_is_typed_read_only_and_source_bound() -> 
     }
     assert result.issues == ()
     with pytest.raises(TypeError):
-        result.references_by_symbol_uuid["new-symbol"] = "R99"
+        cast(MutableMapping[str, str], result.references_by_symbol_uuid)["new-symbol"] = "R99"
 
     unresolved = schematic_instance_references(
         document.text,

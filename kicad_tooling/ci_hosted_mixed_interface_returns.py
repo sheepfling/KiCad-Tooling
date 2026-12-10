@@ -23,12 +23,10 @@ from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_kicad_erc_report, read_model, write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
-    InterfacesCatalog,
-)
+from .hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity, InterfacesCatalog
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 
@@ -206,6 +204,7 @@ def mixed_interface_return_fixture_lane(
         },
     }
     normalized_hashes: dict[tuple[str, str], str] = {}
+    native_netlist_hashes: dict[tuple[str, str], str] = {}
     erc_hashes: dict[tuple[str, str], str] = {}
     reports: dict[tuple[str, str], DesignLintReport] = {}
     coverage_statuses: dict[str, str] = {}
@@ -239,6 +238,8 @@ def mixed_interface_return_fixture_lane(
             ):
                 raise ValueError("All-open native return fixture assigned a return contact")
             normalized_hashes[case, run] = _normalized_sha256(observed)
+            native_netlist_sha256 = digest(netlist_path)
+            native_netlist_hashes[case, run] = native_netlist_sha256
             erc = read_kicad_erc_report(erc_path)
             if erc.kicad_version != version or any(
                 item.severity == "error" for item in erc.violations
@@ -253,9 +254,14 @@ def mixed_interface_return_fixture_lane(
                 interface_catalog_path=interfaces_path.relative_to(root).as_posix(),
                 interface_catalog_sha256=interface_sha256,
                 inventory_review=inventory_review,
+                netlist_sha256=native_netlist_sha256,
             )
-            if coverage.status != "COMPLETE" or any(
-                item.status != "COVERED" for item in coverage.entries
+            if (
+                coverage.status != "COMPLETE"
+                or any(item.status != "COVERED" for item in coverage.entries)
+                or coverage.netlist_sha256 != native_netlist_sha256
+                or coverage.interface_catalog_path != interfaces_path.relative_to(root).as_posix()
+                or coverage.interface_catalog_sha256 != interface_sha256
             ):
                 raise ValueError(f"Mapped connector coverage is incomplete for {case}")
             coverage_statuses[case] = coverage.status
@@ -264,13 +270,17 @@ def mixed_interface_return_fixture_lane(
                 status="READY_FOR_REVIEW",
                 project_id=project_id,
                 observed=observed,
-                netlist_sha256=digest(netlist_path),
+                netlist_sha256=native_netlist_sha256,
             )
             reports[case, run] = evaluate(
                 project_id,
                 coach,
                 DesignLintPolicy(),
                 connector_coverage=coverage,
+                current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+                    path=interfaces_path.relative_to(root).as_posix(),
+                    sha256=interface_sha256,
+                ),
             )
 
     for case in sources:
@@ -340,6 +350,7 @@ def mixed_interface_return_fixture_lane(
             erc_errors="none",
             repeatable="true",
         )
+    scoped_native_netlist_sha256 = native_netlist_hashes["fault", "first"]
     scoped_coverage = evaluate_connector_coverage(
         observations["fault"],
         scoped_interfaces,
@@ -348,9 +359,14 @@ def mixed_interface_return_fixture_lane(
         interface_catalog_path=interfaces_path.relative_to(root).as_posix(),
         interface_catalog_sha256=interface_sha256,
         inventory_review=scoped_inventory_review,
+        netlist_sha256=scoped_native_netlist_sha256,
     )
-    if scoped_coverage.status != "COMPLETE" or any(
-        item.status != "COVERED" for item in scoped_coverage.entries
+    if (
+        scoped_coverage.status != "COMPLETE"
+        or any(item.status != "COVERED" for item in scoped_coverage.entries)
+        or scoped_coverage.netlist_sha256 != scoped_native_netlist_sha256
+        or scoped_coverage.interface_catalog_path != interfaces_path.relative_to(root).as_posix()
+        or scoped_coverage.interface_catalog_sha256 != interface_sha256
     ):
         raise ValueError("Separate return comparison coverage is incomplete")
     scoped_report = evaluate(
@@ -359,10 +375,14 @@ def mixed_interface_return_fixture_lane(
             status="READY_FOR_REVIEW",
             project_id="synthetic-mixed-interface-separate-return-scopes",
             observed=observations["fault"],
-            netlist_sha256=normalized_hashes["fault", "first"],
+            netlist_sha256=scoped_native_netlist_sha256,
         ),
         DesignLintPolicy(),
         connector_coverage=scoped_coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path=interfaces_path.relative_to(root).as_posix(),
+            sha256=interface_sha256,
+        ),
     )
     scoped_findings = tuple(item for item in scoped_report.findings if item.rule_id == _RULE_ID)
     if scoped_findings:

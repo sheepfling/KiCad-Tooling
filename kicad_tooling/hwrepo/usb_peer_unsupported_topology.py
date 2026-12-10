@@ -141,6 +141,8 @@ def unsupported_usb_multi_pin_path_candidates(
             UsbPeerUnsupportedMultiPinPath(
                 connector_reference=connector.reference,
                 phy_reference=phy.reference,
+                connector_reference_net=connector.reference_net,
+                phy_reference_net=phy.reference_net,
                 component_reference=reference,
                 component_symbol=symbol,
                 component_footprint=component.footprint,

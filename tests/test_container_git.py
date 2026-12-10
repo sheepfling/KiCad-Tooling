@@ -165,7 +165,9 @@ class ContainerGitTests(unittest.TestCase):
         for export_only in (False, True):
             with (
                 patch("kicad_tooling.hwrepo.releasing.load_config", return_value=config),
-                patch("kicad_tooling.hwrepo.releasing.subprocess.run", side_effect=execute),
+                patch(
+                    "kicad_tooling.hwrepo.release_native_runner.subprocess.run", side_effect=execute
+                ),
             ):
                 releasing.run_native(
                     self.worktree,

@@ -98,6 +98,15 @@ def test_unsupported_dnp_incomplete_duplicate_open_and_ambiguous_cases_are_uncla
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_native_occurrence_on_one_net_remains_ambiguous() -> None:
+    observed = mosfet_terminal_same_net_netlist(pair="gate-drain")
+    nets = dict(observed.nets)
+    nets["GATE_CTRL"] = (*nets["GATE_CTRL"], "Q1.2")
+
+    assert findings(lint(observed.model_copy(update={"nets": nets}), review_policy())) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_policy_can_block_disable_or_exactly_ignore_intentional_diode_connection() -> None:
     fault = mosfet_terminal_same_net_netlist(pair="gate-drain")
     fingerprint = findings(lint(fault))[0].fingerprint

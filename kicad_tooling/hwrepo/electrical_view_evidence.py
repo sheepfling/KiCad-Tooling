@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
 
 from .contract_coach_models import ContractCoachReport
-from .contracts import read_model
 from .electrical import selected_config
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
-from .electrical_charts import checked_artifact, source_receipt
+from .electrical_artifact_access import (
+    checked_artifact,
+    checked_artifact_digest,
+    read_electrical_artifact_model,
+    require_electrical_report_directory,
+    source_receipt,
+)
 from .electrical_report_models import ElectricalAnalysisReport
 from .evidence import digest
 from .netlist_contract_models import NetlistContract
 from .project_source_hashes import hash_project_sources as hashes
+from .report_receipt_access import read_report_receipt
 from .source_state_models import SourceHashInventory
 
 
@@ -59,12 +65,14 @@ def load_electrical_view_evidence(root: Path, receipt: Path) -> ElectricalViewEv
     root = root.resolve()
     source = source_receipt(root, receipt)
     report_path = source / "electrical.json"
-    analysis = read_model(report_path, ElectricalAnalysisReport)
-    report_hash = digest(report_path)
-    if Path(analysis.run_directory) != source:
-        raise ValueError("Electrical report points to another receipt")
-    requirements = checked_artifact(source, analysis, "requirements.json")
-    contract = read_model(requirements, ElectricalAnalysisContract)
+    loaded_report = read_report_receipt(report_path, ElectricalAnalysisReport)
+    analysis = loaded_report.report
+    report_hash = loaded_report.sha256
+    require_electrical_report_directory(root, source, analysis)
+    requirements = read_electrical_artifact_model(
+        source, analysis, "requirements.json", ElectricalAnalysisContract
+    )
+    contract = requirements.model
     if contract.project_id != analysis.project_id:
         raise ValueError("Analysis and requirements project IDs differ")
     recorded_source: SourceHashInventory = (
@@ -74,24 +82,36 @@ def load_electrical_view_evidence(root: Path, receipt: Path) -> ElectricalViewEv
     current_source_hashes: SourceHashInventory | None = None
     if recorded_source:
         try:
-            current_source = hashes(root, selected_config(root, analysis.project_id).source_roots)
+            config = selected_config(root, analysis.project_id)
+            source_roots = tuple(PurePosixPath(item) for item in config.source_roots)
+            current_source = hashes(root, config.source_roots)
         except (OSError, ValueError):
             source_status = "UNAVAILABLE"
         else:
-            source_status = "CURRENT" if dict(current_source) == dict(recorded_source) else "STALE"
+            recorded_project_source = {
+                path: sha256
+                for path, sha256 in recorded_source.items()
+                if any(PurePosixPath(path).is_relative_to(source_root) for source_root in source_roots)
+            }
+            source_status = (
+                "CURRENT"
+                if dict(current_source) == recorded_project_source
+                else "STALE"
+            )
             current_source_hashes = dict(current_source)
     observed: NetlistContract | None = None
     observed_hash: str | None = None
     native_hash: str | None = None
     if "netlist-evidence.json" in analysis.artifacts_sha256:
-        coach_path = checked_artifact(source, analysis, "netlist-evidence.json")
-        coach = read_model(coach_path, ContractCoachReport)
+        coach_source = read_electrical_artifact_model(
+            source, analysis, "netlist-evidence.json", ContractCoachReport
+        )
+        coach = coach_source.model
         if coach.project_id != analysis.project_id:
             raise ValueError("Observed netlist evidence belongs to another project")
-        observed_hash = digest(coach_path)
+        observed_hash = coach_source.sha256
         if coach.status == "READY_FOR_REVIEW" and coach.observed is not None:
-            native = checked_artifact(source, analysis, "netlist.xml")
-            native_hash = digest(native)
+            native_hash = checked_artifact_digest(source, analysis, "netlist.xml")
             if coach.netlist_sha256 != native_hash:
                 raise ValueError("Observed netlist digest differs from retained native artifact")
             observed = coach.observed
@@ -101,8 +121,8 @@ def load_electrical_view_evidence(root: Path, receipt: Path) -> ElectricalViewEv
         report_path=report_path,
         analysis=analysis,
         report_sha256=report_hash,
-        requirements_path=requirements,
-        requirements_sha256=digest(requirements),
+        requirements_path=requirements.path,
+        requirements_sha256=requirements.sha256,
         contract=contract,
         observed=observed,
         observed_sha256=observed_hash,

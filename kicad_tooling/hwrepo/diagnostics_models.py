@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
+
+from pydantic import model_validator
 
 from .model_primitives import NonEmptyText, RepositoryPath, StrictModel
 
@@ -18,6 +20,10 @@ class DiagnosticFinding(StrictModel):
     guide: RepositoryPath
 
 
+def _has_blocking_findings(findings: tuple[DiagnosticFinding, ...]) -> bool:
+    return any(row.severity == "BLOCKING" for row in findings)
+
+
 class DiagnosticReport(StrictModel):
     """A local coaching view; success never constitutes engineering approval."""
 
@@ -31,6 +37,14 @@ class DiagnosticReport(StrictModel):
     next_command: NonEmptyText
     follow_up_command: NonEmptyText | None = None
     run_directory: str | None = None
+
+    @model_validator(mode="after")
+    def validate_status(self) -> Self:
+        """Keep the coaching status consistent with retained blocking findings."""
+        expected = "NEEDS_WORK" if _has_blocking_findings(self.findings) else "PASS"
+        if self.status != expected:
+            raise ValueError("status must reflect whether blocking findings exist")
+        return self
 
 
 class LocalRescueReport(StrictModel):
@@ -49,3 +63,11 @@ class LocalRescueReport(StrictModel):
     omitted_checks: tuple[NonEmptyText, ...]
     next_command: NonEmptyText
     run_directory: NonEmptyText
+
+    @model_validator(mode="after")
+    def validate_local_inspection(self) -> Self:
+        """Keep the local state consistent with the retained blocking findings."""
+        expected = "NEEDS_REPAIR" if _has_blocking_findings(self.findings) else "CLEAR"
+        if self.local_inspection != expected:
+            raise ValueError("local_inspection must reflect whether blocking findings exist")
+        return self

@@ -13,8 +13,8 @@ from .cad_source_models import CadImportReport, CadSourceReport, CadSourcingRevi
 from .contracts import repo_path, write_model
 from .electrical_chart_models import ElectricalChartsReport, ElectricalChartsSuiteReport
 from .mcp_files import artifact_path, read_regular_bytes
-from .mcp_workflow import artifact_file, fresh_output, selected_project
-from .models import Digest
+from .mcp_workflow_paths import artifact_file, fresh_output, selected_project
+from .model_primitives import Digest
 
 _DIGEST: TypeAdapter[str] = TypeAdapter(Digest)
 

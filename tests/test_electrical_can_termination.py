@@ -242,6 +242,26 @@ def test_split_midpoint_capacitor_inclusive_value_boundaries_pass(value: str) ->
     assert check.status == "PASS"
 
 
+def test_midpoint_capacitor_ignores_type_only_pin_as_mapped_connectivity() -> None:
+    requirement = _split_requirement(with_midpoint_capacitor=True)
+    observed = can_termination_netlist(
+        {"R4": ("60R", "CAN_H", "CAN_TERM_MID"), "R5": ("60R", "CAN_L", "CAN_TERM_MID")},
+        midpoint_capacitor=("C1", "100pF", "CAN_TERM_MID", "GND"),
+    )
+    observed = observed.model_copy(
+        update={
+            "pin_electrical_types": {
+                **observed.pin_electrical_types,
+                "C1.3": "passive",
+            }
+        }
+    )
+
+    check = _checks(requirement, observed)["can-termination/fieldbus/local/midpoint-capacitor"]
+
+    assert check.status == "PASS"
+
+
 @pytest.mark.parametrize(
     ("fault", "detail"),
     (

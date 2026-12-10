@@ -28,6 +28,7 @@ from kicad_tooling.hwrepo.models import (
     PurchasingReport,
     ValidationSummary,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import capture_project_configuration_by_id
 from kicad_tooling.validate import hashes
 from tests import test_parts_workflow as parts_fixture
 from tests.mcp_test_support import text_content
@@ -89,14 +90,21 @@ class McpPartsTests(unittest.IsolatedAsyncioTestCase):
         (self.native / "netlist.xml").write_text(parts_fixture.NETLIST, encoding="utf-8")
         write_model(self.native / "netlist.command.json", parts_fixture.command())
         current = hashes(self.root, self.config.source_roots)
+        configuration_sources = capture_project_configuration_by_id(self.root, self.project_id)
         self.summary = ValidationSummary(
             timestamp_utc="2026-09-24T00:00:00+00:00",
             checked_commit="LOCAL_UNBOUND",
             project_id=self.project_id,
             project_kind=ProjectKind.PCB,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
             checks={
                 "source_scope": CheckEvidence(status="PASS", source_hashes=current),
                 "source_unchanged": CheckEvidence(status="PASS", source_hashes=current),
+                "project_configuration_sources": CheckEvidence(
+                    status="PASS",
+                    files=tuple(configuration_sources.source_hashes),
+                    source_hashes=configuration_sources.source_hashes,
+                ),
                 "toolchain": CheckEvidence(
                     status="PASS",
                     observed_version=self.config.kicad_version,
@@ -146,7 +154,15 @@ class McpPartsTests(unittest.IsolatedAsyncioTestCase):
             ({"allow_exports": True}, True, False),
         ):
             with self.subTest(options=options):
-                async with Client(create_server(self.root, **options), mode="legacy") as client:
+                async with Client(
+                    create_server(
+                        self.root,
+                        allow_checks=options.get("allow_checks", False),
+                        allow_edits=options.get("allow_edits", False),
+                        allow_exports=options.get("allow_exports", False),
+                    ),
+                    mode="legacy",
+                ) as client:
                     tools = {tool.name: tool for tool in (await client.list_tools()).tools}
                     self.assertEqual("prepare_parts" in tools, prepare_enabled)
                     self.assertEqual("save_parts_preferences" in tools, save_enabled)
@@ -324,7 +340,7 @@ class McpPartsTests(unittest.IsolatedAsyncioTestCase):
                     if selection == "container":
                         runner.selected_runner = "container"
                     with patch(
-                        f"kicad_tooling.hwrepo.parts_workflow.{constructor}",
+                        f"kicad_tooling.hwrepo.netlist_runner_selection.{constructor}",
                         return_value=runner,
                     ) as factory:
                         report = self.structured(

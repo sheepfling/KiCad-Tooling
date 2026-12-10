@@ -6,72 +6,157 @@ import os
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, TypeAlias
+from typing import Literal
 
-import kicad_tooling.hwrepo.models as hwrepo_models
+from kicad_tooling.hwrepo.project_models import (
+    PcbValidationContract,
+    ProjectConfig,
+    ProjectKind,
+    SchematicValidationContract,
+)
 
 from .contracts import repo_path, write_model
-from .discovery import load_config
+from .evidence import capture_source_state
 from .evidence import digest as file_digest
-from .evidence import source_state
 from .kicad_compatibility import require_cli_profile
 from .native_command import execute, svg_files, write_native_bom
+from .native_netlist_evidence import capture_native_netlist_observation
+from .native_netlist_evidence_models import NativeNetlistCapture
+from .native_project_validation_commands import (
+    ValidationContract,
+    build_native_project_commands,
+)
 from .native_project_validation_models import (
     CheckEvidence,
     NativeProjectValidationRequest,
     ValidationSummary,
 )
-from .native_report_parsing import check_netlist, check_report, read_netlist
-from .native_toolchain import cli_executable, toolchain
+from .native_report_parsing import check_netlist_contract, check_report
+from .native_toolchain import cli_executable
 from .pcb_dru_compilation import run_pcb_dru_compilation_probe
-from .project_models import ProjectConfig, ProjectKind
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    ProjectConfigurationSources,
+    capture_project_configuration_by_manifest,
+)
 from .project_source_hashes import hash_project_sources
-from .source_state_models import SourceHashInventory
-
-ValidationContract: TypeAlias = (
-    hwrepo_models.PcbValidationContract
-    | hwrepo_models.PcbOnlyValidationContract
-    | hwrepo_models.SchematicValidationContract
-    | hwrepo_models.SystemWiringValidationContract
-    | hwrepo_models.HarnessInterfaceValidationContract
+from .source_state_models import (
+    SourceHashInventory,
+    SourceState,
+    SourceStateCaptureComparison,
+    SourceStateCaptureComparisonStatus,
+    SourceStateCaptureResult,
 )
 
 
-def validate_project(root: Path, request: NativeProjectValidationRequest) -> ValidationSummary:
+def _require_validation_source(capture: SourceStateCaptureResult) -> SourceState:
+    source = capture.source
+    if source is None:
+        raise ValueError(
+            "Native project validation source capture failed: "
+            f"{capture.failure or capture.status.value}"
+        )
+    return source
+
+
+def _repository_source_capture_check(
+    before: SourceStateCaptureResult,
+    after: SourceStateCaptureResult,
+) -> tuple[SourceStateCaptureComparison, CheckEvidence]:
+    comparison = SourceStateCaptureComparison.from_results(before, after)
+    if comparison.status == SourceStateCaptureComparisonStatus.CHANGED:
+        error = "Repository source changed during native validation"
+    elif comparison.status == SourceStateCaptureComparisonStatus.STABLE:
+        error = None
+    else:
+        error = (
+            comparison.before.failure
+            or comparison.after.failure
+            or "Repository source capture could not be compared"
+        )
+    check = CheckEvidence(
+        status=(
+            "PASS" if comparison.status == SourceStateCaptureComparisonStatus.STABLE else "FAIL"
+        ),
+        error=error,
+    )
+    return comparison, check
+
+
+def validate_project(
+    root: Path,
+    request: NativeProjectValidationRequest,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> ValidationSummary:
     """Run a typed, fail-closed KiCad check for one declared configuration."""
     output = request.output
     cli = request.cli
     config_path = request.config_path
     output.mkdir(parents=True, exist_ok=False)
     root = root.resolve()
-    source_before = source_state(root)
+    source_before_capture = capture_source_state(root)
+    source_before = source_before_capture.source
     checks: dict[str, CheckEvidence] = {}
     before: SourceHashInventory = {}
     source_roots: tuple[str, ...] = ("projects",)
     config: ProjectConfig | None = None
+    configuration_sources: ProjectConfigurationSources | None = None
     profile: Literal["training", "development", "production"] | None = None
     not_for_manufacture: bool | None = None
     drc_rules_required = False
+    netlist_capture: NativeNetlistCapture | None = None
     selected_config = root / (
         Path("examples/projects/controller/project.json") if config_path is None else config_path
     )
     try:
+        source_before = _require_validation_source(source_before_capture)
         if root not in selected_config.resolve().parents:
             raise ValueError("Configuration path must remain inside the repository root")
-        config = load_config(root, selected_config)
+        if project_configuration_sources is None:
+            configuration_sources = capture_project_configuration_by_manifest(root, selected_config)
+        else:
+            selected_path = selected_config.resolve().relative_to(root).as_posix()
+            if selected_path != project_configuration_sources.entry.source.path:
+                raise ValueError(
+                    "Native validation path differs from the captured project manifest"
+                )
+            configuration_sources = project_configuration_sources
+            configuration_sources.require_current(root, label="Native validation configuration")
+        config = configuration_sources.config
+        project_configuration_selection = ProjectConfigurationSelection.from_project(
+            configuration_sources
+        )
+        checks["project_configuration_sources"] = CheckEvidence(
+            status="PASS",
+            files=tuple(configuration_sources.source_hashes),
+            source_hashes=configuration_sources.source_hashes,
+        )
         validation_contract: ValidationContract = config.validation
         from .governance_lint import lint
         from .product import check as check_product
         from .product import (
             check_harness_interface_contract,
-            check_project_netlist,
             check_system_wiring_contract,
         )
+        from .product_netlist_identity import check_project_netlist_capture
         from .repository import check_repository
 
-        governance = lint(root, [config.project_id])
-        repository = check_repository(root, (config.project_id,))
-        product_policy = check_product(root, selected_project_ids=(config.project_id,))
+        governance = lint(
+            root,
+            [config.project_id],
+            project_configuration_selection=project_configuration_selection,
+        )
+        repository = check_repository(
+            root,
+            (config.project_id,),
+            project_configuration_selection=project_configuration_selection,
+        )
+        product_policy = check_product(
+            root,
+            selected_project_ids=(config.project_id,),
+            project_configuration_selection=project_configuration_selection,
+        )
         checks["governance"] = CheckEvidence(
             status=governance.status,
             error="; ".join(governance.issues) if governance.issues else None,
@@ -96,7 +181,7 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
             raise ValueError(
                 f"Repository preflight failed: {governance.issues}; {repository.issues}; {product_policy.issues}"
             )
-        declared_toolchain = toolchain(root, config.toolchain_id)
+        declared_toolchain = configuration_sources.toolchain
         require_cli_profile(declared_toolchain)
         if (
             config.kicad_version != declared_toolchain.kicad_version
@@ -131,146 +216,21 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
             image=config.image,
         )
         base = repo_path(root, config.project)
-        commands: dict[str, tuple[str, ...]] = {}
-        if config.kind is ProjectKind.PCB:
-            validation = validation_contract
-            if not isinstance(validation, hwrepo_models.PcbValidationContract):
-                raise ValueError("PCB project requires a PCB validation contract")
-            commands.update(
-                {
-                    "erc": (
-                        "sch",
-                        "erc",
-                        "--format",
-                        "json",
-                        "--severity-all",
-                        "--exit-code-violations",
-                        "--output",
-                        str(output / "erc.json"),
-                        str(base.with_suffix(".kicad_sch")),
-                    ),
-                    "schematic_svg": (
-                        "sch",
-                        "export",
-                        "svg",
-                        "--output",
-                        str(output / "schematic"),
-                        str(base.with_suffix(".kicad_sch")),
-                    ),
-                    "drc": (
-                        "pcb",
-                        "drc",
-                        "--format",
-                        "json",
-                        "--severity-all",
-                        "--exit-code-violations",
-                        "--schematic-parity",
-                        "--refill-zones",
-                        "--output",
-                        str(output / "drc.json"),
-                        str(base.with_suffix(".kicad_pcb")),
-                    ),
-                    "netlist": (
-                        "sch",
-                        "export",
-                        "netlist",
-                        "--format",
-                        "kicadxml",
-                        "--output",
-                        str(output / "netlist.xml"),
-                        str(base.with_suffix(".kicad_sch")),
-                    ),
-                    "pcb_svg": (
-                        "pcb",
-                        "export",
-                        "svg",
-                        "--layers",
-                        "F.Cu,F.SilkS,Edge.Cuts,Cmts.User",
-                        "--output",
-                        str(output / "pcb.svg"),
-                        str(base.with_suffix(".kicad_pcb")),
-                    ),
-                }
-            )
-        elif config.kind is ProjectKind.PCB_ONLY:
-            validation = validation_contract
-            if not isinstance(validation, hwrepo_models.PcbOnlyValidationContract):
-                raise ValueError("PCB-only project requires a PCB-only validation contract")
-            commands.update(
-                {
-                    "drc": (
-                        "pcb",
-                        "drc",
-                        "--format",
-                        "json",
-                        "--severity-all",
-                        "--exit-code-violations",
-                        "--refill-zones",
-                        "--output",
-                        str(output / "drc.json"),
-                        str(base.with_suffix(".kicad_pcb")),
-                    ),
-                    "pcb_svg": (
-                        "pcb",
-                        "export",
-                        "svg",
-                        "--layers",
-                        "F.Cu,F.SilkS,Edge.Cuts,Cmts.User",
-                        "--output",
-                        str(output / "pcb.svg"),
-                        str(base.with_suffix(".kicad_pcb")),
-                    ),
-                }
-            )
-        else:
-            commands.update(
-                {
-                    "erc": (
-                        "sch",
-                        "erc",
-                        "--format",
-                        "json",
-                        "--severity-all",
-                        "--exit-code-violations",
-                        "--output",
-                        str(output / "erc.json"),
-                        str(base.with_suffix(".kicad_sch")),
-                    ),
-                    "schematic_svg": (
-                        "sch",
-                        "export",
-                        "svg",
-                        "--output",
-                        str(output / "schematic"),
-                        str(base.with_suffix(".kicad_sch")),
-                    ),
-                }
-            )
+        commands = build_native_project_commands(base, output, config, validation_contract)
         if config.kind is ProjectKind.SYSTEM_WIRING:
-            check_system_wiring_contract(root, config)
+            check_system_wiring_contract(
+                root,
+                config,
+                project_configuration_selection=project_configuration_selection,
+            )
             checks["system_contract"] = CheckEvidence(status="PASS")
         elif config.kind is ProjectKind.HARNESS_INTERFACE:
-            check_harness_interface_contract(root, config)
+            check_harness_interface_contract(
+                root,
+                config,
+                project_configuration_selection=project_configuration_selection,
+            )
             checks["harness_contract"] = CheckEvidence(status="PASS")
-        if (
-            config.kind in {ProjectKind.PCB, ProjectKind.SCHEMATIC}
-            or config.electrical is not None
-            or config.component_identity.required
-            or (
-                isinstance(validation_contract, hwrepo_models.SchematicValidationContract)
-                and validation_contract.components
-            )
-        ):
-            commands["netlist"] = (
-                "sch",
-                "export",
-                "netlist",
-                "--format",
-                "kicadxml",
-                "--output",
-                str(output / "netlist.xml"),
-                str(base.with_suffix(".kicad_sch")),
-            )
         for name, arguments in commands.items():
             command = execute((executable, *arguments), root, output, name)
             evidence = CheckEvidence(status="FAIL", returncode=command.returncode)
@@ -305,20 +265,21 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
                     if not isinstance(
                         validation,
                         (
-                            hwrepo_models.PcbValidationContract,
-                            hwrepo_models.SchematicValidationContract,
+                            PcbValidationContract,
+                            SchematicValidationContract,
                         ),
                     ):
                         raise ValueError("Netlist check requires an electrical component contract")
-                    check_netlist(output / "netlist.xml", validation)
+                    netlist_observation = capture_native_netlist_observation(output / "netlist.xml")
+                    netlist_capture = netlist_observation.capture
+                    observed_netlist = netlist_observation.netlist
+                    check_netlist_contract(observed_netlist, validation)
                     if config.electrical is not None:
                         from .electrical import grounding_checks, load_analysis
 
                         electrical = load_analysis(root, config)
                         if electrical is not None:
-                            ground = grounding_checks(
-                                electrical.grounding, read_netlist(output / "netlist.xml")
-                            )
+                            ground = grounding_checks(electrical.grounding, observed_netlist)
                             failures = [
                                 row.detail
                                 for row in ground
@@ -328,8 +289,11 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
                                 status="FAIL" if failures else "PASS",
                                 error="; ".join(failures) if failures else None,
                             )
-                    identity = check_project_netlist(
-                        root, config.project_id, output / "netlist.xml"
+                    identity = check_project_netlist_capture(
+                        root,
+                        config.project_id,
+                        netlist_capture,
+                        project_configuration_selection=project_configuration_selection,
                     )
                     disposition = (
                         "NOT FOR MANUFACTURE"
@@ -390,6 +354,12 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
     except (OSError, ValueError) as exc:
         checks["preflight"] = CheckEvidence(status="FAIL", error=str(exc))
 
+    source_capture, source_capture_check = _repository_source_capture_check(
+        source_before_capture,
+        capture_source_state(root),
+    )
+    checks["repository_source_capture"] = source_capture_check
+
     try:
         after = hash_project_sources(root, source_roots)
         checks["source_unchanged"] = CheckEvidence(
@@ -399,7 +369,34 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
     except (OSError, ValueError) as exc:
         checks["source_unchanged"] = CheckEvidence(status="FAIL", error=str(exc))
 
-    required = {"source_scope", "toolchain", "source_unchanged"}
+    if configuration_sources is None:
+        checks["project_configuration_sources"] = CheckEvidence(
+            status="FAIL",
+            error="Project configuration sources were not captured",
+        )
+    else:
+        try:
+            configuration_sources.require_current(root)
+            checks["project_configuration_sources"] = CheckEvidence(
+                status="PASS",
+                files=tuple(configuration_sources.source_hashes),
+                source_hashes=configuration_sources.source_hashes,
+            )
+        except (OSError, ValueError) as exc:
+            checks["project_configuration_sources"] = CheckEvidence(
+                status="FAIL",
+                error=str(exc),
+                files=tuple(configuration_sources.source_hashes),
+                source_hashes=configuration_sources.source_hashes,
+            )
+
+    required = {
+        "source_scope",
+        "toolchain",
+        "source_unchanged",
+        "repository_source_capture",
+        "project_configuration_sources",
+    }
     if config is not None and config.kind is ProjectKind.PCB:
         required.update({"erc", "schematic_svg", "drc", "netlist", "pcb_svg"})
     elif config is not None and config.kind is ProjectKind.PCB_ONLY:
@@ -421,11 +418,28 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
             or config.electrical is not None
             or config.component_identity.required
             or (
-                isinstance(final_validation, hwrepo_models.SchematicValidationContract)
+                isinstance(final_validation, SchematicValidationContract)
                 and final_validation.components
             )
         ):
             required.add("netlist")
+    artifact_hashes = {
+        path.relative_to(output).as_posix(): file_digest(path)
+        for path in sorted(output.rglob("*"))
+        if path.is_file()
+    }
+    if (
+        netlist_capture is not None
+        and artifact_hashes.get("netlist.xml") != netlist_capture.sha256
+        and "netlist" in checks
+    ):
+        checks["netlist"] = checks["netlist"].model_copy(
+            update={
+                "status": "FAIL",
+                "error": "Native netlist artifact changed after its source-bound checks",
+                "identity_status": None,
+            }
+        )
     status = (
         "PASS"
         if required.issubset(checks)
@@ -433,25 +447,40 @@ def validate_project(root: Path, request: NativeProjectValidationRequest) -> Val
         else "FAIL"
     )
     summary = ValidationSummary(
+        schema_version="2" if configuration_sources is not None else "1",
         timestamp_utc=datetime.now(UTC).isoformat(),
-        checked_commit=source_before.commit or "LOCAL_UNBOUND",
-        source=source_before.model_copy(
-            update={
-                "clean": source_before.clean and source_state(root) == source_before,
-            }
+        checked_commit=(
+            source_before.commit or "LOCAL_UNBOUND"
+            if source_before is not None
+            else f"SOURCE_CAPTURE_{source_before_capture.status.value}"
         ),
+        source=(
+            None
+            if source_before is None
+            else source_before.model_copy(
+                update={
+                    "clean": source_before.clean
+                    and source_capture.status == SourceStateCaptureComparisonStatus.STABLE,
+                }
+            )
+        ),
+        source_capture=source_capture,
         project_id=None if config is None else config.project_id,
         pr_head_commit=os.environ.get("PR_HEAD_SHA"),
         assurance_profile=profile,
         not_for_manufacture=not_for_manufacture,
         project_kind=None if config is None else config.kind,
+        toolchains_catalog_source=(
+            None
+            if configuration_sources is None
+            else configuration_sources.toolchains_catalog_source
+        ),
+        project_configuration_identity=(
+            None if configuration_sources is None else configuration_sources.identity
+        ),
         checks=checks,
         status=status,
-        artifacts_sha256={
-            path.relative_to(output).as_posix(): file_digest(path)
-            for path in sorted(output.rglob("*"))
-            if path.is_file()
-        },
+        artifacts_sha256=artifact_hashes,
     )
     write_model(output / "summary.json", summary)
     return summary

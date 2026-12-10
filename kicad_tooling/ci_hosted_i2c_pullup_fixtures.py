@@ -15,13 +15,13 @@ from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_model, write_model
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.electrical import selected_config
 from .hwrepo.electrical_report_models import ElectricalCheck
 from .hwrepo.evidence import digest
 from .hwrepo.i2c_pullup_contract import i2c_pullup_checks
 from .hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
 from .hwrepo.i2c_pullup_models import I2cPullupAnalysis
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.resistor_paths import visible_resistor_pullups

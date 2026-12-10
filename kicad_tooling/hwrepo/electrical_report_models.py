@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Annotated, Literal, TypeAlias
 
-from pydantic import Field, PlainSerializer, field_serializer, model_validator
+from pydantic import Field, PlainSerializer, model_validator
 
 from .command_evidence_models import CommandEvidence
 from .model_primitives import (
@@ -17,10 +17,12 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .project_configuration_identity_models import ProjectConfigurationIdentity
 from .source_state_models import (
     SerializedPathDigestInventory,
     SourceHashInventory,
     SourceState,
+    freeze_path_digest_inventory,
 )
 
 ElectricalInputBindingRole = Literal[
@@ -105,19 +107,35 @@ class ElectricalCheck(StrictModel):
 
 
 class ElectricalAnalysisReport(StrictModel):
-    schema_version: Literal["1"] = "1"
+    schema_version: Literal["1", "2"] = "1"
     lane: Literal["ELECTRICAL_ANALYSIS"] = "ELECTRICAL_ANALYSIS"
     build_authorized: Literal[False] = False
     project_id: Identifier
     source: SourceState | None = None
+    project_configuration_identity: ProjectConfigurationIdentity | None = None
     status: Literal["PASS", "FAIL", "NOT_CONFIGURED"]
-    run_directory: str = ""
+    run_directory: Annotated[
+        str,
+        Field(
+            description="Capture-time directory for local navigation; it may change when a checkout moves."
+        ),
+    ] = ""
+    repository_receipt_directory: Annotated[
+        RepositoryPath | None,
+        Field(
+            description="Portable repository-relative identity of the directory holding this receipt."
+        ),
+    ] = None
     input_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     commands: ElectricalCommandInventory = Field(default_factory=dict)
     checks: tuple[ElectricalCheck, ...]
     limits: tuple[str, ...] = (
-        "Grounding covers declared schematic pins; copper return paths and physical bonds need review.",
+        (
+            "Grounding compares declared schematic-domain pins and requires native-identified "
+            "ground/return pins to be mapped or exactly excepted; copper return paths and "
+            "physical bonds need review."
+        ),
         "PCB return paths report native pad/zone connectivity and declared net ties; they do not prove manufactured continuity or first-article acceptance.",
         "Pin relationships compare schematic nets; net ties and physical continuity need separate review.",
         (
@@ -164,6 +182,13 @@ class ElectricalAnalysisReport(StrictModel):
 
     @model_validator(mode="after")
     def freeze_report_indexes(self) -> ElectricalAnalysisReport:
+        identity = self.project_configuration_identity
+        if self.schema_version == "2" and identity is None:
+            raise ValueError("Electrical report schema 2 requires project configuration identity")
+        if identity is not None and identity.project_id != self.project_id:
+            raise ValueError(
+                "Electrical report project configuration identity names another project"
+            )
         object.__setattr__(self, "input_sha256", MappingProxyType(dict(self.input_sha256)))
         object.__setattr__(self, "artifacts_sha256", MappingProxyType(dict(self.artifacts_sha256)))
         object.__setattr__(self, "commands", MappingProxyType(dict(self.commands)))
@@ -193,18 +218,12 @@ class ElectricalInputInventory(StrictModel):
     build_authorized: Literal[False] = False
     project_id: Identifier
     run_directory: NonEmptyText
-    source_sha256: Mapping[RepositoryPath, Digest]
-    model_sha256: Mapping[RepositoryPath, Digest]
+    source_sha256: SerializedPathDigestInventory
+    model_sha256: SerializedPathDigestInventory
     next_actions: tuple[NonEmptyText, ...]
 
     @model_validator(mode="after")
     def freeze_hash_inventories(self) -> ElectricalInputInventory:
-        object.__setattr__(self, "source_sha256", MappingProxyType(dict(self.source_sha256)))
-        object.__setattr__(self, "model_sha256", MappingProxyType(dict(self.model_sha256)))
+        object.__setattr__(self, "source_sha256", freeze_path_digest_inventory(self.source_sha256))
+        object.__setattr__(self, "model_sha256", freeze_path_digest_inventory(self.model_sha256))
         return self
-
-    @field_serializer("source_sha256", "model_sha256", when_used="json")
-    def serialize_hash_inventories(
-        self, value: SourceHashInventory
-    ) -> dict[RepositoryPath, Digest]:
-        return dict(value)

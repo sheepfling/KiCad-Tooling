@@ -13,6 +13,11 @@ from kicad_tooling.hwrepo.design_lint_pcb_component_inventory_candidates import 
     pcb_component_inventory_candidates,
 )
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_report_status_models import (
+    ProjectInspectionAbortEvidence,
+    ReportStatusBasis,
+    ReportStatusCause,
+)
 from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy
@@ -54,7 +59,7 @@ def test_appended_candidate_sources_require_an_active_catalog_rule(
     with pytest.raises(ValueError, match="candidates emit rules absent from the active catalog"):
         evaluate(
             "synthetic-candidate-catalog",
-            coach(observed()),
+            coach(observed(), project_id="synthetic-candidate-catalog"),
             DesignLintPolicy(),
             pcb_native_drc_candidates=native_candidates,
         )
@@ -75,7 +80,10 @@ def test_duplicate_candidate_identity_blocks_disposition(ignored: bool) -> None:
         )
     )
     report = evaluate(
-        "duplicate-candidate", coach(netlist), policy, pcb_native_drc_candidates=(duplicate,)
+        "duplicate-candidate",
+        coach(netlist, project_id="duplicate-candidate"),
+        policy,
+        pcb_native_drc_candidates=(duplicate,),
     )
     assert report.status == "BLOCKED"
     assert key in report.issues[0]
@@ -89,13 +97,17 @@ def test_duplicate_candidate_identity_blocks_disposition(ignored: bool) -> None:
 
 def test_duplicate_disposition_retains_peer_and_mapped_coverage() -> None:
     netlist = i2c_netlist(pullups=())
-    normal = evaluate("duplicate-candidate", coach(netlist), DesignLintPolicy())
+    normal = evaluate(
+        "duplicate-candidate",
+        coach(netlist, project_id="duplicate-candidate"),
+        DesignLintPolicy(),
+    )
     duplicate = next(
         item for item in candidates(netlist) if item.rule_id == "bus.i2c_missing_pullup"
     )
     report = evaluate(
         "duplicate-candidate",
-        coach(netlist),
+        coach(netlist, project_id="duplicate-candidate"),
         DesignLintPolicy(),
         pcb_native_drc_candidates=(duplicate,),
     )
@@ -132,6 +144,44 @@ def test_empty_blocked_report_is_not_presented_as_a_complete_finding_list() -> N
     assert phrase not in text_report(complete)
 
 
+def test_partial_blocked_report_warns_even_when_it_retains_findings() -> None:
+    project_id = "partial-blocked-findings"
+    complete = evaluate(
+        project_id,
+        coach(i2c_netlist(pullups=()), project_id=project_id),
+        DesignLintPolicy(),
+    )
+    assert complete.findings
+    issue = "Inspection stopped after collecting only part of the candidate set"
+    blocked = DesignLintReport.model_validate(
+        {
+            **complete.model_dump(mode="python"),
+            "status": "BLOCKED",
+            "issues": (issue,),
+            "status_basis": ReportStatusBasis(
+                causes=(
+                    ReportStatusCause(
+                        code="project_inspection_aborted",
+                        issue_indexes=(0,),
+                        project_inspection_abort=ProjectInspectionAbortEvidence(
+                            stage="report_evaluation",
+                            exception_kind="ValueError",
+                        ),
+                    ),
+                )
+            ).model_dump(mode="python"),
+        }
+    )
+
+    rendered = text_report(blocked)
+
+    assert blocked.status == "BLOCKED"
+    assert blocked.findings == complete.findings
+    assert "Findings: unavailable or incomplete because evaluation is blocked" in rendered
+    assert issue in rendered
+    assert blocked.findings[0].subject in rendered
+
+
 def test_duplicate_inventory_candidate_preserves_blocked_evidence() -> None:
     netlist = pcb_netlist(components={"U1": "Package_SO:SOIC-8"})
     coverage = complete_report(
@@ -140,7 +190,7 @@ def test_duplicate_inventory_candidate_preserves_blocked_evidence() -> None:
     (candidate,) = pcb_component_inventory_candidates(coverage)
     report = evaluate(
         "duplicate-inventory",
-        pcb_coach(netlist),
+        pcb_coach(netlist, project_id="duplicate-inventory"),
         DesignLintPolicy(),
         pcb_component_inventory_coverage=coverage,
         pcb_native_drc_candidates=(candidate,),
@@ -170,7 +220,10 @@ def test_wrong_ignore_with_inventory_preserves_blocked_evidence() -> None:
         )
     )
     report = evaluate(
-        "wrong-ignore", pcb_coach(netlist), policy, pcb_component_inventory_coverage=coverage
+        "wrong-ignore",
+        pcb_coach(netlist, project_id="wrong-ignore"),
+        policy,
+        pcb_component_inventory_coverage=coverage,
     )
     assert report.status == "BLOCKED"
     assert report.pcb_component_inventory == coverage

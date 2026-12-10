@@ -23,6 +23,7 @@ TYPED_SIGNAL_RULES = frozenset(
         "bus.ethernet_signal_on_named_rail",
         "bus.ethernet_management_signal_on_named_rail",
         "bus.usb_signal_on_named_rail",
+        "bus.usb_c_cc_signal_on_named_rail",
         "bus.rs485_signal_on_named_rail",
         "bus.usb_c_sbu_signal_on_named_rail",
     }

@@ -116,6 +116,7 @@ class SerialPeerReferenceCoverageTests:
 
         legacy_payload = incomplete_coverage.model_dump()
         legacy_payload.pop("link_entries")
+        legacy_payload.pop("candidate_sources")
         assert (
             SerialPeerReferenceCoverageReport.model_validate(legacy_payload).link_entries
         ) is None
@@ -150,6 +151,7 @@ class SerialPeerReferenceCoverageTests:
         payload = report(serial_reference_netlist()).model_dump()
         payload["schema_version"] = "1"
         payload.pop("serial_peer_reference_coverage")
+        payload.pop("status_basis")
 
         legacy = DesignLintReport.model_validate(payload)
 

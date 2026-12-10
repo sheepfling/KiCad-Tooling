@@ -28,6 +28,7 @@ from tests.design_lint_fixtures.connector_coverage import (
 pytestmark = [
     pytest.mark.connector_lint,
     pytest.mark.design_lint,
+    pytest.mark.power_lint,
 ]
 
 

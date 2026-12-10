@@ -9,7 +9,7 @@ from hashlib import sha256
 from .ci_hosted_support import HostedLog
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
-from .hwrepo.models import DesignLintPolicy
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.netlist_contract_models import NetlistContract
 
 
@@ -32,6 +32,7 @@ def validate_usb_unmapped_topology_fixtures(
             "U2",
             "split_endpoint_nets",
             "J1 / U1: unmapped USB multi-pin topology port 1 (U2)",
+            ("GND", "GND"),
         ),
         (
             "protection-shunt-split-reference",
@@ -39,9 +40,10 @@ def validate_usb_unmapped_topology_fixtures(
             "U6",
             "shared_data_net_attachment",
             "J1 / U1: unmapped USB multi-pin data attachment port 1 (U6)",
+            ("USB_GND", "BOARD_GND"),
         ),
     )
-    for case, stage, component, topology, expected_subject in cases:
+    for case, stage, component, topology, expected_subject, expected_reference_nets in cases:
         observed = observed_contracts[(case, "first")]
         report = evaluate(
             f"synthetic-usb-unmapped-{component.casefold()}",
@@ -66,6 +68,11 @@ def validate_usb_unmapped_topology_fixtures(
             or len(unsupported) != 1
             or unsupported[0].topology != topology
             or unsupported[0].component_reference != component
+            or (
+                unsupported[0].connector_reference_net,
+                unsupported[0].phy_reference_net,
+            )
+            != expected_reference_nets
             or len(findings) != 1
             or findings[0].subject != expected_subject
             or any(
@@ -108,6 +115,7 @@ def validate_usb_unmapped_topology_fixtures(
             lint_status=report.status,
             supported_data_paths=coverage.supported_data_path_count,
             unsupported_component_references=component,
+            endpoint_reference_nets="/".join(expected_reference_nets),
             usb_reference_findings="none",
             usb_unmapped_topology_findings=findings[0].subject,
         )

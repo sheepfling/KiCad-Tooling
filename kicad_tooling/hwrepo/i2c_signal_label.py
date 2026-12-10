@@ -9,16 +9,14 @@ from .design_lint_signal_label_role_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 
 RULE_ID = "bus.i2c_signal_label_role_mismatch"
 
 
 def i2c_signal_label_role_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
     """Find fitted SDA/SCL pins whose unique named net identifies the other role."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin, set()).add(net)
+    nets_by_pin = netlist_exact_pin_net_index(observed)
 
     functions = {
         pin: role
@@ -31,7 +29,7 @@ def i2c_signal_label_role_candidates(observed: NetlistContract) -> tuple[Candida
         reference, separator, _number = pin.rpartition(".")
         if not separator or reference.casefold() in dnp_references:
             continue
-        assigned_nets = nets_by_pin.get(pin, set())
+        assigned_nets = nets_by_pin.get(pin, frozenset())
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))

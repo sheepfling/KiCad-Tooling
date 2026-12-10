@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .connector_comparison_scope_types import ConnectorComparisonScope, ConnectorComparisonScopes
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 SIGNAL_ELECTRICAL_TYPES = frozenset(
@@ -41,6 +42,7 @@ class ConnectorFootprintPeerPinScanSource:
     observed: NetlistContract
     declared_references: tuple[str, ...]
     peer_assignment_groups: ConnectorComparisonScopes | None
+    netlist_sha256: Digest | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "declared_references", tuple(self.declared_references))
@@ -49,6 +51,15 @@ class ConnectorFootprintPeerPinScanSource:
             "peer_assignment_groups",
             _freeze_peer_assignment_groups(self.peer_assignment_groups),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorFootprintPeerPinRoleMetadata:
+    """One native pin's exact function and electrical-type text."""
+
+    pin: str
+    function: str | None
+    electrical_type: str | None
 
 
 @dataclass(frozen=True, slots=True)

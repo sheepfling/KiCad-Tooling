@@ -28,6 +28,7 @@ class ConnectorNetlistOverrides(TypedDict, total=False):
     values: dict[str, str]
     footprints: dict[str, str]
     pin_two_nets: tuple[str | None, ...]
+    pin_one_nets: tuple[str | None, ...]
     pin_functions: dict[str, str | None]
     pin_electrical_types: dict[str, str | None]
     pin_inventories: dict[str, tuple[str, ...] | None]
@@ -43,6 +44,7 @@ def connector_netlist(
     values: Mapping[str, str] | None = None,
     footprints: Mapping[str, str] | None = None,
     pin_two_nets: tuple[str | None, ...] = ("GND", None),
+    pin_one_nets: tuple[str | None, ...] | None = None,
     pin_functions: Mapping[str, str | None] | None = None,
     pin_electrical_types: Mapping[str, str | None] | None = None,
     pin_inventories: Mapping[str, tuple[str, ...] | None] | None = None,
@@ -51,6 +53,10 @@ def connector_netlist(
 ) -> NetlistContract:
     if len(references) != len(pin_two_nets):
         raise ValueError("Each connector needs one pin-two net case")
+    if pin_one_nets is None:
+        pin_one_nets = tuple("DATA" for _ in references)
+    if len(references) != len(pin_one_nets):
+        raise ValueError("Each connector needs one pin-one net case")
     symbols = symbols or {
         reference: f"Synthetic:PortAlias{index}"
         for index, reference in enumerate(references, start=1)
@@ -72,7 +78,10 @@ def connector_netlist(
     }
     pin_inventories = pin_inventories or {reference: ("1", "2") for reference in references}
 
-    nets: dict[str, tuple[str, ...]] = {"DATA": tuple(f"{reference}.1" for reference in references)}
+    nets: dict[str, tuple[str, ...]] = {}
+    for reference, net in zip(references, pin_one_nets, strict=True):
+        if net is not None:
+            nets[net] = (*nets.get(net, ()), f"{reference}.1")
     for reference, net in zip(references, pin_two_nets, strict=True):
         if net is not None:
             nets[net] = (*nets.get(net, ()), f"{reference}.2")

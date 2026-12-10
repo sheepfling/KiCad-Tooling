@@ -20,9 +20,23 @@ from kicad_tooling.hwrepo.schematic_geometry_models import (
     SchematicGeometryCoverage,
     SchematicGeometrySourceBinding,
 )
-from kicad_tooling.hwrepo.schematic_geometry_source import schematic_root, schematic_scalar
+from kicad_tooling.hwrepo.schematic_geometry_source import (
+    schematic_root,
+    schematic_scalar,
+    source_tree_sha256,
+)
+from tests.mcp_parity_support import parity_native_evidence, parity_workspace
 
 FIXTURES = Path(__file__).parent / "fixtures/findings_view"
+
+
+def prepare_findings_view_evidence(tmp_path: Path) -> tuple[Path, Path]:
+    """Create one public-template workspace with retained native review inputs."""
+    root, island, _ = parity_workspace(tmp_path)
+    select_schematic_geometry_toolchain(island)
+    native = parity_native_evidence(root, island)
+    add_native_review(root, native)
+    return root, native
 
 
 def select_schematic_geometry_toolchain(island: Path) -> None:
@@ -148,7 +162,7 @@ def add_lint_snapshot(root: Path, native: Path, *, sheet_path: str | None = None
             status="COMPLETE",
             source_path=schematic,
             source_sha256=sources[schematic],
-            source_tree_sha256=sources[schematic],
+            source_tree_sha256=source_tree_sha256({schematic: sources[schematic]}),
             source_bindings=(binding,),
             netlist_sha256=netlist,
             kicad_version=config.kicad_version,

@@ -16,6 +16,10 @@ from .model_primitives import (
     StrictModel,
     UsbDataPortGroup,
 )
+from .usb_peer_reference_candidate_models import (
+    UsbPeerReferenceCandidateSource,
+    usb_peer_reference_candidate_path_identity,
+)
 from .usb_peer_unsupported_models import UsbPeerUnsupportedMultiPinPathCoverage
 
 
@@ -332,10 +336,13 @@ class UsbPeerReferenceCoverageReport(StrictModel):
     separate_reference_path_count: NonNegativeCount = 0
     mapped_separate_reference_path_count: NonNegativeCount = 0
     candidate_group_count: NonNegativeCount = 0
+    candidate_sources: tuple[UsbPeerReferenceCandidateSource, ...] | None = None
     unsupported_multi_pin_paths: tuple[UsbPeerUnsupportedMultiPinPathCoverage, ...] | None = None
 
     @model_validator(mode="after")
     def counts_match_scope(self) -> UsbPeerReferenceCoverageReport:
+        if self.candidate_sources is not None and self.path_entries is None:
+            raise ValueError("USB candidate sources require retained path coverage entries")
         if self.endpoint_groups is not None:
             group_keys = {
                 (
@@ -410,6 +417,31 @@ class UsbPeerReferenceCoverageReport(StrictModel):
                 for item in self.path_entries
             ):
                 raise ValueError("USB review candidates must match path coverage entries")
+            if self.candidate_sources is not None:
+                expected_candidate_paths = tuple(
+                    usb_peer_reference_candidate_path_identity(
+                        connector_reference=item.connector_reference,
+                        phy_reference=item.phy_reference,
+                        connector_reference_net=item.connector_reference_net,
+                        phy_reference_net=item.phy_reference_net,
+                        connector_signal_family=item.data_path.connector_signal_family,
+                        phy_signal_family=item.data_path.phy_signal_family,
+                        port_group=item.data_path.port_group,
+                    )
+                    for item in self.path_entries
+                    if item.reference_disposition == "SEPARATE_REFERENCE_REVIEW"
+                )
+                actual_candidate_paths = tuple(
+                    item.path.identity for item in self.candidate_sources
+                )
+                if actual_candidate_paths != expected_candidate_paths:
+                    raise ValueError("USB candidate sources must match retained path coverage")
+                if any(
+                    (self.usb_data_path_map_sha256 is None)
+                    != (item.reference_policy_state == "no_data_path_map")
+                    for item in self.candidate_sources
+                ):
+                    raise ValueError("USB candidate policy state must match the retained map hash")
         if self.unsupported_multi_pin_paths is not None:
             unsupported_keys = tuple(
                 (

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from fractions import Fraction
 from itertools import pairwise
 from math import isqrt
 
 from .pcb_connectivity_observations import (
+    PcbTrackObservation,
     PcbViaObservation,
     PcbZoneFilledIslandObservation,
 )
@@ -20,6 +22,7 @@ from .pcb_reference_plane_models import (
 Point = tuple[int, int]
 RationalPoint = tuple[Fraction, Fraction]
 Ring = tuple[Point, ...]
+ParameterInterval = tuple[Fraction, Fraction]
 
 
 def _cross(first: Point, second: Point) -> int:
@@ -93,13 +96,16 @@ def _covered_fraction(
     start: Point,
     end: Point,
     islands: tuple[PcbZoneFilledIslandObservation, ...],
-) -> Fraction:
-    """Measure the share of one straight track centerline inside a union of zones."""
+    excluded_intervals: tuple[ParameterInterval, ...] = (),
+) -> Fraction | None:
+    """Measure coverage after any explicitly authorized intervals are removed."""
     route = (end[0] - start[0], end[1] - start[1])
     if route == (0, 0):
-        return Fraction(0)
+        return None
     rings = tuple(ring for island in islands for ring in (island.outline_nm, *island.holes_nm))
     boundaries = {Fraction(0), Fraction(1)}
+    for low, high in excluded_intervals:
+        boundaries.update((low, high))
     for ring in rings:
         for index, first in enumerate(ring):
             boundaries.update(
@@ -107,17 +113,24 @@ def _covered_fraction(
             )
     ordered = sorted(boundaries)
     covered = Fraction(0)
+    measured = Fraction(0)
     for low, high in pairwise(ordered):
         if low == high:
             continue
         midpoint = (low + high) / 2
+        if any(
+            excluded_low <= midpoint <= excluded_high
+            for excluded_low, excluded_high in excluded_intervals
+        ):
+            continue
         point = (
             Fraction(start[0]) + midpoint * route[0],
             Fraction(start[1]) + midpoint * route[1],
         )
+        measured += high - low
         if any(_island_contains(point, island) for island in islands):
             covered += high - low
-    return covered
+    return None if measured == 0 else covered / measured
 
 
 def _adjacent_layers(copper_layers: tuple[str, ...], signal_layer: str) -> tuple[str, ...]:
@@ -146,6 +159,103 @@ def _via_spans_layer(
     if start is None or end is None or target is None:
         return False
     return min(start, end) <= target <= max(start, end)
+
+
+def _centered_regular_clearance_hole(hole: Ring, center: Point) -> bool:
+    """Recognize a convex, center-aligned near-circle from native zone vertices."""
+    if len(hole) < 12 or len(set(hole)) != len(hole):
+        return False
+    xs, ys = tuple(point[0] for point in hole), tuple(point[1] for point in hole)
+    if min(xs) + max(xs) != 2 * center[0] or min(ys) + max(ys) != 2 * center[1]:
+        return False
+    radii_squared = tuple(
+        (point[0] - center[0]) ** 2 + (point[1] - center[1]) ** 2 for point in hole
+    )
+    minimum, maximum = min(radii_squared), max(radii_squared)
+    if minimum == 0 or maximum * 50 > minimum * 51:
+        return False
+
+    turns = tuple(
+        _cross(
+            (following[0] - point[0], following[1] - point[1]),
+            (after_following[0] - following[0], after_following[1] - following[1]),
+        )
+        for point, following, after_following in zip(
+            hole, (*hole[1:], hole[0]), (*hole[2:], *hole[:2]), strict=True
+        )
+    )
+    nonzero_turns = tuple(value for value in turns if value)
+    positive_turn = sum(value for value in nonzero_turns if value > 0)
+    negative_turn = -sum(value for value in nonzero_turns if value < 0)
+    if not nonzero_turns or positive_turn == negative_turn:
+        return False
+    orientation = 1 if positive_turn > negative_turn else -1
+    rounding_tolerance = max(abs(value) for value in nonzero_turns) // 1000
+    return all(value * orientation >= -rounding_tolerance for value in turns)
+
+
+def _segment_ring_intervals(start: Point, end: Point, ring: Ring) -> tuple[ParameterInterval, ...]:
+    """Return exact parameter intervals whose midpoints lie inside one ring."""
+    route = (end[0] - start[0], end[1] - start[1])
+    boundaries = {Fraction(0), Fraction(1)}
+    for index, first in enumerate(ring):
+        boundaries.update(
+            _segment_edge_parameters(start, end, first, ring[(index + 1) % len(ring)])
+        )
+    ordered = sorted(boundaries)
+    intervals: list[ParameterInterval] = []
+    for low, high in pairwise(ordered):
+        if low == high:
+            continue
+        midpoint = (low + high) / 2
+        point = (
+            Fraction(start[0]) + midpoint * route[0],
+            Fraction(start[1]) + midpoint * route[1],
+        )
+        if _ring_contains(point, ring):
+            intervals.append((low, high))
+    return tuple(intervals)
+
+
+def _centered_endpoint_via_clearance_intervals(
+    track: PcbTrackObservation,
+    islands: tuple[PcbZoneFilledIslandObservation, ...],
+    vias_by_id: Mapping[str, PcbViaObservation],
+    copper_layers: tuple[str, ...],
+    reference_layer: str,
+) -> tuple[tuple[str, ParameterInterval], ...]:
+    """Find unique centered round holes at exact signal-via track endpoints."""
+    if track.net is None:
+        return ()
+    intervals: list[tuple[str, ParameterInterval]] = []
+    endpoints = (
+        ("start", track.start_nm, track.start_vias),
+        ("end", track.end_nm, track.end_vias),
+    )
+    for endpoint, point, via_ids in endpoints:
+        candidates: list[tuple[str, ParameterInterval]] = []
+        if len(via_ids) != 1:
+            continue
+        via = vias_by_id.get(via_ids[0].casefold())
+        if (
+            via is None
+            or via.multiplicity != 1
+            or via.net is None
+            or via.net.casefold() != track.net.casefold()
+            or (via.x_nm, via.y_nm) != point
+            or not _via_spans_layer(via, copper_layers, reference_layer)
+        ):
+            continue
+        for island in islands:
+            for hole in island.holes_nm:
+                if not _centered_regular_clearance_hole(tuple(hole), point):
+                    continue
+                for low, high in _segment_ring_intervals(track.start_nm, track.end_nm, tuple(hole)):
+                    if (endpoint == "start" and low == 0) or (endpoint == "end" and high == 1):
+                        candidates.append((via.id, (low, high)))
+        if len(candidates) == 1:
+            intervals.extend(candidates)
+    return tuple(intervals)
 
 
 def pcb_reference_plane_entries(
@@ -204,7 +314,29 @@ def pcb_reference_plane_entries(
                     and zone.layer.casefold() == reference_layer.casefold()
                 )
                 islands = tuple(island for zone in zones for island in zone.filled_islands)
-                fraction = _covered_fraction(track.start_nm, track.end_nm, islands)
+                clearance_exclusions = (
+                    _centered_endpoint_via_clearance_intervals(
+                        track,
+                        islands,
+                        vias_by_id,
+                        stack,
+                        reference_layer,
+                    )
+                    if requirement.exclude_centered_endpoint_via_clearances
+                    else ()
+                )
+                fraction = _covered_fraction(
+                    track.start_nm,
+                    track.end_nm,
+                    islands,
+                    tuple(interval for _via_id, interval in clearance_exclusions),
+                )
+                if fraction is None:
+                    issues.append(
+                        f"Track {track.uuid} has no centerline left after opted-in endpoint-via "
+                        "clearance exclusions"
+                    )
+                    fraction = Fraction(0)
                 endpoint_via_ids = tuple(
                     sorted(
                         {*track.start_vias, *track.end_vias},
@@ -240,6 +372,12 @@ def pcb_reference_plane_entries(
                         endpoint_via_ids_with_center_in_reference_holes=(
                             endpoint_vias_with_hole_centers
                         ),
+                        excluded_endpoint_via_clearance_via_ids=tuple(
+                            sorted(
+                                {via_id for via_id, _interval in clearance_exclusions},
+                                key=str.casefold,
+                            )
+                        ),
                         segment_length_nm=length_nm,
                         covered_fraction_numerator=fraction.numerator,
                         covered_fraction_denominator=fraction.denominator,
@@ -265,6 +403,9 @@ def pcb_reference_plane_entries(
                 minimum_track_length_um=requirement.minimum_track_length_um,
                 minimum_referenced_fraction=requirement.minimum_referenced_fraction,
                 review_excluded_short_tracks=requirement.review_excluded_short_tracks,
+                exclude_centered_endpoint_via_clearances=(
+                    requirement.exclude_centered_endpoint_via_clearances
+                ),
                 tracks=tuple(measurements),
                 excluded_short_track_uuids=tuple(sorted(excluded_short, key=str.casefold)),
                 issues=tuple(issues),

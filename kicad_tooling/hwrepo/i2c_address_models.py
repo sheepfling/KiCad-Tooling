@@ -132,16 +132,78 @@ class I2cResponderAddressCoverageEntry(StrictModel):
     issues: tuple[NonEmptyText, ...] = ()
 
 
+class UnmappedI2cResponder(StrictModel):
+    """Native pin-function hint for a likely responder missing from the authored map."""
+
+    reference: Identifier
+    sda_pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
+    scl_pins: Annotated[tuple[Reference, ...], Field(min_length=1)]
+    signal_pairs: Annotated[tuple[tuple[NetName, NetName], ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def assigned_signals_are_consistent(self) -> UnmappedI2cResponder:
+        prefix = f"{self.reference}.".casefold()
+        pins = (*self.sda_pins, *self.scl_pins)
+        if any(not pin.casefold().startswith(prefix) for pin in pins):
+            raise ValueError("Unmapped I2C responder pins must belong to its component")
+        if len({pin.casefold() for pin in self.sda_pins}) != len(self.sda_pins):
+            raise ValueError("Unmapped I2C SDA pins must be unique")
+        if len({pin.casefold() for pin in self.scl_pins}) != len(self.scl_pins):
+            raise ValueError("Unmapped I2C SCL pins must be unique")
+        if len({(sda.casefold(), scl.casefold()) for sda, scl in self.signal_pairs}) != len(
+            self.signal_pairs
+        ):
+            raise ValueError("Unmapped I2C signal pairs must be unique")
+        if any(sda.casefold() == scl.casefold() for sda, scl in self.signal_pairs):
+            raise ValueError("Unmapped I2C signal pairs must use separate nets")
+        return self
+
+
+class I2cUnmappedResponderCoverage(StrictModel):
+    """Source-bound inventory scan used to project unmapped-responder findings."""
+
+    status: Literal["NOT_REQUESTED", "COMPLETE", "BLOCKED"] = "NOT_REQUESTED"
+    address_map_sha256: Digest | None = None
+    netlist_sha256: Digest | None = None
+    responders: tuple[UnmappedI2cResponder, ...] = ()
+    issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def source_identity_is_explicit(self) -> I2cUnmappedResponderCoverage:
+        if self.status == "COMPLETE":
+            if self.netlist_sha256 is None:
+                raise ValueError(
+                    "Completed I2C responder inventory must bind a native netlist hash"
+                )
+            if self.issue is not None:
+                raise ValueError("Completed I2C responder inventory cannot retain a blocking issue")
+        if self.status == "NOT_REQUESTED" and any(
+            value is not None
+            for value in (self.address_map_sha256, self.netlist_sha256, self.issue)
+        ):
+            raise ValueError("Unrequested I2C responder inventory cannot retain source evidence")
+        if self.status == "NOT_REQUESTED" and self.responders:
+            raise ValueError("Unrequested I2C responder inventory cannot retain responder rows")
+        if self.status == "BLOCKED" and self.issue is None:
+            raise ValueError("Blocked I2C responder inventory must explain the evidence gap")
+        return self
+
+
 class I2cAddressCoverageReport(StrictModel):
     """Coverage of an authored responder map against the native netlist."""
 
     status: Literal["NOT_REQUESTED", "COMPLETE", "INCOMPLETE", "BLOCKED"] = "NOT_REQUESTED"
     scope: NonEmptyText = (
-        "Only project-declared responders and segments are compared; this does not enumerate "
-        "off-board, unlisted, or firmware-addressed devices."
+        "Map comparisons cover project-declared responders only. The separate native responder "
+        "inventory is a pin-function heuristic; it does not prove addressability or enumerate "
+        "off-board or firmware-addressed devices."
     )
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     entries: tuple[I2cResponderAddressCoverageEntry, ...] = ()
+    unmapped_responder_coverage: I2cUnmappedResponderCoverage = Field(
+        default_factory=I2cUnmappedResponderCoverage
+    )
     issues: tuple[NonEmptyText, ...] = ()
     issue: NonEmptyText | None = None
 
@@ -151,4 +213,17 @@ class I2cAddressCoverageReport(StrictModel):
             raise ValueError("Configured I2C address coverage must bind a native netlist hash")
         if self.status == "BLOCKED" and self.issue is None:
             raise ValueError("Blocked I2C address coverage must explain the evidence gap")
+        inventory = self.unmapped_responder_coverage
+        complete_identity_mismatch = inventory.status == "COMPLETE" and (
+            inventory.netlist_sha256 != self.netlist_sha256
+            or inventory.address_map_sha256 != self.map_sha256
+        )
+        retained_identity_mismatch = (
+            inventory.netlist_sha256 is not None and inventory.netlist_sha256 != self.netlist_sha256
+        ) or (
+            inventory.address_map_sha256 is not None
+            and inventory.address_map_sha256 != self.map_sha256
+        )
+        if complete_identity_mismatch or retained_identity_mismatch:
+            raise ValueError("I2C responder inventory must match the parent report identities")
         return self

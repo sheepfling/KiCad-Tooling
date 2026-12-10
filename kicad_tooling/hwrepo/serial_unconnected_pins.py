@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .serial_participants import serial_function_role_and_channel
 
 
@@ -25,10 +26,7 @@ def unconnected_serial_function_pins(
     channel is used. Requiring another uniquely assigned member of the same
     component/channel avoids prompting for channels that are entirely unused.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
     component_references = {reference.casefold() for reference in observed.components}
@@ -55,7 +53,7 @@ def unconnected_serial_function_pins(
             channel=channel,
         )
         groups.setdefault(group, []).append(row)
-        if len(assignments.get(pin.casefold(), ())) == 1:
+        if len(pin_nets.get(pin.casefold(), ())) == 1:
             assigned_groups.add(group)
 
     found = (
@@ -63,7 +61,7 @@ def unconnected_serial_function_pins(
         for group, rows in groups.items()
         if group in assigned_groups
         for row in rows
-        if not assignments.get(row.pin.casefold())
+        if not pin_nets.get(row.pin.casefold())
     )
     return tuple(
         sorted(

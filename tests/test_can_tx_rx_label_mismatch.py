@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.can_tx_rx_label_mismatch import (
     can_tx_rx_label_mismatch_candidates,
 )
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_can_tx_rx_label_candidate_evidence import (
+    CanTxRxLabelMismatchCandidate,
+)
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -59,7 +64,8 @@ def _findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_explicit_can_tx_rx_functions_on_opposite_role_labels_are_reviewed() -> None:
-    findings = can_tx_rx_label_mismatch_candidates(_netlist())
+    source = _netlist()
+    findings = can_tx_rx_label_mismatch_candidates(source)
 
     assert tuple(item.subject for item in findings) == (
         "U1.1: CAN1_TX on CAN1_RX",
@@ -69,6 +75,33 @@ def test_explicit_can_tx_rx_functions_on_opposite_role_labels_are_reviewed() -> 
     assert findings[0].evidence["net_role"] == ("rx",)
     assert findings[1].evidence["pin_role"] == ("rx",)
     assert findings[1].evidence["net_role"] == ("tx",)
+    assert isinstance(findings[0], CanTxRxLabelMismatchCandidate)
+    assert findings[0].source_evidence.observed == source
+    assert findings[0].source_evidence.pin == "U1.1"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_source_record_rejects_stale_role_and_candidate_projection() -> None:
+    candidate = can_tx_rx_label_mismatch_candidates(_netlist())[0]
+    source = candidate.source_evidence
+
+    matching_role_source = source.observed.model_copy(update={"nets": {"CAN1_TX": ("U1.1",)}})
+    with pytest.raises(ValueError, match="opposite native and label roles"):
+        replace(
+            source,
+            observed=matching_role_source,
+            net="CAN1_TX",
+            net_role="tx",
+        )
+
+    with pytest.raises(ValueError, match="unique native net assignment"):
+        replace(
+            source,
+            observed=source.observed.model_copy(update={"nets": {"CAN1_TX": ("U1.1",)}}),
+        )
+
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("CAN1_TX",)})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

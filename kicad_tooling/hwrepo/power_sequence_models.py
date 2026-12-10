@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NetName, NonEmptyText, Reference, StrictModel
+
+PowerSequenceEnableControl: TypeAlias = Literal[
+    "netlist", "firmware", "external", "always_on", "unmodeled"
+]
 
 
 class PowerSequenceEndpointRequirement(StrictModel):
@@ -37,7 +41,7 @@ class PowerSequenceStageRequirement(StrictModel):
     output: PowerSequenceEndpointRequirement
     power_good: PowerSequenceEndpointRequirement | None = None
     enable: PowerSequenceEndpointRequirement | None = None
-    enable_control: Literal["netlist", "firmware", "external", "always_on", "unmodeled"]
+    enable_control: PowerSequenceEnableControl
     basis: NonEmptyText
 
     @model_validator(mode="after")

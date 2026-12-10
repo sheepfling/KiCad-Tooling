@@ -1,5 +1,29 @@
 # Access probes: validate authored requests and measure exposed pad surfaces.
 
+
+class _RawAccessRequestEnvelope(TypedDict):
+    schema_version: _JsonValue
+    requests: _JsonValue
+
+
+class _RawAccessProbeRequest(TypedDict):
+    endpoint: _JsonValue
+    net: _JsonValue
+    side: _JsonValue
+
+
+_ACCESS_REQUEST_ENVELOPE_KEYS = frozenset({"schema_version", "requests"})
+_ACCESS_REQUEST_KEYS = frozenset({"endpoint", "net", "side"})
+
+
+def _is_raw_access_request_envelope(value: object) -> TypeGuard[_RawAccessRequestEnvelope]:
+    return _has_exact_json_object_keys(value, _ACCESS_REQUEST_ENVELOPE_KEYS)
+
+
+def _is_raw_access_probe_request(value: object) -> TypeGuard[_RawAccessProbeRequest]:
+    return _has_exact_json_object_keys(value, _ACCESS_REQUEST_KEYS)
+
+
 def access_probe_observations(
     requests: list[AccessProbeRequest],
     pad_geometry: list[tuple[str, bool, NativePad]],
@@ -109,19 +133,19 @@ def read_access_requests(path: Path | None) -> tuple[list[AccessProbeRequest], s
     if path is None:
         return [], None
     raw_value: object = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(raw_value, dict) or set(raw_value) != {"schema_version", "requests"}:
+    if not _is_raw_access_request_envelope(raw_value):
         raise ValueError("Native probe request file has an invalid object shape")
-    raw = cast(RawAccessRequestEnvelope, raw_value)
-    if raw["schema_version"] != "1" or not isinstance(raw["requests"], list):
+    raw_requests = raw_value["requests"]
+    if raw_value["schema_version"] != "1" or not _is_json_array(raw_requests):
         raise ValueError("Native probe request file has an unsupported schema")
-    raw_requests = cast(list[object], raw["requests"])
     requests: list[AccessProbeRequest] = []
     seen: set[tuple[str, str]] = set()
     for row_value in raw_requests:
-        if not isinstance(row_value, dict) or set(row_value) != {"endpoint", "net", "side"}:
+        if not _is_raw_access_probe_request(row_value):
             raise ValueError("Native probe request has an invalid shape")
-        row = cast(RawAccessProbeRequest, row_value)
-        endpoint_value, net_value, side_value = row["endpoint"], row["net"], row["side"]
+        endpoint_value = row_value["endpoint"]
+        net_value = row_value["net"]
+        side_value = row_value["side"]
         if not isinstance(endpoint_value, str) or not endpoint_value.strip():
             raise ValueError("Native probe request values must be non-empty strings")
         if not isinstance(net_value, str) or not net_value.strip():
@@ -130,7 +154,7 @@ def read_access_requests(path: Path | None) -> tuple[list[AccessProbeRequest], s
             raise ValueError("Native probe request values must be non-empty strings")
         if side_value not in {"front", "back"} or endpoint_value.count(".") != 1:
             raise ValueError("Native probe request has an invalid endpoint or side")
-        side = cast(Literal["front", "back"], side_value)
+        side: Literal["front", "back"] = "front" if side_value == "front" else "back"
         key = (endpoint_value.casefold(), side)
         if key in seen:
             raise ValueError("Native probe requests contain a duplicate endpoint surface")

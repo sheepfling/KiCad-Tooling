@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal
 
 from .can_peer_reference_coverage import can_peer_reference_coverage
 from .can_peer_reference_models import CanPeerReferenceCoverageReport
@@ -12,8 +10,7 @@ from .can_peer_reference_scan import CanPeerReferenceScan, scan_can_peer_referen
 from .component_peer_pin_evaluation import component_peer_pin_assignment_scans
 from .component_peer_pin_scan import ComponentPeerPinAssignmentScans
 from .connector_coverage_models import ConnectorCoverageReport
-from .design_lint_finding_models import DesignLintRuleOverride
-from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
 from .digital_peer_voltage_coverage import digital_peer_voltage_coverage
 from .digital_peer_voltage_models import DigitalPeerVoltageRuleCoverage
 from .digital_peer_voltage_scan import scan_digital_peer_voltage_reviews
@@ -21,7 +18,7 @@ from .digital_peer_voltage_types import DigitalPeerVoltageLintContext, DigitalPe
 from .i2c_peer_reference_coverage import i2c_peer_reference_coverage
 from .i2c_peer_reference_models import I2cPeerReferenceCoverageReport
 from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_references
-from .models import Digest
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .rs485_peer_reference_scan import scan_rs485_peer_references
 from .rs485_peer_reference_types import Rs485PeerReferenceContext, Rs485PeerReferenceScan
@@ -51,6 +48,7 @@ class PeerDesignLintScanInputs:
 class PeerDesignLintEvidence:
     """Source-bound peer scans and their current policy coverage summaries."""
 
+    netlist_sha256: Digest | None
     digital_peer_voltage_scan: DigitalPeerVoltageScan
     digital_peer_voltage_coverage: tuple[DigitalPeerVoltageRuleCoverage, ...]
     reviewed_connector_references: tuple[str, ...]
@@ -66,6 +64,41 @@ class PeerDesignLintEvidence:
     can_peer_reference_coverage: CanPeerReferenceCoverageReport | None
     rs485_peer_reference_scan: Rs485PeerReferenceScan
 
+    def require_current_source(
+        self,
+        *,
+        observed: NetlistContract,
+        netlist_sha256: Digest | None,
+        connector_coverage: ConnectorCoverageReport | None,
+        inputs: PeerDesignLintScanInputs,
+        usb_data_path_map: UsbDataPathMap | None,
+        rule_modes: DesignLintRuleModeIndex,
+    ) -> None:
+        """Require scans and coverage to match the admitted netlist and policy."""
+        if self.netlist_sha256 != netlist_sha256:
+            raise ValueError("Peer evidence must match the request's netlist source")
+
+        current = scan_peer_design_lint_evidence(
+            observed=observed,
+            netlist_sha256=netlist_sha256,
+            connector_coverage=connector_coverage,
+            inputs=inputs,
+            usb_data_path_map=usb_data_path_map,
+            rule_modes=rule_modes,
+        )
+        if self.digital_peer_voltage_coverage != current.digital_peer_voltage_coverage:
+            raise ValueError("Digital peer coverage must match the admitted scan")
+        if self.usb_peer_reference_coverage != current.usb_peer_reference_coverage:
+            raise ValueError("USB peer coverage must match the admitted scan")
+        if self.serial_peer_reference_coverage != current.serial_peer_reference_coverage:
+            raise ValueError("Serial peer coverage must match the admitted scan")
+        if self.i2c_peer_reference_coverage != current.i2c_peer_reference_coverage:
+            raise ValueError("I2C peer coverage must match the admitted scan")
+        if self.can_peer_reference_coverage != current.can_peer_reference_coverage:
+            raise ValueError("CAN peer coverage must match the admitted scan")
+        if self != current:
+            raise ValueError("Prepared peer scans must match the admitted netlist and contexts")
+
 
 def scan_peer_design_lint_evidence(
     *,
@@ -74,8 +107,7 @@ def scan_peer_design_lint_evidence(
     connector_coverage: ConnectorCoverageReport | None,
     inputs: PeerDesignLintScanInputs,
     usb_data_path_map: UsbDataPathMap | None,
-    default_modes: Mapping[DesignLintRuleId, Literal["review", "block", "off"]],
-    overrides: Mapping[str, DesignLintRuleOverride],
+    rule_modes: DesignLintRuleModeIndex,
 ) -> PeerDesignLintEvidence:
     """Scan the peer interface families once and bind their applicability evidence."""
     peer_voltage_scope = inputs.digital_peer_voltage_context or DigitalPeerVoltageLintContext(
@@ -88,21 +120,18 @@ def scan_peer_design_lint_evidence(
         else digital_peer_voltage_coverage(
             digital_scan,
             peer_voltage_scope,
-            default_modes,
-            overrides,
+            rule_modes,
             netlist_sha256,
         )
     )
     reviewed_references = (
-        tuple(
-            entry.reference
-            for entry in connector_coverage.entries
-            if entry.interface_id is not None
-        )
-        if connector_coverage is not None
-        else ()
+        connector_coverage.reviewed_connector_references if connector_coverage is not None else ()
     )
-    pin_scans = component_peer_pin_assignment_scans(observed, reviewed_references)
+    pin_scans = component_peer_pin_assignment_scans(
+        observed,
+        reviewed_references,
+        netlist_sha256=netlist_sha256,
+    )
     usb_scan = scan_usb_peer_reference_reviews(
         observed,
         usb_data_path_map,
@@ -113,8 +142,7 @@ def scan_peer_design_lint_evidence(
         if netlist_sha256 is None
         else usb_peer_reference_coverage(
             usb_scan,
-            default_modes,
-            overrides,
+            rule_modes,
             netlist_sha256,
             usb_data_path_map,
         )
@@ -131,8 +159,7 @@ def scan_peer_design_lint_evidence(
         else serial_peer_reference_coverage(
             serial_scan,
             serial_scope,
-            default_modes,
-            overrides,
+            rule_modes,
             netlist_sha256,
         )
     )
@@ -148,8 +175,7 @@ def scan_peer_design_lint_evidence(
         if netlist_sha256 is None
         else i2c_peer_reference_coverage(
             i2c_scan,
-            default_modes,
-            overrides,
+            rule_modes,
             netlist_sha256,
         )
     )
@@ -158,12 +184,12 @@ def scan_peer_design_lint_evidence(
         if netlist_sha256 is None
         else can_peer_reference_coverage(
             can_scan,
-            default_modes,
-            overrides,
+            rule_modes,
             netlist_sha256,
         )
     )
     return PeerDesignLintEvidence(
+        netlist_sha256=netlist_sha256,
         digital_peer_voltage_scan=digital_scan,
         digital_peer_voltage_coverage=digital_coverage,
         reviewed_connector_references=reviewed_references,

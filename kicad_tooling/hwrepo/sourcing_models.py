@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import AwareDatetime, StringConstraints
+from pydantic import AwareDatetime, StringConstraints, model_validator
 
 from .model_primitives import (
     GitCommit,
@@ -15,6 +15,7 @@ from .model_primitives import (
     StrictModel,
 )
 from .policy_issue_models import PolicyIssue
+from .report_status import require_pass_fail_status_matches_issues
 
 
 class SupplierOffer(StrictModel):
@@ -55,3 +56,9 @@ class SourcingSnapshotReport(StrictModel):
     offers: NonNegativeCount
     status: Literal["PASS", "FAIL"]
     issues: tuple[PolicyIssue, ...]
+
+    @model_validator(mode="after")
+    def status_matches_issues(self) -> Self:
+        """Keep saved status consistent with local catalog-reference findings."""
+        require_pass_fail_status_matches_issues(self.status, self.issues, "Sourcing snapshot")
+        return self

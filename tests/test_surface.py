@@ -194,6 +194,35 @@ class ToolSurfaceTests(unittest.TestCase):
             (ToolMcpSnapshot(name="health", parameters=("include_details",)),),
         )
 
+    def test_mcp_registration_chain_is_followed_only_from_called_registrars(self) -> None:
+        (self.root / "kicad_tooling/hwrepo/mcp_server.py").write_text(
+            "from .mcp_test_tools import register_test_tools\n"
+            "def create_server(server):\n    register_test_tools(server)\n",
+            encoding="utf-8",
+        )
+        (self.root / "kicad_tooling/hwrepo/mcp_test_tools.py").write_text(
+            "from .mcp_nested_tools import register_nested_tools, register_unused_tools\n"
+            "def register_test_tools(server):\n    register_nested_tools(server)\n"
+            "def register_unreferenced_tools(server):\n    register_unused_tools(server)\n",
+            encoding="utf-8",
+        )
+        (self.root / "kicad_tooling/hwrepo/mcp_nested_tools.py").write_text(
+            "def register_nested_tools(server):\n"
+            "    def nested_health(include_details: bool = False) -> str:\n"
+            "        return 'ok'\n"
+            "    server.tool(name='nested_health')(nested_health)\n"
+            "def register_unused_tools(server):\n"
+            "    def unused_tool() -> str:\n"
+            "        return 'unused'\n"
+            "    server.tool()(unused_tool)\n",
+            encoding="utf-8",
+        )
+
+        self.assertEqual(
+            discover_mcp(self.root),
+            (ToolMcpSnapshot(name="nested_health", parameters=("include_details",)),),
+        )
+
     def test_mcp_parameter_and_removal_drift_are_detected(self) -> None:
         self.replace_source(
             "kicad_tooling/hwrepo/mcp_project_inventory.py",

@@ -17,6 +17,12 @@ from kicad_tooling.hwrepo.regulator_feedback_models import (
     RegulatorFeedbackCoverageEntry,
     RegulatorFeedbackCoverageReport,
 )
+from kicad_tooling.hwrepo.signal_divider_models import (
+    SignalDividerCoverageEntry,
+    SignalDividerCoverageReport,
+)
+
+_AUTHORED_MAP_HASH = "e" * 64
 
 
 def external_protection_coverage(
@@ -25,6 +31,8 @@ def external_protection_coverage(
     entry_status = "PROTECTED" if status == "COMPLETE" else status
     return ExternalProtectionCoverageReport(
         status=status,
+        authored_map_configured=True,
+        map_sha256=_AUTHORED_MAP_HASH,
         netlist_sha256=netlist_sha256,
         entries=(
             ExternalProtectionCoverageEntry(
@@ -39,6 +47,7 @@ def external_protection_coverage(
 def crystal_coverage(netlist_sha256: str) -> CrystalNetworkCoverageReport:
     return CrystalNetworkCoverageReport(
         status="COMPLETE",
+        map_sha256=_AUTHORED_MAP_HASH,
         netlist_sha256=netlist_sha256,
         entries=(
             CrystalNetworkCoverageEntry(
@@ -59,6 +68,7 @@ def crystal_coverage(netlist_sha256: str) -> CrystalNetworkCoverageReport:
 def regulator_coverage(netlist_sha256: str) -> RegulatorFeedbackCoverageReport:
     return RegulatorFeedbackCoverageReport(
         status="COMPLETE",
+        map_sha256=_AUTHORED_MAP_HASH,
         netlist_sha256=netlist_sha256,
         entries=(
             RegulatorFeedbackCoverageEntry(
@@ -80,6 +90,7 @@ def regulator_coverage(netlist_sha256: str) -> RegulatorFeedbackCoverageReport:
 def rc_filter_coverage(netlist_sha256: str) -> RcFilterCoverageReport:
     return RcFilterCoverageReport(
         status="COMPLETE",
+        map_sha256=_AUTHORED_MAP_HASH,
         netlist_sha256=netlist_sha256,
         entries=(
             RcFilterCoverageEntry(
@@ -95,6 +106,29 @@ def rc_filter_coverage(netlist_sha256: str) -> RcFilterCoverageReport:
                 nominal_resistance_range_ohms=(1, 2),
                 nominal_capacitance_range_pf=(1, 2),
                 basis="Synthetic coverage comparison",
+            ),
+        ),
+    )
+
+
+def signal_divider_coverage(netlist_sha256: str) -> SignalDividerCoverageReport:
+    return SignalDividerCoverageReport(
+        status="COMPLETE",
+        map_sha256=_AUTHORED_MAP_HASH,
+        netlist_sha256=netlist_sha256,
+        entries=(
+            SignalDividerCoverageEntry(
+                id="adc-divider",
+                receiver_reference="U1",
+                status="COMPLETE",
+                source_net="VCC",
+                input_net="ADC_IN",
+                reference_net="GND",
+                source_minimum_v=0,
+                source_maximum_v=3.3,
+                target_input_minimum_v=0,
+                target_input_maximum_v=3.3,
+                basis="Synthetic source-binding fixture",
             ),
         ),
     )

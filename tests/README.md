@@ -14,6 +14,23 @@ supported while we migrate the suite incrementally, prioritizing lint and
 verification coverage. Convert the touched regression tests to pytest functions
 when extending a legacy suite. `unittest.mock` remains useful with pytest.
 
+Production pin-relationship policy tests check the missing-contract,
+not-applicable, and incomplete-scope boundaries against a copied public
+template and synthetic contracts:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+  .venv/bin/python -I -B -m pytest -q \
+  tests/test_electrical_pin_connectivity_policy.py \
+  -m 'design_lint and connector_lint and evidence_lint and return_path_lint'
+```
+
+Run the repository-documentation policy checks without collecting unrelated suites:
+
+```sh
+.venv/bin/python -I -B -m pytest -q tests/test_docs_policy.py -m documentation_lint
+```
+
 The exact SPI chip-select resistor-array fault/control topology and source
 hashes are recorded in the
 [SPI array fixture README](fixtures/design_lint/spi-bias-array-native/README.md).
@@ -31,6 +48,10 @@ Additional synthetic native fixtures record the
 [differential-pair edge clearance](fixtures/design_lint/differential-pair-edge-clearance/README.md),
 [custom-rule text variables](fixtures/design_lint/drc-text-variables/README.md), and
 [native clearance clamp](fixtures/design_lint/drc-clearance-clamp/README.md).
+The footprint-only connector power-input review has focused synthetic fault,
+connected and not-applicable controls, CLI/MCP parity, and a pinned native
+connector-inventory lane. Its selectors are documented in
+[DESIGN_LINT.md](../docs/DESIGN_LINT.md#open-generic-power-input-on-a-footprint-only-connector-candidate).
 The non-connector named supply/return-pin faults and assigned control have a separate
 [component pin fixture README](fixtures/design_lint/unconnected-named-component-pins/README.md) and
 a focused native lane per rule.
@@ -245,6 +266,9 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -B -m pytest -q \
 KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.repeated_pin_function")' \
   tests/test_native_db9_return_contracts.py
+.venv/bin/python -I -B -m pytest -q \
+  -m 'design_lint and connector_lint and evidence_lint and return_path_lint' \
+  tests/test_pin_connectivity_coverage.py
 .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and (design_lint_rule(rule_id="connector.repeated_pin_function") or evidence_lint or parity_lint)' \
   tests/test_design_lint_connector_compound_supply.py \
@@ -480,6 +504,13 @@ theme slice without collecting unrelated tests:
 ```sh
 .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and design_lint_rule(rule_id="connector.peer_pin_assignment_outlier")' \
+  --durations=10
+.venv/bin/python -I -B -m pytest -q tests/test_connector_part_id_peers.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")' \
+  --durations=10
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -B -m pytest -q \
+  tests/test_connector_split_return_peers_native.py \
+  -m 'design_lint and connector_lint and evidence_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")' \
   --durations=10
 .venv/bin/python -I -B -m pytest -q \
   -m 'design_lint and connector_lint and slow' \

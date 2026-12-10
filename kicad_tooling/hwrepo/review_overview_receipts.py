@@ -2,47 +2,39 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from pathlib import Path
 
 from .contracts import repo_path
-from .electrical_chart_models import ElectricalChartsReport
-from .electrical_report_models import ElectricalAnalysisReport
 from .findings_view_models import FindingsViewReport
-from .models import ThreeDReport
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_toolchain
 from .parts_receipts import read_parts_output_manifest
 from .project_models import ProjectKind
+from .project_source_hashes import compare_source_inventory_freshness
 from .purchasing_models import PurchasingReport
+from .report_receipt_access import (
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
 from .review_overview_evidence import (
     ReviewContext,
-    artifact_issues,
     checked_link,
     dependency_issue,
-    read_receipt,
-    recorded_directory,
-    selected_receipt,
-    source_mismatch,
 )
 from .review_overview_models import OverviewItem, OverviewKind, OverviewLink
+from .review_overview_receipt_integrity import receipt_artifact_integrity
 from .review_overview_result import receipt_result as _result
+from .review_overview_simulation_receipt import inspect_simulation_receipt
 from .review_overview_verification import inspect_verification
-from .source_state_models import SourceHashInventory
-
-
-def _integrity(
-    context: ReviewContext, path: Path, recorded: Mapping[str, str]
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    if not recorded:
-        return (), ("Receipt has no artifact hash inventory.",)
-    if len(recorded) > 2000:
-        return (), ("Artifact inventory exceeds the 2000-file review limit.",)
-    return artifact_issues(context, path.parent, recorded), ()
+from .source_state_models import SourceHashComparisonMode
+from .three_d_models import ThreeDReport
 
 
 def _native(context: ReviewContext, path: Path) -> OverviewItem:
-    report, checksum = read_receipt(path, ValidationSummary)
+    receipt = read_report_receipt(path, ValidationSummary)
+    report = receipt.report
+    checksum = receipt.sha256
     if report.project_id != context.project_id or report.project_kind != context.config.kind:
         raise ValueError("Native receipt identifies a different project or design kind")
     stale: list[str] = []
@@ -57,14 +49,28 @@ def _native(context: ReviewContext, path: Path) -> OverviewItem:
     elif unchanged.source_hashes != source_hashes:
         stale.append("Native source-scope and source-unchanged inventories differ.")
     else:
-        mismatch = source_mismatch(context, source_hashes, exact_scope=True)
-        if mismatch:
-            stale.append(mismatch)
-    try:
-        validate_native_toolchain(report, context.config)
-    except ValueError:
-        stale.append("Native toolchain no longer matches the selected project.")
-    artifact_stale, artifact_unknown = _integrity(context, path, dict(report.artifacts_sha256))
+        freshness = compare_source_inventory_freshness(
+            context.root,
+            context.source_hashes,
+            source_hashes,
+            mode=SourceHashComparisonMode.EXACT_INVENTORY,
+        )
+        if freshness.message is not None:
+            stale.append(freshness.message)
+    if context.toolchains_catalog_source is None:
+        unknown.append("Current project toolchain-catalog identity is unavailable.")
+    else:
+        try:
+            validate_native_toolchain(
+                report,
+                context.config,
+                context.toolchains_catalog_source,
+            )
+        except ValueError as exc:
+            stale.append(str(exc))
+    artifact_stale, artifact_unknown = receipt_artifact_integrity(
+        context, path, dict(report.artifacts_sha256)
+    )
     stale.extend(artifact_stale)
     unknown.extend(artifact_unknown)
     links: list[OverviewLink] = []
@@ -106,17 +112,27 @@ def _native(context: ReviewContext, path: Path) -> OverviewItem:
 
 
 def _findings(context: ReviewContext, path: Path) -> OverviewItem:
-    report, checksum = read_receipt(path, FindingsViewReport)
-    if report.project_id != context.project_id or not recorded_directory(
-        context.root, report.output_directory, path.parent
+    receipt = read_report_receipt(path, FindingsViewReport)
+    report = receipt.report
+    checksum = receipt.sha256
+    if (
+        report.project_id != context.project_id
+        or not bind_report_receipt_directory(
+            context.root, report.output_directory, path.parent
+        ).matches
     ):
         raise ValueError("Findings receipt has a different project or output directory")
     stale: list[str] = []
     unknown: list[str] = []
     if report.source_hashes:
-        mismatch = source_mismatch(context, report.source_hashes, exact_scope=True)
-        if mismatch:
-            stale.append(mismatch)
+        freshness = compare_source_inventory_freshness(
+            context.root,
+            context.source_hashes,
+            report.source_hashes,
+            mode=SourceHashComparisonMode.EXACT_INVENTORY,
+        )
+        if freshness.message is not None:
+            stale.append(freshness.message)
     else:
         unknown.append("Findings receipt has no source hashes.")
     for value, expected in (
@@ -129,7 +145,7 @@ def _findings(context: ReviewContext, path: Path) -> OverviewItem:
                 stale.append(issue)
     if not any("Referenced receipt" in issue for issue in stale):
         try:
-            native_path = selected_receipt(
+            native_path = selected_report_receipt_path(
                 context.root, Path(report.native_summary), "summary.json"
             )
             native = _native(context, native_path)
@@ -139,7 +155,9 @@ def _findings(context: ReviewContext, path: Path) -> OverviewItem:
                 )
         except (OSError, ValueError):
             stale.append("Underlying native receipt could not be rechecked.")
-    artifact_stale, artifact_unknown = _integrity(context, path, dict(report.artifacts_sha256))
+    artifact_stale, artifact_unknown = receipt_artifact_integrity(
+        context, path, dict(report.artifacts_sha256)
+    )
     stale.extend(artifact_stale)
     unknown.extend(artifact_unknown)
     index = checked_link(
@@ -165,23 +183,36 @@ def _findings(context: ReviewContext, path: Path) -> OverviewItem:
 
 
 def _parts(context: ReviewContext, path: Path) -> OverviewItem:
-    report, checksum = read_receipt(path, PurchasingReport)
-    if report.project_id != context.project_id or not recorded_directory(
-        context.root, report.receipt_dir, path.parent
+    receipt = read_report_receipt(path, PurchasingReport)
+    report = receipt.report
+    checksum = receipt.sha256
+    if (
+        report.project_id != context.project_id
+        or not bind_report_receipt_directory(context.root, report.receipt_dir, path.parent).matches
     ):
         raise ValueError("Parts receipt has a different project or output directory")
     stale: list[str] = []
     unknown: list[str] = []
     if report.source_hashes:
-        mismatch = source_mismatch(context, report.source_hashes, exact_scope=True)
-        if mismatch:
-            stale.append(mismatch)
+        freshness = compare_source_inventory_freshness(
+            context.root,
+            context.source_hashes,
+            report.source_hashes,
+            mode=SourceHashComparisonMode.EXACT_INVENTORY,
+        )
+        if freshness.message is not None:
+            stale.append(freshness.message)
     else:
         unknown.append("Parts receipt has no source hashes.")
     if report.input_hashes:
-        mismatch = source_mismatch(context, report.input_hashes, exact_scope=False)
-        if mismatch:
-            stale.append(mismatch)
+        freshness = compare_source_inventory_freshness(
+            context.root,
+            context.source_hashes,
+            report.input_hashes,
+            mode=SourceHashComparisonMode.EXPECTED_PATHS,
+        )
+        if freshness.message is not None:
+            stale.append(freshness.message)
     else:
         unknown.append("Parts receipt has no input hashes.")
     if report.netlist_sha256:
@@ -205,7 +236,9 @@ def _parts(context: ReviewContext, path: Path) -> OverviewItem:
         else:
             if manifest is not None:
                 recorded = dict(manifest.artifacts_sha256)
-                artifact_stale, artifact_unknown = _integrity(context, path, recorded)
+                artifact_stale, artifact_unknown = receipt_artifact_integrity(
+                    context, path, recorded
+                )
                 stale.extend(artifact_stale)
                 unknown.extend(artifact_unknown)
                 for name in ("index.html", "report.txt", *report.artifacts):
@@ -243,9 +276,14 @@ def _parts(context: ReviewContext, path: Path) -> OverviewItem:
 
 
 def _three_d(context: ReviewContext, path: Path) -> OverviewItem:
-    report, checksum = read_receipt(path, ThreeDReport)
-    if report.project_id != context.project_id or not recorded_directory(
-        context.root, report.run_directory, path.parent
+    receipt = read_report_receipt(path, ThreeDReport)
+    report = receipt.report
+    checksum = receipt.sha256
+    if (
+        report.project_id != context.project_id
+        or not bind_report_receipt_directory(
+            context.root, report.run_directory, path.parent
+        ).matches
     ):
         raise ValueError("3D receipt has a different project or output directory")
     stale: list[str] = []
@@ -256,9 +294,14 @@ def _three_d(context: ReviewContext, path: Path) -> OverviewItem:
     elif report.mode == "generate" and report.board is None:
         unknown.append("3D export has no recorded board source path.")
     if report.source_sha256:
-        mismatch = source_mismatch(context, report.source_sha256, exact_scope=False)
-        if mismatch:
-            stale.append(mismatch)
+        freshness = compare_source_inventory_freshness(
+            context.root,
+            context.source_hashes,
+            report.source_sha256,
+            mode=SourceHashComparisonMode.EXPECTED_PATHS,
+        )
+        if freshness.message is not None:
+            stale.append(freshness.message)
     else:
         unknown.append("3D receipt has no source hashes.")
     if report.toolchain_id is None or report.kicad_version is None:
@@ -268,7 +311,9 @@ def _three_d(context: ReviewContext, path: Path) -> OverviewItem:
         or report.kicad_version != context.config.kicad_version
     ):
         stale.append("3D toolchain identity differs from the current project.")
-    artifact_stale, artifact_unknown = _integrity(context, path, dict(report.artifacts_sha256))
+    artifact_stale, artifact_unknown = receipt_artifact_integrity(
+        context, path, dict(report.artifacts_sha256)
+    )
     stale.extend(artifact_stale)
     unknown.extend(artifact_unknown)
     links = tuple(
@@ -295,84 +340,6 @@ def _three_d(context: ReviewContext, path: Path) -> OverviewItem:
     )
 
 
-def _simulation(context: ReviewContext, path: Path) -> OverviewItem:
-    report, checksum = read_receipt(path, ElectricalChartsReport)
-    if report.project_id != context.project_id or not recorded_directory(
-        context.root, report.run_directory, path.parent
-    ):
-        raise ValueError("Charts receipt has a different project or output directory")
-    stale: list[str] = []
-    unknown: list[str] = []
-    source_hashes: SourceHashInventory = {}
-    commit: str | None = None
-    try:
-        selected = selected_receipt(context.root, Path(report.source_receipt), "electrical.json")
-        if not recorded_directory(context.root, report.source_receipt, selected.parent):
-            raise ValueError("Analysis directory is outside the checkout")
-        analysis, analysis_hash = read_receipt(selected, ElectricalAnalysisReport)
-        if analysis.project_id != context.project_id or not recorded_directory(
-            context.root, analysis.run_directory, selected.parent
-        ):
-            raise ValueError("Analysis receipt identifies a different project or directory")
-        if analysis_hash != report.source_report_sha256:
-            stale.append("Source analysis receipt changed after chart export.")
-        if analysis.source is not None:
-            commit = analysis.source.commit
-            source_hashes = dict(analysis.source.files_sha256)
-        if source_hashes:
-            mismatch = source_mismatch(context, source_hashes, exact_scope=False)
-            if mismatch:
-                stale.append(mismatch)
-        else:
-            unknown.append("Analysis has no source-file identity.")
-        if analysis.input_sha256:
-            mismatch = source_mismatch(context, analysis.input_sha256, exact_scope=False)
-            if mismatch:
-                stale.append(mismatch)
-        else:
-            unknown.append("Analysis has no input hash inventory.")
-        analysis_stale, analysis_unknown = _integrity(
-            context, selected, dict(analysis.artifacts_sha256)
-        )
-        stale.extend(analysis_stale)
-        unknown.extend(analysis_unknown)
-    except (OSError, ValueError):
-        stale.append("Source analysis receipt is missing or unavailable.")
-    chart_stale, chart_unknown = _integrity(context, path, dict(report.artifacts_sha256))
-    stale.extend(chart_stale)
-    unknown.extend(chart_unknown)
-    links: list[OverviewLink] = []
-    for case in report.cases:
-        for name in (case.png, case.svg, case.csv):
-            if name is None:
-                continue
-            expected = report.artifacts_sha256.get(name)
-            if expected is None:
-                stale.append(f"Chart output has no recorded hash: {name}")
-                continue
-            link = checked_link(
-                context,
-                repo_path(path.parent, name),
-                f"{case.id}: {Path(name).suffix[1:]}",
-                expected,
-            )
-            if link is not None:
-                links.append(link)
-    return _result(
-        context,
-        "simulation",
-        path,
-        checksum,
-        report.status,
-        source_hashes=source_hashes,
-        source_commit=commit,
-        links=tuple(links),
-        stale=tuple(stale),
-        unknown=tuple(unknown),
-        notes=(f"Source analysis status: {report.source_analysis_status}",),
-    )
-
-
 def inspect_receipt(context: ReviewContext, kind: OverviewKind, path: Path) -> OverviewItem:
     """Contain malformed or obsolete receipts to their own overview card."""
     relative = path.relative_to(context.root).as_posix()
@@ -389,7 +356,7 @@ def inspect_receipt(context: ReviewContext, kind: OverviewKind, path: Path) -> O
         "findings": _findings,
         "parts": _parts,
         "three_d": _three_d,
-        "simulation": _simulation,
+        "simulation": inspect_simulation_receipt,
         "verification": inspect_verification,
     }
     try:

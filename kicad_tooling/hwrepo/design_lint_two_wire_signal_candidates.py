@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from .connector_coverage_models import ConnectorCoverageReport
+from .design_lint_i3c_generic_connector_candidates import (
+    generic_i3c_connector_pair_review_candidates,
+)
 from .design_lint_i3c_unconnected_candidate_evidence import (
     I3cUnconnectedCandidate,
     I3cUnconnectedFindingEvidence,
@@ -16,9 +20,18 @@ from .i3c_unconnected_pins import unconnected_i3c_signal_pins
 from .netlist_contract_models import NetlistContract
 
 
-def two_wire_signal_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
+def two_wire_signal_candidates(
+    observed: NetlistContract,
+    reviewed_connector_references: tuple[str, ...] = (),
+    connector_coverage: ConnectorCoverageReport | None = None,
+) -> tuple[Candidate, ...]:
     """Collect I2C and I3C signal checks without owning their predicates."""
     return (
+        *generic_i3c_connector_pair_review_candidates(
+            observed,
+            reviewed_connector_references,
+            connector_coverage,
+        ),
         *i2c_signal_label_role_candidates(observed),
         *i2c_signal_on_named_rail_candidates(observed),
         *i3c_signal_on_named_rail_candidates(observed),

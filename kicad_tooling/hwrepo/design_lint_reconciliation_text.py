@@ -105,8 +105,15 @@ def reconciliation_text(report: DesignLintReconciliationReport) -> str:
         )
     for change in report.context_changes:
         lines.append(f"Context change: {change}")
+    for change in report.evidence_changes:
+        lines.append(
+            f"Evidence field {change.report_field} SHA-256: "
+            f"{change.baseline_sha256} -> {change.current_sha256}"
+        )
     if report.issue is not None:
         lines.append(f"Issue: {report.issue}")
+    lines.extend(f"Baseline issue: {issue}" for issue in report.baseline_issues)
+    lines.extend(f"Current issue: {issue}" for issue in report.current_issues)
     if not report.transitions:
         lines.append("No finding transitions.")
         if report.baseline_findings or report.current_findings:

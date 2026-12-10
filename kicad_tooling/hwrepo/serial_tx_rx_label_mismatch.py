@@ -10,6 +10,7 @@ from .design_lint_signal_label_role_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .serial_participants import serial_function_role_and_channel
 
 RULE_ID = "bus.serial_tx_rx_label_mismatch"
@@ -19,10 +20,7 @@ def serial_tx_rx_label_mismatch_candidates(
     observed: NetlistContract,
 ) -> tuple[Candidate, ...]:
     """Review fitted IC pins assigned to an explicitly opposite UART/USART label."""
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
 
     functions_by_pin: dict[str, list[tuple[str, str]]] = {}
     for pin, function in observed.pin_functions.items():

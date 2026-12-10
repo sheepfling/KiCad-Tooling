@@ -10,8 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from .contracts import lexical_absolute_path, read_model, repo_path, repo_path_is_within
-from .discovery import load_config, load_registry
+from .contracts import lexical_absolute_path, repo_path, repo_path_is_within
 from .kicad_sexpr import (
     SExprSpan as _Span,
 )
@@ -43,17 +42,19 @@ from .kicad_sexpr import (
     sexpr_tokens as _tokens,
 )
 from .model_population import validate_shared_model_roots
-from .models import (
+from .part_catalog_models import PartRecord
+from .part_selection_models import (
     PartCadChanges,
     PartCadComponent,
     PartSourceEdit,
 )
-from .part_catalog_models import PartRecord
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .project_models import (
     ProjectKind,
-    ProjectManifest,
 )
-from .selection import resolve_project
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,10 +120,23 @@ def _library_units(source: str, root: _Span) -> set[str]:
     return multiunit
 
 
-def _read_schematic(root: Path, project_id: str) -> _Schematic:
-    root = root.resolve()
-    record = resolve_project(root, project_id)
-    config = load_config(root, record.config)
+def _configuration_sources(
+    root: Path,
+    project_id: str,
+    project_configuration_sources: ProjectConfigurationSources | None,
+) -> ProjectConfigurationSources:
+    sources = project_configuration_sources or capture_project_configuration_by_id(root, project_id)
+    if sources.project.id != project_id:
+        raise ValueError("Part CAD operation belongs to another project")
+    return sources
+
+
+def _read_schematic(
+    root: Path,
+    project_id: str,
+    project_configuration_sources: ProjectConfigurationSources,
+) -> _Schematic:
+    config = project_configuration_sources.config
     if config.kind not in {ProjectKind.PCB, ProjectKind.SCHEMATIC}:
         raise ValueError("Part selection requires a schematic-backed PCB or schematic project")
     project = repo_path(root, config.project)
@@ -213,12 +227,27 @@ def _grouped(schematic: _Schematic) -> dict[str, list[_Placed]]:
     return grouped
 
 
-def read_cad_components(root: Path, project_id: str) -> tuple[PartCadComponent, ...]:
+def read_cad_components(
+    root: Path,
+    project_id: str,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> tuple[PartCadComponent, ...]:
     """Inventory unambiguous top-level instances; selecting multiple units is unsupported."""
-    groups = _grouped(_read_schematic(root, project_id))
-    return tuple(
+    root = root.resolve()
+    owns_configuration = project_configuration_sources is None
+    configuration_sources = _configuration_sources(
+        root,
+        project_id,
+        project_configuration_sources,
+    )
+    groups = _grouped(_read_schematic(root, project_id, configuration_sources))
+    components = tuple(
         min(group, key=lambda item: item.unit).component for _, group in sorted(groups.items())
     )
+    if owns_configuration:
+        configuration_sources.require_current(root, label="Part CAD schematic configuration")
+    return components
 
 
 def _property_change(
@@ -395,6 +424,7 @@ def _attach_authored_models(
     selected: Mapping[str, PartRecord],
     model_references: Mapping[str, str],
     pending: tuple[str, ...],
+    project_configuration_sources: ProjectConfigurationSources,
 ) -> str:
     # Local import avoids a cycle with the shared lossless S-expression adapter.
     from .cad_assets import plan_model_assignment, resolve_footprint
@@ -422,7 +452,12 @@ def _attach_authored_models(
             continue
         binding = part.cad
         assert binding is not None
-        resolved = resolve_footprint(root, project_id, binding.footprint)
+        resolved = resolve_footprint(
+            root,
+            project_id,
+            binding.footprint,
+            project_configuration_sources=project_configuration_sources,
+        )
         expected_model = repo_path(root, binding.model)
         if len(resolved.models) != 1 or resolved.models[0].source_path != expected_model:
             raise ValueError(
@@ -438,15 +473,24 @@ def _attach_authored_models(
     return source
 
 
-def validate_footprint_binding(root: Path, project_id: str, footprint: str) -> None:
+def validate_footprint_binding(
+    root: Path,
+    project_id: str,
+    footprint: str,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> None:
     """Require a resolvable, declared repository footprint before promising an F8 update."""
     root = root.resolve()
-    registry = load_registry(root)
-    record = next((item for item in registry.projects if item.id == project_id), None)
-    if record is None:
-        raise ValueError(f"Unknown project {project_id!r}")
-    manifest = read_model(repo_path(root, record.config), ProjectManifest)
-    config = load_config(root, record.config)
+    owns_configuration = project_configuration_sources is None
+    configuration_sources = _configuration_sources(
+        root,
+        project_id,
+        project_configuration_sources,
+    )
+    registry = configuration_sources.registry.registry
+    manifest = configuration_sources.entry.manifest
+    config = configuration_sources.config
     validate_shared_model_roots(root, registry, manifest)
     pieces = footprint.split(":")
     if len(pieces) != 2 or not all(pieces):
@@ -513,6 +557,8 @@ def validate_footprint_binding(root: Path, project_id: str, footprint: str) -> N
     footprint_root = _root(text, "footprint")
     if _atoms(text, footprint_root) != ("footprint", name):
         raise ValueError(f"Reviewed footprint file identity differs from {footprint}")
+    if owns_configuration:
+        configuration_sources.require_current(root, label="Part CAD footprint configuration")
 
 
 def preview_cad(
@@ -520,12 +566,20 @@ def preview_cad(
     project_id: str,
     selected: Mapping[str, PartRecord],
     model_references: Mapping[str, str],
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> PartCadChanges:
     """Plan part fields and model links without writing or moving any CAD geometry."""
     root = root.resolve()
+    owns_configuration = project_configuration_sources is None
+    configuration_sources = _configuration_sources(
+        root,
+        project_id,
+        project_configuration_sources,
+    )
     if set(selected) != set(model_references):
         raise ValueError("Every selected reference needs exactly one reviewed model path")
-    schematic = _read_schematic(root, project_id)
+    schematic = _read_schematic(root, project_id, configuration_sources)
     groups = _grouped(schematic)
     edits: list[PartSourceEdit] = []
     changes: list[_Change] = []
@@ -546,7 +600,12 @@ def preview_cad(
             raise ValueError(f"{reference}: excluded components cannot be selected for purchasing")
         if part.cad is None:
             raise ValueError(f"{part.id}: missing reviewed CAD binding")
-        validate_footprint_binding(root, project_id, part.cad.footprint)
+        validate_footprint_binding(
+            root,
+            project_id,
+            part.cad.footprint,
+            project_configuration_sources=configuration_sources,
+        )
         symbols[reference] = symbol
         changes.extend(_schematic_changes(schematic.source, symbol, part))
     after = _apply(schematic.source, changes, "kicad_sch")
@@ -564,7 +623,13 @@ def preview_cad(
         changes, pending = _board_changes(source, selected, symbols, model_references)
         after = _apply(source, changes, "kicad_pcb")
         after = _attach_authored_models(
-            root, project_id, after, selected, model_references, pending
+            root,
+            project_id,
+            after,
+            selected,
+            model_references,
+            pending,
+            configuration_sources,
         )
         if after != source:
             edits.append(
@@ -572,4 +637,7 @@ def preview_cad(
                     path=schematic.board.relative_to(root).as_posix(), before=source, after=after
                 )
             )
-    return PartCadChanges(edits=tuple(edits), pending_references=pending)
+    result = PartCadChanges(edits=tuple(edits), pending_references=pending)
+    if owns_configuration:
+        configuration_sources.require_current(root, label="Part CAD preview configuration")
+    return result

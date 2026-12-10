@@ -9,9 +9,10 @@ from .hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, ConnectorInventoryReview
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
+from .hwrepo.interface_catalog_models import (
+    InterfaceCatalogSourceIdentity,
     InterfacePin,
     InterfaceRecord,
 )
@@ -62,7 +63,12 @@ def verify_offboard_connector_interfaces(ctx: ConnectorReturnFixtureContext):
         observed=offboard_observed,
         netlist_sha256=ctx.netlist_hashes["single-offboard-port-control", "first"],
     )
-    offboard_unreviewed_coverage = evaluate_connector_coverage(offboard_observed, (), ())
+    offboard_unreviewed_coverage = evaluate_connector_coverage(
+        offboard_observed,
+        (),
+        (),
+        netlist_sha256=offboard_coach.netlist_sha256,
+    )
     offboard_unreviewed_report = evaluate(
         offboard_coach.project_id,
         offboard_coach,
@@ -111,6 +117,7 @@ def verify_offboard_connector_interfaces(ctx: ConnectorReturnFixtureContext):
         inventory_review=ConnectorInventoryReview(
             basis="Synthetic project map reviewed the complete connector inventory"
         ),
+        netlist_sha256=offboard_coach.netlist_sha256,
     )
     if offboard_coverage.status != "COMPLETE" or any(
         item.status != "COVERED" for item in offboard_coverage.entries
@@ -121,6 +128,10 @@ def verify_offboard_connector_interfaces(ctx: ConnectorReturnFixtureContext):
         offboard_coach,
         DesignLintPolicy(),
         connector_coverage=offboard_coverage,
+        current_interface_catalog_source_identity=InterfaceCatalogSourceIdentity(
+            path=offboard_catalog_path.relative_to(ctx.root).as_posix(),
+            sha256=offboard_catalog_sha256,
+        ),
     )
     if (
         offboard_observed.nets != {"+5V": ("J1.1",), "GND": ("J1.2",)}

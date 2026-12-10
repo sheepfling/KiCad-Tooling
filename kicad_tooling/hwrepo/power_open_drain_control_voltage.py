@@ -11,16 +11,25 @@ from .digital_peer_voltage_analysis import (
     unambiguous_voltage_named_supply,
 )
 from .digital_peer_voltage_types import VoltageNamedRail
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .power_open_drain_control_voltage_candidate_evidence import (
+    RULE_ID,
+    OpenDrainControlVoltageCandidate,
+    OpenDrainControlVoltageCandidateSource,
+)
 from .resistor_paths import positive_power_nets, visible_resistor_paths
 from .return_nets import is_return_like_net_name
 
-RULE_ID = "power.open_drain_control_input_pullup_voltage_review"
+__all__ = ["RULE_ID", "open_drain_control_pullup_voltage_candidates"]
+
 _OPEN_COLLECTOR_TYPES = frozenset({"open_collector"})
 
 
 def open_drain_control_pullup_voltage_candidates(
     observed: NetlistContract,
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Prompt when a visible pull-up label differs from either endpoint supply label.
 
@@ -106,63 +115,28 @@ def open_drain_control_pullup_voltage_candidates(
                 input_supply = supplies[input_reference]
                 if driver_supply is None or input_supply is None:
                     continue
-                relations = tuple(
-                    relation
-                    for relation, supply in (
-                        ("pullup_higher_than_driver", driver_supply),
-                        ("pullup_lower_than_driver", driver_supply),
-                        ("pullup_higher_than_receiver", input_supply),
-                        ("pullup_lower_than_receiver", input_supply),
-                    )
-                    if (pullup_voltage > supply.voltage_v and "higher" in relation)
-                    or (pullup_voltage < supply.voltage_v and "lower" in relation)
-                )
-                if not relations:
+                if (
+                    pullup_voltage == driver_supply.voltage_v
+                    and pullup_voltage == input_supply.voltage_v
+                ):
                     continue
 
                 candidates.append(
-                    Candidate(
-                        rule_id=RULE_ID,
-                        subject=(
-                            f"{driver_pin} -> {input_pin} on {net}: open-collector pull-up "
-                            "voltage-domain review"
-                        ),
-                        message=(
-                            "A visible fitted resistor path pulls this open-collector control "
-                            "signal to a positive voltage-labeled rail that differs from at least "
-                            "one endpoint supply label. Review the output pin's absolute maximum, "
-                            "the receiver's VIH and absolute maximum, and power sequencing. Net "
-                            "labels do not establish actual voltage, device limits, or "
-                            "incompatibility; this prompt does not require level translation."
-                        ),
-                        evidence={
-                            "signal_net": (net,),
-                            "open_collector_output": (
-                                (
-                                    f"{driver_pin}: {functions.get(driver_pin.casefold(), '')} "
-                                    f"({assignments.symbols_by_reference_key[driver_key]})"
-                                ),
+                    OpenDrainControlVoltageCandidate.from_source_evidence(
+                        OpenDrainControlVoltageCandidateSource(
+                            observed=observed,
+                            netlist_sha256=netlist_sha256,
+                            signal_net=net,
+                            output_pin=driver_pin,
+                            input_pin=input_pin,
+                            pullup_paths=pullup_paths,
+                            pullup_rail=VoltageNamedRail(
+                                net=pullup_rail,
+                                voltage_v=pullup_voltage,
                             ),
-                            "control_input": (
-                                (
-                                    f"{input_pin}: {input_function} "
-                                    f"({assignments.symbols_by_reference_key[input_key]})"
-                                ),
-                            ),
-                            "pullup_paths": tuple(
-                                f"{'+'.join(path.references)} ({path.resistance_ohms:g} Ω): "
-                                f"{net} ↔ {path.rail_net}"
-                                for path in pullup_paths
-                            ),
-                            "pullup_rail_label": (f"{pullup_rail}: {pullup_voltage} V",),
-                            "driver_supply_label": (
-                                f"{driver_supply.net}: {driver_supply.voltage_v} V",
-                            ),
-                            "receiver_supply_label": (
-                                f"{input_supply.net}: {input_supply.voltage_v} V",
-                            ),
-                            "pullup_label_relations": relations,
-                        },
+                            output_supply=driver_supply,
+                            input_supply=input_supply,
+                        )
                     )
                 )
 

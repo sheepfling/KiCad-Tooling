@@ -12,7 +12,7 @@ import pytest
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.electrical_evidence import verify_electrical
 from kicad_tooling.hwrepo.electrical_runner import analyze
-from kicad_tooling.hwrepo.evidence import digest, source_state
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.models import (
     ElectricalAnalysisContract,
     ElectricalAnalysisReport,
@@ -27,7 +27,7 @@ from tests.contract_coach_support import (
     fake_executable,
 )
 from tests.electrical_simulation_support import ISLAND, NA, PROJECT, install_fixture
-from tests.support import initialize_git
+from tests.support import captured_source_state, initialize_git
 
 
 @dataclass(slots=True)
@@ -86,7 +86,7 @@ class ElectricalEvidenceWorkspace:
             check=True,
             capture_output=True,
         )
-        self.source = source_state(self.root)
+        self.source = captured_source_state(self.root)
 
         native_summary = self.root / "build/native/controller/summary.json"
         native_netlist = native_summary.parent / "netlist.xml"
@@ -142,7 +142,7 @@ def create_electrical_evidence_workspace() -> ElectricalEvidenceWorkspace:
             check=True,
             capture_output=True,
         )
-        source = source_state(root)
+        source = captured_source_state(root)
         waveform = (
             "Title: synthetic\nFlags: real\nNo. Variables: 2\nNo. Points: 4\n"
             "Variables:\n0 time time\n1 v(out) voltage\nValues:\n"

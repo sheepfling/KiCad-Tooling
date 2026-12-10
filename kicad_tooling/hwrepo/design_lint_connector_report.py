@@ -30,6 +30,9 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
                 lines.append(f"    Interface: {entry.interface_id}")
             if entry.basis:
                 lines.append(f"    Basis: {entry.basis}")
+            if entry.footprint_candidate_evidence is not None:
+                footprint = entry.footprint_candidate_evidence
+                lines.append(f"    Candidate footprint: {footprint.library}:{footprint.footprint}")
             if entry.peer_assignment_group is not None:
                 lines.append(f"    Peer-assignment group: {entry.peer_assignment_group}")
                 lines.append(f"    Peer-assignment basis: {entry.peer_assignment_basis}")
@@ -147,6 +150,12 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             f"{footprint_coverage.unanchored_named_passive_divergence_pin_group_count}"
         )
         lines.append(
+            "  Passive return divergence groups/findings/unanchored: "
+            f"{footprint_coverage.passive_return_different_assignment_pin_group_count}/"
+            f"{footprint_coverage.passive_return_divergence_finding_count}/"
+            f"{footprint_coverage.unanchored_passive_return_divergence_pin_group_count}"
+        )
+        lines.append(
             f"  Repeated function groups: {peer_coverage.repeated_function_group_count}; "
             f"common assignments: "
             f"{peer_coverage.repeated_function_groups_with_common_assignment_count}; "
@@ -165,6 +174,7 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             f"divergences {footprint_coverage.divergence_finding_count}; footprint-alias "
             f"named signal divergences {footprint_coverage.named_signal_divergence_finding_count}; "
             f"named passive divergences {footprint_coverage.named_passive_divergence_finding_count}; "
+            f"passive return divergences {footprint_coverage.passive_return_divergence_finding_count}; "
             f"footprint-alias "
             f"open outliers {footprint_coverage.open_outlier_finding_count}; all-open "
             f"{footprint_coverage.all_open_finding_count}"

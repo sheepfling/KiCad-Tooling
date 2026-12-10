@@ -9,7 +9,6 @@ from importlib.resources import files
 from .contracts import parse_model_text
 from .kicad_sexpr import SExprSpan as _Span
 from .kicad_sexpr import sexpr_atoms as _atoms
-from .models import SchematicTextMetricsResource
 from .schematic_geometry_source import schematic_at, schematic_nodes, schematic_number
 from .schematic_geometry_types import (
     POINT_TOLERANCE_MM,
@@ -22,6 +21,7 @@ from .schematic_geometry_types import (
     SchematicTextMetrics,
     TextAnchor,
 )
+from .schematic_text_metrics_models import SchematicTextMetricsResource
 
 
 def coincident_text_anchors(

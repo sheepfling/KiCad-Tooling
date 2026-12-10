@@ -221,7 +221,7 @@ def protection_lint_report(
     report = evaluate_design_lint(
         coach.project_id,
         coach,
-        DesignLintPolicy(),
+        DesignLintPolicy(external_protection_map=requirements),
         external_protection_coverage=coverage,
     )
     return netlist_sha256, report

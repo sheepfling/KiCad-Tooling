@@ -36,6 +36,8 @@ def test_unmapped_inline_usb_topology_requests_a_project_map_without_claiming_a_
     assert finding.evidence["multi_pin_component"] == (
         "U2: Synthetic:UsbProtection; Synthetic:QFN; 6 native pins",
     )
+    assert finding.evidence["connector_reference_net"] == ("GND",)
+    assert finding.evidence["PHY_reference_net"] == ("GND",)
     assert finding.evidence["USB_D+_connector_side"] == ("USB_DP_PORT: U2.1",)
     assert finding.evidence["USB_D+_PHY_side"] == ("USB_DP_PHY: U2.2",)
     assert finding.evidence["USB_D-_connector_side"] == ("USB_DM_PORT: U2.3",)
@@ -60,6 +62,10 @@ def test_unmapped_multi_pin_attachment_to_shared_usb_data_nets_requests_review()
     assert candidate.positive_connector_net == candidate.positive_phy_net == "USB_DP"
     assert candidate.negative_connector_net == candidate.negative_phy_net == "USB_DM"
     assert finding.subject == "J1 / U1: unmapped USB multi-pin data attachment (U6)"
+    assert finding.evidence["connector_reference_net"] == ("USB_GND",)
+    assert finding.evidence["PHY_reference_net"] == ("BOARD_GND",)
+    assert "Review whether that assignment is intentional" in finding.message
+    assert "does not establish that the references should be common" in finding.message
     assert finding.evidence["USB_D+_shared_net"] == ("USB_DP: U6.1",)
     assert finding.evidence["USB_D-_shared_net"] == ("USB_DM: U6.3",)
     assert finding.evidence["USB_topology_kind"] == ("shared_data_net_attachment",)
@@ -166,6 +172,21 @@ def test_dnp_component_is_not_reported_as_an_unmapped_path_candidate() -> None:
     assert not any(item.rule_id == RULE_ID for item in report.findings)
     assert report.usb_peer_reference_coverage is not None
     assert report.usb_peer_reference_coverage.unsupported_multi_pin_paths == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_unmapped_topology_retains_exact_endpoint_reference_assignments() -> None:
+    split = _finding(lint_report(protection_shunt_netlist(), None))
+    common = _finding(lint_report(protection_shunt_netlist(common_reference=True), None))
+
+    assert split.evidence["connector_reference_net"] == ("USB_GND",)
+    assert split.evidence["PHY_reference_net"] == ("BOARD_GND",)
+    assert "Review whether that assignment is intentional" in split.message
+    assert common.evidence["connector_reference_net"] == ("BOARD_GND",)
+    assert common.evidence["PHY_reference_net"] == ("BOARD_GND",)
+    assert "Both endpoints use 'BOARD_GND' as their reference net" in common.message
+    assert split.fingerprint != common.fingerprint
+    assert "does not establish that the references should be common" in split.message
 
 
 def test_endpoint_pair_with_authored_but_stale_map_uses_path_mismatch_only() -> None:

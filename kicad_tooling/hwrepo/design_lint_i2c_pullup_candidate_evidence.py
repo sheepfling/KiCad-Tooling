@@ -115,3 +115,51 @@ class I2cPullupCandidate(Candidate):
             evidence=projection.evidence,
             source_evidence=source_evidence,
         )
+
+
+def i2c_pullup_candidate_from_source_evidence(
+    source_evidence: I2cPullupCandidateEvidence,
+) -> I2cPullupCandidate:
+    """Render the stable finding text from one retained I2C source observation."""
+    match source_evidence:
+        case I2cPullupGap() as source:
+            subject = f"SDA {source.sda_net} / SCL {source.scl_net}"
+            message = (
+                "This named SDA/SCL pair has no visible 1 kΩ–100 kΩ resistor path to a "
+                "named positive rail on "
+                f"{', '.join(source.missing_lines)}. Review internal or off-board pull-ups."
+            )
+        case I2cLowEquivalentResistanceObservation() as source:
+            subject = f"SDA {source.sda_net} / SCL {source.scl_net}"
+            message = (
+                "Recognized fitted pull-ups in parallel have nominal effective resistance "
+                "below 1 kΩ on "
+                f"{', '.join(item.line for item in source.lines)}. Review the approved bus range, rail, "
+                "and sink-current limits; capacitance and timing are not modeled."
+            )
+        case I2cMultiplePullupRailFamilies() as source:
+            subject = f"SDA {source.sda_net} / SCL {source.scl_net}"
+            message = (
+                "Visible fitted I2C pull-up paths use different recognized positive-rail "
+                f"families ({', '.join(source.rail_families)}). Review the bus voltage limits, "
+                "pull-up rail, and any level-shifting topology; rail names alone do not "
+                "establish voltage compatibility."
+            )
+        case I2cPullupVoltageCoverageEntry(status="OPEN") as source:
+            subject = f"{source.line} {source.signal_net}: input-voltage coverage"
+            message = (
+                "A visible local pull-up reaches "
+                f"{', '.join(source.pullup_rails)}, but the exact project voltage review "
+                "is absent, incomplete, or failed its source-bound pull-up/voltage checks. "
+                "Review the maximum pull-up rail voltage against each device's approved "
+                "input limit; this prompt does not infer voltage compatibility."
+            )
+        case I2cPullupVoltageCoverageEntry():
+            raise ValueError("Only open I2C pull-up voltage coverage creates a finding")
+        case _:
+            raise TypeError("Unsupported I2C pull-up candidate source evidence")
+    return I2cPullupCandidate.from_source_evidence(
+        source_evidence=source_evidence,
+        subject=subject,
+        message=message,
+    )

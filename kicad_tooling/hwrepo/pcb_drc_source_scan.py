@@ -24,13 +24,13 @@ from .pcb_drc_source_evidence import (
     verify_source_bound_drc_unchanged,
 )
 from .pcb_geometry_receipts import verify_pcb_geometry_receipts
-from .project_models import ProjectConfig
+from .project_configuration_sources import ProjectConfigurationSources
 from .source_state_models import SourceHashInventory
 
 
 def scan_source_bound_rule_map(
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources,
     requirements: PcbDifferentialPairRuleMap,
     observed: NetlistContract,
     source_hashes: SourceHashInventory,
@@ -39,12 +39,18 @@ def scan_source_bound_rule_map(
 ) -> PcbDifferentialPairRuleCoverageReport:
     """Read exact KiCad DRC inputs and bind coverage to the native receipt."""
     root = root.resolve()
+    config = project_configuration_sources.config
     requirement_hash = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
     if mode == "off":
         return PcbDifferentialPairRuleCoverageReport(
             status="DISABLED", mode="off", map_sha256=requirement_hash
         )
-    evidence = source_bound_drc_evidence(root, config, source_hashes, native_summary)
+    evidence = source_bound_drc_evidence(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        native_summary,
+    )
     entries = compare_native_rules(requirements, evidence.rules_source, evidence.ignored_checks)
     net_names = set(observed.nets)
     checked: list[PcbDifferentialPairRuleCoverageEntry] = []
@@ -60,7 +66,12 @@ def scan_source_bound_rule_map(
             entry = entry.model_copy(update={"status": "INCOMPLETE", "issues": issues})
         checked.append(entry)
     entries = tuple(checked)
-    verify_source_bound_drc_unchanged(root, config, source_hashes, evidence)
+    verify_source_bound_drc_unchanged(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        evidence,
+    )
     return PcbDifferentialPairRuleCoverageReport(
         status="COMPLETE" if all(item.status == "COMPLETE" for item in entries) else "INCOMPLETE",
         mode=mode,
@@ -84,7 +95,7 @@ def scan_source_bound_rule_map(
 
 def scan_source_bound_signal_path_map(
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources,
     requirements: PcbSignalPathRuleMap,
     observed: NetlistContract,
     source_hashes: SourceHashInventory,
@@ -99,12 +110,18 @@ def scan_source_bound_signal_path_map(
 ) -> PcbSignalPathRuleCoverageReport:
     """Bind mapped pad paths to both source-bound DRC and exact native copper evidence."""
     root = root.resolve()
+    config = project_configuration_sources.config
     requirement_hash = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
     if mode == "off":
         return PcbSignalPathRuleCoverageReport(
             status="DISABLED", mode="off", map_sha256=requirement_hash
         )
-    evidence = source_bound_drc_evidence(root, config, source_hashes, native_summary)
+    evidence = source_bound_drc_evidence(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        native_summary,
+    )
     try:
         snapshot_relative = snapshot_path.resolve().relative_to(root).as_posix()
         command_relative = pcb_command_path.resolve().relative_to(root).as_posix()
@@ -132,7 +149,12 @@ def scan_source_bound_signal_path_map(
         observed,
         snapshot,
     )
-    verify_source_bound_drc_unchanged(root, config, source_hashes, evidence)
+    verify_source_bound_drc_unchanged(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        evidence,
+    )
     verify_pcb_geometry_receipts(
         snapshot, snapshot_path, snapshot_sha256, pcb_command, pcb_command_path, pcb_command_sha256
     )

@@ -9,8 +9,12 @@ from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
 from .connector_identity import connector_candidate_references, pin_function_is_generic
-from .connector_pin_metadata import connector_pin_metadata_matches_inventory
+from .connector_pin_metadata import (
+    ConnectorPinMetadataIndexes,
+    connector_pin_metadata_matches_inventory,
+)
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .serial_generic_connector_models import (
     SerialGenericConnectorPair,
     SerialGenericEndpointPair,
@@ -32,10 +36,7 @@ def serial_generic_connector_pairs(
     UART pair. Generic connector functions establish only a pinout-review
     question; no net label or reference name supplies electrical intent.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    assignments = netlist_pin_net_index(observed)
 
     symbols = casefolded_unique_index(observed.component_symbols)
     references = casefolded_unique_index(
@@ -43,8 +44,8 @@ def serial_generic_connector_pairs(
     )
     components = casefolded_unique_index(observed.components)
     inventories = casefolded_unique_index(observed.component_pin_numbers)
-    functions = casefolded_unique_index(observed.pin_functions)
-    electrical_types = casefolded_unique_index(observed.pin_electrical_types)
+    pin_metadata = ConnectorPinMetadataIndexes(observed)
+    functions = pin_metadata.functions_by_pin_key
     dnp = {reference.casefold() for reference in observed.dnp_components}
     connectors = connector_candidate_references(observed, reviewed_connector_references)
     mapped = source_matched_connector_pin_evidence(observed, connector_coverage)
@@ -60,8 +61,7 @@ def serial_generic_connector_pairs(
         references=references,
         components=components,
         inventories=inventories,
-        functions=functions,
-        electrical_types=electrical_types,
+        pin_metadata=pin_metadata,
         assignments=assignments,
         dnp=dnp,
     )
@@ -83,9 +83,7 @@ def serial_generic_connector_pairs(
         numbers = inventories.get(connector_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            connector_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(connector_key, numbers, pin_metadata):
             continue
         connector_functions = tuple(
             functions.get(f"{connector_key}.{number.casefold()}") for number in numbers
@@ -160,8 +158,7 @@ def _recognized_serial_endpoint_pairs(
     references: Mapping[str, str],
     components: Mapping[str, ComponentContract],
     inventories: Mapping[str, tuple[str, ...]],
-    functions: Mapping[str, str],
-    electrical_types: Mapping[str, str],
+    pin_metadata: ConnectorPinMetadataIndexes,
     assignments: Mapping[str, AbstractSet[str]],
     dnp: AbstractSet[str],
 ) -> tuple[SerialGenericEndpointPair, ...]:
@@ -178,19 +175,17 @@ def _recognized_serial_endpoint_pairs(
         numbers = inventories.get(reference_key)
         if not numbers or len({number.casefold() for number in numbers}) != len(numbers):
             continue
-        if not connector_pin_metadata_matches_inventory(
-            reference_key, numbers, functions, electrical_types
-        ):
+        if not connector_pin_metadata_matches_inventory(reference_key, numbers, pin_metadata):
             continue
 
         role_pins: dict[tuple[str, str], list[tuple[str, str]]] = {}
         for number in numbers:
             pin = f"{reference}.{number}"
-            function = functions[pin.casefold()]
+            function = pin_metadata.functions_by_pin_key[pin.casefold()]
             role_channel = serial_function_role_and_channel(function)
             if role_channel is not None:
                 role_pins.setdefault(role_channel, []).append(
-                    (pin, electrical_types[pin.casefold()])
+                    (pin, pin_metadata.electrical_types_by_pin_key[pin.casefold()])
                 )
 
         channels = sorted({channel for _role, channel in role_pins})

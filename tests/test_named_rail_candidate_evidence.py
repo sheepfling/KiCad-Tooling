@@ -24,6 +24,7 @@ from kicad_tooling.hwrepo.design_lint_named_rail_candidate_evidence import (
     Rs485SignalNamedRailEvidence,
     SerialSignalNamedRailEvidence,
     SpiSignalNamedRailEvidence,
+    UsbCCSignalNamedRailEvidence,
     UsbCSbuSignalNamedRailEvidence,
     UsbSignalNamedRailEvidence,
 )
@@ -33,6 +34,7 @@ from kicad_tooling.hwrepo.named_rail_pin_evidence import NamedRailPinSource
 from kicad_tooling.hwrepo.rs485_signal_named_rail import rs485_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.serial_signal_named_rail import serial_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.spi_signal_named_rail import spi_signal_on_named_rail_candidates
+from kicad_tooling.hwrepo.usb_c_cc_named_rail import usb_c_cc_signal_on_named_rail_candidates
 from kicad_tooling.hwrepo.usb_c_sbu_named_rail import usb_c_sbu_signal_on_named_rail_candidates
 from tests.design_lint_fixtures.can_signal_named_rail import can_signal_on_named_rail_netlist
 from tests.design_lint_fixtures.ethernet_management_labels import ethernet_management_netlist
@@ -46,6 +48,7 @@ from tests.design_lint_fixtures.serial_signal_named_rail import (
     serial_signal_on_named_rail_netlist,
 )
 from tests.design_lint_fixtures.spi_signal_named_rail import spi_signal_on_named_rail_netlist
+from tests.design_lint_fixtures.usb_c_cc_named_rail import usb_c_cc_named_rail_netlist
 from tests.design_lint_fixtures.usb_c_sbu_named_rail import usb_c_sbu_named_rail_netlist
 from tests.design_lint_fixtures.usb_signal_named_rail import usb_signal_on_named_rail_netlist
 
@@ -70,6 +73,7 @@ def test_each_protocol_variant_retains_and_rechecks_its_native_pin_source() -> N
         usb_signal_on_named_rail_candidates(usb_signal_on_named_rail_netlist())[0],
         rs485_signal_on_named_rail_candidates(rs485_signal_named_rail_netlist())[0],
         usb_c_sbu_signal_on_named_rail_candidates(usb_c_sbu_named_rail_netlist())[0],
+        usb_c_cc_signal_on_named_rail_candidates(usb_c_cc_named_rail_netlist())[0],
     )
     source_types = (
         CanSignalNamedRailEvidence,
@@ -82,6 +86,7 @@ def test_each_protocol_variant_retains_and_rechecks_its_native_pin_source() -> N
         UsbSignalNamedRailEvidence,
         Rs485SignalNamedRailEvidence,
         UsbCSbuSignalNamedRailEvidence,
+        UsbCCSignalNamedRailEvidence,
     )
 
     for candidate, source_type in zip(candidates, source_types, strict=True):

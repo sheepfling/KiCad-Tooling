@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
@@ -9,7 +11,9 @@ from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import ComponentContract, DesignLintRuleOverride, NetlistContract
+from kicad_tooling.hwrepo.usb_c_sbu_pair_analysis import usb_c_sbu_role_pairs
 from kicad_tooling.hwrepo.usb_c_sbu_same_net import usb_c_sbu_same_net_candidates
+from kicad_tooling.hwrepo.usb_c_sbu_unconnected_pin import usb_c_sbu_unconnected_pin_candidates
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_c_sbu_named_rail import usb_c_sbu_named_rail_netlist
 from tests.design_lint_fixtures.usb_c_sbu_same_net import usb_c_sbu_same_net_netlist
@@ -169,6 +173,36 @@ def test_reordering_and_repair_preserve_expected_finding_behavior() -> None:
     assert not any(item.rule_id == RULE_ID for item in _report(repaired).findings)
 
 
+def test_unconnected_candidate_retains_pair_digest_and_rejects_stale_projection() -> None:
+    source = usb_c_sbu_named_rail_netlist(sbu1_net=None, sbu2_net="AUX2")
+    digest = "b" * 64
+    candidate = usb_c_sbu_unconnected_pin_candidates(
+        source,
+        netlist_sha256=digest,
+    )[0]
+
+    assert candidate.source_evidence.pair.observed is source
+    assert candidate.source_evidence.pair.netlist_sha256 == digest
+    assert candidate.evidence == {
+        "U1.1": (),
+        "function": ("SBU1",),
+        "usb_c_sbu_role": ("SBU1",),
+        "paired_pin": ("U1.2",),
+        "paired_function": ("SBU2",),
+        "paired_net": ("AUX2",),
+    }
+
+    stale_projection = dict(candidate.evidence)
+    stale_projection["paired_net"] = ("OTHER",)
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence=stale_projection)
+
+    stale_source = source.model_copy(update={"nets": {"OTHER": ("U1.2",)}})
+    stale_pair = usb_c_sbu_role_pairs(stale_source, netlist_sha256=digest)[0]
+    with pytest.raises(ValueError, match="one open pin and its unique peer net"):
+        replace(candidate.source_evidence, pair=stale_pair)
+
+
 SAME_NET_RULE_ID = "bus.usb_c_sbu_same_net"
 
 
@@ -293,3 +327,28 @@ def test_sbu_same_net_ordering_is_stable_and_separating_lines_clears_finding() -
 
     assert first == second
     assert not usb_c_sbu_same_net_candidates(usb_c_sbu_same_net_netlist(shared=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=SAME_NET_RULE_ID)
+def test_typed_candidate_retains_source_digest_and_rejects_stale_projection() -> None:
+    source = usb_c_sbu_same_net_netlist()
+    digest = "a" * 64
+    candidate = usb_c_sbu_same_net_candidates(source, netlist_sha256=digest)[0]
+
+    assert candidate.source_evidence.observed is source
+    assert candidate.source_evidence.netlist_sha256 == digest
+    assert candidate.evidence == {
+        "component": ("U1",),
+        "SBU1_pin": ("U1.1",),
+        "SBU1_function": ("SBU1",),
+        "SBU2_pin": ("U1.2",),
+        "SBU2_function": ("SBU2",),
+        "net": ("SBU_SHARED",),
+    }
+
+    stale_projection = dict(candidate.evidence)
+    stale_projection["net"] = ("OTHER",)
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence=stale_projection)
+    with pytest.raises(ValueError, match="unique exact net assignment"):
+        replace(candidate.source_evidence, net="OTHER")

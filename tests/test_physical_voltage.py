@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from mcp import Client
 
+from kicad_tooling.hwrepo import physical_voltage
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
@@ -90,8 +91,18 @@ def test_voltage_limit_control_failure_and_missing_requirement(tmp_path: Path) -
     assert passed.observed_max == Decimal("5.10")
     assert passed.measured_unit == "V"
     assert passed.source_current and not passed.build_authorized
+    assert passed.source_freshness is not None
+    assert passed.source_freshness.status == "CURRENT"
+    legacy_payload = passed.model_dump(mode="python")
+    legacy_payload["schema_version"] = "1"
+    legacy_payload.pop("source_freshness")
+    legacy = PhysicalVoltageReviewReport.model_validate(legacy_payload)
+    assert legacy.source_freshness is None
+    assert legacy.source_freshness_label == "CURRENT"
     directory = Path(passed.output_directory)
     assert read_model(directory / "physical-voltage.json", PhysicalVoltageReviewReport) == passed
+    assert (directory / "capture.json").read_bytes() == capture.read_bytes()
+    assert (directory / "requirement.json").read_bytes() == requirement.read_bytes()
     html = (directory / "index.html").read_text(encoding="utf-8")
     assert "Voltage over time" in html and "Minimum: 4.75 V" in html
     for name, checksum in passed.artifacts_sha256.items():
@@ -122,6 +133,9 @@ def test_voltage_limit_control_failure_and_missing_requirement(tmp_path: Path) -
     requirement.write_text("{invalid", encoding="utf-8")
     invalid = _review(root, measured, capture, requirement, "invalid")
     assert invalid.status == "NO_LIMIT" and invalid.requirement_state == "INVALID"
+    assert (
+        Path(invalid.output_directory) / "requirement.json"
+    ).read_bytes() == requirement.read_bytes()
 
 
 def test_voltage_mismatch_and_staleness_states(tmp_path: Path) -> None:
@@ -145,11 +159,52 @@ def test_voltage_mismatch_and_staleness_states(tmp_path: Path) -> None:
     source.write_text("time,vout\n0,4.9\n1,5.1\n", encoding="utf-8")
     stale = _review(root, measured, capture, requirement, "stale")
     assert stale.status == "STALE" and not stale.source_current
+    assert stale.source_freshness is not None
+    assert stale.source_freshness.status == "CHANGED"
+    assert stale.source_freshness.reason == "SOURCE_BYTES_CHANGED"
     assert stale.violation_count == 0
+    page = (Path(stale.output_directory) / "index.html").read_text(encoding="utf-8")
+    assert "CHANGED" in page and "SOURCE_BYTES_CHANGED" in page
+    observed_sha256 = stale.source_freshness.observed_sha256
+    assert observed_sha256 is not None and observed_sha256 in page
     source.write_text("time,vout\n0,4.90\n0.5,5.00\n1,5.10\n", encoding="utf-8")
     (measured.parent / "data.csv").write_text("changed", encoding="utf-8")
     artifact = _review(root, measured, capture, requirement, "artifact")
     assert artifact.status == "STALE" and not artifact.artifacts_sha256.get("source.csv")
+
+
+def test_requirement_change_during_render_discards_staged_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, island, _ = parity_workspace(tmp_path)
+    measured, capture, requirement, _ = _inputs(root, island)
+    output = root / "build/physical-voltage/changed-during-render"
+    render = physical_voltage.render_physical_voltage
+
+    def change_requirement_during_render(
+        report: PhysicalVoltageReviewReport,
+        times: tuple[Decimal, ...],
+        values: tuple[Decimal, ...],
+        include_source: bool,
+    ) -> str:
+        html = render(report, times, values, include_source)
+        authored = read_model(requirement, VoltageRequirement)
+        write_model(
+            requirement,
+            authored.model_copy(
+                update={"limit": VoltageLimit(minimum_v=Decimal("4.80"), maximum_v=Decimal("5.20"))}
+            ),
+        )
+        return html
+
+    monkeypatch.setattr(
+        physical_voltage, "render_physical_voltage", change_requirement_during_render
+    )
+    with pytest.raises(ValueError, match="selected evidence changed during export"):
+        _review(root, measured, capture, requirement, "changed-during-render")
+
+    assert not output.exists()
+    assert not list(output.parent.glob(f".{output.name}.*"))
 
 
 class _PhysicalVoltageParity(McpParityHarness):
@@ -191,5 +246,6 @@ class _PhysicalVoltageParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_physical_voltage_parity() -> None:
     run_mcp_parity(_PhysicalVoltageParity, "_case_test_cli_mcp_physical_voltage_parity")

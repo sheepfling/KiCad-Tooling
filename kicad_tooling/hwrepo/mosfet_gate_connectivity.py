@@ -16,6 +16,10 @@ from .design_lint_mosfet_gate_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetAssignmentsByPin,
+    netlist_pin_net_assignments,
+)
 from .resistor_paths import direct_resistors
 
 RULE_ID = MOSFET_GATE_WITHOUT_PEER_RULE_ID
@@ -37,10 +41,7 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
     native_functions = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
     }
-    nets_by_pin: dict[str, list[tuple[str, str]]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append((net, pin))
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
 
     findings: list[Candidate] = []
     for reference, symbol in sorted(
@@ -66,13 +67,13 @@ def mosfet_gates_without_peer(observed: NetlistContract) -> tuple[Candidate, ...
             continue
 
         gate_pin = gate_pins[0]
-        assignments = nets_by_pin.get(gate_pin.casefold(), [])
+        assignments = nets_by_pin.get(gate_pin.casefold(), ())
         if len(assignments) > 1:
             continue
-        assigned_net = assignments[0][0] if assignments else None
+        assigned_net = assignments[0] if assignments else None
         peers = ()
         if assignments:
-            net, _ = assignments[0]
+            net = assignments[0]
             peers = tuple(
                 sorted(
                     (
@@ -130,10 +131,7 @@ def mosfet_gates_without_visible_source_bias(observed: NetlistContract) -> tuple
     native_functions = {
         pin.casefold(): function for pin, function in observed.pin_functions.items()
     }
-    nets_by_pin: dict[str, list[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), []).append(net)
+    nets_by_pin: NetlistPinNetAssignmentsByPin = netlist_pin_net_assignments(observed)
     resistors = direct_resistors(observed)
     resistor_pairs = {
         frozenset((resistor.first_net.casefold(), resistor.second_net.casefold()))

@@ -9,7 +9,11 @@ from kicad_tooling.hwrepo.design_lint_usb_c_port_candidate_evidence import (
     UsbCPortFindingEvidence,
     project_usb_c_port_evidence,
 )
-from kicad_tooling.hwrepo.usb_c_ports import UnmappedUsbCPort, UsbCPortRosterContext
+from kicad_tooling.hwrepo.usb_c_ports import (
+    UnmappedUsbCPort,
+    UsbCPortRosterContext,
+    UsbCPortRosterSourceIdentity,
+)
 
 
 def _port() -> UnmappedUsbCPort:
@@ -26,8 +30,10 @@ def test_usb_c_port_projection_preserves_roster_source_and_pin_assignments() -> 
         port=_port(),
         roster=UsbCPortRosterContext(
             state="required",
-            source_path="contracts/electrical.json",
-            source_sha256="b" * 64,
+            source=UsbCPortRosterSourceIdentity(
+                path="contracts/electrical.json",
+                sha256="b" * 64,
+            ),
         ),
     )
 

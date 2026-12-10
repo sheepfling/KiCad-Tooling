@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from mcp import Client
 
+from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.contracts import read_model
-from kicad_tooling.hwrepo.grounding_view import _pins, build_grounding_view
+from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+from kicad_tooling.hwrepo.grounding_view import _html, _pins, build_grounding_view
 from kicad_tooling.hwrepo.grounding_view_models import GroundingViewReport
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import NetlistContract
@@ -21,8 +24,13 @@ from tests.support import reference_root
 pytestmark = pytest.mark.template_checkout
 
 
-def saved_analysis(root: Path, *, observed: bool = True) -> Path:
-    contract = install_fixture(root)
+def saved_analysis(
+    root: Path,
+    *,
+    observed: bool = True,
+    contract: ElectricalAnalysisContract | None = None,
+) -> Path:
+    contract = contract if contract is not None else install_fixture(root)
     netlist = (
         NetlistContract(
             components={},
@@ -66,14 +74,15 @@ def test_retained_observation_and_missing_evidence(repository: Path) -> None:
     )
     assert view.observation_status == "RETAINED"
     assert view.source_status == "CURRENT"
+    assert isinstance(view.artifacts_sha256, MappingProxyType)
     assert [(row.pin, row.status) for row in view.pins] == [
         ("R1.2", "AMBIGUOUS"),
         ("R2.2", "UNCONNECTED"),
         ("R3.1", "UNDECLARED"),
     ]
-    assert (
-        read_model(Path(view.output_directory) / "grounding-view.json", GroundingViewReport) == view
-    )
+    saved = read_model(Path(view.output_directory) / "grounding-view.json", GroundingViewReport)
+    assert saved == view
+    assert isinstance(saved.artifacts_sha256, MappingProxyType)
     assert "physical continuity" in (Path(view.output_directory) / "index.html").read_text(
         encoding="utf-8"
     )
@@ -86,6 +95,26 @@ def test_retained_observation_and_missing_evidence(repository: Path) -> None:
         build_grounding_view(repository, report_path, "PILOT_B")
 
 
+def test_source_change_during_render_discards_unpublished_view(
+    repository: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report_path = saved_analysis(repository)
+    output = Path("build/grounding-view/source-race")
+    render = _html
+
+    def mutate_after_render(report: GroundingViewReport) -> str:
+        page = render(report)
+        (report_path.parent / "netlist-evidence.json").write_text("changed", encoding="utf-8")
+        return page
+
+    monkeypatch.setattr("kicad_tooling.hwrepo.grounding_view._html", mutate_after_render)
+    with pytest.raises(ValueError, match="changed or is missing"):
+        build_grounding_view(repository, report_path, "PILOT_B", output)
+
+    assert not (repository / output).exists()
+    assert not list((repository / output.parent).glob(".source-race.*"))
+
+
 def test_unreviewed_evidence_stays_unreviewed(repository: Path) -> None:
     report_path = saved_analysis(repository, observed=False)
     view = build_grounding_view(repository, report_path, "PILOT_B")
@@ -93,6 +122,25 @@ def test_unreviewed_evidence_stays_unreviewed(repository: Path) -> None:
     assert [row.status for row in view.pins] == ["UNREVIEWED", "UNREVIEWED"]
     with pytest.raises(ValueError, match="exact authored"):
         build_grounding_view(repository, report_path, "PILOT")
+
+
+@pytest.mark.parametrize(
+    "state",
+    (
+        AnalysisPending(reason="Awaiting reviewed grounding requirements"),
+        AnalysisNotApplicable(mode="not_applicable", reason="Outside the reviewed scope"),
+    ),
+    ids=("pending", "not-applicable"),
+)
+def test_unresolved_grounding_state_blocks_the_grounding_view(
+    repository: Path,
+    state: AnalysisPending | AnalysisNotApplicable,
+) -> None:
+    contract = install_fixture(repository).model_copy(update={"grounding": state})
+    report_path = saved_analysis(repository, observed=False, contract=contract)
+
+    with pytest.raises(ValueError, match="no reviewed grounding contract"):
+        build_grounding_view(repository, report_path, "PILOT_B")
 
 
 class _GroundingParity(McpParityHarness):
@@ -124,5 +172,6 @@ class _GroundingParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_grounding_view_parity() -> None:
     run_mcp_parity(_GroundingParity, "_case_test_cli_mcp_grounding_view_parity")

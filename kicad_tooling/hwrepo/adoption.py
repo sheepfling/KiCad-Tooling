@@ -6,8 +6,10 @@ from pathlib import Path
 
 from .doctor import doctor
 from .initialization import initialize
-from .models import TemplateAdoptReport
+from .portable_pipeline import run_portable_pipeline
+from .static_pipeline_models import RepositoryStaticPipelineRequest
 from .template import preflight
+from .template_models import TemplateAdoptReport
 
 
 def adopt(root: Path, project_id: str) -> TemplateAdoptReport:
@@ -61,10 +63,7 @@ def adopt(root: Path, project_id: str) -> TemplateAdoptReport:
             ),
         )
 
-    # Import here so template services remain independent of the CLI orchestration layer.
-    from kicad_tooling.ci import static_pipeline
-
-    portable = static_pipeline(resolved, None)
+    portable = run_portable_pipeline(resolved, RepositoryStaticPipelineRequest())
     passed = portable.status == "PASS"
     return TemplateAdoptReport(
         project_id=project_id,

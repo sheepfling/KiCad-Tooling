@@ -22,9 +22,13 @@ from kicad_tooling.hwrepo.models import (
     ProjectKind,
     ProjectManifest,
     ProjectTestContract,
+    SchematicValidationContract,
     ToolchainRecord,
     ToolchainsCatalog,
     ValidationSummary,
+)
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    capture_project_configuration_by_id,
 )
 from kicad_tooling.validate import hashes
 
@@ -52,10 +56,13 @@ def synthetic_design_lint_project(
     policy: DesignLintPolicy,
     *,
     project_id: str = "controller",
+    project_kind: ProjectKind = ProjectKind.PCB,
     kicad_version: str = "10.0.5",
     image: str = _IMAGE,
     custom_rules_source: str | None = None,
     project_settings_source: str | None = None,
+    schematic_source: bytes | None = None,
+    pcb_source: bytes | None = None,
 ) -> tuple[Path, Path]:
     """Create source-bound synthetic evidence, optionally including custom DRC rules."""
     root = base / "repository"
@@ -67,18 +74,24 @@ def synthetic_design_lint_project(
     for directory in (catalog, design_dir, contract_dir, native_dir):
         directory.mkdir(parents=True, exist_ok=True)
 
-    source_paths = tuple(
-        f"kicad/{project_id}{suffix}" for suffix in (".kicad_pro", ".kicad_sch", ".kicad_pcb")
-    )
+    source_suffixes = (".kicad_pro", ".kicad_sch")
+    if project_kind != ProjectKind.SCHEMATIC:
+        source_suffixes += (".kicad_pcb",)
+    source_paths = tuple(f"kicad/{project_id}{suffix}" for suffix in source_suffixes)
     source_bytes = {
         source_paths[0]: (
             b'{"board":{"design_settings":{"rule_severities":{}}}}\n'
             if project_settings_source is None
             else project_settings_source.encode("utf-8")
         ),
-        source_paths[1]: b"synthetic schematic source\n",
-        source_paths[2]: b"synthetic PCB source\n",
+        source_paths[1]: (
+            b"synthetic schematic source\n" if schematic_source is None else schematic_source
+        ),
     }
+    if project_kind != ProjectKind.SCHEMATIC:
+        source_bytes[source_paths[2]] = (
+            b"synthetic PCB source\n" if pcb_source is None else pcb_source
+        )
     if custom_rules_source is not None:
         rules_relative = f"kicad/{project_id}.kicad_dru"
         source_paths = (*source_paths, rules_relative)
@@ -119,7 +132,7 @@ def synthetic_design_lint_project(
         project_dir / "project.json",
         ProjectManifest(
             id=project_id,
-            kind=ProjectKind.PCB,
+            kind=project_kind,
             status="training_fixture",
             assurance_profile="training",
             toolchain_id=f"synthetic-kicad-{kicad_version.replace('.', '-')}",
@@ -129,19 +142,28 @@ def synthetic_design_lint_project(
             component_identity=ComponentIdentity(required=False, part_ids=()),
         ),
     )
+    expected_ignored_checks = IgnoredChecks(erc=(), drc=())
+    validation = (
+        SchematicValidationContract(
+            kind=ProjectKind.SCHEMATIC,
+            components={},
+            nets={},
+            expected_ignored_checks=expected_ignored_checks,
+        )
+        if project_kind == ProjectKind.SCHEMATIC
+        else PcbValidationContract(
+            kind=ProjectKind.PCB,
+            components={},
+            nets={},
+            expected_ignored_checks=expected_ignored_checks,
+        )
+    )
     write_model(
         contract_dir / "contract.json",
-        ProjectTestContract(
-            validation=PcbValidationContract(
-                kind=ProjectKind.PCB,
-                components={},
-                nets={},
-                expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
-            ),
-            design_lint=policy,
-        ),
+        ProjectTestContract(validation=validation, design_lint=policy),
     )
 
+    configuration_sources = capture_project_configuration_by_id(root, project_id)
     source_hashes = hashes(root, (f"projects/{project_id}/kicad",))
     netlist_path = native_dir / "netlist.xml"
     netlist_path.write_text(_NETLIST, encoding="utf-8")
@@ -163,10 +185,16 @@ def synthetic_design_lint_project(
             project_id=project_id,
             assurance_profile="training",
             not_for_manufacture=True,
-            project_kind=ProjectKind.PCB,
+            project_kind=project_kind,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
             checks={
                 "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
                 "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
+                "project_configuration_sources": CheckEvidence(
+                    status="PASS",
+                    files=tuple(configuration_sources.source_hashes),
+                    source_hashes=configuration_sources.source_hashes,
+                ),
                 "toolchain": CheckEvidence(
                     status="PASS", observed_version=kicad_version, image=image
                 ),

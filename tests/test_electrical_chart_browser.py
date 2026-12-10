@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.electrical_chart_interactive import (
+    InteractiveThresholdGuide,
     InteractiveTrace,
     render_interactive_chart,
 )
@@ -133,3 +134,144 @@ output.textContent=JSON.stringify({error:String(error)});document.body.append(ou
     assert result["phaseHidden"] and result["afterUnit"] == 1
     assert result["emptyState"] == "Select a trace to plot."
     assert not result["resources"]
+
+
+@pytest.mark.parametrize("axis", ["time", "frequency"])
+def test_limit_guides_follow_scalar_window_and_omit_incomparable_limits(
+    tmp_path: Path, axis: str
+) -> None:
+    browser_name = os.environ.get("KICAD_VIEWER_BROWSER")
+    if not browser_name:
+        pytest.skip("Set KICAD_VIEWER_BROWSER to a Chrome-family browser executable")
+    browser = Path(browser_name)
+    assert browser.is_file()
+    samples = (1.0, 10.0, 100.0, 1000.0)
+    traces = (
+        InteractiveTrace(
+            "scalar",
+            "Scalar",
+            "V",
+            samples,
+            (0.0, 1.0, 2.0, 3.0),
+            None,
+            1.0,
+            1000.0,
+            "avg",
+            0.5,
+            2.5,
+        ),
+        InteractiveTrace(
+            "peak-to-peak",
+            "Ripple",
+            "V",
+            samples,
+            (0.2, 0.4, 0.6, 0.8),
+            None,
+            1.0,
+            1000.0,
+            "pp",
+            0.1,
+            0.5,
+        ),
+        InteractiveTrace(
+            "derived",
+            "Derived magnitude",
+            "V",
+            samples,
+            (0.1, 0.3, 0.5, 0.7),
+            None,
+            1.0,
+            1000.0,
+            "min",
+            0.2,
+            0.6,
+            comparable_limits=False,
+        ),
+    )
+    if axis == "time":
+        traces += (
+            InteractiveTrace(
+                "trigger-event",
+                "Trigger event",
+                "V",
+                samples,
+                (0.0, 1.0, 1.0, 1.0),
+                None,
+                1.0,
+                1000.0,
+                "threshold",
+                None,
+                None,
+                comparable_limits=False,
+                threshold_guides=(
+                    InteractiveThresholdGuide(
+                        id="edge-delay:trigger",
+                        role="trigger",
+                        edge="rise",
+                        occurrence=1,
+                        value=0.5,
+                        start=1.0,
+                        stop=1000.0,
+                    ),
+                ),
+            ),
+        )
+    page = render_interactive_chart("Limit guide probe", axis, traces, (), ())
+    probe = """<script>try {
+const chart=document.getElementById('value-plot'),box=chart.getBoundingClientRect();
+const guides=()=>Array.from(chart.querySelectorAll('line.authored-limit')).map(line=>({
+kind:line.dataset.limitKind,value:Number(line.dataset.limitValue),start:Number(line.dataset.clippedStart),
+stop:Number(line.dataset.clippedStop),x1:Number(line.getAttribute('x1')),x2:Number(line.getAttribute('x2'))}));
+const thresholds=()=>Array.from(chart.querySelectorAll('line.authored-threshold')).map(line=>({
+role:line.dataset.guideRole,edge:line.dataset.guideEdge,occurrence:Number(line.dataset.guideOccurrence),
+value:Number(line.dataset.guideValue),start:Number(line.dataset.clippedStart),
+stop:Number(line.dataset.clippedStop),x1:Number(line.getAttribute('x1')),x2:Number(line.getAttribute('x2'))}));
+const initial=guides(),initialThresholds=thresholds(),info=document.getElementById('trace-info').textContent;
+chart.setPointerCapture=()=>{};
+chart.dispatchEvent(new PointerEvent('pointerdown',{clientX:box.left+box.width*.3,pointerId:1,bubbles:true}));
+chart.dispatchEvent(new PointerEvent('pointerup',{clientX:box.left+box.width*.7,pointerId:1,bubbles:true}));
+const zoomed=guides(),zoomedThresholds=thresholds(),result={initial,zoomed,initialThresholds,zoomedThresholds,info};
+const output=document.createElement('pre');output.id='limit-probe-result';output.textContent=JSON.stringify(result);
+document.body.append(output);
+} catch(error) {const output=document.createElement('pre');output.id='limit-probe-result';
+output.textContent=JSON.stringify({error:String(error)});document.body.append(output);}</script>"""
+    path = tmp_path / f"limits-{axis}.html"
+    path.write_text(page.replace("</main>", probe + "</main>"), encoding="utf-8")
+    completed = subprocess.run(
+        (
+            str(browser),
+            "--headless=new",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-background-networking",
+            "--disable-extensions",
+            f"--user-data-dir={tmp_path / 'browser-profile'}",
+            "--dump-dom",
+            path.as_uri(),
+        ),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr[-1200:]
+    match = re.search(r'<pre id="limit-probe-result">(.*?)</pre>', completed.stdout)
+    assert match is not None, completed.stdout[-1200:]
+    result = json.loads(html.unescape(match.group(1)))
+    assert [(item["kind"], item["value"]) for item in result["initial"]] == [
+        ("minimum", 0.5),
+        ("maximum", 2.5),
+    ]
+    assert all(74 <= item["x1"] < item["x2"] <= 980 for item in result["initial"])
+    assert "peak-to-peak limits are a window difference" in result["info"]
+    assert "displayed magnitude is derived" in result["info"]
+    assert all(item["start"] > 1.0 and item["stop"] < 1000.0 for item in result["zoomed"])
+    assert all(74 <= item["x1"] < item["x2"] <= 980 for item in result["zoomed"])
+    if axis == "time":
+        assert [
+            (item["role"], item["edge"], item["occurrence"], item["value"])
+            for item in result["initialThresholds"]
+        ] == [("trigger", "rise", 1, 0.5)]
+        assert 1.0 < result["zoomedThresholds"][0]["start"]
+        assert result["zoomedThresholds"][0]["stop"] < 1000.0
+        assert "does not locate the event time" in result["info"]

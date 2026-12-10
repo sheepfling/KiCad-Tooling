@@ -7,10 +7,19 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .connector_identity import connector_candidate_references
+from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
 from .usb_c_models import UsbCAnalysis
 
 UsbCPortRosterState = Literal["not_configured", "pending", "not_applicable", "required"]
+
+
+@dataclass(frozen=True, slots=True)
+class UsbCPortRosterSourceIdentity:
+    """Repository source and exact digest for an authored USB-C port roster."""
+
+    path: RepositoryPath
+    sha256: Digest
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,8 +28,7 @@ class UsbCPortRosterContext:
 
     state: UsbCPortRosterState
     analysis: UsbCAnalysis | None = None
-    source_path: str | None = None
-    source_sha256: str | None = None
+    source: UsbCPortRosterSourceIdentity | None = None
 
 
 @dataclass(frozen=True, slots=True)

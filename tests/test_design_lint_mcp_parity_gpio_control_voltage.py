@@ -27,14 +27,19 @@ from tests.mcp_parity_support import McpParityHarness, run_mcp_parity
 RULE_ID = "power.gpio_to_control_input_voltage_review"
 
 
-def _gpio_control_netlist(output_rail: str, input_rail: str) -> NetlistContract:
+def _gpio_control_netlist(
+    output_rail: str,
+    input_rail: str,
+    *,
+    signal_net: str = "CONTROL_SIGNAL",
+) -> NetlistContract:
     return NetlistContract(
         components={
             "U1": ComponentContract(value="Synthetic GPIO controller", footprint="Synthetic:QFN"),
             "U2": ComponentContract(value="Synthetic control receiver", footprint="Synthetic:QFN"),
         },
         nets={
-            "CONTROL_SIGNAL": ("U1.1", "U2.1"),
+            signal_net: ("U1.1", "U2.1"),
             output_rail: ("U1.2",),
             input_rail: ("U2.2",),
             "GND": ("U1.3", "U2.3"),
@@ -66,14 +71,17 @@ class _GpioControlVoltageParityCases(McpParityHarness):
         netlist_path = native.parent / "netlist.xml"
 
         async with Client(create_server(self.root), mode="legacy") as client:
-            for case, output_rail, input_rail, expected_findings in (
-                ("fault", "+5V", "+3V3", 1),
-                ("lower-source", "+3V3", "+5V", 1),
-                ("control", "+3V3", "+3V3", 0),
+            for case, output_rail, input_rail, signal_net, expected_findings in (
+                ("fault", "+5V", "+3V3", "CONTROL_SIGNAL", 1),
+                ("lower-source", "+3V3", "+5V", "CONTROL_SIGNAL", 1),
+                ("control", "+3V3", "+3V3", "CONTROL_SIGNAL", 0),
+                ("path-suffix", "+5V", "+3V3", "SDIO_CMD/3V3", 1),
             ):
                 with self.subTest(case=case):
                     netlist_path.write_text(
-                        peer_pin_netlist_xml(_gpio_control_netlist(output_rail, input_rail)),
+                        peer_pin_netlist_xml(
+                            _gpio_control_netlist(output_rail, input_rail, signal_net=signal_net)
+                        ),
                         encoding="utf-8",
                     )
                     self.rehash_native_netlist(native)

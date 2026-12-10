@@ -75,6 +75,7 @@ class SignalDividerCoverageReport(StrictModel):
         "component tolerance unless project-authored bounds are supplied, transient response, "
         "protection, or PCB behavior."
     )
+    map_sha256: Digest | None = None
     netlist_sha256: Digest | None = None
     entries: tuple[SignalDividerCoverageEntry, ...] = ()
     issue: NonEmptyText | None = None

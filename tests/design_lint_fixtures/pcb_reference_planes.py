@@ -48,6 +48,7 @@ def requirement(
     minimum_length_um: int = 1,
     minimum_fraction: float = 0.9,
     review_excluded_short_tracks: bool = False,
+    exclude_centered_endpoint_via_clearances: bool = False,
     id: str = "data-reference",
 ) -> PcbReferencePlaneRequirement:
     return PcbReferencePlaneRequirement(
@@ -59,13 +60,20 @@ def requirement(
         minimum_track_length_um=minimum_length_um,
         minimum_referenced_fraction=minimum_fraction,
         review_excluded_short_tracks=review_excluded_short_tracks,
+        exclude_centered_endpoint_via_clearances=exclude_centered_endpoint_via_clearances,
     )
 
 
 def mapping(*items: PcbReferencePlaneRequirement) -> PcbReferencePlaneMap:
+    requirements = items or (requirement(),)
     return PcbReferencePlaneMap(
+        schema_version=(
+            "2"
+            if any(item.exclude_centered_endpoint_via_clearances for item in requirements)
+            else "1"
+        ),
         basis="Synthetic native copper coverage contract",
-        requirements=items or (requirement(),),
+        requirements=requirements,
     )
 
 

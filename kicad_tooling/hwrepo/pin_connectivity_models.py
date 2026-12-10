@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import PurePosixPath
+from types import MappingProxyType
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_serializer, field_validator, model_validator
 
 from .model_primitives import Identifier, NetName, NonEmptyText, Reference, StrictModel
 
@@ -33,7 +35,22 @@ class PinRelationshipRule(StrictModel):
 class PinConnectivityAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
+    scope: Literal["selected_pins", "all_reviewed_connector_pins"] = "selected_pins"
     rules: Annotated[tuple[PinRelationshipRule, ...], Field(min_length=1)]
+    connector_pin_review_exceptions: Mapping[Reference, NonEmptyText] = Field(default_factory=dict)
+
+    @field_validator("connector_pin_review_exceptions")
+    @classmethod
+    def freeze_connector_pin_review_exceptions(
+        cls, value: Mapping[Reference, NonEmptyText]
+    ) -> Mapping[Reference, NonEmptyText]:
+        return MappingProxyType(dict(value))
+
+    @field_serializer("connector_pin_review_exceptions", mode="plain")
+    def serialize_connector_pin_review_exceptions(
+        self, value: Mapping[Reference, NonEmptyText]
+    ) -> dict[Reference, NonEmptyText]:
+        return dict(value)
 
     @model_validator(mode="after")
     def distinct_rules(self) -> PinConnectivityAnalysis:
@@ -47,6 +64,18 @@ class PinConnectivityAnalysis(StrictModel):
                     raise ValueError(
                         f"Pin relationship rules {rule.id!r} and {other.id!r} conflict: {conflict}"
                     )
+        exception_keys = tuple(pin.casefold() for pin in self.connector_pin_review_exceptions)
+        if len(exception_keys) != len(set(exception_keys)):
+            raise ValueError("Connector pin review exceptions must name unique pins")
+        rule_pins = {pin.casefold() for rule in self.rules for pin in rule.pins}
+        if rule_pins & set(exception_keys):
+            raise ValueError(
+                "A connector pin cannot have both a relationship rule and an exception"
+            )
+        if self.connector_pin_review_exceptions and self.scope != "all_reviewed_connector_pins":
+            raise ValueError(
+                "Connector pin review exceptions require all_reviewed_connector_pins scope"
+            )
         return self
 
 

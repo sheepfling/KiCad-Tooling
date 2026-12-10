@@ -9,6 +9,7 @@ import pytest
 
 from kicad_tooling.hwrepo import (
     product,
+    product_revision_bom,
     product_source_inputs,
     product_variant_bom,
     product_visual,
@@ -31,6 +32,7 @@ def test_product_source_models_and_reads_have_one_owner() -> None:
         is product_source_inputs.parse_product_index_document
     )
     assert product_variant_bom.read_product_source is product_source_inputs.read_product_source
+    assert product_revision_bom.read_product_source is product_source_inputs.read_product_source
     assert release.ProductSourceIdentity is product_source_inputs.ProductSourceIdentity
 
 

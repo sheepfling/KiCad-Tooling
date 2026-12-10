@@ -12,6 +12,7 @@ from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index, netlist_pin_net_index
 from .rs485_data_functions import explicit_rs485_transceiver_identity, rs485_data_pin_role
 from .rs485_line_functions import rs485_bus_line_label_role, rs485_bus_line_role
 from .serial_participants import serial_function_role_and_channel
@@ -47,14 +48,10 @@ def _source_mismatch_matches(
     ):
         return False
 
-    pin_key = pin.casefold() if casefold_assignment else pin
-    assigned_nets = {
-        native_net
-        for native_net, pins in observed.nets.items()
-        if any(
-            item.casefold() == pin_key if casefold_assignment else item == pin_key for item in pins
-        )
-    }
+    if casefold_assignment:
+        assigned_nets = netlist_pin_net_index(observed).get(pin.casefold(), frozenset())
+    else:
+        assigned_nets = netlist_exact_pin_net_index(observed).get(pin, frozenset())
     return (
         assigned_nets == {net}
         and parse_pin_role(pin_function) == pin_role
@@ -194,6 +191,7 @@ class Rs485DataLabelRoleMismatchEvidence:
         pin_reference, separator, pin_number = self.pin.rpartition(".")
         paired_reference, paired_separator, paired_number = self.paired_pin.rpartition(".")
         inventory = lookup_unique_casefold(self.observed.component_pin_numbers, self.reference)
+        assignment_index = netlist_pin_net_index(self.observed)
         roles_by_reference: dict[str, list[tuple[str, str, str]]] = {}
         for current_pin, function in self.observed.pin_functions.items():
             current_reference, current_separator, _number = current_pin.rpartition(".")
@@ -203,11 +201,7 @@ class Rs485DataLabelRoleMismatchEvidence:
                     (current_pin, function, role)
                 )
         assignments = {
-            pin_key: {
-                native_net
-                for native_net, pins in self.observed.nets.items()
-                if any(item.casefold() == pin_key.casefold() for item in pins)
-            }
+            pin_key: assignment_index.get(pin_key.casefold(), frozenset())
             for pin_key in (self.pin, self.paired_pin)
         }
         pin_channel = serial_function_role_and_channel(self.net)
@@ -291,6 +285,7 @@ class Rs485LineLabelRoleMismatchEvidence:
         paired_reference, paired_separator, paired_number = self.paired_pin.rpartition(".")
         inventory = lookup_unique_casefold(self.observed.component_pin_numbers, self.reference)
         identity = explicit_rs485_transceiver_identity(self.observed, self.reference)
+        assignment_index = netlist_pin_net_index(self.observed)
         line_pins: dict[str, list[tuple[str, str, str]]] = {"a": [], "b": []}
         for current_pin, function in self.observed.pin_functions.items():
             current_reference, current_separator, _number = current_pin.rpartition(".")
@@ -303,11 +298,7 @@ class Rs485LineLabelRoleMismatchEvidence:
                 line_pins[role].append((current_pin, function, role))
         paired_role = "b" if self.pin_role == "a" else "a"
         pin_assignments = {
-            pin_key: {
-                native_net
-                for native_net, pins in self.observed.nets.items()
-                if any(item.casefold() == pin_key.casefold() for item in pins)
-            }
+            pin_key: assignment_index.get(pin_key.casefold(), frozenset())
             for pin_key in (self.pin, self.paired_pin)
         }
         selected_pair_valid = (
@@ -419,7 +410,9 @@ def project_signal_label_role_mismatch_evidence(
         ),
     ):
         evidence["reference"] = (source.reference,)
-    if isinstance(source, Rs485DataLabelRoleMismatchEvidence | SerialTxRxLabelRoleMismatchEvidence):
+    if isinstance(
+        source, (Rs485DataLabelRoleMismatchEvidence, SerialTxRxLabelRoleMismatchEvidence)
+    ):
         evidence["channel"] = (source.channel,)
     if isinstance(source, Rs485LineLabelRoleMismatchEvidence):
         evidence["identity_basis"] = (source.identity_basis,)

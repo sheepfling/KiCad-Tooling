@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .contracts import model_json_bytes
+from .finding_evidence import FindingEvidence, freeze_finding_evidence
 from .model_primitives import (
     Digest,
     FiniteMeasure,
@@ -16,6 +16,10 @@ from .model_primitives import (
     NonEmptyText,
     RepositoryPath,
     StrictModel,
+)
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_source_artifact_hash_indexes,
 )
 
 
@@ -35,9 +39,14 @@ class ReviewFinding(StrictModel):
     title: NonEmptyText
     description: str = ""
     fingerprint: Digest | None = None
-    evidence: Mapping[str, tuple[str, ...]] = Field(default_factory=dict)
+    evidence: FindingEvidence = Field(default_factory=dict)
     markers: tuple[FindingMarker, ...] = ()
     unmapped_reason: str | None = None
+
+    @model_validator(mode="after")
+    def freeze_evidence(self) -> Self:
+        object.__setattr__(self, "evidence", freeze_finding_evidence(self.evidence))
+        return self
 
 
 def finding_fingerprint(finding: ReviewFinding) -> str:
@@ -59,6 +68,19 @@ class ReviewDrawing(StrictModel):
     schematic_source_sha256: Digest | None = None
 
 
+class ReviewDrawingCapture(StrictModel):
+    """A validated drawing identity retained with the exact SVG bytes."""
+
+    drawing: ReviewDrawing
+    content: bytes
+
+    @model_validator(mode="after")
+    def digest_matches_content(self) -> ReviewDrawingCapture:
+        if hashlib.sha256(self.content).hexdigest() != self.drawing.sha256:
+            raise ValueError("Review drawing digest does not match its retained SVG bytes")
+        return self
+
+
 class FindingsViewReport(StrictModel):
     """A review artifact, not a design approval or a new check outcome."""
 
@@ -71,10 +93,14 @@ class FindingsViewReport(StrictModel):
     native_summary_sha256: Digest
     lint_report: str | None = None
     lint_report_sha256: Digest | None = None
-    source_hashes: Mapping[str, Digest]
+    source_hashes: SerializedPathDigestInventory
     drawings: tuple[ReviewDrawing, ...] = ()
     findings: tuple[ReviewFinding, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
     build_authorized: Literal[False] = False
+
+    @model_validator(mode="after")
+    def freeze_digest_inventories(self) -> Self:
+        return freeze_source_artifact_hash_indexes(self)

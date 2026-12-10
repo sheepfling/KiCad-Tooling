@@ -7,35 +7,45 @@ import hashlib
 import os
 import shlex
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
-from .contract_coach import NetlistRunner, capture, inspect_summary, project_context
+from .contract_coach import NetlistRunner, capture, inspect_summary
 from .contracts import read_model, repo_path, update_project_manifest_parts
-from .discovery import load_config, load_registry
+from .electrical_project_context import resolve_electrical_project_context
 from .evidence import digest
 from .model_population import require_shared_consumer_inventory
-from .models import (
+from .part_cad import preview_cad, read_cad_components
+from .part_catalog_models import PartRecord, PartsCatalog
+from .part_selection_guidance import part_selection_contract_guidance
+from .part_selection_models import (
     PartCadComponent,
     PartPickerItem,
     PartPickerReport,
-    PartSelectionAssignment,
     PartSelectionMap,
     PartSelectionReport,
     PartSourceEdit,
 )
-from .part_cad import preview_cad, read_cad_components
-from .part_catalog_models import PartRecord, PartsCatalog
+from .part_selection_publication import (
+    publish_blocked_selection_report,
+    staged_part_selection_receipt,
+)
 from .part_selection_sources import (
+    PartCadSourceSnapshot,
     capture_part_cad_source_snapshot,
     part_candidate_problem,
     read_parts_catalog,
     require_part_cad_preconditions_current,
     resolve_part_cad_model,
 )
-from .parts_workflow import local_path, preferences_path, selected_project
-from .project_models import ProjectKind, ProjectManifest
+from .parts_workflow import local_path, preferences_path
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .purchasing import read_components
+from .purchasing_models import PurchasingComponent
 from .purchasing_preference_models import PurchasingPreferences
 from .source_state_models import SourcePreconditionInventory
 
@@ -60,18 +70,27 @@ def _receipt(root: Path, output: Path) -> Path:
     return output
 
 
-def _snapshot(root: Path, project_id: str) -> SourcePreconditionInventory:
-    """Compatibility view of the typed, project-bound CAD source snapshot."""
-    return capture_part_cad_source_snapshot(root, project_id).preconditions
-
-
-def _verify_snapshot(root: Path, project_id: str, expected: SourcePreconditionInventory) -> None:
+def _verify_snapshot(
+    root: Path,
+    project_id: str,
+    expected: SourcePreconditionInventory,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> None:
     """Adapt the persisted map shape to the source owner's typed freshness check."""
-    require_part_cad_preconditions_current(root, project_id, expected)
+    require_part_cad_preconditions_current(
+        root,
+        project_id,
+        expected,
+        project_configuration_sources,
+    )
 
 
-def _choices(
-    root: Path, project_id: str, components: tuple[PartCadComponent, ...], catalog: PartsCatalog
+def picker_choices(
+    root: Path,
+    project_id: str,
+    components: tuple[PartCadComponent, ...],
+    catalog: PartsCatalog,
+    project_configuration_sources: ProjectConfigurationSources,
 ) -> tuple[tuple[PartPickerItem, ...], tuple[PartRecord, ...]]:
     items: list[PartPickerItem] = []
     accepted: dict[str, PartRecord] = {}
@@ -92,12 +111,18 @@ def _choices(
                     issues.append(f"{part.id}: {problem}")
                     continue
                 try:
-                    model_reference = resolve_part_cad_model(root, project_id, part).kicad_reference
+                    model_reference = resolve_part_cad_model(
+                        root,
+                        project_id,
+                        part,
+                        project_configuration_sources,
+                    ).kicad_reference
                     preview_cad(
                         root,
                         project_id,
                         {component.reference: part},
                         {component.reference: model_reference},
+                        project_configuration_sources=project_configuration_sources,
                     )
                 except ValueError as error:
                     issues.append(f"{part.id}: {error}")
@@ -116,24 +141,69 @@ def _choices(
     return tuple(items), tuple(accepted[identifier] for identifier in sorted(accepted))
 
 
+def component_inventories_match(
+    components: tuple[PartCadComponent, ...],
+    native: tuple[PurchasingComponent, ...],
+) -> bool:
+    """Compare the editable and native identity fields used by the picker."""
+    actual: dict[str, tuple[str, str, str | None, bool, bool]] = {
+        component.reference: (
+            component.value,
+            component.footprint,
+            component.part_id,
+            component.dnp,
+            component.exclude_from_bom,
+        )
+        for component in components
+    }
+    observed: dict[str, tuple[str, str, str | None, bool, bool]] = {
+        component.reference: (
+            component.value,
+            component.footprint,
+            component.part_id,
+            component.dnp,
+            component.exclude_from_bom,
+        )
+        for component in native
+    }
+    return actual == observed
+
+
 def create_picker(
     root: Path,
     project_id: str,
     output: Path,
     runner: NetlistRunner,
     native_summary: Path | None = None,
+    *,
+    source_snapshot: PartCadSourceSnapshot | None = None,
 ) -> PartPickerReport:
     root = root.resolve()
     evidence = None
     try:
         output = _receipt(root, output)
-        before = _snapshot(root, project_id)
+        source_snapshot = source_snapshot or capture_part_cad_source_snapshot(root, project_id)
+        before = source_snapshot.preconditions
+        configuration_sources = source_snapshot.project_configuration_sources or (
+            capture_project_configuration_by_id(root, project_id)
+        )
         if native_summary is None:
-            evidence = capture(root, project_id, output, runner)
+            evidence = capture(
+                root,
+                project_id,
+                output,
+                runner,
+                project_configuration_sources=configuration_sources,
+            )
             netlist = output / "netlist.xml"
         else:
             summary = native_summary if native_summary.is_absolute() else root / native_summary
-            evidence = inspect_summary(root, project_id, summary)
+            evidence = inspect_summary(
+                root,
+                project_id,
+                summary,
+                project_configuration_sources=configuration_sources,
+            )
             netlist = (summary if summary.is_dir() else summary.parent) / "netlist.xml"
         if evidence.status != "READY_FOR_REVIEW":
             raise ValueError(
@@ -142,35 +212,25 @@ def create_picker(
             )
         if digest(netlist) != evidence.netlist_sha256:
             raise ValueError("Native netlist changed after verification; capture a fresh picker")
-        components = read_cad_components(root, project_id)
+        components = read_cad_components(
+            root,
+            project_id,
+            project_configuration_sources=configuration_sources,
+        )
         native = read_components(netlist)
-        actual = {
-            component.reference: (
-                component.value,
-                component.footprint,
-                component.part_id,
-                component.dnp,
-                component.exclude_from_bom,
-            )
-            for component in components
-        }
-        observed = {
-            component.reference: (
-                component.value,
-                component.footprint,
-                component.part_id,
-                component.dnp,
-                component.exclude_from_bom,
-            )
-            for component in native
-        }
-        if actual != observed:
+        if not component_inventories_match(components, native):
             raise ValueError(
                 "Native component inventory differs from the editable schematic; "
                 "save the current assembly and recapture before selecting"
             )
-        items, choices = _choices(root, project_id, components, read_parts_catalog(root))
-        _verify_snapshot(root, project_id, before)
+        items, choices = picker_choices(
+            root,
+            project_id,
+            components,
+            read_parts_catalog(root, configuration_sources),
+            configuration_sources,
+        )
+        _verify_snapshot(root, project_id, before, configuration_sources)
         if digest(netlist) != evidence.netlist_sha256:
             raise ValueError("Native netlist changed during picker generation")
         if native_summary is not None:
@@ -201,26 +261,36 @@ def create_picker(
 
 
 def _planned_edits(
-    root: Path, project_id: str, spec: PartSelectionMap
+    root: Path,
+    project_id: str,
+    spec: PartSelectionMap,
+    project_configuration_sources: ProjectConfigurationSources,
 ) -> tuple[tuple[PartSourceEdit, ...], tuple[str, ...]]:
     if not spec.assignments:
         raise ValueError(
             "Choose at least one compatible catalog part in the picker before previewing"
         )
-    project_context(
-        root, project_id
+    resolve_electrical_project_context(
+        root,
+        project_id,
+        project_config_document=project_configuration_sources.config_document,
     )  # Never bypass declared native-source inventory with an edited map.
-    catalog = read_parts_catalog(root)
+    catalog = read_parts_catalog(root, project_configuration_sources)
     records = {part.id: part for part in catalog.parts}
     components = {
-        component.reference: component for component in read_cad_components(root, project_id)
+        component.reference: component
+        for component in read_cad_components(
+            root,
+            project_id,
+            project_configuration_sources=project_configuration_sources,
+        )
     }
     selected: dict[str, PartRecord] = {}
     model_references: dict[str, str] = {}
     additions: dict[str, set[str]] = {"required_inputs": set(), "shared_inputs": set()}
-    project = selected_project(root, project_id)
+    project = project_configuration_sources.project
     manifest_path = repo_path(root, project.config)
-    manifest = read_model(manifest_path, ProjectManifest)
+    manifest = project_configuration_sources.entry.manifest
     for assignment in spec.assignments:
         component = components.get(assignment.reference)
         part = records.get(assignment.part_id)
@@ -240,14 +310,29 @@ def _planned_edits(
             raise ValueError(
                 f"{assignment.reference}: selected part must preserve the exact symbol and electrical value"
             )
-        resolution = resolve_part_cad_model(root, project_id, part)
+        resolution = resolve_part_cad_model(
+            root,
+            project_id,
+            part,
+            project_configuration_sources,
+        )
         additions[resolution.manifest_field].add(resolution.manifest_input_path)
         model_references[assignment.reference] = resolution.kicad_reference
         selected[assignment.reference] = part
     require_shared_consumer_inventory(
-        root, load_registry(root), project.config, manifest, additions["shared_inputs"]
+        root,
+        project_configuration_sources.registry.registry,
+        project.config,
+        manifest,
+        additions["shared_inputs"],
     )
-    changes = preview_cad(root, project_id, selected, model_references)
+    changes = preview_cad(
+        root,
+        project_id,
+        selected,
+        model_references,
+        project_configuration_sources=project_configuration_sources,
+    )
     if changes.issues:
         raise ValueError("; ".join(changes.issues))
     edits = list(changes.edits)
@@ -317,44 +402,14 @@ def _planned_edits(
     return tuple(sorted(edits, key=lambda edit: edit.path)), changes.pending_references
 
 
-def _contract_guidance(root: Path, project_id: str, spec: PartSelectionMap) -> tuple[str, ...]:
-    """Point to independent requirements without rewriting them from observations."""
-    project = selected_project(root, project_id)
-    config = load_config(root, project.config)
-    validation = config.validation
-    if validation.kind != ProjectKind.PCB and validation.kind != ProjectKind.SCHEMATIC:
-        return ()
-    catalog = {part.id: part for part in read_parts_catalog(root).parts}
-    different: list[str] = []
-    for assignment in spec.assignments:
-        part = catalog[assignment.part_id]
-        expected = validation.components.get(assignment.reference)
-        if part.cad is not None and (
-            expected is None
-            or (expected.part_id, expected.value, expected.footprint)
-            != (part.id, part.cad.value, part.cad.footprint)
-        ):
-            different.append(assignment.reference)
-    if not different:
-        return ()
-    manifest = read_model(repo_path(root, project.config), ProjectManifest)
-    contract = (Path(project.config).parent / manifest.checks).as_posix()
-    return (
-        (
-            f"Review independent engineering requirements in {contract} for {', '.join(sorted(different))}: "
-            "selected PART_ID or footprint differs from authored expectations. Resolve the requirements "
-            "before native verification; this selection does not edit the contract or establish electrical approval."
-        ),
-    )
-
-
 def _apply_edits(
     root: Path,
     project_id: str,
     edits: tuple[PartSourceEdit, ...],
     preconditions: SourcePreconditionInventory,
+    publish_receipt: Callable[[], None],
 ) -> None:
-    """Stage all bytes, recheck all inputs for each replacement, roll back on failure."""
+    """Stage source bytes and the receipt, rolling back if either commit fails."""
     applied: list[PartSourceEdit] = []
     expected = dict(preconditions)
     with tempfile.TemporaryDirectory(prefix=".part-selection-", dir=root / "build") as temporary:
@@ -374,6 +429,7 @@ def _apply_edits(
                 applied.append(edit)
                 expected[edit.path] = _sha(edit.after)
             _verify_snapshot(root, project_id, expected)
+            publish_receipt()
         except (OSError, ValueError) as error:
             rollback_errors: list[str] = []
             for index, edit in enumerate(reversed(applied)):
@@ -401,90 +457,115 @@ def _apply_edits(
 
 
 def selection(
-    root: Path, project_id: str, map_path: Path, output: Path, apply: bool = False
+    root: Path,
+    project_id: str,
+    map_path: Path,
+    output: Path,
+    apply: bool = False,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> PartSelectionReport:
     root = root.resolve()
     edits: tuple[PartSourceEdit, ...] = ()
     pending: tuple[str, ...] = ()
     try:
-        output = _receipt(root, output)
-        map_path = map_path if map_path.is_absolute() else root / map_path
-        spec = read_model(map_path, PartSelectionMap)
-        if spec.project_id != project_id:
-            raise ValueError("Selection map belongs to a different project")
-        if apply and not spec.locked:
-            raise ValueError("Apply requires the locked map from a successful source preview")
-        _verify_snapshot(root, project_id, spec.preconditions)
-        edits, pending = _planned_edits(root, project_id, spec)
-        contract_guidance = _contract_guidance(root, project_id, spec)
-        after_hashes = {edit.path: _sha(edit.after) for edit in edits}
-        if spec.locked and dict(spec.after_hashes) != after_hashes:
-            raise ValueError(
-                "Locked selection differs from recalculated edits; preview a fresh draft"
+        with staged_part_selection_receipt(root, output) as publication:
+            output = publication.output_directory
+            map_path = map_path if map_path.is_absolute() else root / map_path
+            spec = read_model(map_path, PartSelectionMap)
+            if spec.project_id != project_id:
+                raise ValueError("Selection map belongs to a different project")
+            if apply and not spec.locked:
+                raise ValueError("Apply requires the locked map from a successful source preview")
+            configuration_sources = (
+                project_configuration_sources
+                or capture_project_configuration_by_id(root, project_id)
             )
-        if not spec.locked and spec.after_hashes:
-            raise ValueError("A draft selection cannot supply locked after hashes")
-        _verify_snapshot(root, project_id, spec.preconditions)
-        diffs = "".join(
-            "".join(
-                difflib.unified_diff(
-                    (edit.before or "").splitlines(keepends=True),
-                    edit.after.splitlines(keepends=True),
-                    fromfile=f"a/{edit.path}",
-                    tofile=f"b/{edit.path}",
+            if configuration_sources.project.id != project_id:
+                raise ValueError("Selection configuration belongs to another project")
+            _verify_snapshot(root, project_id, spec.preconditions, configuration_sources)
+            edits, pending = _planned_edits(root, project_id, spec, configuration_sources)
+            contract_guidance = part_selection_contract_guidance(
+                root,
+                project_id,
+                spec,
+                configuration_sources,
+            )
+            after_hashes = {edit.path: _sha(edit.after) for edit in edits}
+            if spec.locked and dict(spec.after_hashes) != after_hashes:
+                raise ValueError(
+                    "Locked selection differs from recalculated edits; preview a fresh draft"
                 )
+            if not spec.locked and spec.after_hashes:
+                raise ValueError("A draft selection cannot supply locked after hashes")
+            _verify_snapshot(root, project_id, spec.preconditions, configuration_sources)
+            diffs = "".join(
+                "".join(
+                    difflib.unified_diff(
+                        (edit.before or "").splitlines(keepends=True),
+                        edit.after.splitlines(keepends=True),
+                        fromfile=f"a/{edit.path}",
+                        tofile=f"b/{edit.path}",
+                    )
+                )
+                for edit in edits
             )
-            for edit in edits
-        )
-        (output / "selection.diff").write_text(diffs, encoding="utf-8")
-        locked = PartSelectionMap(
-            project_id=project_id,
-            preconditions=spec.preconditions,
-            assignments=spec.assignments,
-            locked=True,
-            after_hashes=after_hashes,
-        )
-        locked_path = output / "selection-locked.json"
-        locked_path.write_text(locked.model_dump_json(indent=2) + "\n", encoding="utf-8")
-        status: Literal["PLAN", "APPLIED", "APPLIED_NEEDS_PCB_UPDATE", "BLOCKED"] = "PLAN"
-        if apply:
-            _apply_edits(root, project_id, edits, spec.preconditions)
-            status = "APPLIED_NEEDS_PCB_UPDATE" if pending else "APPLIED"
-        commands = (
-            (
-                (f"python -B -m kicad_tooling.parts --project {project_id} --sync-models",)
-                if pending
+            locked = PartSelectionMap(
+                project_id=project_id,
+                preconditions=spec.preconditions,
+                assignments=spec.assignments,
+                locked=True,
+                after_hashes=after_hashes,
+            )
+            locked_path = output / "selection-locked.json"
+            status: Literal["PLAN", "APPLIED", "APPLIED_NEEDS_PCB_UPDATE", "BLOCKED"] = (
+                "APPLIED_NEEDS_PCB_UPDATE" if apply and pending else "APPLIED" if apply else "PLAN"
+            )
+            commands = (
+                (
+                    (f"python -B -m kicad_tooling.parts --project {project_id} --sync-models",)
+                    if pending
+                    else (
+                        f"python -B -m kicad_tooling.verify --project {project_id} --depth native",
+                        f"python -B -m kicad_tooling.visualize --project {project_id}",
+                        f"python -B -m kicad_tooling.parts --project {project_id}",
+                    )
+                )
+                if apply
                 else (
-                    f"python -B -m kicad_tooling.verify --project {project_id} --depth native",
-                    f"python -B -m kicad_tooling.visualize --project {project_id}",
-                    f"python -B -m kicad_tooling.parts --project {project_id}",
+                    f"python -B -m kicad_tooling.parts --project {project_id} --selection {shlex.quote(str(locked_path))} --apply",
                 )
             )
-            if apply
-            else (
-                f"python -B -m kicad_tooling.parts --project {project_id} --selection {shlex.quote(str(locked_path))} --apply",
+            issues = (
+                (
+                    "Update PCB from Schematic (F8) in KiCad, save, then preview --sync-models for: "
+                    + ", ".join(pending),
+                )
+                if pending
+                else ()
+            ) + contract_guidance
+            report = PartSelectionReport(
+                status=status,
+                project_id=project_id,
+                edits=edits,
+                pending_references=pending,
+                locked_map=str(locked_path),
+                next_commands=commands,
+                issues=issues,
+                receipt_dir=str(output),
             )
-        )
-        issues = (
-            (
-                "Update PCB from Schematic (F8) in KiCad, save, then preview --sync-models for: "
-                + ", ".join(pending),
-            )
-            if pending
-            else ()
-        ) + contract_guidance
-        return PartSelectionReport(
-            status=status,
-            project_id=project_id,
-            edits=edits,
-            pending_references=pending,
-            locked_map=str(locked_path),
-            next_commands=commands,
-            issues=issues,
-            receipt_dir=str(output),
-        )
+            publication.write(report, selection_diff=diffs, locked_map=locked)
+            if apply:
+                _apply_edits(
+                    root,
+                    project_id,
+                    edits,
+                    spec.preconditions,
+                    publication.publish,
+                )
+        return report
     except (OSError, ValueError, TypeError) as error:
-        return PartSelectionReport(
+        blocked = PartSelectionReport(
             status="BLOCKED",
             project_id=project_id,
             edits=edits,
@@ -492,37 +573,21 @@ def selection(
             issues=(str(error),),
             receipt_dir=str(output),
         )
+        try:
+            return publish_blocked_selection_report(root, output, blocked)
+        except (OSError, ValueError, TypeError) as publication_error:
+            return blocked.model_copy(
+                update={
+                    "issues": (
+                        *blocked.issues,
+                        f"Could not retain blocked selection receipt: {publication_error}",
+                    )
+                }
+            )
 
 
 def resume_selection(root: Path, project_id: str, output: Path) -> PartSelectionReport:
-    """Preview model synchronization using only already selected schematic PART_IDs."""
-    root = root.resolve()
-    try:
-        output = _receipt(root, output)
-        before = _snapshot(root, project_id)
-        parts = {part.id: part for part in read_parts_catalog(root).parts}
-        assignments = tuple(
-            PartSelectionAssignment(reference=component.reference, part_id=component.part_id)
-            for component in read_cad_components(root, project_id)
-            if not component.dnp
-            and not component.exclude_from_bom
-            and component.part_id is not None
-            and component.part_id in parts
-            and parts[component.part_id].cad is not None
-        )
-        if not assignments:
-            raise ValueError(
-                "No fitted schematic PART_ID has a reviewed CAD binding; choose parts in --picker first"
-            )
-        spec = PartSelectionMap(
-            project_id=project_id, preconditions=before, assignments=assignments
-        )
-        # The map is input to selection, so keep it outside the new empty receipt.
-        with tempfile.TemporaryDirectory(prefix=".part-sync-", dir=root / "build") as temporary:
-            path = Path(temporary) / "selection.json"
-            path.write_text(spec.model_dump_json(indent=2) + "\n", encoding="utf-8")
-            return selection(root, project_id, path, output)
-    except (OSError, ValueError, TypeError) as error:
-        return PartSelectionReport(
-            status="BLOCKED", project_id=project_id, issues=(str(error),), receipt_dir=str(output)
-        )
+    """Preview CAD model synchronization using only already selected schematic PART_IDs."""
+    from .part_picker_resume import resume_selection as resume
+
+    return resume(root, project_id, output)

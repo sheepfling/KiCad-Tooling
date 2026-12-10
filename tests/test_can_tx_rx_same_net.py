@@ -141,6 +141,14 @@ def test_dnp_open_duplicate_role_channel_mismatch_and_incomplete_inventory_are_s
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_casefold_alias_assigned_to_another_net_is_skipped_as_ambiguous() -> None:
+    source = can_tx_rx_same_net_netlist()
+    ambiguous_assignment = source.model_copy(update={"nets": {**source.nets, "CAN_AUX": ("u1.1",)}})
+
+    assert not can_tx_rx_same_net_candidates(ambiguous_assignment)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_two_native_outputs_defer_to_erc_and_unknown_types_remain_reviewable() -> None:
     outputs = can_tx_rx_same_net_netlist(tx_type="output", rx_type="output")
     unknown = outputs.model_copy(update={"pin_electrical_types": {}})

@@ -127,6 +127,18 @@ def test_distinct_winding_terminal_nets_are_the_no_finding_control() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_pin_occurrence_on_one_net_keeps_set_based_assignment_contract() -> None:
+    observed = transformer_netlist()
+    nets = dict(observed.nets)
+    nets["WINDING_1_T1_TIED"] = (*nets["WINDING_1_T1_TIED"], "t1.1")
+
+    candidates = transformer_winding_same_net_candidates(observed.model_copy(update={"nets": nets}))
+
+    assert len(candidates) == 1
+    assert candidates[0].subject == "T1: winding 1 pins 1/2 share WINDING_1_T1_TIED"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_skips_dnp_incomplete_ambiguous_open_extra_pin_and_unconfirmed_symbols() -> None:
     cases = (
         transformer_netlist(dnp=("T1",)),

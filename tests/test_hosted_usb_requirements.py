@@ -68,6 +68,7 @@ def test_hosted_usb_topology_maps_cover_native_fixture_cases() -> None:
 
     inline_peer_fault = requirements["inline-component-peer-reference-fault"].interfaces[0]
     assert inline_peer_fault.reference_policy is None
+    assert inline_peer_fault.inline_component is not None
     assert inline_peer_fault.inline_component.pins[4].net == "BOARD_GND"
     inline_peer_control = requirements["inline-component-peer-reference-map-control"].interfaces[0]
     assert inline_peer_control.reference_policy == "separate_nets"
@@ -91,6 +92,67 @@ def test_hosted_usb_topology_maps_cover_native_fixture_cases() -> None:
     assert (
         requirements["protection-shunt-pin-fault"]
         == requirements["protection-shunt-split-reference"]
+    )
+
+    inline_component_map = requirements["inline-component-control"]
+    inline_component_interface = inline_component_map.interfaces[0]
+    inline_shunt_map = requirements["inline-protection-shunt-control"]
+    inline_shunt_interface = inline_shunt_map.interfaces[0]
+    source_inline_component = inline_component_interface.inline_component
+    result_inline_component = inline_shunt_interface.inline_component
+    assert source_inline_component is not None
+    assert result_inline_component is not None
+    assert inline_shunt_map.schema_version == inline_component_map.schema_version
+    assert inline_shunt_map.basis == inline_component_map.basis
+    assert inline_shunt_map.superspeed_interfaces == inline_component_map.superspeed_interfaces
+    assert (
+        inline_shunt_interface.id,
+        inline_shunt_interface.basis,
+        inline_shunt_interface.connector_reference,
+        inline_shunt_interface.expected_connector_symbol,
+        inline_shunt_interface.expected_connector_footprint,
+        inline_shunt_interface.phy_reference,
+        inline_shunt_interface.expected_phy_symbol,
+        inline_shunt_interface.expected_phy_footprint,
+        inline_shunt_interface.data_port_group,
+        inline_shunt_interface.positive,
+        inline_shunt_interface.negative,
+        result_inline_component,
+        inline_shunt_interface.connector_reference_pins,
+        inline_shunt_interface.phy_reference_pins,
+        inline_shunt_interface.reference_policy,
+        inline_shunt_interface.reference_bond,
+    ) == (
+        inline_component_interface.id,
+        inline_component_interface.basis,
+        inline_component_interface.connector_reference,
+        inline_component_interface.expected_connector_symbol,
+        inline_component_interface.expected_connector_footprint,
+        inline_component_interface.phy_reference,
+        inline_component_interface.expected_phy_symbol,
+        inline_component_interface.expected_phy_footprint,
+        inline_component_interface.data_port_group,
+        inline_component_interface.positive,
+        inline_component_interface.negative,
+        source_inline_component,
+        inline_component_interface.connector_reference_pins,
+        inline_component_interface.phy_reference_pins,
+        inline_component_interface.reference_policy,
+        inline_component_interface.reference_bond,
+    )
+    assert tuple(
+        (pin.pin, pin.line, pin.net)
+        for pin in inline_shunt_interface.protection_shunts[0].data_pins
+    ) == (("U6.1", "D+", "USB_DP_PORT"), ("U6.3", "D-", "USB_DM_PHY"))
+    assert tuple(
+        (pin.pin, pin.net) for pin in inline_shunt_interface.protection_shunts[0].pins
+    ) == (
+        ("U6.1", "USB_DP_PORT"),
+        ("U6.2", "GND"),
+        ("U6.3", "USB_DM_PHY"),
+        ("U6.4", "GND"),
+        ("U6.5", "GND"),
+        ("U6.6", None),
     )
 
 

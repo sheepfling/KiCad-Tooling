@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import tempfile
 import unittest
@@ -11,6 +12,8 @@ from unittest.mock import patch
 from kicad_tooling.hwrepo import governance_lint as governance_lint_service
 from kicad_tooling.hwrepo import governance_lint_project_policy as project_policy_service
 from kicad_tooling.hwrepo import product as product_service
+from kicad_tooling.hwrepo import product_catalog_inputs as product_catalog_service
+from kicad_tooling.hwrepo import product_source_inputs as product_source_service
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.discovery import load_registry_snapshot
 from kicad_tooling.hwrepo.evidence import digest
@@ -29,6 +32,8 @@ from kicad_tooling.hwrepo.governance_lint_project_policy import (
 )
 from kicad_tooling.hwrepo.governance_lint_scope import resolve_governance_lint_project_scope
 from kicad_tooling.hwrepo.governance_records import (
+    GovernanceDocumentSource,
+    GovernanceSourceCapture,
     governance_record_review_freshness_issues,
     read_governance_team_policy,
     review_governance_record,
@@ -54,14 +59,35 @@ class GovernanceInputRoutingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = reference_root()
 
+    def test_governance_source_capture_binds_identity_to_retained_bytes(self) -> None:
+        content = b'{"rationale": "captured policy"}'
+        source = GovernanceDocumentSource(
+            path="catalog/team-policy.json",
+            sha256=hashlib.sha256(content).hexdigest(),
+        )
+
+        captured = GovernanceSourceCapture(source=source, content=content)
+
+        self.assertEqual(captured.source, source)
+        self.assertEqual(captured.content, content)
+        with self.assertRaisesRegex(ValueError, "differ from their captured identity"):
+            GovernanceSourceCapture(source=source, content=content + b" ")
+
     def test_selected_product_loader_uses_captured_catalog_and_index_values(self) -> None:
         snapshot = load_registry_snapshot(self.root)
         shared = read_governance_lint_shared_inputs(self.root, snapshot)
 
-        with patch.object(
-            product_service,
-            "read_model",
-            side_effect=AssertionError("product loader reread a captured catalog"),
+        with (
+            patch.object(
+                product_source_service,
+                "read_product_index_document",
+                side_effect=AssertionError("product loader reread a captured index"),
+            ),
+            patch.object(
+                product_catalog_service,
+                "read_catalog_document",
+                side_effect=AssertionError("product loader reread a captured catalog"),
+            ),
         ):
             repository = product_service.load_repository(
                 self.root,

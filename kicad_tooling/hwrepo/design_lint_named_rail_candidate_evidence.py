@@ -10,7 +10,7 @@ from .bus_signal_pairs import (
     ethernet_management_function_role,
     usb_signal_family_and_side,
 )
-from .bus_signal_roles import i2c_signal_role, i3c_signal_identity, usb_c_sbu_role
+from .bus_signal_roles import i2c_signal_role, i3c_signal_identity, usb_c_cc_role, usb_c_sbu_role
 from .can_signal_functions import can_signal_role_and_channel
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -34,6 +34,7 @@ ETHERNET_MANAGEMENT_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = (
 USB_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = "bus.usb_signal_on_named_rail"
 RS485_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = "bus.rs485_signal_on_named_rail"
 USB_C_SBU_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = "bus.usb_c_sbu_signal_on_named_rail"
+USB_C_CC_SIGNAL_NAMED_RAIL_RULE_ID: DesignLintRuleId = "bus.usb_c_cc_signal_on_named_rail"
 
 
 def _current_pin_function(source: NamedRailPinSource) -> str:
@@ -201,6 +202,44 @@ def usb_c_sbu_pair_is_complete(pin_source: NamedRailPinSource) -> bool:
     )
 
 
+def usb_c_cc_pair_is_complete(pin_source: NamedRailPinSource) -> bool:
+    """Check that one source pin belongs to the unique native CC1/CC2 pair."""
+    if not named_rail_pin_evidence_matches_source(pin_source.observed, pin_source.evidence):
+        return False
+    evidence = pin_source.evidence
+    cc_pins: dict[str, list[str]] = {"CC1": [], "CC2": []}
+    for pin, function in pin_source.observed.pin_functions.items():
+        reference, separator, number = pin.rpartition(".")
+        role = usb_c_cc_role(function)
+        if (
+            separator
+            and number
+            and reference.casefold() == evidence.reference.casefold()
+            and role is not None
+            and role in cc_pins
+        ):
+            cc_pins[role].append(pin)
+
+    inventory = set(evidence.inventory)
+    return all(len(cc_pins[role]) == 1 for role in ("CC1", "CC2")) and all(
+        pin.rpartition(".")[2].casefold() in inventory for pins in cc_pins.values() for pin in pins
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class UsbCCSignalNamedRailEvidence:
+    """One USB-C CC function on a named rail with its complete native pair."""
+
+    pin: NamedRailPinSource
+    role: str
+
+    def __post_init__(self) -> None:
+        if usb_c_cc_role(_current_pin_function(self.pin)) != self.role:
+            raise ValueError("USB-C CC evidence must match its current pin function")
+        if not usb_c_cc_pair_is_complete(self.pin):
+            raise ValueError("USB-C CC evidence must match its complete native CC1/CC2 pair")
+
+
 @dataclass(frozen=True, slots=True)
 class UsbCSbuSignalNamedRailEvidence:
     """One USB-C SBU function on a named rail with its complete peer pair."""
@@ -226,6 +265,7 @@ NamedRailSignalEvidence: TypeAlias = (
     | UsbSignalNamedRailEvidence
     | Rs485SignalNamedRailEvidence
     | UsbCSbuSignalNamedRailEvidence
+    | UsbCCSignalNamedRailEvidence
 )
 
 
@@ -245,6 +285,19 @@ def project_named_rail_signal_evidence(
 ) -> CandidateEvidenceProjection:
     """Project a protocol-specific source into its established report schema."""
     source.__post_init__()
+    if isinstance(source, UsbCCSignalNamedRailEvidence):
+        pin = source.pin.evidence
+        return CandidateEvidenceProjection(
+            rule_id=USB_C_CC_SIGNAL_NAMED_RAIL_RULE_ID,
+            evidence={
+                "pin": (pin.pin,),
+                "pin_function": (pin.function,),
+                "usb_c_cc_role": (source.role,),
+                "assigned_net": (pin.net_name,),
+                "net_label_role_clue": (pin.rail_role,),
+                "component_pin_inventory": pin.inventory,
+            },
+        )
     evidence = _common_evidence(source)
     if isinstance(source, CanSignalNamedRailEvidence):
         rule_id = CAN_SIGNAL_NAMED_RAIL_RULE_ID

@@ -13,6 +13,10 @@ from mcp import Client
 from kicad_tooling import design_lint as design_lint_cli
 from kicad_tooling.hwrepo import design_lint_project_inspection
 from kicad_tooling.hwrepo.contracts import parse_model_text
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_result import (
+    PcbGeometryCoverageReports,
+)
+from kicad_tooling.hwrepo.design_lint_policy_indexes import DesignLintPolicyIndexes
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -40,6 +44,9 @@ from kicad_tooling.hwrepo.pcb_decoupling_models import PcbDecouplingCoverageRepo
 from kicad_tooling.hwrepo.pcb_drc_models import PcbSignalPathRuleCoverageReport
 from kicad_tooling.hwrepo.pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
 from kicad_tooling.hwrepo.pcb_reference_plane_models import PcbReferencePlaneCoverageReport
+from kicad_tooling.hwrepo.pcb_required_fitted_reference_checks import (
+    required_fitted_reference_map_sha256,
+)
 from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
     PcbRequiredFittedReference,
     PcbRequiredFittedReferenceCoverage,
@@ -49,10 +56,12 @@ from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
 )
 from kicad_tooling.hwrepo.pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from kicad_tooling.hwrepo.pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaCoverageReport
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
 )
 from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthCoverageReport
+from kicad_tooling.hwrepo.project_configuration_sources import ProjectConfigurationSources
 from tests.mcp_parity_support import semantic_design_lint_report
 from tests.synthetic_design_lint_project import synthetic_design_lint_project
 
@@ -95,6 +104,7 @@ def test_component_inventory_findings_match_cli_and_mcp(
             ),
         ),
     )
+    required_map_sha256 = required_fitted_reference_map_sha256(required_map)
     root, native = synthetic_design_lint_project(
         tmp_path,
         DesignLintPolicy(
@@ -120,24 +130,38 @@ def test_component_inventory_findings_match_cli_and_mcp(
         coach: ContractCoachReport,
         policy: DesignLintPolicy,
         native_summary: Path,
+        *,
+        policy_indexes: DesignLintPolicyIndexes | None = None,
+        project_configuration_sources: ProjectConfigurationSources | None = None,
     ):
-        del root, policy, native_summary
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            PcbRfModuleAntennaCoverageReport(),
-            PcbTouchPadClearanceCoverageReport(),
-            PcbComponentInventoryCoverageReport(
+        del policy, native_summary, policy_indexes
+        assert project_configuration_sources is not None
+        assert project_configuration_sources.config == config
+        project_path = Path(config.project).as_posix()
+        schematic_path = Path(config.project).with_suffix(".kicad_sch").as_posix()
+        board_path = Path(config.project).with_suffix(".kicad_pcb").as_posix()
+        project_sha256 = coach.source_hashes.get(project_path)
+        schematic_sha256 = coach.source_hashes.get(schematic_path)
+        board_sha256 = coach.source_hashes.get(board_path)
+        assert project_sha256 is not None
+        assert schematic_sha256 is not None
+        assert board_sha256 is not None
+        return PcbGeometryCoverageReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_antenna=PcbRfModuleAntennaCoverageReport(),
+            touch_pad_clearance=PcbTouchPadClearanceCoverageReport(),
+            component_inventory=PcbComponentInventoryCoverageReport(
                 status="COMPLETE",
                 mode="review",
                 netlist_sha256=coach.netlist_sha256,
-                board_path=Path(config.project).with_suffix(".kicad_pcb").as_posix(),
-                board_sha256="b" * 64,
+                board_path=board_path,
+                board_sha256=board_sha256,
                 snapshot_path="build/design-lint/synthetic-inventory/snapshot.json",
                 snapshot_sha256="c" * 64,
                 snapshot_schema="13",
@@ -166,12 +190,12 @@ def test_component_inventory_findings_match_cli_and_mcp(
                 ),
                 variant_population=PcbVariantPopulationCoverage(
                     status="COMPLETE",
-                    project_path="projects/synthetic/controller.kicad_pro",
-                    project_sha256="1" * 64,
-                    schematic_path="projects/synthetic/controller.kicad_sch",
-                    schematic_sha256="2" * 64,
-                    board_path="projects/synthetic/controller.kicad_pcb",
-                    board_sha256="b" * 64,
+                    project_path=project_path,
+                    project_sha256=project_sha256,
+                    schematic_path=schematic_path,
+                    schematic_sha256=schematic_sha256,
+                    board_path=board_path,
+                    board_sha256=board_sha256,
                     kicad_version=config.kicad_version,
                     image=config.image,
                     board_variant_probe_path="build/design-lint/variant/probe.py",
@@ -180,6 +204,10 @@ def test_component_inventory_findings_match_cli_and_mcp(
                     board_variant_request_sha256="4" * 64,
                     board_variant_command_path="build/design-lint/variant/probe.command.json",
                     board_variant_command_sha256="5" * 64,
+                    board_variant_presence_snapshot_path=(
+                        "build/design-lint/variant/board-variants.json"
+                    ),
+                    board_variant_presence_snapshot_sha256="e" * 64,
                     evidence=(
                         PcbVariantPopulationEvidence(
                             variant=VARIANT,
@@ -229,7 +257,7 @@ def test_component_inventory_findings_match_cli_and_mcp(
                 required_fitted_reference_coverage=PcbRequiredFittedReferenceCoverage(
                     status="COMPLETE",
                     mode="review",
-                    map_sha256="e" * 64,
+                    map_sha256=required_map_sha256,
                     requirement_count=2,
                     mismatches=(
                         PcbRequiredFittedReferenceMismatch(
@@ -256,6 +284,7 @@ def test_component_inventory_findings_match_cli_and_mcp(
                     ),
                 ),
             ),
+            thermal_via=PcbThermalViaCoverageReport(),
         )
 
     monkeypatch.setattr(
@@ -352,11 +381,21 @@ def test_component_inventory_findings_match_cli_and_mcp(
     assert variant_required_finding.subject == (
         f"U6 in variant '{VARIANT}': required fitted component does not match source"
     )
+    board_sha256 = mcp_report.pcb_component_inventory.board_sha256
+    assert board_sha256 is not None
+    variant_coverage = mcp_report.pcb_component_inventory.variant_population
+    assert variant_coverage.project_path is not None
+    assert variant_coverage.project_sha256 is not None
+    assert variant_coverage.schematic_path is not None
+    assert variant_coverage.schematic_sha256 is not None
+    assert variant_coverage.board_path is not None
+    assert variant_coverage.board_variant_presence_snapshot_path is not None
+    assert variant_coverage.board_variant_presence_snapshot_sha256 == "e" * 64
     assert variant_required_finding.evidence["variant_evidence"] == (
         f"tool=10.0.5@{SYNTHETIC_IMAGE}",
-        "project=projects/synthetic/controller.kicad_pro@" + "1" * 64,
-        "schematic=projects/synthetic/controller.kicad_sch@" + "2" * 64,
-        "board=projects/synthetic/controller.kicad_pcb@" + "b" * 64,
+        f"project={variant_coverage.project_path}@{variant_coverage.project_sha256}",
+        f"schematic={variant_coverage.schematic_path}@{variant_coverage.schematic_sha256}",
+        f"board={variant_coverage.board_path}@{board_sha256}",
         "variant_probe=build/design-lint/variant/probe.py@" + "3" * 64,
         "variant_request=build/design-lint/variant/request.json@" + "4" * 64,
         "variant_probe_command=build/design-lint/variant/probe.command.json@" + "5" * 64,

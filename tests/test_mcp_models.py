@@ -198,6 +198,35 @@ class McpTests(McpTestCase):
         changed = {key for key in before | after if before.get(key) != after.get(key)}
         self.assertEqual(changed, {plan["board"], plan["manifest"]})
 
+    async def test_model_population_apply_returns_applied_state_when_receipt_commit_fails(
+        self,
+    ) -> None:
+        arguments = self.population_arguments()
+        async with Client(create_server(self.root), mode="legacy") as client:
+            plan = self.structured(await client.call_tool("preview_model_population", arguments))
+        receipt = Path(plan["run_directory"]).relative_to(self.root)
+        apply_arguments = {
+            "project_id": arguments["project_id"],
+            "plan": (receipt / "model-population.json").as_posix(),
+        }
+
+        async with Client(create_server(self.root, allow_edits=True), mode="legacy") as client:
+            with patch(
+                "kicad_tooling.hwrepo.diagnostic_journal.DiagnosticJournal.finish_named",
+                side_effect=OSError("receipt disk full"),
+            ):
+                response = await client.call_tool("apply_model_population", apply_arguments)
+
+        self.assertFalse(response.is_error, response.content)
+        applied = self.structured(response)
+        self.assertEqual(applied["status"], "APPLIED")
+        self.assertIn("receipt disk full", applied["receipt_error"])
+        run = Path(applied["run_directory"])
+        metadata = json.loads((run / "run.json").read_text(encoding="utf-8"))
+        self.assertEqual(metadata["status"], "RUNNING")
+        board = self.root / plan["board"]
+        self.assertIn("${KIPRJMOD}/models/Header_1x02.step", board.read_text(encoding="utf-8"))
+
     async def test_model_population_apply_rejects_stale_source_assets_and_map(self) -> None:
         arguments = self.population_arguments()
         board = (

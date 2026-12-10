@@ -59,6 +59,7 @@ PIN_ANALYSIS_MODULES = (
     "design_lint_component_peer_open_candidate_evidence.py",
     "component_peer_pin_identity.py",
     "component_peer_pin_scan.py",
+    "component_peer_pin_source_types.py",
     "component_peer_pin_assignment_outlier.py",
     "component_peer_pin_evaluation.py",
     "component_pin_patterns.py",
@@ -66,8 +67,10 @@ PIN_ANALYSIS_MODULES = (
 ROLE_MAPPING_MODULES = ("component_roles.py",)
 COMPONENT_THEME_MODULES = (
     "oscillator_output_path_candidates.py",
+    "oscillator_output_path_candidate_evidence.py",
     "oscillator_output_paths.py",
 )
+POWER_THEME_MODULES = ("power_gpio_control_voltage_candidate_evidence.py",)
 THEME_OWNER_PREFIXES = MappingProxyType(
     {
         "connectors": ("connector_",),
@@ -75,8 +78,10 @@ THEME_OWNER_PREFIXES = MappingProxyType(
             "bus_",
             "can_",
             "control_input_",
+            "debug_",
             "differential_pair_",
             "digital_peer_",
+            "ethernet_",
             "external_protection",
             "i3c_",
             "i2c_",
@@ -113,17 +118,17 @@ def test_design_lint_public_module_stays_a_small_facade() -> None:
 
 
 @pytest.mark.connector_lint
-def test_connector_candidate_facade_delegates_by_review_theme() -> None:
-    facade = HWREPO / "design_lint_connector_candidates.py"
+def test_connector_candidate_coordinator_delegates_by_review_theme() -> None:
+    coordinator = HWREPO / "design_lint_connector_candidates.py"
     owners = (
         HWREPO / "design_lint_connector_pin_candidates.py",
         HWREPO / "design_lint_return_domain_candidates.py",
     )
 
-    assert _line_count(facade) < FACADE_MAX_LINES
+    assert _line_count(coordinator) < IMPLEMENTATION_MAX_LINES
     assert all(owner.is_file() for owner in owners)
 
-    tree = ast.parse(facade.read_text(encoding="utf-8"), filename=facade.name)
+    tree = ast.parse(coordinator.read_text(encoding="utf-8"), filename=coordinator.name)
     calls = {
         node.func.id
         for node in ast.walk(tree)
@@ -165,6 +170,7 @@ def test_design_lint_implementation_modules_stay_below_review_limit() -> None:
     modules.extend(HWREPO / name for name in PIN_ANALYSIS_MODULES)
     modules.extend(HWREPO / name for name in ROLE_MAPPING_MODULES)
     modules.extend(HWREPO / name for name in COMPONENT_THEME_MODULES)
+    modules.extend(HWREPO / name for name in POWER_THEME_MODULES)
     assert modules, "Design-lint implementation modules should be discoverable."
 
     module_sizes = {path.name: _line_count(path) for path in modules}
@@ -416,3 +422,14 @@ def test_design_lint_support_modules_stay_below_review_limit() -> None:
         "Split design-lint support modules at the 500-line review threshold; "
         f"oversized modules: {oversized}"
     )
+
+
+def test_i2c_address_coverage_resolution_has_a_focused_owner() -> None:
+    coordinator = (HWREPO / "design_lint_component_coverage.py").read_text(encoding="utf-8")
+    owner = (HWREPO / "design_lint_i2c_address_coverage.py").read_text(encoding="utf-8")
+
+    assert (
+        "from .design_lint_i2c_address_coverage import resolve_i2c_address_coverage" in coordinator
+    )
+    assert "def _resolve_i2c_address_coverage(" not in coordinator
+    assert "def resolve_i2c_address_coverage(" in owner

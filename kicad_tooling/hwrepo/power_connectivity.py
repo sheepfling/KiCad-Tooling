@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_evidence_index
 from .power_connectivity_models import (
     PowerConnectivityAnalysis,
     PowerPinEndpointRequirement,
@@ -15,21 +16,13 @@ def power_connectivity_checks(
     spec: PowerConnectivityAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Compare reviewed source and load pin assignments with the KiCad netlist."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_net_index = pin_evidence.net_assignments
     pin_numbers = {
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    known_pins = pin_evidence.known_pin_keys
     components = {
         reference.casefold(): (reference, component)
         for reference, component in observed.components.items()
@@ -68,7 +61,7 @@ def power_connectivity_checks(
             if pin_key not in known_pins:
                 issues.append(f"{pin} is absent from the native symbol pin inventory")
                 continue
-            actual_nets = pin_nets.get(pin_key, set())
+            actual_nets = pin_net_index.get(pin_key, frozenset())
             if actual_nets != {expected_net}:
                 assigned = ", ".join(sorted(actual_nets)) if actual_nets else "unconnected"
                 issues.append(f"{pin} is assigned to {assigned}; expected {expected_net}")

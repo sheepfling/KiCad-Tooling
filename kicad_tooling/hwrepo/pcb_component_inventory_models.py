@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprintCoverage
 from .pcb_pad_net_models import PcbSchematicBoardPadNetMismatch
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceCoverage
+from .pcb_snapshot_schema import (
+    PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS,
+    PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS,
+)
+
+VariantName = Annotated[str, StringConstraints(min_length=1)]
 
 
 class PcbMissingFootprintPlacement(StrictModel):
@@ -34,7 +40,7 @@ class PcbComponentInventorySourceReceipt(StrictModel):
     board_path: RepositoryPath | None = None
     board_sha256: Digest | None = None
     snapshot_sha256: Digest | None = None
-    snapshot_schema: Literal["12", "13", "14", "15"] | None = None
+    snapshot_schema: Literal["12", "13", "14", "15", "16", "17", "18"] | None = None
     kicad_version: NonEmptyText | None = None
     image: NonEmptyText | None = None
     probe_sha256: Digest | None = None
@@ -66,6 +72,86 @@ class PcbPopulationMismatch(StrictModel):
     variant: NonEmptyText | None = None
 
 
+class PcbVariantProbeRequest(StrictModel):
+    """Exact host-to-native request for board-stored named-variant presence."""
+
+    schema_version: Literal["1"]
+    board_sha256: Digest
+    project_sha256: Digest
+    variants: tuple[VariantName, ...]
+
+    @model_validator(mode="after")
+    def unique_variant_names(self) -> PcbVariantProbeRequest:
+        folded = [variant.casefold() for variant in self.variants]
+        if not folded:
+            raise ValueError("Variant probe request must contain at least one variant")
+        if any(not variant.strip() for variant in self.variants):
+            raise ValueError("Variant probe request names must not be blank")
+        if len(folded) != len(set(folded)):
+            raise ValueError("Variant probe request must contain unique variant names")
+        return self
+
+
+class PcbVariantProbePresence(StrictModel):
+    """Whether one exact requested variant name is stored in the native board."""
+
+    name: VariantName
+    present_on_board: bool
+
+    @model_validator(mode="after")
+    def nonblank_name(self) -> PcbVariantProbePresence:
+        if not self.name.strip():
+            raise ValueError("Variant probe response name must not be blank")
+        return self
+
+
+class PcbVariantProbeSnapshot(StrictModel):
+    """Strict native response bound to the board and project source digests."""
+
+    schema_version: Literal["1"]
+    board_sha256: Digest
+    project_sha256: Digest
+    variants: tuple[PcbVariantProbePresence, ...]
+
+    @model_validator(mode="after")
+    def unique_variant_names(self) -> PcbVariantProbeSnapshot:
+        folded = [item.name.casefold() for item in self.variants]
+        if len(folded) != len(set(folded)):
+            raise ValueError("Variant probe response must contain unique variant names")
+        return self
+
+
+class PcbVariantProbeArtifact(StrictModel):
+    """Path and digest for one exact variant-probe input or output artifact."""
+
+    path: RepositoryPath
+    sha256: Digest
+
+
+class PcbVariantProbeReceipt(StrictModel):
+    """Partial or complete identities retained across native probe execution."""
+
+    probe: PcbVariantProbeArtifact | None = None
+    request: PcbVariantProbeArtifact | None = None
+    request_sha256_before_execution: Digest | None = None
+    snapshot: PcbVariantProbeArtifact | None = None
+    command: PcbVariantProbeArtifact | None = None
+
+
+class PcbVariantPositionArtifact(StrictModel):
+    """Exact path and digest for one named-variant position export."""
+
+    path: RepositoryPath
+    sha256: Digest
+
+
+class PcbVariantCommandReportArtifact(StrictModel):
+    """Exact path and digest for one named-variant native command report."""
+
+    path: RepositoryPath
+    sha256: Digest
+
+
 class PcbVariantPopulationEvidence(StrictModel):
     """Source-bound KiCad exports used for one named variant's DNP comparison."""
 
@@ -83,11 +169,47 @@ class PcbVariantPopulationEvidence(StrictModel):
     board_fitted_command_path: RepositoryPath
     board_fitted_command_sha256: Digest
 
+    @property
+    def position_export_artifacts(self) -> tuple[PcbVariantPositionArtifact, ...]:
+        """Return all and fitted placement identities in stable route order."""
+        return (
+            PcbVariantPositionArtifact(
+                path=self.board_all_positions_path,
+                sha256=self.board_all_positions_sha256,
+            ),
+            PcbVariantPositionArtifact(
+                path=self.board_fitted_positions_path,
+                sha256=self.board_fitted_positions_sha256,
+            ),
+        )
+
+    @property
+    def command_report_artifacts(self) -> tuple[PcbVariantCommandReportArtifact, ...]:
+        """Return the netlist, all-position, and fitted-position command reports."""
+        return (
+            PcbVariantCommandReportArtifact(
+                path=self.netlist_command_path,
+                sha256=self.netlist_command_sha256,
+            ),
+            PcbVariantCommandReportArtifact(
+                path=self.board_all_command_path,
+                sha256=self.board_all_command_sha256,
+            ),
+            PcbVariantCommandReportArtifact(
+                path=self.board_fitted_command_path,
+                sha256=self.board_fitted_command_sha256,
+            ),
+        )
+
 
 class PcbVariantPopulationCoverage(StrictModel):
-    """Coverage state for named schematic/PCB population variants."""
+    """Coverage state for named schematic/PCB population variants.
 
-    status: Literal["NOT_APPLICABLE", "COMPLETE", "BLOCKED", "DISABLED"] = "NOT_APPLICABLE"
+    A missing capture is disabled; ``NOT_APPLICABLE`` means capture ran and
+    established that the project declares no named variants.
+    """
+
+    status: Literal["NOT_APPLICABLE", "COMPLETE", "BLOCKED", "DISABLED"] = "DISABLED"
     project_path: RepositoryPath | None = None
     project_sha256: Digest | None = None
     schematic_path: RepositoryPath | None = None
@@ -102,6 +224,8 @@ class PcbVariantPopulationCoverage(StrictModel):
     board_variant_request_sha256: Digest | None = None
     board_variant_command_path: RepositoryPath | None = None
     board_variant_command_sha256: Digest | None = None
+    board_variant_presence_snapshot_path: RepositoryPath | None = None
+    board_variant_presence_snapshot_sha256: Digest | None = None
     evidence: tuple[PcbVariantPopulationEvidence, ...] = ()
     issue: NonEmptyText | None = None
 
@@ -110,6 +234,10 @@ class PcbVariantPopulationCoverage(StrictModel):
         variants = [item.variant.casefold() for item in self.evidence]
         if len(variants) != len(set(variants)):
             raise ValueError("Variant population evidence must contain unique variant names")
+        if (self.board_variant_presence_snapshot_path is None) != (
+            self.board_variant_presence_snapshot_sha256 is None
+        ):
+            raise ValueError("Variant presence snapshot path and digest must be captured together")
         if self.status == "COMPLETE":
             if not self.evidence or self.issue is not None:
                 raise ValueError("Complete variant population coverage needs evidence and no issue")
@@ -183,7 +311,7 @@ class PcbComponentInventoryCoverageReport(StrictModel):
     board_sha256: Digest | None = None
     snapshot_path: RepositoryPath | None = None
     snapshot_sha256: Digest | None = None
-    snapshot_schema: Literal["12", "13", "14", "15"] | None = None
+    snapshot_schema: Literal["12", "13", "14", "15", "16", "17", "18"] | None = None
     kicad_version: NonEmptyText | None = None
     image: NonEmptyText | None = None
     probe_sha256: Digest | None = None
@@ -231,12 +359,14 @@ class PcbComponentInventoryCoverageReport(StrictModel):
         ]
         if len(value_references) != len(set(value_references)):
             raise ValueError("PCB value mismatch references must be unique")
-        if self.value_comparison_status == "COMPLETE" and self.snapshot_schema not in {
-            "13",
-            "14",
-            "15",
-        }:
-            raise ValueError("Complete PCB value comparison requires snapshot schema 13 or later")
+        if (
+            self.value_comparison_status == "COMPLETE"
+            and self.snapshot_schema not in PCB_COMPONENT_VALUE_SNAPSHOT_SCHEMAS
+        ):
+            raise ValueError(
+                "Complete PCB value comparison requires a supported value-bearing snapshot schema "
+                "(13 through 18)"
+            )
         if self.value_comparison_status == "BLOCKED" and self.value_comparison_issue is None:
             raise ValueError("Blocked PCB value comparison must explain the evidence gap")
         if self.value_comparison_status != "BLOCKED" and self.value_comparison_issue is not None:
@@ -256,14 +386,16 @@ class PcbComponentInventoryCoverageReport(StrictModel):
         if self.pad_net_comparison_status != "COMPLETE" and self.pad_net_mismatches:
             raise ValueError("Only complete PCB pad net comparison can report mismatch rows")
         if self.board_only_footprint_coverage.status == "COMPLETE" and (
-            self.status != "COMPLETE" or self.snapshot_schema not in {"12", "13", "14", "15"}
+            self.status != "COMPLETE"
+            or self.snapshot_schema not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
         ):
             raise ValueError("Complete board-only coverage needs complete source-bound inventory")
         if self.board_only_footprint_coverage.status == "BLOCKED" and self.status != "BLOCKED":
             raise ValueError("Blocked board-only coverage must block PCB inventory coverage")
         required_fitted = self.required_fitted_reference_coverage
         if required_fitted.status == "COMPLETE" and (
-            self.status != "COMPLETE" or self.snapshot_schema not in {"12", "13", "14", "15"}
+            self.status != "COMPLETE"
+            or self.snapshot_schema not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
         ):
             raise ValueError("Complete required-fitted coverage needs complete native inventory")
         if self.status == "COMPLETE":
@@ -289,6 +421,12 @@ class PcbComponentInventoryCoverageReport(StrictModel):
                 raise ValueError("Complete PCB component inventory cannot include an issue")
         if self.status == "BLOCKED" and self.issue is None:
             raise ValueError("Blocked PCB component inventory must explain the evidence gap")
+        variant_population = self.variant_population
+        if variant_population.board_path is not None and (
+            variant_population.board_path != self.board_path
+            or variant_population.board_sha256 != self.board_sha256
+        ):
+            raise ValueError("Named-variant capture must use this inventory's selected board")
         if self.status != "COMPLETE" and (
             self.missing_placements
             or self.footprint_mismatches

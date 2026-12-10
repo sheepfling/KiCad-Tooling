@@ -3,18 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Annotated, TypeVar
+from typing import Annotated, TypeAlias, TypeVar
 
 from pydantic import Field, model_validator
 
 from .analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from .can_termination_contract import can_termination_checks
 from .can_termination_models import CanTerminationAnalysis
-from .electrical_netlist_evidence import (
-    ElectricalNetlistEvidence,
-    NetlistEvidenceNotRequested,
-    NetlistEvidenceObserved,
-)
+from .electrical_netlist_evidence import ElectricalNetlistEvidence
 from .electrical_report_models import ElectricalCheck
 from .i2c_pullup_contract import i2c_pullup_checks
 from .i2c_pullup_models import I2cPullupAnalysis
@@ -25,22 +21,26 @@ from .spi_models import SpiAnalysis
 from .usb_c_contract import usb_c_checks
 from .usb_c_models import UsbCAnalysis
 
-I2cPullupRequirement = Annotated[
+I2cPullupRequirement: TypeAlias = Annotated[
     I2cPullupAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
-CanTerminationRequirement = Annotated[
+CanTerminationRequirement: TypeAlias = Annotated[
     CanTerminationAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
-UsbCRequirement = Annotated[
+UsbCRequirement: TypeAlias = Annotated[
     UsbCAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
-SpiRequirement = Annotated[
+SpiRequirement: TypeAlias = Annotated[
     SpiAnalysis | AnalysisPending | AnalysisNotApplicable,
     Field(discriminator="mode"),
 ]
+
+ActiveBusRequirement: TypeAlias = (
+    I2cPullupAnalysis | CanTerminationAnalysis | UsbCAnalysis | SpiAnalysis
+)
 
 
 class ElectricalBusEvaluationRequest(StrictModel):
@@ -58,20 +58,20 @@ class ElectricalBusEvaluationRequest(StrictModel):
         if self.netlist_evidence.project_id != self.project_id:
             raise ValueError("Bus requirements and netlist evidence belong to different projects")
         configured = any(
-            isinstance(requirement, requirement_type)
-            for requirement, requirement_type in (
-                (self.i2c_pullups, I2cPullupAnalysis),
-                (self.can_termination, CanTerminationAnalysis),
-                (self.usb_c, UsbCAnalysis),
-                (self.spi, SpiAnalysis),
+            requirement is not None and requirement.mode == "required"
+            for requirement in (
+                self.i2c_pullups,
+                self.can_termination,
+                self.usb_c,
+                self.spi,
             )
         )
-        if configured and isinstance(self.netlist_evidence, NetlistEvidenceNotRequested):
+        if configured and self.netlist_evidence.state == "NOT_REQUESTED":
             raise ValueError("Configured bus requirements need a requested netlist capture")
         return self
 
 
-Requirement = TypeVar("Requirement")
+Requirement = TypeVar("Requirement", bound=ActiveBusRequirement)
 
 
 def _evaluate_requirement(
@@ -80,29 +80,23 @@ def _evaluate_requirement(
     netlist: NetlistContract | None,
     evaluator: Callable[[Requirement, NetlistContract], tuple[ElectricalCheck, ...]],
 ) -> tuple[ElectricalCheck, ...]:
-    if requirement is None:
-        return ()
-    if isinstance(requirement, AnalysisPending | AnalysisNotApplicable):
-        return (
-            ElectricalCheck(
-                id=check_id,
-                status=(
-                    "NOT_CONFIGURED"
-                    if isinstance(requirement, AnalysisPending)
-                    else "NOT_APPLICABLE"
-                ),
-                detail=requirement.reason,
-            ),
-        )
-    if netlist is None:
-        return (
-            ElectricalCheck(
-                id=check_id,
-                status="FAIL",
-                detail="No current source-bound netlist; inspect netlist-evidence.json.",
-            ),
-        )
-    return evaluator(requirement, netlist)
+    match requirement:
+        case None:
+            return ()
+        case AnalysisPending(reason=reason):
+            return (ElectricalCheck(id=check_id, status="NOT_CONFIGURED", detail=reason),)
+        case AnalysisNotApplicable(reason=reason):
+            return (ElectricalCheck(id=check_id, status="NOT_APPLICABLE", detail=reason),)
+        case _:
+            if netlist is None:
+                return (
+                    ElectricalCheck(
+                        id=check_id,
+                        status="FAIL",
+                        detail="No current source-bound netlist; inspect netlist-evidence.json.",
+                    ),
+                )
+            return evaluator(requirement, netlist)
 
 
 def evaluate_electrical_bus_requirements(
@@ -110,9 +104,7 @@ def evaluate_electrical_bus_requirements(
 ) -> tuple[ElectricalCheck, ...]:
     """Evaluate I2C, CAN, USB-C, and SPI checks in the established report order."""
     netlist = (
-        request.netlist_evidence.observed
-        if isinstance(request.netlist_evidence, NetlistEvidenceObserved)
-        else None
+        request.netlist_evidence.observed if request.netlist_evidence.state == "OBSERVED" else None
     )
     return (
         *_evaluate_requirement("i2c-pullups", request.i2c_pullups, netlist, i2c_pullup_checks),

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from mcp import Client
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
@@ -13,7 +15,10 @@ from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.part_catalog_models import PartsCatalog
 from kicad_tooling.hwrepo.product_models import ProductRecord
 from kicad_tooling.hwrepo.product_revision_bom import compare_product_revisions
-from kicad_tooling.hwrepo.product_revision_bom_models import ProductRevisionBomReport
+from kicad_tooling.hwrepo.product_revision_bom_models import (
+    ProductRevisionBomReport,
+    ProductRevisionSnapshot,
+)
 from kicad_tooling.hwrepo.product_visual import build_product_visual
 from kicad_tooling.hwrepo.product_visual_models import ProductVisualReport
 from tests.mcp_parity_support import McpParityHarness, parity_workspace, run_mcp_parity
@@ -74,6 +79,7 @@ def test_saved_revisions_compare_historical_quantities_and_part_revisions(tmp_pa
     assert report.candidate.source_relation == "CURRENT"
     assert report.baseline.product_revision == "A" and report.candidate.product_revision == "B"
     assert report.baseline.parts_catalog_sha256 != report.candidate.parts_catalog_sha256
+    assert isinstance(report.artifacts_sha256, MappingProxyType)
     header = [item for item in report.parts if item.part_id.endswith("header-1x02-2.54")]
     assert [(item.revision, item.change) for item in header] == [("A", "REMOVED"), ("B", "ADDED")]
     assert header[0].before and header[0].before.quantity == 2
@@ -83,10 +89,12 @@ def test_saved_revisions_compare_historical_quantities_and_part_revisions(tmp_pa
     assert (resistor.before.quantity, resistor.after.quantity) == (2, 4)
     spare = next(item for item in report.instances if item.path == "SPARE")
     assert spare.change == "ADDED" and spare.before is None and spare.after is not None
-    assert (
-        read_model(Path(report.output_directory) / "comparison.json", ProductRevisionBomReport)
-        == report
-    )
+    wire_report = report.model_dump(mode="json")
+    wire_path = next(item["path"] for item in wire_report["instances"] if item["path"] == "SPARE")
+    assert type(wire_path) is str
+    saved = read_model(Path(report.output_directory) / "comparison.json", ProductRevisionBomReport)
+    assert saved == report
+    assert isinstance(saved.artifacts_sha256, MappingProxyType)
     assert (
         digest(Path(report.output_directory) / "index.html")
         == report.artifacts_sha256["index.html"]
@@ -108,6 +116,34 @@ def test_saved_instance_must_match_retained_product(tmp_path: Path) -> None:
     write_model(before, view.model_copy(update={"instances": ()}))
     with pytest.raises(ValueError, match="instances differ"):
         compare_product_revisions(root, before, after)
+
+
+def test_changed_saved_view_during_render_leaves_no_partial_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    before, after = _views(root)
+    output = root / "build/product-revision-bom/mutated"
+    from kicad_tooling.hwrepo import product_revision_bom
+
+    render = product_revision_bom.render_product_revision_bom
+
+    def mutate_selected_view(render_root: Path, report: ProductRevisionBomReport) -> str:
+        selected_view = render_root / report.baseline.view
+        selected_view.write_bytes(selected_view.read_bytes() + b"\n")
+        return render(render_root, report)
+
+    monkeypatch.setattr(product_revision_bom, "render_product_revision_bom", mutate_selected_view)
+    with pytest.raises(ValueError, match="changed during comparison"):
+        compare_product_revisions(
+            root,
+            before,
+            after,
+            Path("build/product-revision-bom/mutated"),
+        )
+
+    assert not output.exists()
+    assert not tuple(output.parent.glob(f".{output.name}.*"))
 
 
 def test_differing_saved_variant_is_labeled(tmp_path: Path) -> None:
@@ -148,6 +184,37 @@ def test_legacy_view_retains_instances_without_claiming_bom(tmp_path: Path) -> N
     assert report.status == "REVIEW" and not report.bom_projection and not report.parts
     assert report.instances
     assert any("predates retained parts catalogs" in issue for issue in report.issues)
+    unchanged = next(item for item in report.instances if item.path == "PI.J1")
+    assert unchanged.change == "UNCHANGED"
+    assert unchanged.before is not None and unchanged.after is not None
+    assert unchanged.before.part_id is unchanged.after.part_id is None
+    assert unchanged.before.population == unchanged.after.population
+    added = next(item for item in report.instances if item.path == "SPARE")
+    assert added.change == "ADDED" and added.before is None and added.after is not None
+
+
+def test_revision_models_reject_incomplete_catalog_projection(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    before, after = _views(root)
+    report = compare_product_revisions(root, before, after)
+
+    snapshot = report.baseline.model_dump()
+    snapshot["parts_catalog_sha256"] = None
+    with pytest.raises(ValidationError, match="path and digest must be present together"):
+        ProductRevisionSnapshot.model_validate(snapshot)
+
+    without_catalog = report.model_dump()
+    without_catalog["candidate"]["parts_catalog_path"] = None
+    without_catalog["candidate"]["parts_catalog_sha256"] = None
+    with pytest.raises(ValidationError, match="requires both saved parts catalogs"):
+        ProductRevisionBomReport.model_validate(without_catalog)
+
+    review_with_parts = report.model_dump()
+    review_with_parts["status"] = "REVIEW"
+    review_with_parts["bom_projection"] = False
+    review_with_parts["issues"] = ("synthetic incomplete-evidence issue",)
+    with pytest.raises(ValidationError, match="cannot include canonical BOM part rows"):
+        ProductRevisionBomReport.model_validate(review_with_parts)
 
 
 class _RevisionParity(McpParityHarness):
@@ -180,5 +247,6 @@ class _RevisionParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_product_revision_bom_parity() -> None:
     run_mcp_parity(_RevisionParity, "_case_test_cli_mcp_product_revision_bom_parity")

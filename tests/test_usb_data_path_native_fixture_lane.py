@@ -127,10 +127,13 @@ def test_native_usb_data_path_fixture_lane_is_repeatable(
     assert unmapped_inline["lint_status"] == "REVIEW"
     assert unmapped_inline["supported_data_paths"] == 0
     assert unmapped_inline["unsupported_component_references"] == "U2"
+    assert unmapped_inline["endpoint_reference_nets"] == "GND/GND"
     assert unmapped_inline["usb_reference_findings"] == "none"
     assert unmapped_inline["usb_unmapped_topology_findings"] == (
         "J1 / U1: unmapped USB multi-pin topology port 1 (U2)"
     )
+    unmapped_shunt = results["usb-data-path-fixture/protection-shunt-unmapped-topology"]
+    assert unmapped_shunt["endpoint_reference_nets"] == "USB_GND/BOARD_GND"
     for case in (
         "integrated-direct",
         "external-series",

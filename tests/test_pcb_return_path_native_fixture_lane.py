@@ -10,7 +10,10 @@ from types import MappingProxyType
 import pytest
 
 from kicad_tooling.ci_hosted import HostedLog, pcb_return_fixture_lane
+from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.electrical import selected_config
+from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.pcb_return_path_view_models import PcbReturnPathViewReport
 from tests.pcb_native_fixture_support import (
     NATIVE_KICAD_PROJECTS,
     copy_reference_checkout,
@@ -83,3 +86,23 @@ def test_native_return_path_fixture_cases_on_supported_kicad(
             assert result["expected_isolation"] == (
                 "separate" if fixture_id == "isolation-open" else "bridged"
             )
+        expected_view_status = (
+            "PASS"
+            if fixture_id.startswith("isolation-") or expected_connectivity == "connected"
+            else "FAIL"
+        )
+        view_paths = result["view_receipts"].split(",")
+        assert len(view_paths) == (2 if fixture_id.startswith("isolation-") else 1)
+        for relative_path in view_paths:
+            view_path = root / relative_path
+            view = read_model(view_path, PcbReturnPathViewReport)
+            assert view.native_status == "CURRENT"
+            assert view.source_status == "CURRENT"
+            assert view.connectivity_status == expected_view_status
+            assert view.board_sha256 is not None
+            assert view.snapshot_sha256 is not None
+            assert view.native_command_sha256 is not None
+            assert view.probe_sha256 is not None
+            page_path = view_path.parent / "index.html"
+            assert page_path.is_file()
+            assert digest(page_path) == view.artifacts_sha256["index.html"]

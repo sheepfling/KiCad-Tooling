@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 from .spi_participants import is_spi_ic_reference, spi_signal_role_and_channel
 
 
@@ -20,10 +21,7 @@ def unconnected_spi_clock_function_pins(
     observed: NetlistContract,
 ) -> tuple[UnconnectedSpiClockPin, ...]:
     """Return open clocks when another recognized pin on that channel is assigned."""
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     fitted = {reference.casefold() for reference in observed.components}
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -51,13 +49,13 @@ def unconnected_spi_clock_function_pins(
             sorted(
                 pin
                 for pin, _function, _role, _channel in rows
-                if len(assignments.get(pin.casefold(), ())) == 1
+                if len(pin_nets.get(pin.casefold(), ())) == 1
             )
         )
         if not active_peers:
             continue
         for pin, function, role, channel in rows:
-            if role == "clock" and not assignments.get(pin.casefold()):
+            if role == "clock" and not pin_nets.get(pin.casefold()):
                 findings.append(
                     UnconnectedSpiClockPin(
                         pin=pin,

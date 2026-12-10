@@ -2,23 +2,46 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 from typing import Literal
 
 from .evidence import digest
-from .models import THREE_D_VIEWS
+from .model_primitives import Digest, RepositoryPath
+from .source_state_models import (
+    PathDigestInventory,
+    SourceHashInventory,
+    freeze_path_digest_inventory,
+)
 from .three_d_glb import inspect_glb
+from .three_d_models import THREE_D_VIEWS
 from .three_d_viewer import write_viewer
 
 
 @dataclass(frozen=True, slots=True)
 class GalleryResult:
-    sha256: str
-    changed: tuple[str, ...]
-    viewer_artifacts: Mapping[str, str]
+    sha256: Digest
+    changed: tuple[RepositoryPath, ...]
+    viewer_artifacts: PathDigestInventory
+
+
+@dataclass(frozen=True, slots=True)
+class GalleryFinalization:
+    """Final status and artifact inventory produced by gallery validation."""
+
+    status: Literal["PASS", "FAIL", "ERROR"]
+    actions: tuple[str, ...]
+    artifact_sha256: PathDigestInventory
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "actions", tuple(self.actions))
+        object.__setattr__(
+            self,
+            "artifact_sha256",
+            freeze_path_digest_inventory(self.artifact_sha256),
+        )
 
 
 def valid_artifact(path: Path, kind: str) -> bool:
@@ -39,10 +62,10 @@ def write_gallery(
     project_id: str,
     status: str,
     model_status: str,
-    artifacts: Mapping[str, str],
+    artifacts: PathDigestInventory,
     actions: Sequence[str],
     assembly_variant: str | None = None,
-    source_sha256: Mapping[str, str] | None = None,
+    source_sha256: SourceHashInventory | None = None,
 ) -> GalleryResult | None:
     """Write a gallery only when native outputs exist and report changed files.
 
@@ -52,8 +75,8 @@ def write_gallery(
     if not artifacts:
         return None
     expected = tuple(f"{name}.png" for name in THREE_D_VIEWS) + ("board.step", "board.glb")
-    available: list[str] = []
-    missing: list[str] = []
+    available: list[RepositoryPath] = []
+    missing: list[RepositoryPath] = []
     for name in expected:
         if name not in artifacts:
             continue
@@ -68,7 +91,7 @@ def write_gallery(
             available.append(name)
         else:
             missing.append(name)
-    viewer_artifacts: Mapping[str, str] = {}
+    viewer_artifacts: PathDigestInventory = {}
     viewer_note = ""
     if "board.glb" in available:
         try:
@@ -146,12 +169,13 @@ def finalize_gallery(
     project_id: str,
     status: Literal["PASS", "FAIL", "ERROR"],
     model_status: str,
-    artifacts: MutableMapping[str, str],
+    artifacts: PathDigestInventory,
     actions: tuple[str, ...],
     assembly_variant: str | None = None,
-    source_sha256: Mapping[str, str] | None = None,
-) -> tuple[Literal["PASS", "FAIL", "ERROR"], tuple[str, ...]]:
-    """Bind gallery and report status to the same verified output inventory."""
+    source_sha256: SourceHashInventory | None = None,
+) -> GalleryFinalization:
+    """Return report status and output hashes after gallery/source validation."""
+    finalized_artifacts: dict[RepositoryPath, Digest] = dict(artifacts)
     gallery = write_gallery(
         directory,
         project_id,
@@ -163,10 +187,10 @@ def finalize_gallery(
         source_sha256,
     )
     if gallery is None:
-        return status, actions
+        return GalleryFinalization(status, actions, finalized_artifacts)
     if gallery.changed:
         for name in gallery.changed:
-            artifacts.pop(name, None)
+            finalized_artifacts.pop(name, None)
         status = "FAIL"
         actions = (
             "Retained 3D output missing or changed during export: "
@@ -174,6 +198,6 @@ def finalize_gallery(
             + ". Rerun from a stable source into a fresh receipt.",
             *actions,
         )
-    artifacts["index.html"] = gallery.sha256
-    artifacts.update(gallery.viewer_artifacts)
-    return status, actions
+    finalized_artifacts["index.html"] = gallery.sha256
+    finalized_artifacts.update(gallery.viewer_artifacts)
+    return GalleryFinalization(status, actions, finalized_artifacts)

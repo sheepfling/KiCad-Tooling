@@ -12,7 +12,7 @@ from tests.connector_footprint_peer_support import (
     named_power_input_divergence_netlist as _power_input_divergence_netlist,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
 
 RULE_ID = "connector.footprint_named_power_input_assignment_divergence"
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -13,6 +13,7 @@ from typing import Literal
 from .contracts import read_regular_bytes
 from .evidence import digest_bytes
 from .model_primitives import Digest
+from .pcb_component_inventory_models import PcbVariantPositionArtifact
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +44,11 @@ class PcbVariantPositionExport:
 def read_pcb_variant_position_export(path: Path) -> PcbVariantPositionExport:
     """Parse one stable regular-file read and hash the exact parsed bytes."""
     content, _ = read_regular_bytes(path)
+    return parse_pcb_variant_position_export_bytes(path, content)
+
+
+def parse_pcb_variant_position_export_bytes(path: Path, content: bytes) -> PcbVariantPositionExport:
+    """Parse captured position-export bytes without reopening the selected file."""
     text = content.decode("utf-8-sig")
     reader = csv.DictReader(io.StringIO(text, newline=""))
     if reader.fieldnames is None:
@@ -86,7 +92,38 @@ def read_verified_pcb_variant_position_export(
     expected_sha256: Digest,
 ) -> PcbVariantPositionExport:
     """Read one stable export and require its parsed bytes to match the receipt."""
-    export = read_pcb_variant_position_export(path)
+    content, _ = read_regular_bytes(path)
+    return parse_verified_pcb_variant_position_export_bytes(
+        path,
+        content,
+        expected_sha256=expected_sha256,
+    )
+
+
+def parse_verified_pcb_variant_position_export_bytes(
+    path: Path,
+    content: bytes,
+    *,
+    expected_sha256: Digest,
+) -> PcbVariantPositionExport:
+    """Parse captured bytes and require their digest to match the retained receipt."""
+    export = parse_pcb_variant_position_export_bytes(path, content)
     if export.source_sha256 != expected_sha256:
         raise ValueError("KiCad position export differs from source-bound evidence")
     return export
+
+
+def position_exports_match(
+    root: Path,
+    artifacts: Iterable[PcbVariantPositionArtifact],
+) -> bool:
+    """Whether every retained variant position-export identity is still current."""
+    for artifact in artifacts:
+        try:
+            read_verified_pcb_variant_position_export(
+                root / artifact.path,
+                expected_sha256=artifact.sha256,
+            )
+        except (OSError, ValueError):
+            return False
+    return True

@@ -13,28 +13,45 @@ from .design_lint_i2c_peer_candidate_evidence import (
     I2cPeerReferenceFindingEvidence,
 )
 from .design_lint_types import Candidate
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .i2c_address_inputs import I2cAddressCandidateInput
 from .i2c_address_models import (
     I2cAddressCoverageReport,
-    I2cAddressMap,
     I2cResponderAddressCoverageEntry,
 )
-from .i2c_addressing import format_i2c_address, unmapped_i2c_responders
-from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_references
+from .i2c_addressing import format_i2c_address
+from .i2c_peer_reference_models import (
+    I2cPeerReferenceCandidateSource,
+    I2cPeerReferenceCoverageReport,
+)
+from .i2c_peer_reference_scan import (
+    I2cPeerEndpoint,
+    I2cPeerReferenceBus,
+    I2cPeerReferenceReview,
+    I2cPeerReferenceScan,
+    scan_i2c_peer_references,
+)
 from .i2c_pullup_inputs import I2cPullupSnifferInput
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .netlist_contract_models import NetlistContract
+from .peer_reference_assignments import PeerReferencePinAssignment
 
 
 def i2c_pullup_candidates(
     observed: NetlistContract,
     i2c_pullup_heuristic_coverage: I2cPullupHeuristicCoverage | None = None,
+    *,
+    electrical_contract_source_identity: ElectricalContractSourceIdentity | None = None,
 ) -> tuple[Candidate, ...]:
     """Compatibility adapter for the explicitly typed I2C pull-up theme input."""
     from .design_lint_i2c_pullup_candidates import i2c_pullup_theme_candidates
 
     return i2c_pullup_theme_candidates(
-        I2cPullupSnifferInput.from_legacy_arguments(observed, i2c_pullup_heuristic_coverage)
+        I2cPullupSnifferInput.from_legacy_arguments(
+            observed,
+            i2c_pullup_heuristic_coverage,
+            electrical_contract_source_identity=electrical_contract_source_identity,
+        )
     )
 
 
@@ -98,24 +115,26 @@ def i2c_address_candidates(
 
 
 def i2c_responder_coverage_candidates(
-    observed: NetlistContract,
-    i2c_address_map: I2cAddressMap | None,
+    coverage: I2cAddressCoverageReport,
 ) -> tuple[Candidate, ...]:
-    """Prompt review of I2C responders absent from the project address map."""
+    """Project unmapped-responder prompts from the retained source inventory."""
     found: list[Candidate] = []
-    for responder in unmapped_i2c_responders(observed, i2c_address_map):
+    responder_coverage = coverage.unmapped_responder_coverage
+    if responder_coverage.status != "COMPLETE":
+        return ()
+    for responder in responder_coverage.responders:
         found.append(
             I2cAddressCandidate.from_source_evidence(
                 source_evidence=I2cUnmappedResponderEvidence(
                     responder=responder,
-                    address_map=i2c_address_map,
+                    coverage=responder_coverage,
                 ),
                 subject=f"{responder.reference}: I2C address-map coverage",
                 message=(
                     f"{responder.reference} has assigned native SDA/SCL pin functions but "
                     + (
                         "is not listed as a responder in the project address map. "
-                        if i2c_address_map is not None
+                        if responder_coverage.address_map_sha256 is not None
                         else "no project I2C address map is configured. "
                     )
                     + "Review whether it is a static or dynamic responder, or intentionally "
@@ -132,7 +151,7 @@ def i2c_address_theme_candidates(
     """Preserve address-map findings followed by unmapped-responder prompts."""
     return (
         *i2c_address_candidates(inputs.coverage),
-        *i2c_responder_coverage_candidates(inputs.observed, inputs.address_map),
+        *i2c_responder_coverage_candidates(inputs.coverage),
     )
 
 
@@ -140,10 +159,31 @@ def i2c_peer_reference_candidates(
     observed: NetlistContract,
     scan: I2cPeerReferenceScan | None = None,
     component_peer_findings: tuple[Candidate, ...] = (),
-) -> tuple[Candidate, ...]:
+) -> tuple[I2cPeerReferenceCandidate, ...]:
     """Build split-reference prompts not already covered by component-peer review."""
-    found: list[Candidate] = []
     reference_scan = scan or scan_i2c_peer_references(observed)
+    return _i2c_peer_reference_candidates_from_scan(reference_scan, component_peer_findings)
+
+
+def i2c_peer_reference_candidates_from_coverage(
+    coverage: I2cPeerReferenceCoverageReport,
+) -> tuple[I2cPeerReferenceCandidate, ...]:
+    """Rebuild I2C candidates from exact report-retained source rows."""
+    if coverage.candidate_sources is None:
+        raise ValueError("I2C peer-reference candidate source rows are not available")
+    scan = I2cPeerReferenceScan(
+        recognized_endpoint_count=coverage.recognized_endpoint_count,
+        buses=tuple(_i2c_bus_from_source(source) for source in coverage.candidate_sources),
+    )
+    return _i2c_peer_reference_candidates_from_scan(scan, ())
+
+
+def _i2c_peer_reference_candidates_from_scan(
+    reference_scan: I2cPeerReferenceScan,
+    component_peer_findings: tuple[Candidate, ...],
+) -> tuple[I2cPeerReferenceCandidate, ...]:
+    """Project I2C review buses, applying component-peer duplicate coverage."""
+    found: list[I2cPeerReferenceCandidate] = []
     component_reference_assignments: dict[str, set[str]] = {}
     for finding in component_peer_findings:
         if (
@@ -174,17 +214,53 @@ def i2c_peer_reference_candidates(
         ):
             continue
 
-        references = tuple(item.reference for item in bus.endpoints)
-        found.append(
-            I2cPeerReferenceCandidate.from_source_evidence(
-                I2cPeerReferenceFindingEvidence(reference_scan, bus),
-                subject=f"SDA {bus.sda_net} / SCL {bus.scl_net}: {', '.join(references)}",
-                message=(
-                    "Fitted ICs share the same native I2C SDA and SCL nets, and at least two "
-                    "peers have explicit reference pins on separate nets. Review the approved reference or bond "
-                    "policy; this heuristic does not require common grounding or prove a "
-                    "physical return path."
+        found.append(_i2c_peer_reference_candidate(reference_scan, bus))
+    return tuple(found)
+
+
+def _i2c_peer_reference_candidate(
+    scan: I2cPeerReferenceScan,
+    bus: I2cPeerReferenceReview,
+) -> I2cPeerReferenceCandidate:
+    """Project one I2C review with its exact source scan and stable wording."""
+    participants = tuple(item.reference for item in bus.endpoints)
+    return I2cPeerReferenceCandidate.from_source_evidence(
+        I2cPeerReferenceFindingEvidence(scan, bus),
+        subject=f"SDA {bus.sda_net} / SCL {bus.scl_net}: {', '.join(participants)}",
+        message=(
+            "Fitted ICs share the same native I2C SDA and SCL nets, and at least two "
+            "peers have explicit reference pins on separate nets. Review the approved "
+            "reference or bond policy; this heuristic does not require common grounding "
+            "or prove a physical return path."
+        ),
+    )
+
+
+def _i2c_bus_from_source(source: I2cPeerReferenceCandidateSource) -> I2cPeerReferenceBus:
+    """Restore one validated source row as the native I2C scan representation."""
+    return I2cPeerReferenceBus(
+        sda_net=source.sda_net,
+        scl_net=source.scl_net,
+        endpoints=tuple(
+            I2cPeerEndpoint(
+                reference=endpoint.reference,
+                sda_pin=endpoint.sda_pin,
+                scl_pin=endpoint.scl_pin,
+                sda_net=endpoint.sda_net,
+                scl_net=endpoint.scl_net,
+                reference_net=endpoint.reference_net,
+                reference_pins=tuple(
+                    PeerReferencePinAssignment(
+                        pin=pin.pin,
+                        function=pin.function,
+                        electrical_type=pin.electrical_type,
+                        net=pin.net,
+                    )
+                    for pin in endpoint.reference_pins
                 ),
             )
-        )
-    return tuple(found)
+            for endpoint in source.endpoints
+        ),
+        incomplete_references=source.incomplete_references,
+        disposition=source.disposition,
+    )

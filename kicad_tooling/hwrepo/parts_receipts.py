@@ -2,18 +2,18 @@
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
 from pydantic import Field
 
-from .artifact_access import artifact_path, read_regular_bytes
-from .contracts import parse_model_text, read_model, repo_path
+from .artifact_access import artifact_path
+from .contracts import read_model, repo_path
 from .evidence import digest
 from .model_primitives import Digest, RepositoryPath, StrictModel
 from .purchasing_models import PurchasingReport
+from .report_receipt_access import LoadedReportReceipt, read_report_receipt
 
 
 class PartsOutputManifest(StrictModel):
@@ -40,7 +40,7 @@ def read_parts_output_manifest(directory: Path, report_sha256: str) -> PartsOutp
 
 def read_parts_receipt(
     root: Path, selected: Path, project_id: str
-) -> tuple[Path, PurchasingReport, str]:
+) -> LoadedReportReceipt[PurchasingReport]:
     """Require a saved plan, its own directory, and retained native netlist bytes."""
     root = root.resolve()
     try:
@@ -51,10 +51,9 @@ def read_parts_receipt(
     report_path = path / "report.json" if path.is_dir() else path
     if report_path.name != "report.json" or not report_path.is_file():
         raise ValueError("Select a saved parts report.json or its receipt directory")
-    raw, _ = read_regular_bytes(report_path, maximum=16 * 1024 * 1024)
-    report = parse_model_text(raw.decode("utf-8"), PurchasingReport)
-    report_hash = hashlib.sha256(raw).hexdigest()
-    read_parts_output_manifest(report_path.parent, report_hash)
+    receipt = read_report_receipt(report_path, PurchasingReport)
+    report = receipt.report
+    read_parts_output_manifest(report_path.parent, receipt.sha256)
     if report.project_id != project_id or Path(report.receipt_dir) != report_path.parent:
         raise ValueError("Parts receipt belongs to another project or directory")
     if report.plan is None or not report.source_hashes or not report.input_hashes:
@@ -64,4 +63,4 @@ def read_parts_receipt(
         or digest(report_path.parent / "netlist.xml") != report.netlist_sha256
     ):
         raise ValueError("Parts receipt netlist is missing or changed")
-    return report_path, report, report_hash
+    return receipt

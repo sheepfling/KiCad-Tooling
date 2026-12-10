@@ -92,6 +92,7 @@ class PowerConnectivityAnalysis(StrictModel):
     mode: Literal["required"] = "required"
     basis: NonEmptyText
     rails: Annotated[tuple[PowerConnectivityRailRequirement, ...], Field(min_length=1)]
+    connector_supply_scope: Literal["all_reviewed_connector_supply_pins"] | None = None
 
     @model_validator(mode="after")
     def unique_rails_and_endpoint_pins(self) -> PowerConnectivityAnalysis:

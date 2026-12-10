@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self, TypeAlias
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .contract_coach_models import ContractCoachReport
 from .model_primitives import (
@@ -16,7 +16,10 @@ from .model_primitives import (
     StrictModel,
 )
 from .purchasing_preference_models import PurchasingPreferences, PurchasingSchemaModel
-from .source_state_models import PathDigestInventory, SourceHashInventory
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_path_digest_inventory,
+)
 
 
 class PurchasingComponent(StrictModel):
@@ -65,18 +68,25 @@ class PurchasingPlan(PurchasingSchemaModel):
     build_authorized: Literal[False] = False
 
 
+PurchasingReportStatus: TypeAlias = Literal[
+    "BLOCKED",
+    "NEEDS_PARTS",
+    "READY_FOR_ORDER_REVIEW",
+]
+
+
 class PurchasingReport(PurchasingSchemaModel):
     """Source-bound local parts assistant receipt."""
 
     schema_version: Literal["1"] = "1"
     lane: Literal["PARTS_TO_ORDER"] = "PARTS_TO_ORDER"
     project_id: Identifier
-    status: Literal["BLOCKED", "NEEDS_PARTS", "READY_FOR_ORDER_REVIEW"]
+    status: PurchasingReportStatus
     purchase_authorized: Literal[False] = False
     build_authorized: Literal[False] = False
     plan: PurchasingPlan | None = None
-    source_hashes: SourceHashInventory = Field(default_factory=dict)
-    input_hashes: PathDigestInventory = Field(default_factory=dict)
+    source_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
+    input_hashes: SerializedPathDigestInventory = Field(default_factory=dict)
     netlist_sha256: Digest | None = None
     native_status: Literal["PASS", "FAIL"] | None = None
     selected_runner: Literal["local", "container"] | None = None
@@ -85,3 +95,9 @@ class PurchasingReport(PurchasingSchemaModel):
     receipt_dir: str
     artifacts: tuple[str, ...] = ()
     evidence: ContractCoachReport | None = None
+
+    @model_validator(mode="after")
+    def freeze_source_indexes(self) -> Self:
+        object.__setattr__(self, "source_hashes", freeze_path_digest_inventory(self.source_hashes))
+        object.__setattr__(self, "input_hashes", freeze_path_digest_inventory(self.input_hashes))
+        return self

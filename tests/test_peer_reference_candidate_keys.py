@@ -23,9 +23,11 @@ from kicad_tooling.hwrepo.peer_reference_candidate_keys import (
     CanPeerBusKey,
     I2cPeerBusKey,
     PeerReferenceCandidate,
+    PeerReferenceCandidateBatch,
     PeerReferenceCandidateKeys,
     Rs485PeerPairKey,
     SpiPeerClockKey,
+    validate_peer_reference_candidate_partition,
 )
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
@@ -99,6 +101,24 @@ def test_typed_peer_identity_projects_the_same_public_evidence_and_fingerprints(
     )
 
 
+def test_peer_candidate_batch_keeps_the_typed_subset_bound_to_its_findings() -> None:
+    candidates = _candidates()
+
+    batch = PeerReferenceCandidateBatch(
+        candidates=candidates,
+        peer_reference_candidates=candidates,
+    )
+
+    assert batch.candidates == candidates
+    assert batch.peer_reference_candidates == candidates
+
+    with pytest.raises(ValueError, match="retained in its candidate group"):
+        PeerReferenceCandidateBatch(
+            candidates=(),
+            peer_reference_candidates=(candidates[0],),
+        )
+
+
 def test_peer_identity_fields_cannot_be_overridden_by_supplemental_evidence() -> None:
     with pytest.raises(ValueError, match="supplied by identity: SDA"):
         PeerReferenceCandidate.from_identity(
@@ -114,10 +134,15 @@ def test_typed_scan_results_reject_unmatched_peer_keys() -> None:
     empty = PeerReferenceCandidateKeys.from_candidates(())
 
     with pytest.raises(ValueError, match="Bus candidate peer keys"):
-        BusCandidateResult(candidates=items, peer_reference_keys=empty)
+        BusCandidateResult(
+            candidates=items,
+            peer_reference_candidates=items,
+            peer_reference_keys=empty,
+        )
     with pytest.raises(ValueError, match="Candidate scan peer keys"):
         DesignLintCandidateScanResult(
             candidates=items,
+            peer_reference_candidates=items,
             peer_reference_keys=empty,
             connector_peer_pin_finding_counts=ConnectorPeerPinFindingCounts(),
             component_peer_pin_finding_counts=ComponentPeerPinFindingCounts(),
@@ -131,6 +156,7 @@ def test_aggregate_scan_result_rejects_connector_counts_that_disagree_with_findi
     with pytest.raises(ValueError, match="connector counts must match typed candidates"):
         DesignLintCandidateScanResult(
             candidates=items,
+            peer_reference_candidates=items,
             peer_reference_keys=PeerReferenceCandidateKeys.from_candidates(items),
             connector_peer_pin_finding_counts=ConnectorPeerPinFindingCounts(
                 peer_pin_outlier_finding_count=1
@@ -168,7 +194,7 @@ def test_untyped_peer_candidate_cannot_claim_coverage() -> None:
     )
 
     with pytest.raises(TypeError, match="needs a typed peer identity"):
-        PeerReferenceCandidateKeys.from_candidates((untyped,))
+        validate_peer_reference_candidate_partition((untyped,), ())
 
 
 def test_internal_peer_identity_does_not_change_public_fingerprint() -> None:

@@ -6,31 +6,44 @@ import json
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime
+from collections.abc import MutableMapping
+from dataclasses import replace
 from pathlib import Path
+from types import MappingProxyType
+from typing import cast
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.check_toolchain import cli_executable
-from kicad_tooling.ci import project_static_pipeline
 from kicad_tooling.hwrepo.contracts import write_model
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.evidence import digest
+from kicad_tooling.hwrepo.model_primitives import Digest, RepositoryPath
 from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
-    CheckEvidence,
-    CommandEvidence,
-    ValidationSummary,
 )
-from kicad_tooling.hwrepo.native_container_context import NATIVE_CONTAINER_IMAGE_ENV
 from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckRequest
-from kicad_tooling.hwrepo.project_static_pipeline_models import ProjectStaticPipelineRequest
+from kicad_tooling.hwrepo.project_configuration_sources import (
+    ProjectConfigurationSelection,
+    ProjectConfigurationSources,
+)
+from kicad_tooling.hwrepo.project_static_pipeline import (
+    ProjectStaticPipelineCapture,
+    run_project_static_pipeline_capture,
+)
+from kicad_tooling.hwrepo.project_static_pipeline_models import (
+    ProjectStaticPipelineReport,
+    ProjectStaticPipelineRequest,
+)
 from kicad_tooling.hwrepo.project_verification import verify_request
 from kicad_tooling.hwrepo.project_verification_models import ProjectVerificationRequest
 from kicad_tooling.hwrepo.review_overview import build_review_overview
+from kicad_tooling.hwrepo.source_state_models import SourceHashInventory
 from kicad_tooling.hwrepo.verification_receipts import read_verification_output_manifest
-from kicad_tooling.verify import container_command, format_report, run_command, verify
-from tests.verify_support import VerifyFixture, native_summary
+from kicad_tooling.verify import container_command, format_report, verify
+from tests.verify_support import VerifyFixture, native_summary, write_passing_validation_summary
 
 pytestmark = pytest.mark.template_checkout
 
@@ -60,8 +73,16 @@ class VerifyTests(VerifyFixture):
         self.assertIsNotNone(manifest)
         assert manifest is not None
         self.assertTrue(manifest.source_stable)
-        self.assertIn("portable.json", manifest.artifacts_sha256)
+        self.assertIsNotNone(manifest.artifact_digest("portable.json"))
         self.assertIn("examples/projects/controller/project.json", manifest.source_hashes)
+        self.assertIsInstance(manifest.source_hashes, MappingProxyType)
+        self.assertIsInstance(manifest.artifact_entries, tuple)
+        with self.assertRaises(TypeError):
+            cast(MutableMapping[RepositoryPath, Digest], manifest.source_hashes)[
+                "examples/projects/controller/project.json"
+            ] = "0" * 64
+        with self.assertRaises(ValidationError):
+            manifest.artifact_entries[0].path = "changed.json"  # type: ignore[misc]
         self.assertIn("Electrical analysis: NOT_RUN", format_report(first))
         self.assertIn("--init", " ".join(first.next_actions))
 
@@ -113,18 +134,21 @@ class VerifyTests(VerifyFixture):
         self.assertEqual(item("verification-input-added").freshness, "STALE")
 
     def test_source_changed_during_verification_marks_receipt_unstable(self) -> None:
-        baseline = project_static_pipeline(self.root, ("controller",))
         source = self.root / "examples/projects/controller/project.json"
+        original_source = source.read_text(encoding="utf-8")
 
-        def change_source(*_args: object) -> object:
-            source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-            return baseline
+        def change_source(root: Path, *args: object, **kwargs: object) -> object:
+            source.write_text(original_source + "\n", encoding="utf-8")
+            return run_project_static_pipeline_capture(root, *args, **kwargs)
 
-        with patch(
-            "kicad_tooling.hwrepo.project_verification.run_project_static_pipeline",
-            side_effect=change_source,
-        ):
-            result = verify(self.root, "controller")
+        try:
+            with patch(
+                "kicad_tooling.hwrepo.project_verification.run_project_static_pipeline_capture",
+                side_effect=change_source,
+            ):
+                result = verify(self.root, "controller")
+        finally:
+            source.write_text(original_source, encoding="utf-8")
         receipt = Path(result.run_directory)
         manifest = read_verification_output_manifest(receipt, digest(receipt / "verification.json"))
         assert manifest is not None
@@ -171,26 +195,44 @@ class VerifyTests(VerifyFixture):
         self.assertEqual(result.diagnosis.findings[0].code, "DISCOVERY")
         self.assertTrue((Path(result.run_directory) / "diagnosis.txt").is_file())
 
-    def test_failed_portable_diagnosis_reuses_the_captured_report(self) -> None:
-        baseline = project_static_pipeline(self.root, ("controller",))
-        failed = baseline.model_copy(
-            update={
-                "status": "FAIL",
-                "registry": baseline.registry.model_copy(
-                    update={
-                        "status": "FAIL",
-                        "issues": ("Deliberate captured registry finding",),
-                    }
-                ),
-            }
-        )
+    def test_failed_portable_diagnosis_reuses_the_source_bound_capture(self) -> None:
+        failed_reports: list[ProjectStaticPipelineReport] = []
+
+        def fail_capture(
+            root: Path,
+            request: ProjectStaticPipelineRequest,
+            *,
+            project_configuration_selection: ProjectConfigurationSelection,
+            source_hashes_before: SourceHashInventory | None = None,
+        ) -> ProjectStaticPipelineCapture:
+            capture = run_project_static_pipeline_capture(
+                root,
+                request,
+                project_configuration_selection=project_configuration_selection,
+                source_hashes_before=source_hashes_before,
+            )
+            baseline = capture.report
+            failed = baseline.model_copy(
+                update={
+                    "status": "FAIL",
+                    "registry": baseline.registry.model_copy(
+                        update={
+                            "status": "FAIL",
+                            "issues": ("Deliberate captured registry finding",),
+                        }
+                    ),
+                }
+            )
+            failed_reports.append(failed)
+            return replace(capture, report=failed)
+
         with (
             patch(
-                "kicad_tooling.hwrepo.project_verification.run_project_static_pipeline",
-                return_value=failed,
+                "kicad_tooling.hwrepo.project_verification.run_project_static_pipeline_capture",
+                side_effect=fail_capture,
             ) as first_run,
             patch(
-                "kicad_tooling.ci.project_static_pipeline",
+                "kicad_tooling.hwrepo.diagnostics.run_project_static_pipeline_capture",
                 side_effect=AssertionError("portable rerun"),
             ) as rerun,
         ):
@@ -201,10 +243,12 @@ class VerifyTests(VerifyFixture):
             first_run.call_args.args[1],
             ProjectStaticPipelineRequest(project_ids=("controller",)),
         )
+        captured_selection = first_run.call_args.kwargs["project_configuration_selection"]
+        self.assertEqual(captured_selection.project_ids, ("controller",))
         rerun.assert_not_called()
         self.assertEqual(
             json.loads((Path(result.run_directory) / "portable.json").read_text()),
-            failed.model_dump(mode="json"),
+            failed_reports[0].model_dump(mode="json"),
         )
         self.assertIsNotNone(result.diagnosis)
         assert result.diagnosis is not None
@@ -214,22 +258,66 @@ class VerifyTests(VerifyFixture):
         )
 
     def test_local_runner_uses_the_selected_project_and_exact_version(self) -> None:
+        def native(
+            root: Path,
+            request: NativeProjectCheckRequest,
+            *,
+            project_configuration_sources: ProjectConfigurationSources,
+        ) -> CheckAllSummary:
+            write_passing_validation_summary(
+                root,
+                request.output,
+                project_configuration_sources,
+            )
+            return native_summary()
+
         with (
             self.runner_environment("10.0.0"),
             patch(
-                "kicad_tooling.hwrepo.project_verification.run_native_project_check",
-                return_value=native_summary(),
-            ) as native,
+                "kicad_tooling.hwrepo.project_verification_native.run_native_project_check",
+                side_effect=native,
+            ) as native_check,
+            patch(
+                "kicad_tooling.hwrepo.design_lint_project_inspection.inspect_design_lint_request",
+                return_value=DesignLintReport.model_construct(
+                    status="PASS",
+                    project_id="controller",
+                ),
+            ),
         ):
             result = verify(self.root, "controller", depth="native", runner="local")
         self.assertEqual(result.status, "PASS", result.error)
         self.assertEqual(result.runner, "local")
-        args = native.call_args.args
+        args = native_check.call_args.args
         self.assertEqual(args[0], self.root.resolve())
         request = args[1]
         self.assertEqual(request.cli, "kicad-cli")
         self.assertEqual(request.project_ids, ("controller",))
         self.assertTrue(request.output.is_relative_to(self.root / "build"))
+        self.assertIsNotNone(native_check.call_args.kwargs["project_configuration_sources"])
+
+    def test_native_stage_rejects_configuration_change_after_capture(self) -> None:
+        def change_catalog(
+            root: Path,
+            request: NativeProjectCheckRequest,
+            *,
+            project_configuration_sources: ProjectConfigurationSources,
+        ) -> CheckAllSummary:
+            self.assertEqual(request.project_ids, ("controller",))
+            catalog = root / project_configuration_sources.toolchains_catalog_source.path
+            catalog.write_bytes(catalog.read_bytes() + b" ")
+            return native_summary()
+
+        with (
+            self.runner_environment("10.0.0"),
+            patch(
+                "kicad_tooling.hwrepo.project_verification_native.run_native_project_check",
+                side_effect=change_catalog,
+            ),
+        ):
+            result = verify(self.root, "controller", depth="native", runner="local")
+        self.assertEqual(result.status, "ERROR")
+        self.assertIn("Project verification configuration source changed", result.error or "")
 
     def test_relative_cli_path_uses_callers_cwd_with_a_different_root(self) -> None:
         caller = self.root.parent / "caller"
@@ -238,10 +326,20 @@ class VerifyTests(VerifyFixture):
         executable.write_text("fixture", encoding="utf-8")
         relative_cli = "./bin/kicad-cli"
 
-        def native(_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
+        def native(
+            root: Path,
+            request: NativeProjectCheckRequest,
+            *,
+            project_configuration_sources: ProjectConfigurationSources,
+        ) -> CheckAllSummary:
             self.assertEqual(request.project_ids, ("controller",))
             self.assertEqual(request.cli, relative_cli)
             self.assertEqual(cli_executable(request.cli), str(executable.resolve()))
+            write_passing_validation_summary(
+                root,
+                request.output,
+                project_configuration_sources,
+            )
             return native_summary()
 
         original_cwd = Path.cwd()
@@ -250,8 +348,15 @@ class VerifyTests(VerifyFixture):
             with (
                 self.runner_environment("10.0.0"),
                 patch(
-                    "kicad_tooling.hwrepo.project_verification.run_native_project_check",
+                    "kicad_tooling.hwrepo.project_verification_native.run_native_project_check",
                     side_effect=native,
+                ),
+                patch(
+                    "kicad_tooling.hwrepo.design_lint_project_inspection.inspect_design_lint_request",
+                    return_value=DesignLintReport.model_construct(
+                        status="PASS",
+                        project_id="controller",
+                    ),
                 ),
             ):
                 result = verify(
@@ -262,7 +367,7 @@ class VerifyTests(VerifyFixture):
         self.assertEqual(result.status, "PASS", result.error)
 
     def test_windows_container_command_does_not_request_posix_user(self) -> None:
-        with patch("kicad_tooling.hwrepo.project_verification.sys.platform", "win32"):
+        with patch("kicad_tooling.hwrepo.project_verification_native.sys.platform", "win32"):
             command = container_command(
                 self.root,
                 "kicad@sha256:" + "0" * 64,
@@ -271,140 +376,3 @@ class VerifyTests(VerifyFixture):
                 self.root / "build/native",
             )
         self.assertNotIn("--user", command)
-
-    def test_container_runner_uses_only_catalogued_image_and_captures_commands(self) -> None:
-        commands: list[tuple[str, ...]] = []
-
-        def execute(root: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence:
-            commands.append(argv)
-            if argv[0] == "docker":
-                output = root / argv[argv.index("--output") + 1]
-                output.mkdir(parents=True)
-                write_model(output / "summary.json", native_summary())
-            return CommandEvidence(
-                argv=argv,
-                started_utc=datetime.now(UTC).isoformat(),
-                returncode=0,
-            )
-
-        with (
-            self.runner_environment("9.0.0", docker=True),
-            patch("kicad_tooling.hwrepo.project_verification.run_command", side_effect=execute),
-        ):
-            result = verify(self.root, "controller", depth="native", runner="container")
-        self.assertEqual(result.status, "PASS", result.error)
-        self.assertEqual(result.runner, "container")
-        self.assertEqual(len(commands), 2)
-        self.assertIn("@sha256:", " ".join(commands[0]))
-        self.assertIn("@sha256:", " ".join(commands[1]))
-        self.assertTrue(
-            any(argument.startswith(f"{NATIVE_CONTAINER_IMAGE_ENV}=") for argument in commands[1])
-        )
-        self.assertEqual(commands[1][commands[1].index("--project") + 1], "controller")
-        self.assertTrue((Path(result.run_directory) / "dependency-command.json").is_file())
-        self.assertTrue((Path(result.run_directory) / "native-command.json").is_file())
-
-    def test_dependency_failure_stops_native_and_retains_setup_stderr(self) -> None:
-        failed = CommandEvidence(
-            argv=("python", "-m", "kicad_tooling.native_deps"),
-            started_utc=datetime.now(UTC).isoformat(),
-            returncode=1,
-            stderr="docker: image manifest unavailable",
-        )
-        with (
-            self.runner_environment("9.0.0", docker=True),
-            patch(
-                "kicad_tooling.hwrepo.project_verification.run_command", return_value=failed
-            ) as command,
-        ):
-            result = verify(self.root, "controller", depth="native", runner="container")
-        self.assertEqual(result.status, "FAIL")
-        self.assertIsNone(result.native)
-        self.assertEqual(command.call_count, 1)
-        self.assertIn(
-            "image manifest unavailable",
-            (Path(result.run_directory) / "dependency-command.json").read_text(),
-        )
-        self.assertIn("dependency-command.json", result.next_actions[0])
-
-    def test_container_success_without_summary_is_a_runner_failure(self) -> None:
-        success = CommandEvidence(
-            argv=("docker", "run"),
-            started_utc=datetime.now(UTC).isoformat(),
-            returncode=0,
-        )
-        with (
-            self.runner_environment("9.0.0", docker=True),
-            patch("kicad_tooling.hwrepo.project_verification.run_command", return_value=success),
-        ):
-            result = verify(self.root, "controller", depth="native", runner="container")
-        self.assertEqual(result.status, "FAIL")
-        self.assertIn("without native/summary.json", result.next_actions[0])
-
-    def test_timeout_preserves_partial_runner_output(self) -> None:
-        expired = subprocess.TimeoutExpired(
-            ("docker", "run"),
-            30,
-            output=b"starting image",
-            stderr=b"probe hung",
-        )
-        with patch("kicad_tooling.hwrepo.project_verification.subprocess.run", side_effect=expired):
-            result = run_command(self.root, ("docker", "run"), 30)
-        self.assertEqual(result.returncode, 124)
-        self.assertEqual(result.stdout, "starting image")
-        self.assertEqual(result.stderr, "probe hung")
-
-    def test_native_failure_keeps_report_and_specific_repair_findings(self) -> None:
-        def failing_native(root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
-            output = request.output
-            project_output = output / "controller"
-            project_output.mkdir(parents=True)
-            write_model(
-                project_output / "summary.json",
-                ValidationSummary(
-                    timestamp_utc=datetime.now(UTC).isoformat(),
-                    checked_commit="LOCAL_UNBOUND",
-                    project_id="controller",
-                    checks={
-                        "erc": CheckEvidence(
-                            status="FAIL",
-                            error="2 rule violations",
-                        )
-                    },
-                    status="FAIL",
-                    artifacts_sha256={},
-                ),
-            )
-            write_model(output / "summary.json", native_summary("FAIL"))
-            return native_summary("FAIL")
-
-        with (
-            self.runner_environment("10.0.0"),
-            patch(
-                "kicad_tooling.hwrepo.project_verification.run_native_project_check",
-                side_effect=failing_native,
-            ),
-        ):
-            result = verify(self.root, "controller", depth="native", runner="local")
-        self.assertEqual(result.status, "FAIL", result.error)
-        self.assertIsNotNone(result.diagnosis)
-        assert result.diagnosis is not None
-        self.assertIn("NATIVE_ERC", {item.code for item in result.diagnosis.findings})
-        self.assertTrue((Path(result.run_directory) / "diagnosis.json").is_file())
-
-    def test_unavailable_runner_is_an_actionable_failure_before_native_work(self) -> None:
-        with (
-            self.runner_environment("10.0.6"),
-            patch("kicad_tooling.hwrepo.project_verification.run_native_project_check") as native,
-        ):
-            result = verify(self.root, "controller", depth="native", runner="auto")
-        self.assertEqual(result.status, "FAIL")
-        self.assertEqual(result.runner, "none")
-        self.assertEqual(result.portable.status if result.portable is not None else None, "PASS")
-        self.assertIn("Start Docker", result.next_actions[0])
-        self.assertIn("--project controller", result.next_actions[0])
-        native.assert_not_called()
-
-    def test_custom_output_cannot_escape_ignored_build(self) -> None:
-        with self.assertRaisesRegex(ValueError, "ignored build"):
-            verify(self.root, "controller", output=Path("projects/controller/review"))

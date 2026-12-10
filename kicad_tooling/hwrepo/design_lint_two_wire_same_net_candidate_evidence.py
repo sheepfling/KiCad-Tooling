@@ -13,6 +13,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .i2c_addressing import i2c_signal_role
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 I2C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i2c_sda_scl_same_net"
 I3C_SAME_NET_RULE_ID: DesignLintRuleId = "bus.i3c_sda_scl_same_net"
@@ -48,15 +49,6 @@ def _current_reference(observed: NetlistContract, reference: str) -> str:
     return current
 
 
-def _assignments(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    nets = {
-        net
-        for net, pins in observed.nets.items()
-        if any(current_pin.casefold() == pin.casefold() for current_pin in pins)
-    }
-    return tuple(sorted(nets, key=lambda item: (item.casefold(), item)))
-
-
 def _validate_pair(
     observed: NetlistContract,
     *,
@@ -79,6 +71,7 @@ def _validate_pair(
     if len(inventories) != 1 or not inventories[0]:
         raise ValueError("Two-wire evidence requires a unique native pin inventory")
     inventory = {number.casefold() for number in inventories[0]}
+    assignments_by_pin = netlist_pin_net_index(observed)
 
     roles: dict[tuple[str | None, str], list[tuple[TwoWirePinEvidence, tuple[str, ...]]]] = {}
     for pin, function in observed.pin_functions.items():
@@ -91,7 +84,9 @@ def _validate_pair(
         if not inventory or number.casefold() not in inventory:
             raise ValueError("Two-wire role pins must match the current native inventory")
         canonical_pin = TwoWirePinEvidence(f"{current_reference}.{number}", function)
-        roles.setdefault(identity, []).append((canonical_pin, _assignments(observed, pin)))
+        assignments = assignments_by_pin.get(pin.casefold(), frozenset())
+        ordered_assignments = tuple(sorted(assignments, key=lambda item: (item.casefold(), item)))
+        roles.setdefault(identity, []).append((canonical_pin, ordered_assignments))
 
     sda_matches = roles.get((channel, "SDA"), ())
     scl_matches = roles.get((channel, "SCL"), ())

@@ -8,11 +8,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .command_evidence_models import CommandEvidence
-from .contracts import read_model, repo_path
-from .discovery import load_registry
-from .layout import layout
-from .product_models import ProductIndex
+from .command_evidence_models import CommandEvidence, command_evidence_for_timeout
+from .contracts import repo_path
+from .discovery import load_registry_snapshot
+from .product_source_inputs import (
+    read_product_index_document,
+    require_product_index_document_current,
+)
+from .project_configuration_sources import ProjectConfigurationSelection
 from .project_static_pipeline_models import ProjectTestsReport
 
 
@@ -34,23 +37,50 @@ def _run_suite(root: Path, directory: Path) -> CommandEvidence:
             if empty
             else None,
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except subprocess.TimeoutExpired as exc:
+        return command_evidence_for_timeout(
+            argv,
+            started,
+            stdout=exc.stdout,
+            stderr=exc.stderr,
+            error=str(exc),
+        )
+    except OSError as exc:
         return CommandEvidence(argv=argv, started_utc=started, returncode=127, error=str(exc))
 
 
 def run_tests(
-    root: Path, selected: tuple[str, ...] | None = None, max_workers: int = 1
+    root: Path,
+    selected: tuple[str, ...] | None = None,
+    max_workers: int = 1,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> ProjectTestsReport:
     if max_workers < 1:
         raise ValueError("Project-test workers must be at least one")
     root = root.resolve()
-    registry = load_registry(root)
+    if project_configuration_selection is not None:
+        project_configuration_selection.require_scope(selected, label="Project-test")
+        project_configuration_selection.require_current(
+            root,
+            label="Project-test project configuration",
+        )
+    registry_snapshot = (
+        project_configuration_selection.registry
+        if project_configuration_selection is not None
+        else load_registry_snapshot(root)
+    )
+    registry = registry_snapshot.registry
     directories = {
         f"project-{project.id}": repo_path(root, project.config).parent / "tests"
         for project in registry.projects
         if selected is None or project.id in selected
     }
-    index = read_model(repo_path(root, layout(root).products), ProductIndex)
+    product_index = read_product_index_document(
+        root,
+        registry_snapshot.discovery.repository_configuration.value.layout.products,
+    )
+    index = product_index.value
     directories.update(
         {
             f"product-{entry.id}": repo_path(root, entry.path).parent / "tests"
@@ -80,7 +110,14 @@ def run_tests(
                 for identifier, directory in suites
             ]
             commands = {identifier: future.result() for identifier, future in futures}
-    return ProjectTestsReport(
+    report = ProjectTestsReport(
         status="PASS" if all(command.returncode == 0 for command in commands.values()) else "FAIL",
         commands=commands,
     )
+    if project_configuration_selection is not None:
+        project_configuration_selection.require_current(
+            root,
+            label="Project-test project configuration",
+        )
+    require_product_index_document_current(root, product_index)
+    return report

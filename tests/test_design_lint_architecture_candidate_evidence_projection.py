@@ -76,10 +76,10 @@ def test_can_peer_assignment_uses_its_typed_evidence_owner() -> None:
     service_path = HWREPO / "design_lint_can_candidates.py"
     owner_tree = ast.parse(owner_path.read_text(encoding="utf-8"))
     service_tree = ast.parse(service_path.read_text(encoding="utf-8"))
-    can_candidates = next(
+    scan_can_candidates = next(
         node
         for node in service_tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "can_candidates"
+        if isinstance(node, ast.FunctionDef) and node.name == "scan_can_candidates"
     )
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
@@ -95,13 +95,13 @@ def test_can_peer_assignment_uses_its_typed_evidence_owner() -> None:
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "from_source_evidence"
-        for node in ast.walk(can_candidates)
+        for node in ast.walk(scan_can_candidates)
     )
     assert not any(
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
         and node.func.id == "Candidate"
-        for node in ast.walk(can_candidates)
+        for node in ast.walk(scan_can_candidates)
     )
     assert line_count(service_path) < IMPLEMENTATION_MAX_LINES
 
@@ -206,9 +206,8 @@ def test_generic_component_peer_candidate_uses_its_typed_evidence_owner() -> Non
     )
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
-    assert (
-        design_lint_component_peer_candidates.GenericPeerPinCandidate
-        is design_lint_component_peer_candidate_evidence.GenericPeerPinCandidate
+    assert design_lint_component_peer_candidate_evidence.GenericPeerPinCandidate.__module__ == (
+        design_lint_component_peer_candidate_evidence.__name__
     )
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_generic_peer_pin_evidence"
@@ -216,9 +215,21 @@ def test_generic_component_peer_candidate_uses_its_typed_evidence_owner() -> Non
     )
     assert any(
         isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "generic_peer_pin_assignment_outlier_candidate"
+        for node in ast.walk(outlier_loop)
+    )
+    generic_builder = next(
+        node
+        for node in owner_tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "generic_peer_pin_assignment_outlier_candidate"
+    )
+    assert any(
+        isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "from_source_evidence"
-        for node in ast.walk(outlier_loop)
+        for node in ast.walk(generic_builder)
     )
     assert not any(
         isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(outlier_loop)
@@ -239,17 +250,16 @@ def test_component_peer_power_input_candidates_keep_typed_sources() -> None:
     )
 
     assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
-    assert (
-        design_lint_component_peer_candidates.PowerInputPeerCandidate
-        is design_lint_component_peer_candidate_evidence.PowerInputPeerCandidate
+    assert design_lint_component_peer_candidate_evidence.PowerInputPeerCandidate.__module__ == (
+        design_lint_component_peer_candidate_evidence.__name__
     )
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_power_input_peer_evidence"
         for node in owner_tree.body
     )
     assert (
-        design_lint_component_peer_candidates.UnconnectedPeerPinCandidate
-        is design_lint_component_peer_candidate_evidence.UnconnectedPeerPinCandidate
+        design_lint_component_peer_candidate_evidence.UnconnectedPeerPinCandidate.__module__
+        == design_lint_component_peer_candidate_evidence.__name__
     )
     assert (
         design_lint_component_peer_candidates.PeerPowerPinDivergenceCandidate
@@ -258,6 +268,20 @@ def test_component_peer_power_input_candidates_keep_typed_sources() -> None:
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_peer_unconnected_pin_evidence"
         for node in owner_tree.body
+    )
+    report_candidate_path = HWREPO / "component_peer_pin_report_candidates.py"
+    report_candidate_tree = ast.parse(report_candidate_path.read_text(encoding="utf-8"))
+    unconnected_builder = next(
+        node
+        for node in report_candidate_tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "unconnected_peer_pin_candidate_from_evidence"
+    )
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "from_source_evidence"
+        for node in ast.walk(unconnected_builder)
     )
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_peer_power_pin_divergence"
@@ -275,11 +299,29 @@ def test_component_peer_power_input_candidates_keep_typed_sources() -> None:
             if isinstance(node, ast.For)
             and ast.unparse(node.iter) == f"peer_pin_scans.{scan_name}.outliers"
         )
+        if scan_name == "power_input_assignment_divergence":
+            expected_builder = "generic_power_input_assignment_divergence_candidate"
+            builder_tree = owner_tree
+        else:
+            expected_builder = "named_power_input_peer_candidate"
+            builder_path = HWREPO / "component_named_power_input_candidates.py"
+            builder_tree = ast.parse(builder_path.read_text(encoding="utf-8"))
+        assert any(
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == expected_builder
+            for node in ast.walk(loop)
+        ), scan_name
+        evidence_builder = next(
+            node
+            for node in builder_tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == expected_builder
+        )
         assert any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr == "from_source_evidence"
-            for node in ast.walk(loop)
+            for node in ast.walk(evidence_builder)
         ), scan_name
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(loop)

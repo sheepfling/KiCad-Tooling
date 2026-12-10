@@ -52,7 +52,8 @@ class CiDriverTests(unittest.TestCase):
         self,
     ) -> None:
         with patch(
-            "kicad_tooling.ci.run_command", side_effect=(evidence(0), evidence(1))
+            "kicad_tooling.hwrepo.repository_static_pipeline.run_command",
+            side_effect=(evidence(0), evidence(1)),
         ) as command:
             result: StaticPipelineReport | ProjectStaticPipelineReport = static_pipeline(ROOT, None)
         if not isinstance(result, StaticPipelineReport):
@@ -74,7 +75,10 @@ class CiDriverTests(unittest.TestCase):
             with self.subTest(check=name):
                 outcomes = [evidence(0) for _ in range(2)]
                 outcomes[failed_index] = evidence(1)
-                with patch("kicad_tooling.ci.run_command", side_effect=outcomes):
+                with patch(
+                    "kicad_tooling.hwrepo.repository_static_pipeline.run_command",
+                    side_effect=outcomes,
+                ):
                     result: StaticPipelineReport | ProjectStaticPipelineReport = static_pipeline(
                         ROOT, None
                     )
@@ -84,7 +88,10 @@ class CiDriverTests(unittest.TestCase):
                 self.assertEqual(result.status, "FAIL")
 
     def test_markdown_check_uses_the_installed_package_module(self) -> None:
-        with patch("kicad_tooling.ci.run_command", return_value=evidence(0)) as command:
+        with patch(
+            "kicad_tooling.hwrepo.repository_static_pipeline.run_command",
+            return_value=evidence(0),
+        ) as command:
             static_pipeline(ROOT, None)
         self.assertEqual(
             command.call_args_list[0].args,
@@ -92,6 +99,8 @@ class CiDriverTests(unittest.TestCase):
                 ROOT,
                 sys.executable,
                 "-I",
+                "-X",
+                "utf8",
                 "-m",
                 "kicad_tooling.markdown_check",
                 "check",
@@ -106,7 +115,7 @@ class CiDriverTests(unittest.TestCase):
         self.assertEqual(configured, documentation_check(ROOT).roots)
 
     def test_project_pipeline_skips_repository_wide_python_quality_commands(self) -> None:
-        with patch("kicad_tooling.ci.run_command") as command:
+        with patch("kicad_tooling.hwrepo.repository_static_pipeline.run_command") as command:
             result = project_static_pipeline(ROOT, ("controller",))
         command.assert_not_called()
         self.assertEqual(result.scope, "project_static")
@@ -410,59 +419,6 @@ class CiDriverTests(unittest.TestCase):
         self.assertIn(
             "needs: [scope, project-matrix, python-tests, kicad, release-rehearsal]", workflow
         )
-
-    def test_hosted_native_and_release_work_do_not_wait_for_windows(self) -> None:
-        workflow = (SOURCE_ROOT / ".github/workflows/kicad-template.yml").read_text(
-            encoding="utf-8"
-        )
-        native = workflow.split("  kicad:\n", 1)[1].split("  release-rehearsal:\n", 1)[0]
-        release = workflow.split("  release-rehearsal:\n", 1)[1].split("  engineering-gate:\n", 1)[
-            0
-        ]
-        self.assertIn("needs: [scope, project-matrix]", native)
-        self.assertIn("needs: [scope, kicad]", release)
-        self.assertNotIn("python-tests", native)
-        self.assertNotIn("python-tests", release)
-
-    def test_hosted_scope_runs_focused_prs_and_full_main_or_manual_checks(self) -> None:
-        workflow = (SOURCE_ROOT / ".github/workflows/kicad-template.yml").read_text(
-            encoding="utf-8"
-        )
-        scope = workflow.split("  scope:\n", 1)[1].split("  project-matrix:\n", 1)[0]
-        matrix = workflow.split("  project-matrix:\n", 1)[1].split("  python-tests:\n", 1)[0]
-        portable = workflow.split("  python-tests:\n", 1)[1].split("  kicad:\n", 1)[0]
-        release = workflow.split("  release-rehearsal:\n", 1)[1].split("  engineering-gate:\n", 1)[
-            0
-        ]
-        self.assertIn("fetch-depth: 0", scope)
-        self.assertIn(
-            'kicad_tooling.ci_hosted plan --event "$EVENT_NAME" --base "$BASE_SHA"', scope
-        )
-        self.assertIn('--focus "$DISPATCH_FOCUS" --value "$DISPATCH_VALUE"', scope)
-        self.assertIn(
-            'kicad_tooling.ci_hosted matrix --scope "$CHECK_SCOPE" --projects "$CI_PROJECTS"',
-            matrix,
-        )
-        self.assertIn("needs.scope.outputs.scope != 'docs'", matrix)
-        self.assertIn("fromJSON(needs.scope.outputs.portable-matrix)", portable)
-        self.assertIn('kicad_tooling.ci_hosted portable --scope "$CHECK_SCOPE"', portable)
-        self.assertIn('--projects "$CI_PROJECTS" --docs-changed "$DOCS_CHANGED" --jobs 4', portable)
-        self.assertIn("timeout-minutes: 13", portable)
-        self.assertIn("cache-dependency-path: requirements-tooling.txt", portable)
-        self.assertIn("if: matrix.os != 'windows-2022'", portable)
-        self.assertIn(
-            "pip install --disable-pip-version-check -r requirements-tooling.txt", portable
-        )
-        self.assertNotIn("kicad_tooling.ci_hosted windows-types", portable)
-        self.assertIn("kicad_tooling.ci_hosted windows-smoke", portable)
-        self.assertIn("kicad_tooling.ci_hosted source-clean", portable)
-        self.assertIn(
-            "if: needs.scope.outputs.scope == 'full' && matrix.os != 'windows-2022'", portable
-        )
-        self.assertIn(
-            "if: needs.scope.outputs.scope == 'full' && needs.kicad.result == 'success'", release
-        )
-        self.assertIn("kicad_tooling.ci_hosted release", release)
 
     def test_manual_dispatch_wires_typed_focus_inputs_into_the_planner(self) -> None:
         workflow = (SOURCE_ROOT / ".github/workflows/kicad-template.yml").read_text(

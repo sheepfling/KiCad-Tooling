@@ -137,6 +137,16 @@ def project_blocked_variant_population_evidence(
                 if coverage.board_variant_command_sha256 is None
                 else (coverage.board_variant_command_sha256,)
             ),
+            "board_variant_presence_snapshot_path": (
+                ()
+                if coverage.board_variant_presence_snapshot_path is None
+                else (coverage.board_variant_presence_snapshot_path,)
+            ),
+            "board_variant_presence_snapshot_sha256": (
+                ()
+                if coverage.board_variant_presence_snapshot_sha256 is None
+                else (coverage.board_variant_presence_snapshot_sha256,)
+            ),
             "partial_variant_exports": tuple(
                 f"{item.variant}:{item.netlist_sha256}:"
                 f"{item.board_all_positions_sha256}:{item.board_fitted_positions_sha256}"

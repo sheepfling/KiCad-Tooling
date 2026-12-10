@@ -46,21 +46,7 @@ def evaluate_footprint_named_power_output_all_open(
     anchored = tuple(item for item in eligible if item.common_anchor_pin_numbers)
     candidates = tuple(
         ConnectorFootprintAllOpenCandidate.from_source_evidence(
-            ConnectorFootprintAllOpenEvidence(scan=scan, item=item, kind="power_output"),
-            subject=f"{item.value} [{item.footprint}] pin {item.pin_number} ({item.pin_function})",
-            message=(
-                "Fitted connectors with distinct native symbols share the same value, footprint, "
-                "complete pin inventory, and matching per-pin metadata. This explicitly named "
-                "power-output contact is unassigned on every compared peer while a separate pin "
-                "has one common assigned net. Review the approved pinout and intended port use; "
-                "an unused or isolated output may be intentional, and similarity does not prove "
-                "that it must connect."
-                + (
-                    " The comparison is scoped to a source-reviewed peer-assignment group."
-                    if item.peer_assignment_group is not None
-                    else ""
-                )
-            ),
+            ConnectorFootprintAllOpenEvidence(scan=scan, item=item, kind="power_output")
         )
         for item in anchored
     )

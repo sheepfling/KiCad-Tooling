@@ -14,7 +14,7 @@ from .bounded_file_content import (
     validate_bounds,
 )
 from .file_access_models import McpFileContent
-from .models import McpArtifactEntry, McpArtifactList
+from .mcp_response_models import McpArtifactEntry, McpArtifactList
 from .project_source_access import (
     CAD_TEXT_SUFFIXES,
     FORBIDDEN_SOURCE_PARTS,

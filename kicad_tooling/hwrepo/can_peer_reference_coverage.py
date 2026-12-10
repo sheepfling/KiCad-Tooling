@@ -2,29 +2,66 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
 from .can_peer_reference_models import (
     CanPeerReferenceBusCoverage,
+    CanPeerReferenceCandidateSource,
     CanPeerReferenceCoverageReport,
+    CanPeerReferenceEndpointEvidence,
+    CanPeerReferencePinAssignmentEvidence,
 )
-from .can_peer_reference_scan import CanPeerReferenceScan
-from .design_lint_finding_models import DesignLintRuleOverride
-from .design_lint_rule_types import DesignLintRuleId
+from .can_peer_reference_scan import CanPeerReferenceBus, CanPeerReferenceScan
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
+
+
+def _candidate_source(bus: CanPeerReferenceBus) -> CanPeerReferenceCandidateSource:
+    """Persist exact line, endpoint, and explicit reference-pin evidence for a candidate bus."""
+    if bus.disposition == "SPLIT_REFERENCE_REVIEW":
+        source_disposition: Literal["SPLIT_REFERENCE_REVIEW", "PARTIAL_SPLIT_REFERENCE_REVIEW"] = (
+            "SPLIT_REFERENCE_REVIEW"
+        )
+    elif bus.disposition == "PARTIAL_SPLIT_REFERENCE_REVIEW":
+        source_disposition = "PARTIAL_SPLIT_REFERENCE_REVIEW"
+    else:
+        raise ValueError("CAN candidate source requires a split-reference review bus")
+    return CanPeerReferenceCandidateSource(
+        canh_net=bus.canh_net,
+        canl_net=bus.canl_net,
+        endpoints=tuple(
+            CanPeerReferenceEndpointEvidence(
+                reference=item.reference,
+                canh_pin=item.canh_pin,
+                canh_net=item.canh_net,
+                canl_pin=item.canl_pin,
+                canl_net=item.canl_net,
+                reference_net=item.reference_net,
+                reference_pins=tuple(
+                    CanPeerReferencePinAssignmentEvidence(
+                        pin=pin.pin,
+                        function=pin.function,
+                        electrical_type=pin.electrical_type,
+                        net=pin.net,
+                    )
+                    for pin in item.reference_pins
+                ),
+            )
+            for item in bus.endpoints
+        ),
+        incomplete_references=bus.incomplete_references,
+        disposition=source_disposition,
+    )
 
 
 def can_peer_reference_coverage(
     scan: CanPeerReferenceScan,
-    default_modes: Mapping[DesignLintRuleId, Literal["review", "block", "off"]],
-    overrides: Mapping[str, DesignLintRuleOverride],
+    rule_modes: DesignLintRuleModeIndex,
     netlist_sha256: str,
     candidate_bus_keys: frozenset[tuple[str, str]] | None = None,
 ) -> CanPeerReferenceCoverageReport:
     """Count shared CAN applicability and component-peer duplicate coverage."""
     rule_id: Literal["bus.can_peer_reference_review"] = "bus.can_peer_reference_review"
-    override = overrides.get(rule_id)
-    mode = default_modes[rule_id] if override is None else override.mode
+    mode = rule_modes.mode_for(rule_id)
     entries = tuple(
         CanPeerReferenceBusCoverage(
             canh_net=bus.canh_net,
@@ -70,6 +107,12 @@ def can_peer_reference_coverage(
     status: Literal["NO_SHARED_CAN_BUSES", "INCOMPLETE", "EVALUATED"] = (
         "NO_SHARED_CAN_BUSES" if not entries else "INCOMPLETE" if incomplete_count else "EVALUATED"
     )
+    source_buses = tuple(
+        bus
+        for bus in scan.reviews
+        if candidate_bus_keys is None
+        or (bus.canh_net.casefold(), bus.canl_net.casefold()) in candidate_bus_keys
+    )
     return CanPeerReferenceCoverageReport(
         rule_id=rule_id,
         status=status,
@@ -85,4 +128,5 @@ def can_peer_reference_coverage(
             item.disposition == "COMPONENT_PEER_REVIEW_COVERS" for item in entries
         ),
         entries=entries,
+        candidate_sources=tuple(_candidate_source(bus) for bus in source_buses),
     )

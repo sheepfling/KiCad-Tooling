@@ -51,6 +51,13 @@ _DB_RATIO = re.compile(rf"^db\(({_VECTOR})/({_VECTOR})\)$", re.IGNORECASE)
 _DB_SINGLE = re.compile(rf"^db\(({_VECTOR})\)$", re.IGNORECASE)
 
 
+def native_unit_matches(native_unit: str, expected_unit: str) -> bool:
+    """Check a saved ngspice vector unit against a declared engineering unit."""
+    tokens = native_unit.split()
+    allowed = _NATIVE_UNITS.get(expected_unit, frozenset())
+    return bool(tokens) and tokens[0].casefold() in allowed
+
+
 def _indexed_trace(data: WaveformData, index: int) -> WaveformSeries:
     names = {f"value{index}", f"v(value{index})", f"i(value{index})"}
     matches = tuple(series for series in data.series if series.name.casefold() in names)
@@ -139,9 +146,7 @@ def plot_panels(
             for value in series.values
         ):
             raise ValueError(f"Waveform {series.name} contains a non-finite value.")
-        unit_tokens = series.unit.split()
-        native_unit = unit_tokens[0].casefold() if unit_tokens else ""
-        if native_unit not in _NATIVE_UNITS[measure.unit]:
+        if not native_unit_matches(series.unit, measure.unit):
             raise ValueError(
                 f"Waveform {series.name} has native unit {series.unit!r}, "
                 f"but measurement {measure.id} declares {measure.unit}."

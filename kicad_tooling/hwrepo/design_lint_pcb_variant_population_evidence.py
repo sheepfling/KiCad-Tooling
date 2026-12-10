@@ -72,6 +72,16 @@ def project_named_variant_population_evidence(
                 if coverage.board_variant_command_sha256 is None
                 else (coverage.board_variant_command_sha256,)
             ),
+            "variant_board_presence_snapshot_path": (
+                ()
+                if coverage.board_variant_presence_snapshot_path is None
+                else (coverage.board_variant_presence_snapshot_path,)
+            ),
+            "variant_board_presence_snapshot_sha256": (
+                ()
+                if coverage.board_variant_presence_snapshot_sha256 is None
+                else (coverage.board_variant_presence_snapshot_sha256,)
+            ),
             "variant_kicad_version": (
                 () if coverage.kicad_version is None else (coverage.kicad_version,)
             ),

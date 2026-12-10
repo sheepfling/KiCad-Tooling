@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping
 from dataclasses import dataclass
+from typing import TypeAlias
 
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_footprint_peer_pin_types import (
@@ -34,6 +34,38 @@ class _UnanchoredAliasCohort:
     partial_opens: list[ConnectorFootprintPeerPinOpenOutlier]
 
 
+_UnanchoredAliasCohortKey: TypeAlias = tuple[str, str, tuple[str, ...], tuple[str, ...]]
+_UnanchoredAliasItem: TypeAlias = (
+    ConnectorFootprintPeerPinDivergence | ConnectorFootprintPeerPinOpenOutlier
+)
+
+
+class _UnanchoredAliasCohortBuilder:
+    """Own the mutable grouping state for one unanchored coverage scan."""
+
+    __slots__ = ("_by_key",)
+
+    def __init__(self) -> None:
+        self._by_key: dict[_UnanchoredAliasCohortKey, _UnanchoredAliasCohort] = {}
+
+    def add_divergence(self, item: ConnectorFootprintPeerPinDivergence) -> None:
+        self._cohort_for(item).divergences.append(item)
+
+    def add_partial_open(self, item: ConnectorFootprintPeerPinOpenOutlier) -> None:
+        self._cohort_for(item).partial_opens.append(item)
+
+    def ordered(self) -> tuple[_UnanchoredAliasCohort, ...]:
+        return tuple(self._by_key[key] for key in sorted(self._by_key))
+
+    def _cohort_for(self, item: _UnanchoredAliasItem) -> _UnanchoredAliasCohort:
+        key = connector_footprint_peer_unanchored_cohort_key(item)
+        cohort = self._by_key.get(key)
+        if cohort is None:
+            cohort = _UnanchoredAliasCohort(divergences=[], partial_opens=[])
+            self._by_key[key] = cohort
+        return cohort
+
+
 def uncovered_unanchored_connector_alias_scope(
     scan: ConnectorFootprintPeerPinScan,
     coverage: ConnectorCoverageReport | None,
@@ -44,10 +76,7 @@ def uncovered_unanchored_connector_alias_scope(
 
     entries_by_reference = connector_coverage_entries_by_reference(coverage)
 
-    cohorts: dict[
-        tuple[str, str, tuple[str, ...], tuple[str, ...]],
-        _UnanchoredAliasCohort,
-    ] = {}
+    cohorts = _UnanchoredAliasCohortBuilder()
     for divergence in scan.unanchored_divergences:
         if (
             divergence.peer_assignment_group is not None
@@ -58,7 +87,7 @@ def uncovered_unanchored_connector_alias_scope(
             or len({nets[0] for nets in divergence.assignments.values()}) < 2
         ):
             continue
-        _cohort_for(divergence, cohorts).divergences.append(divergence)
+        cohorts.add_divergence(divergence)
 
     for partial_open in scan.unanchored_open_outliers:
         assignments = partial_open.assignments
@@ -73,26 +102,16 @@ def uncovered_unanchored_connector_alias_scope(
             or not assigned_nets
         ):
             continue
-        _cohort_for(partial_open, cohorts).partial_opens.append(partial_open)
+        cohorts.add_partial_open(partial_open)
 
     candidates: list[Candidate] = []
-    for _, cohort in sorted(cohorts.items()):
+    for cohort in cohorts.ordered():
         evidence_items = (*cohort.divergences, *cohort.partial_opens)
         references = connector_footprint_peer_unanchored_references(evidence_items[0])
         if not unanchored_coverage_needs_review(references, coverage, entries_by_reference):
             continue
         candidates.append(_candidate(scan, cohort, coverage))
     return tuple(candidates)
-
-
-def _cohort_for(
-    item: ConnectorFootprintPeerPinDivergence | ConnectorFootprintPeerPinOpenOutlier,
-    cohorts: MutableMapping[
-        tuple[str, str, tuple[str, ...], tuple[str, ...]], _UnanchoredAliasCohort
-    ],
-) -> _UnanchoredAliasCohort:
-    key = connector_footprint_peer_unanchored_cohort_key(item)
-    return cohorts.setdefault(key, _UnanchoredAliasCohort(divergences=[], partial_opens=[]))
 
 
 def _candidate(

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from decimal import localcontext
+from operator import setitem
 
 import pytest
 
@@ -14,7 +16,11 @@ from kicad_tooling.hwrepo.crystal_network_models import (
     CrystalNetworkRequirement,
 )
 from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint, text_report
-from kicad_tooling.hwrepo.design_lint_crystal_candidate_evidence import CrystalNetworkCandidate
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
+from kicad_tooling.hwrepo.design_lint_crystal_candidate_evidence import (
+    CrystalNetworkCandidate,
+    CrystalNetworkFindingEvidence,
+)
 from kicad_tooling.hwrepo.design_lint_crystal_candidates import crystal_network_candidates
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
@@ -176,6 +182,7 @@ def test_exact_network_and_inclusive_target_boundaries_pass() -> None:
     assert result.status == "PASS", result.issues
     coverage = result.crystal_network_coverage
     assert coverage.status == "COMPLETE"
+    assert coverage.map_sha256 == component_map_sha256(crystal_map())
     assert coverage.netlist_sha256 == "c" * 64
     entry = coverage.entries[0]
     assert entry.status == "COMPLETE"
@@ -250,6 +257,40 @@ def test_candidate_retains_source_report_and_existing_fingerprint(
         evidence=candidate.evidence,
     )
     assert fingerprint(candidate) == fingerprint(legacy_projection) == finding.fingerprint
+
+
+@pytest.mark.evidence_lint
+def test_crystal_source_evidence_requires_the_exact_report_entry() -> None:
+    coverage = report(
+        crystal_netlist(c1_value="47pF", c2_value="47pF"), crystal_map()
+    ).crystal_network_coverage
+    entry = coverage.entries[0]
+    equal_copy = type(entry).model_validate(entry.model_dump(mode="python"))
+    assert equal_copy == entry
+    assert equal_copy is not entry
+
+    with pytest.raises(ValueError, match="exact entry from its source report"):
+        CrystalNetworkFindingEvidence(report=coverage, entry=equal_copy)
+
+
+@pytest.mark.evidence_lint
+def test_crystal_coverage_maps_are_immutable_and_keep_mapping_serialization() -> None:
+    entry = report(
+        crystal_netlist(fault="extra-load-capacitor"), crystal_map()
+    ).crystal_network_coverage.entries[0]
+    assignments = (
+        ("extra_capacitor_pin_nets", "C9", ("C9.1 -> OSC_IN",)),
+        ("node_nets", "U1.9", ("OSC_IN",)),
+        ("capacitance_pf", "C9", 10.0),
+    )
+
+    python_output = entry.model_dump(mode="python")
+    json_output = json.loads(entry.model_dump_json())
+    for field_name, key, value in assignments:
+        with pytest.raises(TypeError):
+            setitem(getattr(entry, field_name), key, value)
+        assert isinstance(python_output[field_name], dict)
+        assert isinstance(json_output[field_name], dict)
 
 
 def test_wrong_node_assignment_is_reported() -> None:

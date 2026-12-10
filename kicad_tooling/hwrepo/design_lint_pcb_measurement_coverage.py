@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TypeVar
 
 from pydantic import BaseModel
@@ -13,7 +14,7 @@ from .design_lint_pcb_coverage_common import (
     PcbRuleMode,
     geometry_coverage_report,
 )
-from .models import Digest
+from .model_primitives import Digest
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_decoupling import pcb_decoupling_entries
 from .pcb_decoupling_models import PcbDecouplingCoverageReport, PcbDecouplingMap
@@ -29,11 +30,37 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopMap,
 )
 from .pcb_switching_loop_review import pcb_switching_loop_entries
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport, PcbThermalViaMap
+from .pcb_thermal_vias import pcb_thermal_via_entries
 from .pcb_track_width import pcb_track_width_entries
 from .pcb_track_width_models import PcbTrackWidthCoverageReport, PcbTrackWidthMap
 
 MapT = TypeVar("MapT", bound=BaseModel)
 ReportT = TypeVar("ReportT", bound=BaseModel)
+
+
+@dataclass(frozen=True, slots=True)
+class PcbMeasurementCoverageModes:
+    """Policy modes admitted by the measured PCB coverage service."""
+
+    decoupling: PcbRuleMode
+    protection_path: PcbRuleMode
+    track_width: PcbRuleMode
+    reference_plane: PcbRuleMode
+    switching_loop: PcbRuleMode
+    thermal_via: PcbRuleMode
+
+
+@dataclass(frozen=True, slots=True)
+class PcbMeasurementCoverageReports:
+    """Measured coverage reports keyed by their electrical or layout theme."""
+
+    decoupling: PcbDecouplingCoverageReport
+    protection_path: PcbProtectionPathCoverageReport
+    track_width: PcbTrackWidthCoverageReport
+    reference_plane: PcbReferencePlaneCoverageReport
+    switching_loop: PcbSwitchingLoopCoverageReport
+    thermal_via: PcbThermalViaCoverageReport
 
 
 def _coverage(
@@ -61,55 +88,58 @@ def measurement_coverage_reports(
     track_width_map: PcbTrackWidthMap | None,
     reference_plane_map: PcbReferencePlaneMap | None,
     switching_loop_map: PcbSwitchingLoopMap | None,
-    modes: Mapping[str, PcbRuleMode],
+    thermal_via_map: PcbThermalViaMap | None,
+    rule_modes: PcbMeasurementCoverageModes,
     evidence: PcbGeometrySourceEvidence,
     netlist_sha256: Digest,
-) -> tuple[
-    PcbDecouplingCoverageReport,
-    PcbProtectionPathCoverageReport,
-    PcbTrackWidthCoverageReport,
-    PcbReferencePlaneCoverageReport,
-    PcbSwitchingLoopCoverageReport,
-]:
+) -> PcbMeasurementCoverageReports:
     """Build coverage for the measured PCB geometry requirement maps."""
-    return (
-        _coverage(
+    return PcbMeasurementCoverageReports(
+        decoupling=_coverage(
             PcbDecouplingCoverageReport,
             decoupling_map,
-            modes["pcb.decoupling_proximity"],
+            rule_modes.decoupling,
             pcb_decoupling_entries,
             evidence,
             netlist_sha256,
         ),
-        _coverage(
+        protection_path=_coverage(
             PcbProtectionPathCoverageReport,
             protection_path_map,
-            modes["pcb.protection_entry_path"],
+            rule_modes.protection_path,
             pcb_protection_path_entries,
             evidence,
             netlist_sha256,
         ),
-        _coverage(
+        track_width=_coverage(
             PcbTrackWidthCoverageReport,
             track_width_map,
-            modes["pcb.minimum_track_width"],
+            rule_modes.track_width,
             pcb_track_width_entries,
             evidence,
             netlist_sha256,
         ),
-        _coverage(
+        reference_plane=_coverage(
             PcbReferencePlaneCoverageReport,
             reference_plane_map,
-            modes["pcb.reference_plane_coverage"],
+            rule_modes.reference_plane,
             pcb_reference_plane_entries,
             evidence,
             netlist_sha256,
         ),
-        _coverage(
+        switching_loop=_coverage(
             PcbSwitchingLoopCoverageReport,
             switching_loop_map,
-            modes["pcb.switching_loop_geometry"],
+            rule_modes.switching_loop,
             pcb_switching_loop_entries,
+            evidence,
+            netlist_sha256,
+        ),
+        thermal_via=_coverage(
+            PcbThermalViaCoverageReport,
+            thermal_via_map,
+            rule_modes.thermal_via,
+            pcb_thermal_via_entries,
             evidence,
             netlist_sha256,
         ),

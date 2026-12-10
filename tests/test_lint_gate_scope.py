@@ -182,16 +182,39 @@ def test_annotated_area_tag_resolves_existing_test_paths_and_writes_action_outpu
 
     scope = read_tag_scope("v0.9.0rc1", repository)
     assert scope.test_paths == paths
-    assert scope.pytest_markexpr == "design_lint and pcb_lint"
+    assert scope.pytest_markexpr == "design_lint and (pcb_lint or rule_gate_integrity)"
 
     output = tmp_path / "github-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.delenv("GITHUB_ENV", raising=False)
     write_github_scope(scope)
     assert output.read_text(encoding="utf-8") == (
-        "markexpr=design_lint and pcb_lint\n"
+        "markexpr=design_lint and (pcb_lint or rule_gate_integrity)\n"
         "pytestpaths=tests/test_probe.py,tests/nested/test_peer.py\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("area", "expected"),
+    (
+        ("design_lint", "design_lint"),
+        ("architecture", "architecture or (design_lint and rule_gate_integrity)"),
+        (
+            "interface_lint",
+            "design_lint and (interface_lint or rule_gate_integrity)",
+        ),
+        (
+            "catalog_lint",
+            "design_lint and (catalog_lint or rule_gate_integrity)",
+        ),
+    ),
+)
+def test_area_tag_keeps_global_integrity_checks_in_focused_selection(
+    area: str, expected: str
+) -> None:
+    scope = parse_tag_message(f"Lint-Area: {area}\n", frozenset())
+
+    assert scope.pytest_markexpr == expected
 
 
 @pytest.mark.parametrize(

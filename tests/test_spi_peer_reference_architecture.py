@@ -70,17 +70,32 @@ def test_bus_candidate_coordinator_delegates_spi_in_stable_order() -> None:
     function = next(
         node
         for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "bus_candidates"
+        if isinstance(node, ast.FunctionDef) and node.name == "scan_bus_candidates"
     )
-    calls = sorted(
-        (node.lineno, node.func.id)
-        for node in ast.walk(function)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    candidate_assignment = next(
+        node
+        for node in function.body
+        if isinstance(node, ast.Assign)
+        and any(
+            isinstance(target, ast.Name) and target.id == "candidates" for target in node.targets
+        )
     )
-    names = [name for _, name in calls]
+    assert isinstance(candidate_assignment.value, ast.Tuple)
+    names = []
+    for item in candidate_assignment.value.elts:
+        value = item.value if isinstance(item, ast.Starred) else item
+        if isinstance(value, ast.Attribute) and value.attr == "candidates":
+            assert isinstance(value.value, ast.Name)
+            names.append(value.value.id)
+        elif isinstance(value, ast.Name):
+            names.append(value.id)
+        else:
+            assert isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+            names.append(value.func.id)
     assert (
-        names.index("i2c_peer_reference_candidates")
-        < names.index("spi_peer_reference_candidates")
-        < names.index("spi_bias_candidates")
+        names.index("i2c_result")
+        < names.index("two_wire_candidates")
+        < names.index("serial_candidates")
+        < names.index("spi_result")
+        < names.index("unconnected_interface_candidates_result")
     )
-    assert not any(name == "Candidate" for name in names)

@@ -33,6 +33,7 @@ MODEL_NAMES = frozenset(
         "Stm32PinMapCoverageReport",
     }
 )
+INTERNAL_MODEL_NAMES = frozenset({"Stm32PinMapCoverageResolution"})
 
 MODEL_CONSUMERS = MappingProxyType(
     {
@@ -46,6 +47,7 @@ MODEL_CONSUMERS = MappingProxyType(
         HWREPO / "design_lint_stm32_coverage.py": frozenset(
             {
                 "Stm32PinMapCoverageReport",
+                "Stm32PinMapCoverageResolution",
                 "Stm32PinMapMismatch",
             }
         ),
@@ -97,7 +99,9 @@ def test_stm32_models_have_a_theme_owner_and_compatibility_exports() -> None:
     }
 
     assert MODEL_NAMES <= owner_definitions
+    assert INTERNAL_MODEL_NAMES <= owner_definitions
     assert not (MODEL_NAMES & registry_definitions)
+    assert not (INTERNAL_MODEL_NAMES & registry_definitions)
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
     for name in MODEL_NAMES:
         assert getattr(shared_models, name) is getattr(stm32_pin_map_models, name)
@@ -128,27 +132,55 @@ def test_stm32_candidate_evidence_has_a_bounded_theme_owner() -> None:
     )
 
 
+@pytest.mark.evidence_lint
+def test_stm32_nested_source_identity_has_one_shared_owner() -> None:
+    identity_owner = HWREPO / "stm32_pin_map_evidence_identity.py"
+    identity_tree = ast.parse(identity_owner.read_text(encoding="utf-8"))
+    assert line_count(identity_owner) < IMPLEMENTATION_MAX_LINES
+    assert any(
+        isinstance(node, ast.FunctionDef)
+        and node.name == "stm32_pin_map_coverage_row_identity_issue"
+        for node in identity_tree.body
+    )
+
+    report_validator = HWREPO / "design_lint_report_stm32_evidence_validation.py"
+    coverage_resolver = HWREPO / "design_lint_stm32_coverage.py"
+    for consumer in (report_validator, coverage_resolver):
+        source = consumer.read_text(encoding="utf-8")
+        assert "from .stm32_pin_map_evidence_identity import" in source
+        assert "stm32_pin_map_coverage_row_identity_issue(" in source
+
+
 def test_stm32_regressions_are_plain_pytest_functions() -> None:
-    suite = Path(__file__).with_name("test_stm32_pin_map.py")
-    tree = ast.parse(suite.read_text(encoding="utf-8"), filename=suite.name)
+    suites = (
+        Path(__file__).with_name("test_stm32_pin_map.py"),
+        Path(__file__).with_name("test_stm32_pin_map_coverage.py"),
+    )
+    trees = tuple(
+        ast.parse(suite.read_text(encoding="utf-8"), filename=suite.name) for suite in suites
+    )
     tests = [
         node
+        for tree in trees
         for node in tree.body
         if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")
     ]
     unittest_imports = [
         node
+        for tree in trees
         for node in tree.body
         if isinstance(node, ast.Import) and any(alias.name == "unittest" for alias in node.names)
     ]
     unittest_classes = [
         node
+        for tree in trees
         for node in tree.body
         if isinstance(node, ast.ClassDef)
         and any("TestCase" in ast.unparse(base) for base in node.bases)
     ]
 
-    assert len(tests) >= 10
+    assert len(tests) >= 12
+    assert all(line_count(suite) < IMPLEMENTATION_MAX_LINES for suite in suites)
     assert not unittest_imports
     assert not unittest_classes
 
@@ -163,3 +195,82 @@ def test_stm32_services_import_models_from_owner(
 
     assert expected_models <= owner_imports, consumer.name
     assert not (MODEL_NAMES & facade_imports), consumer.name
+
+
+def test_stm32_pin_comparison_uses_the_canonical_native_assignment_index() -> None:
+    owner = HWREPO / "stm32_pin_map.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    comparison = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "stm32_pin_map_mismatches"
+    )
+    calls = [ast.unparse(node.func) for node in ast.walk(comparison) if isinstance(node, ast.Call)]
+    keyword_annotations = {
+        argument.arg: ast.unparse(argument.annotation)
+        for argument in comparison.args.kwonlyargs
+        if argument.annotation is not None
+    }
+    observed_net_reads = [
+        node
+        for node in ast.walk(comparison)
+        if isinstance(node, ast.Attribute)
+        and node.attr == "nets"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "observed"
+    ]
+
+    assert {"NetlistPinNetIndex", "netlist_pin_net_index", "netlist_pin_nets_sorted"} <= (
+        _imported_names(tree, "netlist_pin_assignments")
+    )
+    assert calls.count("netlist_pin_net_index") == 1
+    assert calls.count("netlist_pin_nets_sorted") == 1
+    assert keyword_annotations["pin_nets"] == "NetlistPinNetIndex | None"
+    assert not observed_net_reads
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+
+
+def test_stm32_scan_shares_one_index_across_all_authored_maps() -> None:
+    coordinator = HWREPO / "design_lint_stm32_coverage.py"
+    tree = ast.parse(coordinator.read_text(encoding="utf-8"), filename=coordinator.name)
+    scan = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "scan_stm32_pin_maps"
+    )
+    index_builds = [
+        node
+        for node in ast.walk(scan)
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "netlist_pin_net_index"
+    ]
+    mismatch_calls = [
+        node
+        for node in ast.walk(scan)
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == "stm32_pin_map_mismatches"
+    ]
+    typed_index_bindings = [
+        node
+        for node in ast.walk(scan)
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "pin_nets"
+        and ast.unparse(node.annotation) == "NetlistPinNetIndex"
+        and isinstance(node.value, ast.Call)
+        and ast.unparse(node.value.func) == "netlist_pin_net_index"
+    ]
+
+    assert {"NetlistPinNetIndex", "netlist_pin_net_index"} <= _imported_names(
+        tree, "netlist_pin_assignments"
+    )
+    assert len(index_builds) == 1
+    assert len(typed_index_bindings) == 1
+    assert typed_index_bindings[0] in scan.body
+    source_capture = next(node for node in scan.body if isinstance(node, ast.Try))
+    assert scan.body.index(typed_index_bindings[0]) < scan.body.index(source_capture)
+    assert len(mismatch_calls) == 1
+    assert any(
+        keyword.arg == "pin_nets"
+        and isinstance(keyword.value, ast.Name)
+        and keyword.value.id == "pin_nets"
+        for keyword in mismatch_calls[0].keywords
+    )

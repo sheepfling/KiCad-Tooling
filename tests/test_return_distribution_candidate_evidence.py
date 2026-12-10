@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from hashlib import sha256
 from operator import setitem
 from typing import Literal
 
@@ -11,6 +13,9 @@ from kicad_tooling.hwrepo.connector_return_distribution_models import (
     ConnectorReturnDistributionCoverageReport,
     ConnectorReturnDistributionEntry,
 )
+from kicad_tooling.hwrepo.contracts import model_json_bytes
+from kicad_tooling.hwrepo.design_lint_candidate_aggregation import scan_candidate_result
+from kicad_tooling.hwrepo.design_lint_connector_candidates import scan_connector_candidate_inputs
 from kicad_tooling.hwrepo.design_lint_return_distribution_candidate_evidence import (
     ConnectorReturnDistributionCandidate,
     ConnectorReturnDistributionFindingEvidence,
@@ -19,6 +24,10 @@ from kicad_tooling.hwrepo.design_lint_return_distribution_candidate_evidence imp
 from kicad_tooling.hwrepo.design_lint_return_distribution_candidates import (
     return_distribution_candidates,
 )
+from tests.design_lint_candidate_inputs_support import candidate_inputs
+from tests.design_lint_fixtures import i2c_netlist
+
+_MAP_SHA256 = "c" * 64
 
 
 def _entry(
@@ -50,10 +59,13 @@ def _entry(
 
 def _coverage(
     entry: ConnectorReturnDistributionEntry,
+    *,
+    netlist_sha256: str = "a" * 64,
 ) -> ConnectorReturnDistributionCoverageReport:
     return ConnectorReturnDistributionCoverageReport(
         status="COMPLETE",
-        netlist_sha256="a" * 64,
+        map_sha256=_MAP_SHA256,
+        netlist_sha256=netlist_sha256,
         interface_catalog_sha256="b" * 64,
         entries=(entry,),
     )
@@ -102,6 +114,7 @@ def test_unbound_connector_and_undefined_ratio_keep_the_existing_projection() ->
     )
     coverage = ConnectorReturnDistributionCoverageReport(
         status="INCOMPLETE",
+        map_sha256=_MAP_SHA256,
         netlist_sha256="a" * 64,
         interface_catalog_sha256="b" * 64,
         entries=(entry,),
@@ -156,6 +169,7 @@ def test_finding_source_requires_scanned_coverage_and_an_open_entry() -> None:
     entry = _entry()
     blocked_coverage = ConnectorReturnDistributionCoverageReport(
         status="BLOCKED",
+        map_sha256=_MAP_SHA256,
         entries=(entry,),
         issue="Synthetic source mismatch",
     )
@@ -171,6 +185,7 @@ def test_blocked_or_unrequested_coverage_does_not_create_candidates() -> None:
     entry = _entry()
     blocked = ConnectorReturnDistributionCoverageReport(
         status="BLOCKED",
+        map_sha256=_MAP_SHA256,
         entries=(entry,),
         issue="Synthetic source mismatch",
     )
@@ -178,6 +193,14 @@ def test_blocked_or_unrequested_coverage_does_not_create_candidates() -> None:
 
     assert return_distribution_candidates(blocked) == ()
     assert return_distribution_candidates(unrequested) == ()
+
+
+def test_requested_coverage_requires_authored_map_identity() -> None:
+    with pytest.raises(ValueError, match="must bind its authored map"):
+        ConnectorReturnDistributionCoverageReport(
+            status="BLOCKED",
+            issue="Synthetic source evidence is unavailable",
+        )
 
 
 def test_candidate_rejects_evidence_that_differs_from_its_source() -> None:
@@ -192,3 +215,75 @@ def test_candidate_rejects_evidence_that_differs_from_its_source() -> None:
             evidence={"profile": ("wrong",)},
             source_evidence=source,
         )
+
+
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+def test_prepared_connector_group_routes_distribution_findings() -> None:
+    observed = i2c_netlist(pullups=())
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = _coverage(_entry(), netlist_sha256=netlist_sha256)
+    inputs = candidate_inputs(observed, netlist_sha256=report.netlist_sha256)
+    inputs = replace(
+        inputs,
+        connector=replace(inputs.connector, return_distribution=report),
+    )
+
+    typed_connector = scan_connector_candidate_inputs(
+        inputs.observed,
+        inputs.connector,
+        reviewed_connector_references=inputs.reviewed_connector_references,
+        netlist_sha256=inputs.netlist_sha256,
+    )
+    expected = return_distribution_candidates(report)
+    full_scan = scan_candidate_result(inputs)
+
+    assert expected
+    assert all(candidate in typed_connector.candidates for candidate in expected)
+    assert all(candidate in full_scan.candidates for candidate in expected)
+
+
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+def test_actionable_distribution_report_must_match_the_candidate_netlist() -> None:
+    observed = i2c_netlist(pullups=())
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    other_netlist_sha256 = "f" * 64
+    assert other_netlist_sha256 != netlist_sha256
+    report = _coverage(_entry(), netlist_sha256=other_netlist_sha256)
+    inputs = candidate_inputs(observed, netlist_sha256=netlist_sha256)
+    connector = replace(inputs.connector, return_distribution=report)
+
+    with pytest.raises(ValueError, match="return-distribution coverage must match"):
+        scan_connector_candidate_inputs(
+            observed,
+            connector,
+            netlist_sha256=netlist_sha256,
+        )
+
+    with pytest.raises(ValueError, match="return-distribution coverage must match"):
+        replace(inputs, connector=connector)
+
+
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+def test_blocked_distribution_evidence_remains_non_actionable_when_stale() -> None:
+    observed = i2c_netlist(pullups=())
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    blocked = ConnectorReturnDistributionCoverageReport(
+        status="BLOCKED",
+        map_sha256=_MAP_SHA256,
+        netlist_sha256="f" * 64,
+        issue="The current connector evidence was unavailable.",
+    )
+    inputs = candidate_inputs(observed, netlist_sha256=netlist_sha256)
+    inputs = replace(
+        inputs,
+        connector=replace(inputs.connector, return_distribution=blocked),
+    )
+
+    result = scan_candidate_result(inputs)
+
+    assert "connector.return_distribution" not in {
+        candidate.rule_id for candidate in result.candidates
+    }

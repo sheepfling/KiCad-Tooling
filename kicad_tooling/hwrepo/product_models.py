@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from enum import Enum
-from typing import Annotated, Literal, NewType, TypeAlias
+from types import MappingProxyType
+from typing import Annotated, Literal, NewType, TypeAlias, TypeVar
 
-from pydantic import Field, model_validator
+from pydantic import Field, PlainSerializer, model_validator
 
 from .model_primitives import (
     Digest,
@@ -19,8 +20,41 @@ from .model_primitives import (
     StrictModel,
 )
 from .policy_issue_models import PolicyIssue
+from .report_status import require_pass_fail_status_matches_issues
 
 ProductInstancePath = NewType("ProductInstancePath", str)
+
+_KeyT = TypeVar("_KeyT")
+_ValueT = TypeVar("_ValueT")
+
+
+def serialize_mapping_inventory(value: Mapping[_KeyT, _ValueT]) -> dict[_KeyT, _ValueT]:
+    """Preserve a read-only typed index as its existing JSON object shape."""
+    return dict(value)
+
+
+def freeze_mapping_inventory(value: Mapping[_KeyT, _ValueT]) -> Mapping[_KeyT, _ValueT]:
+    """Detach an index from its owner and prevent later mutation."""
+    return MappingProxyType(dict(value))
+
+
+VariantBoardInventory: TypeAlias = Annotated[
+    Mapping[Identifier, NonEmptyText],
+    PlainSerializer(
+        serialize_mapping_inventory,
+        return_type=dict[Identifier, NonEmptyText],
+        when_used="always",
+    ),
+]
+
+ProductOpenItemInventory: TypeAlias = Annotated[
+    Mapping[Identifier, tuple[NonEmptyText, ...]],
+    PlainSerializer(
+        serialize_mapping_inventory,
+        return_type=dict[Identifier, tuple[NonEmptyText, ...]],
+        when_used="always",
+    ),
+]
 
 
 class Assurance(str, Enum):
@@ -110,7 +144,12 @@ class Variant(StrictModel):
     id: Identifier
     revision: Identifier
     exclude: tuple[Reference, ...]
-    board_variants: Mapping[Identifier, NonEmptyText] = Field(default_factory=dict)
+    board_variants: Annotated[VariantBoardInventory, Field(default_factory=dict)]
+
+    @model_validator(mode="after")
+    def freeze_board_variant_index(self) -> Variant:
+        object.__setattr__(self, "board_variants", freeze_mapping_inventory(self.board_variants))
+        return self
 
 
 class EvidenceKind(str, Enum):
@@ -171,8 +210,18 @@ class ProductPolicyReport(StrictModel):
     build_authorized: Literal[False] = False
     status: Literal["PASS", "FAIL"]
     products: tuple[Identifier, ...]
-    open_items: Mapping[Identifier, tuple[NonEmptyText, ...]]
+    open_items: ProductOpenItemInventory
     issues: tuple[PolicyIssue, ...]
+
+    @model_validator(mode="after")
+    def freeze_open_item_index(self) -> ProductPolicyReport:
+        object.__setattr__(self, "open_items", freeze_mapping_inventory(self.open_items))
+        return self
+
+    @model_validator(mode="after")
+    def status_matches_policy_issues(self) -> ProductPolicyReport:
+        require_pass_fail_status_matches_issues(self.status, self.issues, "product policy")
+        return self
 
 
 class Occurrence(StrictModel):

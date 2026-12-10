@@ -61,6 +61,12 @@ def usb_unmapped_multi_pin_topology_candidates(
             "This prompt does not assert component conduction, a confirmed path, a defect, or a "
             "required common reference."
         )
+        reference_message = (
+            f"Connector reference pins use {path.connector_reference_net!r}; PHY reference pins "
+            f"use {path.phy_reference_net!r}. Review whether that assignment is intentional. "
+            if path.connector_reference_net.casefold() != path.phy_reference_net.casefold()
+            else f"Both endpoints use {path.connector_reference_net!r} as their reference net. "
+        )
         candidates.append(
             UsbUnmappedMultiPinTopologyCandidate.from_source_evidence(
                 UsbUnmappedMultiPinTopologyFindingEvidence(path=path, data_path=source),
@@ -68,7 +74,10 @@ def usb_unmapped_multi_pin_topology_candidates(
                     f"{path.connector_reference} / {path.phy_reference}: {topology_text}"
                     f"{port} ({path.component_reference})"
                 ),
-                message=topology_message,
+                message=(
+                    f"{topology_message} {reference_message} This does not establish that the "
+                    "references should be common or that PCB copper is continuous."
+                ),
             )
         )
     return tuple(candidates)

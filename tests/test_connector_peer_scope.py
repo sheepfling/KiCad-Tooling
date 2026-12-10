@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.connector_coverage import (
 from kicad_tooling.hwrepo.connector_pins import connector_peer_pin_assignment_outliers
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint import text_report
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageReport,
     ConnectorInterfaceReview,
@@ -37,6 +38,10 @@ pytestmark = [
 ]
 
 
+def _catalog_identity(sha256: str = "a" * 64) -> InterfaceCatalogSourceIdentity:
+    return InterfaceCatalogSourceIdentity(path="catalog/interfaces.json", sha256=sha256)
+
+
 @pytest.mark.parametrize(
     "groups",
     (
@@ -44,6 +49,7 @@ pytestmark = [
         pytest.param(("uart-ports", "uart-ports"), id="shared-peer-set"),
     ),
 )
+@pytest.mark.return_path_lint
 def test_peer_assignment_scope_report_is_stable_under_input_reordering(
     groups: tuple[str, str],
 ) -> None:
@@ -76,7 +82,9 @@ def test_peer_assignment_scope_report_is_stable_under_input_reordering(
                 netlist,
                 groups=groups,
                 reverse_inputs=reverse_inputs,
+                netlist_sha256="f" * 64,
             ),
+            current_interface_catalog_source_identity=_catalog_identity(),
         ).model_dump(mode="json")
         for netlist, reverse_inputs in ((observed, False), (reordered, True))
     )
@@ -84,6 +92,8 @@ def test_peer_assignment_scope_report_is_stable_under_input_reordering(
     assert reports[0] == reports[1]
 
 
+@pytest.mark.power_lint
+@pytest.mark.return_path_lint
 def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global() -> None:
     with pytest.raises(ValidationError):
         ConnectorInterfaceReview(
@@ -95,7 +105,9 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
             peer_assignment_group="uart-1",
         )
     split = uart_peer_netlist(split_return=True)
-    separate_groups = uart_header_coverage(split, groups=("uart-1", "uart-2"))
+    separate_groups = uart_header_coverage(
+        split, groups=("uart-1", "uart-2"), netlist_sha256="b" * 64
+    )
     assert source_matched_connector_peer_assignment_groups(split, separate_groups) == {
         "J1": ConnectorComparisonScope(
             "uart-1", "Reviewed J1 as a member of peer-assignment group uart-1"
@@ -114,6 +126,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         ),
         DesignLintPolicy(),
         connector_coverage=separate_groups,
+        current_interface_catalog_source_identity=_catalog_identity(),
     )
     assert not {
         finding.rule_id
@@ -184,6 +197,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="f" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256="f" * 64,
     )
     supply_report = evaluate_design_lint(
         "synthetic-cross-group-supply-review",
@@ -195,6 +209,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         ),
         DesignLintPolicy(),
         connector_coverage=supply_coverage,
+        current_interface_catalog_source_identity=_catalog_identity("f" * 64),
     )
     supply_finding = next(
         finding
@@ -203,7 +218,9 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
     )
     assert supply_finding.evidence["J1.2"] == ("PORT1_3V3",)
     assert supply_finding.evidence["J2.2"] == ("PORT2_3V3",)
-    same_group = uart_header_coverage(split, groups=("uart-ports", "uart-ports"))
+    same_group = uart_header_coverage(
+        split, groups=("uart-ports", "uart-ports"), netlist_sha256="c" * 64
+    )
     same_group_report = evaluate_design_lint(
         "synthetic-same-uart-peer-group",
         ContractCoachReport(
@@ -214,6 +231,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         ),
         DesignLintPolicy(),
         connector_coverage=same_group,
+        current_interface_catalog_source_identity=_catalog_identity(),
     )
     generic_findings = tuple(
         finding
@@ -280,6 +298,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="a" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256="d" * 64,
     )
     incomplete_report = evaluate_design_lint(
         "synthetic-incomplete-uart-peer-groups",
@@ -291,6 +310,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         ),
         DesignLintPolicy(),
         connector_coverage=incomplete,
+        current_interface_catalog_source_identity=_catalog_identity(),
     )
     assert any(
         finding.rule_id == "connector.peer_pin_assignment_divergence"
@@ -311,6 +331,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
         ),
         DesignLintPolicy(),
         connector_coverage=separate_groups,
+        current_interface_catalog_source_identity=_catalog_identity(),
     )
     assert any(
         finding.rule_id == "connector.peer_pin_assignment_divergence"
@@ -318,6 +339,7 @@ def test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global
     ), "a source mismatch cannot silence the generic peer comparison"
 
 
+@pytest.mark.return_path_lint
 def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> None:
     interface = InterfaceRecord(
         id="peer-return",
@@ -364,7 +386,7 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
         )
 
     def mapped_coverage(
-        observed: NetlistContract, *, shared_group: bool
+        observed: NetlistContract, *, shared_group: bool, netlist_sha256: str
     ) -> ConnectorCoverageReport:
         reviews = tuple(
             ConnectorInterfaceReview(
@@ -391,10 +413,11 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
             interface_catalog_path="catalog/interfaces.json",
             interface_catalog_sha256="f" * 64,
             inventory_review=inventory_review(),
+            netlist_sha256=netlist_sha256,
         )
 
     split = peer_netlist(split_returns=True, split_signals=True)
-    separate_coverage = mapped_coverage(split, shared_group=False)
+    separate_coverage = mapped_coverage(split, shared_group=False, netlist_sha256="a" * 64)
     assert separate_coverage.status == "COMPLETE"
     separate_report = evaluate_design_lint(
         "synthetic-peer-groups-split-return",
@@ -406,6 +429,7 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
         ),
         DesignLintPolicy(),
         connector_coverage=separate_coverage,
+        current_interface_catalog_source_identity=_catalog_identity("f" * 64),
     )
     separate_rule_ids = {finding.rule_id for finding in separate_report.findings}
     assert separate_rule_ids == {"connector.repeated_pin_function"}
@@ -415,7 +439,7 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
         "J2.2": ("RETURN_B",),
         "J3.2": ("RETURN_C",),
     }
-    shared_coverage = mapped_coverage(split, shared_group=True)
+    shared_coverage = mapped_coverage(split, shared_group=True, netlist_sha256="a" * 64)
     shared_report = evaluate_design_lint(
         "synthetic-peer-groups-shared-signals",
         ContractCoachReport(
@@ -426,6 +450,7 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
         ),
         DesignLintPolicy(),
         connector_coverage=shared_coverage,
+        current_interface_catalog_source_identity=_catalog_identity("f" * 64),
     )
     shared_findings = {finding.rule_id: finding for finding in shared_report.findings}
     assert set(shared_findings) == {
@@ -451,7 +476,8 @@ def test_peer_groups_scope_generic_pins_while_mapped_returns_remain_global() -> 
             netlist_sha256="b" * 64,
         ),
         DesignLintPolicy(),
-        connector_coverage=mapped_coverage(control, shared_group=True),
+        connector_coverage=mapped_coverage(control, shared_group=True, netlist_sha256="b" * 64),
+        current_interface_catalog_source_identity=_catalog_identity("f" * 64),
     )
     assert control_report.status == "PASS"
     assert control_report.findings == ()

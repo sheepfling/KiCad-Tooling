@@ -2,35 +2,36 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
-from uuid import uuid4
 
 from .artifact_access import artifact_file, read_regular_bytes
-from .contract_coach import receipt_directory
-from .contracts import parse_model_text, read_model, repo_path, write_model
-from .cross_probe import build_cross_probe_request
-from .cross_probe_operation_models import CrossProbeBuildRequest
+from .contracts import parse_model_text, read_model, repo_path
 from .cross_probe_variant import read_variant_observation
-from .discovery import load_config, load_registry
 from .evidence import digest
 from .findings_view_models import FindingsViewReport
 from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_summary_binding
 from .part_catalog_models import PartsCatalog
 from .parts_receipts import read_parts_receipt
-from .project_source_hashes import hash_project_sources as hashes
-from .purchasing import plan, read_components, review_csv_text, write_csvs
-from .purchasing_models import PurchasingFinding
-from .review_overview_evidence import (
-    ReviewContext,
-    read_receipt,
-    recorded_directory,
-    selected_receipt,
-    source_mismatch,
+from .project_configuration_sources import capture_project_configuration_by_id
+from .project_source_hashes import (
+    compare_source_inventory_freshness,
 )
-from .selection import resolve_project
-from .variant_parts_population import reconcile_variant_population
-from .variant_parts_review_html import render_variant_parts_review
+from .project_source_hashes import (
+    hash_project_sources as hashes,
+)
+from .report_receipt_access import (
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
+from .source_state_models import SourceHashComparisonMode, SourceHashInventory
+from .variant_parts_population import prepare_variant_purchasing_plan
+from .variant_parts_review_evidence import (
+    VariantPartsReviewInputs,
+    publish_variant_parts_review,
+)
 from .variant_parts_review_models import VariantPartsReviewReport
 
 
@@ -44,141 +45,83 @@ def build_variant_parts_review(
 ) -> VariantPartsReviewReport:
     """Prepare review quantities only where one native variant reconciles."""
     root = root.resolve()
-    project = resolve_project(root, project_id)
-    config = load_config(root, project.config)
-    current = hashes(root, config.source_roots)
-    parts_path, parts, parts_sha = read_parts_receipt(root, parts_report, project_id)
-    registry = load_registry(root)
-    if registry.catalogs.parts not in parts.input_hashes:
+    configuration = capture_project_configuration_by_id(root, project_id)
+    project = configuration.project
+    config = configuration.config
+    current: SourceHashInventory = hashes(root, config.source_roots)
+    parts_receipt = read_parts_receipt(root, parts_report, project_id)
+    parts = parts_receipt.report
+    if parts.plan is None:
+        raise ValueError("Parts receipt has no BOM plan")
+    if configuration.registry.registry.catalogs.parts not in parts.input_hashes:
         raise ValueError("Parts receipt lacks source-bound parts catalog; prepare parts again")
-    findings_path = selected_receipt(root, findings_view, "review.json")
-    findings, findings_sha = read_receipt(findings_path, FindingsViewReport)
+
+    findings_path = selected_report_receipt_path(root, findings_view, "review.json")
+    findings_receipt = read_report_receipt(findings_path, FindingsViewReport)
+    findings = findings_receipt.report
     if (
         dict(parts.source_hashes) != current
         or findings.project_id != project_id
         or dict(findings.source_hashes) != current
-        or not recorded_directory(root, findings.output_directory, findings_path.parent)
+        or not bind_report_receipt_directory(
+            root, findings.output_directory, findings_path.parent
+        ).matches
     ):
         raise ValueError("Parts and findings receipts must match the current project source")
-    context = ReviewContext(root, project_id, config, current)
-    mismatch = source_mismatch(context, parts.input_hashes, exact_scope=False)
-    if mismatch:
-        raise ValueError(f"Parts catalog or preferences are stale: {mismatch}")
+    freshness = compare_source_inventory_freshness(
+        root,
+        current,
+        parts.input_hashes,
+        mode=SourceHashComparisonMode.EXPECTED_PATHS,
+    )
+    if freshness.message is not None:
+        raise ValueError(f"Parts catalog or preferences are stale: {freshness.message}")
+
     summary_path = artifact_file(root, findings.native_summary)
     summary_bytes, _ = read_regular_bytes(summary_path, maximum=8 * 1024 * 1024)
-    if digest(summary_path) != findings.native_summary_sha256:
+    summary_sha256 = hashlib.sha256(summary_bytes).hexdigest()
+    if summary_sha256 != findings.native_summary_sha256:
         raise ValueError("Findings native summary changed")
     summary = parse_model_text(summary_bytes.decode("utf-8"), ValidationSummary)
-    validate_native_summary_binding(summary, config, current)
-    netlist_sha = summary.artifacts_sha256.get("netlist.xml")
-    observed = read_variant_observation(
-        root, config, current, findings, assembly_variant, netlist_sha
+    validate_native_summary_binding(
+        summary,
+        config,
+        current,
+        configuration.toolchains_catalog_source,
     )
-    components, unresolved = reconcile_variant_population(
-        observed, read_components(observed.netlist_path)
-    )
-    catalog_path = repo_path(root, registry.catalogs.parts)
-    catalog_sha = digest(catalog_path)
-    catalog = read_model(catalog_path, PartsCatalog)
-    assert parts.plan is not None
-    purchase_plan = plan(
-        components, catalog, parts.plan.preferences, project.component_identity.part_ids
-    )
-    if unresolved:
-        purchase_plan = purchase_plan.model_copy(
-            update={
-                "status": "NEEDS_PARTS",
-                "findings": purchase_plan.findings
-                + (
-                    PurchasingFinding(
-                        code="VARIANT_POPULATION_MISMATCH",
-                        references=(),
-                        message="Some variant references cannot be included in order quantities.",
-                        action="Reconcile the named schematic and fitted PCB population.",
-                    ),
-                ),
-            }
-        )
-
-    def verify_inputs() -> None:
-        if (
-            hashes(root, config.source_roots) != current
-            or load_config(root, project.config) != config
-        ):
-            raise ValueError("Project source changed during variant parts review")
-        again_path, again_parts, again_sha = read_parts_receipt(root, parts_path, project_id)
-        if again_path != parts_path or again_sha != parts_sha or again_parts != parts:
-            raise ValueError("Selected parts receipt changed during variant parts review")
-        if (
-            digest(findings_path) != findings_sha
-            or digest(summary_path) != findings.native_summary_sha256
-        ):
-            raise ValueError("Selected findings evidence changed during variant parts review")
-        if source_mismatch(context, parts.input_hashes, exact_scope=False):
-            raise ValueError("Parts catalog or preferences changed during variant parts review")
-        if load_registry(root) != registry or digest(catalog_path) != catalog_sha:
-            raise ValueError("Parts catalog changed during variant parts review")
-        if (
-            read_variant_observation(root, config, current, findings, observed.name, netlist_sha)
-            != observed
-        ):
-            raise ValueError("Named variant evidence changed during parts review")
-
-    verify_inputs()
-    target = output or Path("build/variant-parts") / f"{project_id}-{uuid4().hex[:12]}"
-    directory = receipt_directory(root, project_id, target)
-    navigation = build_cross_probe_request(
+    observation = read_variant_observation(
         root,
-        CrossProbeBuildRequest(
-            project_id=project_id,
-            parts_report=parts_path,
-            findings_view=findings_path,
-            output=directory / "navigation",
-            assembly_variant=observed.name,
-        ),
+        config,
+        current,
+        findings,
+        assembly_variant,
+        summary.artifacts_sha256.get("netlist.xml"),
     )
-    if (
-        navigation.variant_evidence_sha256 != observed.evidence_sha256
-        or navigation.assembly_variant != observed.name
-    ):
-        raise ValueError("Navigation uses different native variant evidence")
-    write_csvs(directory, purchase_plan)
-    (directory / "unresolved.csv").write_text(
-        review_csv_text(
-            (("Reference", "Reason"),) + tuple((item.reference, item.reason) for item in unresolved)
-        ),
-        encoding="utf-8",
+    catalog_path = repo_path(root, configuration.registry.registry.catalogs.parts)
+    catalog_sha256 = digest(catalog_path)
+    catalog = read_model(catalog_path, PartsCatalog)
+    purchase_plan, unresolved = prepare_variant_purchasing_plan(
+        observation,
+        catalog,
+        parts.plan.preferences,
+        project.component_identity.part_ids,
     )
-    nav_path = directory / "navigation/cross-probe.json"
-    report = VariantPartsReviewReport(
+    inputs = VariantPartsReviewInputs(
+        root=root,
         project_id=project_id,
-        assembly_variant=observed.name,
-        parts_report=parts_path.relative_to(root).as_posix(),
-        parts_report_sha256=parts_sha,
-        findings_view=findings_path.relative_to(root).as_posix(),
-        findings_view_sha256=findings_sha,
-        lint_report=observed.lint_path.relative_to(root).as_posix(),
-        lint_report_sha256=observed.lint_sha256,
-        parts_catalog=registry.catalogs.parts,
-        parts_catalog_sha256=catalog_sha,
+        configuration=configuration,
         source_hashes=current,
-        variant_evidence_sha256=observed.evidence_sha256,
-        plan=purchase_plan,
+        parts_receipt=parts_receipt,
+        findings_receipt=findings_receipt,
+        summary_path=summary_path,
+        summary_sha256=summary_sha256,
+        summary=summary,
+        catalog_path=catalog_path,
+        catalog_sha256=catalog_sha256,
+        catalog=catalog,
+        observation=observation,
+        purchase_plan=purchase_plan,
         unresolved=unresolved,
-        navigation_report=nav_path.relative_to(root).as_posix(),
-        navigation_report_sha256=digest(nav_path),
-        output_directory=str(directory),
     )
-    (directory / "index.html").write_text(
-        render_variant_parts_review(report, navigation), encoding="utf-8"
-    )
-    verify_inputs()
-    report = report.model_copy(
-        update={
-            "artifacts_sha256": {
-                path.name: digest(path) for path in directory.iterdir() if path.is_file()
-            }
-        }
-    )
-    write_model(directory / "variant-parts.json", report)
-    return report
+    inputs.verify()
+    return publish_variant_parts_review(inputs, output)

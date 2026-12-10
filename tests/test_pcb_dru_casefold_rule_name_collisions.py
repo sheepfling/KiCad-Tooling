@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint import fingerprint
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_pcb_dru_rule_name_evidence import (
     PcbDruCasefoldRuleNameCandidate,
@@ -23,6 +23,7 @@ from kicad_tooling.hwrepo.pcb_dru_rule_review import (
 )
 from kicad_tooling.hwrepo.project_models import ProjectConfig, ProjectKind
 from tests.design_lint_fixtures import coach
+from tests.pcb_drc_candidate_identity_support import evaluate_pcb_drc as evaluate
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.evidence_lint]
 RULE_ID = "pcb.custom_drc_casefold_rule_name_collision"

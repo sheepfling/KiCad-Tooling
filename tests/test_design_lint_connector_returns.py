@@ -144,6 +144,7 @@ def test_small_connector_is_excluded_from_missing_return_candidate() -> None:
         pytest.param(False, "+5V", "-5V", id="opposite-polarity-rails"),
     ],
 )
+@pytest.mark.power_lint
 def test_connector_power_labels_do_not_merge_distinct_domains(
     common: bool,
     usb_function: str,

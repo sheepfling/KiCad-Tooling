@@ -6,6 +6,9 @@ from typing import Literal
 
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
+    ConnectorCoverageEntry,
+    ConnectorCoverageReport,
+    ConnectorMappedPinEvidence,
     NetlistContract,
 )
 from kicad_tooling.hwrepo.power_connectivity_models import (
@@ -18,7 +21,9 @@ from kicad_tooling.hwrepo.power_connectivity_models import (
 
 
 def power_connectivity_requirement(
-    *, source_selection: Literal["all", "any"] = "all"
+    *,
+    source_selection: Literal["all", "any"] = "all",
+    connector_supply_scope: Literal["all_reviewed_connector_supply_pins"] | None = None,
 ) -> PowerConnectivityAnalysis:
     source_endpoints = (
         PowerPinEndpointRequirement(
@@ -38,6 +43,7 @@ def power_connectivity_requirement(
     )
     return PowerConnectivityAnalysis(
         basis="Synthetic reviewed source and load pin map",
+        connector_supply_scope=connector_supply_scope,
         rails=(
             PowerConnectivityRailRequirement(
                 id="supply",
@@ -136,4 +142,45 @@ def power_connectivity_netlist(
         component_symbols=symbols,
         pin_functions={pin: pin.rsplit(".", 1)[1] for pin in assignments},
         component_pin_numbers={reference: ("1",) for reference in components},
+    )
+
+
+def connector_supply_coverage(
+    supplies: tuple[tuple[str, str | None, str | None], ...],
+    *,
+    status: Literal["COMPLETE", "INCOMPLETE"] = "COMPLETE",
+) -> ConnectorCoverageReport:
+    """Build source-identified synthetic supply-role connector coverage."""
+    grouped: dict[str, list[ConnectorMappedPinEvidence]] = {}
+    for pin, net, unconnected_reason in supplies:
+        reference, number = pin.rsplit(".", 1)
+        grouped.setdefault(reference, []).append(
+            ConnectorMappedPinEvidence(
+                interface_pin_number=number,
+                interface_signal="SUPPLY",
+                component_pin=pin,
+                role="supply",
+                voltage_domain="synthetic-supply",
+                unconnected_reason=unconnected_reason,
+                nets=() if net is None else (net,),
+            )
+        )
+    return ConnectorCoverageReport(
+        status=status,
+        scope="Synthetic reviewed connector inventory",
+        netlist_sha256="a" * 64,
+        project_manifest_sha256="b" * 64,
+        interface_catalog_path="catalog/interfaces.json",
+        interface_catalog_sha256="c" * 64,
+        inventory_review_basis="Synthetic assembly connector inventory was reviewed.",
+        entries=tuple(
+            ConnectorCoverageEntry(
+                reference=reference,
+                status="COVERED",
+                interface_id="synthetic-supply",
+                basis="Synthetic supply-role pin map.",
+                mapped_pins=tuple(pins),
+            )
+            for reference, pins in sorted(grouped.items())
+        ),
     )

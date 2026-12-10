@@ -42,7 +42,11 @@ def scan_serial_peer_reference_reviews(
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_connector_references)
     }
-    native_links = directly_linked_serial_peers(observed, declared_connector_references)
+    native_links = directly_linked_serial_peers(
+        observed,
+        declared_connector_references,
+        pin_nets=pin_index_result.pin_nets,
+    )
     label_links = labelled_direct_peer_links(observed, pin_index_result, connector_references)
     supported_count = 0
     incomplete_count = 0

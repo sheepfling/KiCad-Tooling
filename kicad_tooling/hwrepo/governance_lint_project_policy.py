@@ -31,6 +31,14 @@ class GovernanceLintProjectPolicyRequest:
     root: Path
     entry: ProjectRegistryEntry
     shared_inputs: GovernanceLintSharedInputs
+    config_document: ProjectConfigDocument | None = None
+
+    def __post_init__(self) -> None:
+        if (
+            self.config_document is not None
+            and self.config_document.project_id != self.entry.record.id
+        ):
+            raise ValueError("Captured project config must match the selected registry entry")
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,7 +284,7 @@ def evaluate_governance_lint_project_policy(
         project_file = repo_path(root, project.project)
         if not project_file.is_file():
             issues.append(f"project {identifier}: project file is missing")
-        config_document = load_project_config_document_from_snapshot(
+        config_document = request.config_document or load_project_config_document_from_snapshot(
             root, entry, shared_inputs.toolchains_document.value
         )
     except (OSError, ValueError) as exc:

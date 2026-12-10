@@ -101,6 +101,55 @@ class HardwareCliTests(unittest.TestCase):
         self.assertIn("Error: missing source", output.getvalue())
         self.assertIn("Next: Repair the named input or tool error", output.getvalue())
 
+    def test_snapshot_json_keeps_source_hash_inventory(self) -> None:
+        manifest = SnapshotManifest(
+            commit="abc123",
+            working_tree_clean=True,
+            git_status="",
+            python_version="3.11",
+            policy_version="1.3.2",
+            products=("battery-system",),
+            checks={"product_policy": "PASS"},
+            sources_sha256={"project.json": "0" * 64},
+            artifacts_sha256={"project-review.json": "1" * 64},
+        )
+        expected = {"status": "PASS", "manifest": manifest.model_dump(mode="json")}
+        with (
+            patch("kicad_tooling.hardware.snapshot", return_value=manifest),
+            patch.object(
+                sys,
+                "argv",
+                ["kicad_tooling.hardware", "snapshot", "--output", "build/review-2"],
+            ),
+            patch("sys.stdout", new_callable=StringIO) as output,
+        ):
+            self.assertEqual(main(), 0)
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
+    def test_snapshot_verification_json_keeps_integrity_scope(self) -> None:
+        verification = SnapshotVerification(
+            status="PASS",
+            artifacts=2,
+            scope="artifact_integrity_only_not_authenticity_or_source_reconstruction",
+        )
+        expected = verification.model_dump(mode="json")
+        with (
+            patch("kicad_tooling.hardware.verify_snapshot", return_value=verification),
+            patch.object(
+                sys,
+                "argv",
+                [
+                    "kicad_tooling.hardware",
+                    "verify-snapshot",
+                    "--output",
+                    "build/review-2",
+                ],
+            ),
+            patch("sys.stdout", new_callable=StringIO) as output,
+        ):
+            self.assertEqual(main(), 0)
+        self.assertEqual(json.loads(output.getvalue()), expected)
+
     def test_snapshot_and_verification_text_state_review_scope(self) -> None:
         manifest = SnapshotManifest(
             commit="abc123",
@@ -110,7 +159,7 @@ class HardwareCliTests(unittest.TestCase):
             policy_version="1.3.2",
             products=("battery-system",),
             checks={"product_policy": "PASS", "kicad": "NOT_RUN"},
-            sources_sha256={},
+            sources_sha256={"project.json": "0" * 64},
             artifacts_sha256={},
         )
         with (
@@ -134,6 +183,9 @@ class HardwareCliTests(unittest.TestCase):
         self.assertIn("Hardware snapshot: PASS", text)
         self.assertIn(f"Output: {Path('build/review-1')}", text)
         self.assertIn("Working tree clean: False", text)
+        self.assertIn("Source paths captured: 1", text)
+        self.assertIn("verify-snapshot does not recheck sources", text)
+        self.assertIn("Full source hashes: rerun with --format json", text)
         self.assertIn("kicad: NOT_RUN", text)
         self.assertIn("Build authorized: no", text)
 
@@ -161,6 +213,8 @@ class HardwareCliTests(unittest.TestCase):
             self.assertEqual(main(), 0)
         self.assertIn("Verified artifacts: 2", output.getvalue())
         self.assertIn("artifact integrity only", output.getvalue())
+        self.assertIn("Source freshness is not checked by this command.", output.getvalue())
+        self.assertIn("Manifest authenticity is not checked.", output.getvalue())
 
 
 if __name__ == "__main__":

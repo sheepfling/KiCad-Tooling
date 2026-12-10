@@ -5,9 +5,11 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from types import MappingProxyType
+from typing import Literal, TypeAlias
 
 from .schematic_geometry_models import SchematicGeometryRuleId
+from .schematic_geometry_no_connect_types import SchematicNoConnectMarker
 
 SUPPORTED_KICAD_VERSION = "10.0.6"
 
@@ -65,6 +67,9 @@ WIRE_GEOMETRY_RULE_IDS: tuple[SchematicGeometryRuleId, ...] = (
     "schematic.free_text_over_wire",
     "schematic.wire_through_symbol_body",
 )
+
+
+SchematicGeometryUnsupportedByRule: TypeAlias = Mapping[SchematicGeometryRuleId, tuple[str, ...]]
 
 
 SUBSYMBOL_UNIT = re.compile(r"_(\d+)_(\d+)\Z")
@@ -335,12 +340,50 @@ class SchematicGeometryScan:
     free_text_wire_overlaps: tuple[FreeTextWireOverlap, ...] = ()
     free_text_symbol_body_overlaps: tuple[FreeTextSymbolBodyOverlap, ...] = ()
     wires_through_symbol_bodies: tuple[WireThroughSymbolBody, ...] = ()
+    no_connect_markers: tuple[SchematicNoConnectMarker, ...] = ()
     source_tree_sha256: str | None = None
     source_bindings: tuple[SchematicSourceBinding, ...] = ()
     unsupported: tuple[str, ...] = ()
-    unsupported_by_rule: Mapping[SchematicGeometryRuleId, tuple[str, ...]] = field(
+    unsupported_by_rule: SchematicGeometryUnsupportedByRule = field(
         default_factory=_empty_unsupported_by_rule
     )
+
+    def __post_init__(self) -> None:
+        markers = tuple(self.no_connect_markers)
+        object.__setattr__(self, "no_connect_markers", markers)
+        object.__setattr__(
+            self,
+            "unsupported_by_rule",
+            MappingProxyType(
+                {rule_id: tuple(issues) for rule_id, issues in self.unsupported_by_rule.items()}
+            ),
+        )
+        binding_keys = {
+            (item.source_path, item.source_sha256, item.sheet_instance_path)
+            for item in self.source_bindings
+        }
+        if any(
+            (item.source_path, item.source_sha256, item.sheet_instance_path) not in binding_keys
+            for item in markers
+        ):
+            raise ValueError("No-connect marker evidence must match a scanned source binding")
+        marker_ids = tuple(
+            (item.source_path, item.sheet_instance_path, item.marker_uuid) for item in markers
+        )
+        if len(marker_ids) != len(set(marker_ids)):
+            raise ValueError("Schematic geometry cannot repeat one source no-connect marker")
+        if markers != tuple(
+            sorted(
+                markers,
+                key=lambda item: (
+                    item.sheet_instance_path,
+                    item.source_path,
+                    item.point_mm,
+                    item.marker_uuid,
+                ),
+            )
+        ):
+            raise ValueError("Schematic no-connect markers must be deterministically ordered")
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,5 +454,5 @@ class SymbolBodyEnvelope:
 
 def all_rules_unsupported(
     issues: tuple[str, ...],
-) -> dict[SchematicGeometryRuleId, tuple[str, ...]]:
-    return {rule_id: issues for rule_id in SCHEMATIC_GEOMETRY_RULE_IDS}
+) -> SchematicGeometryUnsupportedByRule:
+    return MappingProxyType({rule_id: issues for rule_id in SCHEMATIC_GEOMETRY_RULE_IDS})

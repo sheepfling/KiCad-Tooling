@@ -6,10 +6,12 @@ from .component_peer_pin_assignment_outlier import (
     scan_generic_component_peer_pin_assignment_outliers,
 )
 from .component_peer_pin_scan import (
-    GENERIC_COMPONENT_MIXED_PIN_TYPES,
-    GENERIC_COMPONENT_PIN_TYPES,
     ComponentPeerPinAssignmentScans,
     scan_component_peer_pin_assignments,
+)
+from .component_peer_pin_types import (
+    GENERIC_COMPONENT_MIXED_PIN_TYPES,
+    GENERIC_COMPONENT_PIN_TYPES,
 )
 from .component_power_input_peer_scan import (
     scan_component_peer_named_power_input_all_open,
@@ -17,12 +19,15 @@ from .component_power_input_peer_scan import (
     scan_component_peer_power_input_assignments,
     scan_component_peer_power_input_open_assignments,
 )
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
 def component_peer_pin_assignment_scans(
     observed: NetlistContract,
     declared_references: tuple[str, ...] = (),
+    *,
+    netlist_sha256: Digest | None = None,
 ) -> ComponentPeerPinAssignmentScans:
     """Return bounded applicability scans for all native peer-pin checks."""
     return ComponentPeerPinAssignmentScans(
@@ -88,4 +93,5 @@ def component_peer_pin_assignment_scans(
             observed,
             declared_references,
         ),
+        netlist_sha256=netlist_sha256,
     )

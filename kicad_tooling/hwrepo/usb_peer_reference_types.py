@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
-from types import MappingProxyType
 from typing import Literal
+
+from .netlist_pin_assignments import (
+    NetlistCasefoldedNetPinKeyIndex,
+    NetlistPinAdjacencyIndex,
+    NetlistPinNetIndex,
+)
 
 UsbPeerSignalFamily = Literal[
     "USB 2.0 data",
@@ -16,24 +20,17 @@ UsbPeerSignalFamily = Literal[
 
 @dataclass(frozen=True, slots=True)
 class UsbPeerPinNetIndex:
-    """Named, read-only pin-to-net and net-to-pin indexes for one netlist."""
+    """USB-owned view of the shared native pin/net adjacency projection."""
 
-    nets_by_pin_key: Mapping[str, frozenset[str]]
-    pin_keys_by_net_key: Mapping[str, frozenset[str]]
+    adjacency: NetlistPinAdjacencyIndex
 
-    def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "nets_by_pin_key",
-            MappingProxyType({key: frozenset(nets) for key, nets in self.nets_by_pin_key.items()}),
-        )
-        object.__setattr__(
-            self,
-            "pin_keys_by_net_key",
-            MappingProxyType(
-                {key: frozenset(pins) for key, pins in self.pin_keys_by_net_key.items()}
-            ),
-        )
+    @property
+    def nets_by_pin_key(self) -> NetlistPinNetIndex:
+        return self.adjacency.nets_by_pin_key
+
+    @property
+    def pin_keys_by_net_key(self) -> NetlistCasefoldedNetPinKeyIndex:
+        return self.adjacency.pin_keys_by_net_key
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,6 +198,8 @@ class UsbPeerUnsupportedMultiPinPath:
 
     connector_reference: str
     phy_reference: str
+    connector_reference_net: str
+    phy_reference_net: str
     component_reference: str
     component_symbol: str
     component_footprint: str

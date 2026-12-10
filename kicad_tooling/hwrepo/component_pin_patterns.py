@@ -15,6 +15,7 @@ from .connector_identity import (
     power_function_key,
 )
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index, netlist_pin_net_index
 
 UnconnectedNamedComponentPinCategory = Literal["supply", "return"]
 GenericComponentPowerElectricalType = Literal["power_in", "power_out"]
@@ -60,7 +61,7 @@ def _unconnected_generic_power_component_pins(
     }
     component_references = {reference.casefold() for reference in observed.components}
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
-    connected = {pin.casefold() for pins in observed.nets.values() for pin in pins}
+    connected = netlist_pin_net_index(observed)
     functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
     results: list[_UnconnectedGenericPowerComponentPin] = []
     for pin, electrical_type in observed.pin_electrical_types.items():
@@ -142,7 +143,7 @@ def unconnected_named_component_pins(
     declared_references: tuple[str, ...] = (),
 ) -> tuple[UnconnectedNamedComponentPin, ...]:
     """Find named supply/return pins on non-connector parts with no net."""
-    connected = {pin for pins in observed.nets.values() for pin in pins}
+    connected = netlist_exact_pin_net_index(observed)
     connector_references = {
         reference.casefold()
         for reference in connector_candidate_references(observed, declared_references)
@@ -192,10 +193,7 @@ def component_supply_pins_on_different_nets(
     declared_references: tuple[str, ...] = (),
 ) -> tuple[RepeatedComponentSupplyPins, ...]:
     """Find same-component supply pins with matching roles but distinct nets."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     unpopulated = {reference.casefold() for reference in observed.dnp_components}
     connector_references = {

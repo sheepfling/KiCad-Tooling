@@ -24,6 +24,8 @@ def test_typed_candidate_retains_unsupported_path_and_derived_report_fields() ->
     path = UsbPeerUnsupportedMultiPinPath(
         connector_reference="J1",
         phy_reference="U1",
+        connector_reference_net="GND",
+        phy_reference_net="AGND",
         component_reference="U2",
         component_symbol="Synthetic:Protection",
         component_footprint="Synthetic:QFN",
@@ -52,6 +54,8 @@ def test_typed_candidate_retains_unsupported_path_and_derived_report_fields() ->
     assert candidate.source_evidence is source
     assert candidate.source_evidence.path is path
     assert candidate.rule_id == RULE_ID
+    assert candidate.evidence["connector_reference_net"] == ("GND",)
+    assert candidate.evidence["PHY_reference_net"] == ("AGND",)
     assert candidate.evidence["USB_D+_connector_side"] == ("USB_DP_PORT: U2.1",)
     assert candidate.evidence["USB_D+_PHY_side"] == ("USB_DP_PHY: U2.2",)
     assert candidate.evidence["USB_data_map_state"] == (

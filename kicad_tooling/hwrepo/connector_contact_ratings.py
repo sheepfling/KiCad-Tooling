@@ -5,25 +5,20 @@ from __future__ import annotations
 from .connector_contact_rating_models import ConnectorContactRatingAnalysis
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import NetlistContract
-from .netlist_pin_assignments import netlist_pin_net_index
+from .netlist_pin_assignments import netlist_pin_evidence_index
 
 
 def connector_contact_rating_checks(
     spec: ConnectorContactRatingAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Check contact current only when native identity and pin mapping match."""
-    pin_nets = netlist_pin_net_index(observed)
+    pin_evidence = netlist_pin_evidence_index(observed)
+    pin_nets = pin_evidence.net_assignments
 
     pin_functions = {
         pin.casefold(): function.casefold() for pin, function in observed.pin_functions.items()
     }
-    known_pins = {
-        f"{reference}.{number}".casefold()
-        for reference, numbers in observed.component_pin_numbers.items()
-        for number in numbers
-    }
-    known_pins.update(pin.casefold() for pin in observed.pin_functions)
-    known_pins.update(pin.casefold() for pins in observed.nets.values() for pin in pins)
+    known_pins = pin_evidence.known_pin_keys
     components = {
         reference.casefold(): component for reference, component in observed.components.items()
     }

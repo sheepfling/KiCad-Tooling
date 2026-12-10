@@ -33,14 +33,29 @@ PCB_REFERENCE_PLANE_THEME_SUITES = (
     "test_ci_hosted_pcb_reference_planes.py",
 )
 CONNECTOR_COVERAGE_THEME_SUITES = (
+    "test_design_lint_report_connector_peer_pin_all_open.py",
+    "test_design_lint_report_connector_repeated_pin_function.py",
+    "test_connector_pin_coverage_native_fixture_lane.py",
+    "test_pin_connectivity_coverage.py",
+    "test_connector_numeric_peer_open_no_connect_evidence.py",
     "test_connector_split_return_peers_native.py",
     "test_connector_peer_unanchored_coverage.py",
     "test_connector_peer_unanchored_coverage_parity.py",
     "test_connector_inventory_coverage.py",
+    "test_connector_footprint_inventory_coverage.py",
+    "test_connector_footprint_inventory_coverage_parity.py",
+    "test_connector_footprint_only_passive_pin.py",
     "test_connector_supply_peer_coverage.py",
     "test_connector_return_role_coverage.py",
     "test_connector_footprint_named_power_input_all_open.py",
+    "test_connector_footprint_passive_supply_all_open.py",
+    "test_connector_footprint_passive_supply_all_open_parity.py",
+    "test_connector_footprint_passive_supply_all_open_native.py",
+    "test_design_lint_architecture_connector_passive_supply_all_open.py",
     "test_ci_hosted_connector_returns.py",
+    "test_electrical_return_pin_role_evidence.py",
+    "test_native_grounding_return_pin_role_metadata.py",
+    "test_connector_compound_power_qualifiers_native.py",
     "test_ci_hosted_connector_inventory_native.py",
 )
 HOSTED_ORCHESTRATION_THEME_SUITES = ("test_ci_hosted_native_orchestration.py",)
@@ -50,6 +65,7 @@ I2C_ADDRESS_THEME_SUITES = (
     "test_i2c_address_collisions.py",
     "test_i2c_address_straps.py",
     "test_i2c_address_contract.py",
+    "test_i2c_address_report_binding.py",
 )
 USB_HOSTED_THEME_SUITES = (
     "test_hosted_usb_requirements.py",
@@ -66,11 +82,23 @@ CAN_GENERIC_CONNECTOR_THEME_SUITES = (
     "test_can_generic_connector_native_fixture_registry.py",
     "test_design_lint_mcp_parity_can_generic_connector_pair.py",
 )
+ETHERNET_GENERIC_CONNECTOR_THEME_SUITES = (
+    "test_ethernet_generic_connector_pair_review.py",
+    "test_ethernet_generic_connector_native_fixture_lane.py",
+    "test_ethernet_generic_connector_native_fixture_registry.py",
+    "test_design_lint_mcp_parity_ethernet_generic_connector_pair.py",
+)
 I2C_GENERIC_CONNECTOR_THEME_SUITES = (
     "test_i2c_generic_connector_pair_review.py",
     "test_i2c_generic_connector_native_fixture_lane.py",
     "test_i2c_generic_connector_native_fixture_registry.py",
     "test_design_lint_mcp_parity_i2c_generic_connector_pair.py",
+)
+I3C_GENERIC_CONNECTOR_THEME_SUITES = (
+    "test_i3c_generic_connector_pair_review.py",
+    "test_i3c_generic_connector_native_fixture_lane.py",
+    "test_i3c_generic_connector_native_fixture_registry.py",
+    "test_design_lint_mcp_parity_i3c_generic_connector_pair.py",
 )
 SPI_GENERIC_CONNECTOR_THEME_SUITES = (
     "test_spi_generic_connector_triad_review.py",
@@ -85,6 +113,13 @@ SERIAL_GENERIC_CONNECTOR_THEME_SUITES = (
     "test_serial_generic_connector_native_fixture_registry.py",
     "test_design_lint_architecture_serial_generic_connector.py",
     "test_design_lint_mcp_parity_serial_generic_connector_pair.py",
+)
+DEBUG_GENERIC_CONNECTOR_THEME_SUITES = (
+    "test_debug_generic_connector_pair_review.py",
+    "test_debug_generic_connector_native_fixture_lane.py",
+    "test_debug_generic_connector_native_fixture_registry.py",
+    "test_design_lint_architecture_debug_generic_connector.py",
+    "test_design_lint_mcp_parity_debug_generic_connector_pair.py",
 )
 USB_INLINE_COMPONENT_THEME_SUITES = (
     "test_usb_inline_component_paths.py",
@@ -119,6 +154,9 @@ NATIVE_INTERFACE_THEME_SUITES = (
     "test_rs485_unconnected_line_native_fixture_lane.py",
 )
 COMPONENT_PEER_POWER_THEME_SUITES = (
+    "test_component_peer_open_candidate_evidence.py",
+    "test_component_peer_pin_all_open.py",
+    "test_component_peer_pin_mixed_open.py",
     "test_component_peer_power_input_divergence.py",
     "test_component_named_peer_power_input_divergence.py",
     "test_component_named_peer_power_input_all_open.py",
@@ -134,6 +172,8 @@ COMPONENT_RATING_HOSTED_THEME_SUITES = ("test_component_rating_native_fixture_la
 COMPONENT_LED_THEME_SUITES = (
     "test_led_rail_native_fixture_lane.py",
     "test_led_current_range.py",
+    "test_design_lint_report_led_current_source.py",
+    "test_design_lint_architecture_led_current_report.py",
     "test_led_current_native_fixture_lane.py",
     "test_design_lint_mcp_parity_led_current.py",
     "test_design_lint_architecture_led_current_range.py",
@@ -145,6 +185,7 @@ COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_design_lint_mcp_parity_same_voltage_power_input.py",
     "test_design_lint_architecture_same_voltage_power_inputs.py",
 )
+ANALOG_EVIDENCE_ARCHITECTURE_SUITES = ("test_netlist_pin_evidence_consumers_architecture.py",)
 THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES = (
     "test_design_lint_architecture_control_input_models.py",
     "test_design_lint_architecture_power_candidate_inputs.py",
@@ -158,6 +199,11 @@ COMPLEMENTARY_PAIR_THEME_SUITES = (
 )
 DC_REFERENCE_NATIVE_THEME_SUITES = ("test_net_dc_reference_native_fixture_lane.py",)
 PCB_THEME_SUITES = (
+    "test_pcb_export_lint_incomplete_evidence.py",
+    "test_pcb_gerber_x2_excellon_slots.py",
+    "test_pcb_gerber_x2_regions.py",
+    "test_pcb_gerber_x2_regions_native.py",
+    "test_pcb_gerber_x2_pad_shapes_native.py",
     "test_ci_hosted_pcb_fixture_schedule.py",
     "test_pcb_reference_plane_native_fixture_lane.py",
     "test_pcb_switching_loop_native_fixture_lane.py",
@@ -210,9 +256,12 @@ def test_design_lint_theme_suites_stay_below_review_limit() -> None:
                     *I2C_ADDRESS_THEME_SUITES,
                     *USB_HOSTED_THEME_SUITES,
                     *CAN_GENERIC_CONNECTOR_THEME_SUITES,
+                    *ETHERNET_GENERIC_CONNECTOR_THEME_SUITES,
                     *I2C_GENERIC_CONNECTOR_THEME_SUITES,
+                    *I3C_GENERIC_CONNECTOR_THEME_SUITES,
                     *SPI_GENERIC_CONNECTOR_THEME_SUITES,
                     *SERIAL_GENERIC_CONNECTOR_THEME_SUITES,
+                    *DEBUG_GENERIC_CONNECTOR_THEME_SUITES,
                     *USB_INLINE_COMPONENT_THEME_SUITES,
                     *POWER_PATH_HOSTED_THEME_SUITES,
                     *IC_RAIL_NATIVE_THEME_SUITES,
@@ -224,6 +273,7 @@ def test_design_lint_theme_suites_stay_below_review_limit() -> None:
                     *COMPONENT_LED_THEME_SUITES,
                     *COMPONENT_POWER_OUTPUT_THEME_SUITES,
                     *COMPONENT_POWER_DOMAIN_THEME_SUITES,
+                    *ANALOG_EVIDENCE_ARCHITECTURE_SUITES,
                     *THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES,
                     *TWO_PIN_NATIVE_THEME_SUITES,
                     *COMPLEMENTARY_PAIR_THEME_SUITES,

@@ -6,49 +6,40 @@ the repository loader and engineering policy uses typed immutable records only.
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Protocol, TypeVar
 
-from kicad_tooling.hwrepo.models import (
-    InterfaceRecord,
-    InterfacesCatalog,
-    NetlistIdentityReport,
-)
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceRecord, InterfacesCatalog
+from kicad_tooling.hwrepo.model_primitives import Identifier
 from kicad_tooling.hwrepo.part_catalog_models import (
     PartRecord,
     PartsCatalog,
-    PartStatus,
 )
 from kicad_tooling.hwrepo.product_models import (
-    AssemblyKind,
-    Assurance,
-    Connection,
-    ConnectionKind,
-    EvidenceKind,
-    Harness,
-    MechanicalHandoff,
-    ProductInstancePath,
     ProductPolicyReport,
     ProductRecord,
-    Terminal,
-    TerminalKind,
 )
 
 from . import project_models
-from .contracts import read_model, repo_path
+from .contracts import repo_path
 from .discovery import (
     ProjectRegistrySnapshot,
-    load_config,
-    load_config_from_snapshot,
     load_registry_snapshot,
 )
-from .evidence import digest as file_digest
 from .layout import RepositoryLayout, within_roots
 from .policy_issue_models import PolicyIssue
+from .product_catalog_inputs import (
+    ProductCatalogInputs,
+    resolve_product_catalogs,
+)
+from .product_netlist_identity import (
+    check_project_netlist as check_project_netlist,  # noqa: PLC0414 - compatibility export
+)
+from .product_netlist_identity import (
+    check_project_netlist_capture as check_project_netlist_capture,  # noqa: PLC0414 - compatibility export
+)
 from .product_occurrences import ProductOccurrenceIndex as ProductOccurrenceIndex  # noqa: PLC0414
-from .product_occurrences import excluded, occurrences
 from .product_occurrences import occurrences_for as occurrences_for  # noqa: PLC0414
 from .product_occurrences import (
     product_occurrence_index as product_occurrence_index,  # noqa: PLC0414
@@ -64,367 +55,242 @@ from .product_source_inputs import (
 from .product_source_inputs import (
     read_product_source as read_product_source,  # noqa: PLC0414 - compatibility export
 )
+from .product_validation import index_by_id, validate_product
+from .product_validation_inputs import (
+    ProductSupportingFileCapture,
+    capture_product_supporting_files,
+)
 from .product_view_contracts import (
     validate_harness_interface_contract,
     validate_system_wiring_contract,
 )
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    capture_project_configuration_selection,
+)
 from .project_models import ProductViewValidation
 
+"""Cross-record product rules over validated Pydantic records.
 
-class HasIdentifier(Protocol):
-    id: str
-
-
-Record = TypeVar("Record", bound=HasIdentifier)
-
-
-def index_by_id(
-    records: Iterable[Record], label: str
-) -> tuple[dict[str, Record], tuple[PolicyIssue, ...]]:
-    result: dict[str, Record] = {}
-    issues: list[PolicyIssue] = []
-    casefolded: set[str] = set()
-    for record in records:
-        if record.id.casefold() in casefolded:
-            issues.append(PolicyIssue(code="DUPLICATE_ID", location=label, message=record.id))
-        casefolded.add(record.id.casefold())
-        result[record.id] = record
-    return result, tuple(issues)
+This module never accepts raw JSON values.  File deserialization occurs once in
+the repository loader and engineering policy uses typed immutable records only.
+"""
 
 
-def validate_product(
+@dataclass(frozen=True, slots=True)
+class ProductConfigurationRoute:
+    """Registry and catalog shared by exact and related product project scopes."""
+
+    registry_snapshot: ProjectRegistrySnapshot | None
+    toolchains_catalog: project_models.ToolchainsCatalog | None
+    project_configuration_selection: ProjectConfigurationSelection | None
+    related_project_configuration_selection: ProjectConfigurationSelection | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProductProjectConfigurationRoutes:
+    """Exact selected scope and captured configs for product-related projects."""
+
+    project_configuration_selection: ProjectConfigurationSelection | None
+    related_project_configuration_selection: ProjectConfigurationSelection
+    product_view_projects_by_product: Mapping[str, tuple[tuple[str, ProductViewValidation], ...]]
+
+
+def _bind_product_configuration_routes(
+    root: Path,
+    registry_snapshot: ProjectRegistrySnapshot | None,
+    toolchains_catalog: project_models.ToolchainsCatalog | None,
+    project_configuration_selection: ProjectConfigurationSelection | None,
+    related_project_configuration_selection: ProjectConfigurationSelection | None,
+    selected_project_ids: tuple[str, ...] | None,
+) -> ProductConfigurationRoute:
+    """Validate and unify the exact and related source captures for repository loading."""
+    if project_configuration_selection is not None:
+        project_configuration_selection.require_scope(
+            selected_project_ids,
+            label="Product repository",
+        )
+        project_configuration_selection.require_current(
+            root,
+            label="Product repository project configuration",
+        )
+        if (
+            registry_snapshot is not None
+            and registry_snapshot is not project_configuration_selection.registry
+        ):
+            raise ValueError("Product and project-config routes must share one registry capture")
+        if (
+            toolchains_catalog is not None
+            and toolchains_catalog != project_configuration_selection.toolchains_document.value
+        ):
+            raise ValueError("Product and project-config routes must share one toolchain catalog")
+        registry_snapshot = project_configuration_selection.registry
+        toolchains_catalog = project_configuration_selection.toolchains_document.value
+    if related_project_configuration_selection is not None:
+        related_project_configuration_selection.require_current(
+            root,
+            label="Product repository related-project configuration",
+        )
+        if (
+            registry_snapshot is not None
+            and registry_snapshot is not related_project_configuration_selection.registry
+        ):
+            raise ValueError("Product and related-project routes must share one registry capture")
+        if project_configuration_selection is not None:
+            if (
+                related_project_configuration_selection.registry
+                is not project_configuration_selection.registry
+            ):
+                raise ValueError(
+                    "Product and related-project routes must share one registry capture"
+                )
+            for sources in project_configuration_selection.projects:
+                if (
+                    related_project_configuration_selection.project(sources.project.id)
+                    is not sources
+                ):
+                    raise ValueError(
+                        "Product scopes must share identical project configuration sources"
+                    )
+        if (
+            toolchains_catalog is not None
+            and toolchains_catalog
+            != related_project_configuration_selection.toolchains_document.value
+        ):
+            raise ValueError("Product and related-project routes must share one toolchain catalog")
+        registry_snapshot = related_project_configuration_selection.registry
+        toolchains_catalog = related_project_configuration_selection.toolchains_document.value
+    return ProductConfigurationRoute(
+        registry_snapshot=registry_snapshot,
+        toolchains_catalog=toolchains_catalog,
+        project_configuration_selection=project_configuration_selection,
+        related_project_configuration_selection=related_project_configuration_selection,
+    )
+
+
+def _capture_related_product_project_configurations(
+    root: Path,
+    registry_snapshot: ProjectRegistrySnapshot,
+    projects: Mapping[str, project_models.ProjectRecord],
+    selected_project_ids: tuple[str, ...] | None,
+    relevant_project_ids: frozenset[str] | None,
+    project_configuration_selection: ProjectConfigurationSelection | None,
+    related_project_configuration_selection: ProjectConfigurationSelection | None,
+    relevant_product_ids: frozenset[str] | None,
+) -> ProductProjectConfigurationRoutes:
+    """Capture selected and product-view configs from one registry/catalog source set."""
+    registry = registry_snapshot.registry
+    product_view_project_ids = frozenset(
+        project.id
+        for project in registry.projects
+        if project.kind
+        in {
+            project_models.ProjectKind.SYSTEM_WIRING,
+            project_models.ProjectKind.HARNESS_INTERFACE,
+        }
+    )
+    related_project_scope = (
+        set(projects)
+        if relevant_project_ids is None
+        else relevant_project_ids.intersection(projects)
+    ) | product_view_project_ids
+    related_configuration_scope = tuple(
+        project.id for project in registry.projects if project.id in related_project_scope
+    )
+    if related_project_configuration_selection is None:
+        if project_configuration_selection is not None:
+            related_project_configuration_selection = (
+                project_configuration_selection.capture_additional_projects(
+                    root,
+                    related_configuration_scope,
+                )
+            )
+        else:
+            related_project_configuration_selection = capture_project_configuration_selection(
+                root,
+                related_configuration_scope,
+                registry_snapshot=registry_snapshot,
+            )
+    related_project_configuration_selection.require_contains_scope(
+        related_configuration_scope,
+        label="Product repository related-project",
+    )
+    if (
+        project_configuration_selection is None
+        and selected_project_ids is not None
+        and set(selected_project_ids) <= set(related_project_configuration_selection.project_ids)
+    ):
+        project_configuration_selection = related_project_configuration_selection.for_projects(
+            selected_project_ids
+        )
+    return ProductProjectConfigurationRoutes(
+        project_configuration_selection=project_configuration_selection,
+        related_project_configuration_selection=related_project_configuration_selection,
+        product_view_projects_by_product=_index_product_view_projects(
+            related_project_configuration_selection,
+            relevant_product_ids,
+        ),
+    )
+
+
+def _index_product_view_projects(
+    project_configuration_selection: ProjectConfigurationSelection,
+    relevant_product_ids: frozenset[str] | None,
+) -> Mapping[str, tuple[tuple[str, ProductViewValidation], ...]]:
+    """Index captured wiring and harness contracts by their product owner."""
+    indexed: dict[str, list[tuple[str, ProductViewValidation]]] = {}
+    for captured in project_configuration_selection.projects:
+        project = captured.project
+        if project.kind not in {
+            project_models.ProjectKind.SYSTEM_WIRING,
+            project_models.ProjectKind.HARNESS_INTERFACE,
+        }:
+            continue
+        validation: project_models.ProjectValidationContract = captured.config.validation
+        if not isinstance(
+            validation,
+            (
+                project_models.SystemWiringValidationContract,
+                project_models.HarnessInterfaceValidationContract,
+            ),
+        ):
+            continue
+        if relevant_product_ids is not None and validation.product_id not in relevant_product_ids:
+            continue
+        indexed.setdefault(validation.product_id, []).append((project.id, validation))
+    return {product_id: tuple(rows) for product_id, rows in indexed.items()}
+
+
+def _capture_product_assembly_project_configurations(
     root: Path,
     product: ProductRecord,
-    parts: Mapping[str, PartRecord],
-    interfaces: Mapping[str, InterfaceRecord],
     projects: Mapping[str, project_models.ProjectRecord],
-) -> tuple[PolicyIssue, ...]:
-    """Apply cross-record rules that cannot be expressed in one Pydantic model."""
-    issues: list[PolicyIssue] = []
-
-    def fail(code: str, location: str, message: str) -> None:
-        issues.append(PolicyIssue(code=code, location=location, message=message))
-
-    assemblies, index_issues = index_by_id(product.assemblies, "assemblies")
-    issues.extend(index_issues)
-    terminals, index_issues = index_by_id(product.terminals, "terminals")
-    issues.extend(index_issues)
-    connections, index_issues = index_by_id(product.connections, "connections")
-    issues.extend(index_issues)
-    variants, index_issues = index_by_id(product.variants, "variants")
-    issues.extend(index_issues)
-    evidence, index_issues = index_by_id(product.evidence, "evidence")
-    issues.extend(index_issues)
-    harnesses, index_issues = index_by_id(product.harnesses, "harnesses")
-    issues.extend(index_issues)
-    mechanical, index_issues = index_by_id(product.mechanical, "mechanical")
-    issues.extend(index_issues)
-
-    for identifier in set(assemblies) & set(parts):
-        fail("DUPLICATE_ID", identifier, "Part and assembly identities must not collide")
-    if product.root_assembly not in assemblies:
-        fail("ASSEMBLY_REF", "root_assembly", "Missing root assembly")
-
-    configurations: dict[str, project_models.PcbValidationContract] = {}
-    project_bindings: dict[str, project_models.ProjectRecord] = {}
-    for assembly in assemblies.values():
-        member_refs: set[str] = set()
-        for member in assembly.members:
-            if member.ref.casefold() in member_refs:
-                fail("DUPLICATE_INSTANCE", assembly.id, member.ref)
-            member_refs.add(member.ref.casefold())
-            if member.item not in parts and member.item not in assemblies:
-                fail("PART_REF", assembly.id, member.item)
-
-        if assembly.kind is AssemblyKind.PURCHASED:
-            if (
-                assembly.purchase_part not in parts
-                or assembly.members
-                or assembly.project_id is not None
-            ):
-                fail(
-                    "PURCHASED_ASSEMBLY",
-                    assembly.id,
-                    "Needs one catalog purchase_part, no expanded members or project",
-                )
-        elif not assembly.members or assembly.purchase_part is not None:
-            fail(
-                "ASSEMBLY_KIND",
-                assembly.id,
-                "Built/phantom assemblies need members and no purchase_part",
-            )
-
-        if assembly.project_id is not None:
-            project = projects.get(assembly.project_id)
-            if project is None:
-                fail("PROJECT_REF", assembly.id, assembly.project_id)
-                continue
-            try:
-                project_config: project_models.ProjectConfig = load_config(root, project.config)
-                validation: project_models.ProjectValidationContract = project_config.validation
-                project_bindings[assembly.id] = project
-                if (
-                    assembly.kind is not AssemblyKind.BUILT
-                    or project_config.kind is not project_models.ProjectKind.PCB
-                    or not isinstance(validation, project_models.PcbValidationContract)
-                ):
-                    fail("KICAD_MEMBERS", assembly.id, "Only a built assembly may map to KiCad")
-                else:
-                    configurations[assembly.id] = validation
-                    if set(validation.components) != {member.ref for member in assembly.members}:
-                        fail(
-                            "KICAD_MEMBERS",
-                            assembly.id,
-                            "Assembly members must match every KiCad component reference",
-                        )
-                if any(
-                    member.quantity != 1 or member.item not in parts for member in assembly.members
-                ):
-                    fail(
-                        "KICAD_MEMBERS",
-                        assembly.id,
-                        "Each mapped symbol must identify one catalog part",
-                    )
-            except (OSError, ValueError) as exc:
-                fail("PROJECT_REF", assembly.id, str(exc))
-
-    # Check every assembly, including a definition accidentally disconnected from root.
-    for assembly in assemblies.values():
-        try:
-            occurrences(product.model_copy(update={"root_assembly": assembly.id}))
-        except ValueError as exc:
-            fail("ASSEMBLY_GRAPH", assembly.id, str(exc))
-    if issues:
-        return tuple(issues)
-
-    instances = occurrences(product)
-    used_parts = {occurrence.item for occurrence in instances.values() if occurrence.item in parts}
-    used_parts.update(
-        assembly.purchase_part
-        for assembly in assemblies.values()
-        if assembly.kind is AssemblyKind.PURCHASED and assembly.purchase_part is not None
-    )
-    for identifier in sorted(used_parts):
-        part = parts[identifier]
-        if not part.revision or part.unit != "each":
-            fail(
-                "PART_METADATA",
-                identifier,
-                "Needs a revision and unit=each; fractional consumables are not supported in v1",
-            )
-
-    for variant in variants.values():
-        if len(set(variant.exclude)) != len(variant.exclude):
-            fail("VARIANT_REF", variant.id, "Duplicate exclusion")
-        for path in variant.exclude:
-            if path not in instances:
-                fail("VARIANT_REF", variant.id, f"Unknown excluded instance {path}")
-        for project_id in variant.board_variants:
-            matching = (
-                path
-                for path, occurrence in instances.items()
-                if (assembly := assemblies.get(occurrence.item)) is not None
-                and assembly.project_id == project_id
-                and not excluded(path, variant)
-            )
-            if not any(matching):
-                fail(
-                    "VARIANT_BOARD",
-                    variant.id,
-                    f"Board variant maps {project_id} without an included board occurrence",
-                )
-
-    terminal_pairs: set[tuple[str, str]] = set()
-    for terminal in terminals.values():
-        occurrence = instances.get(ProductInstancePath(terminal.instance))
-        if occurrence is None or occurrence.quantity != 1:
-            fail(
-                "TERMINAL_REF",
-                terminal.id,
-                "Endpoint needs one uniquely addressed instance",
-            )
-            continue
-        pair = (terminal.instance, terminal.pin)
-        if pair in terminal_pairs:
-            fail("DUPLICATE_TERMINAL", terminal.id, str(pair))
-        terminal_pairs.add(pair)
-        parent, _, reference = terminal.instance.rpartition(".")
-        parent_item = instances.get(ProductInstancePath(parent))
-        config = configurations.get(parent_item.item) if parent_item is not None else None
-        project = project_bindings.get(parent_item.item) if parent_item is not None else None
-        if config is not None:
-            nodes = {node for values in config.nets.values() for node in values}
-            if (
-                terminal.kind is not TerminalKind.ELECTRICAL
-                or f"{reference}.{terminal.pin}" not in nodes
-            ):
-                fail(
-                    "KICAD_TERMINAL",
-                    terminal.id,
-                    "Terminal absent from the declared KiCad netlist contract",
-                )
-        if (terminal.interface_id is None) != (terminal.interface_pin is None):
-            fail(
-                "INTERFACE_BINDING",
-                terminal.id,
-                "Interface ID and interface pin must be present together",
-            )
-        elif terminal.interface_id is not None and terminal.interface_pin is not None:
-            interface = interfaces.get(terminal.interface_id)
-            if terminal.kind is not TerminalKind.ELECTRICAL:
-                fail(
-                    "INTERFACE_BINDING", terminal.id, "Bound interface terminal must be electrical"
-                )
-            if project is None or terminal.interface_id not in project.interfaces:
-                fail(
-                    "INTERFACE_BINDING",
-                    terminal.id,
-                    "Terminal interface is not declared by its KiCad project",
-                )
-            elif interface is None:
-                fail("INTERFACE_REF", terminal.id, terminal.interface_id)
-            elif terminal.interface_pin not in {pin.number for pin in interface.pins}:
-                fail("INTERFACE_PIN", terminal.id, terminal.interface_pin)
-
-    claims: dict[str, Connection | Harness | MechanicalHandoff] = {
-        **connections,
-        **harnesses,
-        **mechanical,
+    related_project_configuration_selection: ProjectConfigurationSelection,
+    *,
+    related_configuration_supplied: bool,
+) -> ProjectConfigurationSelection:
+    """Add each assembly-mapped project config without changing shared captures."""
+    mapped_project_ids = {
+        assembly.project_id for assembly in product.assemblies if assembly.project_id is not None
     }
-    if len(claims) != len(connections) + len(harnesses) + len(mechanical):
-        fail(
-            "DUPLICATE_ID",
-            product.id,
-            "Claim identities must be unique across relation, harness and mechanical records",
+    missing_configuration_ids = tuple(
+        project_id
+        for project_id in sorted(
+            mapped_project_ids - set(related_project_configuration_selection.project_ids)
         )
-
-    for record in evidence.values():
-        try:
-            path = repo_path(root, record.path)
-            if file_digest(path) != record.sha256:
-                fail("EVIDENCE_HASH", record.id, "Evidence content changed")
-        except (OSError, ValueError) as exc:
-            fail("EVIDENCE_PATH", record.id, str(exc))
-        for claim in record.claims:
-            if claim not in claims:
-                fail("EVIDENCE_CLAIM", record.id, claim)
-
-    required_kind = {
-        Assurance.VERIFIED: EvidenceKind.TEST_REPORT,
-        Assurance.MANUFACTURER_DOCUMENTED: EvidenceKind.DATASHEET,
-        Assurance.OBSERVED: EvidenceKind.OBSERVATION,
-    }
-    all_claims: tuple[Connection | Harness | MechanicalHandoff, ...] = (
-        *connections.values(),
-        *harnesses.values(),
-        *mechanical.values(),
+        if project_id in projects
     )
-    for claim in all_claims:
-        evidence_kinds: set[EvidenceKind] = set()
-        for evidence_id in claim.evidence:
-            record = evidence.get(evidence_id)
-            if record is None or claim.id not in record.claims:
-                fail("EVIDENCE_REF", claim.id, evidence_id)
-            else:
-                evidence_kinds.add(record.kind)
-        required = required_kind.get(claim.assurance)
-        if required is not None and required not in evidence_kinds:
-            fail(
-                "ASSURANCE_EVIDENCE",
-                claim.id,
-                f"{claim.assurance.value} requires scoped {required.value}",
-            )
-
-    allocated: set[tuple[str, str]] = set()
-    used_harnesses: set[str] = set()
-    endpoint_types = {
-        ConnectionKind.ELECTRICAL: TerminalKind.ELECTRICAL,
-        ConnectionKind.MECHANICAL: TerminalKind.MECHANICAL,
-        ConnectionKind.PROTOCOL: TerminalKind.LOGICAL,
-    }
-    for connection in connections.values():
-        from_endpoint = terminals.get(connection.from_terminal)
-        to_endpoint = terminals.get(connection.to_terminal)
-        if from_endpoint is None or to_endpoint is None:
-            fail("ENDPOINT_REF", connection.id, "Missing terminal")
-            continue
-        endpoints: tuple[Terminal, Terminal] = (from_endpoint, to_endpoint)
-        if connection.from_terminal == connection.to_terminal:
-            fail("ENDPOINT_REF", connection.id, "Self-connection")
-        expected_kind = endpoint_types.get(connection.kind)
-        if expected_kind is not None and any(
-            endpoint.kind is not expected_kind for endpoint in endpoints
-        ):
-            fail(
-                "RELATION_KIND",
-                connection.id,
-                "Relation and endpoint semantics disagree",
-            )
-
-        harness = harnesses.get(connection.harness) if connection.harness is not None else None
-        if connection.harness is not None:
-            if connection.kind is not ConnectionKind.ELECTRICAL or harness is None:
-                fail(
-                    "HARNESS_REF",
-                    connection.id,
-                    "Only electrical relations may reference an existing harness",
-                )
-            else:
-                used_harnesses.add(harness.id)
-                if not any(endpoint.interface_id is not None for endpoint in endpoints):
-                    fail(
-                        "HARNESS_INTERFACE",
-                        connection.id,
-                        "Harness conductor needs at least one controlled interface endpoint",
-                    )
-
-        if len(set(connection.variants)) != len(connection.variants):
-            fail("VARIANT_REF", connection.id, "Duplicate variant")
-        for variant_id in connection.variants:
-            variant = variants.get(variant_id)
-            if variant is None:
-                fail("VARIANT_REF", connection.id, variant_id)
-                continue
-            for endpoint in endpoints:
-                if excluded(endpoint.instance, variant):
-                    fail(
-                        "VARIANT_ENDPOINT",
-                        connection.id,
-                        f"{variant_id} excludes {endpoint.instance}",
-                    )
-                allocation = (variant_id, endpoint.id)
-                if connection.kind is ConnectionKind.ELECTRICAL and endpoint.exclusive:
-                    if allocation in allocated:
-                        fail(
-                            "TERMINAL_ALLOCATION",
-                            connection.id,
-                            f"{variant_id}: {endpoint.id} already allocated",
-                        )
-                    allocated.add(allocation)
-            if harness is not None and excluded(harness.instance, variant):
-                fail("VARIANT_HARNESS", connection.id, variant_id)
-
-    for harness in harnesses.values():
-        occurrence = instances.get(ProductInstancePath(harness.instance))
-        if occurrence is None or occurrence.quantity != 1:
-            fail(
-                "HARNESS_INSTANCE",
-                harness.id,
-                "Missing or non-unique harness instance",
-            )
-        if harness.id not in used_harnesses:
-            fail("HARNESS_UNUSED", harness.id, "No electrical conductor references this harness")
-
-    for handoff in mechanical.values():
-        for instance in handoff.instances:
-            if instance not in instances:
-                fail("MECHANICAL_INSTANCE", handoff.id, instance)
-        try:
-            if not repo_path(root, handoff.drawing).is_file():
-                fail("MECHANICAL_DRAWING", handoff.id, "Missing drawing/reference")
-        except ValueError as exc:
-            fail("MECHANICAL_DRAWING", handoff.id, str(exc))
-    return tuple(issues)
+    if not missing_configuration_ids:
+        return related_project_configuration_selection
+    if related_configuration_supplied:
+        raise ValueError(
+            "Product repository related-project configuration omits mapped projects: "
+            + ", ".join(missing_configuration_ids)
+        )
+    return related_project_configuration_selection.capture_additional_projects(
+        root,
+        missing_configuration_ids,
+    )
 
 
 def load_repository(
@@ -434,22 +300,41 @@ def load_repository(
     registry_snapshot: ProjectRegistrySnapshot | None = None,
     toolchains_catalog: project_models.ToolchainsCatalog | None = None,
     product_index_document: ProductIndexDocument | None = None,
+    catalog_inputs: ProductCatalogInputs | None = None,
     parts_catalog: PartsCatalog | None = None,
     interfaces_catalog: InterfacesCatalog | None = None,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
+    related_project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> ProductRepository:
-    """Load product records from one registry route and an optional project scope."""
+    """Load product records from one registry route and typed catalog capture."""
     root = root.resolve()
     selected = None if selected_project_ids is None else frozenset(selected_project_ids)
     issues: list[PolicyIssue] = []
     index_document: ProductIndexDocument | None = None
     products: list[ProductRecord] = []
     product_sources: dict[str, ProductSourceIdentity] = {}
+    product_supporting_files: dict[str, ProductSupportingFileCapture] = {}
     record_inputs: list[ProductRecordInput] = []
-    product_project_ids: dict[str, tuple[str, ...]] = {}
+    product_project_ids: dict[Identifier, tuple[Identifier, ...]] = {}
     parts: Mapping[str, PartRecord] = {}
     interfaces: Mapping[str, InterfaceRecord] = {}
     projects: Mapping[str, project_models.ProjectRecord] = {}
+    related_configuration_supplied = related_project_configuration_selection is not None
     try:
+        configuration_route = _bind_product_configuration_routes(
+            root,
+            registry_snapshot,
+            toolchains_catalog,
+            project_configuration_selection,
+            related_project_configuration_selection,
+            selected_project_ids,
+        )
+        registry_snapshot = configuration_route.registry_snapshot
+        toolchains_catalog = configuration_route.toolchains_catalog
+        project_configuration_selection = configuration_route.project_configuration_selection
+        related_project_configuration_selection = (
+            configuration_route.related_project_configuration_selection
+        )
         if registry_snapshot is None:
             registry_snapshot = load_registry_snapshot(root)
         configuration = registry_snapshot.discovery.repository_configuration.value.layout
@@ -458,12 +343,16 @@ def load_repository(
         )
         index = index_document.value
         registry = registry_snapshot.registry
-        if parts_catalog is None:
-            parts_catalog = read_model(repo_path(root, registry.catalogs.parts), PartsCatalog)
-        if interfaces_catalog is None:
-            interfaces_catalog = read_model(
-                repo_path(root, registry.catalogs.interfaces), InterfacesCatalog
-            )
+        resolved_catalogs = resolve_product_catalogs(
+            root,
+            registry_snapshot,
+            inputs=catalog_inputs,
+            parts=parts_catalog,
+            interfaces=interfaces_catalog,
+        )
+        catalog_inputs = resolved_catalogs.inputs
+        parts_catalog = resolved_catalogs.parts
+        interfaces_catalog = resolved_catalogs.interfaces
         parts, index_issues = index_by_id(parts_catalog.parts, "parts")
         issues.extend(index_issues)
         interfaces, index_issues = index_by_id(interfaces_catalog.interfaces, "interfaces")
@@ -491,41 +380,23 @@ def load_repository(
             else selected
             | {project_id for entry in relevant_entries for project_id in entry.project_ids}
         )
-        product_view_projects_by_product: dict[str, list[tuple[str, ProductViewValidation]]] = {}
-        for project in registry.projects:
-            # A selected lane needs view contracts from its dependent products,
-            # but must not load contracts belonging to unrelated project islands.
-            # Its own board contract is checked by the selected registry lane.
-            if relevant_project_ids is not None and (
-                project.id not in relevant_project_ids
-                or project.kind
-                not in {
-                    project_models.ProjectKind.SYSTEM_WIRING,
-                    project_models.ProjectKind.HARNESS_INTERFACE,
-                }
-            ):
-                continue
-            if toolchains_catalog is None:
-                toolchains_catalog = read_model(
-                    repo_path(root, registry.catalogs.toolchains),
-                    project_models.ToolchainsCatalog,
-                )
-            config: project_models.ProjectConfig = load_config_from_snapshot(
-                root,
-                registry_snapshot.by_id[project.id],
-                toolchains_catalog,
-            )
-            validation: project_models.ProjectValidationContract = config.validation
-            if isinstance(
-                validation,
-                (
-                    project_models.SystemWiringValidationContract,
-                    project_models.HarnessInterfaceValidationContract,
-                ),
-            ):
-                product_view_projects_by_product.setdefault(validation.product_id, []).append(
-                    (project.id, validation)
-                )
+        relevant_product_ids = (
+            None if selected is None else frozenset(entry.id for entry in relevant_entries)
+        )
+        project_routes = _capture_related_product_project_configurations(
+            root,
+            registry_snapshot,
+            projects,
+            selected_project_ids,
+            relevant_project_ids,
+            project_configuration_selection,
+            related_project_configuration_selection,
+            relevant_product_ids,
+        )
+        project_configuration_selection = project_routes.project_configuration_selection
+        related_configuration_selection = project_routes.related_project_configuration_selection
+        product_view_projects_by_product = project_routes.product_view_projects_by_product
+        toolchains_catalog = related_configuration_selection.toolchains_document.value
 
         declared: set[str] = set()
         for entry in index.products:
@@ -568,6 +439,8 @@ def load_repository(
                 continue
             product = product_source.record
             product_sources[product.id] = product_source
+            supporting_files = capture_product_supporting_files(root, product)
+            product_supporting_files[product.id] = supporting_files
             if product.id != entry.id:
                 issues.append(
                     PolicyIssue(
@@ -576,14 +449,21 @@ def load_repository(
                         message="Index and product identity differ",
                     )
                 )
+            related_project_configuration_selection = (
+                _capture_product_assembly_project_configurations(
+                    root,
+                    product,
+                    projects,
+                    related_configuration_selection,
+                    related_configuration_supplied=related_configuration_supplied,
+                )
+            )
             mapped_projects = {
                 assembly.project_id
                 for assembly in product.assemblies
                 if assembly.project_id is not None
             }
-            wiring_projects: list[tuple[str, ProductViewValidation]] = (
-                product_view_projects_by_product.get(product.id, [])
-            )
+            wiring_projects = product_view_projects_by_product.get(product.id, ())
             associated_projects = mapped_projects | {
                 project_id for project_id, _ in wiring_projects
             }
@@ -598,7 +478,15 @@ def load_repository(
                         ),
                     )
                 )
-            product_issues = validate_product(root, product, parts, interfaces, projects)
+            product_issues = validate_product(
+                root,
+                product,
+                parts,
+                interfaces,
+                projects,
+                project_configuration_selection=related_configuration_selection,
+                supporting_files=supporting_files,
+            )
             for project_id, validation in wiring_projects:
                 issue_code = (
                     "SYSTEM_WIRING_CONTRACT"
@@ -654,9 +542,13 @@ def load_repository(
                         message=f"Unregistered or missing products: {sorted(declared ^ found)}",
                     )
                 )
+        related_configuration_selection.require_current(
+            root,
+            label="Product policy project configuration",
+        )
     except (OSError, ValueError) as exc:
         issues.append(PolicyIssue(code="PRODUCT_LOAD", location="repository", message=str(exc)))
-    return ProductRepository(
+    repository = ProductRepository(
         products=tuple(products),
         product_project_ids=product_project_ids,
         parts=parts,
@@ -666,15 +558,34 @@ def load_repository(
         issues=tuple(issues),
         record_inputs=tuple(record_inputs),
         product_index_document=index_document,
+        catalog_inputs=catalog_inputs,
+        product_supporting_files=product_supporting_files,
     )
+    try:
+        repository.require_sources_current(root)
+    except (OSError, ValueError) as exc:
+        repository = replace(
+            repository,
+            issues=(
+                *repository.issues,
+                PolicyIssue(code="PRODUCT_LOAD", location="repository", message=str(exc)),
+            ),
+        )
+    return repository
 
 
 def check(
     root: Path,
     release: bool = False,
     selected_project_ids: tuple[str, ...] | None = None,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> ProductPolicyReport:
-    repository = load_repository(root, selected_project_ids)
+    repository = load_repository(
+        root,
+        selected_project_ids,
+        project_configuration_selection=project_configuration_selection,
+    )
     issues = list(repository.issues)
     if release:
         issues.append(
@@ -702,12 +613,43 @@ def check(
     )
 
 
-def check_system_wiring_contract(root: Path, config: project_models.ProjectConfig) -> None:
+def _load_product_view_repository(
+    root: Path,
+    config: project_models.ProjectConfig,
+    project_configuration_selection: ProjectConfigurationSelection | None,
+) -> ProductRepository:
+    """Load the authored product using the view's captured project identity."""
+    if project_configuration_selection is None:
+        return load_repository(root, (config.project_id,))
+    project_configuration_selection.require_scope(
+        (config.project_id,),
+        label="Product view",
+    )
+    project_configuration_selection.require_current(
+        root,
+        label="Product view project configuration",
+    )
+    sources = project_configuration_selection.project(config.project_id)
+    if sources is None or sources.config != config:
+        raise ValueError("Product view config differs from its captured project source")
+    return load_repository(
+        root,
+        (config.project_id,),
+        project_configuration_selection=project_configuration_selection,
+    )
+
+
+def check_system_wiring_contract(
+    root: Path,
+    config: project_models.ProjectConfig,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
+) -> None:
     """Resolve a system-wiring project to its one typed product contract."""
     validation: project_models.ProjectValidationContract = config.validation
     if not isinstance(validation, project_models.SystemWiringValidationContract):
         raise TypeError("System wiring check requires a system_wiring configuration")
-    repository = load_repository(root, (config.project_id,))
+    repository = _load_product_view_repository(root, config, project_configuration_selection)
     if repository.issues:
         raise ValueError(f"Product policy failed: {repository.issues}")
     products = tuple(
@@ -720,12 +662,17 @@ def check_system_wiring_contract(root: Path, config: project_models.ProjectConfi
     validate_system_wiring_contract(products[0], validation)
 
 
-def check_harness_interface_contract(root: Path, config: project_models.ProjectConfig) -> None:
+def check_harness_interface_contract(
+    root: Path,
+    config: project_models.ProjectConfig,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
+) -> None:
     """Resolve a harness-interface project to its one typed product contract."""
     validation: project_models.ProjectValidationContract = config.validation
     if not isinstance(validation, project_models.HarnessInterfaceValidationContract):
         raise TypeError("Harness interface check requires a harness_interface configuration")
-    repository = load_repository(root, (config.project_id,))
+    repository = _load_product_view_repository(root, config, project_configuration_selection)
     if repository.issues:
         raise ValueError(f"Product policy failed: {repository.issues}")
     products = tuple(
@@ -736,78 +683,3 @@ def check_harness_interface_contract(root: Path, config: project_models.ProjectC
             f"Harness interface must reference exactly one indexed product: {validation.product_id}"
         )
     validate_harness_interface_contract(products[0], validation)
-
-
-def check_project_netlist(root: Path, project_id: str, path: Path) -> NetlistIdentityReport:
-    """Verify actual exported KiCad PART_ID fields against typed product records."""
-    repository = load_repository(root, (project_id,))
-    if repository.issues:
-        raise ValueError(f"Product policy failed: {repository.issues}")
-    bindings = tuple(
-        assembly
-        for product in repository.products
-        for assembly in product.assemblies
-        if assembly.project_id == project_id
-    )
-    project = repository.projects[project_id]
-    if not bindings and not project.component_identity.required:
-        return NetlistIdentityReport(
-            status="NOT_APPLICABLE", reason="Project does not require component identity"
-        )
-    tree = ET.parse(path).getroot()
-    components: dict[str, Mapping[str, str]] = {}
-    for component in tree.findall("./components/comp"):
-        reference = component.attrib["ref"]
-        if reference in components:
-            raise ValueError(f"Duplicate KiCad reference {reference}")
-        fields = tuple(component.findall("./fields/field"))
-        names = tuple(field.attrib["name"] for field in fields)
-        if len(set(names)) != len(names):
-            raise ValueError(f"Duplicate KiCad fields at {reference}")
-        components[reference] = {field.attrib["name"]: field.text or "" for field in fields}
-    if project.component_identity.required:
-        config: project_models.ProjectConfig = load_config(root, project.config)
-        validation: project_models.ProjectValidationContract = config.validation
-        if isinstance(
-            validation,
-            (project_models.PcbValidationContract, project_models.SchematicValidationContract),
-        ):
-            expected_parts = {
-                ref: component.part_id for ref, component in validation.components.items()
-            }
-            if set(components) != set(expected_parts):
-                raise ValueError("KiCad and project component inventories differ")
-            for reference, identifier in expected_parts.items():
-                if identifier is None or components[reference].get("PART_ID") != identifier:
-                    raise ValueError(f"KiCad PART_ID mismatch: {reference}, expected {identifier}")
-        actual_ids = {fields.get("PART_ID") for fields in components.values()}
-        if not components or actual_ids != set(project.component_identity.part_ids):
-            raise ValueError("KiCad PART_ID inventory differs from the standalone project")
-        for reference, fields in components.items():
-            part = repository.parts.get(fields.get("PART_ID", ""))
-            if part is None:
-                raise ValueError(f"Unknown KiCad PART_ID at {reference}")
-            if part.status is PartStatus.APPROVED and (
-                fields.get("Manufacturer") != part.manufacturer or fields.get("MPN") != part.mpn
-            ):
-                raise ValueError(f"KiCad Manufacturer/MPN mismatch: {reference}")
-    for assembly in bindings:
-        expected = {member.ref: member.item for member in assembly.members}
-        if set(components) != set(expected):
-            raise ValueError("KiCad and product instance inventories differ")
-        for reference, identifier in expected.items():
-            if components[reference].get("PART_ID") != identifier:
-                raise ValueError(f"KiCad PART_ID mismatch: {reference}, expected {identifier}")
-            part = repository.parts[identifier]
-            if part.status is PartStatus.APPROVED:
-                for field_name, expected_value in (
-                    ("Manufacturer", part.manufacturer),
-                    ("MPN", part.mpn),
-                ):
-                    if components[reference].get(field_name) != expected_value:
-                        raise ValueError(f"KiCad {field_name} mismatch: {reference}")
-    return NetlistIdentityReport(
-        status="PASS",
-        assemblies=tuple(sorted(assembly.id for assembly in bindings)),
-        components=len(components),
-    )

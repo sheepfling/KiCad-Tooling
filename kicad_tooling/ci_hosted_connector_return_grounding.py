@@ -119,6 +119,15 @@ def verify_db9_return_contracts(
             for reference in range(1, 5)
         ),
     )
+    partial_grounding = GroundingAnalysis(
+        basis="Synthetic partial DB9 pinout covers pin 7 but omits pin 9",
+        domains=(
+            GroundDomain(
+                net="COMMON_RETURN",
+                pins=tuple(f"J{reference}.7" for reference in range(1, 5)),
+            ),
+        ),
+    )
     grounding_cases = (
         (
             "common-fault",
@@ -128,6 +137,8 @@ def verify_db9_return_contracts(
             {
                 "grounding/COMMON_RETURN": "FAIL",
                 "grounding/component-coverage": "PASS",
+                "grounding/return-component-pin-role-evidence": "PASS",
+                "grounding/return-pin-coverage": "PASS",
                 "grounding/return-net-review": "FAIL",
             },
         ),
@@ -139,6 +150,8 @@ def verify_db9_return_contracts(
             {
                 "grounding/COMMON_RETURN": "PASS",
                 "grounding/component-coverage": "PASS",
+                "grounding/return-component-pin-role-evidence": "PASS",
+                "grounding/return-pin-coverage": "PASS",
             },
         ),
         (
@@ -149,6 +162,8 @@ def verify_db9_return_contracts(
             {
                 **{f"grounding/RETURN_PORT_{reference}": "PASS" for reference in range(1, 5)},
                 "grounding/component-coverage": "PASS",
+                "grounding/return-component-pin-role-evidence": "PASS",
+                "grounding/return-pin-coverage": "PASS",
                 "grounding/return-net-review": "PASS",
             },
         ),
@@ -160,6 +175,20 @@ def verify_db9_return_contracts(
             {
                 **{f"grounding/RETURN_PORT_{reference}": "FAIL" for reference in range(1, 5)},
                 "grounding/component-coverage": "PASS",
+                "grounding/return-component-pin-role-evidence": "PASS",
+                "grounding/return-pin-coverage": "PASS",
+            },
+        ),
+        (
+            "partial-coverage",
+            partial_grounding,
+            "four-db9-control",
+            "partial-pinout",
+            {
+                "grounding/COMMON_RETURN": "FAIL",
+                "grounding/component-coverage": "PASS",
+                "grounding/return-component-pin-role-evidence": "PASS",
+                "grounding/return-pin-coverage": "FAIL",
             },
         ),
     )

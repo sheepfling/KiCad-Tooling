@@ -14,11 +14,22 @@ from .digital_peer_voltage_analysis import (
     unambiguous_voltage_named_supply,
 )
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
-from .digital_peer_voltage_types import DigitalPeerPinAssignmentIndex, VoltageNamedRail
+from .digital_peer_voltage_types import (
+    DigitalPeerPinAssignmentIndex,
+    DigitalPeerVoltageLintContext,
+    VoltageNamedRail,
+)
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .power_gpio_control_voltage_candidate_evidence import (
+    RULE_ID,
+    GpioControlVoltageCandidate,
+    GpioControlVoltageCandidateSource,
+)
 from .return_nets import is_return_like_net_name
 
-RULE_ID = "power.gpio_to_control_input_voltage_review"
+__all__ = ["RULE_ID", "gpio_to_control_input_voltage_candidates"]
+
 _GPIO_OUTPUT_FUNCTION = re.compile(r"^(?:(?:GPIO|IO)\d*|P[A-Z]\d+)$", re.IGNORECASE)
 
 
@@ -56,6 +67,9 @@ def _is_exactly_mapped(
 def gpio_to_control_input_voltage_candidates(
     observed: NetlistContract,
     analysis: DigitalPeerVoltageAnalysis | None = None,
+    *,
+    netlist_sha256: Digest | None = None,
+    voltage_context: DigitalPeerVoltageLintContext | None = None,
 ) -> tuple[Candidate, ...]:
     """Flag direct GPIO-to-control links with differing explicit supply labels."""
     assignments = pin_assignment_index(observed)
@@ -132,47 +146,19 @@ def gpio_to_control_input_voltage_candidates(
                 ):
                     continue
 
-                rail_relation = (
-                    "output_higher"
-                    if output_rail.voltage_v > input_rail.voltage_v
-                    else "output_lower"
-                )
-
                 candidates.append(
-                    Candidate(
-                        rule_id=RULE_ID,
-                        subject=(
-                            f"{output_pin} -> {input_pin}: GPIO-to-control voltage-domain review"
-                        ),
-                        message=(
-                            "A direct GPIO output is assigned to a named reset, enable, or boot "
-                            "control input, and the endpoint components have different explicit "
-                            "supply-label values. Review output-high range, receiver VIH and "
-                            "absolute-maximum limits, and power-off conditions. Rail names do not "
-                            "establish actual voltage, output range, input tolerance, or "
-                            "incompatibility; this prompt does not require level translation. A "
-                            "complete exact digital-peer voltage map is evaluated separately."
-                        ),
-                        evidence={
-                            "signal_net": (net,),
-                            "GPIO_output": (
-                                (
-                                    f"{output_pin}: {output_function} ("
-                                    f"{assignments.symbols_by_reference_key[output_key]})"
-                                ),
-                            ),
-                            "control_input": (
-                                (
-                                    f"{input_pin}: {input_function} ("
-                                    f"{assignments.symbols_by_reference_key[input_key]})"
-                                ),
-                            ),
-                            "output_supply_label": (
-                                f"{output_rail.net}: {output_rail.voltage_v} V",
-                            ),
-                            "input_supply_label": (f"{input_rail.net}: {input_rail.voltage_v} V",),
-                            "supply_label_relation": (rail_relation,),
-                        },
+                    GpioControlVoltageCandidate.from_source_evidence(
+                        GpioControlVoltageCandidateSource(
+                            observed=observed,
+                            analysis=analysis,
+                            voltage_context=voltage_context,
+                            netlist_sha256=netlist_sha256,
+                            signal_net=net,
+                            output_pin=output_pin,
+                            input_pin=input_pin,
+                            output_rail=output_rail,
+                            input_rail=input_rail,
+                        )
                     )
                 )
 

@@ -59,7 +59,7 @@ def read_file_content(
             offset=offset,
             note="Content is not exposed for this file type or size; metadata only.",
         )
-    data, _ = read_regular_bytes(path, MAX_TEXT_BYTES)
+    data = read_regular_bytes(path, MAX_TEXT_BYTES).content
     digest = hashlib.sha256(data).hexdigest()
     try:
         text = data.decode("utf-8")

@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import ast
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
-from tests.lint_architecture_support import IMPLEMENTATION_MAX_LINES, REPO_ROOT, line_count
+from tests.lint_architecture_support import (
+    IMPLEMENTATION_MAX_LINES,
+    REPO_ROOT,
+    line_count,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -44,3 +50,43 @@ def test_rule_has_a_small_theme_owner_and_reuses_explicit_voltage_parsing() -> N
         in rule.implementation_refs
     )
     assert all(size < IMPLEMENTATION_MAX_LINES for size in sizes.values()), sizes
+
+
+def test_component_supply_domain_uses_the_shared_occurrence_projection() -> None:
+    path = REPO_ROOT / "kicad_tooling/hwrepo/component_power_input_domains.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    imports = {
+        alias.name
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module == "netlist_pin_assignments"
+        for alias in node.names
+    }
+    assert {
+        "NetlistPinNetAssignmentsByPin",
+        "netlist_pin_net_assignments",
+    } <= imports
+
+    scan = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "same_voltage_power_inputs_on_different_nets"
+    )
+    assert any(
+        isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "assignments"
+        and isinstance(node.annotation, ast.Name)
+        and node.annotation.id == "NetlistPinNetAssignmentsByPin"
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "netlist_pin_net_assignments"
+        for node in ast.walk(scan)
+    )
+    assert not any(
+        isinstance(node, ast.Attribute)
+        and node.attr == "nets"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "observed"
+        for node in ast.walk(scan)
+    )

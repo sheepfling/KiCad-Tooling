@@ -141,6 +141,7 @@ def test_coverage_marks_missing_usb_endpoints_and_incomplete_groups() -> None:
     legacy_payload.pop("endpoint_groups")
     legacy_payload.pop("path_entries")
     legacy_payload.pop("unsupported_multi_pin_paths")
+    legacy_payload.pop("candidate_sources")
     legacy = UsbPeerReferenceCoverageReport.model_validate(legacy_payload)
     assert (legacy.endpoint_groups) is None
     assert (legacy.path_entries) is None

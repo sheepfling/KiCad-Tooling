@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .can_signal_functions import can_signal_role_and_channel
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_net_index
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +29,7 @@ def unconnected_can_direction_pins(
     inventory, and one uniquely assigned pair member avoids prompting for
     entirely open, ambiguous, or multi-net channels.
     """
-    assignments: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            assignments.setdefault(pin.casefold(), set()).add(net)
+    pin_nets = netlist_pin_net_index(observed)
 
     component_references = {reference.casefold() for reference in observed.components}
     dnp_references = {reference.casefold() for reference in observed.dnp_components}
@@ -76,8 +74,8 @@ def unconnected_can_direction_pins(
         if len(tx_pins) != 1 or len(rx_pins) != 1:
             continue
         (tx_pin, tx_function), (rx_pin, rx_function) = tx_pins[0], rx_pins[0]
-        tx_nets = assignments.get(tx_pin.casefold(), set())
-        rx_nets = assignments.get(rx_pin.casefold(), set())
+        tx_nets = pin_nets.get(tx_pin.casefold(), set())
+        rx_nets = pin_nets.get(rx_pin.casefold(), set())
         if len(tx_nets) == 1 and not rx_nets:
             found.append(
                 UnconnectedCanDirectionPin(

@@ -5,10 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 
 from .contracts import read_model, repo_path
-from .discovery import load_config, load_registry
+from .discovery import load_registry
 from .evidence import digest
 from .layout import CONFIG_NAME, layout
 from .model_population import validate_shared_model_roots
@@ -18,11 +17,18 @@ from .model_population_sources import (
 )
 from .model_primitives import Digest, Identifier, RepositoryPath
 from .part_catalog_models import PartRecord, PartsCatalog, PartStatus
-from .parts_workflow import preferences_path, selected_project
-from .project_models import ProjectManifest
+from .parts_workflow import preferences_path
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .project_source_hashes import hash_project_sources
-from .purchasing import is_placeholder_purchase_identity, safe_spreadsheet_cell
-from .source_state_models import SourcePreconditionInventory
+from .purchasing import is_placeholder_purchase_identity
+from .purchasing_review_csv import safe_spreadsheet_cell
+from .source_state_models import (
+    SourcePreconditionInventory,
+    freeze_source_precondition_inventory,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,18 +37,31 @@ class PartCadSourceSnapshot:
 
     project_id: Identifier
     preconditions: SourcePreconditionInventory
+    project_configuration_sources: ProjectConfigurationSources | None = None
 
     def __post_init__(self) -> None:
+        if (
+            self.project_configuration_sources is not None
+            and self.project_configuration_sources.project.id != self.project_id
+        ):
+            raise ValueError("Part CAD source snapshot configuration belongs to another project")
         object.__setattr__(
             self,
             "preconditions",
-            MappingProxyType(dict(sorted(self.preconditions.items()))),
+            freeze_source_precondition_inventory(dict(sorted(self.preconditions.items()))),
         )
 
 
-def read_parts_catalog(root: Path) -> PartsCatalog:
+def read_parts_catalog(
+    root: Path,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> PartsCatalog:
     """Read the unique-ID parts catalog used by the picker and CAD selectors."""
-    registry = load_registry(root)
+    registry = (
+        load_registry(root)
+        if project_configuration_sources is None
+        else project_configuration_sources.registry.registry
+    )
     catalog = read_model(repo_path(root, registry.catalogs.parts), PartsCatalog)
     if len({part.id for part in catalog.parts}) != len(catalog.parts):
         raise ValueError(
@@ -74,15 +93,27 @@ def part_candidate_problem(part: PartRecord) -> str | None:
 
 
 def resolve_part_cad_model(
-    root: Path, project_id: Identifier, part: PartRecord
+    root: Path,
+    project_id: Identifier,
+    part: PartRecord,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ModelSourceResolution:
     """Resolve the reviewed model and its manifest input slot for one catalog part."""
-    project = selected_project(root, project_id)
+    configuration_sources = project_configuration_sources or capture_project_configuration_by_id(
+        root, project_id
+    )
+    if configuration_sources.project.id != project_id:
+        raise ValueError("Part CAD model resolution belongs to another project")
+    project = configuration_sources.project
     manifest_path = repo_path(root, project.config)
-    manifest = read_model(manifest_path, ProjectManifest)
+    manifest = configuration_sources.entry.manifest
     if part.cad is None:
         raise ValueError(f"{part.id}: reviewed CAD metadata is missing")
-    validate_shared_model_roots(root, load_registry(root), manifest)
+    validate_shared_model_roots(
+        root,
+        configuration_sources.registry.registry,
+        manifest,
+    )
     return resolve_model_source_path(
         root,
         manifest_path.parent,
@@ -92,16 +123,25 @@ def resolve_part_cad_model(
     )
 
 
-def capture_part_cad_source_snapshot(root: Path, project_id: Identifier) -> PartCadSourceSnapshot:
+def capture_part_cad_source_snapshot(
+    root: Path,
+    project_id: Identifier,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> PartCadSourceSnapshot:
     """Capture project, policy, and eligible model sources, including absent inputs."""
     root = root.resolve()
-    registry = load_registry(root)
-    project = selected_project(root, project_id)
-    config = load_config(root, project.config)
+    configuration_sources = project_configuration_sources or capture_project_configuration_by_id(
+        root, project_id
+    )
+    if configuration_sources.project.id != project_id:
+        raise ValueError("Part CAD source capture belongs to another project")
+    configuration_sources.require_current(root, label="Part CAD project configuration")
+    registry = configuration_sources.registry.registry
+    project = configuration_sources.project
+    config = configuration_sources.config
     result: dict[RepositoryPath, Digest | None] = dict(
         hash_project_sources(root, config.source_roots)
     )
-    manifest = read_model(repo_path(root, project.config), ProjectManifest)
     names: set[RepositoryPath] = {
         layout(root).discovery,
         registry.catalogs.parts,
@@ -110,7 +150,7 @@ def capture_part_cad_source_snapshot(root: Path, project_id: Identifier) -> Part
         registry.catalogs.interfaces,
         registry.catalogs.release_policies,
         project.config,
-        (Path(project.config).parent / manifest.checks).as_posix(),
+        configuration_sources.config_document.test_contract.source.path,
         CONFIG_NAME,
     }
     # Shared model review consumes every registered project manifest.
@@ -122,15 +162,25 @@ def capture_part_cad_source_snapshot(root: Path, project_id: Identifier) -> Part
 
     # Candidate model assets are part of the selection contract and already
     # belong to one of the declared source roots.
-    for part in read_parts_catalog(root).parts:
+    for part in read_parts_catalog(root, configuration_sources).parts:
         if part_candidate_problem(part) is not None:
             continue
         try:
-            path, _, _, _ = resolve_part_cad_model(root, project_id, part)
+            path, _, _, _ = resolve_part_cad_model(
+                root,
+                project_id,
+                part,
+                configuration_sources,
+            )
         except ValueError:
             continue
         result[path.relative_to(root).as_posix()] = digest(path)
-    return PartCadSourceSnapshot(project_id=project_id, preconditions=result)
+    configuration_sources.require_current(root, label="Part CAD project configuration")
+    return PartCadSourceSnapshot(
+        project_id=project_id,
+        preconditions=result,
+        project_configuration_sources=configuration_sources,
+    )
 
 
 def require_part_cad_source_snapshot_current(
@@ -141,7 +191,11 @@ def require_part_cad_source_snapshot_current(
     """Reject cross-project, stale, or incomplete preconditions before CAD edits."""
     if expected.project_id != project_id:
         raise ValueError("CAD source snapshot belongs to another project")
-    current = capture_part_cad_source_snapshot(root, project_id)
+    configuration_sources = expected.project_configuration_sources or (
+        capture_project_configuration_by_id(root, project_id)
+    )
+    configuration_sources.require_current(root, label="Part CAD project configuration")
+    current = capture_part_cad_source_snapshot(root, project_id, configuration_sources)
     if current.preconditions == expected.preconditions:
         return
     changed = sorted(
@@ -162,18 +216,31 @@ def require_part_cad_preconditions_current(
     root: Path,
     project_id: Identifier,
     preconditions: SourcePreconditionInventory,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> None:
     """Validate a persisted plan's map using the project-bound snapshot contract."""
+    configuration_sources = project_configuration_sources or capture_project_configuration_by_id(
+        root, project_id
+    )
     require_part_cad_source_snapshot_current(
         root,
         project_id,
-        part_cad_snapshot_from_preconditions(project_id, preconditions),
+        part_cad_snapshot_from_preconditions(
+            project_id,
+            preconditions,
+            configuration_sources,
+        ),
     )
 
 
 def part_cad_snapshot_from_preconditions(
     project_id: Identifier,
     preconditions: Mapping[RepositoryPath, Digest | None],
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> PartCadSourceSnapshot:
     """Bind a persisted plan's legacy map fields to the internal snapshot contract."""
-    return PartCadSourceSnapshot(project_id=project_id, preconditions=preconditions)
+    return PartCadSourceSnapshot(
+        project_id=project_id,
+        preconditions=preconditions,
+        project_configuration_sources=project_configuration_sources,
+    )

@@ -162,6 +162,16 @@ def test_voltage_compatibility_uses_authored_limits_and_exact_native_pins() -> N
     assert checks[scl_id].status == "PASS"
     assert "exact native symbol, footprint, pin inventory" in checks[sda_id].detail
 
+    casefolded_nets = {
+        "i2c_sda" if net == "I2C_SDA" else net: tuple(
+            "u1.1" if pin == "U1.1" else pin for pin in pins
+        )
+        for net, pins in observed.nets.items()
+    }
+    casefolded_netlist = observed.model_copy(update={"nets": casefolded_nets})
+    casefolded_checks = _checks(specification, casefolded_netlist)
+    assert casefolded_checks[sda_id].status == "PASS"
+
     excessive_rail = _checks(i2c_pullup_voltage_requirement(maximum_input_voltage_v=3.2), observed)
     assert excessive_rail[sda_id].status == "FAIL"
     assert "maximum 3.3 V exceeds U1.1 maximum bus voltage 3.2 V" in excessive_rail[sda_id].detail

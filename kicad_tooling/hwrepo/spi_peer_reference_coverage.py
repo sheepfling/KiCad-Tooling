@@ -2,29 +2,28 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Literal
 
-from .design_lint_finding_models import DesignLintRuleOverride
-from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
 from .spi_peer_reference_models import (
     SpiClockPeerCoverage,
+    SpiPeerReferenceCandidateSource,
     SpiPeerReferenceCoverageReport,
+    SpiPeerReferenceEndpointEvidence,
+    SpiPeerReferencePinEvidence,
 )
-from .spi_peer_reference_scan import SpiPeerReferenceScan
+from .spi_peer_reference_scan import SpiClockPeerBus, SpiPeerReferenceScan
 
 
 def spi_peer_reference_coverage(
     scan: SpiPeerReferenceScan,
-    default_modes: Mapping[DesignLintRuleId, Literal["review", "block", "off"]],
-    overrides: Mapping[str, DesignLintRuleOverride],
+    rule_modes: DesignLintRuleModeIndex,
     netlist_sha256: str,
     candidate_clock_keys: frozenset[str] | None = None,
 ) -> SpiPeerReferenceCoverageReport:
     """Count shared-clock applicability and component-peer duplicate coverage."""
     rule_id: Literal["bus.spi_peer_reference_review"] = "bus.spi_peer_reference_review"
-    mode = overrides.get(rule_id)
-    resolved_mode = default_modes[rule_id] if mode is None else mode.mode
+    resolved_mode = rule_modes.mode_for(rule_id)
     entries = tuple(
         SpiClockPeerCoverage(
             clock_net=bus.clock_net,
@@ -73,6 +72,12 @@ def spi_peer_reference_coverage(
         if incomplete_count
         else "EVALUATED"
     )
+    candidate_sources = tuple(
+        _candidate_source(bus)
+        for bus in scan.buses
+        if bus.disposition in {"SPLIT_REFERENCE_REVIEW", "PARTIAL_SPLIT_REFERENCE_REVIEW"}
+        and (candidate_clock_keys is None or bus.clock_net.casefold() in candidate_clock_keys)
+    )
     return SpiPeerReferenceCoverageReport(
         rule_id=rule_id,
         status=status,
@@ -88,4 +93,41 @@ def spi_peer_reference_coverage(
             item.disposition == "COMPONENT_PEER_REVIEW_COVERS" for item in entries
         ),
         entries=entries,
+        candidate_sources=candidate_sources,
+    )
+
+
+def _candidate_source(bus: SpiClockPeerBus) -> SpiPeerReferenceCandidateSource:
+    """Retain exact endpoint assignments for one split-reference SPI clock."""
+    if bus.disposition == "SPLIT_REFERENCE_REVIEW":
+        disposition: Literal["SPLIT_REFERENCE_REVIEW", "PARTIAL_SPLIT_REFERENCE_REVIEW"] = (
+            "SPLIT_REFERENCE_REVIEW"
+        )
+    elif bus.disposition == "PARTIAL_SPLIT_REFERENCE_REVIEW":
+        disposition = "PARTIAL_SPLIT_REFERENCE_REVIEW"
+    else:
+        raise ValueError("SPI source rows require a reportable split-reference candidate")
+    return SpiPeerReferenceCandidateSource(
+        clock_net=bus.clock_net,
+        endpoints=tuple(
+            SpiPeerReferenceEndpointEvidence(
+                reference=endpoint.reference,
+                clock_pin=endpoint.clock_pin,
+                clock_type=endpoint.clock_type,
+                clock_net=endpoint.clock_net,
+                reference_net=endpoint.reference_net,
+                reference_pins=tuple(
+                    SpiPeerReferencePinEvidence(
+                        pin=pin.pin,
+                        function=pin.function,
+                        electrical_type=pin.electrical_type,
+                        net=pin.net,
+                    )
+                    for pin in endpoint.reference_pins
+                ),
+            )
+            for endpoint in bus.endpoints
+        ),
+        incomplete_references=bus.incomplete_references,
+        disposition=disposition,
     )

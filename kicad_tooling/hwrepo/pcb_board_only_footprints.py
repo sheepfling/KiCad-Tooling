@@ -5,6 +5,7 @@ from __future__ import annotations
 from .netlist_contract_models import NetlistContract
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprint
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_snapshot_schema import PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS
 
 
 def board_only_pcb_footprints(
@@ -12,8 +13,10 @@ def board_only_pcb_footprints(
     snapshot: PcbConnectivitySnapshot,
 ) -> tuple[PcbBoardOnlyFootprint, ...]:
     """Return native PCB footprint references with no case-insensitive netlist match."""
-    if snapshot.schema_version not in {"12", "13", "14", "15"}:
-        raise ValueError("Board-only PCB footprint review requires snapshot schema 12, 13, or 14")
+    if snapshot.schema_version not in PCB_COMPONENT_INVENTORY_SNAPSHOT_SCHEMAS:
+        raise ValueError(
+            "Board-only PCB footprint review requires supported snapshot schema 12 through 18"
+        )
 
     schematic_references = {reference.casefold() for reference in netlist.components}
     if len(schematic_references) != len(netlist.components):

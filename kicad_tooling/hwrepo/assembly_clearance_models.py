@@ -16,6 +16,10 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_source_artifact_hash_indexes,
+)
 
 
 class AssemblyFreeSpaceBox(StrictModel):
@@ -43,7 +47,7 @@ class AssemblyClearanceContract(StrictModel):
 
 
 class AssemblyClearanceReport(StrictModel):
-    """Box margins and surface gap; solid enclosure fit remains unassessed."""
+    """Box, surface, and bounded solid-containment evidence without fit certification."""
 
     schema_version: Literal["1"] = "1"
     lane: Literal["MECHANICAL_BOX_CLEARANCE"] = "MECHANICAL_BOX_CLEARANCE"
@@ -56,6 +60,7 @@ class AssemblyClearanceReport(StrictModel):
         "LOW_CLEARANCE",
         "BOX_INTERFERENCE",
         "MESH_SURFACE_INTERSECTION",
+        "ENCLOSURE_SOLID_INTERFERENCE",
         "LOW_SURFACE_GAP",
         "UNASSESSED",
     ]
@@ -67,7 +72,7 @@ class AssemblyClearanceReport(StrictModel):
     placement_contract_sha256: Digest
     board_glb_sha256: Digest
     enclosure_glb_sha256: Digest | None = None
-    source_hashes: Mapping[RepositoryPath, Digest]
+    source_hashes: SerializedPathDigestInventory
     free_space: AssemblyFreeSpaceBox
     required_margin_mm: NonNegativeMeasure
     face_margins_mm: Mapping[str, FiniteMeasure] = Field(default_factory=dict)
@@ -75,10 +80,19 @@ class AssemblyClearanceReport(StrictModel):
     referenced_vertices: int = 0
     surface_status: Literal["INTERSECTING", "SEPARATED", "UNASSESSED"] = "UNASSESSED"
     surface_gap_mm: NonNegativeMeasure | None = None
+    solid_containment_status: Literal["BOARD_INSIDE_SOLID", "BOARD_OUTSIDE_SOLID", "UNASSESSED"] = (
+        "UNASSESSED"
+    )
+    solid_enclosure_components: int = 0
+    solid_board_components: int = 0
     board_triangles: int = 0
     enclosure_triangles: int = 0
     surface_pairs_tested: int = 0
     first_surface_intersection: tuple[int, int] | None = None
     issues: tuple[NonEmptyText, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> AssemblyClearanceReport:
+        return freeze_source_artifact_hash_indexes(self)

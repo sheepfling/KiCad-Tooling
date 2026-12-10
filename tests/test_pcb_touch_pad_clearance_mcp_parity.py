@@ -15,6 +15,9 @@ from kicad_tooling import design_lint as design_lint_cli
 from kicad_tooling.hwrepo import design_lint_project_inspection
 from kicad_tooling.hwrepo.contracts import parse_model_text, read_model, write_model
 from kicad_tooling.hwrepo.design_lint_pcb_coverage_common import map_sha256
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_result import (
+    PcbGeometryCoverageReports,
+)
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -34,11 +37,13 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.hwrepo.pcb_component_inventory_models import (
     PcbComponentInventoryCoverageReport,
 )
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaCoverageReport
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageEntry,
     PcbTouchPadClearanceCoverageReport,
     PcbTouchPadClearanceMap,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import ProjectConfigurationSources
 from tests.mcp_parity_support import semantic_design_lint_report
 from tests.pcb_touch_pad_clearance_support import (
     FOOTPRINT,
@@ -124,7 +129,18 @@ def _touch_coverage(
 
 
 def _install_geometry_scan(monkeypatch, *, measured_clearance_nm: int) -> None:
-    def scan(root, config, coach, policy, native_summary):
+    def scan(
+        root,
+        config,
+        coach,
+        policy,
+        native_summary,
+        *,
+        policy_indexes=None,
+        project_configuration_sources: ProjectConfigurationSources | None = None,
+    ):
+        assert project_configuration_sources is not None
+        assert project_configuration_sources.config == config
         authored = policy.pcb_touch_pad_clearance_map
         assert authored is not None
         override = next(
@@ -132,16 +148,16 @@ def _install_geometry_scan(monkeypatch, *, measured_clearance_nm: int) -> None:
             None,
         )
         mode = "review" if override is None else override.mode
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            PcbRfModuleAntennaCoverageReport(),
-            _touch_coverage(
+        return PcbGeometryCoverageReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_antenna=PcbRfModuleAntennaCoverageReport(),
+            touch_pad_clearance=_touch_coverage(
                 root,
                 config,
                 coach,
@@ -149,7 +165,8 @@ def _install_geometry_scan(monkeypatch, *, measured_clearance_nm: int) -> None:
                 measured_clearance_nm=measured_clearance_nm,
                 mode=mode,
             ),
-            PcbComponentInventoryCoverageReport(),
+            component_inventory=PcbComponentInventoryCoverageReport(),
+            thermal_via=PcbThermalViaCoverageReport(),
         )
 
     monkeypatch.setattr(design_lint_project_inspection, "scan_pcb_geometry", scan)

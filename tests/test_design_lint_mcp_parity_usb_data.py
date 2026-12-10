@@ -373,6 +373,14 @@ class _DesignLintMcpParityUsbDataCases(McpParityHarness):
                 ["J1 / U1: unmapped USB multi-pin topology port 1 (U2)"],
             )
             self.assertEqual(
+                topology_findings[0].evidence["connector_reference_net"],
+                ("USB_GND",),
+            )
+            self.assertEqual(
+                topology_findings[0].evidence["PHY_reference_net"],
+                ("BOARD_GND",),
+            )
+            self.assertEqual(
                 unmapped.usb_peer_reference_coverage.supported_data_path_count,
                 0,
             )

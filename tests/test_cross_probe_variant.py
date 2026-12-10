@@ -71,7 +71,12 @@ def test_variant_observation_copies_and_freezes_its_reference_maps() -> None:
 
 
 def _variant_files(
-    root: Path, variant: str, netlist: bytes, fitted: str
+    root: Path,
+    variant: str,
+    netlist: bytes,
+    fitted: str,
+    *,
+    include_unresolved_fitted: bool = True,
 ) -> PcbVariantPopulationEvidence:
     config = load_config(root, "examples/projects/controller/project.json")
     directory = root / "build/design-lint/variant-evidence"
@@ -80,9 +85,14 @@ def _variant_files(
     netlist_path = directory / f"{token}.netlist.xml"
     netlist_path.write_bytes(netlist)
     all_path = directory / f"{token}.board-all.csv"
-    all_path.write_text("Ref,Val\nR1,1k\nR2,2k\nJ9,header\n", encoding="utf-8")
+    all_rows = ["Ref,Val", "R1,1k", "R2,2k"]
+    fitted_rows = ["Ref,Val", f"{fitted},1k"]
+    if include_unresolved_fitted:
+        all_rows.append("J9,header")
+        fitted_rows.append("J9,header")
+    all_path.write_text("\n".join(all_rows) + "\n", encoding="utf-8")
     fitted_path = directory / f"{token}.board-fitted.csv"
-    fitted_path.write_text(f"Ref,Val\n{fitted},1k\nJ9,header\n", encoding="utf-8")
+    fitted_path.write_text("\n".join(fitted_rows) + "\n", encoding="utf-8")
     commands: list[Path] = []
     for label, source, target, kind in (
         ("netlist", ".kicad_sch", netlist_path, ("sch", "export", "netlist")),
@@ -134,7 +144,13 @@ def _variant_files(
     )
 
 
-def _inputs(root: Path, island: Path) -> tuple[Path, Path, Path]:
+def build_named_variant_inputs(
+    root: Path,
+    island: Path,
+    *,
+    include_unresolved_fitted: bool = True,
+    incomplete_capture: bool = False,
+) -> tuple[Path, Path, Path]:
     project = island / "kicad/controller.kicad_pro"
     document = json.loads(project.read_text(encoding="utf-8"))
     document.setdefault("schematic", {})["variants"] = [
@@ -156,8 +172,20 @@ def _inputs(root: Path, island: Path) -> tuple[Path, Path, Path]:
         b'<comp ref="R1"><value>',
         b'<comp ref="R1"><property name="dnp"/><value>',
     ).replace(b"resistor-1k", b"resistor-alt")
-    standard_evidence = _variant_files(root, "STANDARD", standard, "R1")
-    alternate_evidence = _variant_files(root, "ALT", alternate, "R2")
+    standard_evidence = _variant_files(
+        root,
+        "STANDARD",
+        standard,
+        "R1",
+        include_unresolved_fitted=include_unresolved_fitted,
+    )
+    alternate_evidence = _variant_files(
+        root,
+        "ALT",
+        alternate,
+        "R2",
+        include_unresolved_fitted=include_unresolved_fitted,
+    )
     directory = root / "build/design-lint/variant-evidence"
     probe = directory / "probe.py"
     probe.write_text("# retained native probe\n", encoding="utf-8")
@@ -173,7 +201,7 @@ def _inputs(root: Path, island: Path) -> tuple[Path, Path, Path]:
         ),
     )
     coverage = PcbVariantPopulationCoverage(
-        status="COMPLETE",
+        status="BLOCKED" if incomplete_capture else "COMPLETE",
         project_path=project.relative_to(root).as_posix(),
         project_sha256=current[project.relative_to(root).as_posix()],
         schematic_path=Path(config.project).with_suffix(".kicad_sch").as_posix(),
@@ -189,6 +217,7 @@ def _inputs(root: Path, island: Path) -> tuple[Path, Path, Path]:
         board_variant_command_path=probe_command.relative_to(root).as_posix(),
         board_variant_command_sha256=digest(probe_command),
         evidence=(standard_evidence, alternate_evidence),
+        issue="Synthetic native population evidence is incomplete." if incomplete_capture else None,
     )
     lint_path = directory / "report.json"
     write_model(
@@ -200,7 +229,9 @@ def _inputs(root: Path, island: Path) -> tuple[Path, Path, Path]:
             netlist_sha256=digest(native.parent / "netlist.xml"),
             native_summary=native.relative_to(root).as_posix(),
             pcb_component_inventory=PcbComponentInventoryCoverageReport(
-                variant_population=coverage
+                board_path=coverage.board_path,
+                board_sha256=coverage.board_sha256,
+                variant_population=coverage,
             ),
         ),
     )
@@ -218,7 +249,7 @@ def test_named_variants_show_different_population_and_withhold_board_markers(
     tmp_path: Path,
 ) -> None:
     root, island, _ = parity_workspace(tmp_path)
-    parts, findings, _ = _inputs(root, island)
+    parts, findings, _ = build_named_variant_inputs(root, island)
     standard = build_cross_probe(root, "controller", parts, findings, assembly_variant="STANDARD")
     alternate = build_cross_probe(root, "controller", parts, findings, assembly_variant="ALT")
     assert standard.variant_scope == alternate.variant_scope == "NAMED_OBSERVED"
@@ -239,11 +270,21 @@ def test_named_variants_show_different_population_and_withhold_board_markers(
         read_model(Path(alternate.output_directory) / "cross-probe.json", CrossProbeReport)
         == alternate
     )
+    assert standard.variant_evidence_sha256
+    assert alternate.variant_evidence_sha256
+    for report in (standard, alternate):
+        assert not isinstance(report.source_hashes, dict)
+        assert not isinstance(report.variant_evidence_sha256, dict)
+        assert not isinstance(report.artifacts_sha256, dict)
+        with pytest.raises(TypeError):
+            report.variant_evidence_sha256["variant/other.csv"] = "a" * 64  # type: ignore[index]
+        with pytest.raises(TypeError):
+            report.artifacts_sha256["other.html"] = "b" * 64  # type: ignore[index]
 
 
 def test_changed_or_missing_variant_evidence_is_rejected(tmp_path: Path) -> None:
     root, island, _ = parity_workspace(tmp_path)
-    parts, findings, lint_path = _inputs(root, island)
+    parts, findings, lint_path = build_named_variant_inputs(root, island)
     with pytest.raises(ValueError, match="No complete native population evidence"):
         build_cross_probe(root, "controller", parts, findings, assembly_variant="UNKNOWN")
     stale = lint_path.parent / "standard.board-fitted.csv"
@@ -256,7 +297,7 @@ def test_selected_native_fitted_reference_can_navigate_when_parts_marks_dnp(
     tmp_path: Path,
 ) -> None:
     root, island, _ = parity_workspace(tmp_path)
-    parts, findings, _ = _inputs(root, island)
+    parts, findings, _ = build_named_variant_inputs(root, island)
     saved = read_model(parts, PurchasingReport)
     assert saved.plan is not None
     components = saved.plan.components
@@ -279,7 +320,7 @@ def test_selected_native_fitted_reference_can_navigate_when_parts_marks_dnp(
 
 def test_retagged_command_with_wrong_native_input_is_rejected(tmp_path: Path) -> None:
     root, island, _ = parity_workspace(tmp_path)
-    parts, findings, lint_path = _inputs(root, island)
+    parts, findings, lint_path = build_named_variant_inputs(root, island)
     lint = read_model(lint_path, DesignLintReport)
     coverage = lint.pcb_component_inventory.variant_population
     selected = coverage.evidence[0]
@@ -315,7 +356,7 @@ def test_retagged_command_with_wrong_native_input_is_rejected(tmp_path: Path) ->
 
 class _VariantParity(McpParityHarness):
     async def _case_variant_cli_mcp(self) -> None:
-        parts, findings, _ = _inputs(self.root, self.island)
+        parts, findings, _ = build_named_variant_inputs(self.root, self.island)
         cli = await self.cli(
             "kicad_tooling.cross_probe",
             CrossProbeReport,
@@ -346,5 +387,6 @@ class _VariantParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_named_variant_cli_mcp_parity() -> None:
     run_mcp_parity(_VariantParity, "_case_variant_cli_mcp")

@@ -31,11 +31,15 @@ SchematicGeometryRuleId = Literal[
     "schematic.free_text_over_symbol_body",
     "schematic.wire_through_symbol_body",
 ]
+SchematicGeometryRuleMode = Literal["review", "block", "off"]
 SchematicGeometryRuleCoverageStatus = Literal["DISABLED", "COMPLETE", "PARTIAL", "UNSUPPORTED"]
+SchematicGeometryRuleValue: TypeAlias = (
+    SchematicGeometryRuleMode | SchematicGeometryRuleCoverageStatus | tuple[NonEmptyText, ...]
+)
 SchematicInstanceReferenceIndex: TypeAlias = Mapping[NonEmptyText, NonEmptyText]
 
 
-def _empty_rule_modes() -> dict[SchematicGeometryRuleId, Literal["review", "block", "off"]]:
+def _empty_rule_modes() -> dict[SchematicGeometryRuleId, SchematicGeometryRuleMode]:
     return {}
 
 
@@ -135,7 +139,7 @@ class SchematicGeometryCoverage(StrictModel):
         "NOT_REQUESTED", "DISABLED", "COMPLETE", "PARTIAL", "UNSUPPORTED", "BLOCKED"
     ] = "NOT_REQUESTED"
     mode: Literal["review", "block", "off"] | None = None
-    rule_modes: Mapping[SchematicGeometryRuleId, Literal["review", "block", "off"]] = Field(
+    rule_modes: Mapping[SchematicGeometryRuleId, SchematicGeometryRuleMode] = Field(
         default_factory=_empty_rule_modes
     )
     rule_coverage: Mapping[SchematicGeometryRuleId, SchematicGeometryRuleCoverageStatus] = Field(
@@ -154,6 +158,25 @@ class SchematicGeometryCoverage(StrictModel):
     finding_count: NonNegativeCount = 0
     unsupported: tuple[NonEmptyText, ...] = ()
     issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def freeze_rule_mappings(self) -> SchematicGeometryCoverage:
+        object.__setattr__(self, "rule_modes", MappingProxyType(dict(self.rule_modes)))
+        object.__setattr__(self, "rule_coverage", MappingProxyType(dict(self.rule_coverage)))
+        object.__setattr__(
+            self,
+            "unsupported_by_rule",
+            MappingProxyType(
+                {rule_id: tuple(issues) for rule_id, issues in self.unsupported_by_rule.items()}
+            ),
+        )
+        return self
+
+    @field_serializer("rule_modes", "rule_coverage", "unsupported_by_rule", mode="plain")
+    def serialize_rule_mappings(
+        self, value: Mapping[SchematicGeometryRuleId, SchematicGeometryRuleValue]
+    ) -> dict[SchematicGeometryRuleId, SchematicGeometryRuleValue]:
+        return dict(value)
 
     @model_validator(mode="after")
     def source_bound_when_scanned(self) -> SchematicGeometryCoverage:

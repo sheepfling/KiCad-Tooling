@@ -24,12 +24,11 @@ from .control_input_checks import control_input_checks
 from .digital_peer_voltages import digital_peer_voltage_checks
 from .electrical import (
     bind_electrical_inputs,
-    grounding_checks,
     load_analysis,
+    pending_sections,
     pin_relationship_checks,
     power_budget_checks,
-    selected_config,
-    simulation_cases,
+    production_pin_connectivity_required,
 )
 from .electrical_bus_evaluation import (
     ElectricalBusEvaluationRequest,
@@ -60,19 +59,33 @@ from .electrical_report_models import (
     ElectricalCheck,
     ElectricalSuiteReport,
 )
+from .electrical_simulation_cases import simulation_cases
 from .electrical_simulation_evaluation import (
     ElectricalSimulationEvaluationRequest,
     evaluate_electrical_simulations,
 )
 from .electrical_simulation_evidence import SimulationVersionObserved
-from .evidence import digest, source_state
+from .evidence import capture_source_state, digest, require_source_state_capture
+from .grounding_connector_return_coverage import (
+    source_bound_grounding_checks,
+)
 from .mosfet_stress import mosfet_stress_checks
 from .netlist_contract_models import NetlistContract
+from .pcb_connectivity_snapshot_io import write_pcb_connectivity_snapshot
 from .pcb_return_path_capture import (
     capture_native_pcb_connectivity_result,
     expected_probe_sha256,
 )
+from .pin_connectivity_coverage import source_bound_connector_pin_connectivity_coverage_check
 from .power_connectivity import power_connectivity_checks
+from .power_connectivity_coverage import (
+    source_bound_power_connectivity_connector_supply_coverage_check,
+)
+from .project_configuration_identity_models import ProjectConfigurationIdentity
+from .project_configuration_sources import (
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
 from .project_models import ProjectKind
 from .rs485_heuristics import rs485_checks
 from .selection import ProjectSelector, resolve_project_ids
@@ -109,22 +122,43 @@ def analyze(
 def analyze_request(
     root: Path,
     request: ElectricalAnalysisRequest,
+    *,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ElectricalAnalysisReport:
     """Run electrical analysis from one typed request and the selected fixed runner."""
-    return _analyze(root, request, None)
+    return _analyze(root, request, None, project_configuration_sources)
+
+
+def _selected_configuration_sources(
+    root: Path,
+    project_id: str,
+    project_configuration_sources: ProjectConfigurationSources | None,
+) -> ProjectConfigurationSources:
+    """Bind electrical analysis to the caller's project config or capture one."""
+    if project_configuration_sources is None:
+        project_configuration_sources = capture_project_configuration_by_id(root, project_id)
+    elif project_configuration_sources.project.id != project_id:
+        raise ValueError("Electrical analysis capture belongs to a different project")
+    project_configuration_sources.require_current(
+        root,
+        label="Electrical analysis configuration",
+    )
+    return project_configuration_sources
 
 
 def _analyze(
     root: Path,
     request: ElectricalAnalysisRequest,
     runner: NetlistRunner | None,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
 ) -> ElectricalAnalysisReport:
     project_id = request.project_id
     output = request.output
     native_summary = request.native_summary
     ngspice = request.ngspice
     root = root.resolve()
-    source = source_state(root)
+    source_capture = capture_source_state(root)
+    source = source_capture.source
     if native_summary is not None and not native_summary.is_absolute():
         native_summary = root / native_summary
     if output is None:
@@ -133,12 +167,25 @@ def _analyze(
     checks: list[ElectricalCheck] = []
     commands: dict[str, CommandEvidence] = {}
     inputs = BoundElectricalInputs(entries=())
+    captured_configuration_identity: ProjectConfigurationIdentity | None = None
     status = "FAIL"
     try:
-        config = selected_config(root, project_id)
+        if source is None:
+            raise ValueError(
+                "Repository source identity could not be captured before electrical analysis: "
+                f"{source_capture.failure or source_capture.status.value}"
+            )
+        project_configuration_sources = _selected_configuration_sources(
+            root,
+            project_id,
+            project_configuration_sources,
+        )
+        captured_configuration_identity = project_configuration_sources.identity
+        config = project_configuration_sources.config
+        production_pin_gate = production_pin_connectivity_required(config)
         contract = load_analysis(root, config)
         if contract is None:
-            status = "NOT_CONFIGURED"
+            status = "FAIL" if production_pin_gate else "NOT_CONFIGURED"
             checks.append(
                 ElectricalCheck(
                     id="configuration",
@@ -146,6 +193,24 @@ def _analyze(
                     detail=f"Run python -B -m kicad_tooling.electrical --project {project_id} --init, then review the starter.",
                 )
             )
+            if production_pin_gate:
+                checks.append(
+                    ElectricalCheck(
+                        id="pin-connectivity",
+                        status="NOT_CONFIGURED",
+                        detail=(
+                            "Production projects must declare exact pin-relationship rules or "
+                            "an explicit not_applicable review."
+                        ),
+                    )
+                )
+                checks.append(
+                    ElectricalCheck(
+                        id="pin-connectivity/connector-coverage",
+                        status="NOT_CONFIGURED",
+                        detail="No electrical contract or source-bound connector coverage is available.",
+                    )
+                )
         else:
             grounding: electrical_contracts.GroundingAnalysis | ElectricalAnalysisState = (
                 contract.grounding
@@ -205,36 +270,7 @@ def _analyze(
                 project_id=project_id
             )
             netlist: NetlistContract | None = None
-            needs_netlist = any(
-                (
-                    isinstance(grounding, electrical_contracts.GroundingAnalysis),
-                    isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis),
-                    isinstance(i2c_pullups, electrical_contracts.I2cPullupAnalysis),
-                    isinstance(can_termination, electrical_contracts.CanTerminationAnalysis),
-                    isinstance(usb_c, electrical_contracts.UsbCAnalysis),
-                    isinstance(spi, electrical_contracts.SpiAnalysis),
-                    isinstance(serial_peers, electrical_contracts.SerialPeerAnalysis),
-                    isinstance(
-                        digital_peer_voltages, electrical_contracts.DigitalPeerVoltageAnalysis
-                    ),
-                    isinstance(
-                        component_voltage_ratings,
-                        electrical_contracts.ComponentVoltageRatingAnalysis,
-                    ),
-                    isinstance(
-                        component_power_ratings, electrical_contracts.ComponentPowerRatingAnalysis
-                    ),
-                    isinstance(
-                        connector_contact_ratings,
-                        electrical_contracts.ConnectorContactRatingAnalysis,
-                    ),
-                    isinstance(mosfet_stress, electrical_contracts.MosfetStressAnalysis),
-                    isinstance(rs485, electrical_contracts.Rs485Analysis),
-                    isinstance(control_inputs, electrical_contracts.ControlInputsAnalysis),
-                    isinstance(power_connectivity, electrical_contracts.PowerConnectivityAnalysis),
-                    isinstance(test_access, electrical_contracts.TestAccessAnalysis),
-                )
-            )
+            needs_netlist = contract.requires_schematic_netlist
             if needs_netlist:
                 if native_summary is None:
                     netlist_output = output / "netlist"
@@ -247,6 +283,7 @@ def _analyze(
                         or netlist_runner_selection.select_netlist_runner(
                             request.runner_mode, request.cli
                         ),
+                        project_configuration_sources=project_configuration_sources,
                     )
                 else:
                     netlist_report = inspect_summary(root, project_id, native_summary)
@@ -258,27 +295,22 @@ def _analyze(
                 )
                 if isinstance(netlist_evidence, NetlistEvidenceObserved):
                     netlist = netlist_evidence.observed
-            if isinstance(grounding, electrical_contracts.GroundingAnalysis):
-                if netlist is None:
-                    checks.append(
-                        ElectricalCheck(
-                            id="grounding",
-                            status="FAIL",
-                            detail="No current source-bound netlist; inspect netlist-evidence.json.",
-                        )
-                    )
-                else:
-                    checks.extend(grounding_checks(grounding, netlist))
-            else:
-                checks.append(
-                    ElectricalCheck(
-                        id="grounding",
-                        status="NOT_CONFIGURED"
-                        if isinstance(grounding, electrical_contracts.AnalysisPending)
-                        else "NOT_APPLICABLE",
-                        detail=grounding.reason,
-                    )
+            checks.extend(
+                source_bound_grounding_checks(
+                    root,
+                    config,
+                    grounding,
+                    netlist,
+                    netlist_sha256=(
+                        netlist_evidence.report.netlist_sha256
+                        if isinstance(netlist_evidence, NetlistEvidenceObserved)
+                        else None
+                    ),
+                    project_manifest_sha256=(
+                        captured_configuration_identity.project_manifest.sha256
+                    ),
                 )
+            )
             access_probe_requests = (
                 pcb_access_probe_request_set(test_access)
                 if isinstance(test_access, electrical_contracts.TestAccessAnalysis)
@@ -314,7 +346,9 @@ def _analyze(
                         pcb_snapshot = pcb_capture.snapshot
                         commands["pcb-connectivity"] = command
                         if pcb_snapshot is not None:
-                            write_model(output / "pcb-connectivity/snapshot.json", pcb_snapshot)
+                            write_pcb_connectivity_snapshot(
+                                output / "pcb-connectivity/snapshot.json", pcb_snapshot
+                            )
                         pcb_evidence = admit_pcb_connectivity_capture(
                             project_id,
                             pcb_capture,
@@ -373,6 +407,62 @@ def _analyze(
                         detail=pin_connectivity.reason,
                     )
                 )
+            elif "pin_connectivity" in pending_sections(contract, project_config=config):
+                checks.append(
+                    ElectricalCheck(
+                        id="pin-connectivity",
+                        status="NOT_CONFIGURED",
+                        detail=(
+                            "Production projects must declare exact pin-relationship rules or "
+                            "an explicit not_applicable review."
+                        ),
+                    )
+                )
+            requires_connector_coverage = production_pin_gate or (
+                isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis)
+                and pin_connectivity.scope == "all_reviewed_connector_pins"
+            )
+            if requires_connector_coverage:
+                if isinstance(pin_connectivity, electrical_contracts.PinConnectivityAnalysis):
+                    netlist_sha256 = (
+                        netlist_evidence.report.netlist_sha256
+                        if isinstance(netlist_evidence, NetlistEvidenceObserved)
+                        else None
+                    )
+                    checks.append(
+                        source_bound_connector_pin_connectivity_coverage_check(
+                            root,
+                            config,
+                            pin_connectivity,
+                            netlist,
+                            netlist_sha256=netlist_sha256,
+                            project_manifest_sha256=(
+                                captured_configuration_identity.project_manifest.sha256
+                            ),
+                        )
+                    )
+                elif isinstance(pin_connectivity, electrical_contracts.AnalysisNotApplicable):
+                    checks.append(
+                        ElectricalCheck(
+                            id="pin-connectivity/connector-coverage",
+                            status="NOT_APPLICABLE",
+                            detail=(
+                                "The project explicitly marked pin-connectivity analysis "
+                                f"not applicable: {pin_connectivity.reason}"
+                            ),
+                        )
+                    )
+                else:
+                    checks.append(
+                        ElectricalCheck(
+                            id="pin-connectivity/connector-coverage",
+                            status="NOT_CONFIGURED",
+                            detail=(
+                                "Required pin-connectivity scope is unavailable; declare a "
+                                "required assessment or an explicit not_applicable review."
+                            ),
+                        )
+                    )
             checks.extend(
                 evaluate_electrical_bus_requirements(
                     ElectricalBusEvaluationRequest(
@@ -598,6 +688,23 @@ def _analyze(
                     )
                 else:
                     checks.extend(power_connectivity_checks(power_connectivity, netlist))
+                if power_connectivity.connector_supply_scope is not None:
+                    checks.append(
+                        source_bound_power_connectivity_connector_supply_coverage_check(
+                            root,
+                            config,
+                            power_connectivity,
+                            netlist,
+                            netlist_sha256=(
+                                netlist_evidence.report.netlist_sha256
+                                if isinstance(netlist_evidence, NetlistEvidenceObserved)
+                                else None
+                            ),
+                            project_manifest_sha256=(
+                                captured_configuration_identity.project_manifest.sha256
+                            ),
+                        )
+                    )
             elif power_connectivity is not None:
                 checks.append(
                     ElectricalCheck(
@@ -650,11 +757,19 @@ def _analyze(
             if isinstance(simulation.version, SimulationVersionObserved):
                 commands["version"] = simulation.version.command
             for result in simulation.cases:
-                if result.command is not None:
-                    commands[result.case.id] = result.command
+                if result.execution is not None:
+                    commands[result.case.id] = result.execution.command
                 checks.extend(result.checks)
             bind_electrical_inputs(root, config, contract, inputs.all_sha256)
-            if source_state(root) != source:
+            project_configuration_sources.require_current(
+                root,
+                label="Electrical analysis configuration",
+            )
+            current_source = require_source_state_capture(
+                capture_source_state(root),
+                purpose="Repository source identity could not be reverified during electrical analysis",
+            )
+            if current_source != source:
                 raise ValueError("Repository source changed during electrical analysis")
             status = (
                 "PASS"
@@ -664,10 +779,13 @@ def _analyze(
     except (OSError, ValueError) as exc:
         checks.append(ElectricalCheck(id="inputs", status="FAIL", detail=str(exc)))
     report = ElectricalAnalysisReport(
+        schema_version="2" if captured_configuration_identity is not None else "1",
         project_id=project_id,
         source=source,
+        project_configuration_identity=captured_configuration_identity,
         status=status,
         run_directory=str(output),
+        repository_receipt_directory=output.relative_to(root).as_posix(),
         input_sha256=inputs.all_sha256,
         artifacts_sha256={
             path.relative_to(output).as_posix(): digest(path)

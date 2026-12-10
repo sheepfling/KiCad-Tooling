@@ -77,6 +77,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_component_peer_pin_all_open.py": frozenset({"component_lint"}),
         "test_component_peer_pin_mixed_open.py": frozenset({"component_lint"}),
         "test_component_peer_pin_assignment_outlier.py": frozenset({"component_lint"}),
+        "test_design_lint_report_component_peer_assignment_outlier.py": frozenset(
+            {"component_lint", "evidence_lint"}
+        ),
         "test_component_peer_pin_assignment_native_fixture_lane.py": frozenset({"component_lint"}),
         "test_component_named_peer_power_input_all_open.py": frozenset(
             {"component_lint", "power_lint"}

@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from kicad_tooling.ci_hosted import HostedCommandError, HostedLog, main
-from kicad_tooling.hwrepo.hosted_preview import preview_lane
+from kicad_tooling.ci_hosted_preview import preview_lane
 
 
 class HostedPreviewTests(unittest.TestCase):

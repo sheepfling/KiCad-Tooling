@@ -7,20 +7,27 @@ import tempfile
 import unittest
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
+from kicad_tooling.hwrepo.contracts import write_model
 from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
+    CheckEvidence,
     GovernanceLintReport,
     ProductPolicyReport,
     ProjectCheckSummary,
     RepositoryPolicyReport,
+    ValidationSummary,
 )
+from kicad_tooling.hwrepo.project_configuration_sources import ProjectConfigurationSources
+from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
 from tests.support import initialize_git, reference_root
 
 
-def native_summary(status: str = "PASS") -> CheckAllSummary:
+def native_summary(status: Literal["PASS", "FAIL"] = "PASS") -> CheckAllSummary:
     return CheckAllSummary(
         governance=GovernanceLintReport(projects=("controller",), issues=(), status="PASS"),
         repository=RepositoryPolicyReport(status="PASS", issues=()),
@@ -30,9 +37,49 @@ def native_summary(status: str = "PASS") -> CheckAllSummary:
                 id="controller",
                 status=status,
                 summary="controller/summary.json",
+                summary_sha256="a" * 64,
             ),
         ),
         status=status,
+    )
+
+
+def write_passing_validation_summary(
+    root: Path,
+    output: Path,
+    configuration_sources: ProjectConfigurationSources,
+) -> None:
+    """Write native validation evidence bound to the selected project inputs."""
+    config = configuration_sources.config
+    source_hashes = hash_project_sources(root, config.source_roots)
+    checks = {
+        "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
+        "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
+        "toolchain": CheckEvidence(
+            status="PASS",
+            observed_version=config.kicad_version,
+            image=config.image,
+        ),
+        "project_configuration_sources": CheckEvidence(
+            status="PASS",
+            files=tuple(configuration_sources.source_hashes),
+            source_hashes=configuration_sources.source_hashes,
+        ),
+    }
+    project_output = output / config.project_id
+    project_output.mkdir(parents=True, exist_ok=True)
+    write_model(
+        project_output / "summary.json",
+        ValidationSummary(
+            timestamp_utc=datetime.now(UTC).isoformat(),
+            checked_commit="LOCAL-SYNTHETIC",
+            project_id=config.project_id,
+            project_kind=config.kind,
+            toolchains_catalog_source=configuration_sources.toolchains_catalog_source,
+            checks=checks,
+            status="PASS",
+            artifacts_sha256={},
+        ),
     )
 
 

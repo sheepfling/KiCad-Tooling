@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.pcb_return_path_capture import (
     NativePcbConnectivityCapture,
     expected_probe_sha256,
 )
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaPadCopperRequestSet
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import PcbTouchPadClearanceRequestSet
 from kicad_tooling.hwrepo.project_models import ProjectConfig
 from kicad_tooling.hwrepo.project_source_hashes import hash_project_sources
@@ -44,7 +45,7 @@ def replace_authoritative_board_source(
     summary = read_model(summary_path, ValidationSummary)
     checks = dict(summary.checks)
     for name in ("source_scope", "source_unchanged"):
-        checks[name] = checks[name].model_copy(update={"source_hashes": source_hashes})
+        checks[name] = checks[name].model_copy(update={"source_hashes": dict(source_hashes)})
     write_model(summary_path, summary.model_copy(update={"checks": checks}))
     return digest(board_path)
 
@@ -61,8 +62,10 @@ def install_synthetic_native_pcb_capture(
         output: Path,
         *,
         touch_pad_clearance_requests: PcbTouchPadClearanceRequestSet | None = None,
+        thermal_via_pad_copper_requests: PcbThermalViaPadCopperRequestSet | None = None,
     ) -> NativePcbConnectivityCapture:
         assert touch_pad_clearance_requests is None
+        assert thermal_via_pad_copper_requests is None
         board_relative = Path(config.project).with_suffix(".kicad_pcb").as_posix()
         board_sha256 = digest(root / board_relative)
         observed = snapshots_by_board_sha256[board_sha256].model_copy(

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
 from kicad_tooling.hwrepo.electrical_netlist_evidence import (
     NetlistEvidenceNotRequested,
     NetlistEvidenceObserved,
@@ -25,6 +27,7 @@ def _ready_report(
     *,
     project_id: str = PROJECT_ID,
     source_hashes: dict[str, str] | None = None,
+    commands: dict[str, CommandEvidence] | None = None,
     observed: NetlistContract | None = None,
     netlist_sha256: str | None = "b" * 64,
     include_observation: bool = True,
@@ -33,6 +36,7 @@ def _ready_report(
         status="READY_FOR_REVIEW",
         project_id=project_id,
         source_hashes=SOURCE_HASHES if source_hashes is None else source_hashes,
+        commands={} if commands is None else commands,
         netlist_sha256=netlist_sha256,
         observed=(
             (NetlistContract(components={}, nets={}) if observed is None else observed)
@@ -43,13 +47,36 @@ def _ready_report(
 
 
 def test_admitted_observation_keeps_its_producer_report_and_source_binding() -> None:
-    report = _ready_report()
+    command = CommandEvidence(
+        argv=("kicad-cli", "sch", "export", "netlist"),
+        started_utc="2026-11-12T00:00:00Z",
+        returncode=0,
+    )
+    report = _ready_report(commands={"netlist": command})
 
     evidence = admit_netlist_evidence(report, PROJECT_ID, SOURCE_HASHES)
 
     assert isinstance(evidence, NetlistEvidenceObserved)
     assert evidence.report is report
     assert evidence.observed is report.observed
+    assert dict(evidence.expected_source_sha256) == SOURCE_HASHES
+    assert isinstance(evidence.expected_source_sha256, MappingProxyType)
+    assert isinstance(report.source_hashes, MappingProxyType)
+    assert isinstance(report.commands, MappingProxyType)
+    assert report.commands["netlist"] is command
+    assert ContractCoachReport.model_validate_json(report.model_dump_json()) == report
+    assert evidence.model_dump(mode="json")["expected_source_sha256"] == SOURCE_HASHES
+    assert NetlistEvidenceObserved.model_validate_json(evidence.model_dump_json()) == evidence
+
+
+def test_source_identity_maps_are_copied_before_admission() -> None:
+    source_hashes = dict(SOURCE_HASHES)
+    report = _ready_report(source_hashes=source_hashes)
+    evidence = admit_netlist_evidence(report, PROJECT_ID, source_hashes)
+
+    source_hashes["projects/controller/controller.kicad_sch"] = "c" * 64
+
+    assert dict(report.source_hashes) == SOURCE_HASHES
     assert dict(evidence.expected_source_sha256) == SOURCE_HASHES
 
 
@@ -77,6 +104,7 @@ def test_requested_but_blocked_netlist_is_distinct_from_not_requested() -> None:
     assert isinstance(evidence, NetlistEvidenceUnavailable)
     assert evidence.state == "UNAVAILABLE"
     assert evidence.report is report
+    assert isinstance(evidence.expected_source_sha256, MappingProxyType)
     assert not_requested.state == "NOT_REQUESTED"
 
 

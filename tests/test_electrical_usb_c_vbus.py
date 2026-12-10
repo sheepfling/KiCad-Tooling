@@ -172,6 +172,22 @@ def test_vbus_path_is_opt_in_and_matches_the_declared_ordered_chain() -> None:
     assert "native symbol, footprint, pin inventory" in checks[check_id].detail
 
 
+def test_vbus_checks_collapse_case_variant_duplicate_pin_occurrences() -> None:
+    baseline = usb_c_netlist(vbus_path=True)
+    nets = dict(baseline.nets)
+    nets["VBUS_PORT"] = (*nets["VBUS_PORT"], "j1.1")
+    nets["GND"] = (*nets["GND"], "c1.2")
+    observed = baseline.model_copy(update={"nets": nets})
+
+    checks = {
+        item.id: item
+        for item in usb_c_checks(usb_c_requirement(vbus_path=True, vbus_capacitance=True), observed)
+    }
+
+    assert checks["usb-c/host-port/vbus-path/input-path"].status == "PASS"
+    assert checks["usb-c/host-port/vbus-capacitance"].status == "PASS"
+
+
 def _vbus_path_faults(baseline: NetlistContract) -> tuple[tuple[str, NetlistContract, str], ...]:
     disconnected_pin = baseline.model_copy(
         update={

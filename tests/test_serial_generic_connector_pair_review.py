@@ -10,7 +10,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorCoverageReport,
     ConnectorMappedPinEvidence,
 )
-from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint import evaluate_request
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintFinding,
@@ -20,6 +20,12 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from tests.design_lint_evaluation_support import (
+    SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_PATH,
+    SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_SOURCE,
+    SYNTHETIC_CONNECTOR_NETLIST_SHA256,
+    connector_coverage_evaluation_request,
+)
 from tests.design_lint_fixtures.serial_generic_connector_pair import (
     generic_serial_connector_pair_netlist,
 )
@@ -40,9 +46,16 @@ def _report(
         status="READY_FOR_REVIEW",
         project_id="synthetic-serial-generic-connector",
         observed=netlist,
-        netlist_sha256="a" * 64,
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
     )
-    return evaluate(coach.project_id, coach, policy or DesignLintPolicy(), connector_coverage)
+    return evaluate_request(
+        connector_coverage_evaluation_request(
+            coach.project_id,
+            coach,
+            policy or DesignLintPolicy(),
+            connector_coverage,
+        )
+    )
 
 
 def _finding(report: DesignLintReport) -> DesignLintFinding:
@@ -58,10 +71,12 @@ def _source_matched_pin_map() -> ConnectorCoverageReport:
     )
     return ConnectorCoverageReport(
         status="COMPLETE",
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
+        interface_catalog_path=SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_PATH,
         scope="Synthetic UART connector inventory",
         project_interfaces=("synthetic-uart",),
         inventory_review_basis="Synthetic complete connector inventory",
-        interface_catalog_sha256="b" * 64,
+        interface_catalog_sha256=SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_SOURCE.sha256,
         entries=(
             ConnectorCoverageEntry(
                 reference="J1",
@@ -114,6 +129,7 @@ def test_named_roles_source_matched_map_and_not_applicable_suppress_review() -> 
     named = generic_serial_connector_pair_netlist(connector_functions=("TXD", "RXD", "GND", "3V3"))
     not_applicable = ConnectorCoverageReport(
         status="COMPLETE",
+        netlist_sha256=SYNTHETIC_CONNECTOR_NETLIST_SHA256,
         scope="Synthetic reviewed connector inventory",
         inventory_review_basis="Reviewed connector inventory",
         entries=(ConnectorCoverageEntry(reference="J1", status="NOT_APPLICABLE"),),
@@ -127,7 +143,11 @@ def test_named_roles_source_matched_map_and_not_applicable_suppress_review() -> 
     mapped_entry = cases[1][2].entries[0]
     assert mapped_entry.status == "COVERED"
     assert mapped_entry.interface_id is not None
-    assert cases[1][2].interface_catalog_sha256 == "b" * 64
+    assert cases[1][2].netlist_sha256 == SYNTHETIC_CONNECTOR_NETLIST_SHA256
+    assert cases[1][2].interface_catalog_path == SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_PATH
+    assert (
+        cases[1][2].interface_catalog_sha256 == SYNTHETIC_CONNECTOR_INTERFACE_CATALOG_SOURCE.sha256
+    )
     assert mapped_entry.interface_pin_map == {
         "UART_TX": "1",
         "UART_RX": "2",

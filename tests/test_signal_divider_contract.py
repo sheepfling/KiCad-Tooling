@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint_component_map_identity import component_map_sha256
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
@@ -317,5 +318,6 @@ def test_no_authored_map_is_not_requested_or_inferred_from_two_resistors() -> No
     report = _report(policy=DesignLintPolicy())
 
     assert coverage.status == "COMPLETE"
+    assert coverage.map_sha256 == component_map_sha256(signal_divider_map())
     assert report.signal_divider_coverage.status == "NOT_REQUESTED"
     assert not any(item.rule_id == RULE_ID for item in report.findings)

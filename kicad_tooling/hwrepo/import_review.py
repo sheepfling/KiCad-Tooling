@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
 from .artifact_access import read_regular_bytes
-from .contract_coach import receipt_directory
 from .contracts import read_model, repo_path, write_model
 from .diagnostic_operation_models import ImportDiagnosticRequest
 from .diagnostics import diagnose_import_request
@@ -18,15 +18,27 @@ from .import_review_html import render_import_review
 from .import_review_models import ImportReviewDependency, ImportReviewFile, ImportReviewReport
 from .importing import import_project
 from .layout import CONFIG_NAME, layout
+from .model_primitives import Digest, RepositoryPath
 from .project_models import ProjectImportReport, ToolchainRecord, ToolchainsCatalog
+from .report_receipt_access import (
+    bind_report_receipt_directory,
+    read_report_receipt,
+    selected_report_receipt_path,
+)
 from .repository import cad_dependencies, cad_references, import_source_roots
-from .review_overview_evidence import read_receipt, recorded_directory, selected_receipt
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import SourceHashInventory, freeze_path_digest_inventory
 
 
-def _repository_inputs(root: Path) -> dict[str, str]:
+def _repository_inputs(root: Path) -> SourceHashInventory:
     discovery = settings(root)
     names = (layout(root).discovery, discovery.catalogs.toolchains, CONFIG_NAME)
-    return {name: digest(path) for name in names if (path := repo_path(root, name)).is_file()}
+    inputs: dict[RepositoryPath, Digest] = {}
+    for name in names:
+        path = repo_path(root, name)
+        if path.is_file():
+            inputs[name] = digest(path)
+    return freeze_path_digest_inventory(inputs)
 
 
 def _files(source: Path, preview: ProjectImportReport) -> tuple[ImportReviewFile, ...]:
@@ -188,6 +200,29 @@ def _snapshot(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class ImportReviewFreshnessEvidence:
+    """Captured project and repository inputs that must remain current to publish."""
+
+    root: Path
+    source: Path
+    project_id: str
+    toolchain_id: str
+    report: ImportReviewReport
+
+    def verify(self) -> None:
+        """Reject publication if the selected import preview no longer matches."""
+        current = _snapshot(
+            self.root,
+            self.source,
+            self.project_id,
+            self.toolchain_id,
+            Path(self.report.output_directory),
+        )
+        if current != self.report:
+            raise ValueError("Import source or repository configuration changed during review")
+
+
 def build_import_review(
     root: Path,
     source_project: Path,
@@ -202,17 +237,24 @@ def build_import_review(
     directory = repo_path(
         root, target.relative_to(root).as_posix() if target.is_absolute() else target.as_posix()
     )
-    report = _snapshot(root, source, project_id, toolchain_id, directory)
-    if _snapshot(root, source, project_id, toolchain_id, directory) != report:
-        raise ValueError("Import source or repository configuration changed during review")
-    directory = receipt_directory(root, project_id, target)
-    (directory / "index.html").write_text(render_import_review(report), encoding="utf-8")
-    if _snapshot(root, source, project_id, toolchain_id, directory) != report:
-        raise ValueError("Import source or repository configuration changed during review")
-    report = report.model_copy(
-        update={"artifacts_sha256": {"index.html": digest(directory / "index.html")}}
+    evidence = ImportReviewFreshnessEvidence(
+        root=root,
+        source=source,
+        project_id=project_id,
+        toolchain_id=toolchain_id,
+        report=_snapshot(root, source, project_id, toolchain_id, directory),
     )
-    write_model(directory / "review.json", report)
+    evidence.verify()
+    with staged_source_bound_receipt(evidence, project_id, directory) as publication:
+        report = evidence.report.model_copy(
+            update={"output_directory": str(publication.output_directory)}
+        )
+        index = publication.staging_directory / "index.html"
+        index.write_text(render_import_review(report), encoding="utf-8")
+        report = report.model_copy(
+            update={"artifacts_sha256": freeze_path_digest_inventory({"index.html": digest(index)})}
+        )
+        write_model(publication.staging_directory / "review.json", report)
     return report
 
 
@@ -226,9 +268,9 @@ def apply_reviewed_import(
     """Apply only the reviewed import selection and exact copied-source inventory."""
     root = root.resolve()
     source = _source_path(root, source_project)
-    path = selected_receipt(root, review_receipt, "review.json")
-    saved, _ = read_receipt(path, ImportReviewReport)
-    if not recorded_directory(root, saved.output_directory, path.parent):
+    path = selected_report_receipt_path(root, review_receipt, "review.json")
+    saved = read_report_receipt(path, ImportReviewReport).report
+    if not bind_report_receipt_directory(root, saved.output_directory, path.parent).matches:
         raise ValueError("Import review identifies a different output directory")
     if (
         saved.status != "PREVIEW_CLEAR"

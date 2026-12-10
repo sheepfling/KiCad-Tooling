@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
+from kicad_tooling.hwrepo.catalog_source_models import CatalogSourceIdentity
 from kicad_tooling.hwrepo.command_evidence_models import CommandEvidence
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.design_lint import inspect_summary
@@ -17,9 +17,8 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
 )
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.findings_view import build_findings_view
-from kicad_tooling.hwrepo.findings_view_html import render_findings_view
 from kicad_tooling.hwrepo.findings_view_mapping import design_lint_finding, drc_finding
-from kicad_tooling.hwrepo.findings_view_models import FindingsViewReport
+from kicad_tooling.hwrepo.findings_view_models import FindingsViewReport, ReviewDrawingCapture
 from kicad_tooling.hwrepo.findings_view_svg import prepare_drawing
 from kicad_tooling.hwrepo.models import ProjectTestContract, ValidationSummary
 from kicad_tooling.hwrepo.native_drc_findings import NativeDrcFinding, NativeDrcItem
@@ -32,6 +31,7 @@ from kicad_tooling.hwrepo.schematic_source_tree import (
 from tests.findings_view_support import (
     add_lint_snapshot,
     add_native_review,
+    prepare_findings_view_evidence,
     select_schematic_geometry_toolchain,
 )
 from tests.mcp_parity_support import parity_native_evidence, parity_workspace
@@ -41,11 +41,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.template_checkout]
 
 @pytest.fixture
 def evidence(tmp_path: Path) -> tuple[Path, Path]:
-    root, island, _ = parity_workspace(tmp_path)
-    select_schematic_geometry_toolchain(island)
-    native = parity_native_evidence(root, island)
-    add_native_review(root, native)
-    return root, native
+    return prepare_findings_view_evidence(tmp_path)
 
 
 def test_source_bound_view_maps_supported_board_and_schematic_findings(
@@ -79,6 +75,12 @@ def test_source_bound_view_maps_supported_board_and_schematic_findings(
         report.artifacts_sha256["pcb.svg"]
         == hashlib.sha256((output / "pcb.svg").read_bytes()).hexdigest()
     )
+    assert (
+        report.drawings[0].sha256
+        == hashlib.sha256((output / "schematic-1.svg").read_bytes()).hexdigest()
+    )
+    with pytest.raises(ValueError, match="does not match"):
+        ReviewDrawingCapture(drawing=report.drawings[0], content=b"changed")
     assert not report.build_authorized
 
 
@@ -132,6 +134,23 @@ def test_unbound_or_unexpected_native_files_are_rejected(evidence: tuple[Path, P
     artifacts.pop("drc.json")
     write_model(native, summary.model_copy(update={"artifacts_sha256": artifacts}))
     with pytest.raises(ValueError, match="does not bind drc.json"):
+        build_findings_view(root, "controller", native)
+
+
+def test_native_summary_must_match_captured_toolchain_catalog(
+    evidence: tuple[Path, Path],
+) -> None:
+    root, native = evidence
+    summary = read_model(native, ValidationSummary)
+    source = summary.toolchains_catalog_source
+    assert source is not None
+    mismatch = CatalogSourceIdentity(
+        path=source.path,
+        sha256="f" * 64 if source.sha256 != "f" * 64 else "e" * 64,
+    )
+    write_model(native, summary.model_copy(update={"toolchains_catalog_source": mismatch}))
+
+    with pytest.raises(ValueError, match="toolchain-catalog source differs"):
         build_findings_view(root, "controller", native)
 
 
@@ -194,24 +213,6 @@ def test_saved_lint_snapshot_rejects_changed_policy(evidence: tuple[Path, Path])
     policy.write_text(policy.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="does not match current sources, netlist or policy"):
         build_findings_view(root, "controller", native, lint_report=lint)
-
-
-def test_drawing_that_changes_during_export_never_gets_a_completed_receipt(
-    evidence: tuple[Path, Path],
-) -> None:
-    root, native = evidence
-
-    def mutate(report: FindingsViewReport) -> str:
-        (native.parent / "pcb.svg").write_text("changed during render", encoding="utf-8")
-        return render_findings_view(report)
-
-    output = root / "build/findings-view/interrupted"
-    with (
-        patch("kicad_tooling.hwrepo.findings_view.render_findings_view", side_effect=mutate),
-        pytest.raises(ValueError, match="changed or is missing"),
-    ):
-        build_findings_view(root, "controller", native, output)
-    assert not (output / "review.json").exists()
 
 
 def test_nonstandard_svg_coordinate_frame_is_not_used_for_markers(

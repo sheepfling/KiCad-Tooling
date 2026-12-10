@@ -78,6 +78,11 @@ def test_unreviewed_connector_findings_fail_verify_and_ci(synthetic_project: Pat
     assert result.design_lint.status == "REVIEW"
     assert result.design_lint.connector_coverage is not None
     assert result.design_lint.connector_coverage.status == "UNDECLARED"
+    assert result.design_lint.project_manifest_sha256 is not None
+    assert (
+        result.design_lint.connector_coverage.project_manifest_sha256
+        == result.design_lint.project_manifest_sha256
+    )
     assert len(result.design_lint.findings) == 3
     assert (Path(result.run_directory) / "design-lint.json").is_file()
 

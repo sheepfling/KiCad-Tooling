@@ -70,3 +70,6 @@ display coordinates only; values in the report and retained CSV remain exact.
 The capture context records a project's claim about its origin and conditions.
 This review does not verify the instrument, physical origin, procedure, safety,
 thermal or signal-integrity behavior, or release approval.
+
+The evidence, freshness, and atomic publication contract is in
+[physical voltage data routing](PHYSICAL_VOLTAGE_DATA_ROUTING.md).

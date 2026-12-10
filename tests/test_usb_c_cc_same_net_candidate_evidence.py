@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from kicad_tooling.hwrepo.design_lint_usb_c_cc_same_net_candidate_evidence import (
+from kicad_tooling.hwrepo.design_lint_usb_c_cc_candidate_evidence import (
     UsbCcConnectorSameNetEvidence,
     UsbCcControllerSameNetEvidence,
     UsbCcSameNetCandidate,

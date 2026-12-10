@@ -95,6 +95,38 @@ def test_repeated_signal_adapters_use_only_the_typed_candidate_projection() -> N
         ), name
 
 
+def test_repeated_signal_scan_uses_the_shared_pin_assignment_index() -> None:
+    route = HWREPO / "component_repeated_signal_pins.py"
+    tree = ast.parse(route.read_text(encoding="utf-8"), filename=route.name)
+    imports = [
+        alias
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module == "netlist_pin_assignments"
+        for alias in node.names
+        if alias.name == "netlist_pin_net_index"
+    ]
+    assert len(imports) == 1
+
+    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    group_scan = functions["_repeated_signal_pin_groups"]
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "netlist_pin_net_index"
+        and len(node.args) == 1
+        and isinstance(node.args[0], ast.Name)
+        and node.args[0].id == "observed"
+        for node in ast.walk(group_scan)
+    )
+    assert not any(
+        isinstance(node, ast.Attribute)
+        and node.attr == "nets"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "observed"
+        for node in ast.walk(group_scan)
+    )
+
+
 def test_repeated_signal_source_owner_has_a_focused_boundary() -> None:
     owner = HWREPO / "design_lint_component_repeated_signal_candidate_evidence.py"
     tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)

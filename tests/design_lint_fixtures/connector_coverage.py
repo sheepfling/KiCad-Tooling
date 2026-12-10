@@ -162,6 +162,7 @@ def uart_header_coverage(
     *,
     groups: tuple[str, str],
     reverse_inputs: bool = False,
+    netlist_sha256: str | None = None,
 ) -> ConnectorCoverageReport:
     identifiers = ("uart-header-1", "uart-header-2")
     interfaces = {identifier: uart_header_interface(identifier) for identifier in identifiers}
@@ -192,6 +193,7 @@ def uart_header_coverage(
         interface_catalog_path="catalog/interfaces.json",
         interface_catalog_sha256="a" * 64,
         inventory_review=inventory_review(),
+        netlist_sha256=netlist_sha256,
     )
 
 

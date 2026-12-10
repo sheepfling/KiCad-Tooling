@@ -1,0 +1,336 @@
+# Native KiCad point-in-pad-copper observations for authored thermal-via requests.
+
+
+class ThermalViaPadCopperSpanRequest(TypedDict):
+    start_layer: str
+    end_layer: str
+
+
+class ThermalViaPadCopperRequest(TypedDict):
+    requirement_id: str
+    pad: str
+    net: str
+    maximum_center_distance_um: int
+    spans: list[ThermalViaPadCopperSpanRequest]
+
+
+class ThermalViaPadCopperViaObservation(TypedDict):
+    via_id: str
+    shared_layers: list[str]
+    center_inside_pad_copper: bool
+    copper_fully_contained_in_pad_copper: bool
+    via_copper_edge_clearance_nm: int | None
+
+
+class ThermalViaPadCopperObservation(TypedDict):
+    requirement_id: str
+    pad: str
+    observed_pad_net: str | None
+    via_observations: list[ThermalViaPadCopperViaObservation]
+    status: Literal["MEASURED", "PAD_MISSING", "PAD_AMBIGUOUS"]
+
+
+class _RawThermalViaPadCopperRequestEnvelope(TypedDict):
+    schema_version: _JsonValue
+    requests: _JsonValue
+
+
+class _RawThermalViaPadCopperRequest(TypedDict):
+    requirement_id: _JsonValue
+    pad: _JsonValue
+    net: _JsonValue
+    maximum_center_distance_um: _JsonValue
+    spans: _JsonValue
+
+
+class _RawThermalViaPadCopperSpan(TypedDict):
+    start_layer: _JsonValue
+    end_layer: _JsonValue
+
+
+_THERMAL_VIA_PAD_COPPER_REQUEST_ENVELOPE_KEYS = frozenset({"schema_version", "requests"})
+_THERMAL_VIA_PAD_COPPER_REQUEST_KEYS = frozenset(
+    {
+        "requirement_id",
+        "pad",
+        "net",
+        "maximum_center_distance_um",
+        "spans",
+    }
+)
+_THERMAL_VIA_PAD_COPPER_SPAN_KEYS = frozenset({"start_layer", "end_layer"})
+
+
+def _is_raw_thermal_via_pad_copper_request_envelope(
+    value: object,
+) -> TypeGuard[_RawThermalViaPadCopperRequestEnvelope]:
+    return _has_exact_json_object_keys(
+        value,
+        _THERMAL_VIA_PAD_COPPER_REQUEST_ENVELOPE_KEYS,
+    )
+
+
+def _is_raw_thermal_via_pad_copper_request(
+    value: object,
+) -> TypeGuard[_RawThermalViaPadCopperRequest]:
+    return _has_exact_json_object_keys(value, _THERMAL_VIA_PAD_COPPER_REQUEST_KEYS)
+
+
+def _is_raw_thermal_via_pad_copper_span(
+    value: object,
+) -> TypeGuard[_RawThermalViaPadCopperSpan]:
+    return _has_exact_json_object_keys(value, _THERMAL_VIA_PAD_COPPER_SPAN_KEYS)
+
+
+def read_thermal_via_pad_copper_requests(
+    path: Path | None,
+) -> tuple[list[ThermalViaPadCopperRequest], str | None]:
+    """Read and hash the exact request document supplied by the tooling service."""
+    if path is None:
+        return [], None
+    raw_bytes = path.read_bytes()
+    raw_value: object = json.loads(raw_bytes)
+    if not _is_raw_thermal_via_pad_copper_request_envelope(raw_value):
+        raise ValueError("Thermal-via pad-copper request file has an invalid object shape")
+    raw_requests = raw_value["requests"]
+    if raw_value["schema_version"] != "1" or not _is_json_array(raw_requests):
+        raise ValueError("Thermal-via pad-copper request file has an unsupported schema")
+    requests: list[ThermalViaPadCopperRequest] = []
+    seen_ids: set[str] = set()
+    for value in raw_requests:
+        if not _is_raw_thermal_via_pad_copper_request(value):
+            raise ValueError("Thermal-via pad-copper request has an invalid shape")
+        request_id = value["requirement_id"]
+        pad = value["pad"]
+        net = value["net"]
+        radius = value["maximum_center_distance_um"]
+        span_values = value["spans"]
+        if (
+            not isinstance(request_id, str)
+            or not request_id.strip()
+            or not isinstance(pad, str)
+            or not pad.strip()
+            or not isinstance(net, str)
+            or not net.strip()
+            or type(radius) is not int
+            or radius <= 0
+            or not _is_json_array(span_values)
+            or not span_values
+        ):
+            raise ValueError("Thermal-via pad-copper request has invalid values")
+        key = request_id.casefold()
+        if key in seen_ids:
+            raise ValueError("Thermal-via pad-copper request IDs must be unique")
+        seen_ids.add(key)
+        spans: list[ThermalViaPadCopperSpanRequest] = []
+        span_keys: set[frozenset[str]] = set()
+        for span_value in span_values:
+            if not _is_raw_thermal_via_pad_copper_span(span_value):
+                raise ValueError("Thermal-via pad-copper span has an invalid shape")
+            start_layer = span_value["start_layer"]
+            end_layer = span_value["end_layer"]
+            if (
+                not isinstance(start_layer, str)
+                or not start_layer.strip()
+                or not isinstance(end_layer, str)
+                or not end_layer.strip()
+                or start_layer.casefold() == end_layer.casefold()
+            ):
+                raise ValueError("Thermal-via pad-copper span has invalid values")
+            span_key = frozenset((start_layer.casefold(), end_layer.casefold()))
+            if span_key in span_keys:
+                raise ValueError("Thermal-via pad-copper spans must be unique")
+            span_keys.add(span_key)
+            spans.append(
+                {
+                    "start_layer": start_layer,
+                    "end_layer": end_layer,
+                }
+            )
+        requests.append(
+            {
+                "requirement_id": request_id,
+                "pad": pad,
+                "net": net,
+                "maximum_center_distance_um": radius,
+                "spans": spans,
+            }
+        )
+    if not requests:
+        raise ValueError("Thermal-via pad-copper request file must not be empty")
+    return requests, hashlib.sha256(raw_bytes).hexdigest()
+
+
+def thermal_via_pad_copper_observations_for_requests(
+    requests: list[ThermalViaPadCopperRequest],
+    pad_rows: dict[str, PadObservation],
+    pad_geometry: list[tuple[str, bool, NativePad]],
+    via_rows: dict[str, ViaSnapshotObservation],
+    via_objects: list[tuple[str, NativeVia]],
+    board: NativeBoard,
+) -> list[ThermalViaPadCopperObservation]:
+    """Measure candidate via centers and outer copper envelopes against mapped pad shapes."""
+    pads_by_reference: dict[str, list[NativePad]] = {}
+    for reference, _dnp, pad in pad_geometry:
+        pads_by_reference.setdefault(reference.casefold(), []).append(pad)
+    vias_by_id: dict[str, NativeVia] = {}
+    for identity, via in via_objects:
+        vias_by_id.setdefault(identity, via)
+    copper_stack = tuple(board.GetEnabledLayers().CuStack())
+    observations: list[ThermalViaPadCopperObservation] = []
+    for request in requests:
+        matches = pads_by_reference.get(request["pad"].casefold(), [])
+        observation: ThermalViaPadCopperObservation = {
+            "requirement_id": request["requirement_id"],
+            "pad": request["pad"],
+            "observed_pad_net": None,
+            "via_observations": [],
+            "status": "PAD_MISSING",
+        }
+        if not matches:
+            observations.append(observation)
+            continue
+        observation["status"] = "MEASURED"
+        pad_row = pad_rows.get(request["pad"].casefold())
+        observation["observed_pad_net"] = None if pad_row is None else pad_row["net"]
+        if pad_row is None:
+            observations.append(observation)
+            continue
+        connected_vias = set(pad_row["connected_vias"])
+        positions = tuple((point[0], point[1]) for point in pad_row["positions_nm"])
+        maximum_distance_nm = request["maximum_center_distance_um"] * 1_000
+        maximum_distance_squared_nm2 = maximum_distance_nm * maximum_distance_nm
+        required_spans = {
+            frozenset((item["start_layer"].casefold(), item["end_layer"].casefold()))
+            for item in request["spans"]
+        }
+        for via_id, via_row in sorted(via_rows.items()):
+            if (via_row["net"] or "").casefold() != request["net"].casefold():
+                continue
+            via_span = frozenset(
+                (via_row["start_layer"].casefold(), via_row["end_layer"].casefold())
+            )
+            if via_span not in required_spans:
+                continue
+            if positions:
+                distance_squared_nm2 = min(
+                    (via_row["x_nm"] - x_nm) ** 2 + (via_row["y_nm"] - y_nm) ** 2
+                    for x_nm, y_nm in positions
+                )
+            else:
+                distance_squared_nm2 = maximum_distance_squared_nm2 + 1
+            if via_id not in connected_vias and distance_squared_nm2 > maximum_distance_squared_nm2:
+                continue
+            via = vias_by_id.get(via_id)
+            if via is None:
+                raise ValueError(f"Thermal-via request refers to unavailable native via {via_id}")
+            shared_layers: set[str] = set()
+            inside = False
+            best_edge_clearance_nm: int | None = None
+            for layer in copper_stack:
+                if not via.GetLayerSet().Contains(layer):
+                    continue
+                layer_name = board.GetLayerName(layer)
+                for pad in matches:
+                    if not pad.GetLayerSet().Contains(layer):
+                        continue
+                    pad_shape = pad.GetEffectiveShape(layer)
+                    if pad_shape is None or pad_shape.IsNull():
+                        raise ValueError(
+                            f"KiCad returned no effective pad shape for {request['pad']} on {layer_name}"
+                        )
+                    shared_layers.add(layer_name)
+                    if pad_shape.Collide(via.GetPosition(), 0):
+                        inside = True
+                    pad_polygon = pad.GetEffectivePolygon(layer)
+                    if pad_polygon is None or pad_polygon.OutlineCount() == 0:
+                        raise ValueError(
+                            f"KiCad returned no effective pad-copper polygon for "
+                            f"{request['pad']} on {layer_name}"
+                        )
+                    edge_clearance_nm = _via_copper_edge_clearance_nm(
+                        pad_polygon,
+                        via.GetPosition(),
+                        via_row["diameter_nm"],
+                    )
+                    if edge_clearance_nm is not None and (
+                        best_edge_clearance_nm is None or edge_clearance_nm > best_edge_clearance_nm
+                    ):
+                        best_edge_clearance_nm = edge_clearance_nm
+            observation["via_observations"].append(
+                {
+                    "via_id": via_id,
+                    "shared_layers": sorted(shared_layers, key=str.casefold),
+                    "center_inside_pad_copper": inside,
+                    "copper_fully_contained_in_pad_copper": best_edge_clearance_nm is not None,
+                    "via_copper_edge_clearance_nm": best_edge_clearance_nm,
+                }
+            )
+        observations.append(observation)
+    return sorted(observations, key=lambda item: item["requirement_id"].casefold())
+
+
+def _via_copper_edge_clearance_nm(
+    pad_shape: NativePolygonSet,
+    center: NativePoint,
+    diameter_nm: int,
+) -> int | None:
+    """Measure the minimum integer-nanometer margin for a contained via circle."""
+    if diameter_nm <= 0 or not pad_shape.PointInside(center, 0, False):
+        return None
+    rings = (
+        *(pad_shape.COutline(index) for index in range(pad_shape.OutlineCount())),
+        *(
+            pad_shape.CHole(outline_index, hole_index)
+            for outline_index in range(pad_shape.OutlineCount())
+            for hole_index in range(pad_shape.HoleCount(outline_index))
+        ),
+    )
+    return _via_clearance_from_boundary_rings_nm(rings, center, diameter_nm)
+
+
+def _via_clearance_from_boundary_rings_nm(
+    rings: tuple[NativeLineChain, ...],
+    center: NativePoint,
+    diameter_nm: int,
+) -> int | None:
+    """Measure margin only against the containing copper island and its holes."""
+    if not rings:
+        return None
+    diameter_squared = diameter_nm * diameter_nm
+    minimum_clearance_nm: int | None = None
+    for ring in rings:
+        point_count = ring.PointCount()
+        if not ring.IsClosed() or point_count < 2:
+            raise ValueError("KiCad returned an open effective pad-copper contour")
+        for index in range(ring.SegmentCount()):
+            start = ring.CPoint(index)
+            end = ring.CPoint((index + 1) % point_count)
+            delta_x = end.x - start.x
+            delta_y = end.y - start.y
+            relative_x = center.x - start.x
+            relative_y = center.y - start.y
+            segment_length_squared = delta_x * delta_x + delta_y * delta_y
+            projection = relative_x * delta_x + relative_y * delta_y
+            if segment_length_squared == 0 or projection <= 0:
+                distance_numerator = relative_x * relative_x + relative_y * relative_y
+                distance_denominator = 1
+            elif projection >= segment_length_squared:
+                offset_x = center.x - end.x
+                offset_y = center.y - end.y
+                distance_numerator = offset_x * offset_x + offset_y * offset_y
+                distance_denominator = 1
+            else:
+                cross = delta_x * relative_y - delta_y * relative_x
+                distance_numerator = cross * cross
+                distance_denominator = segment_length_squared
+            if 4 * distance_numerator < diameter_squared * distance_denominator:
+                return None
+            twice_distance_floor = isqrt((4 * distance_numerator) // distance_denominator)
+            edge_clearance_nm = (twice_distance_floor - diameter_nm) // 2
+            minimum_clearance_nm = (
+                edge_clearance_nm
+                if minimum_clearance_nm is None
+                else min(minimum_clearance_nm, edge_clearance_nm)
+            )
+    return minimum_clearance_nm

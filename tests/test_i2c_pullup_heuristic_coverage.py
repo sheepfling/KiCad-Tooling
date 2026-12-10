@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.bus_heuristics import i2c_pullup_heuristic_coverage
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, text_report
+from kicad_tooling.hwrepo.design_lint_evaluator import evaluate_request
+from kicad_tooling.hwrepo.electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+)
 from kicad_tooling.hwrepo.i2c_pullup_models import (
     I2cPullupHeuristicCoverage,
     I2cPullupResistorToleranceRequirement,
@@ -16,6 +22,7 @@ from kicad_tooling.hwrepo.models import (
     I2cPullupAnalysis,
     NetlistContract,
 )
+from tests.design_lint_evaluation_support import empty_design_lint_evaluation_request
 from tests.design_lint_fixtures.buses import i2c_netlist
 from tests.design_lint_fixtures.i2c_arrays import (
     array_netlist,
@@ -47,6 +54,12 @@ def coverage(
         state=state,
         spec=spec,
     )
+
+
+def source_identity(report: I2cPullupHeuristicCoverage) -> ElectricalContractSourceIdentity:
+    assert report.source_path is not None
+    assert report.source_sha256 is not None
+    return ElectricalContractSourceIdentity(report.source_path, report.source_sha256)
 
 
 def _array_requirement_with_scoped_tolerances(
@@ -106,19 +119,29 @@ def test_valid_mapped_array_resolves_only_its_exact_missing_path_hint() -> None:
     assert entry.missing_lines == ("SDA", "SCL")
     assert entry.bus_id == "main"
     assert entry.check_ids == ("i2c-pullup/main/sda", "i2c-pullup/main/scl")
-    resolved = candidates(netlist, i2c_pullup_heuristic_coverage=result)
+    identity = source_identity(result)
+    resolved = candidates(
+        netlist,
+        i2c_pullup_heuristic_coverage=result,
+        electrical_contract_source_identity=identity,
+    )
     assert "bus.i2c_missing_pullup" not in {item.rule_id for item in resolved}
 
-    report = evaluate(
-        "synthetic-i2c-array",
-        ContractCoachReport(
-            status="READY_FOR_REVIEW",
-            project_id="synthetic-i2c-array",
-            observed=netlist,
-            netlist_sha256="a" * 64,
+    report = evaluate_request(
+        replace(
+            empty_design_lint_evaluation_request(
+                "synthetic-i2c-array",
+                ContractCoachReport(
+                    status="READY_FOR_REVIEW",
+                    project_id="synthetic-i2c-array",
+                    observed=netlist,
+                    netlist_sha256="a" * 64,
+                ),
+                DesignLintPolicy(),
+            ),
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=identity,
         ),
-        DesignLintPolicy(),
-        i2c_pullup_heuristic_coverage=result,
     )
     assert report.i2c_pullup_heuristic_coverage == result
     assert "bus.i2c_missing_pullup" not in {item.rule_id for item in report.findings}
@@ -138,7 +161,12 @@ def test_exact_array_channel_tolerance_scope_resolves_the_i2c_prompt() -> None:
     assert "i2c-pullup/main/sda/electrical-window/tolerance-scope" in result.entries[0].check_ids
     assert "i2c-pullup/main/scl/electrical-window/tolerance-scope" in result.entries[0].check_ids
     assert "bus.i2c_missing_pullup" not in {
-        item.rule_id for item in candidates(netlist, i2c_pullup_heuristic_coverage=result)
+        item.rule_id
+        for item in candidates(
+            netlist,
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=source_identity(result),
+        )
     }
 
 
@@ -182,7 +210,12 @@ def test_exact_array_capacitance_scope_resolves_the_i2c_prompt() -> None:
         result.entries[0].check_ids
     )
     assert "bus.i2c_missing_pullup" not in {
-        item.rule_id for item in candidates(netlist, i2c_pullup_heuristic_coverage=result)
+        item.rule_id
+        for item in candidates(
+            netlist,
+            i2c_pullup_heuristic_coverage=result,
+            electrical_contract_source_identity=source_identity(result),
+        )
     }
 
 

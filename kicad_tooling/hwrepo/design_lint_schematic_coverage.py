@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Literal
 
 from .contract_coach_models import ContractCoachReport
 from .contracts import repo_path
-from .design_lint_policy_models import DesignLintPolicy
+from .design_lint_rule_mode_index import DesignLintRuleModeIndex
 from .discovery import ProjectConfig
 from .schematic_geometry import (
     SchematicGeometryScan,
@@ -18,8 +20,10 @@ from .schematic_geometry_models import (
     SchematicGeometryCoverage,
     SchematicGeometryRuleCoverageStatus,
     SchematicGeometryRuleId,
+    SchematicGeometryRuleMode,
     SchematicGeometrySourceBinding,
 )
+from .schematic_geometry_source import source_tree_sha256
 from .schematic_source_tree import verified_schematic_sources
 
 SCHEMATIC_GEOMETRY_RULE_IDS: tuple[SchematicGeometryRuleId, ...] = (
@@ -37,12 +41,145 @@ SCHEMATIC_GEOMETRY_RULE_IDS: tuple[SchematicGeometryRuleId, ...] = (
 )
 
 
+@dataclass(frozen=True, slots=True)
+class SchematicGeometryScanResult:
+    """Keep a captured scan adjacent to the coverage derived from that scan."""
+
+    scan: SchematicGeometryScan | None
+    coverage: SchematicGeometryCoverage
+
+
+@dataclass(frozen=True, slots=True)
+class SchematicGeometryRuleModeSelection:
+    """Capture catalog-resolved schematic modes and explicit opt-in together."""
+
+    configured: bool
+    by_rule: Mapping[SchematicGeometryRuleId, SchematicGeometryRuleMode]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "by_rule", MappingProxyType(dict(self.by_rule)))
+
+    @classmethod
+    def from_index(
+        cls,
+        rule_modes: DesignLintRuleModeIndex,
+    ) -> SchematicGeometryRuleModeSelection:
+        return cls(
+            configured=rule_modes.has_any_override(SCHEMATIC_GEOMETRY_RULE_IDS),
+            by_rule={
+                rule_id: rule_modes.mode_for(rule_id) for rule_id in SCHEMATIC_GEOMETRY_RULE_IDS
+            },
+        )
+
+    @property
+    def active_modes(self) -> tuple[SchematicGeometryRuleMode, ...]:
+        return tuple(mode for mode in self.by_rule.values() if mode != "off")
+
+    @property
+    def overall_mode(self) -> Literal["review", "block", "off"] | None:
+        if not self.configured:
+            return None
+        if not self.active_modes:
+            return "off"
+        return "block" if "block" in self.active_modes else "review"
+
+
+def resolve_schematic_geometry_coverage(
+    *,
+    scan: SchematicGeometryScan | None,
+    supplied: SchematicGeometryCoverage | None,
+    netlist_sha256: str | None,
+    source_hashes: Mapping[str, str],
+    rule_modes: DesignLintRuleModeIndex,
+) -> SchematicGeometryCoverage:
+    """Bind geometry coverage to the current scan, netlist, and authored rule modes."""
+    mode_selection = SchematicGeometryRuleModeSelection.from_index(rule_modes)
+    effective_modes = mode_selection.by_rule
+    if scan is not None:
+        current = schematic_geometry_coverage(scan, netlist_sha256, mode_selection)
+        bound_hashes: dict[str, str] = {}
+        binding_issue: str | None = None
+        for binding in scan.source_bindings:
+            previous = bound_hashes.setdefault(binding.source_path, binding.source_sha256)
+            if previous != binding.source_sha256:
+                binding_issue = (
+                    "Schematic geometry source bindings contain conflicting file digests"
+                )
+                break
+        if binding_issue is not None:
+            return current.model_copy(update={"status": "BLOCKED", "issue": binding_issue})
+        if scan.source_tree_sha256 != source_tree_sha256(bound_hashes):
+            binding_issue = "Schematic geometry source-tree digest does not match its file bindings"
+        elif current.status != "DISABLED" and not source_hashes:
+            binding_issue = (
+                "Schematic geometry source bindings cannot be compared without current native "
+                "source hashes"
+            )
+        elif current.status != "DISABLED":
+            stale_paths = tuple(
+                sorted(
+                    path
+                    for path, source_sha256 in bound_hashes.items()
+                    if source_hashes.get(path) != source_sha256
+                )
+            )
+            if stale_paths:
+                binding_issue = (
+                    "Schematic geometry source bindings differ from current native source hashes: "
+                    + ", ".join(stale_paths)
+                )
+        if binding_issue is not None:
+            return current.model_copy(update={"status": "BLOCKED", "issue": binding_issue})
+        if supplied is not None and supplied != current:
+            return current.model_copy(
+                update={
+                    "status": "BLOCKED",
+                    "issue": (
+                        "Supplied schematic geometry coverage does not match the current scan, "
+                        "native netlist, or authored rule modes"
+                    ),
+                }
+            )
+        return current
+
+    if not mode_selection.configured:
+        return SchematicGeometryCoverage()
+
+    mode = mode_selection.overall_mode
+    if mode == "off":
+        return SchematicGeometryCoverage(
+            status="DISABLED",
+            mode="off",
+            rule_modes=effective_modes,
+            rule_coverage={rule_id: "DISABLED" for rule_id in SCHEMATIC_GEOMETRY_RULE_IDS},
+        )
+
+    assert mode in {"review", "block"}
+    if (
+        supplied is not None
+        and supplied.status == "BLOCKED"
+        and supplied.mode == mode
+        and supplied.rule_modes == effective_modes
+        and supplied.netlist_sha256 == netlist_sha256
+    ):
+        return supplied
+
+    return SchematicGeometryCoverage(
+        status="BLOCKED",
+        mode=mode,
+        rule_modes=effective_modes,
+        netlist_sha256=netlist_sha256,
+        issue="Opted-in schematic geometry cannot be evaluated without its current source scan",
+    )
+
+
 def schematic_geometry_coverage(
     scan: SchematicGeometryScan,
     netlist_sha256: str | None,
-    rule_modes: Mapping[SchematicGeometryRuleId, Literal["review", "block", "off"]],
+    mode_selection: SchematicGeometryRuleModeSelection,
 ) -> SchematicGeometryCoverage:
     """Report completeness only for the schematic geometry rules the project enabled."""
+    rule_modes = mode_selection.by_rule
     counts = {
         "schematic.wire_end_on_pin_line": len(scan.findings),
         "schematic.pin_tip_on_wire_interior": len(scan.pin_tip_on_wire_interiors),
@@ -125,26 +262,25 @@ def scan_schematic_geometry(
     root: Path,
     config: ProjectConfig,
     coach: ContractCoachReport,
-    policy: DesignLintPolicy,
-) -> tuple[SchematicGeometryScan | None, SchematicGeometryCoverage]:
+    rule_modes: DesignLintRuleModeIndex,
+) -> SchematicGeometryScanResult:
     """Run geometry only for explicit project opt-in and bind it to native evidence."""
-    geometry_rule_ids = SCHEMATIC_GEOMETRY_RULE_IDS
-    overrides = {item.rule_id: item for item in policy.rules if item.rule_id in geometry_rule_ids}
-    if not overrides:
-        return None, SchematicGeometryCoverage()
-    rule_modes: dict[SchematicGeometryRuleId, Literal["review", "block", "off"]] = {
-        rule_id: overrides[rule_id].mode if rule_id in overrides else "off"
-        for rule_id in geometry_rule_ids
-    }
-    active_modes = tuple(mode for mode in rule_modes.values() if mode != "off")
-    if not active_modes:
-        return None, SchematicGeometryCoverage(
-            status="DISABLED",
-            mode="off",
-            rule_modes=rule_modes,
-            rule_coverage={rule_id: "DISABLED" for rule_id in geometry_rule_ids},
+    mode_selection = SchematicGeometryRuleModeSelection.from_index(rule_modes)
+    if not mode_selection.configured:
+        return SchematicGeometryScanResult(None, SchematicGeometryCoverage())
+    effective_modes = mode_selection.by_rule
+    mode = mode_selection.overall_mode
+    if mode == "off":
+        return SchematicGeometryScanResult(
+            None,
+            SchematicGeometryCoverage(
+                status="DISABLED",
+                mode="off",
+                rule_modes=effective_modes,
+                rule_coverage={rule_id: "DISABLED" for rule_id in SCHEMATIC_GEOMETRY_RULE_IDS},
+            ),
         )
-    mode: Literal["review", "block"] = "block" if "block" in active_modes else "review"
+    assert mode in {"review", "block"}
 
     relative_path: str | None = None
     expected_source_hash: str | None = None
@@ -185,16 +321,19 @@ def scan_schematic_geometry(
             raise ValueError("Geometry scan returned an unbound hierarchical source instance")
         if scan.source_sha256 != expected_source_hash:
             raise ValueError("Geometry scan source hash differs from native source evidence")
-        coverage = schematic_geometry_coverage(scan, coach.netlist_sha256, rule_modes)
-        return scan, coverage
+        coverage = schematic_geometry_coverage(scan, coach.netlist_sha256, mode_selection)
+        return SchematicGeometryScanResult(scan, coverage)
     except (OSError, ValueError, TypeError) as exc:
-        return None, SchematicGeometryCoverage(
-            status="BLOCKED",
-            mode=mode,
-            rule_modes=rule_modes,
-            source_path=relative_path,
-            source_sha256=expected_source_hash,
-            netlist_sha256=coach.netlist_sha256,
-            kicad_version=config.kicad_version,
-            issue=f"Could not bind schematic geometry to native evidence: {exc}",
+        return SchematicGeometryScanResult(
+            None,
+            SchematicGeometryCoverage(
+                status="BLOCKED",
+                mode=mode,
+                rule_modes=effective_modes,
+                source_path=relative_path,
+                source_sha256=expected_source_hash,
+                netlist_sha256=coach.netlist_sha256,
+                kicad_version=config.kicad_version,
+                issue=f"Could not bind schematic geometry to native evidence: {exc}",
+            ),
         )

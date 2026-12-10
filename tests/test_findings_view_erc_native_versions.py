@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 from pathlib import Path
@@ -15,7 +16,7 @@ from kicad_tooling.hwrepo.discovery import load_config
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.findings_view import build_findings_view
 from kicad_tooling.hwrepo.findings_view_mapping import erc_finding
-from kicad_tooling.hwrepo.findings_view_models import ReviewDrawing
+from kicad_tooling.hwrepo.findings_view_models import ReviewDrawing, ReviewDrawingCapture
 from kicad_tooling.hwrepo.findings_view_sheets import bind_schematic_drawings
 from kicad_tooling.hwrepo.findings_view_svg import prepare_drawing
 from kicad_tooling.hwrepo.models import CheckEvidence, ValidationSummary
@@ -112,20 +113,20 @@ def test_root_erc_fault_and_control_match_svg(tmp_path: Path, project: str, vers
             kind="schematic",
             file=svg.name,
             source_artifact=f"schematic/{svg.name}",
-            sha256=digest(svg),
+            sha256=hashlib.sha256(picture.content).hexdigest(),
             width_mm=picture.width,
             height_mm=picture.height,
             mapping_supported=picture.can_map_mm,
         )
-        bound, bindings, _, issues = bind_schematic_drawings(
+        binding = bind_schematic_drawings(
             root,
             relative,
             version,
             {relative: digest(source)},
-            ((drawing, picture.content),),
+            (ReviewDrawingCapture(drawing=drawing, content=picture.content),),
         )
-        assert not issues and len(bindings) == 1
-        mapped_drawing = bound[0][0]
+        assert not binding.issues and len(binding.source_bindings) == 1
+        mapped_drawing = binding.drawings[0].drawing
         document = schematic_root(source.read_bytes())
         instance = "/" + schematic_scalar(document.text, document.root, "uuid")
         assert mapped_drawing.sheet_instance_path == instance
@@ -170,29 +171,31 @@ def test_repeated_child_sheets_remain_unmapped_without_unique_svg_binding(
         path.relative_to(root).as_posix(): digest(path) for path in source_dir.glob("*.kicad_sch")
     }
     drawings = tuple(
-        (
-            ReviewDrawing(
+        ReviewDrawingCapture(
+            drawing=ReviewDrawing(
                 kind="schematic",
                 file=f"schematic-{index}.svg",
                 source_artifact=f"schematic/{path.name}",
-                sha256=digest(path),
+                sha256=hashlib.sha256(picture.content).hexdigest(),
                 width_mm=picture.width,
                 height_mm=picture.height,
                 mapping_supported=picture.can_map_mm,
             ),
-            picture.content,
+            content=picture.content,
         )
         for index, path in enumerate(files, 1)
         for picture in (prepare_drawing(path.read_bytes(), "schematic"),)
     )
-    bound, bindings, _, _ = bind_schematic_drawings(
+    binding = bind_schematic_drawings(
         root,
         source.relative_to(root).as_posix(),
         version,
         source_hashes,
         drawings,
     )
-    assert not bindings and all(item.sheet_instance_path is None for item, _ in bound)
+    assert not binding.source_bindings and all(
+        item.drawing.sheet_instance_path is None for item in binding.drawings
+    )
     child = next(item for item in report.violations if item.sheet_path.startswith("/Instance"))
     unmapped = erc_finding(
         child,

@@ -18,7 +18,10 @@ from kicad_tooling.hwrepo.design_lint_i2c_candidates import (
 )
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.i2c_address_models import I2cAddressCoverageReport
-from kicad_tooling.hwrepo.i2c_addressing import scan_i2c_address_map
+from kicad_tooling.hwrepo.i2c_addressing import (
+    scan_i2c_address_map,
+    scan_unmapped_i2c_responder_coverage,
+)
 from tests.design_lint_fixtures.i2c_addresses import (
     _NETLIST_HASH,
     address_map,
@@ -78,26 +81,64 @@ def test_unmapped_responder_candidate_retains_the_native_scan_and_map_state() ->
     observed = unmapped_responder_netlist()
     specification = address_map(responder("U2", strap=False))
 
-    candidate = i2c_responder_coverage_candidates(observed, specification)[0]
+    coverage = scan_i2c_address_map(specification, observed, _NETLIST_HASH)
+    candidate = i2c_responder_coverage_candidates(coverage)[0]
 
     assert isinstance(candidate, I2cAddressCandidate)
     assert isinstance(candidate.source_evidence, I2cUnmappedResponderEvidence)
     assert candidate.source_evidence.responder.reference == "U1"
-    assert candidate.source_evidence.address_map == specification
+    assert candidate.source_evidence.coverage is coverage.unmapped_responder_coverage
     assert candidate.evidence["address_map"] == ("configured",)
     _assert_public_projection_is_stable(candidate)
 
 
 def test_unmapped_responder_candidate_retains_missing_map_state() -> None:
     observed = unmapped_responder_netlist()
+    inventory = scan_unmapped_i2c_responder_coverage(observed, None, _NETLIST_HASH)
+    coverage = I2cAddressCoverageReport(
+        netlist_sha256=_NETLIST_HASH,
+        unmapped_responder_coverage=inventory,
+    )
 
-    (candidate,) = i2c_responder_coverage_candidates(observed, None)
+    (candidate,) = i2c_responder_coverage_candidates(coverage)
 
     assert isinstance(candidate, I2cAddressCandidate)
     assert isinstance(candidate.source_evidence, I2cUnmappedResponderEvidence)
-    assert candidate.source_evidence.address_map is None
+    assert candidate.source_evidence.coverage is inventory
     assert candidate.evidence["address_map"] == ("not_configured",)
     _assert_public_projection_is_stable(candidate)
+
+
+def test_i2c_report_rejects_responder_inventory_bound_to_other_source() -> None:
+    observed = unmapped_responder_netlist()
+    inventory = scan_unmapped_i2c_responder_coverage(observed, None, _NETLIST_HASH)
+
+    with pytest.raises(ValueError, match="must match the parent report identities"):
+        I2cAddressCoverageReport(
+            netlist_sha256="f" * 64,
+            unmapped_responder_coverage=inventory,
+        )
+
+
+def test_i2c_coverage_reports_receive_independent_default_inventory_models() -> None:
+    first = I2cAddressCoverageReport()
+    second = I2cAddressCoverageReport()
+
+    assert first.unmapped_responder_coverage.status == "NOT_REQUESTED"
+    assert second.unmapped_responder_coverage.status == "NOT_REQUESTED"
+    assert first.unmapped_responder_coverage is not second.unmapped_responder_coverage
+
+
+def test_i2c_report_rejects_responder_inventory_missing_its_map_identity() -> None:
+    observed = unmapped_responder_netlist()
+    specification = address_map(responder("U2", strap=False))
+    coverage = scan_i2c_address_map(specification, observed, _NETLIST_HASH)
+
+    with pytest.raises(ValueError, match="must match the parent report identities"):
+        I2cAddressCoverageReport(
+            netlist_sha256=_NETLIST_HASH,
+            unmapped_responder_coverage=coverage.unmapped_responder_coverage,
+        )
 
 
 def test_blocked_coverage_cannot_become_mismatch_candidate_source() -> None:

@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from .contract_coach import receipt_directory
 from .contracts import write_model
 from .electrical import power_budget_checks
 from .electrical_simulation_models import PowerAnalysis, PowerRail
@@ -15,13 +14,14 @@ from .electrical_view_evidence import load_electrical_view_evidence
 from .evidence import digest
 from .netlist_contract_models import NetlistContract
 from .netlist_membership import PinMembership, net_pin_membership
+from .pcb_connectivity_evidence import load_pcb_connectivity_evidence
 from .power_connectivity import power_connectivity_checks
 from .power_connectivity_models import (
-    PowerConnectivityAnalysis,
     PowerLoadConnectivityRequirement,
     PowerPinEndpointRequirement,
     PowerSourceGroupRequirement,
 )
+from .power_tree_pcb_overlay import build_power_tree_pcb_overlay
 from .power_tree_view_html import render_power_tree
 from .power_tree_view_models import (
     PowerTreeBudget,
@@ -30,6 +30,8 @@ from .power_tree_view_models import (
     PowerTreeRelationship,
     PowerTreeViewReport,
 )
+from .source_bound_receipt_publication import staged_source_bound_receipt
+from .source_state_models import freeze_path_digest_inventory
 
 RelationshipStatus = Literal["PASS", "FAIL", "UNREVIEWED"]
 ObservedIdentity = tuple[str | None, str, bool]
@@ -177,16 +179,18 @@ def build_power_tree_view(
     root = root.resolve()
     evidence = load_electrical_view_evidence(root, receipt)
     spec = evidence.contract.power_connectivity
-    if not isinstance(spec, PowerConnectivityAnalysis):
-        raise ValueError("Electrical receipt has no authored power-connectivity map")  # noqa: TRY004
+    if spec is None or spec.mode != "required":
+        raise ValueError("Electrical receipt has no authored power-connectivity map")
     selected = [rail for rail in spec.rails if rail.id == rail_id]
     if len(selected) != 1:
         raise ValueError(f"Select one exact authored power rail; {rail_id!r} is absent")
     rail = selected[0]
+    native = load_pcb_connectivity_evidence(evidence)
+    pcb_overlay = build_power_tree_pcb_overlay(rail, native)
     budget_spec = evidence.contract.power
     budget_rail = (
         next((item for item in budget_spec.rails if item.id == rail_id), None)
-        if isinstance(budget_spec, PowerAnalysis)
+        if budget_spec.mode == "required"
         else None
     )
     authored_pins = tuple(
@@ -204,60 +208,89 @@ def build_power_tree_view(
                 raise ValueError(
                     "Native power connectivity check did not return a comparable status"
                 )
-    directory = receipt_directory(
-        root,
+    with staged_source_bound_receipt(
+        evidence,
         evidence.analysis.project_id,
         output
         or Path("build/power-tree-view") / f"{evidence.analysis.project_id}-{uuid4().hex[:12]}",
-    )
-    report = PowerTreeViewReport(
-        project_id=evidence.analysis.project_id,
-        rail_id=rail.id,
-        net=rail.net,
-        basis=rail.basis,
-        analysis_status=evidence.analysis.status,
-        source_receipt=evidence.report_path.relative_to(root).as_posix(),
-        source_report_sha256=evidence.report_sha256,
-        requirements_sha256=evidence.requirements_sha256,
-        observed_sha256=evidence.observed_sha256,
-        native_netlist_sha256=evidence.native_sha256,
-        analysis_source_sha256=(
-            evidence.analysis.source.files_sha256 if evidence.analysis.source is not None else {}
-        ),
-        observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
-        source_status=evidence.source_status,
-        source_groups=tuple(
-            _source_group(
-                group, rail.id, checks, pin_lookup, identities, evidence.observed is not None
-            )
-            for group in rail.source_groups
-        ),
-        loads=tuple(
-            _load(
-                load,
-                rail.id,
-                checks,
-                pin_lookup,
-                budget_rail,
-                identities,
-                evidence.observed is not None,
-            )
-            for load in rail.loads
-        ),
-        undeclared_pins=tuple(
-            PowerTreePin(pin=item.pin, observed_nets=item.observed_nets, status=item.status)
-            for item in memberships
-            if item.status == "UNDECLARED"
-        ),
-        budget=_budget(
-            budget_spec if isinstance(budget_spec, PowerAnalysis) else None, budget_rail
-        ),
-        output_directory=str(directory),
-    )
-    (directory / "index.html").write_text(render_power_tree(report), encoding="utf-8")
-    evidence.verify()
-    report = report.model_copy(
-        update={"artifacts_sha256": {"index.html": digest(directory / "index.html")}}
-    )
-    write_model(directory / "power-tree-view.json", report)
-    return report
+    ) as publication:
+        report = PowerTreeViewReport(
+            project_id=evidence.analysis.project_id,
+            rail_id=rail.id,
+            net=rail.net,
+            basis=rail.basis,
+            analysis_status=evidence.analysis.status,
+            source_receipt=evidence.report_path.relative_to(root).as_posix(),
+            source_report_sha256=evidence.report_sha256,
+            requirements_sha256=evidence.requirements_sha256,
+            observed_sha256=evidence.observed_sha256,
+            native_netlist_sha256=evidence.native_sha256,
+            analysis_source_sha256=(
+                evidence.analysis.source.files_sha256
+                if evidence.analysis.source is not None
+                else {}
+            ),
+            observation_status="RETAINED" if evidence.observed is not None else "UNREVIEWED",
+            source_status=evidence.source_status,
+            pcb_native_status=pcb_overlay.native_status,
+            pcb_snapshot_sha256=pcb_overlay.snapshot_sha256,
+            pcb_native_command_sha256=pcb_overlay.native_command_sha256,
+            pcb_probe_sha256=pcb_overlay.probe_sha256,
+            pcb_board_sha256=pcb_overlay.board_sha256,
+            pcb_kicad_version=pcb_overlay.kicad_version,
+            pcb_image=pcb_overlay.image,
+            pcb_endpoints=pcb_overlay.endpoints,
+            pcb_copper_components=pcb_overlay.copper_components,
+            pcb_undeclared_pads=pcb_overlay.undeclared_pads,
+            pcb_issues=pcb_overlay.issues,
+            source_groups=tuple(
+                _source_group(
+                    group, rail.id, checks, pin_lookup, identities, evidence.observed is not None
+                )
+                for group in rail.source_groups
+            ),
+            loads=tuple(
+                _load(
+                    load,
+                    rail.id,
+                    checks,
+                    pin_lookup,
+                    budget_rail,
+                    identities,
+                    evidence.observed is not None,
+                )
+                for load in rail.loads
+            ),
+            undeclared_pins=tuple(
+                PowerTreePin(pin=item.pin, observed_nets=item.observed_nets, status=item.status)
+                for item in memberships
+                if item.status == "UNDECLARED"
+            ),
+            budget=_budget(budget_spec if budget_spec.mode == "required" else None, budget_rail),
+            output_directory=str(publication.output_directory),
+        )
+        html_path = publication.staging_directory / "index.html"
+        html_path.write_text(render_power_tree(report), encoding="utf-8")
+        report = report.model_copy(
+            update={
+                "artifacts_sha256": freeze_path_digest_inventory({"index.html": digest(html_path)})
+            }
+        )
+        write_model(publication.staging_directory / "power-tree-view.json", report)
+        if (
+            native.snapshot_path is not None
+            and digest(native.snapshot_path) != native.snapshot_sha256
+        ):
+            raise ValueError("PCB connectivity snapshot changed during power-tree view creation")
+        if (
+            native.probe_path is not None
+            and digest(native.probe_path)
+            != evidence.analysis.artifacts_sha256["pcb-connectivity/native_pcb_probe.py"]
+        ):
+            raise ValueError("Native PCB probe changed during power-tree view creation")
+        if (
+            native.command_path is not None
+            and digest(native.command_path) != native.native_command_sha256
+        ):
+            raise ValueError("Native PCB command changed during power-tree view creation")
+        return report

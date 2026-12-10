@@ -16,6 +16,7 @@ from .design_lint_component_transformer_models import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 
 _SUPPORTED_WINDINGS = MappingProxyType(
     {
@@ -39,10 +40,7 @@ def _supported_transformers(
         reference.casefold(): tuple(numbers)
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     transformers: list[SupportedTransformerObservation] = []
     for reference, symbol in observed.component_symbols.items():
@@ -60,28 +58,25 @@ def _supported_transformers(
         ):
             continue
 
-        assigned_nets = {
-            number: nets_by_pin.get(f"{reference}.{number}".casefold(), set())
-            for number in ("1", "2", "3", "4")
-        }
-        if any(len(nets) != 1 for nets in assigned_nets.values()):
-            continue
-        transformers.append(
-            SupportedTransformerObservation(
-                observed=observed,
-                reference=reference,
-                symbol=symbol,
-                value=component.value,
-                winding_groups=winding_groups,
-                pin_assignments=tuple(
-                    TransformerPinNetAssignment(
-                        pin_number=number,
-                        net=next(iter(assigned_nets[number])),
-                    )
-                    for number in ("1", "2", "3", "4")
-                ),
+        pin_assignments: list[TransformerPinNetAssignment] = []
+        for number in ("1", "2", "3", "4"):
+            assigned_nets = nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset())
+            if len(assigned_nets) != 1:
+                break
+            pin_assignments.append(
+                TransformerPinNetAssignment(pin_number=number, net=next(iter(assigned_nets)))
             )
-        )
+        else:
+            transformers.append(
+                SupportedTransformerObservation(
+                    observed=observed,
+                    reference=reference,
+                    symbol=symbol,
+                    value=component.value,
+                    winding_groups=winding_groups,
+                    pin_assignments=tuple(pin_assignments),
+                )
+            )
     return tuple(transformers)
 
 

@@ -143,6 +143,35 @@ class SerialPeerReferenceMapTests:
         assert (issues) == (("FB1.2 is on FLOATING_GND; expected GND_B",))
         assert (len(unmapped_serial_peer_reference_reviews(fault, reviewed))) == (1)
 
+    def test_bonded_reference_map_rejects_ambiguous_casefolded_pin_types(self) -> None:
+        bond = ReferenceBondRequirement(
+            reference="FB1",
+            expected_symbol="Device:FerriteBead",
+            expected_footprint="Synthetic:0603Ferrite",
+            expected_value="600R @100MHz",
+            side_a_pin="FB1.1",
+            side_b_pin="FB1.2",
+            side_a_net="GND_A",
+            side_b_net="GND_B",
+        )
+        control = ferrite_bonded_serial_reference_netlist()
+        electrical_types = dict(control.pin_electrical_types)
+        assert "FB1.1" in electrical_types
+        alias = next(
+            candidate
+            for candidate in ("fb1.1", "FB1.1", "Fb1.1")
+            if candidate not in electrical_types
+        )
+        electrical_types[alias] = "input"
+
+        for ordered_types in (
+            electrical_types,
+            dict(reversed(tuple(electrical_types.items()))),
+        ):
+            ambiguous = control.model_copy(update={"pin_electrical_types": ordered_types})
+            issues = reference_bond_issues(ambiguous, bond)
+            assert ("FB1.1 is not exported as a passive bond pin") in (issues)
+
     def test_stale_reference_map_does_not_suppress_prompt(self) -> None:
         source = serial_reference_netlist()
         stale = serial_peer_map(

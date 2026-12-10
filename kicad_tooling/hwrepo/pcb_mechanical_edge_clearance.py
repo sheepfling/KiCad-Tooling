@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 
+from .design_lint_policy_indexes import (
+    DesignLintPolicyIndexes,
+    policy_indexes_for,
+)
 from .design_lint_policy_models import DesignLintPolicy
-from .design_lint_types import Candidate
+from .design_lint_rule_types import DesignLintRuleId
 from .pcb_drc_rule_parser import (
     NativeRuleConstraint,
     native_clearance_limit_issue,
@@ -16,14 +19,17 @@ from .pcb_drc_source_evidence import (
     source_bound_drc_evidence,
     verify_source_bound_drc_unchanged,
 )
-from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceRequirement
-from .project_models import (
-    ProjectConfig,
-    ProjectKind,
+from .pcb_mechanical_edge_candidate_evidence import (
+    PcbMechanicalEdgeCandidateSource,
+    PcbMechanicalEdgeClearanceCandidate,
+    PcbMechanicalEdgeNativeConstraint,
 )
+from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceRequirement
+from .project_configuration_sources import ProjectConfigurationSources
+from .project_models import ProjectKind
 from .source_state_models import SourceHashInventory
 
-RULE_ID = "pcb.mechanical_edge_clearance_rule_coverage"
+RULE_ID: DesignLintRuleId = "pcb.mechanical_edge_clearance_rule_coverage"
 _EDGE_CONDITION = "B.Layer == 'Edge.Cuts'"
 
 
@@ -119,81 +125,55 @@ def mechanical_edge_rule_coverage_issue(
 
 def mechanical_edge_rule_coverage_candidates(
     root: Path,
-    config: ProjectConfig,
+    project_configuration_sources: ProjectConfigurationSources,
     policy: DesignLintPolicy,
     source_hashes: SourceHashInventory,
     native_summary: Path,
-) -> tuple[Candidate, ...]:
+    *,
+    policy_indexes: DesignLintPolicyIndexes | None = None,
+) -> tuple[PcbMechanicalEdgeClearanceCandidate, ...]:
     """Emit REVIEW candidates when exact courtyard-to-board-edge DRC rules are absent."""
+    config = project_configuration_sources.config
     requirements = policy.pcb_mechanical_edge_clearance_map
     if requirements is None or config.kind is not ProjectKind.PCB:
         return ()
-    mode = next(
-        (item.mode for item in policy.rules if item.rule_id == RULE_ID),
-        "review",
-    )
+    policy_indexes = policy_indexes_for(policy, policy_indexes)
+    mode = policy_indexes.mode_for(RULE_ID, "review")
     if mode == "off":
         return ()
 
-    evidence = source_bound_drc_evidence(root, config, dict(source_hashes), native_summary)
+    evidence = source_bound_drc_evidence(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        native_summary,
+    )
     constraints = native_constraints(evidence.rules_source)
-    map_sha256 = hashlib.sha256(requirements.model_dump_json().encode("utf-8")).hexdigest()
-    candidates: list[Candidate] = []
+    candidates: list[PcbMechanicalEdgeClearanceCandidate] = []
     for requirement in requirements.requirements:
         issue = mechanical_edge_rule_coverage_issue(
             requirement, constraints, kicad_version=config.kicad_version
         )
         if issue is None:
             continue
-        matching = tuple(
-            item
-            for item in constraints
-            if item.rule_name.casefold() == requirement.rule_name.casefold()
-        )
         candidates.append(
-            Candidate(
-                rule_id=RULE_ID,
-                subject=f"{requirement.id}: {requirement.courtyard_layer} board-edge rule",
-                message=(
-                    f"The project-authored {requirement.minimum_clearance_nm} nm minimum for "
-                    f"{requirement.courtyard_layer} courtyard geometry does not have confirmed, "
-                    f"unambiguous source-bound native DRC coverage: {issue} Review the custom "
-                    "rule and rerun native DRC. This check verifies rule coverage; KiCad DRC "
-                    "measures board geometry."
-                ),
-                evidence={
-                    "requirement_id": (requirement.id,),
-                    "requirement_basis": (requirement.basis,),
-                    "map_sha256": (map_sha256,),
-                    "rule_name": (requirement.rule_name,),
-                    "courtyard_layer": (requirement.courtyard_layer,),
-                    "expected_condition": (_EDGE_CONDITION,),
-                    "expected_minimum_clearance_nm": (str(requirement.minimum_clearance_nm),),
-                    "observed_condition": tuple(sorted({item.condition for item in matching})),
-                    "observed_layers": tuple(
-                        sorted({item.layer or "<missing>" for item in matching})
+            PcbMechanicalEdgeClearanceCandidate.from_source_evidence(
+                PcbMechanicalEdgeCandidateSource(
+                    requirements=requirements,
+                    requirement=requirement,
+                    constraints=tuple(
+                        PcbMechanicalEdgeNativeConstraint.from_native(item) for item in constraints
                     ),
-                    "observed_constraint_bounds": tuple(
-                        sorted(
-                            f"{item.name}:min={item.minimum_nm};max={item.maximum_nm}"
-                            for item in matching
-                        )
-                    ),
-                    "observed_severities": tuple(
-                        sorted({item.severity or "<default>" for item in matching})
-                    ),
-                    "source_path": (evidence.rules_path,),
-                    "source_sha256": (evidence.rules_sha256 or "<rules-file-absent>",),
-                    "board_path": (evidence.board_path,),
-                    "board_sha256": (evidence.board_sha256,),
-                    "native_drc_path": (evidence.native_drc_path,),
-                    "native_drc_sha256": (evidence.native_drc_sha256,),
-                    "native_drc_kicad_version": (config.kicad_version,),
-                    "native_summary_path": (evidence.native_summary_path,),
-                    "native_summary_sha256": (evidence.native_summary_sha256,),
-                    "coverage_issue": (issue,),
-                },
+                    bound_drc=evidence,
+                    kicad_version=config.kicad_version,
+                    coverage_issue=issue,
+                )
             )
         )
-    verify_source_bound_drc_unchanged(root, config, dict(source_hashes), evidence)
+    verify_source_bound_drc_unchanged(
+        root,
+        project_configuration_sources,
+        source_hashes,
+        evidence,
+    )
     return tuple(candidates)

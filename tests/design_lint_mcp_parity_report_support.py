@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from mcp import Client
+
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.models import (
     ComplementaryPinFunctionAlias,
@@ -67,7 +69,7 @@ class DesignLintMcpParityReportHarness(McpParityHarness):
 
     async def compare_lint_report(
         self,
-        client,
+        client: Client,
         native: Path,
         expected_status: str,
         expected_exit: int,

@@ -7,21 +7,15 @@ import io
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
+from typing import TypeAlias
 
 from pydantic import BaseModel
 
-from .contracts import read_model, repo_path
-from .discovery import load_registry
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
-from .models import (
-    LibrariesCatalog,
-    LibrarySbom,
-    TemplateAdoptionRecord,
-    TemplateContract,
-    TemplateUpgradesCatalog,
-)
+from .library_catalog_models import LibrariesCatalog, LibrarySbom
+from .model_primitives import RepositoryPath
 from .part_catalog_models import PartRecord
-from .product import load_repository
 from .product_models import (
     AssemblyKind,
     BomRow,
@@ -47,6 +41,13 @@ from .product_repository_models import ProductRepository
 from .project_models import ProjectManifest, ProjectTestContract
 from .release_contract_models import ReleaseManifest, ReleasePoliciesCatalog
 from .sourcing_models import SourcingSnapshot
+from .template_models import (
+    TemplateAdoptionRecord,
+    TemplateContract,
+    TemplateUpgradesCatalog,
+)
+
+ExpectedGeneratedFilesByRepositoryPath: TypeAlias = Mapping[RepositoryPath, bytes]
 
 
 def csv_cell(value: str) -> str:
@@ -297,34 +298,27 @@ def system_view(product: ProductRecord, variant: Variant) -> SystemView:
     )
 
 
-def library_sbom(root: Path) -> LibrarySbom:
-    """Project the controlled shared-CAD-library inventory with evidence hashes."""
-    registry = load_registry(root)
-    catalog = read_model(repo_path(root, registry.catalogs.libraries), LibrariesCatalog)
+def library_sbom_from_catalog(catalog: LibrariesCatalog) -> LibrarySbom:
+    """Project an already captured library catalog without filesystem reads."""
     return LibrarySbom(libraries=tuple(sorted(catalog.libraries, key=lambda item: item.id)))
 
 
-def expected_outputs(
-    root: Path, selected_project_ids: tuple[str, ...] | None = None
-) -> dict[str, bytes]:
-    """Build full outputs or just the projections owned by selected projects."""
-    repository = load_repository(root, selected_project_ids)
-    return expected_outputs_from_repository(root, repository, selected_project_ids)
-
-
 def expected_outputs_from_repository(
-    root: Path,
     repository: ProductRepository,
     selected_project_ids: tuple[str, ...] | None = None,
-) -> dict[str, bytes]:
-    """Project generation artifacts from one validated repository capture."""
+    *,
+    library_catalog: LibrariesCatalog | None = None,
+) -> ExpectedGeneratedFilesByRepositoryPath:
+    """Purely project artifacts from typed repository and optional catalog values."""
     if repository.issues:
         raise ValueError(f"Cannot generate from invalid records: {repository.issues}")
     index_document = repository.product_index_document
     if index_document is None:
         raise ValueError("Cannot generate without a captured product index")
-    outputs: dict[str, bytes] = {}
+    outputs: dict[RepositoryPath, bytes] = {}
     if selected_project_ids is None:
+        if library_catalog is None:
+            raise ValueError("Full generation requires a captured library catalog")
         outputs = {
             "schemas/product-v1.schema.json": schema_json_bytes(ProductRecord),
             "schemas/product-index-v1.schema.json": schema_json_bytes(ProductIndex),
@@ -338,9 +332,13 @@ def expected_outputs_from_repository(
             "schemas/template-adoption-v1.schema.json": schema_json_bytes(TemplateAdoptionRecord),
             "schemas/template-contract-v1.schema.json": schema_json_bytes(TemplateContract),
             "schemas/template-upgrades-v1.schema.json": schema_json_bytes(TemplateUpgradesCatalog),
-            "generated/library-sbom-v1.json": model_json_bytes(library_sbom(root)),
+            "generated/library-sbom-v1.json": model_json_bytes(
+                library_sbom_from_catalog(library_catalog)
+            ),
             "schemas/sourcing-snapshot-v1.schema.json": schema_json_bytes(SourcingSnapshot),
         }
+    elif library_catalog is not None:
+        raise ValueError("Selected-project generation does not consume the library catalog")
     index = index_document.value
     product_paths = {entry.id: Path(entry.path).parent.as_posix() for entry in index.products}
     for product in repository.products:
@@ -362,4 +360,4 @@ def expected_outputs_from_repository(
             schedule = harness_schedule(product, variant)
             outputs[prefix + ".harness-schedule.json"] = model_json_bytes(schedule)
             outputs[prefix + ".harness-schedule.csv"] = harness_schedule_csv_bytes(schedule)
-    return outputs
+    return MappingProxyType(outputs)

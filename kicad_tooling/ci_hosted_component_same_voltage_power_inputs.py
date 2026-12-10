@@ -20,15 +20,32 @@ def verify_same_voltage_power_input_cases(ctx: ConnectorReturnFixtureContext) ->
     fault = ctx.reports[fault_case, "first"]
     observed_fault = ctx.observed_contracts[fault_case, "first"]
     findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
-    if (
-        fault.status != "REVIEW"
-        or len(findings) != 1
-        or findings[0].evidence != {"U1.1": ("+3V3",), "U1.2": ("3.3V",)}
-        or observed_fault.pin_functions != {"U1.1": "VDD", "U1.2": "VDDIO"}
-        or observed_fault.pin_electrical_types != {"U1.1": "power_in", "U1.2": "power_in"}
-        or observed_fault.component_pin_numbers != {"U1": ("1", "2")}
-    ):
-        raise ValueError("Native same-voltage power-input fault lost its expected evidence")
+    expected_evidence = {
+        "U1.1": ("+3V3",),
+        "U1.2": ("3.3V",),
+        "native_pin_functions": ("U1.1=VDD", "U1.2=VDDIO"),
+        "recognized_power_function_keys": ("U1.1=vdd", "U1.2=vddio"),
+    }
+    fault_checks = {
+        "review_status": fault.status == "REVIEW",
+        "single_finding": len(findings) == 1,
+        "finding_evidence": len(findings) == 1 and findings[0].evidence == expected_evidence,
+        "pin_functions": observed_fault.pin_functions == {"U1.1": "VDD", "U1.2": "VDDIO"},
+        "pin_electrical_types": observed_fault.pin_electrical_types
+        == {"U1.1": "power_in", "U1.2": "power_in"},
+        "component_pin_numbers": observed_fault.component_pin_numbers == {"U1": ("1", "2")},
+    }
+    failed_checks = tuple(name for name, passed in fault_checks.items() if not passed)
+    if failed_checks:
+        evidence_detail = (
+            f"; actual evidence={findings[0].evidence!r}"
+            if "finding_evidence" in failed_checks and len(findings) == 1
+            else ""
+        )
+        raise ValueError(
+            "Native same-voltage power-input fault evidence failed: "
+            f"{', '.join(failed_checks)}{evidence_detail}"
+        )
 
     control = ctx.reports[control_case, "first"]
     observed_control = ctx.observed_contracts[control_case, "first"]

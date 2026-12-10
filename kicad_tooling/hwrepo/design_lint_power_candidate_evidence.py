@@ -6,22 +6,26 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from .component_pin_patterns import RepeatedComponentSupplyPins
-from .component_power_input_domains import SplitPowerInputDomains
-from .design_lint_ic_decoupling_candidate_evidence import IcDecouplingFindingEvidence
-from .design_lint_power_pin_role_evidence import (
+from kicad_tooling.hwrepo.component_pin_patterns import RepeatedComponentSupplyPins
+from kicad_tooling.hwrepo.component_power_input_domains import SplitPowerInputDomains
+from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
+    IcDecouplingFindingEvidence,
+)
+from kicad_tooling.hwrepo.design_lint_power_pin_role_evidence import (
     NamedPowerPinNetRoleConflictEvidence,
     NamedSupplyPinNegativeRailEvidence,
 )
-from .design_lint_regulator_passive_candidate_evidence import (
+from kicad_tooling.hwrepo.design_lint_regulator_passive_candidate_evidence import (
     RegulatorPassiveTopologyFindingEvidence,
 )
+from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
+from kicad_tooling.hwrepo.power_decoupling import PowerRailCapacitorGap
+from kicad_tooling.hwrepo.power_pin_paths import PowerInputSourcePathGap
+from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
+from kicad_tooling.hwrepo.power_series_capacitor_balance import SeriesCapacitorBalanceReview
+
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .net_dc_reference import ConnectorCapacitorOnlyNet
-from .power_decoupling import PowerRailCapacitorGap
-from .power_pin_paths import PowerInputSourcePathGap
-from .power_rail_models import NumberedPowerRailGroup
 
 PowerCandidateSource: TypeAlias = (
     SplitPowerInputDomains
@@ -34,6 +38,7 @@ PowerCandidateSource: TypeAlias = (
     | NamedSupplyPinNegativeRailEvidence
     | IcDecouplingFindingEvidence
     | RegulatorPassiveTopologyFindingEvidence
+    | SeriesCapacitorBalanceReview
 )
 
 _SAME_VOLTAGE_POWER_INPUTS: DesignLintRuleId = "component.same_voltage_power_inputs_split"
@@ -48,6 +53,7 @@ _IC_DECOUPLING_BELOW_MINIMUM: DesignLintRuleId = "power.ic_decoupling_below_proj
 _REGULATOR_PASSIVE_TOPOLOGY_MISMATCH: DesignLintRuleId = (
     "power.regulator_required_passive_topology_mismatch"
 )
+_SERIES_CAPACITOR_BALANCE_REVIEW: DesignLintRuleId = "power.series_capacitor_balance_review"
 
 
 def _string_tuples(values: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
@@ -60,9 +66,20 @@ def project_power_candidate_evidence(
 ) -> CandidateEvidenceProjection:
     """Map a typed power scan record to its established rule and evidence fields."""
     if isinstance(source, SplitPowerInputDomains):
+        evidence = _string_tuples(source.pins)
+        if source.pin_functions and source.function_keys:
+            evidence = {
+                **evidence,
+                "native_pin_functions": tuple(
+                    f"{pin}={source.pin_functions[pin]}" for pin in source.pins
+                ),
+                "recognized_power_function_keys": tuple(
+                    f"{pin}={source.function_keys[pin]}" for pin in source.pins
+                ),
+            }
         return CandidateEvidenceProjection(
             rule_id=_SAME_VOLTAGE_POWER_INPUTS,
-            evidence=_string_tuples(source.pins),
+            evidence=evidence,
         )
     if isinstance(source, PowerRailCapacitorGap):
         evidence = {
@@ -161,6 +178,22 @@ def project_power_candidate_evidence(
             rule_id=_REGULATOR_PASSIVE_TOPOLOGY_MISMATCH,
             evidence=evidence,
         )
+    if isinstance(source, SeriesCapacitorBalanceReview):
+        return CandidateEvidenceProjection(
+            rule_id=_SERIES_CAPACITOR_BALANCE_REVIEW,
+            evidence={
+                "series_cells": tuple(
+                    f"{cell.reference}={cell.capacitance_pf}pF" for cell in source.cells
+                ),
+                "series_nets": source.stack_nets,
+                "cells_without_visible_shunts": source.cells_without_visible_shunts,
+                "visible_shunts_by_cell": tuple(
+                    f"{reference}={','.join(resistors) if resistors else '<none>'}"
+                    for reference, resistors in source.shunts_by_cell
+                ),
+                "minimum_capacitance_pf": ("100000000000",),
+            },
+        )
     return CandidateEvidenceProjection(
         rule_id=_NUMBERED_POWER_RAILS,
         evidence=_string_tuples(source.nets),
@@ -195,3 +228,20 @@ class PowerCandidate(Candidate):
         projection = project_power_candidate_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
             raise ValueError("Power candidate fields must match their typed source projection")
+
+
+def same_voltage_power_input_candidate(source: SplitPowerInputDomains) -> PowerCandidate:
+    """Build the stable review candidate from a complete native supply split."""
+    return PowerCandidate.from_source_evidence(
+        source,
+        subject=(
+            f"{source.reference} ({source.symbol}): distinct supply inputs on separate "
+            f"{source.nominal_voltage} V-labeled nets"
+        ),
+        message=(
+            "Distinct native power-input functions on this fitted IC are assigned to separate "
+            "net labels with the same explicit nominal-voltage clue. Review whether the split "
+            "is intentional, such as filtering or a separate supply domain. The labels do not "
+            "establish actual voltage or require the nets to be joined."
+        ),
+    )

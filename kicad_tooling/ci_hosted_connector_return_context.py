@@ -24,11 +24,11 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from .hwrepo.design_lint_policy_models import DesignLintPolicy
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.design_lint_rule_types import DesignLintRuleId
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
-from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 from .hwrepo.project_models import ProjectConfig
@@ -66,6 +66,8 @@ def prepare_connector_return_fixture_context(
     case_names: tuple[str, ...] | None = None,
     stage_prefix: str = "connector-return-fixture",
     rule_overrides_by_case: Mapping[str, tuple[DesignLintRuleId, ...]] | None = None,
+    fixture_sources_by_case: Mapping[str, Path] | None = None,
+    expected_source_hashes_by_case: Mapping[str, str] | None = None,
 ) -> ConnectorReturnFixtureContext:
     """Prepare digest-pinned synthetic inputs and repeated native netlist reports."""
     root = root.resolve()
@@ -78,7 +80,13 @@ def prepare_connector_return_fixture_context(
         )
     pinned = pinned_image(config.image)
     fixture_root = tooling_checkout_root() / "tests/fixtures/design_lint"
-    fixture_sources = connector_return_fixture_sources(fixture_root)
+    if (fixture_sources_by_case is None) != (expected_source_hashes_by_case is None):
+        raise ValueError("Custom connector fixture sources require their reviewed source hashes")
+    fixture_sources = (
+        connector_return_fixture_sources(fixture_root)
+        if fixture_sources_by_case is None
+        else dict(fixture_sources_by_case)
+    )
     cases = tuple(fixture_sources) if case_names is None else tuple(case_names)
     if not cases or len(set(cases)) != len(cases):
         raise ValueError("Connector-return fixture cases must be a non-empty unique sequence")
@@ -99,9 +107,19 @@ def prepare_connector_return_fixture_context(
         raise ValueError(f"Rule overrides name cases outside this lane: {unknown_override_cases}")
     if any(not rule_ids or len(set(rule_ids)) != len(rule_ids) for rule_ids in overrides.values()):
         raise ValueError("Per-case native fixture rule overrides must be non-empty and unique")
-    fixtures = {case: fixture_sources[case] for case in cases}
+    fixture_root_resolved = fixture_root.resolve()
+    fixtures = {case: fixture_sources[case].resolve() for case in cases}
+    for case, fixture in fixtures.items():
+        if not fixture.is_relative_to(fixture_root_resolved) or not fixture.is_file():
+            raise ValueError(
+                f"Synthetic connector fixture {case} must resolve to a tooling-owned source"
+            )
     source_hashes = {case: digest(path) for (case, path) in fixtures.items()}
-    expected_source_hashes = CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES
+    expected_source_hashes = (
+        CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES
+        if expected_source_hashes_by_case is None
+        else expected_source_hashes_by_case
+    )
     reviewed_source_hashes = {case: expected_source_hashes[case] for case in cases}
     if source_hashes != reviewed_source_hashes:
         raise ValueError("Connector-return fixture sources differ from the reviewed hashes")

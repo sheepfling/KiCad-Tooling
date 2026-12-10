@@ -16,7 +16,10 @@ def stm32_candidates(
 ) -> tuple[Candidate, ...]:
     """Build firmware pin-map coverage findings from the authored project contract."""
     found: list[Candidate] = []
-    if stm32_pin_map_coverage is not None:
+    if stm32_pin_map_coverage is not None and stm32_pin_map_coverage.status in {
+        "COMPLETE",
+        "INCOMPLETE",
+    }:
         for device in stm32_pin_map_coverage.unmapped_devices:
             source_evidence = Stm32UnmappedDeviceFindingEvidence(
                 report=stm32_pin_map_coverage,

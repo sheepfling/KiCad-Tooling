@@ -10,10 +10,11 @@ import os
 import re
 from html import escape
 from pathlib import Path
+from typing import Literal
 
-from .cad_library import _native_footprint, inspect_bundle  # pyright: ignore[reportPrivateUsage]
+from .cad_bundle_inspection import inspect_bundle, normalize_native_footprint
 from .cad_source import _cached  # pyright: ignore[reportPrivateUsage]
-from .cad_source_models import CadSourceReport, CadStepReport
+from .cad_source_models import CadSourceReport, CadStepCommandName, CadStepReport
 from .command_evidence_models import CommandEvidence
 from .contracts import parse_easyeda_identity, repo_path, write_model
 from .discovery import load_config
@@ -31,11 +32,29 @@ from .kicad_sexpr import (
 from .kicad_sexpr import (
     sexpr_tokens as _tokens,
 )
+from .model_primitives import Digest, RepositoryPath
 from .parts_workflow import selected_project
+from .source_state_models import (
+    SourceHashInventory,
+    freeze_path_digest_inventory,
+)
 from .three_d import _command, _valid_artifact  # pyright: ignore[reportPrivateUsage]
 
 _IMAGE = re.compile(r"[^@\s]+@sha256:[a-f0-9]{64}\Z")
 _POSES = ("top", "turned", "bottom", "angled")
+_STEP_VIEWS: tuple[
+    tuple[CadStepCommandName, Literal["wrl", "step"], Literal["top", "turned", "bottom", "angled"]],
+    ...,
+] = (
+    ("wrl-top", "wrl", "top"),
+    ("wrl-turned", "wrl", "turned"),
+    ("wrl-bottom", "wrl", "bottom"),
+    ("wrl-angled", "wrl", "angled"),
+    ("step-top", "step", "top"),
+    ("step-turned", "step", "turned"),
+    ("step-bottom", "step", "bottom"),
+    ("step-angled", "step", "angled"),
+)
 _STYLE = """
 :root{font-family:system-ui,-apple-system,sans-serif;color:#19372d;background:#f1f5f2;line-height:1.5}
 *{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:28px 18px 50px}
@@ -88,12 +107,19 @@ for kind in ('wrl', 'step'):
 '''
 
 
-def _sha(path: Path) -> str:
+def _sha(path: Path) -> Digest:
     return file_digest(path)
 
 
+def _source_hashes(root: Path, paths: tuple[Path, ...]) -> SourceHashInventory:
+    """Capture immutable source hashes under portable checkout-relative paths."""
+    return freeze_path_digest_inventory(
+        {path.relative_to(root).as_posix(): _sha(path) for path in paths}
+    )
+
+
 def _fixture_footprint(source: str, name: str, model: str) -> str:
-    native = _native_footprint(source, name)
+    native = normalize_native_footprint(source, name)
     models = _nodes(native, _root(native, "footprint"), "model")
     if len(models) != 1:
         raise ValueError("STEP review requires one paired footprint model")
@@ -137,8 +163,8 @@ def _docker(
     return _command(output, command, timeout)
 
 
-def _gallery(report: CadStepReport) -> str:
-    title = escape(f"STEP alignment review · {report.supplier_id}")
+def _gallery(supplier_id: str) -> str:
+    title = escape(f"STEP alignment review · {supplier_id}")
     rows = "".join(
         f'<tr><th scope="row">{escape(pose.title())}</th>'
         f'<td><a href="wrl-{pose}.png"><img src="wrl-{pose}.png" alt="WRL {pose} placement"></a></td>'
@@ -171,8 +197,8 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         raise ValueError("STEP review receipts must be under ignored build/")
     if not output.is_dir() or any(output.iterdir()):
         raise ValueError("STEP review needs a fresh empty receipt directory")
-    commands: dict[str, CommandEvidence] = {}
-    artifacts: dict[str, str] = {}
+    commands: dict[CadStepCommandName, CommandEvidence] = {}
+    artifacts: dict[RepositoryPath, Digest] = {}
     bundle_sha256: str | None = None
     step_sha256: str | None = None
     image: str | None = None
@@ -189,7 +215,8 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         )
         if directory.name != "bundle" or directory.parent.parent != parent:
             raise ValueError("STEP review requires its source-bound local CAD cache")
-        if _cached(directory.parent, bundle.supplier_id, bundle.mpn) != bundle:
+        selection = _cached(directory.parent, bundle.supplier_id, bundle.mpn)
+        if selection.cache_directory != directory.parent or selection.bundle != bundle:
             raise ValueError("CAD source cache changed after the reviewed lookup")
         check = inspect_bundle(directory, bundle)
         if check.status != "READY":
@@ -210,10 +237,10 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         footprint = repo_path(directory, bundle.footprint_file)
         wrl = repo_path(directory, bundle.model_file)
         source_paths = (directory / "bundle.json", raw, step, footprint, wrl)
-        before = {path.as_posix(): _sha(path) for path in source_paths}
+        before = _source_hashes(root, source_paths)
         bundle_sha256, step_sha256 = (
-            before[(directory / "bundle.json").as_posix()],
-            before[step.as_posix()],
+            before[(directory / "bundle.json").relative_to(root).as_posix()],
+            before[step.relative_to(root).as_posix()],
         )
         record = selected_project(root, project_id)
         config = load_config(root, record.config)
@@ -234,10 +261,10 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
                 encoding="utf-8",
             )
         (output / "make_boards.py").write_text(_FIXTURE, encoding="utf-8")
-        specifications = [
+        specifications: tuple[tuple[CadStepCommandName, str, tuple[str, ...], int], ...] = (
             ("version", "kicad-cli", ("version",), 30),
             ("boards", "python3", ("-B", "/output/make_boards.py", bundle.footprint_name), 120),
-        ]
+        )
         for name, entrypoint, args, timeout in specifications:
             result = _docker(output, config.image, entrypoint, args, timeout)
             commands[name] = result
@@ -248,33 +275,31 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
                 raise ValueError(
                     f"KiCad version {result.stdout.strip()} differs from {config.kicad_version}"
                 )
-        for kind in ("wrl", "step"):
-            for pose in _POSES:
-                name = f"{kind}-{pose}"
-                side = "bottom" if pose == "bottom" else "top"
-                args = (
-                    "pcb",
-                    "render",
-                    "--width",
-                    "1200",
-                    "--height",
-                    "900",
-                    "--side",
-                    side,
-                    "--zoom",
-                    "2.5",
-                    *(("--rotate", "45,0,45") if pose == "angled" else ()),
-                    "-o",
-                    f"/output/{name}.png",
-                    f"/output/{name}.kicad_pcb",
-                )
-                result = _docker(output, config.image, "kicad-cli", args, 180)
-                commands[name] = result
-                write_model(output / f"{name}.command.json", result)
-                image_path = output / f"{name}.png"
-                if result.returncode != 0 or result.error or not _valid_artifact(image_path, "png"):
-                    raise ValueError(f"KiCad could not render {name}; inspect {name}.command.json")
-                artifacts[image_path.name] = _sha(image_path)
+        for name, kind, pose in _STEP_VIEWS:
+            side = "bottom" if pose == "bottom" else "top"
+            args = (
+                "pcb",
+                "render",
+                "--width",
+                "1200",
+                "--height",
+                "900",
+                "--side",
+                side,
+                "--zoom",
+                "2.5",
+                *(("--rotate", "45,0,45") if pose == "angled" else ()),
+                "-o",
+                f"/output/{kind}-{pose}.png",
+                f"/output/{name}.kicad_pcb",
+            )
+            result = _docker(output, config.image, "kicad-cli", args, 180)
+            commands[name] = result
+            write_model(output / f"{name}.command.json", result)
+            image_path = output / f"{kind}-{pose}.png"
+            if result.returncode != 0 or result.error or not _valid_artifact(image_path, "png"):
+                raise ValueError(f"KiCad could not render {name}; inspect {name}.command.json")
+            artifacts[image_path.name] = _sha(image_path)
         export = _docker(
             output,
             config.image,
@@ -297,7 +322,7 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         if assembly.read_text(encoding="utf-8", errors="ignore").count("MANIFOLD_SOLID_BREP") < 2:
             raise ValueError("KiCad assembly STEP lacks an identifiable component solid")
         artifacts[assembly.name] = _sha(assembly)
-        if {path.as_posix(): _sha(path) for path in source_paths} != before:
+        if _source_hashes(root, source_paths) != before:
             raise ValueError(
                 "CAD source changed while STEP evidence was generated; discard the receipt"
             )
@@ -308,6 +333,11 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         )
     except (OSError, ValueError, UnicodeError) as error:
         issues = (str(error),)
+    if status == "REVIEW":
+        (output / "index.html").write_text(_gallery(source.supplier_id), encoding="utf-8")
+        (output / "index.css").write_text(_STYLE, encoding="utf-8")
+        artifacts["index.html"] = _sha(output / "index.html")
+        artifacts["index.css"] = _sha(output / "index.css")
     report = CadStepReport(
         status=status,
         project_id=project_id,
@@ -321,17 +351,5 @@ def review(root: Path, project_id: str, source: CadSourceReport, output: Path) -
         issues=issues,
         receipt_directory=str(output),
     )
-    if status == "REVIEW":
-        (output / "index.html").write_text(_gallery(report), encoding="utf-8")
-        (output / "index.css").write_text(_STYLE, encoding="utf-8")
-        report = report.model_copy(
-            update={
-                "artifacts_sha256": {
-                    **artifacts,
-                    "index.html": _sha(output / "index.html"),
-                    "index.css": _sha(output / "index.css"),
-                }
-            }
-        )
     write_model(output / "cad-step-report.json", report)
     return report

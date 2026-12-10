@@ -9,53 +9,86 @@ from pathlib import Path
 from uuid import uuid4
 
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
-from kicad_tooling.hwrepo.electrical_simulation_models import PowerAnalysis
+from kicad_tooling.hwrepo.electrical_simulation_models import (
+    FrequencyAnalysis,
+    HighFrequencyAnalysis,
+    PowerAnalysis,
+    TransientAnalysis,
+)
 from kicad_tooling.hwrepo.grounding_models import GroundingAnalysis
 
 from .contract_coach import receipt_directory
 from .contract_coach_models import ContractCoachReport
 from .contracts import read_model, repo_path, write_model
-from .electrical import simulation_cases
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
+from .electrical_artifact_access import (
+    checked_artifact,
+    read_electrical_artifact,
+    read_electrical_artifact_model,
+    require_electrical_report_directory,
+    source_receipt,
+)
 from .electrical_chart_interactive import case_traces, render_chart_index, render_interactive_chart
 from .electrical_chart_models import (
     ElectricalChartCase,
+    ElectricalChartSourceRequirements,
     ElectricalChartsReport,
     ElectricalChartsSuiteReport,
 )
 from .electrical_plot import render_case
-from .electrical_report_models import ElectricalAnalysisReport, ElectricalSuiteReport
+from .electrical_report_models import (
+    ElectricalAnalysisReport,
+    ElectricalCheck,
+    ElectricalSuiteReport,
+)
+from .electrical_simulation_cases import simulation_cases
 from .evidence import digest
-from .waveform_data import WaveformData, read_waveform
+from .model_primitives import Digest, RepositoryPath
+from .report_receipt_access import LoadedReportReceipt, read_report_receipt
+from .waveform_data import WaveformData, parse_waveform_bytes
 
 
-def source_receipt(root: Path, path: Path) -> Path:
-    """Require an existing ignored analysis receipt, with no linked path components."""
-    root = root.resolve()
-    requested = path if path.is_absolute() else root / path
-    directory = requested.parent if requested.name == "electrical.json" else requested
-    try:
-        relative = directory.relative_to(root)
-    except ValueError as exc:
-        raise ValueError(
-            "Electrical charts require a receipt under this repository's build/"
-        ) from exc
-    if not relative.parts or relative.parts[0] != "build":
-        raise ValueError("Electrical charts require a receipt under this repository's build/")
-    directory = repo_path(root, relative.as_posix())
-    if not directory.is_dir() or not (directory / "electrical.json").is_file():
-        raise ValueError(f"No electrical analysis receipt at {directory}")
-    return directory
+def _input_freshness(
+    root: Path,
+    expected: Mapping[RepositoryPath, Digest],
+    recorded: Mapping[RepositoryPath, Digest],
+) -> str:
+    """Show whether each case input still matches both saved bindings and disk."""
+    states: list[str] = []
+    for name, expected_sha256 in sorted(expected.items()):
+        if recorded.get(name) != expected_sha256:
+            states.append(f"{name}: UNAVAILABLE (missing or inconsistent analysis input binding)")
+            continue
+        try:
+            observed_sha256 = digest(repo_path(root, name))
+        except FileNotFoundError:
+            states.append(f"{name}: MISSING")
+        except (OSError, ValueError):
+            states.append(f"{name}: UNAVAILABLE")
+        else:
+            state = "CURRENT" if observed_sha256 == expected_sha256 else "CHANGED"
+            observed = "" if state == "CURRENT" else f" (observed SHA-256 {observed_sha256})"
+            states.append(f"{name}: {state}{observed}")
+    return "; ".join(states) or "UNAVAILABLE (no bound inputs)"
 
 
-def checked_artifact(directory: Path, report: ElectricalAnalysisReport, name: str) -> Path:
-    expected = report.artifacts_sha256.get(name)
-    if expected is None:
-        raise ValueError(f"Analysis did not record {name}; refusing unbound chart input")
-    path = repo_path(directory, name)
-    if not path.is_file() or digest(path) != expected:
-        raise ValueError(f"Retained analysis artifact changed or is missing: {name}")
-    return path
+def _high_frequency_context(
+    contract: ElectricalAnalysisContract, case_id: str
+) -> tuple[tuple[str, str], ...]:
+    """Expose the exact shared high-frequency settings on their case pages."""
+    high_frequency: HighFrequencyAnalysis | AnalysisNotApplicable | AnalysisPending = (
+        contract.high_frequency
+    )
+    if high_frequency.mode != "required":
+        return ()
+    case_ids = {case.id.casefold() for case in (*high_frequency.sweeps, *high_frequency.waveforms)}
+    if case_id.casefold() not in case_ids:
+        return ()
+    return (
+        ("High-frequency basis", high_frequency.basis),
+        ("Authored reference frequency (Hz)", str(high_frequency.frequency_hz)),
+        ("Authored rise time (s)", str(high_frequency.rise_time_s)),
+    )
 
 
 def waveform_csv(path: Path, data: WaveformData) -> None:
@@ -79,6 +112,27 @@ def waveform_csv(path: Path, data: WaveformData) -> None:
                     )
                 )
             writer.writerow(row)
+
+
+def case_saved_checks(
+    report: ElectricalAnalysisReport, case: TransientAnalysis | FrequencyAnalysis
+) -> tuple[tuple[ElectricalCheck, ...], tuple[str, ...]]:
+    """Select exact case checks and name expected measure records that are absent."""
+    expected = tuple(
+        check_id
+        for measure in case.measures
+        for check_id in (f"{case.id}/{measure.id}", f"{case.id}/{measure.id}/coverage")
+    )
+    if isinstance(case, TransientAnalysis):
+        expected += tuple(f"{case.id}/{measure.id}" for measure in case.delay_measures)
+    checks = tuple(
+        check
+        for check in report.checks
+        if check.id == case.id or check.id.startswith(f"{case.id}/")
+    )
+    present = {check.id for check in checks}
+    missing = tuple(dict.fromkeys(check_id for check_id in expected if check_id not in present))
+    return checks, missing
 
 
 def grounding_csv(
@@ -141,13 +195,25 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
     """Render existing checked waveform artifacts; never run KiCad or ngspice."""
     root = root.resolve()
     source = source_receipt(root, receipt)
-    report_path = source / "electrical.json"
-    report = read_model(report_path, ElectricalAnalysisReport)
-    report_hash = digest(report_path)
-    if Path(report.run_directory).resolve() != source:
-        raise ValueError("Analysis report points to a different receipt directory")
-    requirements = checked_artifact(source, report, "requirements.json")
-    contract = read_model(requirements, ElectricalAnalysisContract)
+    loaded_report = read_report_receipt(source / "electrical.json", ElectricalAnalysisReport)
+    return _build_charts_from_loaded_report(root, source, loaded_report, output)
+
+
+def _build_charts_from_loaded_report(
+    root: Path,
+    source: Path,
+    loaded_report: LoadedReportReceipt[ElectricalAnalysisReport],
+    output: Path | None,
+) -> ElectricalChartsReport:
+    report_path = loaded_report.path
+    report = loaded_report.report
+    report_hash = loaded_report.sha256
+    require_electrical_report_directory(root, source, report)
+    requirements = read_electrical_artifact_model(
+        source, report, "requirements.json", ElectricalAnalysisContract
+    )
+    requirements_sha256 = requirements.sha256
+    contract = requirements.model
     if contract.project_id != report.project_id:
         raise ValueError("Analysis and requirements project IDs differ")
     cases = simulation_cases(contract)
@@ -165,17 +231,17 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
     power: str | None = None
     grounding: GroundingAnalysis | AnalysisNotApplicable | AnalysisPending = contract.grounding
     power_analysis: PowerAnalysis | AnalysisNotApplicable | AnalysisPending = contract.power
-    if isinstance(grounding, GroundingAnalysis):
+    if grounding.mode == "required":
         observed: ContractCoachReport | None = None
         if "netlist-evidence.json" in report.artifacts_sha256:
-            observed = read_model(
-                checked_artifact(source, report, "netlist-evidence.json"), ContractCoachReport
-            )
+            observed = read_electrical_artifact_model(
+                source, report, "netlist-evidence.json", ContractCoachReport
+            ).model
             if observed.project_id != report.project_id:
                 raise ValueError("Grounding capture belongs to another project")
         ground = "grounding.csv"
         grounding_csv(directory / ground, grounding, observed)
-    if isinstance(power_analysis, PowerAnalysis):
+    if power_analysis.mode == "required":
         power = "power.csv"
         power_csv(directory / power, power_analysis)
     for case in cases:
@@ -190,14 +256,23 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
             )
             continue
         try:
-            raw = checked_artifact(source, report, raw_name)
-            data = read_waveform(raw, "time" if case.analysis == "tran" else "frequency")
+            waveform = read_electrical_artifact(source, report, raw_name)
+            data = parse_waveform_bytes(
+                waveform.content, "time" if case.analysis == "tran" else "frequency"
+            )
             csv_name, png_name, svg_name, html_name = (
                 f"{case.id}.{extension}" for extension in ("csv", "png", "svg", "html")
             )
             waveform_csv(directory / csv_name, data)
             render_case(data, case, directory / png_name, directory / svg_name)
             traces = case_traces(data, case)
+            saved_checks, missing_checks = case_saved_checks(report, case)
+            source_hashes = "; ".join(
+                f"{path}: {sha256}" for path, sha256 in sorted(case.source_sha256.items())
+            )
+            model_hashes = "; ".join(
+                f"{path}: {sha256}" for path, sha256 in sorted(case.model_sha256.items())
+            )
             (directory / html_name).write_text(
                 render_interactive_chart(
                     f"{case.id} · {report.project_id}",
@@ -206,8 +281,20 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
                     (
                         ("Analysis status", report.status),
                         ("Analysis receipt SHA-256", report_hash),
-                        ("Waveform SHA-256", digest(raw)),
+                        ("Requirements SHA-256", requirements_sha256),
+                        ("Waveform SHA-256", waveform.sha256),
                         ("Case basis", case.basis),
+                        *_high_frequency_context(contract, case.id),
+                        ("Bound design source SHA-256", source_hashes),
+                        ("Bound model input SHA-256", model_hashes),
+                        (
+                            "Design source state at chart export",
+                            _input_freshness(root, case.source_sha256, report.input_sha256),
+                        ),
+                        (
+                            "Model input state at chart export",
+                            _input_freshness(root, case.model_sha256, report.input_sha256),
+                        ),
                         (
                             "Display samples",
                             ", ".join(f"{t.label}: {len(t.x)} of {len(data.axis)}" for t in traces),
@@ -219,6 +306,8 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
                         ("Static SVG", svg_name),
                         ("Chart index", "index.html"),
                     ),
+                    checks=saved_checks,
+                    missing_checks=missing_checks,
                 ),
                 encoding="utf-8",
             )
@@ -227,7 +316,7 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
                     id=case.id,
                     status="PASS",
                     samples=len(data.axis),
-                    waveform_sha256=digest(raw),
+                    waveform_sha256=waveform.sha256,
                     csv=csv_name,
                     png=png_name,
                     svg=svg_name,
@@ -262,6 +351,11 @@ def build_charts(root: Path, receipt: Path, output: Path | None = None) -> Elect
         source_analysis_status=report.status,
         source_receipt=str(source),
         source_report_sha256=report_hash,
+        source_requirements=ElectricalChartSourceRequirements(
+            requirements_sha256=requirements_sha256,
+            grounding_mode=contract.grounding.mode,
+            power_mode=contract.power.mode,
+        ),
         run_directory=str(directory),
         cases=tuple(results),
         viewer_index="index.html",
@@ -299,10 +393,16 @@ def build_suite(root: Path, suite: Path, output: Path | None = None) -> Electric
     )
     reports_list: list[ElectricalChartsReport] = []
     for project in summary.projects:
-        source = source_receipt(root, Path(project.run_directory))
-        if read_model(source / "electrical.json", ElectricalAnalysisReport) != project:
+        selected_receipt = project.repository_receipt_directory or project.run_directory
+        source = source_receipt(root, Path(selected_receipt))
+        loaded_report = read_report_receipt(source / "electrical.json", ElectricalAnalysisReport)
+        if loaded_report.report != project:
             raise ValueError(f"Suite and retained analysis disagree for {project.project_id}")
-        reports_list.append(build_charts(root, source, directory / project.project_id))
+        reports_list.append(
+            _build_charts_from_loaded_report(
+                root, source, loaded_report, directory / project.project_id
+            )
+        )
     reports = tuple(reports_list)
     status = (
         "FAIL"

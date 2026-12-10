@@ -69,8 +69,8 @@ def parse_native_erc(document: JsonValue) -> KiCadErcReport:
     version = report.get("kicad_version")
     if not isinstance(version, str) or not version.strip():
         raise ValueError("ERC report has no KiCad version")
-    raw_units = report.get("coordinate_units", "")
-    raw_source = report.get("source", "")
+    raw_units: JsonValue = report.get("coordinate_units", "")
+    raw_source: JsonValue = report.get("source", "")
     if not isinstance(raw_units, str) or not isinstance(raw_source, str):
         raise ValueError("ERC report has invalid coordinate units or source")  # noqa: TRY004 - native boundary
     sheets = _list(report.get("sheets"), "ERC report sheets")
@@ -78,8 +78,8 @@ def parse_native_erc(document: JsonValue) -> KiCadErcReport:
     for sheet_index, raw_sheet in enumerate(sheets):
         label = f"ERC sheet {sheet_index}"
         sheet = _object(raw_sheet, label)
-        sheet_path = sheet.get("path", "")
-        sheet_uuid_path = sheet.get("uuid_path", "")
+        sheet_path: JsonValue = sheet.get("path", "")
+        sheet_uuid_path: JsonValue = sheet.get("uuid_path", "")
         if not isinstance(sheet_path, str) or not isinstance(sheet_uuid_path, str):
             raise ValueError(f"{label} has an invalid sheet path")  # noqa: TRY004 - native boundary
         for finding_index, raw_finding in enumerate(
@@ -90,7 +90,7 @@ def parse_native_erc(document: JsonValue) -> KiCadErcReport:
             rule = finding.get("type")
             severity = finding.get("severity")
             description = finding.get("description")
-            excluded = finding.get("excluded", False)
+            excluded: JsonValue = finding.get("excluded", False)
             if not isinstance(rule, str) or not rule.strip():
                 raise ValueError(f"{finding_label} has no type")
             if not isinstance(severity, str) or not severity.strip():

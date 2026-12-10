@@ -7,11 +7,27 @@ from dataclasses import dataclass
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
-from .usb_data_path_models import UsbDataPathMap
+from .model_primitives import Digest
+from .usb_peer_reference_candidate_models import (
+    UsbPeerReferenceCandidateSource,
+    usb_peer_reference_observation_from_source,
+)
+from .usb_peer_reference_decision import usb_peer_reference_policy_state
+from .usb_peer_reference_models import (
+    UsbPeerDataLineCoverage,
+    UsbPeerReferencePathCoverageEntry,
+)
 from .usb_peer_reference_types import (
+    UsbPeerDataInlineComponent,
+    UsbPeerDataLink,
+    UsbPeerDataProtectionShunt,
+    UsbPeerDataProtectionShuntPin,
+    UsbPeerDataSeriesResistor,
+    UsbPeerDataShuntBranch,
     UsbPeerReferenceComponentObservation,
     UsbPeerReferenceReview,
     UsbPeerReferenceScan,
+    UsbReferencePinAssignment,
 )
 
 
@@ -28,7 +44,24 @@ class UsbPeerReferenceFindingEvidence:
             raise ValueError("USB peer review must belong to its source scan")
 
 
+@dataclass(frozen=True, slots=True)
+class UsbPeerReferenceCandidatePresentation:
+    """Established candidate subject and cautionary review message."""
+
+    subject: str
+    message: str
+
+
 _USB_PEER_REFERENCE_REVIEW: DesignLintRuleId = "bus.usb_peer_reference_review"
+
+
+@dataclass(frozen=True, slots=True)
+class _UsbPeerDataLineComponents:
+    """Named live components reconstructed from one persisted data-line row."""
+
+    series_resistor: UsbPeerDataSeriesResistor | None
+    shunt_branches: tuple[UsbPeerDataShuntBranch, ...]
+    inline_component: UsbPeerDataInlineComponent | None
 
 
 def _reference_component_observation(component: UsbPeerReferenceComponentObservation) -> str:
@@ -48,34 +81,77 @@ def _reference_component_observation(component: UsbPeerReferenceComponentObserva
     )
 
 
-def _reference_policy_state(
-    review: UsbPeerReferenceReview,
-    data_path: UsbDataPathCandidateInputs,
-) -> str:
-    usb_data_path_map: UsbDataPathMap | None = data_path.authored_map
-    if usb_data_path_map is None:
-        return "no_data_path_map"
-    if review.data_link.connector_signal_family.startswith("USB SuperSpeed "):
-        return "USB_2.0_map_not_applicable"
-    matching_interfaces = tuple(
-        interface
-        for interface in usb_data_path_map.interfaces
-        if interface.connector_reference.casefold() == review.connector_reference.casefold()
-        and interface.phy_reference.casefold() == review.phy_reference.casefold()
+def usb_peer_reference_candidate_presentation(
+    *,
+    connector_reference: str,
+    phy_reference: str,
+    connector_signal_family: str,
+    port_group: str | None,
+) -> UsbPeerReferenceCandidatePresentation:
+    """Build the stable subject and message for a retained USB review candidate."""
+    is_superspeed = connector_signal_family.startswith("USB SuperSpeed ")
+    subject_signal_label = "USB SuperSpeed" if is_superspeed else "USB"
+    message_signal_label = "USB SuperSpeed" if is_superspeed else "USB 2.0 D+/D-"
+    topology_description = (
+        "one exact direct SuperSpeed complementary pair"
+        if is_superspeed
+        else "a direct path, one fitted two-pin series resistor, or one exact mapped inline component"
     )
-    if not matching_interfaces:
-        return "no_matching_interface_map"
-    if all(interface.reference_policy is None for interface in matching_interfaces):
-        return "not_configured"
-    return "configured_but_not_matching_observation"
+    return UsbPeerReferenceCandidatePresentation(
+        subject=(
+            f"{connector_reference} / {phy_reference}: {subject_signal_label} reference-domain review"
+            + (f" (port {port_group})" if port_group is not None else "")
+        ),
+        message=(
+            f"Supported {message_signal_label} connector-to-PHY paths ({topology_description}) "
+            "have separate explicit endpoint reference nets. Review whether this interface "
+            "needs a common reference, an explicit bond, or intentional isolation. Pin functions "
+            "and the bounded topology only identify a candidate; this prompt does not prove the "
+            "required relationship, component behavior, PCB copper, or off-board continuity."
+        ),
+    )
 
 
 def project_usb_peer_reference_evidence(
     source: UsbPeerReferenceFindingEvidence,
 ) -> CandidateEvidenceProjection:
     """Project one source-bound USB peer review into stable finding fields."""
-    peer = source.review
-    usb_data_path_map: UsbDataPathMap | None = source.data_path.authored_map
+    return _project_usb_peer_reference_review(
+        source.review,
+        data_map_state=(
+            "configured" if source.data_path.authored_map is not None else "not_configured"
+        ),
+        reference_policy_state=usb_peer_reference_policy_state(
+            source.review,
+            source.data_path.authored_map,
+        ),
+        data_map_sha256=source.data_path.map_sha256,
+    )
+
+
+def project_usb_peer_reference_coverage_evidence(
+    path: UsbPeerReferencePathCoverageEntry,
+    source: UsbPeerReferenceCandidateSource,
+    data_map_sha256: Digest | None,
+) -> CandidateEvidenceProjection:
+    """Project retained USB path and policy rows through the live finding renderer."""
+    review = _review_from_coverage(path, source)
+    return _project_usb_peer_reference_review(
+        review,
+        data_map_state="configured" if data_map_sha256 is not None else "not_configured",
+        reference_policy_state=source.reference_policy_state,
+        data_map_sha256=data_map_sha256,
+    )
+
+
+def _project_usb_peer_reference_review(
+    peer: UsbPeerReferenceReview,
+    *,
+    data_map_state: str,
+    reference_policy_state: str,
+    data_map_sha256: Digest | None,
+) -> CandidateEvidenceProjection:
+    """Render stable finding fields from normalized path, map, and policy evidence."""
     is_superspeed = peer.data_link.connector_signal_family.startswith("USB SuperSpeed ")
     positive_link_key = "USB_SuperSpeed_positive_link" if is_superspeed else "USB_D+_link"
     negative_link_key = "USB_SuperSpeed_negative_link" if is_superspeed else "USB_D-_link"
@@ -134,10 +210,8 @@ def project_usb_peer_reference_evidence(
         ),
         positive_link_key: (positive_link,),
         negative_link_key: (negative_link,),
-        "USB_data_map_state": (
-            "configured" if usb_data_path_map is not None else "not_configured",
-        ),
-        "USB_reference_policy_state": (_reference_policy_state(peer, source.data_path),),
+        "USB_data_map_state": (data_map_state,),
+        "USB_reference_policy_state": (reference_policy_state,),
         "USB_components_with_pins_on_both_reference_nets": (
             tuple(
                 _reference_component_observation(item)
@@ -200,9 +274,138 @@ def project_usb_peer_reference_evidence(
             f"{inline.reference} ({inline.symbol}; {inline.footprint})",
         )
         evidence["USB_inline_component_pin_assignments"] = inline.pin_assignments
-    if source.data_path.map_sha256 is not None:
-        evidence["USB_data_map_sha256"] = (source.data_path.map_sha256,)
+    if data_map_sha256 is not None:
+        evidence["USB_data_map_sha256"] = (data_map_sha256,)
     return CandidateEvidenceProjection(rule_id=_USB_PEER_REFERENCE_REVIEW, evidence=evidence)
+
+
+def _review_from_coverage(
+    path: UsbPeerReferencePathCoverageEntry,
+    source: UsbPeerReferenceCandidateSource,
+) -> UsbPeerReferenceReview:
+    """Restore the candidate projection input from retained typed report rows."""
+    link = path.data_path
+    positive = _line_components(link.positive)
+    negative = _line_components(link.negative)
+    data_link = UsbPeerDataLink(
+        connector_positive_pin=link.positive.connector_pins[0],
+        phy_positive_pin=link.positive.phy_pins[0],
+        connector_positive_net=link.positive.connector_net,
+        phy_positive_net=link.positive.phy_net,
+        connector_negative_pin=link.negative.connector_pins[0],
+        phy_negative_pin=link.negative.phy_pins[0],
+        connector_negative_net=link.negative.connector_net,
+        phy_negative_net=link.negative.phy_net,
+        connector_positive_pins=link.positive.connector_pins,
+        phy_positive_pins=link.positive.phy_pins,
+        connector_negative_pins=link.negative.connector_pins,
+        phy_negative_pins=link.negative.phy_pins,
+        positive_shunt_branches=positive.shunt_branches,
+        negative_shunt_branches=negative.shunt_branches,
+        positive_series_resistor=positive.series_resistor,
+        negative_series_resistor=negative.series_resistor,
+        positive_inline_component=positive.inline_component,
+        negative_inline_component=negative.inline_component,
+        protection_shunts=tuple(
+            UsbPeerDataProtectionShunt(
+                reference=item.reference,
+                symbol=item.symbol,
+                footprint=item.footprint,
+                data_pins=tuple(
+                    UsbPeerDataProtectionShuntPin(line=pin.line, pin=pin.pin, net=pin.net)
+                    for pin in item.data_pins
+                ),
+                pin_assignments=item.pin_assignments,
+            )
+            for item in link.protection_shunts
+        ),
+        port_group=link.port_group,
+        connector_signal_family=link.connector_signal_family,
+        phy_signal_family=link.phy_signal_family,
+    )
+    return UsbPeerReferenceReview(
+        connector_reference=path.connector_reference,
+        phy_reference=path.phy_reference,
+        connector_symbol=path.connector_symbol,
+        phy_symbol=path.phy_symbol,
+        connector_footprint=path.connector_footprint,
+        phy_footprint=path.phy_footprint,
+        connector_reference_net=path.connector_reference_net,
+        phy_reference_net=path.phy_reference_net,
+        connector_reference_pins=tuple(
+            UsbReferencePinAssignment(
+                pin=item.pin,
+                function=item.function,
+                electrical_type=item.electrical_type,
+                net=item.net,
+            )
+            for item in path.connector_reference_pins
+        ),
+        phy_reference_pins=tuple(
+            UsbReferencePinAssignment(
+                pin=item.pin,
+                function=item.function,
+                electrical_type=item.electrical_type,
+                net=item.net,
+            )
+            for item in path.phy_reference_pins
+        ),
+        data_link=data_link,
+        reference_component_observations=tuple(
+            usb_peer_reference_observation_from_source(item)
+            for item in source.reference_component_observations
+        ),
+    )
+
+
+def _line_components(
+    line: UsbPeerDataLineCoverage,
+) -> _UsbPeerDataLineComponents:
+    """Convert one persisted data-line row to its live candidate components."""
+    resistor = line.series_resistor
+    live_resistor = (
+        None
+        if resistor is None
+        else UsbPeerDataSeriesResistor(
+            reference=resistor.reference,
+            symbol=resistor.symbol,
+            footprint=resistor.footprint,
+            value=resistor.value,
+            connector_pin=resistor.connector_pin,
+            phy_pin=resistor.phy_pin,
+            connector_net=resistor.connector_net,
+            phy_net=resistor.phy_net,
+        )
+    )
+    inline = line.inline_component
+    live_inline = (
+        None
+        if inline is None
+        else UsbPeerDataInlineComponent(
+            reference=inline.reference,
+            symbol=inline.symbol,
+            footprint=inline.footprint,
+            connector_pin=inline.connector_pin,
+            phy_pin=inline.phy_pin,
+            connector_net=inline.connector_net,
+            phy_net=inline.phy_net,
+            pin_assignments=inline.pin_assignments,
+        )
+    )
+    return _UsbPeerDataLineComponents(
+        series_resistor=live_resistor,
+        shunt_branches=tuple(
+            UsbPeerDataShuntBranch(
+                data_pin=branch.data_pin,
+                reference_pin=branch.reference_pin,
+                symbol=branch.symbol,
+                data_net=branch.data_net,
+                reference_net=branch.reference_net,
+            )
+            for branch in line.shunt_branches
+        ),
+        inline_component=live_inline,
+    )
 
 
 @dataclass(frozen=True, slots=True)

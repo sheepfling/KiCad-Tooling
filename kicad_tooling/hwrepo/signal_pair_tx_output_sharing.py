@@ -6,6 +6,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    netlist_pin_electrical_type_index,
+    netlist_pin_net_index,
+)
 from .return_nets import is_return_like_net_name
 
 _SUPPORTED_PIN_TYPES = frozenset({"output", "tri_state", "bidirectional", "passive"})
@@ -38,14 +42,8 @@ def tx_output_sharing_groups(
         reference.casefold(): {number.casefold() for number in numbers}
         for reference, numbers in observed.component_pin_numbers.items()
     }
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
+    nets_by_pin = netlist_pin_net_index(observed)
+    pin_types = netlist_pin_electrical_type_index(observed)
 
     by_net: dict[str, list[tuple[str, str, str, str, str]]] = {}
     display_names: dict[str, set[str]] = {}
@@ -67,7 +65,7 @@ def tx_output_sharing_groups(
         role_channel = role_and_channel(function)
         if role_channel is None or role_channel[0] != "tx":
             continue
-        assignments = nets_by_pin.get(pin.casefold(), set())
+        assignments = nets_by_pin.get(pin.casefold(), frozenset())
         electrical_type = pin_types.get(pin.casefold())
         if len(assignments) != 1 or electrical_type not in _SUPPORTED_PIN_TYPES:
             continue

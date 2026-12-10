@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
 from .digital_peer_voltage_types import DigitalPeerVoltageLintContext, DigitalPeerVoltageScan
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 from .serial_participants import SerialPeerRosterContext
 from .serial_peer_reference_types import SerialPeerReferenceScan
@@ -24,6 +25,7 @@ class PeerCandidateInputs:
     serial_reference_scan: SerialPeerReferenceScan | None
     serial_roster: SerialPeerRosterContext | None
     usb_c_port_roster: UsbCPortRosterContext | None
+    netlist_sha256: Digest | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,3 +37,8 @@ class PeerCandidateScanInputs:
     reviewed_connector_references: tuple[str, ...]
     spi_roster: SpiRosterContext | None
     usb_data_path: UsbDataPathCandidateInputs
+    netlist_sha256: Digest | None = None
+
+    def __post_init__(self) -> None:
+        if self.peer.netlist_sha256 != self.netlist_sha256:
+            raise ValueError("Peer candidate scans must match the candidate netlist source")

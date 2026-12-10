@@ -31,7 +31,12 @@ def _module_path(root: Path, parts: tuple[str, ...]) -> Path:
     raise ValueError(f"MCP registrar source does not exist: {'.'.join(parts)}")
 
 
-def _called_registrars(root: Path, path: Path, tree: ast.Module) -> tuple[tuple[Path, str], ...]:
+def _called_registrars(
+    root: Path,
+    path: Path,
+    tree: ast.Module,
+    scope: ast.AST,
+) -> tuple[tuple[Path, str], ...]:
     package = path.relative_to(root).with_suffix("").parts[:-1]
     imported_functions: dict[str, tuple[tuple[str, ...], str]] = {}
     imported_modules: dict[str, tuple[str, ...]] = {}
@@ -51,7 +56,7 @@ def _called_registrars(root: Path, path: Path, tree: ast.Module) -> tuple[tuple[
                 imported_modules[local_name] = module_parts if alias.asname else module_parts[:1]
 
     called: set[tuple[tuple[str, ...], str]] = set()
-    for node in ast.walk(tree):
+    for node in ast.walk(scope):
         if not isinstance(node, ast.Call):
             continue
         if isinstance(node.func, ast.Name) and node.func.id in imported_functions:
@@ -134,17 +139,33 @@ def _discover_registrations(path: Path, scope: ast.AST) -> tuple[ToolMcpSnapshot
 
 
 def discover_mcp(root: Path) -> tuple[ToolMcpSnapshot, ...]:
-    """Read direct and imported registration owners as source, without importing them."""
+    """Read called registration owners recursively, without importing them."""
     path = repo_path(root, "kicad_tooling/hwrepo/mcp_server.py")
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     snapshots = list(_discover_registrations(path, tree))
-    for owner_path, function_name in _called_registrars(root, path, tree):
+
+    pending = list(_called_registrars(root, path, tree, tree))
+    visited: set[tuple[Path, str]] = set()
+    while pending:
+        owner_path, function_name = pending.pop()
+        owner_key = (owner_path, function_name)
+        if owner_key in visited:
+            continue
+        visited.add(owner_key)
         owner_tree = ast.parse(owner_path.read_text(encoding="utf-8"), filename=str(owner_path))
         registrar = next(
-            node
-            for node in owner_tree.body
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and node.name == function_name
+            (
+                node
+                for node in owner_tree.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and node.name == function_name
+            ),
+            None,
         )
+        if registrar is None:
+            raise ValueError(
+                f"MCP registrar {function_name} is not declared in {owner_path.relative_to(root)}"
+            )
         snapshots.extend(_discover_registrations(owner_path, registrar))
+        pending.extend(_called_registrars(root, owner_path, owner_tree, registrar))
     return tuple(sorted(snapshots, key=lambda item: item.name))

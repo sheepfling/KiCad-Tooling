@@ -47,6 +47,47 @@ WebGL or the model cannot render, the viewer displays an error. The viewer is a
 visual aid; missing model assignments are still shown as review notes, and a
 rendered board does not establish enclosure fit or clearance.
 
+## Project-owned acceptance
+
+The opt-in native acceptance test runs all three registered PCB examples
+through CLI and MCP using their pinned KiCad containers: the controller on
+10.0.0, and the Arduino UNO and Raspberry Pi boards on 10.0.5. Point it at a
+separate public project checkout; outputs stay under that checkout's ignored
+`build/3d/` directory:
+
+```sh
+KICAD_3D_ACCEPTANCE_ROOT=/path/to/KiCAD-Test \
+  .venv/bin/python -I -m pytest tests/test_three_d_project_acceptance.py -q
+```
+
+The test checks each receipt's exact artifact hashes, confirms the native
+commands used the digest-pinned catalog image, compares project/source and
+model-inventory scope, and compares the GLB scene and geometry buffers and the
+STEP body after removing KiCad's generated timestamps. Independent native
+renders are not byte-identical: GLB and STEP carry generated times, and some
+text pixels vary between renders. Each receipt retains its own exact artifact
+hashes. All three public PCB examples export `PASS` while model coverage is
+`REVIEW`; their eight footprints have no assigned component models, so the
+previews show the bare PCBs and authored board graphics.
+The offline browser acceptance has opened the controller's KiCad 10.0.0 GLB
+and the Arduino UNO's KiCad 10.0.5 GLB and exercised their controls.
+
+To open one of those retained project GLBs in the offline browser test, set
+`KICAD_3D_ACCEPTANCE_RECEIPT` to either run's `visualization.json` and set
+`KICAD_VIEWER_BROWSER` to a Chrome-family browser:
+
+```sh
+KICAD_3D_ACCEPTANCE_RECEIPT=/path/to/build/3d/<run>/visualization.json \
+KICAD_VIEWER_BROWSER=/path/to/chrome \
+  .venv/bin/python -I -m pytest tests/test_three_d_viewer_browser.py \
+  -q -k project_owned
+```
+
+This opens the receipt's actual viewer, verifies its hash-bound GLB, exercises
+its controls, and checks for remote resources. The acceptance runs use
+`KiCAD-Test@ed89536`; they do not establish component coverage, assembly fit,
+clearance, or manufacturing approval.
+
 Straight-on renders request a 1600 by 900 canvas. Angled renders request a square
 1600 by 1600 canvas and a camera margin so quarter-turn views have room for the board.
 Inspect unusually tall components and unusual board geometry for clipping.

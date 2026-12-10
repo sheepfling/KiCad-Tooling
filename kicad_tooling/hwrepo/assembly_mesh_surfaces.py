@@ -58,7 +58,8 @@ def _normal(triangle: Triangle3) -> Point3:
     return _cross(_sub(b, a), _sub(c, a))
 
 
-def _bounds(triangle: Triangle3) -> tuple[Point3, Point3]:
+def triangle_bounds(triangle: Triangle3) -> tuple[Point3, Point3]:
+    """Return the axis-aligned bounds for one triangle."""
     return (
         tuple(min(point[axis] for point in triangle) for axis in range(3)),
         tuple(max(point[axis] for point in triangle) for axis in range(3)),
@@ -69,15 +70,18 @@ def _bounds_gap_sq(a: tuple[Point3, Point3], b: tuple[Point3, Point3]) -> float:
     return sum(max(b[0][axis] - a[1][axis], a[0][axis] - b[1][axis], 0.0) ** 2 for axis in range(3))
 
 
-def _scaled_triangle(triangle: Triangle3, factor: float) -> Triangle3:
+def scale_triangle(triangle: Triangle3, factor: float) -> Triangle3:
+    """Scale one triangle uniformly into the common millimetre unit."""
     return _scale(triangle[0], factor), _scale(triangle[1], factor), _scale(triangle[2], factor)
 
 
-def _placed_triangle(
+def place_triangle(
     triangle: Triangle3,
     factor: float,
     placement: AssemblyPlacement,
 ) -> Triangle3:
+    """Scale and transform one enclosure triangle into the board frame."""
+
     def place(point: Point3) -> Point3:
         return _add(
             rotate_point(_scale(point, factor), placement.rotation_xyzw),
@@ -87,7 +91,8 @@ def _placed_triangle(
     return place(triangle[0]), place(triangle[1]), place(triangle[2])
 
 
-def _intersect(a: Triangle3, b: Triangle3) -> bool:
+def triangles_intersect(a: Triangle3, b: Triangle3) -> bool:
+    """Conservatively test triangle intersection within the mesh tolerance."""
     a_edges, b_edges = _edges(a), _edges(b)
     a_normal, b_normal = _normal(a), _normal(b)
     axes = (
@@ -178,26 +183,26 @@ def compare_mesh_surfaces(
         raise ValueError("Mesh surface comparison exceeds its supported triangle-pair limit")
     board_scale = 1000 if board_unit == "m" else 1
     enclosure_scale = 1000 if enclosure_unit == "m" else 1
-    placed_board = tuple(_scaled_triangle(triangle, board_scale) for triangle in board)
+    placed_board = tuple(scale_triangle(triangle, board_scale) for triangle in board)
     placed_enclosure = tuple(
-        _placed_triangle(triangle, enclosure_scale, placement) for triangle in enclosure
+        place_triangle(triangle, enclosure_scale, placement) for triangle in enclosure
     )
     for triangle in (*placed_board, *placed_enclosure):
         if not all(math.isfinite(value) for point in triangle for value in point):
             raise ValueError("Placed mesh coordinates are not finite")
         if _dot(_normal(triangle), _normal(triangle)) < 1e-24:
             raise ValueError("Degenerate mesh triangle leaves surface comparison unassessed")
-    enclosure_bounds = tuple(_bounds(triangle) for triangle in placed_enclosure)
+    enclosure_bounds = tuple(triangle_bounds(triangle) for triangle in placed_enclosure)
     minimum_sq = math.inf
     tested = 0
     for board_index, board_triangle in enumerate(placed_board):
-        board_bounds = _bounds(board_triangle)
+        board_bounds = triangle_bounds(board_triangle)
         for enclosure_index, enclosure_triangle in enumerate(placed_enclosure):
             lower_bound = _bounds_gap_sq(board_bounds, enclosure_bounds[enclosure_index])
             if lower_bound > max(minimum_sq, _CONTACT_TOLERANCE_MM**2):
                 continue
             tested += 1
-            if lower_bound <= _CONTACT_TOLERANCE_MM**2 and _intersect(
+            if lower_bound <= _CONTACT_TOLERANCE_MM**2 and triangles_intersect(
                 board_triangle, enclosure_triangle
             ):
                 return MeshSurfaceResult(

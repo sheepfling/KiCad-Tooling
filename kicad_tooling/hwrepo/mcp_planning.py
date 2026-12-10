@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..impact import build_plan
 from . import model_population, sourcing
 from .contracts import read_model, repo_path
+from .impact_models import ImpactPlan
+from .impact_planning import impact_plan_request_from_options
+from .impact_planning import plan_impact as _plan_impact
+from .mcp_3d_workflow import pcb_config
 from .mcp_files import artifact_path
-from .mcp_workflow import fresh_output, pcb_config
-from .models import (
-    ImpactPlan,
-    ModelPopulationReport,
-)
+from .mcp_workflow_paths import fresh_output
 from .policy_issue_models import PolicyIssue
 from .sourcing_models import (
     SourcingSnapshot,
     SourcingSnapshotReport,
 )
+from .three_d_models import ModelPopulationReport
 
 
 def init_model_map(root: Path, project_id: str, view_id: str) -> ModelPopulationReport:
@@ -42,8 +42,7 @@ def plan_impact(
     shard: str | None = None,
 ) -> ImpactPlan:
     """Plan Git, explicit-path, full or manual-selection scope without running checks."""
-    return build_plan(
-        root,
+    request = impact_plan_request_from_options(
         base=base,
         head=head,
         paths=paths,
@@ -54,6 +53,7 @@ def plan_impact(
         exclude_tag=exclude_tag,
         shard=shard,
     )
+    return _plan_impact(root, request)
 
 
 def inspect_sourcing_snapshot(root: Path, path: str) -> SourcingSnapshotReport:

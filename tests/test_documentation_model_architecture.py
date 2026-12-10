@@ -5,8 +5,10 @@ from __future__ import annotations
 import ast
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import documentation_models, models
 
@@ -37,7 +39,13 @@ def test_documentation_model_owner_has_only_primitive_dependencies() -> None:
     owner = _ROOT / "kicad_tooling/hwrepo/documentation_models.py"
 
     assert len(owner.read_text(encoding="utf-8").splitlines()) < 500
-    assert _imports(owner) == {"datetime", "typing", "model_primitives"}
+    assert _imports(owner) == {
+        "datetime",
+        "typing",
+        "pydantic",
+        "model_primitives",
+        "report_status",
+    }
 
 
 def test_production_consumers_import_documentation_models_from_the_owner() -> None:
@@ -94,3 +102,28 @@ def test_registry_exports_preserve_documentation_identity_and_json() -> None:
 
     assert models.DocumentationPolicy.model_validate_json(policy.model_dump_json()) == policy
     assert models.DocumentationPolicyReport.model_validate_json(report.model_dump_json()) == report
+
+
+@pytest.mark.parametrize(("status", "has_issue"), (("PASS", True), ("FAIL", False)))
+def test_documentation_report_status_matches_retained_issues(
+    status: Literal["PASS", "FAIL"], has_issue: bool
+) -> None:
+    issues = (
+        (
+            documentation_models.DocumentationIssue(
+                code="MD001",
+                path="README.md",
+                line=2,
+                message="Heading levels should not be skipped",
+            ),
+        )
+        if has_issue
+        else ()
+    )
+    with pytest.raises(ValidationError, match="status must match whether issues were recorded"):
+        documentation_models.DocumentationPolicyReport(
+            roots=("README.md",),
+            documents=1,
+            issues=issues,
+            status=status,
+        )

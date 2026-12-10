@@ -10,6 +10,16 @@ from .connector_coverage import (
 )
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_identity import similar_connector_pin_groups
+from .connector_inventory_passive_pin import unconnected_footprint_only_passive_candidates
+from .connector_inventory_power_input import (
+    unconnected_footprint_only_power_input_candidates,
+)
+from .connector_inventory_power_output import (
+    unconnected_footprint_only_power_output_candidates,
+)
+from .connector_inventory_signal_pin import (
+    unconnected_footprint_only_directional_signal_candidates,
+)
 from .connector_mapped_interface_pins import (
     mapped_other_contacts_on_named_rails,
     mapped_shield_contacts_on_return_nets,
@@ -27,11 +37,18 @@ from .connector_mapped_shield_signal_sharing import (
 )
 from .connector_mapped_signal_sharing import mapped_distinct_signal_contacts_sharing_net
 from .connector_mapped_signal_split_nets import mapped_repeated_signal_contacts_split_nets
+from .connector_numeric_peer_open_outliers import (
+    generic_numeric_connector_peer_pin_open_outliers,
+)
 from .connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
     RepeatedConnectorPinCandidate,
     RepeatedConnectorPinFindingEvidence,
     connector_group_message,
+    connector_peer_pin_assignment_divergence_message,
+    connector_peer_pin_assignment_divergence_subject,
+    connector_peer_pin_assignment_outlier_message,
+    connector_peer_pin_assignment_outlier_subject,
 )
 from .connector_peer_pin_all_open import all_open_generic_connector_peer_pin_candidates
 from .connector_peer_pin_findings import (
@@ -57,6 +74,7 @@ from .design_lint_connector_unconnected_pin_candidate_evidence import (
     UnconnectedConnectorPinCandidate,
 )
 from .design_lint_types import Candidate
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
 
 
@@ -66,6 +84,7 @@ def connector_pin_candidates(
     connector_coverage: ConnectorCoverageReport | None = None,
     reviewed_connector_references: tuple[str, ...] = (),
     power_output_review_enabled: bool = True,
+    netlist_sha256: Digest | None = None,
 ) -> tuple[Candidate, ...]:
     """Build review prompts from connector pin roles and peer assignments."""
     found: list[Candidate] = []
@@ -121,6 +140,35 @@ def connector_pin_candidates(
                 ),
             )
         )
+
+    found.extend(
+        unconnected_footprint_only_power_input_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256=netlist_sha256,
+        )
+    )
+    found.extend(
+        unconnected_footprint_only_power_output_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256=netlist_sha256,
+        )
+    )
+    found.extend(
+        unconnected_footprint_only_directional_signal_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256=netlist_sha256,
+        )
+    )
+    found.extend(
+        unconnected_footprint_only_passive_candidates(
+            observed,
+            connector_coverage,
+            netlist_sha256=netlist_sha256,
+        )
+    )
 
     unconnected_power_output_pins = unconnected_generic_power_output_connector_pins(
         observed,
@@ -201,36 +249,11 @@ def connector_pin_candidates(
             # A source-matched role finding already gives the same peers' exact
             # per-pin net assignments and a more useful classification.
             continue
-        if group.peer_identity_basis == "part_id":
-            subject = f"PART_ID {group.peer_identity} pin {group.pin_number}"
-            message = (
-                "Fitted connector symbol aliases with this native PART_ID have an unconnected "
-                "or minority assignment on the same generic pin, and their value, footprint, "
-                "pin inventory, function, and electrical-type metadata match. Review the approved "
-                "pinout and intentional per-port isolation; matching part identity does not prove "
-                "the nets must be common."
-            )
-        else:
-            subject = f"{group.symbol} pin {group.pin_number}"
-            message = (
-                "The same pin number on fitted instances of this exact connector symbol has "
-                "an unconnected or minority assignment, and at least one peer has no "
-                "meaningful native pin-function role. Review the approved pinout and any "
-                "intentional per-port isolation; matching symbol contacts do not prove that "
-                "their nets must be common."
-            )
         found.append(
             ConnectorPeerPinAssignmentCandidate.from_source_evidence(
                 group,
-                subject=subject,
-                message=(
-                    message
-                    + (
-                        " The comparison is scoped by a source-reviewed peer-assignment group."
-                        if group.peer_assignment_group is not None
-                        else ""
-                    )
-                ),
+                subject=connector_peer_pin_assignment_outlier_subject(group),
+                message=connector_peer_pin_assignment_outlier_message(group),
             )
         )
 
@@ -246,37 +269,11 @@ def connector_pin_candidates(
             # Keep one finding when the higher-confidence role comparison
             # already covers every contact in this generic peer group.
             continue
-        if group.peer_identity_basis == "part_id":
-            subject = f"PART_ID {group.peer_identity} pin {group.pin_number}"
-            message = (
-                "Fitted connector symbol aliases with this native PART_ID assign a generic pin "
-                "to different nets, and their value, footprint, pin inventory, function, and "
-                "electrical-type metadata match. Review the approved pinout to decide whether "
-                "these assignments should match or are intentionally independent; matching part "
-                "identity does not establish a required connection."
-            )
-        else:
-            subject = f"{group.symbol} pin {group.pin_number}"
-            message = (
-                "Fitted instances of this exact connector symbol assign the same pin number "
-                "to different nets, and at least one instance has no meaningful native "
-                "pin-function role. KiCad's generic Pin_N placeholder is treated as unknown. "
-                "Review the approved pinout to decide whether these assignments should match "
-                "or are intentionally independent; symbol identity alone does not establish "
-                "a required connection."
-            )
         found.append(
             ConnectorPeerPinAssignmentCandidate.from_source_evidence(
                 group,
-                subject=subject,
-                message=(
-                    message
-                    + (
-                        " The comparison is scoped by a source-reviewed peer-assignment group."
-                        if group.peer_assignment_group is not None
-                        else ""
-                    )
-                ),
+                subject=connector_peer_pin_assignment_divergence_subject(group),
+                message=connector_peer_pin_assignment_divergence_message(group),
             )
         )
 
@@ -312,6 +309,21 @@ def connector_pin_candidates(
             reviewed_connector_references,
             reviewed_connector_pins,
             reviewed_connector_peer_assignment_groups,
+        )
+    )
+    found.extend(
+        generic_numeric_connector_peer_pin_open_outliers(
+            observed,
+            reviewed_connector_references,
+            reviewed_connector_pins,
+            reviewed_connector_peer_assignment_groups,
+            tuple(
+                entry.reference
+                for entry in connector_coverage.entries
+                if entry.status == "NOT_APPLICABLE"
+            )
+            if connector_coverage is not None
+            else (),
         )
     )
     found.extend(

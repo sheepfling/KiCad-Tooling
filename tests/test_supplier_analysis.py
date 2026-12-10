@@ -2,137 +2,38 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+import json
+from datetime import date
 from pathlib import Path
 
 import pytest
 from mcp import Client
+from pydantic import ValidationError
 
-from kicad_tooling.hwrepo.contracts import read_model, repo_path, write_model
-from kicad_tooling.hwrepo.discovery import load_registry
+from kicad_tooling.hwrepo import supplier_analysis as supplier_analysis_service
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
-from kicad_tooling.hwrepo.models import (
-    PurchasingComponent,
-    PurchasingLine,
-    PurchasingPlan,
-    PurchasingReport,
+from kicad_tooling.hwrepo.source_state_models import (
+    SourceInventoryFreshnessReason,
+    SourceInventoryFreshnessStatus,
 )
-from kicad_tooling.hwrepo.part_catalog_models import PartsCatalog
-from kicad_tooling.hwrepo.purchasing_preference_models import PurchasingPreferences
-from kicad_tooling.hwrepo.sourcing_models import SourcingSnapshot, SupplierOffer
+from kicad_tooling.hwrepo.sourcing_models import SourcingSnapshot
 from kicad_tooling.hwrepo.supplier_analysis import compare_supplier_snapshots
 from kicad_tooling.hwrepo.supplier_analysis_models import SupplierAnalysisReport
-from kicad_tooling.hwrepo.verification_history_evidence import current_source
 from tests.mcp_parity_support import McpParityHarness, parity_workspace, run_mcp_parity
+from tests.supplier_analysis_support import (
+    assert_supplier_digest_inventories_are_frozen,
+    mark_parts_input_unavailable,
+    supplier_inputs,
+)
 
 pytestmark = pytest.mark.template_checkout
 
 
-def _inputs(root: Path, *, unresolved: bool = False) -> tuple[Path, Path, Path, str]:
-    catalog = load_registry(root).catalogs.parts
-    part_id = read_model(repo_path(root, catalog), PartsCatalog).parts[0].id
-    current, _ = current_source(root, "controller")
-    source_path, source_hash = next(iter(current.items()))
-    directory = root / "build/parts/supplier-analysis"
-    directory.mkdir(parents=True)
-    netlist = directory / "netlist.xml"
-    netlist.write_text("<export><components/></export>", encoding="utf-8")
-    components = (
-        PurchasingComponent(reference="R1", value="1k", footprint="Res:F", part_id=part_id),
-        *(
-            (PurchasingComponent(reference="R2", value="?", footprint="Res:F"),)
-            if unresolved
-            else ()
-        ),
-    )
-    line = PurchasingLine(
-        part_id=part_id,
-        revision="A",
-        manufacturer="Example",
-        mpn="EXAMPLE-1",
-        footprint="Res:F",
-        references=("R1",),
-        per_board=1,
-        required=7,
-        spares=0,
-        quantity=7,
-        order_number="EXAMPLE-1",
-        order_number_kind="MPN",
-        search_url="https://example.invalid/part",
-    )
-    parts = PurchasingReport(
-        project_id="controller",
-        status="NEEDS_PARTS" if unresolved else "READY_FOR_ORDER_REVIEW",
-        plan=PurchasingPlan(
-            status="NEEDS_PARTS" if unresolved else "READY_FOR_ORDER_REVIEW",
-            preferences=PurchasingPreferences(),
-            components=components,
-            lines=(line,),
-            findings=(),
-        ),
-        source_hashes={source_path: source_hash},
-        input_hashes={
-            "examples/projects/controller/project.json": digest(
-                root / "examples/projects/controller/project.json"
-            )
-        },
-        netlist_sha256=digest(netlist),
-        receipt_dir=str(directory),
-    )
-    receipt = directory / "report.json"
-    write_model(receipt, parts)
-
-    def offer(
-        offer_id: str,
-        supplier: str,
-        currency: str,
-        price: int | None,
-        minimum: int | None,
-        multiple: int | None,
-    ) -> SupplierOffer:
-        return SupplierOffer(
-            id=offer_id,
-            part_id=part_id,
-            supplier=supplier,
-            supplier_sku=f"{supplier}-SKU",
-            source_url="https://example.invalid/offer",
-            region="US",
-            currency=currency,
-            quantity_break=5,
-            unit_price_minor=price,
-            availability="recorded availability only",
-            minimum_order_quantity=minimum,
-            package_multiple=multiple,
-        )
-
-    old = SourcingSnapshot(
-        snapshot_id="supplier-before",
-        source_commit="a" * 40,
-        observed_at=datetime(2026, 10, 20, tzinfo=UTC),
-        offers=(offer("usd-before", "Supplier-A", "USD", 120, 10, 5),),
-    )
-    new = SourcingSnapshot(
-        snapshot_id="supplier-after",
-        source_commit="b" * 40,
-        observed_at=datetime(2026, 10, 29, tzinfo=UTC),
-        offers=(
-            offer("usd-after", "Supplier-A", "USD", 100, 10, 5),
-            offer("eur-missing", "Supplier-B", "EUR", None, 1, 1),
-            offer("usd-unknown-pack", "Supplier-C", "USD", 110, None, None),
-        ),
-    )
-    before = root / "build/sourcing/before.json"
-    after = root / "build/sourcing/after.json"
-    before.parent.mkdir(parents=True)
-    write_model(before, old)
-    write_model(after, new)
-    return receipt, before, after, part_id
-
-
 def test_dated_offers_packaging_currency_and_missing_fields(tmp_path: Path) -> None:
     root, _, _ = parity_workspace(tmp_path)
-    parts, before, after, part_id = _inputs(root)
+    parts, before, after, part_id = supplier_inputs(root)
     report = compare_supplier_snapshots(
         root,
         "controller",
@@ -145,7 +46,19 @@ def test_dated_offers_packaging_currency_and_missing_fields(tmp_path: Path) -> N
     )
     assert report.before.freshness == "STALE" and report.after.freshness == "CURRENT"
     assert report.before.validation_status == report.after.validation_status == "PASS"
+    assert report.schema_version == "4"
     assert report.parts_source_current
+    assert report.parts_source_freshness is not None
+    assert report.parts_source_freshness.status is SourceInventoryFreshnessStatus.CURRENT
+    assert report.parts_source_comparison_basis is not None
+    assert report.parts_source_comparison_basis.comparison.freshness_record() == (
+        report.parts_source_freshness
+    )
+    assert report.parts_source_comparison_basis.comparison.expected_hashes == {
+        **report.parts_source_hashes,
+        **report.parts_input_hashes,
+    }
+    assert report.parts_source_freshness_status is SourceInventoryFreshnessStatus.CURRENT
     assert report.currencies == ("EUR", "USD")
     prices = {item.supplier: item for item in report.offers}
     before_cost = prices["Supplier-A"].before
@@ -156,21 +69,30 @@ def test_dated_offers_packaging_currency_and_missing_fields(tmp_path: Path) -> N
     assert before_cost.requested_quantity == 7
     assert prices["Supplier-B"].after is not None
     assert prices["Supplier-B"].after.status == "MISSING_PRICE"
+    assert prices["Supplier-B"].before is None
+    assert prices["Supplier-B"].change == "NOT_RECORDED_BEFORE"
     assert prices["Supplier-C"].after is not None
     assert prices["Supplier-C"].after.status == "PACKAGING_UNKNOWN"
     assert any("multiple currencies" in issue for issue in report.issues)
     assert not report.purchase_authorized and not report.build_authorized
+    assert_supplier_digest_inventories_are_frozen(report)
     output = Path(report.output_directory)
     assert read_model(output / "supplier-analysis.json", SupplierAnalysisReport) == report
     html = (output / "index.html").read_text(encoding="utf-8")
     assert "Extended 1,200 USD minor units" in html and "unavailable" in html
+    assert "No record before" in html
+    assert "does not infer that an offer was added or removed" in html
+    assert "Current basis: project manifest" in html
+    assert "Full comparison is in the JSON receipt." in html
+    freshness_markup = html.split("parts source freshness:", 1)[1].split("</p>", 1)[0]
+    assert "<strong>CURRENT</strong>" in freshness_markup
     for name, checksum in report.artifacts_sha256.items():
         assert digest(output / name) == checksum
 
 
 def test_unresolved_identity_and_source_change(tmp_path: Path) -> None:
     root, _, _ = parity_workspace(tmp_path)
-    parts, before, after, _ = _inputs(root, unresolved=True)
+    parts, before, after, _ = supplier_inputs(root, unresolved=True)
     report = compare_supplier_snapshots(
         root,
         "controller",
@@ -197,11 +119,247 @@ def test_unresolved_identity_and_source_change(tmp_path: Path) -> None:
         Path("build/supplier-analysis/stale-source"),
     )
     assert not stale.parts_source_current
+    assert stale.parts_source_freshness is not None
+    assert stale.parts_source_freshness.status is SourceInventoryFreshnessStatus.STALE
+    assert (
+        stale.parts_source_freshness.reason
+        is SourceInventoryFreshnessReason.SOURCE_CHANGED_OR_MISSING
+    )
+    assert stale.parts_source_freshness_status is SourceInventoryFreshnessStatus.STALE
+    assert stale.parts_source_comparison_basis is not None
+    assert stale.parts_source_comparison_basis.comparison.freshness_record() == (
+        stale.parts_source_freshness
+    )
+
+
+def test_unavailable_parts_source_stays_distinct_in_report_and_html(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    try:
+        unavailable_path = mark_parts_input_unavailable(root, parts)
+    except OSError as exc:
+        pytest.skip(f"symlink creation is unavailable: {exc}")
+
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        20,
+        Path("build/supplier-analysis/unavailable-source"),
+    )
+
+    assert report.schema_version == "4"
+    assert not report.parts_source_current
+    assert report.parts_source_freshness is not None
+    assert report.parts_source_freshness.status is SourceInventoryFreshnessStatus.UNAVAILABLE
+    assert report.parts_source_freshness.reason is SourceInventoryFreshnessReason.SOURCE_UNAVAILABLE
+    assert report.parts_source_freshness.path == unavailable_path
+    assert report.parts_source_comparison_basis is not None
+    assert unavailable_path in report.parts_source_comparison_basis.comparison.unavailable_paths
+    assert report.parts_source_comparison_basis.comparison.freshness_record() == (
+        report.parts_source_freshness
+    )
+    assert report.parts_source_freshness_status is SourceInventoryFreshnessStatus.UNAVAILABLE
+    assert any("Parts source is unavailable:" in issue for issue in report.issues)
+    html = (Path(report.output_directory) / "index.html").read_text(encoding="utf-8")
+    freshness_markup = html.split("parts source freshness:", 1)[1].split("</p>", 1)[0]
+    assert "<strong>UNAVAILABLE</strong>" in freshness_markup
+
+
+def test_v1_supplier_report_remains_readable_without_reconstructed_status(
+    tmp_path: Path,
+) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        20,
+        Path("build/supplier-analysis/v1-compatibility"),
+    )
+    old_receipt = report.model_dump(
+        mode="json",
+        exclude={"parts_source_freshness", "parts_source_comparison_basis"},
+    )
+    old_receipt["schema_version"] = "1"
+    for offer in old_receipt["offers"]:
+        if offer["change"] == "NOT_RECORDED_BEFORE":
+            offer["change"] = "ADDED"
+        elif offer["change"] == "NOT_RECORDED_AFTER":
+            offer["change"] = "REMOVED"
+
+    parsed = SupplierAnalysisReport.model_validate_json(json.dumps(old_receipt), strict=True)
+
+    assert parsed.schema_version == "1"
+    assert parsed.parts_source_current
+    assert parsed.parts_source_freshness is None
+    assert parsed.parts_source_freshness_status is SourceInventoryFreshnessStatus.CURRENT
+
+
+def test_v2_supplier_report_preserves_legacy_added_removed_labels(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        20,
+        Path("build/supplier-analysis/v2-compatibility"),
+    )
+    old_receipt = report.model_dump(mode="json", exclude={"parts_source_comparison_basis"})
+    old_receipt["schema_version"] = "2"
+    for offer in old_receipt["offers"]:
+        if offer["change"] == "NOT_RECORDED_BEFORE":
+            offer["change"] = "ADDED"
+        elif offer["change"] == "NOT_RECORDED_AFTER":
+            offer["change"] = "REMOVED"
+
+    parsed = SupplierAnalysisReport.model_validate_json(json.dumps(old_receipt), strict=True)
+
+    assert parsed.schema_version == "2"
+    assert any(item.change == "ADDED" for item in parsed.offers)
+    assert parsed.parts_source_freshness is not None
+
+
+def test_v3_supplier_report_remains_readable_without_comparison_basis(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        3,
+        Path("build/supplier-analysis/v3-compatibility"),
+    )
+    old_receipt = report.model_dump(mode="json", exclude={"parts_source_comparison_basis"})
+    old_receipt["schema_version"] = "3"
+
+    parsed = SupplierAnalysisReport.model_validate_json(json.dumps(old_receipt), strict=True)
+
+    assert parsed.schema_version == "3"
+    assert parsed.parts_source_freshness is not None
+    assert parsed.parts_source_comparison_basis is None
+
+
+def test_v4_freshness_must_replay_from_retained_comparison_basis(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        3,
+        Path("build/supplier-analysis/replay-basis"),
+    )
+    serialized = report.model_dump(mode="json")
+    without_basis = dict(serialized)
+    without_basis.pop("parts_source_comparison_basis")
+    with pytest.raises(ValidationError, match="require a source comparison basis"):
+        SupplierAnalysisReport.model_validate_json(json.dumps(without_basis), strict=True)
+
+    source_basis = serialized["parts_source_comparison_basis"]
+    basis = source_basis["comparison"]
+    current_source_paths = set(source_basis["current_project_source_hashes"])
+    expected_path = next(
+        path for path in basis["expected_hashes"] if path not in current_source_paths
+    )
+    basis["observed_hashes"][expected_path] = "f" * 64
+
+    with pytest.raises(ValidationError, match="freshness result must replay"):
+        SupplierAnalysisReport.model_validate_json(json.dumps(serialized), strict=True)
+
+
+def test_v3_one_sided_offer_is_never_serialized_as_added_or_removed(tmp_path: Path) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    snapshot = read_model(after, SourcingSnapshot)
+    write_model(
+        after,
+        snapshot.model_copy(
+            update={
+                "offers": tuple(item for item in snapshot.offers if item.supplier != "Supplier-A")
+            }
+        ),
+    )
+
+    report = compare_supplier_snapshots(
+        root,
+        "controller",
+        parts,
+        before,
+        after,
+        date(2026, 10, 30),
+        20,
+        Path("build/supplier-analysis/no-record-after"),
+    )
+
+    supplier_a = next(item for item in report.offers if item.supplier == "Supplier-A")
+    assert supplier_a.before is not None
+    assert supplier_a.after is None
+    assert supplier_a.change == "NOT_RECORDED_AFTER"
+
+    serialized = report.model_dump(mode="json")
+    next(item for item in serialized["offers"] if item["supplier"] == "Supplier-A")["change"] = (
+        "REMOVED"
+    )
+    with pytest.raises(ValidationError, match="supplier comparison state must match"):
+        SupplierAnalysisReport.model_validate_json(json.dumps(serialized))
+
+
+def test_snapshot_change_during_render_leaves_no_partial_receipt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, _, _ = parity_workspace(tmp_path)
+    parts, before, after, _ = supplier_inputs(root)
+    original_render = supplier_analysis_service.render_supplier_analysis
+
+    def mutate_then_render(report: SupplierAnalysisReport) -> str:
+        after.write_bytes(after.read_bytes() + b"\n")
+        return original_render(report)
+
+    monkeypatch.setattr(
+        supplier_analysis_service,
+        "render_supplier_analysis",
+        mutate_then_render,
+    )
+    relative_output = Path("build/supplier-analysis/stale-during-render")
+    output = root / relative_output
+    with pytest.raises(ValueError, match="changed during receipt publication"):
+        compare_supplier_snapshots(
+            root,
+            "controller",
+            parts,
+            before,
+            after,
+            date(2026, 10, 30),
+            3,
+            relative_output,
+        )
+
+    assert not output.exists()
+    assert not tuple(output.parent.glob(f".{output.name}.*"))
 
 
 class _SupplierParity(McpParityHarness):
     async def _case_test_cli_mcp_supplier_analysis_parity(self) -> None:
-        parts, before, after, _ = _inputs(self.root)
+        parts, before, after, _ = supplier_inputs(self.root)
         cli = await self.cli(
             "kicad_tooling.supplier_analysis",
             SupplierAnalysisReport,
@@ -242,5 +400,6 @@ class _SupplierParity(McpParityHarness):
         )
 
 
+@pytest.mark.parity_lint
 def test_cli_mcp_supplier_analysis_parity() -> None:
     run_mcp_parity(_SupplierParity, "_case_test_cli_mcp_supplier_analysis_parity")

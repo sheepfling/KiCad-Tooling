@@ -35,6 +35,11 @@ class _OpenDrainControlVoltageParityCases(McpParityHarness):
             for case, source, expected_count in (
                 ("fault", open_drain_control_voltage_netlist(), 1),
                 (
+                    "path-suffix",
+                    open_drain_control_voltage_netlist(signal_net="SDIO_CMD/3V3"),
+                    1,
+                ),
+                (
                     "control",
                     open_drain_control_voltage_netlist(
                         pullup_rail="+3V3", driver_rail="+3V3", receiver_rail="+3V3"

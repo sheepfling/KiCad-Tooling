@@ -11,12 +11,26 @@ from .design_lint_pcb_component_inventory_scan import (
     scan_pcb_component_inventory,
 )
 from .design_lint_pcb_coverage_common import (
-    PcbRuleMode,
     map_sha256,
 )
 from .design_lint_pcb_geometry_capture import capture_pcb_geometry_source
-from .design_lint_pcb_layout_coverage import layout_coverage_reports
-from .design_lint_pcb_measurement_coverage import measurement_coverage_reports
+from .design_lint_pcb_geometry_scan_result import PcbGeometryCoverageReports
+from .design_lint_pcb_layout_coverage import (
+    PcbLayoutCoverageModes,
+    layout_coverage_reports,
+)
+from .design_lint_pcb_measurement_coverage import (
+    PcbMeasurementCoverageModes,
+    measurement_coverage_reports,
+)
+from .design_lint_pcb_thermal_via_scan import (
+    blocked_thermal_via_coverage,
+    thermal_via_probe_requests,
+)
+from .design_lint_policy_indexes import (
+    DesignLintPolicyIndexes,
+    policy_indexes_for,
+)
 from .design_lint_policy_models import DesignLintPolicy
 from .discovery import ProjectConfig
 from .pcb_board_only_footprint_models import PcbBoardOnlyFootprintCoverage
@@ -44,6 +58,7 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
     PcbSwitchingLoopMap,
 )
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport, PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
     PcbTouchPadClearanceMap,
@@ -53,6 +68,7 @@ from .pcb_track_width_models import (
     PcbTrackWidthCoverageReport,
     PcbTrackWidthMap,
 )
+from .project_configuration_sources import ProjectConfigurationSources
 from .project_models import ProjectKind
 
 
@@ -62,19 +78,13 @@ def scan_pcb_geometry(
     coach: ContractCoachReport,
     policy: DesignLintPolicy,
     native_summary: Path,
-) -> tuple[
-    PcbDecouplingCoverageReport,
-    PcbProtectionPathCoverageReport,
-    PcbTrackWidthCoverageReport,
-    PcbReferencePlaneCoverageReport,
-    PcbSwitchingLoopCoverageReport,
-    PcbSignalPathRuleCoverageReport,
-    PcbKeepoutCoverageReport,
-    PcbRfModuleAntennaCoverageReport,
-    PcbTouchPadClearanceCoverageReport,
-    PcbComponentInventoryCoverageReport,
-]:
+    *,
+    policy_indexes: DesignLintPolicyIndexes | None = None,
+    project_configuration_sources: ProjectConfigurationSources | None = None,
+) -> PcbGeometryCoverageReports:
     """Capture one native PCB snapshot for all configured geometry review maps."""
+    if project_configuration_sources is not None and project_configuration_sources.config != config:
+        raise ValueError("PCB geometry config differs from the captured project configuration")
     decoupling_map: PcbDecouplingMap | None = policy.pcb_decoupling_map
     protection_path_map: PcbProtectionPathMap | None = policy.pcb_protection_path_map
     track_width_map: PcbTrackWidthMap | None = policy.pcb_track_width_map
@@ -84,15 +94,16 @@ def scan_pcb_geometry(
     keepout_map: PcbKeepoutMap | None = policy.pcb_keepout_map
     rf_antenna_map: PcbRfModuleAntennaMap | None = policy.pcb_rf_module_antenna_map
     touch_pad_clearance_map: PcbTouchPadClearanceMap | None = policy.pcb_touch_pad_clearance_map
-    inventory_modes = resolve_pcb_component_inventory_modes(policy)
+    thermal_via_map: PcbThermalViaMap | None = policy.pcb_thermal_via_map
+    policy_indexes = policy_indexes_for(policy, policy_indexes)
+    inventory_modes = resolve_pcb_component_inventory_modes(
+        policy,
+        policy_indexes=policy_indexes,
+    )
     inventory_mode = inventory_modes.inventory
-    population_mode = inventory_modes.population
-    value_mode = inventory_modes.value
     pad_net_mode = inventory_modes.pad_net
     board_only_mode = inventory_modes.board_only
-    required_fitted_reference_mode = inventory_modes.required_fitted_reference
     inventory_required = config.kind is ProjectKind.PCB and inventory_modes.required
-    overrides = {item.rule_id: item for item in policy.rules}
     if (
         decoupling_map is None
         and protection_path_map is None
@@ -103,49 +114,37 @@ def scan_pcb_geometry(
         and keepout_map is None
         and rf_antenna_map is None
         and touch_pad_clearance_map is None
+        and thermal_via_map is None
         and not inventory_required
     ):
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            PcbRfModuleAntennaCoverageReport(),
-            PcbTouchPadClearanceCoverageReport(),
-            PcbComponentInventoryCoverageReport(
+        return PcbGeometryCoverageReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_antenna=PcbRfModuleAntennaCoverageReport(),
+            touch_pad_clearance=PcbTouchPadClearanceCoverageReport(),
+            component_inventory=PcbComponentInventoryCoverageReport(
                 status="DISABLED" if config.kind is ProjectKind.PCB else "NOT_APPLICABLE",
                 mode=inventory_mode if config.kind is ProjectKind.PCB else None,
             ),
+            thermal_via=PcbThermalViaCoverageReport(),
         )
-    decoupling_override = overrides.get("pcb.decoupling_proximity")
-    decoupling_mode = "review" if decoupling_override is None else decoupling_override.mode
-    protection_path_override = overrides.get("pcb.protection_entry_path")
-    protection_path_mode = (
-        "review" if protection_path_override is None else protection_path_override.mode
+    decoupling_mode = policy_indexes.mode_for("pcb.decoupling_proximity", "review")
+    protection_path_mode = policy_indexes.mode_for("pcb.protection_entry_path", "review")
+    track_width_mode = policy_indexes.mode_for("pcb.minimum_track_width", "review")
+    switching_loop_mode = policy_indexes.mode_for("pcb.switching_loop_geometry", "review")
+    signal_path_mode = policy_indexes.mode_for("pcb.signal_path_rule_coverage", "review")
+    keepout_mode = policy_indexes.mode_for("pcb.keepout_intent_coverage", "review")
+    rf_antenna_mode = policy_indexes.mode_for("pcb.rf_module_antenna_keepout_coverage", "review")
+    touch_pad_clearance_mode = policy_indexes.mode_for(
+        "pcb.touch_pad_reference_clearance", "review"
     )
-    track_width_override = overrides.get("pcb.minimum_track_width")
-    track_width_mode = "review" if track_width_override is None else track_width_override.mode
-    switching_loop_override = overrides.get("pcb.switching_loop_geometry")
-    switching_loop_mode = (
-        "review" if switching_loop_override is None else switching_loop_override.mode
-    )
-    signal_path_override = overrides.get("pcb.signal_path_rule_coverage")
-    signal_path_mode = "review" if signal_path_override is None else signal_path_override.mode
-    keepout_override = overrides.get("pcb.keepout_intent_coverage")
-    keepout_mode = "review" if keepout_override is None else keepout_override.mode
-    rf_antenna_override = overrides.get("pcb.rf_module_antenna_keepout_coverage")
-    rf_antenna_mode = "review" if rf_antenna_override is None else rf_antenna_override.mode
-    touch_pad_clearance_override = overrides.get("pcb.touch_pad_reference_clearance")
-    touch_pad_clearance_mode = (
-        "review" if touch_pad_clearance_override is None else touch_pad_clearance_override.mode
-    )
-    reference_plane_override = overrides.get("pcb.reference_plane_coverage")
-    reference_plane_mode = (
-        "review" if reference_plane_override is None else reference_plane_override.mode
-    )
+    thermal_via_mode = policy_indexes.mode_for("pcb.thermal_via_coverage", "review")
+    reference_plane_mode = policy_indexes.mode_for("pcb.reference_plane_coverage", "review")
     decoupling_disabled = decoupling_map is None or decoupling_mode == "off"
     protection_path_disabled = protection_path_map is None or protection_path_mode == "off"
     track_width_disabled = track_width_map is None or track_width_mode == "off"
@@ -157,6 +156,7 @@ def scan_pcb_geometry(
     touch_pad_clearance_disabled = (
         touch_pad_clearance_map is None or touch_pad_clearance_mode == "off"
     )
+    thermal_via_disabled = thermal_via_map is None or thermal_via_mode == "off"
     inventory_disabled = not inventory_required
     if (
         decoupling_disabled
@@ -168,39 +168,63 @@ def scan_pcb_geometry(
         and keepout_disabled
         and rf_antenna_disabled
         and touch_pad_clearance_disabled
+        and thermal_via_disabled
         and inventory_disabled
     ):
-        return (
-            PcbDecouplingCoverageReport(status="DISABLED", mode=decoupling_mode)
-            if decoupling_map is not None
-            else PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(status="DISABLED", mode=protection_path_mode)
-            if protection_path_map is not None
-            else PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(status="DISABLED", mode=track_width_mode)
-            if track_width_map is not None
-            else PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(status="DISABLED", mode=reference_plane_mode)
-            if reference_plane_map is not None
-            else PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(status="DISABLED", mode=switching_loop_mode)
-            if switching_loop_map is not None
-            else PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(status="DISABLED", mode=signal_path_mode)
-            if signal_path_map is not None
-            else PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(status="DISABLED", mode=keepout_mode)
-            if keepout_map is not None
-            else PcbKeepoutCoverageReport(),
-            PcbRfModuleAntennaCoverageReport(status="DISABLED", mode=rf_antenna_mode)
-            if rf_antenna_map is not None
-            else PcbRfModuleAntennaCoverageReport(),
-            PcbTouchPadClearanceCoverageReport(status="DISABLED", mode=touch_pad_clearance_mode)
-            if touch_pad_clearance_map is not None
-            else PcbTouchPadClearanceCoverageReport(),
-            PcbComponentInventoryCoverageReport(
+        return PcbGeometryCoverageReports(
+            decoupling=(
+                PcbDecouplingCoverageReport(status="DISABLED", mode=decoupling_mode)
+                if decoupling_map is not None
+                else PcbDecouplingCoverageReport()
+            ),
+            protection_path=(
+                PcbProtectionPathCoverageReport(status="DISABLED", mode=protection_path_mode)
+                if protection_path_map is not None
+                else PcbProtectionPathCoverageReport()
+            ),
+            track_width=(
+                PcbTrackWidthCoverageReport(status="DISABLED", mode=track_width_mode)
+                if track_width_map is not None
+                else PcbTrackWidthCoverageReport()
+            ),
+            reference_plane=(
+                PcbReferencePlaneCoverageReport(status="DISABLED", mode=reference_plane_mode)
+                if reference_plane_map is not None
+                else PcbReferencePlaneCoverageReport()
+            ),
+            switching_loop=(
+                PcbSwitchingLoopCoverageReport(status="DISABLED", mode=switching_loop_mode)
+                if switching_loop_map is not None
+                else PcbSwitchingLoopCoverageReport()
+            ),
+            signal_path=(
+                PcbSignalPathRuleCoverageReport(status="DISABLED", mode=signal_path_mode)
+                if signal_path_map is not None
+                else PcbSignalPathRuleCoverageReport()
+            ),
+            keepout=(
+                PcbKeepoutCoverageReport(status="DISABLED", mode=keepout_mode)
+                if keepout_map is not None
+                else PcbKeepoutCoverageReport()
+            ),
+            rf_antenna=(
+                PcbRfModuleAntennaCoverageReport(status="DISABLED", mode=rf_antenna_mode)
+                if rf_antenna_map is not None
+                else PcbRfModuleAntennaCoverageReport()
+            ),
+            touch_pad_clearance=(
+                PcbTouchPadClearanceCoverageReport(status="DISABLED", mode=touch_pad_clearance_mode)
+                if touch_pad_clearance_map is not None
+                else PcbTouchPadClearanceCoverageReport()
+            ),
+            component_inventory=PcbComponentInventoryCoverageReport(
                 status="DISABLED" if config.kind is ProjectKind.PCB else "NOT_APPLICABLE",
                 mode=inventory_mode if config.kind is ProjectKind.PCB else None,
+            ),
+            thermal_via=(
+                PcbThermalViaCoverageReport(status="DISABLED", mode=thermal_via_mode)
+                if thermal_via_map is not None
+                else PcbThermalViaCoverageReport()
             ),
         )
     board_relative = Path(config.project).with_suffix(".kicad_pcb").as_posix()
@@ -225,6 +249,10 @@ def scan_pcb_geometry(
             coach,
             output,
             touch_pad_clearance_requests=touch_requests,
+            thermal_via_pad_copper_requests=thermal_via_probe_requests(
+                thermal_via_map,
+                enabled=not thermal_via_disabled,
+            ),
         )
         board_hash = evidence.board_sha256
         if inventory_required:
@@ -234,62 +262,42 @@ def scan_pcb_geometry(
                 coach,
                 evidence,
                 output,
-                inventory_mode=inventory_modes.scan_mode,
-                population_mode=population_mode,
-                value_mode=value_mode,
-                pad_net_mode=pad_net_mode,
-                board_only_mode=board_only_mode,
+                rule_modes=inventory_modes,
                 required_fitted_reference_map=policy.pcb_required_fitted_reference_map,
-                required_fitted_reference_mode=required_fitted_reference_mode,
             )
-        modes: dict[str, PcbRuleMode] = {
-            "pcb.decoupling_proximity": decoupling_mode,
-            "pcb.protection_entry_path": protection_path_mode,
-            "pcb.minimum_track_width": track_width_mode,
-            "pcb.reference_plane_coverage": reference_plane_mode,
-            "pcb.switching_loop_geometry": switching_loop_mode,
-            "pcb.signal_path_rule_coverage": signal_path_mode,
-            "pcb.keepout_intent_coverage": keepout_mode,
-            "pcb.rf_module_antenna_keepout_coverage": rf_antenna_mode,
-            "pcb.touch_pad_reference_clearance": touch_pad_clearance_mode,
-            "pcb.schematic_component_inventory": inventory_mode,
-            "pcb.schematic_pcb_dnp_mismatch": population_mode,
-            "pcb.schematic_pcb_value_mismatch": value_mode,
-            "pcb.schematic_pcb_pad_net_mismatch": pad_net_mode,
-            "pcb.board_only_footprint": board_only_mode,
-            "pcb.required_fitted_reference": required_fitted_reference_mode,
-        }
-        (
-            decoupling_report,
-            protection_path_report,
-            track_width_report,
-            reference_plane_report,
-            switching_loop_report,
-        ) = measurement_coverage_reports(
+        measurement_reports = measurement_coverage_reports(
             decoupling_map=decoupling_map,
             protection_path_map=protection_path_map,
             track_width_map=track_width_map,
             reference_plane_map=reference_plane_map,
             switching_loop_map=switching_loop_map,
-            modes=modes,
+            thermal_via_map=thermal_via_map,
+            rule_modes=PcbMeasurementCoverageModes(
+                decoupling=decoupling_mode,
+                protection_path=protection_path_mode,
+                track_width=track_width_mode,
+                reference_plane=reference_plane_mode,
+                switching_loop=switching_loop_mode,
+                thermal_via=thermal_via_mode,
+            ),
             evidence=evidence,
             netlist_sha256=netlist_sha256,
         )
-        (
-            signal_path_report,
-            keepout_report,
-            rf_antenna_report,
-            touch_pad_clearance_report,
-        ) = layout_coverage_reports(
+        layout_reports = layout_coverage_reports(
             root=root,
-            config=config,
+            project_configuration_sources=project_configuration_sources,
             coach=coach,
             native_summary=native_summary,
             signal_path_map=signal_path_map,
             keepout_map=keepout_map,
             rf_antenna_map=rf_antenna_map,
             touch_pad_clearance_map=touch_pad_clearance_map,
-            modes=modes,
+            rule_modes=PcbLayoutCoverageModes(
+                signal_path=signal_path_mode,
+                keepout=keepout_mode,
+                rf_antenna=rf_antenna_mode,
+                touch_pad_clearance=touch_pad_clearance_mode,
+            ),
             evidence=evidence,
         )
         verify_pcb_geometry_receipts(
@@ -300,17 +308,18 @@ def scan_pcb_geometry(
             evidence.command_path,
             evidence.command_sha256,
         )
-        return (
-            decoupling_report,
-            protection_path_report,
-            track_width_report,
-            reference_plane_report,
-            switching_loop_report,
-            signal_path_report,
-            keepout_report,
-            rf_antenna_report,
-            touch_pad_clearance_report,
-            inventory_report,
+        return PcbGeometryCoverageReports(
+            decoupling=measurement_reports.decoupling,
+            protection_path=measurement_reports.protection_path,
+            track_width=measurement_reports.track_width,
+            reference_plane=measurement_reports.reference_plane,
+            switching_loop=measurement_reports.switching_loop,
+            signal_path=layout_reports.signal_path,
+            keepout=layout_reports.keepout,
+            rf_antenna=layout_reports.rf_antenna,
+            touch_pad_clearance=layout_reports.touch_pad_clearance,
+            component_inventory=inventory_report,
+            thermal_via=measurement_reports.thermal_via,
         )
     except (OSError, ValueError, TypeError) as exc:
         issue = f"Could not bind native PCB geometry evidence: {exc}"
@@ -432,6 +441,9 @@ def scan_pcb_geometry(
             if touch_pad_clearance_map is not None
             else PcbTouchPadClearanceCoverageReport()
         )
+        thermal_via_report = blocked_thermal_via_coverage(
+            thermal_via_map, thermal_via_mode, board_relative, issue
+        )
         inventory_report = (
             PcbComponentInventoryCoverageReport(
                 status="BLOCKED",
@@ -460,15 +472,16 @@ def scan_pcb_geometry(
                 mode=inventory_mode if config.kind is ProjectKind.PCB else None,
             )
         )
-    return (
-        decoupling_report,
-        protection_path_report,
-        track_width_report,
-        reference_plane_report,
-        switching_loop_report,
-        signal_path_report,
-        keepout_report,
-        rf_antenna_report,
-        touch_pad_clearance_report,
-        inventory_report,
+    return PcbGeometryCoverageReports(
+        decoupling=decoupling_report,
+        protection_path=protection_path_report,
+        track_width=track_width_report,
+        reference_plane=reference_plane_report,
+        switching_loop=switching_loop_report,
+        signal_path=signal_path_report,
+        keepout=keepout_report,
+        rf_antenna=rf_antenna_report,
+        touch_pad_clearance=touch_pad_clearance_report,
+        component_inventory=inventory_report,
+        thermal_via=thermal_via_report,
     )

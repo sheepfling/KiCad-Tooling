@@ -32,7 +32,9 @@ from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import ContractCoachReport, NetlistContract
 from tests.connector_mapped_interface_support import (
     CATALOG_SHA256,
+    interface_catalog_source_identity,
     interface_coverage,
+    netlist_contract_sha256,
 )
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist as _netlist,
@@ -42,7 +44,6 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.i
 
 RULE_ID = "connector.mapped_interface_signal_unassigned"
 PROJECT_ID = "synthetic-mapped-interface-signal"
-NETLIST_SHA256 = "a" * 64
 NATIVE_FAULT_CASE = "mapped-interface-signal-unassigned-fault"
 NATIVE_CONTROL_CASE = "mapped-interface-signal-unassigned-control"
 NATIVE_FIXTURE_CASES = (NATIVE_FAULT_CASE, NATIVE_CONTROL_CASE)
@@ -67,10 +68,13 @@ def _coverage(
     )
 
 
-def _native_fixture_coverage(source: NetlistContract) -> ConnectorCoverageReport:
+def _native_fixture_coverage(
+    source: NetlistContract, netlist_sha256: str
+) -> ConnectorCoverageReport:
     return interface_coverage(
         source,
         pin_numbers=("1", "2"),
+        netlist_sha256=netlist_sha256,
     )
 
 
@@ -99,13 +103,14 @@ def _lint_with_coverage(
         status="READY_FOR_REVIEW",
         project_id=PROJECT_ID,
         observed=source,
-        netlist_sha256=NETLIST_SHA256,
+        netlist_sha256=netlist_contract_sha256(source),
     )
     return evaluate(
         PROJECT_ID,
         coach,
         policy or DesignLintPolicy(),
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
     )
 
 
@@ -344,7 +349,7 @@ def test_native_mapped_signal_pin_fault_and_control_are_repeatable(
             == context.normalized_netlist_hashes[case, "repeat"]
         )
 
-        coverage = _native_fixture_coverage(observed)
+        coverage = _native_fixture_coverage(observed, context.netlist_hashes[case, "first"])
         assert coverage.status == "COMPLETE"
         coach = ContractCoachReport(
             status="READY_FOR_REVIEW",
@@ -357,6 +362,7 @@ def test_native_mapped_signal_pin_fault_and_control_are_repeatable(
             coach,
             DesignLintPolicy(),
             connector_coverage=coverage,
+            current_interface_catalog_source_identity=interface_catalog_source_identity(coverage),
         )
         findings = _rule_findings(report)
         if case == NATIVE_FAULT_CASE:

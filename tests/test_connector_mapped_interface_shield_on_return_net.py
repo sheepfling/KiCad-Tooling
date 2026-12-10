@@ -24,7 +24,12 @@ from tests.design_lint_fixtures.connector_mapped_other_named_rail import (
 )
 from tests.design_lint_fixtures.connector_return_cases import ret_return_label_case_contracts
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.return_path_lint,
+]
 
 RULE_ID = "connector.mapped_interface_shield_on_return_net"
 

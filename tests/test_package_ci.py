@@ -62,6 +62,10 @@ from scripts.lint_gate_scope import (
         "kicad_tooling/hwrepo/usb_c_cc_controller_same_net.py",
         "kicad_tooling/hwrepo/usb_c_cc_endpoint_pairing.py",
         "kicad_tooling/hwrepo/serial_endpoint_role_collision.py",
+        "kicad_tooling/hwrepo/design_lint_serial_endpoint_role_candidate_evidence.py",
+        "kicad_tooling/hwrepo/design_lint_usb_c_sbu_same_net_candidate_evidence.py",
+        "kicad_tooling/hwrepo/design_lint_usb_c_sbu_unconnected_pin_candidate_evidence.py",
+        "kicad_tooling/hwrepo/usb_c_sbu_pair_analysis.py",
         "kicad_tooling/hwrepo/mcp_workflow_design_lint.py",
         "kicad_tooling/hwrepo/design_lint_usb_c_same_net_candidates.py",
         "kicad_tooling/ci_hosted_usb_c_cc_controller_same_net.py",
@@ -118,6 +122,10 @@ from scripts.lint_gate_scope import (
         "usb-c-cc-controller-same-net-rule-owner",
         "usb-c-cc-endpoint-crossed-rule-owner",
         "serial-endpoint-role-collision-rule-owner",
+        "serial-endpoint-role-collision-evidence-owner",
+        "usb-c-sbu-same-net-evidence-owner",
+        "usb-c-sbu-unconnected-evidence-owner",
+        "usb-c-sbu-pair-analysis",
         "mcp-workflow-design-lint-catalog",
         "usb-c-same-net-candidate-coordinator",
         "usb-c-cc-controller-native-fixture-lane",
@@ -212,9 +220,9 @@ def test_design_lint_parent_tag_does_not_repeat_its_marker() -> None:
 
 @pytest.mark.design_lint
 @pytest.mark.catalog_lint
-def test_catalog_lint_tag_selects_only_catalog_regressions() -> None:
+def test_catalog_lint_tag_includes_rule_gate_integrity_regressions() -> None:
     scope = parse_tag_message("Catalog consistency gate\n\nLint-Area: catalog_lint\n", frozenset())
-    assert scope.pytest_markexpr == "design_lint and catalog_lint"
+    assert scope.pytest_markexpr == "design_lint and (catalog_lint or rule_gate_integrity)"
 
 
 def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_files(

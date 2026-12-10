@@ -135,16 +135,16 @@ def test_part_id_peer_scan_reports_one_identity_and_metadata_outcome(
         )
 
 
-def test_schema_five_part_id_coverage_defaults_the_new_count_to_zero() -> None:
+def test_schema_forty_nine_part_id_coverage_defaults_the_new_count_to_zero() -> None:
     report = lint_report(connector_netlist())
     payload = report.model_dump(mode="json")
-    payload["schema_version"] = "5"
+    payload["schema_version"] = "49"
     alias = payload["connector_peer_pin_coverage"]["part_id_alias_coverage"]
     alias.pop("differing_pin_metadata_group_count")
 
     restored = DesignLintReport.model_validate_json(json.dumps(payload))
 
-    assert restored.schema_version == "5"
+    assert restored.schema_version == "49"
     assert restored.connector_peer_pin_coverage is not None
     assert (
         restored.connector_peer_pin_coverage.part_id_alias_coverage.differing_pin_metadata_group_count

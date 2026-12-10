@@ -8,9 +8,13 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .measured_channel_evidence import RequirementState
+from .measured_source_freshness_models import (
+    MeasuredSourceFreshnessRecord,
+    validate_source_freshness_projection,
+)
 from .model_primitives import Digest, Identifier, NonEmptyText, RepositoryPath, StrictModel
-
-RequirementState = Literal["CURRENT", "MISSING", "INVALID", "NOT_SELECTED"]
+from .source_state_models import SerializedPathDigestInventory, freeze_path_digest_inventory
 
 
 class VoltageCapture(StrictModel):
@@ -69,7 +73,7 @@ class VoltageViolation(StrictModel):
 
 
 class PhysicalVoltageReviewReport(StrictModel):
-    schema_version: Literal["1"] = "1"
+    schema_version: Literal["1", "2"] = "2"
     lane: Literal["PHYSICAL_VOLTAGE_REVIEW"] = "PHYSICAL_VOLTAGE_REVIEW"
     build_authorized: Literal[False] = False
     status: Literal[
@@ -86,6 +90,7 @@ class PhysicalVoltageReviewReport(StrictModel):
     capture: VoltageCapture
     requirement: VoltageRequirement | None = None
     source_current: bool
+    source_freshness: MeasuredSourceFreshnessRecord | None = None
     source_sha256: Digest
     samples: int = 0
     measured_unit: NonEmptyText | None = None
@@ -95,4 +100,29 @@ class PhysicalVoltageReviewReport(StrictModel):
     first_violation: VoltageViolation | None = None
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[RepositoryPath, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_source_freshness(self) -> PhysicalVoltageReviewReport:
+        validate_source_freshness_projection(
+            self.source_current,
+            self.source_sha256,
+            self.capture.source_csv,
+            self.source_freshness,
+            required=self.schema_version == "2",
+        )
+        return self
+
+    @model_validator(mode="after")
+    def freeze_artifact_inventory(self) -> PhysicalVoltageReviewReport:
+        object.__setattr__(
+            self, "artifacts_sha256", freeze_path_digest_inventory(self.artifacts_sha256)
+        )
+        return self
+
+    @property
+    def source_freshness_label(self) -> str:
+        """Show legacy unknown detail without reconstructing a missing state."""
+        if self.source_freshness is not None:
+            return self.source_freshness.status.value
+        return "CURRENT" if self.source_current else "UNKNOWN (legacy detail unavailable)"

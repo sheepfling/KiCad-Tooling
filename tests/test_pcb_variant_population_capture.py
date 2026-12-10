@@ -7,13 +7,19 @@ import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_pcb_component_inventory_scan import (
+    PcbComponentInventoryRuleModes,
     scan_pcb_component_inventory,
 )
 from kicad_tooling.hwrepo.models import CommandEvidence
+from kicad_tooling.hwrepo.native_netlist_evidence_models import (
+    NativeNetlistCapture,
+    NativeNetlistObservation,
+)
 from kicad_tooling.hwrepo.pcb_component_inventory_models import (
     PcbComponentInventoryCoverageReport,
 )
@@ -26,6 +32,7 @@ from kicad_tooling.hwrepo.pcb_variant_position_export import (
     read_pcb_variant_position_export,
     read_verified_pcb_variant_position_export,
 )
+from kicad_tooling.hwrepo.project_models import ProjectConfig
 from kicad_tooling.validate import hashes
 from tests.design_lint_fixtures.pcb_component_inventory import netlist
 
@@ -66,6 +73,8 @@ def fake_native_runner(
     board_dnp: bool = False,
     mutate_schematic_after_export: bool = False,
     include_value_column: bool = True,
+    fail_variant_probe: bool = False,
+    mutate_variant_request: bool = False,
 ):
     calls: list[tuple[str, ...]] = []
 
@@ -79,7 +88,10 @@ def fake_native_runner(
         calls.append((entrypoint, *command))
         if entrypoint.endswith("python3"):
             request_name = command[-2].rsplit("/", 1)[-1]
-            request = json.loads((output / request_name).read_text(encoding="utf-8"))
+            request_path = output / request_name
+            request = json.loads(request_path.read_text(encoding="utf-8"))
+            if mutate_variant_request:
+                request_path.write_text(json.dumps(request, indent=2), encoding="utf-8")
             rows = [
                 {"name": name, "present_on_board": board_variant_present}
                 for name in request["variants"]
@@ -120,10 +132,22 @@ def fake_native_runner(
         return CommandEvidence(
             argv=("docker", "run", entrypoint, *command),
             started_utc="2026-10-12T00:00:00+00:00",
-            returncode=0,
+            returncode=1 if entrypoint.endswith("python3") and fail_variant_probe else 0,
         )
 
     return calls, run_native
+
+
+def fake_variant_netlist_observation(path: Path) -> NativeNetlistObservation:
+    content = path.read_bytes()
+    return NativeNetlistObservation(
+        capture=NativeNetlistCapture(
+            path=path.resolve(),
+            content=content,
+            sha256=hashlib.sha256(content).hexdigest(),
+        ),
+        netlist=netlist(components={"U1": "Synthetic:Probe_Module"}),
+    )
 
 
 def test_variant_capture_binds_same_name_and_source_hashes(
@@ -133,11 +157,11 @@ def test_variant_capture_binds_same_name_and_source_hashes(
     root, config = make_project(tmp_path)
     calls, runner = fake_native_runner(board_dnp=True)
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.run_variant_native_command", runner
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
     )
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.read_netlist",
-        lambda _path: netlist(components={"U1": "Synthetic:Probe_Module"}),
+        "kicad_tooling.hwrepo.pcb_variant_population_capture.capture_native_netlist_observation",
+        fake_variant_netlist_observation,
     )
 
     capture = capture_variant_population(
@@ -167,8 +191,52 @@ def test_variant_capture_binds_same_name_and_source_hashes(
     evidence = capture.coverage.evidence[0]
     assert capture.sources[0].position_receipt.path == evidence.board_all_positions_path
     assert capture.sources[0].position_receipt.sha256 == evidence.board_all_positions_sha256
+    assert capture.sources[0].netlist_receipt is not None
+    assert capture.sources[0].netlist_receipt.path == evidence.netlist_path
+    assert capture.sources[0].netlist_receipt.sha256 == evidence.netlist_sha256
     assert evidence.netlist_sha256 != "0" * 64
     assert evidence.board_all_positions_sha256 != evidence.board_fitted_positions_sha256
+
+
+def test_variant_capture_blocks_netlist_changes_after_observation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, config = make_project(tmp_path)
+    typed_config = cast(ProjectConfig, config)
+    _, runner = fake_native_runner()
+    observed_sha256: list[str] = []
+
+    def capture_then_mutate(path: Path) -> NativeNetlistObservation:
+        observation = fake_variant_netlist_observation(path)
+        observed_sha256.append(observation.capture.sha256)
+        path.write_bytes(observation.capture.content + b"\nchanged after parsing")
+        return observation
+
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
+    )
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.pcb_variant_population_capture.capture_native_netlist_observation",
+        capture_then_mutate,
+    )
+
+    capture = capture_variant_population(
+        root,
+        typed_config,
+        root / "build/design-lint/variant-population",
+        expected_source_hashes=hashes(root, typed_config.source_roots),
+        kicad_version="10.0.5",
+    )
+
+    assert capture.coverage.status == "BLOCKED"
+    assert "Variant netlist changed during population capture" in (capture.coverage.issue or "")
+    assert capture.sources == ()
+    evidence = capture.coverage.evidence[0]
+    assert evidence.netlist_sha256 == observed_sha256[0]
+    assert hashlib.sha256((root / evidence.netlist_path).read_bytes()).hexdigest() != (
+        evidence.netlist_sha256
+    )
 
 
 def test_variant_capture_refuses_board_default_fallback(
@@ -178,7 +246,7 @@ def test_variant_capture_refuses_board_default_fallback(
     root, config = make_project(tmp_path)
     calls, runner = fake_native_runner(board_variant_present=False)
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.run_variant_native_command", runner
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
     )
 
     capture = capture_variant_population(
@@ -198,6 +266,69 @@ def test_variant_capture_refuses_board_default_fallback(
     assert capture.coverage.board_variant_command_sha256 is not None
 
 
+def test_variant_probe_failure_retains_completed_probe_artifact_receipts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, config = make_project(tmp_path)
+    _, runner = fake_native_runner(fail_variant_probe=True)
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
+    )
+
+    capture = capture_variant_population(
+        root,
+        config,
+        root / "build/design-lint/variant-population",
+        expected_source_hashes=hashes(root, config.source_roots),
+        kicad_version="10.0.5",
+    )
+
+    coverage = capture.coverage
+    assert coverage.status == "BLOCKED"
+    assert "PCB variant probe export" in (coverage.issue or "")
+    artifacts = (
+        (coverage.board_variant_probe_path, coverage.board_variant_probe_sha256),
+        (coverage.board_variant_request_path, coverage.board_variant_request_sha256),
+        (coverage.board_variant_command_path, coverage.board_variant_command_sha256),
+    )
+    for relative_path, expected_sha256 in artifacts:
+        assert relative_path is not None
+        assert expected_sha256 is not None
+        artifact_path = root / relative_path
+        assert artifact_path.is_file()
+        assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == expected_sha256
+
+
+def test_variant_capture_blocks_native_probe_request_mutation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, config = make_project(tmp_path)
+    _, runner = fake_native_runner(mutate_variant_request=True)
+    monkeypatch.setattr(
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
+    )
+
+    capture = capture_variant_population(
+        root,
+        config,
+        root / "build/design-lint/variant-population",
+        expected_source_hashes=hashes(root, config.source_roots),
+        kicad_version="10.0.5",
+    )
+
+    coverage = capture.coverage
+    assert coverage.status == "BLOCKED"
+    assert "request changed during native execution" in (coverage.issue or "")
+    assert coverage.board_variant_request_path is not None
+    assert coverage.board_variant_request_sha256 is not None
+    request_path = root / coverage.board_variant_request_path
+    assert hashlib.sha256(request_path.read_bytes()).hexdigest() == (
+        coverage.board_variant_request_sha256
+    )
+
+
 def test_project_without_named_variants_needs_no_native_variant_capture(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -206,7 +337,7 @@ def test_project_without_named_variants_needs_no_native_variant_capture(
     project = root / config.project
     project.write_text(json.dumps({"schematic": {"variants": []}}), encoding="utf-8")
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.run_variant_native_command",
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command",
         lambda *_args, **_kwargs: pytest.fail("project has no named variants"),
     )
     output = root / "build/design-lint/variant-population"
@@ -231,11 +362,11 @@ def test_variant_capture_blocks_source_changes_during_exports(
     root, config = make_project(tmp_path)
     calls, runner = fake_native_runner(mutate_schematic_after_export=True)
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.run_variant_native_command", runner
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
     )
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.read_netlist",
-        lambda _path: netlist(components={"U1": "Synthetic:Probe_Module"}),
+        "kicad_tooling.hwrepo.pcb_variant_population_capture.capture_native_netlist_observation",
+        fake_variant_netlist_observation,
     )
 
     capture = capture_variant_population(
@@ -304,11 +435,11 @@ def test_supported_variant_export_without_value_column_is_blocked(
     root, config = make_project(tmp_path)
     _, runner = fake_native_runner(include_value_column=False)
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.run_variant_native_command", runner
+        "kicad_tooling.hwrepo.pcb_variant_native_command.run_variant_native_command", runner
     )
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.pcb_variant_population_capture.read_netlist",
-        lambda _path: netlist(components={"U1": "Synthetic:Probe_Module"}),
+        "kicad_tooling.hwrepo.pcb_variant_population_capture.capture_native_netlist_observation",
+        fake_variant_netlist_observation,
     )
 
     capture = capture_variant_population(
@@ -335,7 +466,7 @@ def test_variant_population_off_skips_named_variant_native_exports(
         lambda *_args, **_kwargs: pytest.fail("disabled variant rule must not export"),
     )
     monkeypatch.setattr(
-        "kicad_tooling.hwrepo.design_lint_pcb_component_inventory_scan.evaluate_native_component_inventory_coverage",
+        "kicad_tooling.hwrepo.design_lint_pcb_component_inventory_scan.evaluate_component_inventory_coverage",
         lambda *_args, **_kwargs: report,
     )
     coach = SimpleNamespace(source_hashes={}, observed=None, netlist_sha256=None)
@@ -354,10 +485,14 @@ def test_variant_population_off_skips_named_variant_native_exports(
         coach,
         evidence,
         tmp_path / "build/design-lint",
-        inventory_mode="review",
-        population_mode="off",
-        value_mode="off",
-        pad_net_mode="off",
+        rule_modes=PcbComponentInventoryRuleModes(
+            inventory="review",
+            population="off",
+            value="off",
+            pad_net="off",
+            board_only="off",
+            required_fitted_reference="off",
+        ),
     )
 
     assert observed is report

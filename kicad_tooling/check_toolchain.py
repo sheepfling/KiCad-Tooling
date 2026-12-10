@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 from .hwrepo.layout import default_project_root
-from .hwrepo.models import ToolchainAssessment
 from .hwrepo.native_toolchain import (
     MACOS_KICAD_CLI,
     assessment,
@@ -15,6 +14,7 @@ from .hwrepo.native_toolchain import (
     observed_version,
     toolchain,
 )
+from .hwrepo.native_toolchain_models import ToolchainAssessment
 from .hwrepo.project_models import ToolchainRecord
 
 __all__ = [

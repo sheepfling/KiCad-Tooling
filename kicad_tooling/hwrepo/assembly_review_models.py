@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from typing import Literal
+from typing import Literal, TypeAlias
 
 from pydantic import Field, model_validator
 
@@ -16,6 +15,13 @@ from .model_primitives import (
     RepositoryPath,
     StrictModel,
 )
+from .source_state_models import (
+    SerializedPathDigestInventory,
+    freeze_source_artifact_hash_indexes,
+)
+from .three_d_models import InventoryStatus
+
+AssemblyModelCoverageStatus: TypeAlias = InventoryStatus | Literal["NOT_RECORDED"]
 
 
 class AssemblyPlacement(StrictModel):
@@ -84,9 +90,13 @@ class AssemblyReviewReport(StrictModel):
     enclosure_frame: NonEmptyText
     enclosure_unit: Literal["mm", "m"]
     placement: AssemblyPlacement | None = None
-    source_hashes: Mapping[RepositoryPath, Digest]
-    model_status: str
+    source_hashes: SerializedPathDigestInventory
+    model_status: AssemblyModelCoverageStatus
     assembly_variant: str | None = None
     issues: tuple[str, ...] = ()
     output_directory: str
-    artifacts_sha256: Mapping[str, Digest] = Field(default_factory=dict)
+    artifacts_sha256: SerializedPathDigestInventory = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def freeze_hash_indexes(self) -> AssemblyReviewReport:
+        return freeze_source_artifact_hash_indexes(self)

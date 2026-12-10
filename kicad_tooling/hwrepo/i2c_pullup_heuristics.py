@@ -6,6 +6,10 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .bus_signal_roles import i2c_signal_role
+from .electrical_contract_source_binding import (
+    ElectricalContractSourceIdentity,
+    electrical_contract_source_matches,
+)
 from .i2c_pullup_contract import i2c_pullup_checks
 from .i2c_pullup_models import (
     I2cPullupAnalysis,
@@ -14,8 +18,9 @@ from .i2c_pullup_models import (
     I2cPullupLineRequirement,
 )
 from .i2c_pullup_voltage_coverage import i2c_pullup_voltage_coverage
-from .models import Digest
+from .model_primitives import Digest
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .resistor_paths import (
     VisibleResistorPath,
     positive_power_net_families,
@@ -72,10 +77,11 @@ class I2cLowEquivalentResistanceObservation:
 
 @dataclass(frozen=True, slots=True)
 class I2cPullupCoverageRequest:
-    """Supplied pull-up coverage and the current netlist identity."""
+    """Supplied coverage and the current electrical-contract and netlist identities."""
 
     coverage: I2cPullupHeuristicCoverage | None
     current_netlist_sha256: Digest | None
+    current_electrical_contract_source: ElectricalContractSourceIdentity | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,10 +107,7 @@ def _i2c_bus_pin_assignments(
     exclude_dnp_references: bool = False,
 ) -> tuple[I2cBusPinAssignments, ...]:
     """Build the shared bus index without passing role-keyed maps downstream."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
 
     dnp_references: set[str] = (
         {reference.casefold() for reference in observed.dnp_components}
@@ -132,12 +135,12 @@ def _i2c_bus_pin_assignments(
         sda_assignments = tuple(
             (pin, next(iter(nets)))
             for pin in role_pins.sda_pins
-            if len(nets := pin_nets.get(pin, set())) == 1
+            if len(nets := pin_nets.get(pin, frozenset())) == 1
         )
         scl_assignments = tuple(
             (pin, next(iter(nets)))
             for pin in role_pins.scl_pins
-            if len(nets := pin_nets.get(pin, set())) == 1
+            if len(nets := pin_nets.get(pin, frozenset())) == 1
         )
         for sda_pin, sda_net in sda_assignments:
             for scl_pin, scl_net in scl_assignments:
@@ -340,6 +343,7 @@ def i2c_pullup_heuristic_coverage(
 def i2c_pullup_coverage_issue(
     coverage: I2cPullupHeuristicCoverage,
     current_netlist_sha256: str | None,
+    current_electrical_contract_source: ElectricalContractSourceIdentity | None = None,
 ) -> str | None:
     """Reject I2C coverage that is incomplete, unowned, or stale before suppression."""
     covered_entries = tuple(
@@ -361,6 +365,12 @@ def i2c_pullup_coverage_issue(
         current_netlist_sha256 is None or coverage.netlist_sha256 != current_netlist_sha256
     ):
         return "I2C pull-up coverage uses a different or unavailable native netlist hash."
+    if covered_entries and not electrical_contract_source_matches(
+        coverage.source_path,
+        coverage.source_sha256,
+        current_electrical_contract_source,
+    ):
+        return "Covered I2C pull-up evidence uses a different or unavailable electrical contract source."
     return None
 
 
@@ -371,7 +381,11 @@ def resolve_i2c_pullup_coverage(
     coverage = request.coverage
     if coverage is None:
         return I2cPullupCoverageResolution(coverage=None, binding_issue=None)
-    issue = i2c_pullup_coverage_issue(coverage, request.current_netlist_sha256)
+    issue = i2c_pullup_coverage_issue(
+        coverage,
+        request.current_netlist_sha256,
+        request.current_electrical_contract_source,
+    )
     if issue is None:
         return I2cPullupCoverageResolution(coverage=coverage, binding_issue=None)
     blocked_coverage = I2cPullupHeuristicCoverage(

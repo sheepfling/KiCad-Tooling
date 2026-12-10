@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from .ci_hosted_pcb_fixture_support import SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
 from .ci_hosted_support import HostedLog
 from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
@@ -62,9 +63,17 @@ def pcb_reference_plane_via_fixture_lane(
             )
         }
     )
+    clearance_exclusion_map = PcbReferencePlaneMap(
+        schema_version="2",
+        basis="Synthetic project opt-in for centered endpoint-via clearances",
+        requirements=(
+            fault_requirement.model_copy(update={"exclude_centered_endpoint_via_clearances": True}),
+        ),
+    )
     try:
         retained_snapshot = None
         retained_measurement: tuple[str, int, int, bool, tuple[str, ...]] | None = None
+        retained_exclusion_measurement: tuple[int, int, bool, tuple[str, ...]] | None = None
         for repeat in ("first", "repeat"):
             receipt = scratch / f"receipt-{repeat}"
             command, snapshot = capture_native_pcb_connectivity(root, fixture_config, receipt)
@@ -79,7 +88,7 @@ def pcb_reference_plane_via_fixture_lane(
             if snapshot is None:
                 raise ValueError("Native PCB reference-via fixture returned no snapshot")
             if (
-                snapshot.schema_version not in {"10", "11", "12", "13", "14", "15"}
+                snapshot.schema_version not in SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
                 or snapshot.board_sha256 != source_hash
                 or snapshot.kicad_version != config.kicad_version
                 or snapshot.image != config.image
@@ -149,6 +158,22 @@ def pcb_reference_plane_via_fixture_lane(
             control = pcb_reference_plane_entries(control_map, snapshot)
             if len(control) != 1 or control[0].tracks[0].below_minimum:
                 raise ValueError("Native via-hole measurement did not pass its 0.5 control")
+            clearance_exclusion = pcb_reference_plane_entries(clearance_exclusion_map, snapshot)
+            if len(clearance_exclusion) != 1 or len(clearance_exclusion[0].tracks) != 1:
+                raise ValueError("Native endpoint-via clearance exclusion was not measured")
+            exclusion_measurement = clearance_exclusion[0].tracks[0]
+            if (
+                exclusion_measurement.below_minimum
+                or exclusion_measurement.excluded_endpoint_via_clearance_via_ids != (via.id,)
+                or (
+                    exclusion_measurement.covered_fraction_numerator,
+                    exclusion_measurement.covered_fraction_denominator,
+                )
+                != (1, 1)
+            ):
+                raise ValueError(
+                    "Project-opted centered via clearance was not excluded from native coverage"
+                )
             measurement_value = (
                 measurement.track_uuid,
                 measurement.covered_fraction_numerator,
@@ -156,12 +181,23 @@ def pcb_reference_plane_via_fixture_lane(
                 measurement.below_minimum,
                 measurement.endpoint_via_ids_with_center_in_reference_holes,
             )
+            exclusion_measurement_value = (
+                exclusion_measurement.covered_fraction_numerator,
+                exclusion_measurement.covered_fraction_denominator,
+                exclusion_measurement.below_minimum,
+                exclusion_measurement.excluded_endpoint_via_clearance_via_ids,
+            )
             if retained_snapshot is None:
                 retained_snapshot = snapshot
                 retained_measurement = measurement_value
+                retained_exclusion_measurement = exclusion_measurement_value
             elif retained_snapshot != snapshot or retained_measurement != measurement_value:
                 raise ValueError(
                     "Repeated native via-hole geometry changed for identical source and tool inputs"
+                )
+            elif retained_exclusion_measurement != exclusion_measurement_value:
+                raise ValueError(
+                    "Repeated native via-clearance exclusion changed for identical source and tool inputs"
                 )
         if retained_measurement is None:
             raise ValueError("Native reference-via measurement was not retained")
@@ -176,6 +212,16 @@ def pcb_reference_plane_via_fixture_lane(
             control_threshold=0.5,
             endpoint_via_hole_candidate=retained_measurement[4][0],
             intervals_remain_uncovered="true",
+            opted_in_exclusion_fraction=(
+                f"{retained_exclusion_measurement[0]}/{retained_exclusion_measurement[1]}"
+                if retained_exclusion_measurement is not None
+                else "unavailable"
+            ),
+            excluded_endpoint_via_clearance_via=(
+                retained_exclusion_measurement[3][0]
+                if retained_exclusion_measurement is not None
+                else "unavailable"
+            ),
             repeatable="true",
             receipt=(scratch.relative_to(root) / "receipt-first").as_posix(),
         )
@@ -251,7 +297,7 @@ def pcb_reference_plane_narrow_void_fixture_lane(
                 if snapshot is None:
                     raise ValueError(f"Native reference-plane {case} returned no snapshot")
                 if (
-                    snapshot.schema_version not in {"10", "11", "12", "13", "14", "15"}
+                    snapshot.schema_version not in SUPPORTED_NATIVE_PCB_FIXTURE_SCHEMAS
                     or snapshot.board_sha256 != source_hash
                     or snapshot.kicad_version != config.kicad_version
                     or snapshot.image != config.image

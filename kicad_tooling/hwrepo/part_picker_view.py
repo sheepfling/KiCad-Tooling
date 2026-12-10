@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 
 from .contracts import write_model
-from .models import PartPickerReport, PartSelectionReport
+from .part_selection_models import PartPickerReport, PartSelectionReport
 from .parts_view import STYLE
 
 PICKER_STYLE = """

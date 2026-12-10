@@ -41,6 +41,38 @@ def test_transformer_source_and_evidence_owners_stay_focused() -> None:
 def test_transformer_predicates_route_through_source_bound_candidates() -> None:
     path = HWREPO / "design_lint_component_transformers.py"
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    imports = {
+        alias.name
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom) and node.module == "netlist_pin_assignments"
+        for alias in node.names
+    }
+    assert {"NetlistPinNetIndex", "netlist_pin_net_index"} <= imports
+
+    supported_transformers = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_supported_transformers"
+    )
+    assert any(
+        isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "nets_by_pin"
+        and isinstance(node.annotation, ast.Name)
+        and node.annotation.id == "NetlistPinNetIndex"
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Name)
+        and node.value.func.id == "netlist_pin_net_index"
+        for node in ast.walk(supported_transformers)
+    )
+    assert not any(
+        isinstance(node, ast.Attribute)
+        and node.attr == "nets"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "observed"
+        for node in ast.walk(supported_transformers)
+    )
+
     functions = {
         node.name: node
         for node in tree.body

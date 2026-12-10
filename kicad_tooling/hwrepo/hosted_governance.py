@@ -2,169 +2,51 @@
 
 from __future__ import annotations
 
-import base64
-import json
 import re
-import subprocess
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
-from typing import Literal, TypeVar
+from pathlib import Path
 from urllib.parse import quote
 
-from pydantic import BaseModel, ConfigDict, JsonValue, ValidationError
+from pydantic import JsonValue
 
-from .contracts import read_model, repo_path
-from .governance_records import reviewed_value
-from .layout import layout
-from .models import GovernanceRecord, HostedGovernanceCheck, HostedGovernanceReport, TeamPolicy
+from .governance_records import (
+    read_governance_record_document,
+    read_governance_team_policy,
+    reviewed_value,
+)
+from .hosted_governance_api import (
+    ApiError,
+    ApiObservationCollector,
+    AuditStatus,
+    BranchProtection,
+    BranchRule,
+    Facts,
+    Repository,
+    RepoView,
+    governance_check,
+    parse_api_model,
+    validate_codeowners,
+)
+from .hosted_governance_models import (
+    HostedGovernanceCheck,
+    HostedGovernanceInputSource,
+    HostedGovernanceReport,
+)
+
+"""Read-only GitHub controls audit with explicit API and team-evidence limits."""
 
 REPOSITORY_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-OWNER_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-OWNER_HANDLE = re.compile(r"^@[A-Za-z0-9][A-Za-z0-9_.-]*(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?$")
-CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
-AuditStatus = Literal["PASS", "NEEDS_SETUP", "UNKNOWN"]
 
 
-@dataclass(frozen=True, slots=True)
-class ApiError(Exception):
-    endpoint: str
-    detail: str
-    status_code: int | None = None
-
-    def __str__(self) -> str:
-        return f"{self.endpoint}: {self.detail}"
-
-
-class ApiModel(BaseModel):
-    model_config = ConfigDict(extra="ignore", strict=True)
-
-
-TApiModel = TypeVar("TApiModel", bound=ApiModel)
-
-
-class RepoView(ApiModel):
-    nameWithOwner: str
-
-
-class Repository(ApiModel):
-    full_name: str
-    default_branch: str
-
-
-class RequiredCheck(ApiModel):
-    context: str
-
-
-class RuleParameters(ApiModel):
-    required_status_checks: list[RequiredCheck] | None = None
-    strict_required_status_checks_policy: bool | None = None
-    required_approving_review_count: int | None = None
-    dismiss_stale_reviews_on_push: bool | None = None
-    require_code_owner_review: bool | None = None
-
-
-class BranchRule(ApiModel):
-    type: str
-    parameters: RuleParameters | None = None
-
-
-class ReviewProtection(ApiModel):
-    required_approving_review_count: int | None = None
-    dismiss_stale_reviews: bool | None = None
-    require_code_owner_reviews: bool | None = None
-
-
-class StatusProtection(ApiModel):
-    strict: bool | None = None
-    contexts: list[str] | None = None
-    checks: list[RequiredCheck] | None = None
-
-
-class EnabledValue(ApiModel):
-    enabled: bool
-
-
-class BranchProtection(ApiModel):
-    required_pull_request_reviews: ReviewProtection | None = None
-    required_status_checks: StatusProtection | None = None
-    allow_force_pushes: EnabledValue | None = None
-
-
-class RepositoryContent(ApiModel):
-    type: str
-    encoding: str | None = None
-    content: str | None = None
-    size: int | None = None
-
-
-class CodeownersError(ApiModel):
-    line: int
-    kind: str
-
-
-class CodeownersErrors(ApiModel):
-    errors: list[CodeownersError]
-
-
-@dataclass(frozen=True, slots=True)
-class Facts:
-    source: str
-    available: bool
-    protected: bool | None = None
-    pull_request: bool | None = None
-    approvals: int | None = None
-    stale_reviews: bool | None = None
-    code_owner_review: bool | None = None
-    up_to_date: bool | None = None
-    force_push_blocked: bool | None = None
-    required_checks: frozenset[str] | None = None
-    error: str | None = None
-
-
-def _gh(root: Path, *args: str) -> JsonValue:
-    """Run only read operations; never include tokens or mutation verbs in argv."""
-    command = ("gh", *args)
-    endpoint = " ".join(args)
-    if args != ("repo", "view", "--json", "nameWithOwner") and not (
-        args
-        and args[0] == "api"
-        and PurePosixPath(args[-1]).parts[:1] == ("repos",)
-        and len(PurePosixPath(args[-1]).parts) > 1
-        and all(option in {"--paginate", "--slurp"} for option in args[1:-1])
-    ):
-        raise ApiError(endpoint, "Only read-only repository queries are supported")
-    try:
-        result = subprocess.run(
-            command, cwd=root, capture_output=True, text=True, check=False, timeout=25
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ApiError(endpoint, str(exc)) from exc
-    if result.returncode:
-        detail = (
-            result.stderr.strip().splitlines()[-1]
-            if result.stderr.strip()
-            else "gh returned an error"
-        )
-        match = re.search(r"HTTP (\d{3})", result.stderr)
-        raise ApiError(endpoint, detail, int(match.group(1)) if match else None)
-    try:
-        return json.loads(result.stdout)
-    except ValueError as exc:
-        raise ApiError(endpoint, f"invalid JSON: {exc}") from exc
-
-
-def _model(value: JsonValue, kind: type[TApiModel], source: str) -> TApiModel:
-    try:
-        return kind.model_validate(value, strict=True)
-    except ValidationError as exc:
-        raise ApiError(source, f"unexpected API response: {exc.errors()[0]['msg']}") from exc
-
-
-def _branch_rules(root: Path, repository: str, branch: str) -> Facts:
+def _branch_rules(
+    root: Path,
+    repository: str,
+    branch: str,
+    capture: ApiObservationCollector,
+) -> Facts:
     endpoint = f"repos/{repository}/rules/branches/{quote(branch, safe='')}?per_page=100"
     try:
-        pages_value: JsonValue = _gh(root, "api", "--paginate", "--slurp", endpoint)
+        pages_value: JsonValue = capture.request(root, "api", "--paginate", "--slurp", endpoint)
         if not isinstance(pages_value, list):
             raise ApiError(endpoint, "unexpected paginated rules response")
         pages: list[JsonValue] = pages_value
@@ -174,7 +56,7 @@ def _branch_rules(root: Path, repository: str, branch: str) -> Facts:
                 raise ApiError(endpoint, "unexpected paginated rules response")
             rows: list[JsonValue] = page
             values.extend(rows)
-        rules = tuple(_model(value, BranchRule, endpoint) for value in values)
+        rules = tuple(parse_api_model(value, BranchRule, endpoint) for value in values)
     except ApiError as exc:
         return Facts(source=endpoint, available=False, error=str(exc))
     pull_rules = [rule for rule in rules if rule.type == "pull_request"]
@@ -224,10 +106,17 @@ def _branch_rules(root: Path, repository: str, branch: str) -> Facts:
     )
 
 
-def _legacy_protection(root: Path, repository: str, branch: str) -> Facts:
+def _legacy_protection(
+    root: Path,
+    repository: str,
+    branch: str,
+    capture: ApiObservationCollector,
+) -> Facts:
     endpoint = f"repos/{repository}/branches/{quote(branch, safe='')}/protection"
     try:
-        protection = _model(_gh(root, "api", endpoint), BranchProtection, endpoint)
+        protection = parse_api_model(
+            capture.request(root, "api", endpoint), BranchProtection, endpoint
+        )
     except ApiError as exc:
         # GitHub can return 404 for either no rule or insufficient Administration:read.
         return Facts(source=endpoint, available=False, error=str(exc))
@@ -277,24 +166,6 @@ def _combined_count(rules: Facts, protection: Facts, minimum: int) -> int | None
     return max(known) if len(known) == 2 else None
 
 
-def _check(
-    id: str,
-    expected: str,
-    observed: str,
-    status: AuditStatus,
-    source: str | None,
-    next_action: str | None = None,
-) -> HostedGovernanceCheck:
-    return HostedGovernanceCheck(
-        id=id,
-        expected=expected,
-        observed=observed,
-        status=status,
-        source=source,
-        next_action=next_action,
-    )
-
-
 def _overall(
     checks: Sequence[HostedGovernanceCheck],
 ) -> AuditStatus:
@@ -308,7 +179,7 @@ def _overall(
 def _setting(
     id: str, expected: str, value: bool | None, source: str, action: str
 ) -> HostedGovernanceCheck:
-    return _check(
+    return governance_check(
         id,
         expected,
         "yes" if value is True else "no" if value is False else "API evidence incomplete",
@@ -318,161 +189,42 @@ def _setting(
     )
 
 
-def _codeowners(
-    root: Path, repository: str, branch: str
-) -> tuple[HostedGovernanceCheck, tuple[str, ...]]:
-    ref = quote(branch, safe="")
-    for path in CODEOWNERS_PATHS:
-        endpoint = f"repos/{repository}/contents/{path}?ref={ref}"
-        try:
-            item = _model(_gh(root, "api", endpoint), RepositoryContent, endpoint)
-        except ApiError as exc:
-            if exc.status_code == 404:
-                continue
-            # An unreadable higher-priority file could override any lower-priority one.
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                str(exc),
-                "UNKNOWN",
-                endpoint,
-                "Grant Contents:read or inspect the default branch directly.",
-            ), ()
-        if item.size is not None and item.size >= 3 * 1024 * 1024:
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"{path} exceeds GitHub's 3 MB loading limit",
-                "NEEDS_SETUP",
-                endpoint,
-                "Reduce CODEOWNERS below 3 MB.",
-            ), ()
-        if item.type != "file" or item.encoding != "base64" or item.content is None:
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"{path} could not be decoded",
-                "UNKNOWN",
-                endpoint,
-                "Inspect CODEOWNERS on the default branch.",
-            ), ()
-        try:
-            lines = (
-                base64.b64decode("".join(item.content.split()), validate=True)
-                .decode("utf-8")
-                .splitlines()
-            )
-        except (ValueError, UnicodeError) as exc:
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"{path}: {exc}",
-                "UNKNOWN",
-                endpoint,
-                "Repair or inspect CODEOWNERS encoding.",
-            ), ()
-        owners_set: set[str] = set()
-        for number, line in enumerate(lines, 1):
-            if not line.strip() or line.lstrip().startswith("#"):
-                continue
-            fields = line.split()
-            if len(fields) < 2 or any(
-                not (OWNER_HANDLE.fullmatch(owner) or OWNER_EMAIL.fullmatch(owner))
-                for owner in fields[1:]
-            ):
-                return _check(
-                    "codeowners_file",
-                    "Active CODEOWNERS on default branch",
-                    f"{path} line {number} has a missing or malformed owner entry",
-                    "NEEDS_SETUP",
-                    endpoint,
-                    "Repair the named CODEOWNERS entry and rerun the audit.",
-                ), ()
-            owners_set.update(fields[1:])
-        owners = tuple(sorted(owners_set))
-        if not owners or any(
-            "YOUR-" in owner.upper() or "REPLACE" in owner.upper() for owner in owners
-        ):
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"{path} has no reviewed owner entries",
-                "NEEDS_SETUP",
-                endpoint,
-                "Populate CODEOWNERS with real user or team handles.",
-            ), owners
-        errors_endpoint = f"repos/{repository}/codeowners/errors?ref={ref}"
-        try:
-            errors = _model(_gh(root, "api", errors_endpoint), CodeownersErrors, errors_endpoint)
-        except ApiError as exc:
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"Cannot verify CODEOWNERS syntax: {exc}",
-                "UNKNOWN",
-                errors_endpoint,
-                "Grant Contents:read or inspect GitHub's CODEOWNERS errors on the default branch.",
-            ), ()
-        if errors.errors:
-            examples = ", ".join(f"line {error.line}: {error.kind}" for error in errors.errors[:3])
-            return _check(
-                "codeowners_file",
-                "Active CODEOWNERS on default branch",
-                f"{path} has {len(errors.errors)} GitHub CODEOWNERS error(s): {examples}",
-                "NEEDS_SETUP",
-                errors_endpoint,
-                "Repair GitHub's reported CODEOWNERS errors and rerun the audit.",
-            ), ()
-        return _check(
-            "codeowners_file",
-            "Active CODEOWNERS on default branch",
-            f"{path} declares {len(owners)} owner entry/entries; GitHub reports no syntax errors",
-            "PASS",
-            f"{endpoint}; {errors_endpoint}",
-        ), owners
-    # A successful root listing establishes Contents:read before interpreting 404s as absence.
-    endpoint = f"repos/{repository}/contents?ref={ref}"
-    try:
-        listing: JsonValue = _gh(root, "api", endpoint)
-        if not isinstance(listing, list):
-            raise ApiError(endpoint, "unexpected contents listing")
-    except ApiError as exc:
-        return _check(
-            "codeowners_file",
-            "Active CODEOWNERS on default branch",
-            str(exc),
-            "UNKNOWN",
-            endpoint,
-            "Grant Contents:read or inspect the default branch directly.",
-        ), ()
-    return _check(
-        "codeowners_file",
-        "Active CODEOWNERS on default branch",
-        "No CODEOWNERS in .github/, root, or docs/",
-        "NEEDS_SETUP",
-        endpoint,
-        "Add CODEOWNERS with real reviewers before requiring owner review.",
-    ), ()
-
-
 def audit(
     root: Path, repository: str | None = None, record_path: str | None = None
 ) -> HostedGovernanceReport:
     """Compare live default-branch controls with local policy; never mutate GitHub."""
     root = root.resolve()
+    capture = ApiObservationCollector()
+    authored_sources: list[HostedGovernanceInputSource] = []
     try:
-        policy = read_model(repo_path(root, layout(root).team_policy), TeamPolicy)
-        record = (
-            None
-            if record_path is None
-            else read_model(repo_path(root, record_path), GovernanceRecord)
+        policy_document = read_governance_team_policy(root)
+        authored_sources.append(
+            HostedGovernanceInputSource(
+                id="TEAM_POLICY",
+                path=policy_document.source.path,
+                sha256=policy_document.source.sha256,
+            )
         )
+        policy = policy_document.value
+        record_document = None
+        if record_path is not None:
+            record_document = read_governance_record_document(root, record_path)
+            authored_sources.append(
+                HostedGovernanceInputSource(
+                    id="GOVERNANCE_RECORD",
+                    path=record_document.source.path,
+                    sha256=record_document.source.sha256,
+                )
+            )
+        record = None if record_document is None else record_document.value
     except (OSError, ValueError) as exc:
         return HostedGovernanceReport(
             status="NEEDS_SETUP",
             hosted_controls_status="NEEDS_SETUP",
+            api_capture=capture.snapshot(),
+            authored_sources=tuple(authored_sources),
             checks=(
-                _check(
+                governance_check(
                     "local_policy",
                     "Readable team policy and optional governance record",
                     str(exc),
@@ -484,16 +236,20 @@ def audit(
         )
     if repository is None:
         try:
-            view = _model(
-                _gh(root, "repo", "view", "--json", "nameWithOwner"), RepoView, "gh repo view"
+            view = parse_api_model(
+                capture.request(root, "repo", "view", "--json", "nameWithOwner"),
+                RepoView,
+                "gh repo view",
             )
             repository = view.nameWithOwner
         except ApiError as exc:
             return HostedGovernanceReport(
                 status="UNKNOWN",
                 hosted_controls_status="UNKNOWN",
+                api_capture=capture.snapshot(),
+                authored_sources=tuple(authored_sources),
                 checks=(
-                    _check(
+                    governance_check(
                         "repository_api",
                         "Readable GitHub repository",
                         str(exc),
@@ -508,8 +264,10 @@ def audit(
             status="NEEDS_SETUP",
             hosted_controls_status="NEEDS_SETUP",
             repository=repository,
+            api_capture=capture.snapshot(),
+            authored_sources=tuple(authored_sources),
             checks=(
-                _check(
+                governance_check(
                     "repository_name",
                     "OWNER/REPO",
                     repository,
@@ -521,14 +279,16 @@ def audit(
         )
     endpoint = f"repos/{repository}"
     try:
-        metadata = _model(_gh(root, "api", endpoint), Repository, endpoint)
+        metadata = parse_api_model(capture.request(root, "api", endpoint), Repository, endpoint)
     except ApiError as exc:
         return HostedGovernanceReport(
             status="UNKNOWN",
             hosted_controls_status="UNKNOWN",
             repository=repository,
+            api_capture=capture.snapshot(),
+            authored_sources=tuple(authored_sources),
             checks=(
-                _check(
+                governance_check(
                     "repository_api",
                     "Readable GitHub repository",
                     str(exc),
@@ -540,11 +300,13 @@ def audit(
         )
     repository = metadata.full_name
     branch = metadata.default_branch
-    rules = _branch_rules(root, repository, branch)
-    protection = _legacy_protection(root, repository, branch)
+    rules = _branch_rules(root, repository, branch, capture)
+    protection = _legacy_protection(root, repository, branch, capture)
     source = f"{rules.source}; {protection.source}"
     checks: list[HostedGovernanceCheck] = [
-        _check("default_branch", "GitHub default branch identified", branch, "PASS", endpoint),
+        governance_check(
+            "default_branch", "GitHub default branch identified", branch, "PASS", endpoint
+        ),
         _setting(
             "branch_protected",
             "Active branch rules or legacy protection",
@@ -575,7 +337,7 @@ def audit(
     missing_checks = sorted(set(required) - known_checks)
     checks_complete = rules.required_checks is not None and protection.required_checks is not None
     checks.append(
-        _check(
+        governance_check(
             "required_checks",
             ", ".join(required),
             ", ".join(sorted(known_checks)) or "none observed",
@@ -589,7 +351,7 @@ def audit(
     approval_minimum = 1 if policy.independent_review else 0
     approval_count = _combined_count(rules, protection, approval_minimum)
     checks.append(
-        _check(
+        governance_check(
             "approvals",
             f"At least {approval_minimum} approval(s) per pull request",
             str(approval_count) if approval_count is not None else "API evidence incomplete",
@@ -632,7 +394,7 @@ def audit(
             "Disallow force pushes on the default branch.",
         )
     )
-    codeowners, owners = _codeowners(root, repository, branch)
+    codeowners, owners = validate_codeowners(root, repository, branch, capture)
     checks.append(codeowners)
     checks.append(
         _setting(
@@ -645,7 +407,7 @@ def audit(
     )
     if record is not None:
         checks.append(
-            _check(
+            governance_check(
                 "governance_branch",
                 "Governance record matches the hosted default branch",
                 record.branch,
@@ -699,7 +461,7 @@ def audit(
             "and rehearse approvals, rejected checks, and access revocation."
         )
     checks.append(
-        _check(
+        governance_check(
             "team_identities",
             f"At least {policy.minimum_actors} real actors and rehearsed review/merge permissions",
             identity_observed,
@@ -711,6 +473,8 @@ def audit(
     hosted_controls_status = _overall([check for check in checks if check.id != "team_identities"])
     status = _overall(checks)
     return HostedGovernanceReport(
+        api_capture=capture.snapshot(),
+        authored_sources=tuple(authored_sources),
         repository=repository,
         default_branch=branch,
         required_status_checks=required,
@@ -721,20 +485,3 @@ def audit(
             dict.fromkeys(check.next_action for check in checks if check.next_action)
         ),
     )
-
-
-def format_text(report: HostedGovernanceReport) -> str:
-    lines = [f"Hosted governance audit: {report.status}"]
-    lines.append(f"Hosted controls: {report.hosted_controls_status}")
-    if report.repository:
-        lines.append(f"Repository: {report.repository}")
-    if report.default_branch:
-        lines.append(f"Default branch: {report.default_branch}")
-    for check in report.checks:
-        lines.append(f"  {check.id}: {check.status} ({check.observed})")
-        if check.next_action:
-            lines.append(f"    Next: {check.next_action}")
-    lines.append(
-        "Scope: read-only GitHub settings; no desktop, permission-drill, or hardware approval."
-    )
-    return "\n".join(lines)

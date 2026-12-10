@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from .electrical_contract_source_binding import ElectricalContractSourceIdentity
+from .model_primitives import Digest, RepositoryPath
 from .rs485_models import Rs485Analysis
 
 Rs485PeerReferenceMapState = Literal["not_configured", "pending", "not_applicable", "required"]
@@ -16,8 +18,17 @@ class Rs485PeerReferenceContext:
 
     state: Rs485PeerReferenceMapState
     analysis: Rs485Analysis | None = None
-    source_path: str | None = None
-    source_sha256: str | None = None
+    source_identity: ElectricalContractSourceIdentity | None = None
+
+    @property
+    def source_path(self) -> RepositoryPath | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.path
+
+    @property
+    def source_sha256(self) -> Digest | None:
+        """Compatibility projection of the typed electrical-contract identity."""
+        return None if self.source_identity is None else self.source_identity.sha256
 
 
 @dataclass(frozen=True, slots=True)

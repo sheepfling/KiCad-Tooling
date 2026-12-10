@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TypedDict
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -20,9 +20,73 @@ _MESSAGE = (
 )
 
 
+class LedCurrentRangeReportFields(TypedDict):
+    """Stable serialized fields projected from one mapped LED evaluation."""
+
+    map_id: tuple[str, ...]
+    map_sha256: tuple[str, ...]
+    netlist_sha256: tuple[str, ...]
+    map_basis: tuple[str, ...]
+    led_reference: tuple[str, ...]
+    resistor_reference: tuple[str, ...]
+    source_net: tuple[str, ...]
+    return_net: tuple[str, ...]
+    led_side_net: tuple[str, ...]
+    source_voltage_v: tuple[str, ...]
+    source_voltage_basis: tuple[str, ...]
+    forward_voltage_v: tuple[str, ...]
+    forward_voltage_basis: tuple[str, ...]
+    target_current_ma: tuple[str, ...]
+    target_current_basis: tuple[str, ...]
+    resistor_nominal_ohms: tuple[str, ...]
+    resistor_range_ohms: tuple[str, ...]
+    resistor_tolerance: tuple[str, ...]
+    calculated_current_ma: tuple[str, ...]
+    pin_nets: tuple[str, ...]
+    issues: tuple[str, ...]
+
+
+def _serialize_led_current_report_fields(
+    fields: LedCurrentRangeReportFields,
+) -> dict[str, tuple[str, ...]]:
+    """Adapt the exact LED report contract to the stable generic evidence map."""
+    return {
+        "map_id": fields["map_id"],
+        "map_sha256": fields["map_sha256"],
+        "netlist_sha256": fields["netlist_sha256"],
+        "map_basis": fields["map_basis"],
+        "led_reference": fields["led_reference"],
+        "resistor_reference": fields["resistor_reference"],
+        "source_net": fields["source_net"],
+        "return_net": fields["return_net"],
+        "led_side_net": fields["led_side_net"],
+        "source_voltage_v": fields["source_voltage_v"],
+        "source_voltage_basis": fields["source_voltage_basis"],
+        "forward_voltage_v": fields["forward_voltage_v"],
+        "forward_voltage_basis": fields["forward_voltage_basis"],
+        "target_current_ma": fields["target_current_ma"],
+        "target_current_basis": fields["target_current_basis"],
+        "resistor_nominal_ohms": fields["resistor_nominal_ohms"],
+        "resistor_range_ohms": fields["resistor_range_ohms"],
+        "resistor_tolerance": fields["resistor_tolerance"],
+        "calculated_current_ma": fields["calculated_current_ma"],
+        "pin_nets": fields["pin_nets"],
+        "issues": fields["issues"],
+    }
+
+
 def _copy_netlist_source(source: NetlistContract) -> NetlistContract:
-    """Retain an independent typed copy of the normalized native netlist."""
-    return source.model_copy(deep=True)
+    """Revalidate a field-by-field copy without deep-copying immutable proxies."""
+    return NetlistContract(
+        components=dict(source.components),
+        nets=dict(source.nets),
+        unconnected_nets=dict(source.unconnected_nets),
+        dnp_components=source.dnp_components,
+        component_symbols=dict(source.component_symbols),
+        pin_functions=dict(source.pin_functions),
+        pin_electrical_types=dict(source.pin_electrical_types),
+        component_pin_numbers=dict(source.component_pin_numbers),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +137,7 @@ def project_led_current_range_evidence(
 ) -> CandidateEvidenceProjection:
     """Project the validated source record into the stable report evidence fields."""
     entry = source.entry
-    evidence: Mapping[str, tuple[str, ...]] = {
+    fields: LedCurrentRangeReportFields = {
         "map_id": (entry.id,),
         "map_sha256": (entry.map_sha256,),
         "netlist_sha256": (entry.netlist_sha256 or "unavailable",),
@@ -114,7 +178,10 @@ def project_led_current_range_evidence(
         ),
         "issues": entry.issues,
     }
-    return CandidateEvidenceProjection(rule_id=_RULE_ID, evidence=evidence)
+    return CandidateEvidenceProjection(
+        rule_id=_RULE_ID,
+        evidence=_serialize_led_current_report_fields(fields),
+    )
 
 
 @dataclass(frozen=True, slots=True)

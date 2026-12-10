@@ -12,10 +12,20 @@ from functools import lru_cache
 from pathlib import Path
 
 import kicad_tooling
+from kicad_tooling.hwrepo.evidence import capture_source_state, require_source_state_capture
 from kicad_tooling.hwrepo.repository import ephemeral, generated_artifact
+from kicad_tooling.hwrepo.source_state_models import SourceState
 
 SOURCE_ROOT = Path(kicad_tooling.__file__).resolve().parents[1]
 TEST_ROOT = Path(__file__).resolve().parent
+
+
+def captured_source_state(root: Path) -> SourceState:
+    """Require an observed source identity for test expectations and fixtures."""
+    return require_source_state_capture(
+        capture_source_state(root),
+        purpose=f"Test expected a captured repository source identity for {root}",
+    )
 
 
 @lru_cache(maxsize=1)
@@ -59,12 +69,40 @@ def initialize_git(root: Path) -> None:
     # from starting background maintenance that can recreate .git/objects during
     # TemporaryDirectory cleanup on macOS.
     for args in (
-        ("init", "-q"),
+        ("init", "-q", "--initial-branch=master"),
         ("config", "gc.auto", "0"),
         ("config", "maintenance.auto", "false"),
         ("add", "--all"),
     ):
         subprocess.run(("git", "-C", str(root), *args), check=True, capture_output=True)
+
+
+def commit_test_baseline(root: Path) -> None:
+    """Commit the staged synthetic baseline with the repository's no-reply identity."""
+    environment = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "No Reply",
+        "GIT_AUTHOR_EMAIL": "noreply@users.noreply.github.com",
+        "GIT_COMMITTER_NAME": "No Reply",
+        "GIT_COMMITTER_EMAIL": "noreply@users.noreply.github.com",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+    }
+    subprocess.run(
+        (
+            "git",
+            "-C",
+            str(root),
+            "commit",
+            "--quiet",
+            "--no-gpg-sign",
+            "-m",
+            "Synthetic test baseline",
+        ),
+        check=True,
+        env=environment,
+        capture_output=True,
+    )
 
 
 @lru_cache(maxsize=1)

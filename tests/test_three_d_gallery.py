@@ -55,8 +55,9 @@ def test_output_disappearing_during_digest_is_not_recorded_as_valid(tmp_path: Pa
         return real_digest(path)
 
     with patch("kicad_tooling.hwrepo.three_d_gallery.digest", side_effect=vanishing_digest):
-        status, actions = finalize_gallery(tmp_path, "board", "PASS", "PASS", artifacts, ())
-    assert status == "FAIL"
-    assert "top.png" not in artifacts
-    assert "top.png" in actions[0]
-    assert "index.html" in artifacts
+        finalized = finalize_gallery(tmp_path, "board", "PASS", "PASS", artifacts, ())
+    assert finalized.status == "FAIL"
+    assert artifacts == {"top.png": real_digest(top)}
+    assert "top.png" not in finalized.artifact_sha256
+    assert "top.png" in finalized.actions[0]
+    assert "index.html" in finalized.artifact_sha256

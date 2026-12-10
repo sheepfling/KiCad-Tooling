@@ -189,10 +189,7 @@ def two_pin_components_on_same_net(
     """
     role_bindings = resolve_component_role_map(observed, component_role_map).by_reference
     dnp = {reference.casefold() for reference in observed.dnp_components}
-    nets_by_pin: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            nets_by_pin.setdefault(pin.casefold(), set()).add(net)
+    nets_by_pin = netlist_pin_net_index(observed)
 
     results: list[TwoPinComponentOnSameNet] = []
     for reference, symbol in observed.component_symbols.items():
@@ -227,7 +224,8 @@ def two_pin_components_on_same_net(
             continue
 
         pin_nets = tuple(
-            nets_by_pin.get(f"{reference}.{number}".casefold(), set()) for number in pin_numbers
+            nets_by_pin.get(f"{reference}.{number}".casefold(), frozenset())
+            for number in pin_numbers
         )
         if any(len(assigned) != 1 for assigned in pin_nets):
             continue

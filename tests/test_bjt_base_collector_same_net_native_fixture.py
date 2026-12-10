@@ -14,7 +14,10 @@ from kicad_tooling.ci_hosted_component_lint import component_lint_fixture_lane
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.models import DesignLintPolicy
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -82,8 +85,7 @@ def test_native_bjt_base_collector_same_net_fault_and_control_are_deterministic(
         fixture_prefix="bjt-base-collector-same-net-fixture",
         project_id_prefix="synthetic-bjt-base-collector-same-net",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
         policy=DesignLintPolicy(
             rules=(
                 DesignLintRuleOverride(
@@ -117,7 +119,9 @@ def test_native_bjt_base_collector_same_net_fault_and_control_are_deterministic(
         assert result["image"] == image
         assert result["source_sha256"] == SOURCE_HASHES[case]
         assert result["rule_findings"] == expected_text
-        assert reports[case].status == ("REVIEW" if expected is not None else "PASS")
+        assert reports.fixture(case).runs.first.lint_report.status == (
+            "REVIEW" if expected is not None else "PASS"
+        )
         assert result["erc_errors"] == "none"
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]

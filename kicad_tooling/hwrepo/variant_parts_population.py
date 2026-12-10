@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from .cross_probe_variant import VariantObservation
-from .purchasing_models import PurchasingComponent
+from .part_catalog_models import PartsCatalog
+from .purchasing import plan
+from .purchasing_models import PurchasingComponent, PurchasingFinding, PurchasingPlan
+from .purchasing_preference_models import PurchasingPreferences
 from .variant_parts_review_models import VariantPopulationIssue
 
 
@@ -68,3 +71,30 @@ def reconcile_variant_population(
             )
         )
     return tuple(accepted), tuple(sorted(unresolved, key=lambda item: item.reference.casefold()))
+
+
+def prepare_variant_purchasing_plan(
+    observed: VariantObservation,
+    catalog: PartsCatalog,
+    preferences: PurchasingPreferences,
+    allowed_part_ids: tuple[str, ...],
+) -> tuple[PurchasingPlan, tuple[VariantPopulationIssue, ...]]:
+    """Plan only the parts whose native variant population reconciles."""
+    components, unresolved = reconcile_variant_population(observed, observed.native_components)
+    purchase_plan = plan(components, catalog, preferences, allowed_part_ids)
+    if unresolved:
+        purchase_plan = purchase_plan.model_copy(
+            update={
+                "status": "NEEDS_PARTS",
+                "findings": purchase_plan.findings
+                + (
+                    PurchasingFinding(
+                        code="VARIANT_POPULATION_MISMATCH",
+                        references=(),
+                        message="Some variant references cannot be included in order quantities.",
+                        action="Reconcile the named schematic and fitted PCB population.",
+                    ),
+                ),
+            }
+        )
+    return purchase_plan, unresolved

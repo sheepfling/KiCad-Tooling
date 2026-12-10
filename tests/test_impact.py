@@ -11,6 +11,12 @@ from pydantic import BaseModel
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.discovery import load_registry
 from kicad_tooling.hwrepo.impact import plan_paths
+from kicad_tooling.hwrepo.impact_models import (
+    ImpactExplicitPathsRequest,
+    ImpactFullScopeRequest,
+    ImpactManualSelectionRequest,
+)
+from kicad_tooling.hwrepo.impact_planning import plan_impact
 from kicad_tooling.hwrepo.models import (
     Evidence,
     EvidenceKind,
@@ -18,6 +24,7 @@ from kicad_tooling.hwrepo.models import (
     ProductRecord,
     ProjectManifest,
 )
+from kicad_tooling.impact import build_plan
 
 ROOT: Path = Path()
 ALL_IDS = (
@@ -274,6 +281,23 @@ class ImpactPlanTests(unittest.TestCase):
         self.assertEqual(plan.scope, "focused")
         self.assertEqual(plan.projects, tuple(sorted((*PRODUCT_IDS, "controller"))))
         self.assertEqual(plan.changed_paths, tuple(sorted((one, two))))
+
+
+class TypedImpactPlanningTests(unittest.TestCase):
+    def test_typed_scope_requests_match_the_cli_compatibility_adapter(self) -> None:
+        path = "examples/projects/controller/kicad/controller.kicad_pcb"
+        self.assertEqual(
+            plan_impact(ROOT, ImpactExplicitPathsRequest(paths=(path,))),
+            build_plan(ROOT, paths=(path,)),
+        )
+        self.assertEqual(
+            plan_impact(ROOT, ImpactFullScopeRequest()),
+            build_plan(ROOT, full=True),
+        )
+        self.assertEqual(
+            plan_impact(ROOT, ImpactManualSelectionRequest(selector="project", value="controller")),
+            build_plan(ROOT, select_project="controller"),
+        )
 
 
 if __name__ == "__main__":

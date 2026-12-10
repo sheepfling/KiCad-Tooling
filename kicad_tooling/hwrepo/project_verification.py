@@ -2,123 +2,39 @@
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
-import sys
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from .command_evidence_models import CommandEvidence
-from .container_git import git_metadata_mounts
-from .contracts import read_model
 from .design_lint_report_models import DesignLintReport
 from .diagnostic_journal import DiagnosticJournal
 from .diagnostic_operation_models import ProjectDiagnosticRequest
 from .diagnostic_reporting import format_text
 from .diagnostics import diagnose_project_request
 from .diagnostics_models import DiagnosticReport
-from .discovery import load_config, load_registry
-from .doctor import doctor
-from .native_container_context import NATIVE_CONTAINER_IMAGE_ENV
-from .native_project_check import run_native_project_check
-from .native_project_check_models import CheckAllSummary, NativeProjectCheckRequest
-from .project_static_pipeline import run_project_static_pipeline
+from .project_configuration_sources import (
+    ProjectConfigurationSelection,
+    ProjectConfigurationSources,
+    capture_project_configuration_by_id,
+)
+from .project_static_pipeline import (
+    ProjectStaticPipelineCapture,
+    run_project_static_pipeline,
+    run_project_static_pipeline_capture,
+)
 from .project_static_pipeline_models import (
     ProjectStaticPipelineReport,
     ProjectStaticPipelineRequest,
 )
 from .project_verification_models import ProjectVerificationRequest
+from .project_verification_native import run_native_verification_stage
 from .project_verification_report_models import ProjectVerificationReport
 from .repository import checkout_input_hashes
-from .selection import ProjectSelector, resolve_project_ids
 from .verification_receipts import save_verification_output_manifest
 
 
 class SelectionFailure(Exception):
     """A user-selected project cannot be discovered from the repository contract."""
-
-
-def run_command(root: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence:
-    """Capture the complete subprocess result, including startup and timeout failures."""
-    started = datetime.now(UTC).isoformat()
-    try:
-        completed = subprocess.run(
-            argv,
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired as exc:
-
-        def output(value: bytes | str | None) -> str:
-            return (
-                value.decode("utf-8", errors="replace") if isinstance(value, bytes) else value or ""
-            )
-
-        return CommandEvidence(
-            argv=argv,
-            started_utc=started,
-            returncode=124,
-            stdout=output(exc.stdout),
-            stderr=output(exc.stderr),
-            error=f"Runner timed out after {timeout} seconds",
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        return CommandEvidence(argv=argv, started_utc=started, returncode=127, error=str(exc))
-    return CommandEvidence(
-        argv=argv,
-        started_utc=started,
-        returncode=completed.returncode,
-        stdout=completed.stdout,
-        stderr=completed.stderr,
-    )
-
-
-def container_command(
-    root: Path,
-    image: str,
-    project_id: str,
-    dependencies: Path,
-    native_output: Path,
-) -> tuple[str, ...]:
-    """Replay the hosted native command with only catalogued image and selected project."""
-    deps = dependencies.relative_to(root).as_posix()
-    output = native_output.relative_to(root).as_posix()
-    command = ["docker", "run", "--rm", "--platform", "linux/amd64"]
-    if sys.platform != "win32":
-        command.extend(("--user", f"{os.getuid()}:{os.getgid()}"))
-    command.extend(
-        (
-            "--entrypoint",
-            f"/work/{deps}/bin/python",
-            "-e",
-            "HOME=/tmp/kicad-template",
-            "-e",
-            "PYTHONDONTWRITEBYTECODE=1",
-            "-e",
-            f"{NATIVE_CONTAINER_IMAGE_ENV}={image}",
-            "--mount",
-            f"type=bind,source={root},target=/work",
-            *git_metadata_mounts(root),
-            "-w",
-            "/work",
-            image,
-            "-I",
-            "-B",
-            "-m",
-            "kicad_tooling.ci",
-            "--kicad",
-            "--project",
-            project_id,
-            "--output",
-            output,
-        )
-    )
-    return tuple(command)
 
 
 def format_report(
@@ -190,7 +106,10 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
         source_before = None
         journal.event("source-manifest", "UNAVAILABLE", str(exc))
     portable: ProjectStaticPipelineReport | None = None
+    portable_capture: ProjectStaticPipelineCapture | None = None
     config = None
+    project_configuration_sources: ProjectConfigurationSources | None = None
+    project_configuration_selection: ProjectConfigurationSelection | None = None
     native_doctor = None
     dependency_command = None
     native_command = None
@@ -209,9 +128,11 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
             ProjectDiagnosticRequest(
                 project_id=project_id,
                 native_report=native_report,
-                portable_report=portable,
             ),
             journal,
+            project_configuration_sources=project_configuration_sources,
+            project_configuration_selection=project_configuration_selection,
+            portable_capture=portable_capture,
         )
         result = result.model_copy(update={"run_directory": str(journal.directory)})
         journal.save_model("diagnosis", result)
@@ -224,163 +145,104 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
     try:
         with journal.stage("project-selection"):
             try:
-                selected = resolve_project_ids(root, ProjectSelector(project_ids=(project_id,)))
-                project = next(
-                    item for item in load_registry(root).projects if item.id == selected[0]
+                project_configuration_sources = capture_project_configuration_by_id(
+                    root,
+                    project_id,
                 )
-                config = load_config(root, project.config)
+                project_configuration_sources.require_current(
+                    root,
+                    label="Project verification configuration",
+                )
+                project_configuration_selection = ProjectConfigurationSelection.from_project(
+                    project_configuration_sources
+                )
+                config = project_configuration_sources.config
+                selected = (project_id,)
             except (OSError, ValueError, StopIteration) as exc:
                 raise SelectionFailure(str(exc)) from exc
         with journal.stage("portable"):
-            portable = run_project_static_pipeline(
-                root, ProjectStaticPipelineRequest(project_ids=selected)
-            )
+            portable_request = ProjectStaticPipelineRequest(project_ids=selected)
+            try:
+                portable_capture = run_project_static_pipeline_capture(
+                    root,
+                    portable_request,
+                    project_configuration_selection=project_configuration_selection,
+                    source_hashes_before=source_before,
+                )
+                portable = portable_capture.report
+            except (OSError, ValueError, StopIteration) as exc:
+                journal.event("portable-source", "UNAVAILABLE", str(exc))
+                portable = run_project_static_pipeline(
+                    root,
+                    portable_request,
+                    project_configuration_selection=project_configuration_selection,
+                )
             journal.save_model("portable", portable)
-        if portable.status != "PASS":
-            diagnosis = diagnose()
-            next_actions = (
-                f"Fix the first blocking finding in {journal.directory / 'diagnosis.txt'}.",
+            project_configuration_sources.require_current(
+                root,
+                label="Project verification configuration",
             )
+        if (
+            portable.status != "PASS"
+            or portable_capture is None
+            or not portable_capture.source_stable
+        ):
+            diagnosis = diagnose()
+            if portable.status != "PASS":
+                next_actions = (
+                    f"Fix the first blocking finding in {journal.directory / 'diagnosis.txt'}.",
+                )
+            else:
+                next_actions = (
+                    "Rerun project verification after the checkout can be inventoried as one stable source snapshot.",
+                )
         elif depth == "portable":
             status = "PASS"
         else:
-            with journal.stage("runner-readiness"):
-                native_doctor = doctor(
-                    root,
-                    native=True,
-                    toolchain_id=config.toolchain_id,
-                    cli=cli,
-                    project_id=project_id,
-                    runner=runner,
-                    electrical=depth == "electrical",
-                    ngspice=ngspice,
-                )
-                journal.save_model("doctor", native_doctor)
-            if native_doctor.status != "PASS":
-                next_actions = native_doctor.next_actions
-            else:
-                choice = next(
-                    check.observed for check in native_doctor.checks if check.id == "native-runner"
-                )
-                if choice == "local":
-                    selected_runner = "local"
-                elif choice == "container":
-                    selected_runner = "container"
-                else:
-                    raise ValueError(f"Doctor selected an unknown runner: {choice!r}")
-                native_output = journal.directory / "native"
-                if choice == "local":
-                    with journal.stage("native-local"):
-                        native = run_native_project_check(
-                            root,
-                            NativeProjectCheckRequest(
-                                output=native_output,
-                                cli=cli,
-                                project_ids=(project_id,),
-                            ),
-                        )
-                else:
-                    dependencies = journal.directory / "policy-deps"
-                    dep_relative = dependencies.relative_to(root).as_posix()
-                    with journal.stage("container-dependencies"):
-                        dependency_command = run_command(
-                            root,
-                            (
-                                sys.executable,
-                                "-I",
-                                "-B",
-                                "-m",
-                                "kicad_tooling.native_deps",
-                                "--root",
-                                str(root),
-                                "--image",
-                                config.image,
-                                "--output",
-                                dep_relative,
-                            ),
-                            600,
-                        )
-                        journal.save_model("dependency-command", dependency_command)
-                    if dependency_command.returncode != 0:
-                        next_actions = (
-                            "Open dependency-command.json for the image probe or wheel-resolution "
-                            + "error; start Docker, restore package access, then rerun into a fresh receipt.",
-                        )
-                    else:
-                        with journal.stage("native-container"):
-                            native_command = run_command(
-                                root,
-                                container_command(
-                                    root,
-                                    config.image,
-                                    project_id,
-                                    dependencies,
-                                    native_output,
-                                ),
-                                900,
-                            )
-                            journal.save_model("native-command", native_command)
-                        summary_path = native_output / "summary.json"
-                        if summary_path.is_file():
-                            native = read_model(summary_path, CheckAllSummary)
-                        if native is None and native_command.returncode != 0:
-                            next_actions = (
-                                "Open native-command.json for Docker or KiCad stderr; verify the "
-                                + "pinned image and Docker mount, then rerun into a fresh receipt.",
-                            )
-                        elif native is None:
-                            next_actions = (
-                                "The container returned success without native/summary.json. "
-                                + "Inspect native-command.json and report this as a runner defect.",
-                            )
-                if native is not None:
-                    journal.save_model("native", native)
-                    if native.status == "FAIL":
-                        project_summary = native_output / project_id / "summary.json"
-                        if project_summary.is_file():
-                            diagnosis = diagnose(project_summary)
-                            next_actions = (
-                                f"Fix the first native finding in {journal.directory / 'diagnosis.txt'} "
-                                + "and rerun into a fresh receipt.",
-                            )
-                        else:
-                            next_actions = (
-                                f"Inspect {native_output / 'summary.json'} and the runner command; "
-                                + "repair the preflight blocker before retrying.",
-                            )
-                    elif native_command is not None and native_command.returncode != 0:
-                        next_actions = (
-                            "The container returned a failure after writing a passing summary. "
-                            + "Inspect native-command.json and retain this receipt for tool repair.",
-                        )
-                    else:
-                        status = "PASS"
-                summary_path = native_output / project_id / "summary.json"
-                if (
-                    native is not None
-                    and config.kind.value in {"pcb", "schematic"}
-                    and (summary_path.is_file() or config.design_lint is not None)
-                ):
-                    from .design_lint import inspect_request as inspect_design_lint
-                    from .design_lint_inspection_models import DesignLintInspectionRequest
+            native_stage = run_native_verification_stage(
+                root,
+                request,
+                journal,
+                project_configuration_sources=project_configuration_sources,
+            )
+            native_doctor = native_stage.doctor
+            selected_runner = native_stage.runner
+            dependency_command = native_stage.dependency_command
+            native_command = native_stage.native_command
+            native = native_stage.native
+            next_actions = native_stage.next_actions
+            if native_stage.diagnosis_summary is not None:
+                diagnosis = diagnose(native_stage.diagnosis_summary)
+            if native_stage.passed:
+                status = "PASS"
 
-                    with journal.stage("design-lint"):
-                        design_lint_report = inspect_design_lint(
-                            root,
-                            DesignLintInspectionRequest(
-                                project_id=project_id,
-                                native_summary=summary_path,
-                            ),
-                        )
-                        journal.save_model("design-lint", design_lint_report)
-                    if design_lint_report.status != "PASS":
-                        status = "FAIL"
-                        next_actions += (
-                            (
-                                "Review the design-lint findings and project-owned decisions in "
-                                f"{journal.directory / 'design-lint.json'}."
-                            ),
-                        )
+            summary_path = native_stage.native_output / project_id / "summary.json"
+            if (
+                native is not None
+                and config.kind.value in {"pcb", "schematic"}
+                and (summary_path.is_file() or config.design_lint is not None)
+            ):
+                from .design_lint_inspection_models import DesignLintInspectionRequest
+                from .design_lint_project_inspection import inspect_design_lint_request
+
+                with journal.stage("design-lint"):
+                    design_lint_report = inspect_design_lint_request(
+                        root,
+                        DesignLintInspectionRequest(
+                            project_id=project_id,
+                            native_summary=summary_path,
+                        ),
+                        project_configuration_sources=project_configuration_sources,
+                    )
+                    journal.save_model("design-lint", design_lint_report)
+                if design_lint_report.status != "PASS":
+                    status = "FAIL"
+                    next_actions += (
+                        (
+                            "Review the design-lint findings and project-owned decisions in "
+                            f"{journal.directory / 'design-lint.json'}."
+                        ),
+                    )
         if depth == "electrical" and status == "PASS":
             from .electrical_operation_models import ElectricalAnalysisRequest
             from .electrical_runner import analyze_request
@@ -396,6 +258,7 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
                         ngspice=ngspice,
                         runner_mode=runner,
                     ),
+                    project_configuration_sources=project_configuration_sources,
                 )
                 journal.save_model("electrical", electrical_report)
             if electrical_report.status != "PASS":
@@ -403,6 +266,10 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
                 next_actions = (
                     f"Resolve the electrical findings in {electrical_report.run_directory}.",
                 )
+        project_configuration_sources.require_current(
+            root,
+            label="Project verification configuration",
+        )
 
     except SelectionFailure:
         diagnosis = diagnose()
@@ -438,6 +305,7 @@ def verify_request(root: Path, request: ProjectVerificationRequest) -> ProjectVe
         )
 
     result = ProjectVerificationReport(
+        schema_version="2",
         project_id=project_id,
         depth=depth,
         runner=selected_runner,

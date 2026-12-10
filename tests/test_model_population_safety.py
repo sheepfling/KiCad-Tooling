@@ -9,12 +9,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from kicad_tooling.hwrepo import model_population
+from kicad_tooling.hwrepo import model_population, model_population_plan
 from kicad_tooling.hwrepo.contracts import read_model
+from kicad_tooling.hwrepo.diagnostic_journal import DiagnosticJournal
+from kicad_tooling.hwrepo.diagnostic_journal_models import DiagnosticJournalMetadata
 from kicad_tooling.hwrepo.model_population import (
     ModelMap,
     ModelMapAssignment,
     ModelPopulationReport,
+    init_model_map,
     populate_models,
 )
 from kicad_tooling.hwrepo.models import ProjectManifest
@@ -56,6 +59,78 @@ class ModelPopulationSafetyTests(unittest.TestCase):
         self.assertIsNotNone(result.locked_map)
         self.spec = read_model(Path(result.locked_map or ""), ModelMap)
         return result
+
+    def test_uncommitted_plan_receipt_cannot_authorize_apply(self) -> None:
+        original_board = self.board.read_bytes()
+        original_manifest = self.manifest.read_bytes()
+
+        def save_report_without_commit(
+            journal: DiagnosticJournal,
+            name: str,
+            result: ModelPopulationReport,
+            human_text: str,
+            status: str,
+        ) -> None:
+            journal.save_model(name, result)
+            raise OSError("run metadata commit failed")
+
+        with patch(
+            "kicad_tooling.hwrepo.diagnostic_journal.DiagnosticJournal.finish_named",
+            side_effect=save_report_without_commit,
+            autospec=True,
+        ):
+            incomplete = populate_models(self.root, PROJECT, self.spec)
+
+        self.assertEqual(incomplete.status, "PLAN")
+        self.assertIn("run metadata commit failed", incomplete.receipt_error or "")
+        run = Path(incomplete.run_directory)
+        self.assertEqual(
+            read_model(run / "run.json", DiagnosticJournalMetadata).status,
+            "RUNNING",
+        )
+        self.assertTrue((run / "model-population.json").is_file())
+        self.assertTrue(incomplete.locked_map)
+
+        rejected = populate_models(
+            self.root,
+            PROJECT,
+            Path(incomplete.locked_map or ""),
+            apply=True,
+        )
+        self.assertEqual(rejected.status, "FAIL")
+        self.assertIn("does not commit this PLAN receipt", rejected.error or "")
+        self.assertEqual(self.board.read_bytes(), original_board)
+        self.assertEqual(self.manifest.read_bytes(), original_manifest)
+
+    def test_apply_receipt_failure_reports_applied_source_state(self) -> None:
+        plan = self.plan()
+        original_board = self.board.read_bytes()
+        original_manifest = self.manifest.read_bytes()
+
+        with patch(
+            "kicad_tooling.hwrepo.diagnostic_journal.DiagnosticJournal.finish_named",
+            side_effect=OSError("apply receipt storage failed"),
+        ):
+            applied = populate_models(
+                self.root,
+                PROJECT,
+                self.spec,
+                apply=True,
+                reviewed_plan=plan,
+            )
+
+        self.assertEqual(applied.status, "APPLIED")
+        self.assertIn("apply receipt storage failed", applied.receipt_error or "")
+        self.assertIn("Source edits were applied", model_population.render_population_text(applied))
+        self.assertNotEqual(self.board.read_bytes(), original_board)
+        self.assertNotEqual(self.manifest.read_bytes(), original_manifest)
+        self.assertEqual(
+            read_model(
+                Path(applied.run_directory) / "run.json",
+                DiagnosticJournalMetadata,
+            ).status,
+            "RUNNING",
+        )
 
     def test_reviewed_receipt_does_not_bypass_digest_locked_map(self) -> None:
         original_spec = self.spec
@@ -208,6 +283,80 @@ class ModelPopulationSafetyTests(unittest.TestCase):
         self.assertEqual(result.status, "FAIL")
         self.assertEqual(self.board.read_bytes(), independent_board)
         self.assertEqual(self.manifest.read_bytes(), original_manifest)
+
+    def test_preview_rechecks_model_assets_before_publishing_locked_map(self) -> None:
+        original_edits = model_population_plan._board_edits
+        changed_model = self.model.read_bytes() + b"/* vendor update during preview */\n"
+
+        def edit_then_change_model(
+            source: str, assignments: ModelMap, references: dict[str, str]
+        ) -> str:
+            updated = original_edits(source, assignments, references)
+            self.model.write_bytes(changed_model)
+            return updated
+
+        with patch(
+            "kicad_tooling.hwrepo.model_population_plan._board_edits",
+            side_effect=edit_then_change_model,
+        ):
+            result = populate_models(self.root, PROJECT, self.spec)
+
+        self.assertEqual(result.status, "FAIL")
+        self.assertIn("Model source changed", result.error or "")
+        self.assertIsNone(result.locked_map)
+        self.assertEqual(self.model.read_bytes(), changed_model)
+        self.assertFalse(tuple(Path(result.run_directory).glob("locked-model-map.json")))
+
+    def test_apply_rolls_back_source_edits_when_asset_drifts_before_closeout(self) -> None:
+        plan = self.plan()
+        original_board = self.board.read_bytes()
+        original_manifest = self.manifest.read_bytes()
+        original_replace = model_population._replace_bytes
+        changed_model = self.model.read_bytes() + b"/* vendor update during apply */\n"
+        changed = False
+
+        def replace_then_change_model(path: Path, value: bytes) -> None:
+            nonlocal changed
+            original_replace(path, value)
+            if path == self.manifest and not changed:
+                changed = True
+                self.model.write_bytes(changed_model)
+
+        with patch(
+            "kicad_tooling.hwrepo.model_population._replace_bytes",
+            side_effect=replace_then_change_model,
+        ):
+            result = populate_models(self.root, PROJECT, self.spec, apply=True, reviewed_plan=plan)
+
+        self.assertTrue(changed)
+        self.assertEqual(result.status, "FAIL")
+        self.assertIn("Model source changed", result.error or "")
+        self.assertEqual(self.board.read_bytes(), original_board)
+        self.assertEqual(self.manifest.read_bytes(), original_manifest)
+        self.assertEqual(self.model.read_bytes(), changed_model)
+
+    def test_draft_map_is_removed_when_board_drifts_during_inventory(self) -> None:
+        original_inspect = model_population.inspect_models
+        original_board = self.board.read_bytes()
+        changed_board = original_board + b"\n; changed during draft inventory\n"
+        destination = self.root / "build" / "model-maps" / "draft.json"
+
+        def inspect_then_change_board(root: Path, config, *, source=None):
+            report = original_inspect(root, config, source=source)
+            self.board.write_bytes(changed_board)
+            return report
+
+        with patch(
+            "kicad_tooling.hwrepo.model_population.inspect_models",
+            side_effect=inspect_then_change_board,
+        ):
+            result = init_model_map(self.root, PROJECT, destination)
+
+        self.assertEqual(result.status, "FAIL")
+        self.assertIn("PCB source changed", result.error or "")
+        self.assertEqual(result.board_sha256, digest(original_board))
+        self.assertEqual(self.board.read_bytes(), changed_board)
+        self.assertFalse(destination.exists())
 
     def test_typed_preview_apply_changes_only_requested_assignment_and_inventory(self) -> None:
         def snapshot() -> dict[str, str]:

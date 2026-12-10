@@ -9,6 +9,7 @@ pytestmark = [
     pytest.mark.slow,
     pytest.mark.template_checkout,
     pytest.mark.design_lint,
+    pytest.mark.interface_lint,
 ]
 
 from mcp import Client
@@ -128,6 +129,53 @@ class _DesignLintMcpParitySpiCases(McpParityHarness):
                 coverage.candidate_group_count,
             ),
             ("EVALUATED", 2, 2, 1, 1, 1, 1),
+        )
+
+        content = netlist.read_text(encoding="utf-8")
+        if content.count('name="SPI_MOSI"') != 1:
+            self.fail("synthetic SPI parity input needs one exact MOSI net")
+        netlist.write_text(
+            content.replace('name="SPI_MOSI"', 'name="SDIO_CMD/3V3"'),
+            encoding="utf-8",
+        )
+        summary = read_model(native, ValidationSummary)
+        write_model(
+            native,
+            summary.model_copy(
+                update={
+                    "artifacts_sha256": {
+                        **summary.artifacts_sha256,
+                        "netlist.xml": digest(netlist),
+                    }
+                }
+            ),
+        )
+        async with Client(create_server(self.root), mode="legacy") as client:
+            path_cli = await self.cli(
+                "kicad_tooling.design_lint",
+                DesignLintReport,
+                "--project",
+                "controller",
+                "--native-summary",
+                str(native),
+                expected_exit=1,
+            )
+            path_mcp = await self.call(
+                client,
+                "inspect_design_lint",
+                DesignLintReport,
+                {
+                    "project_id": "controller",
+                    "native_summary": native.relative_to(self.root).as_posix(),
+                },
+            )
+        self.assertEqual(path_cli, path_mcp)
+        path_finding = next(
+            item for item in path_mcp.findings if item.rule_id == "bus.spi_peer_voltage_review"
+        )
+        self.assertEqual(
+            path_finding.evidence["shared_SPI_pin_assignments"],
+            ("SDIO_CMD/3V3: U20.1 (MOSI, output) -> U21.1 (MOSI, input)",),
         )
 
     async def _case_test_header_only_spi_uart_voltage_boundary_cli_mcp_parity(self) -> None:

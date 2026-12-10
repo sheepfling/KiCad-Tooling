@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from collections.abc import Mapping
+from typing import Literal, TypeAlias
 
 DesignLintRuleId = Literal[
     "connector.repeated_pin_function",
@@ -11,6 +12,10 @@ DesignLintRuleId = Literal[
     "connector.stateful_contact_topology_mismatch",
     "connector.peer_pin_assignment_outlier",
     "connector.peer_pin_assignment_divergence",
+    "connector.footprint_only_unconnected_power_input",
+    "connector.footprint_only_unconnected_power_output",
+    "connector.footprint_only_unconnected_passive_pin",
+    "connector.footprint_only_unconnected_signal_pin",
     "connector.footprint_peer_pin_assignment_divergence",
     "connector.footprint_peer_pin_unanchored_assignment_divergence",
     "connector.footprint_peer_unanchored_scope_unreviewed",
@@ -18,6 +23,7 @@ DesignLintRuleId = Literal[
     "connector.footprint_peer_pin_metadata_assignment_divergence",
     "connector.footprint_peer_pin_missing_metadata_assignment_divergence",
     "connector.footprint_peer_pin_missing_metadata_open_outlier",
+    "connector.footprint_peer_pin_missing_metadata_all_open",
     "connector.footprint_peer_pin_metadata_open_outlier",
     "connector.footprint_peer_pin_open_outlier",
     "connector.footprint_named_power_input_open_outlier",
@@ -31,6 +37,10 @@ DesignLintRuleId = Literal[
     "connector.footprint_named_signal_mode_dependent_open_outlier",
     "connector.footprint_named_passive_open_outlier",
     "connector.footprint_named_passive_assignment_divergence",
+    "connector.footprint_passive_supply_assignment_divergence",
+    "connector.footprint_passive_return_assignment_divergence",
+    "connector.footprint_passive_supply_open_outlier",
+    "connector.footprint_passive_supply_all_open",
     "connector.footprint_named_power_input_assignment_divergence",
     "connector.footprint_same_voltage_power_input_unanchored",
     "connector.footprint_named_power_output_assignment_divergence",
@@ -42,6 +52,7 @@ DesignLintRuleId = Literal[
     "connector.peer_power_output_named_all_open",
     "connector.peer_power_output_named_assignment_divergence",
     "connector.generic_peer_pin_all_open",
+    "connector.generic_peer_pin_open_outlier",
     "component.repeated_supply_pin_function",
     "component.same_voltage_power_inputs_split",
     "component.repeated_return_pin_function",
@@ -136,8 +147,10 @@ DesignLintRuleId = Literal[
     "bus.i2c_multiple_pullup_rail_families",
     "bus.i2c_peer_reference_review",
     "bus.i2c_generic_connector_pair_review",
+    "bus.i3c_generic_connector_pair_review",
     "bus.serial_generic_connector_pair_review",
     "bus.rs485_generic_connector_pair_review",
+    "bus.debug_generic_connector_pair_review",
     "bus.spi_generic_connector_triad_review",
     "bus.i2c_signal_label_role_mismatch",
     "bus.i2c_signal_on_named_rail",
@@ -211,6 +224,7 @@ DesignLintRuleId = Literal[
     "bus.rs485_unconnected_data_pin",
     "bus.rs485_unconnected_line_pin",
     "bus.ethernet_data_label_mismatch",
+    "bus.ethernet_generic_connector_pair_review",
     "bus.ethernet_management_label_mismatch",
     "bus.ethernet_management_unconnected_pin",
     "bus.ethernet_data_unconnected_pin",
@@ -231,6 +245,7 @@ DesignLintRuleId = Literal[
     "component.mapped_led_current_range_mismatch",
     "power.regulator_feedback_mismatch",
     "power.regulator_required_passive_topology_mismatch",
+    "power.series_capacitor_balance_review",
     "filter.rc_corner_mismatch",
     "pcb.decoupling_proximity",
     "pcb.protection_entry_path",
@@ -240,9 +255,19 @@ DesignLintRuleId = Literal[
     "pcb.differential_pair_rule_coverage",
     "pcb.mechanical_edge_clearance_rule_coverage",
     "pcb.signal_path_rule_coverage",
+    "pcb.export_copper_open",
+    "pcb.export_copper_short",
+    "pcb.export_plated_span",
+    "pcb.export_contact_identity",
+    "pcb.export_return_domain",
+    "pcb.export_pin_relationship",
+    "pcb.export_uncontacted_copper",
+    "pcb.export_copper_no_d356_contact",
     "pcb.keepout_intent_coverage",
     "pcb.rf_module_antenna_keepout_coverage",
     "pcb.touch_pad_reference_clearance",
+    "pcb.explicit_thermal_pad_scope_unreviewed",
+    "pcb.thermal_via_coverage",
     "pcb.schematic_component_inventory",
     "pcb.board_only_footprint",
     "pcb.required_fitted_reference",
@@ -291,3 +316,6 @@ DesignLintTheme = Literal[
     "schematic",
     "pcb",
 ]
+
+DesignLintRuleMode: TypeAlias = Literal["review", "block", "off"]
+DesignLintRuleModes: TypeAlias = Mapping[DesignLintRuleId, DesignLintRuleMode]

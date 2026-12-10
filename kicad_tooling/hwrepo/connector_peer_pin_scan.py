@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
@@ -13,7 +14,12 @@ from .connector_identity import (
     native_pin_metadata_is_missing,
     partition_peer_assignments,
 )
-from .netlist_contract_models import NetlistContract
+from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import (
+    netlist_observed_pin_numbers_by_reference,
+    netlist_pin_function_index,
+    netlist_pin_net_index,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +33,7 @@ class ConnectorPeerPinAssignmentOutlier:
     peer_identity_basis: Literal["exact_symbol", "part_id"] = "exact_symbol"
     peer_identity: str = ""
     peer_symbols: tuple[str, ...] = ()
+    common_anchor_pin_numbers: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -47,6 +54,7 @@ class ConnectorPeerPinAssignmentDivergence:
     peer_identity_basis: Literal["exact_symbol", "part_id"] = "exact_symbol"
     peer_identity: str = ""
     peer_symbols: tuple[str, ...] = ()
+    common_anchor_pin_numbers: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -76,6 +84,40 @@ class ConnectorPartIdPeerPinGroup:
 
 
 @dataclass(frozen=True, slots=True)
+class ConnectorPartIdPeerPinCandidatePin:
+    """Native pin facts needed to replay a PART_ID candidate group."""
+
+    number: str
+    function: str | None
+    electrical_type: str | None
+    assignments: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorPartIdPeerPinCandidateMember:
+    """Source identity and pin inventory for one member of a candidate group."""
+
+    reference: str
+    part_id: str
+    value: str
+    footprint: str
+    symbol: str
+    pin_numbers: tuple[str, ...]
+    observed_pin_numbers: tuple[str, ...]
+    pins: tuple[ConnectorPartIdPeerPinCandidatePin, ...]
+    peer_assignment_group: str | None
+    peer_assignment_basis: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorPartIdPeerPinCandidateSource:
+    """All native facts selected for one cross-symbol PART_ID comparison."""
+
+    part_id: str
+    members: tuple[ConnectorPartIdPeerPinCandidateMember, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ConnectorPartIdPeerPinScan:
     candidate_group_count: int
     incomplete_component_identity_group_count: int
@@ -85,6 +127,7 @@ class ConnectorPartIdPeerPinScan:
     eligible_peer_group_count: int
     incomplete_pin_inventory_references: tuple[str, ...]
     pin_groups: tuple[ConnectorPartIdPeerPinGroup, ...]
+    candidate_sources: tuple[ConnectorPartIdPeerPinCandidateSource, ...]
 
 
 def unique_peer_pin_majority(
@@ -98,6 +141,70 @@ def unique_peer_pin_majority(
     if highest_count < 2 or highest_count == len(assignments) or len(leaders) != 1:
         return None
     return leaders[0]
+
+
+def _capture_part_id_candidate_source(
+    *,
+    part_id: str,
+    references: tuple[str, ...],
+    components: Mapping[str, ComponentContract],
+    symbols: Mapping[str, str],
+    observed: NetlistContract,
+    pin_functions: Mapping[str, str],
+    pin_types: Mapping[str, str],
+    pin_net_index: Mapping[str, AbstractSet[str]],
+    observed_pin_numbers: Mapping[str, AbstractSet[str]],
+    peer_assignment_groups: ConnectorComparisonScopes | None,
+) -> ConnectorPartIdPeerPinCandidateSource:
+    """Retain every selected candidate fact before applying its eligibility gates."""
+    scopes = {
+        reference.casefold(): scope for reference, scope in (peer_assignment_groups or {}).items()
+    }
+    members: list[ConnectorPartIdPeerPinCandidateMember] = []
+    for reference in references:
+        reference_key = reference.casefold()
+        component = components[reference_key]
+        raw_pin_numbers = tuple(
+            sorted(
+                (
+                    number
+                    for candidate, numbers in observed.component_pin_numbers.items()
+                    if candidate.casefold() == reference_key
+                    for number in numbers
+                ),
+                key=lambda item: (item.casefold(), item),
+            )
+        )
+        pins = tuple(
+            ConnectorPartIdPeerPinCandidatePin(
+                number=number,
+                function=pin_functions.get(f"{reference}.{number}".casefold()),
+                electrical_type=pin_types.get(f"{reference}.{number}".casefold()),
+                assignments=tuple(
+                    sorted(
+                        pin_net_index.get(f"{reference}.{number}".casefold(), ()),
+                        key=lambda item: (item.casefold(), item),
+                    )
+                ),
+            )
+            for number in sorted(raw_pin_numbers, key=lambda item: (item.casefold(), item))
+        )
+        scope = scopes.get(reference_key)
+        members.append(
+            ConnectorPartIdPeerPinCandidateMember(
+                reference=reference,
+                part_id=component.part_id or "",
+                value=component.value,
+                footprint=component.footprint,
+                symbol=symbols[reference_key],
+                pin_numbers=raw_pin_numbers,
+                observed_pin_numbers=tuple(sorted(observed_pin_numbers.get(reference_key, ()))),
+                pins=pins,
+                peer_assignment_group=None if scope is None else scope.group,
+                peer_assignment_basis=None if scope is None else scope.basis,
+            )
+        )
+    return ConnectorPartIdPeerPinCandidateSource(part_id=part_id, members=tuple(members))
 
 
 def scan_connector_part_id_peer_pins(
@@ -143,24 +250,30 @@ def scan_connector_part_id_peer_pins(
         display_id = min(part_ids[part_key], key=lambda item: (item.casefold(), item))
         candidate_groups.append((part_key, display_id, peers))
 
-    pin_functions = {pin.casefold(): function for pin, function in observed.pin_functions.items()}
+    pin_functions = netlist_pin_function_index(observed)
     pin_types = {
         pin.casefold(): electrical_type
         for pin, electrical_type in observed.pin_electrical_types.items()
     }
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_net_index = netlist_pin_net_index(observed)
 
-    observed_pin_numbers: dict[str, set[str]] = {}
-    for pin in observed.pin_functions:
-        reference, pin_number = pin.rsplit(".", 1)
-        observed_pin_numbers.setdefault(reference.casefold(), set()).add(pin_number.casefold())
-    for assignments in (*observed.nets.values(), *observed.unconnected_nets.values()):
-        for pin in assignments:
-            reference, pin_number = pin.rsplit(".", 1)
-            observed_pin_numbers.setdefault(reference.casefold(), set()).add(pin_number.casefold())
+    observed_pin_numbers = netlist_observed_pin_numbers_by_reference(observed)
+
+    candidate_sources = tuple(
+        _capture_part_id_candidate_source(
+            part_id=display_id,
+            references=peers,
+            components=components,
+            symbols=symbols,
+            observed=observed,
+            pin_functions=pin_functions,
+            pin_types=pin_types,
+            pin_net_index=pin_net_index,
+            observed_pin_numbers=observed_pin_numbers,
+            peer_assignment_groups=peer_assignment_groups,
+        )
+        for _, display_id, peers in candidate_groups
+    )
 
     incomplete_identity_count = 0
     incomplete_inventory_count = 0
@@ -196,7 +309,7 @@ def scan_connector_part_id_peer_pins(
             or any(len(set(numbers)) != len(numbers) for numbers in folded_inventories.values())
             or len(inventory_sets) != 1
             or any(
-                not observed_pin_numbers.get(reference.casefold(), set()).issubset(
+                not set(observed_pin_numbers.get(reference.casefold(), frozenset())).issubset(
                     set(folded_inventories[reference.casefold()])
                 )
                 for reference in peers
@@ -265,9 +378,9 @@ def scan_connector_part_id_peer_pins(
             assignments = {
                 f"{reference}.{displayed_numbers[reference.casefold()][pin_number]}": tuple(
                     sorted(
-                        pin_nets.get(
+                        pin_net_index.get(
                             f"{reference}.{displayed_numbers[reference.casefold()][pin_number]}".casefold(),
-                            (),
+                            frozenset(),
                         ),
                         key=lambda item: (item.casefold(), item),
                     )
@@ -320,4 +433,5 @@ def scan_connector_part_id_peer_pins(
                 ),
             )
         ),
+        candidate_sources=candidate_sources,
     )

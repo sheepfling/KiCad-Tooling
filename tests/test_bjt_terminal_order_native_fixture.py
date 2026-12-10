@@ -15,7 +15,10 @@ from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.component_bjt_terminal_order import RULE_ID
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.models import DesignLintPolicy
-from tests.native_fixture_support import assert_native_fixture_mounts
+from tests.native_fixture_support import (
+    assert_native_fixture_mounts,
+    typed_component_fixture_cases,
+)
 from tests.synthetic_design_lint_project import (
     PINNED_NATIVE_KICAD_IMAGES,
     synthetic_design_lint_project,
@@ -134,8 +137,7 @@ def test_native_bjt_terminal_order_fault_and_control_are_deterministic(
         fixture_prefix="bjt-terminal-order-fixture",
         project_id_prefix="synthetic-bjt-terminal-order",
         rule_id=RULE_ID,
-        fixtures=FIXTURES,
-        expected_subjects=EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(FIXTURES, EXPECTED_SUBJECTS),
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     results = {
@@ -207,8 +209,7 @@ def test_native_bjt_collector_emitter_same_net_fault_and_control_are_determinist
         fixture_prefix="bjt-same-net-fixture",
         project_id_prefix="synthetic-bjt-same-net",
         rule_id="component.bjt_collector_emitter_same_net",
-        fixtures=SAME_NET_FIXTURES,
-        expected_subjects=SAME_NET_EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(SAME_NET_FIXTURES, SAME_NET_EXPECTED_SUBJECTS),
         policy=DesignLintPolicy(
             rules=(
                 DesignLintRuleOverride(
@@ -247,7 +248,9 @@ def test_native_bjt_collector_emitter_same_net_fault_and_control_are_determinist
         assert result["image"] == image
         assert result["source_sha256"] == EXPECTED_SAME_NET_SOURCE_HASHES[case]
         assert result["rule_findings"] == expected_text
-        assert reports[case].status == ("REVIEW" if expected is not None else "PASS")
+        assert reports.fixture(case).runs.first.lint_report.status == (
+            "REVIEW" if expected is not None else "PASS"
+        )
         assert result["erc_errors"] == "none"
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
@@ -290,8 +293,9 @@ def test_native_bjt_base_emitter_same_net_fault_and_control_are_deterministic(
         fixture_prefix="bjt-base-emitter-same-net-fixture",
         project_id_prefix="synthetic-bjt-base-emitter-same-net",
         rule_id="component.bjt_base_emitter_same_net",
-        fixtures=BASE_EMITTER_SAME_NET_FIXTURES,
-        expected_subjects=BASE_EMITTER_SAME_NET_EXPECTED_SUBJECTS,
+        cases=typed_component_fixture_cases(
+            BASE_EMITTER_SAME_NET_FIXTURES, BASE_EMITTER_SAME_NET_EXPECTED_SUBJECTS
+        ),
         policy=DesignLintPolicy(
             rules=(
                 DesignLintRuleOverride(
@@ -326,7 +330,9 @@ def test_native_bjt_base_emitter_same_net_fault_and_control_are_deterministic(
         assert result["image"] == image
         assert result["source_sha256"] == BASE_EMITTER_SAME_NET_SOURCE_HASHES[case]
         assert result["rule_findings"] == expected_text
-        assert reports[case].status == ("REVIEW" if expected is not None else "PASS")
+        assert reports.fixture(case).runs.first.lint_report.status == (
+            "REVIEW" if expected is not None else "PASS"
+        )
         assert result["erc_errors"] == "none"
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]

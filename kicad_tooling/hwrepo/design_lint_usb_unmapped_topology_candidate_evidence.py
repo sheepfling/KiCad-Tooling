@@ -32,6 +32,8 @@ def project_usb_unmapped_multi_pin_topology_evidence(
     evidence = {
         "connector": (path.connector_reference,),
         "PHY": (path.phy_reference,),
+        "connector_reference_net": (path.connector_reference_net,),
+        "PHY_reference_net": (path.phy_reference_net,),
         "multi_pin_component": (
             (
                 f"{path.component_reference}: {path.component_symbol}; "

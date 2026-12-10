@@ -106,6 +106,21 @@ def test_missing_path_evidence_is_order_stable_and_repair_clears_it() -> None:
     assert "bus.usb_data_path_mismatch" not in {item.rule_id for item in repaired_report.findings}
 
 
+def test_pin_assignment_lookup_preserves_casefolded_multi_net_ambiguity() -> None:
+    observed = usb_netlist()
+    nets = dict(observed.nets)
+    nets["USB_DP_ALIAS"] = ("j1.1",)
+    nets["USB_DP_PHY_ALIAS"] = ("u1.1",)
+    observed = observed.model_copy(update={"nets": nets})
+
+    positive = next(
+        item for item in usb_data_path_mismatches(usb_data_map(), observed) if item.line == "D+"
+    )
+
+    assert "J1.1 is on USB_DP_ALIAS, USB_DP_PORT; expected USB_DP_PORT" in positive.issues
+    assert "U1.1 is on USB_DP_PHY, USB_DP_PHY_ALIAS; expected USB_DP_PHY" in positive.issues
+
+
 @pytest.mark.parametrize(
     ("fault", "expected"),
     (

@@ -4,34 +4,27 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import tempfile
-import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo import part_selection_publication
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.models import (
-    CommandEvidence,
-    ComponentIdentity,
     PartCadBinding,
     PartPickerReport,
     PartRecord,
-    PartsCatalog,
     PartSelectionAssignment,
     PartSelectionMap,
     PartSelectionReport,
     PartStatus,
-    ProjectConfig,
     ProjectManifest,
     PurchasingPreferences,
 )
 from kicad_tooling.hwrepo.part_cad import read_cad_components
-from kicad_tooling.hwrepo.part_picker import _snapshot, create_picker, resume_selection, selection
-from kicad_tooling.hwrepo.parts_workflow import new_receipt
-from tests.support import reference_root
+from kicad_tooling.hwrepo.part_picker import create_picker, resume_selection, selection
+from tests.part_picker_test_support import PartPickerFixture, PickerRunner
 
 NETLIST = """<export><components>
 <comp ref="R1"><value>1k</value><footprint>Pilot:R_Test</footprint></comp>
@@ -39,99 +32,7 @@ NETLIST = """<export><components>
 </components><nets/></export>"""
 
 
-class PickerRunner:
-    selected_runner = "local"
-
-    def version(self, root: Path, config: ProjectConfig) -> CommandEvidence:
-        return CommandEvidence(
-            argv=("test-kicad-cli",),
-            started_utc="2026-09-24T00:00:00+00:00",
-            returncode=0,
-            stdout=config.kicad_version + "\n",
-        )
-
-    def export(self, root: Path, config: ProjectConfig, output: Path) -> CommandEvidence:
-        output.write_text(NETLIST, encoding="utf-8")
-        return CommandEvidence(
-            argv=("test-kicad-cli",), started_utc="2026-09-24T00:00:00+00:00", returncode=0
-        )
-
-
-class PartPickerTests(unittest.TestCase):
-    def setUp(self) -> None:
-        temporary = tempfile.TemporaryDirectory(prefix="part-picker-")
-        self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name).resolve() / "source"
-        shutil.copytree(reference_root(), self.root, ignore=shutil.ignore_patterns(".git"))
-        self.project_id = "controller"
-        self.island = self.root / "examples/projects/controller"
-        self.manifest_path = self.island / "project.json"
-        self.schematic = self.island / "kicad/controller.kicad_sch"
-        self.board = self.island / "kicad/controller.kicad_pcb"
-        self.preferences = self.island / "docs/purchasing.json"
-        self.model = self.island / "kicad/test-only.step"
-        self.model.write_text(
-            "TEST-ONLY GEOMETRY PLACEHOLDER; never a reviewed real model\n", encoding="utf-8"
-        )
-        member = self.island / "kicad/Pilot.pretty/R_Test.kicad_mod"
-        member.write_text(
-            member.read_text().rstrip()[:-1]
-            + ' (model "${KIPRJMOD}/test-only.step" (offset (xyz 1.25 0 0.5)) '
-            "(scale (xyz 1 1 1)) (rotate (xyz 0 0 90)))\n)\n"
-        )
-        manifest = read_model(self.manifest_path, ProjectManifest)
-        write_model(
-            self.manifest_path,
-            manifest.model_copy(
-                update={
-                    "required_inputs": (*manifest.required_inputs, "kicad/test-only.step"),
-                }
-            ),
-        )
-        self.catalog_path = self.root / "catalog/parts.json"
-        self.part = PartRecord(
-            id="test-r1",
-            revision="A",
-            description="TEST-ONLY purchasing fixture",
-            part_class="resistor",
-            unit="each",
-            manufacturer="Vishay",
-            mpn="MRS25000C1001FCT00",
-            datasheet_url="https://example.invalid/test-only",
-            lifecycle="active",
-            status=PartStatus.APPROVED,
-            cad=PartCadBinding(
-                symbol_id="Pilot:R",
-                value="1k",
-                footprint="Pilot:R_Test",
-                model=self.model.relative_to(self.root).as_posix(),
-                digikey_sku="541-TEST-ND",
-            ),
-        )
-        self.set_parts(self.part)
-
-    def set_parts(self, *parts: PartRecord) -> None:
-        write_model(self.catalog_path, PartsCatalog(schema_version="1", parts=parts))
-
-    def receipt(self) -> Path:
-        return new_receipt(self.root, self.project_id, None)
-
-    def picker(self) -> PartPickerReport:
-        return create_picker(self.root, self.project_id, self.receipt(), PickerRunner())
-
-    def draft(self, report: PartPickerReport | None = None) -> Path:
-        report = self.picker() if report is None else report
-        self.assertEqual(report.status, "READY", report.issues)
-        assert report.selection_template is not None
-        spec = report.selection_template.model_copy(
-            update={
-                "assignments": (PartSelectionAssignment(reference="R1", part_id=self.part.id),),
-            }
-        )
-        path = self.root / "build/selected.json"
-        path.write_text(spec.model_dump_json(indent=2) + "\n", encoding="utf-8")
-        return path
-
+class PartPickerTests(PartPickerFixture):
     def test_picker_shows_only_exact_reviewed_candidates_and_binds_absence(self) -> None:
         before = self.schematic.read_bytes()
         report = self.picker()
@@ -316,6 +217,41 @@ class PartPickerTests(unittest.TestCase):
         self.assertFalse(self.preferences.exists())
         self.assertEqual({path: path.read_bytes() for path in originals}, originals)
 
+    def test_receipt_publication_failure_rolls_back_applied_sources(self) -> None:
+        preview = selection(self.root, self.project_id, self.draft(), self.receipt())
+        assert preview.locked_map is not None
+        originals = {
+            path: path.read_bytes() for path in (self.schematic, self.board, self.manifest_path)
+        }
+        actual_publish = part_selection_publication._replace_staged_receipt
+        calls = 0
+
+        def fail_first_publish(staging: Path, output: Path) -> None:
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise OSError("simulated receipt publication failure")
+            actual_publish(staging, output)
+
+        with patch(
+            "kicad_tooling.hwrepo.part_selection_publication._replace_staged_receipt",
+            side_effect=fail_first_publish,
+        ):
+            result = selection(
+                self.root,
+                self.project_id,
+                Path(preview.locked_map),
+                self.receipt(),
+                apply=True,
+            )
+
+        self.assertEqual(calls, 2)
+        self.assertEqual(result.status, "BLOCKED")
+        self.assertEqual({path: path.read_bytes() for path in originals}, originals)
+        receipt = Path(result.receipt_dir)
+        self.assertEqual(read_model(receipt / "report.json", PartSelectionReport).status, "BLOCKED")
+        self.assertFalse((receipt / "selection-locked.json").exists())
+
     def test_inputs_rechecked_between_mutations_and_external_drift_is_not_reverted(self) -> None:
         report = selection(self.root, self.project_id, self.draft(), self.receipt())
         assert report.locked_map is not None
@@ -480,7 +416,7 @@ class PartPickerTests(unittest.TestCase):
             ),
         )
         spec = read_model(selected, PartSelectionMap)
-        spec = spec.model_copy(update={"preconditions": _snapshot(self.root, self.project_id)})
+        spec = spec.model_copy(update={"preconditions": self._preconditions()})
         selected.write_text(spec.model_dump_json(), encoding="utf-8")
         result = selection(self.root, self.project_id, selected, self.receipt())
         self.assertEqual(result.status, "BLOCKED")
@@ -497,119 +433,3 @@ class PartPickerTests(unittest.TestCase):
         self.assertEqual(report.status, "NEEDS_CATALOG", report.issues)
         self.assertEqual(report.items[0].choice_ids, ())
         self.assertIn("off-board", " ".join(report.items[0].issues).lower())
-
-    def replacement_draft(self, shared_old_part: bool) -> Path:
-
-        source = self.schematic.read_text()
-        references = ("R1", "R2") if shared_old_part else ("R1",)
-        for reference in references:
-            source = source.replace(
-                f'(property "Reference" "{reference}"',
-                '(property "PART_ID" "old-part" (at 0 0 0) (effects (font (size 1 1)) hide))\n'
-                + f'    (property "Reference" "{reference}"',
-            )
-        self.schematic.write_text(source, encoding="utf-8")
-        old = self.part.model_copy(update={"id": "old-part", "mpn": "OLD-PART-123", "cad": None})
-        unrelated = self.part.model_copy(
-            update={"id": "unrelated", "mpn": "UNRELATED-123", "cad": None}
-        )
-        self.set_parts(self.part, old, unrelated)
-        manifest = read_model(self.manifest_path, ProjectManifest)
-        write_model(
-            self.manifest_path,
-            manifest.model_copy(
-                update={
-                    "component_identity": ComponentIdentity(
-                        required=True, part_ids=("old-part", "unrelated")
-                    ),
-                }
-            ),
-        )
-        write_model(
-            self.preferences,
-            PurchasingPreferences(
-                boards=8,
-                spare_percent=15,
-                spare_minimum=4,
-                digikey_skus={"old-part": "OLD-ND", "unrelated": "UNRELATED-ND"},
-            ),
-        )
-        spec = PartSelectionMap(
-            project_id=self.project_id,
-            preconditions=_snapshot(self.root, self.project_id),
-            assignments=(PartSelectionAssignment(reference="R1", part_id="test-r1"),),
-        )
-        selected = self.root / "build/replacement.json"
-        selected.parent.mkdir(parents=True, exist_ok=True)
-        selected.write_text(spec.model_dump_json(indent=2), encoding="utf-8")
-        return selected
-
-    def test_replacing_last_use_retires_only_its_manifest_id_and_supplier_override(self) -> None:
-        selected = self.replacement_draft(shared_old_part=False)
-        contract = self.island / "tests/contract.json"
-        contract_before = contract.read_bytes()
-        preview = selection(self.root, self.project_id, selected, self.receipt())
-        self.assertEqual(preview.status, "PLAN", preview.issues)
-        self.assertIn("Review independent engineering requirements", " ".join(preview.issues))
-        assert preview.locked_map is not None
-        result = selection(
-            self.root, self.project_id, Path(preview.locked_map), self.receipt(), apply=True
-        )
-        self.assertEqual(result.status, "APPLIED", result.issues)
-        manifest = read_model(self.manifest_path, ProjectManifest)
-        self.assertEqual(manifest.component_identity.part_ids, ("test-r1", "unrelated"))
-        self.assertTrue(manifest.component_identity.required)
-        prefs = read_model(self.preferences, PurchasingPreferences)
-        self.assertEqual(
-            prefs.digikey_skus, {"test-r1": "541-TEST-ND", "unrelated": "UNRELATED-ND"}
-        )
-        self.assertEqual((prefs.boards, prefs.spare_percent, prefs.spare_minimum), (8, 15, 4))
-        self.assertEqual(contract.read_bytes(), contract_before)
-
-    def test_replacing_one_shared_use_preserves_old_id_and_supplier_for_unchanged_reference(
-        self,
-    ) -> None:
-        selected = self.replacement_draft(shared_old_part=True)
-        preview = selection(self.root, self.project_id, selected, self.receipt())
-        self.assertEqual(preview.status, "PLAN", preview.issues)
-        assert preview.locked_map is not None
-        result = selection(
-            self.root, self.project_id, Path(preview.locked_map), self.receipt(), apply=True
-        )
-        self.assertEqual(result.status, "APPLIED", result.issues)
-        manifest = read_model(self.manifest_path, ProjectManifest)
-        self.assertEqual(manifest.component_identity.part_ids, ("old-part", "test-r1", "unrelated"))
-        prefs = read_model(self.preferences, PurchasingPreferences)
-        self.assertEqual(prefs.digikey_skus["old-part"], "OLD-ND")
-        self.assertEqual(prefs.digikey_skus["unrelated"], "UNRELATED-ND")
-        self.assertEqual(read_cad_components(self.root, self.project_id)[1].part_id, "old-part")
-
-    def test_excluded_reference_still_preserves_its_part_declaration(self) -> None:
-        selected = self.replacement_draft(shared_old_part=True)
-        source = self.schematic.read_text()
-        # R2 is the second top-level symbol; keep its explicit old PART_ID even when DNP.
-        position = source.index('(property "Reference" "R2"')
-        prefix = source[:position]
-        marker = prefix.rfind("(dnp no)")
-        self.schematic.write_text(
-            source[:marker] + source[marker:].replace("(dnp no)", "(dnp yes)", 1), encoding="utf-8"
-        )
-
-        spec = read_model(selected, PartSelectionMap)
-        selected.write_text(
-            spec.model_copy(
-                update={"preconditions": _snapshot(self.root, self.project_id)}
-            ).model_dump_json(),
-            encoding="utf-8",
-        )
-        preview = selection(self.root, self.project_id, selected, self.receipt())
-        self.assertEqual(preview.status, "PLAN", preview.issues)
-        manifest_edit = next(
-            edit
-            for edit in preview.edits
-            if edit.path == self.manifest_path.relative_to(self.root).as_posix()
-        )
-        self.assertIn(
-            "old-part",
-            ProjectManifest.model_validate_json(manifest_edit.after).component_identity.part_ids,
-        )

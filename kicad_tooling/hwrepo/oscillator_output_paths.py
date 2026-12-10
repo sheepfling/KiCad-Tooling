@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_net_index,
+    netlist_pin_nets_casefold_sorted,
+)
 from .oscillator_output_path_models import (
     OscillatorOutputPathMap,
     OscillatorOutputPathRequirement,
@@ -20,23 +26,10 @@ class OscillatorOutputPathMismatch:
     path_id: str
     basis: str
     oscillator_output_pin: str
-    topology: str
+    topology: Literal["direct", "series"]
     load_pins: tuple[str, ...]
     series_resistor: str | None
     issues: tuple[str, ...]
-
-
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            {
-                net
-                for net, pins in observed.nets.items()
-                if any(candidate.casefold() == pin.casefold() for candidate in pins)
-            },
-            key=str.casefold,
-        )
-    )
 
 
 def _component_identity_issues(
@@ -94,6 +87,7 @@ def _component_identity_issues(
 def _path_issues(
     requirement: OscillatorOutputPathRequirement,
     observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
 ) -> tuple[str, ...]:
     dnp = frozenset(reference.casefold() for reference in observed.dnp_components)
     oscillator_reference = requirement.oscillator_reference
@@ -140,7 +134,7 @@ def _path_issues(
                 dnp=dnp,
             )
         )
-    pin_nets = {pin: _pin_nets(observed, pin) for pin in path_pins}
+    pin_nets = {pin: netlist_pin_nets_casefold_sorted(pin_net_index, pin) for pin in path_pins}
     for pin in sorted(path_pins, key=str.casefold):
         nets = pin_nets[pin]
         if len(nets) != 1:
@@ -220,9 +214,12 @@ def oscillator_output_path_mismatches(
     observed: NetlistContract,
 ) -> tuple[OscillatorOutputPathMismatch, ...]:
     """Check authored direct or series output topology and nominal resistor bounds."""
+    if not path_map.paths:
+        return ()
+    pin_net_index = netlist_pin_net_index(observed)
     mismatches: list[OscillatorOutputPathMismatch] = []
     for requirement in sorted(path_map.paths, key=lambda item: item.id.casefold()):
-        issues = _path_issues(requirement, observed)
+        issues = _path_issues(requirement, observed, pin_net_index)
         if not issues:
             continue
         resistor = requirement.series_resistor

@@ -77,6 +77,15 @@ def test_neutral_indexed_dnp_ambiguous_and_short_cases_are_not_classified() -> N
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_casefold_equivalent_native_net_names_preserve_same_symbol_short_suppression() -> None:
+    source = ethernet_management_netlist(labels=("ETH_MDIO", "ETH_MDC")).model_copy(
+        update={"nets": {"ETH_MDIO": ("U1.5",), "eth_mdIo": ("U1.6",)}}
+    )
+
+    assert not _findings(source)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_review_block_off_and_exact_ignore_policy_are_supported() -> None:
     source = ethernet_management_netlist(labels=("ETH_MDIO", "ETH_MDC"))
     report = evaluate("synthetic-ethernet-management", coach(source), DesignLintPolicy())

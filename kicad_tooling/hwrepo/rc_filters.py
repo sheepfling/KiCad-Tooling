@@ -9,7 +9,13 @@ from decimal import Decimal, DecimalException, localcontext
 from .capacitance_values import parse_capacitance_pf
 from .casefold_mapping_lookup import lookup_unique_casefold as _lookup
 from .component_references import is_capacitor_reference
+from .design_lint_component_map_identity import component_map_sha256
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import (
+    NetlistPinNetIndex,
+    netlist_pin_net_index,
+    netlist_pin_nets_sorted,
+)
 from .rc_filter_models import (
     RcFilterCoverageEntry,
     RcFilterCoverageReport,
@@ -22,16 +28,6 @@ from .resistor_paths import (
 )
 
 _TAU = Decimal("6.2831853071795864769252867665590057683943387987502")
-
-
-def _pin_nets(observed: NetlistContract, pin: str) -> tuple[str, ...]:
-    return tuple(
-        sorted(
-            net
-            for net, pins in observed.nets.items()
-            if any(candidate.casefold() == pin.casefold() for candidate in pins)
-        )
-    )
 
 
 def _component_issues(
@@ -78,6 +74,7 @@ def _component_issues(
 def _unlisted_parallel_components(
     requirement: RcFilterRequirement,
     observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
 ) -> tuple[str, ...]:
     mapped = {requirement.resistor_reference.casefold(), requirement.capacitor_reference.casefold()}
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -107,7 +104,9 @@ def _unlisted_parallel_components(
         inventory = _lookup(observed.component_pin_numbers, reference)
         if inventory is None or len(inventory) != 2:
             continue
-        assignments = tuple(_pin_nets(observed, f"{reference}.{number}") for number in inventory)
+        assignments = tuple(
+            netlist_pin_nets_sorted(pin_net_index, f"{reference}.{number}") for number in inventory
+        )
         if any(len(nets) != 1 for nets in assignments):
             continue
         pair = frozenset(nets[0].casefold() for nets in assignments)
@@ -116,7 +115,11 @@ def _unlisted_parallel_components(
     return tuple(sorted(extras, key=str.casefold))
 
 
-def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFilterCoverageEntry:
+def _entry(
+    requirement: RcFilterRequirement,
+    observed: NetlistContract,
+    pin_net_index: NetlistPinNetIndex,
+) -> RcFilterCoverageEntry:
     structural_issues: list[str] = []
     range_issues: list[str] = []
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -147,7 +150,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         requirement.capacitor_signal_pin,
         requirement.capacitor_reference_pin,
     )
-    pin_nets = {pin: _pin_nets(observed, pin) for pin in mapped_pins}
+    pin_nets = {pin: netlist_pin_nets_sorted(pin_net_index, pin) for pin in mapped_pins}
     for pin, nets in pin_nets.items():
         if len(nets) != 1:
             structural_issues.append(
@@ -181,7 +184,7 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
                 f"expected {sorted(expected_capacitor_nets)}"
             )
 
-    extras = _unlisted_parallel_components(requirement, observed)
+    extras = _unlisted_parallel_components(requirement, observed, pin_net_index)
     if extras:
         structural_issues.append(
             "Unlisted fitted direct passive components touch the mapped filter nodes: "
@@ -291,9 +294,20 @@ def scan_rc_filter_map(
     netlist_sha256: str,
 ) -> RcFilterCoverageReport:
     """Compare authored first-order RC filters with source-bound netlist evidence."""
-    entries = tuple(_entry(requirement, observed) for requirement in requirement_map.filters)
+    if not requirement_map.filters:
+        return RcFilterCoverageReport(
+            status="COMPLETE",
+            map_sha256=component_map_sha256(requirement_map),
+            netlist_sha256=netlist_sha256,
+            entries=(),
+        )
+    pin_net_index = netlist_pin_net_index(observed)
+    entries = tuple(
+        _entry(requirement, observed, pin_net_index) for requirement in requirement_map.filters
+    )
     return RcFilterCoverageReport(
         status="INCOMPLETE" if any(item.status == "INCOMPLETE" for item in entries) else "COMPLETE",
+        map_sha256=component_map_sha256(requirement_map),
         netlist_sha256=netlist_sha256,
         entries=entries,
     )

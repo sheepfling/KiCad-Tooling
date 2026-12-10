@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .model_primitives import ElectricalPositive, Identifier, NonEmptyText, Reference, StrictModel
+from .model_primitives import (
+    Digest,
+    ElectricalPositive,
+    Identifier,
+    NonEmptyText,
+    Reference,
+    StrictModel,
+)
 
 
 class OscillatorOutputLoadRequirement(StrictModel):
@@ -108,3 +116,8 @@ class OscillatorOutputPathMap(StrictModel):
         if len(outputs) != len(self.paths):
             raise ValueError("An oscillator output pin can appear in only one mapped path")
         return self
+
+
+def oscillator_output_path_map_sha256(path_map: OscillatorOutputPathMap) -> Digest:
+    """Return the canonical digest shared by candidate and coverage evidence."""
+    return hashlib.sha256(path_map.model_dump_json().encode("utf-8")).hexdigest()

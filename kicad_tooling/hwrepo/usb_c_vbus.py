@@ -7,6 +7,7 @@ from decimal import Decimal
 from .capacitance_values import parse_capacitance_pf
 from .electrical_report_models import ElectricalCheck
 from .netlist_contract_models import ComponentContract, NetlistContract
+from .netlist_pin_assignments import NetlistPinNetIndex, netlist_pin_net_index
 from .usb_c_models import (
     UsbCVbusCapacitanceRequirement,
     UsbCVbusPathRequirement,
@@ -20,16 +21,13 @@ def usb_c_vbus_path_check(
 ) -> ElectricalCheck:
     """Compare one authored component and net chain with the native pin inventory."""
     issues: list[str] = []
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     for pin, expected_net in (
         (requirement.connector_pin, requirement.connector_net),
         (requirement.board_pin, requirement.board_net),
     ):
-        assigned = pin_nets.get(pin.casefold(), set())
+        assigned = pin_nets.get(pin.casefold(), frozenset())
         if assigned != {expected_net}:
             actual = ", ".join(sorted(assigned)) if assigned else "unconnected"
             issues.append(f"{pin} is assigned to {actual}; expected only {expected_net}")
@@ -90,7 +88,7 @@ def usb_c_vbus_path_check(
                 )
 
         for assignment in element.pin_assignments:
-            assigned = pin_nets.get(assignment.pin.casefold(), set())
+            assigned = pin_nets.get(assignment.pin.casefold(), frozenset())
             if assigned != {assignment.net}:
                 actual = ", ".join(sorted(assigned)) if assigned else "unconnected"
                 issues.append(
@@ -130,10 +128,7 @@ def usb_c_vbus_capacitance_check(
             detail="The authored VBUS and ground nets are not distinct.",
         )
 
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin.casefold(), set()).add(net)
+    pin_nets: NetlistPinNetIndex = netlist_pin_net_index(observed)
 
     mapped_references = {item.reference.casefold() for item in requirement.capacitors}
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -198,7 +193,7 @@ def usb_c_vbus_capacitance_check(
                 issues.append(
                     f"{assignment.pin} maps to {assignment.net}; expected the port VBUS or ground net"
                 )
-            actual = pin_nets.get(assignment.pin.casefold(), set())
+            actual = pin_nets.get(assignment.pin.casefold(), frozenset())
             if actual != {assignment.net}:
                 rendered = ", ".join(sorted(actual)) if actual else "unconnected"
                 issues.append(

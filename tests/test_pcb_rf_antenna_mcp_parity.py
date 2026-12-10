@@ -14,6 +14,9 @@ from mcp import Client
 from kicad_tooling import design_lint as design_lint_cli
 from kicad_tooling.hwrepo import design_lint_project_inspection
 from kicad_tooling.hwrepo.contracts import parse_model_text, read_model, write_model
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_result import (
+    PcbGeometryCoverageReports,
+)
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -34,10 +37,12 @@ from kicad_tooling.hwrepo.pcb_component_inventory_models import (
 )
 from kicad_tooling.hwrepo.pcb_decoupling_models import PcbDecouplingCoverageReport
 from kicad_tooling.hwrepo.pcb_rf_antenna import pcb_rf_module_antenna_entries
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaCoverageReport
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
 )
 from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthCoverageReport
+from kicad_tooling.hwrepo.project_configuration_sources import ProjectConfigurationSources
 from tests.mcp_parity_support import semantic_design_lint_report
 from tests.pcb_rf_antenna_support import FOOTPRINT, SYMBOL, requirement
 from tests.pcb_rf_antenna_support import snapshot as antenna_snapshot
@@ -149,7 +154,18 @@ def test_enabled_rf_antenna_fault_and_control_match_cli_and_mcp(
     root, native = synthetic_design_lint_project(tmp_path, policy)
     _install_source_matched_rf_netlist(native)
 
-    def synthetic_geometry_scan(root, config, coach, authored, native_summary):
+    def synthetic_geometry_scan(
+        root,
+        config,
+        coach,
+        authored,
+        native_summary,
+        *,
+        policy_indexes=None,
+        project_configuration_sources: ProjectConfigurationSources | None = None,
+    ):
+        assert project_configuration_sources is not None
+        assert project_configuration_sources.config == config
         board_relative = Path(config.project).with_suffix(".kicad_pcb").as_posix()
         board_path = root / board_relative
         board_sha256 = hashlib.sha256(board_path.read_bytes()).hexdigest()
@@ -184,17 +200,18 @@ def test_enabled_rf_antenna_fault_and_control_match_cli_and_mcp(
             netlist_sha256=coach.netlist_sha256,
             entries=entries,
         )
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            coverage,
-            PcbTouchPadClearanceCoverageReport(),
-            PcbComponentInventoryCoverageReport(),
+        return PcbGeometryCoverageReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_antenna=coverage,
+            touch_pad_clearance=PcbTouchPadClearanceCoverageReport(),
+            component_inventory=PcbComponentInventoryCoverageReport(),
+            thermal_via=PcbThermalViaCoverageReport(),
         )
 
     monkeypatch.setattr(

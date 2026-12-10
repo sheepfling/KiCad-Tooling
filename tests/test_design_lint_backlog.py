@@ -15,6 +15,7 @@ BASELINE_END = "\nThis baseline catches"
 
 
 @pytest.mark.design_lint
+@pytest.mark.rule_gate_integrity
 def test_backlog_baseline_lists_every_active_rule_once() -> None:
     text = BACKLOG.read_text(encoding="utf-8")
     summary = re.search(

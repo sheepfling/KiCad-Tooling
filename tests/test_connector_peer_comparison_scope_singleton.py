@@ -14,6 +14,7 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceCatalogSourceIdentity
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
@@ -21,6 +22,7 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from tests.connector_mapped_interface_support import netlist_contract_sha256
 from tests.design_lint_fixtures.connector_coverage import (
     connector_return_role_catalog,
     connector_supply_role_catalog,
@@ -53,10 +55,18 @@ def _report(
             status="READY_FOR_REVIEW",
             project_id="synthetic-peer-comparison-scope-singleton",
             observed=netlist,
-            netlist_sha256="c" * 64,
+            netlist_sha256=netlist_contract_sha256(netlist),
         ),
         DesignLintPolicy() if policy is None else policy,
         connector_coverage=coverage,
+        current_interface_catalog_source_identity=(
+            None
+            if coverage is None or coverage.interface_catalog_sha256 is None
+            else InterfaceCatalogSourceIdentity(
+                path=str(coverage.interface_catalog_path or "catalog/interfaces.json"),
+                sha256=coverage.interface_catalog_sha256,
+            )
+        ),
     )
 
 
@@ -129,6 +139,7 @@ def test_singleton_supply_scopes_are_reviewed_with_common_scope_control() -> Non
             interface_catalog_path="catalog/interfaces.json",
             interface_catalog_sha256="b" * 64,
             inventory_review=inventory_review(),
+            netlist_sha256=netlist_contract_sha256(observed),
         )
 
     isolated = _findings(
@@ -294,7 +305,12 @@ def test_scope_candidate_is_stable_under_netlist_ordering() -> None:
             "pin_functions": dict(reversed(tuple(netlist.pin_functions.items()))),
         }
     )
-    reordered_coverage = coverage.model_copy(update={"entries": tuple(reversed(coverage.entries))})
+    reordered_coverage = coverage.model_copy(
+        update={
+            "entries": tuple(reversed(coverage.entries)),
+            "netlist_sha256": netlist_contract_sha256(reordered),
+        }
+    )
     changed = _findings(_report(reordered, reordered_coverage))[0]
 
     assert (

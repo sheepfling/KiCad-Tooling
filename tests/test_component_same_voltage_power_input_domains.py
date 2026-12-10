@@ -29,9 +29,23 @@ def test_split_distinct_supply_functions_on_equal_voltage_labels_are_reviewed() 
 
     assert len(groups) == 1
     assert groups[0].pins == {"U1.1": ("+3V3",), "U1.2": ("3.3V",)}
+    assert groups[0].pin_functions == {"U1.1": "VDD", "U1.2": "VDDIO"}
+    assert groups[0].function_keys == {"U1.1": "vdd", "U1.2": "vddio"}
     assert report.status == "REVIEW"
     assert len(findings) == 1
     assert "do not establish actual voltage" in findings[0].message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_repeated_pin_occurrence_on_supply_net_stays_ambiguous() -> None:
+    observed = same_voltage_power_input_netlist()
+    nets = dict(observed.nets)
+    nets["+3V3"] = (*nets["+3V3"], "u1.1")
+
+    assert (
+        same_voltage_power_inputs_on_different_nets(observed.model_copy(update={"nets": nets}))
+        == ()
+    )
 
 
 def same_voltage_power_input_split_rule_ids() -> set[str]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 
 import pytest
 from pydantic import ValidationError
@@ -10,6 +11,10 @@ from pydantic import ValidationError
 from kicad_tooling.hwrepo.design_lint import evaluate, fingerprint, text_report
 from kicad_tooling.hwrepo.design_lint_power_path_candidate_evidence import PowerPathCandidate
 from kicad_tooling.hwrepo.design_lint_power_path_candidates import power_path_candidates
+from kicad_tooling.hwrepo.design_lint_power_path_report_sources import (
+    power_path_candidates_from_report_source_scan,
+)
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
@@ -26,11 +31,15 @@ from kicad_tooling.hwrepo.power_path_models import (
     PowerPathRequirement,
     power_path_map_sha256,
 )
+from kicad_tooling.hwrepo.power_path_report_source_models import (
+    PowerPathCandidateReportSourceScan,
+)
 from kicad_tooling.hwrepo.power_paths import power_path_mismatches
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.power_lint,
+    pytest.mark.evidence_lint,
 ]
 
 
@@ -188,6 +197,12 @@ def test_reviewed_ferrite_and_multistage_paths_pass(two_elements: bool) -> None:
     assert run.map_sha256 == expected_map_sha
     assert run.netlist_sha256 == report.netlist_sha256
     assert run.requirement_count == 1
+    source_scan = report.power_path_candidate_source_scan
+    assert isinstance(source_scan, PowerPathCandidateReportSourceScan)
+    assert source_scan.map_sha256 == run.map_sha256
+    assert source_scan.netlist_sha256 == report.netlist_sha256
+    assert source_scan.requirement_count == run.requirement_count
+    assert source_scan.candidates == ()
     assert run.finding_count == 0
     rendered = text_report(report)
     assert "Mapped topology check runs:" in rendered
@@ -221,6 +236,10 @@ def test_missing_endpoint_element_dnp_identity_and_bypass_faults_are_reported(
     assert finding.evidence["start_endpoint"] == ("J1.1 on VIN",)
     assert finding.evidence["end_endpoint"] == ("U1.3 on VLOAD",)
     assert "does not establish component conduction" in finding.message
+    source_scan = report.power_path_candidate_source_scan
+    assert source_scan is not None
+    assert len(source_scan.candidates) == 1
+    assert source_scan.candidates[0].issues == finding.evidence["issues"]
 
 
 @pytest.mark.evidence_lint
@@ -239,6 +258,13 @@ def test_candidate_retains_named_mismatch_map_identity_and_existing_fingerprint(
     assert candidate.evidence == finding.evidence
     assert candidate.subject == finding.subject
     assert candidate.message == finding.message
+    source_scan = result.power_path_candidate_source_scan
+    assert source_scan is not None
+    restored = power_path_candidates_from_report_source_scan(source_scan)
+    assert tuple(
+        (item.rule_id, item.subject, item.message, item.evidence) for item in restored
+    ) == ((candidate.rule_id, candidate.subject, candidate.message, candidate.evidence),)
+    assert DesignLintReport.model_validate_json(result.model_dump_json()) == result
     legacy_projection = Candidate(
         rule_id=candidate.rule_id,
         subject=candidate.subject,
@@ -246,6 +272,53 @@ def test_candidate_retains_named_mismatch_map_identity_and_existing_fingerprint(
         evidence=candidate.evidence,
     )
     assert fingerprint(candidate) == fingerprint(legacy_projection) == finding.fingerprint
+
+
+def test_schema_37_requires_empty_power_path_source_rows_and_schema_36_remains_readable() -> None:
+    report = lint_report(power_path_netlist(), power_path_map())
+    assert report.schema_version == "55"
+    assert report.power_path_candidate_source_scan is not None
+    assert report.power_path_candidate_source_scan.candidates == ()
+
+    payload = json.loads(report.model_dump_json())
+    del payload["power_path_candidate_source_scan"]
+    with pytest.raises(
+        ValueError,
+        match="Design-lint schema v37 requires mapped power-path source rows",
+    ):
+        DesignLintReport.model_validate_json(json.dumps(payload))
+
+    payload["schema_version"] = "36"
+    legacy = DesignLintReport.model_validate_json(json.dumps(payload))
+    assert legacy.schema_version == "36"
+    assert legacy.power_path_candidate_source_scan is None
+
+
+def test_saved_power_path_source_rejects_observation_and_identity_drift() -> None:
+    report = lint_report(power_path_netlist(fault="open-element"), power_path_map())
+    payload = json.loads(report.model_dump_json())
+    payload["power_path_candidate_source_scan"]["candidates"][0]["issues"][0] = "DRIFTED"
+    with pytest.raises(
+        ValueError,
+        match="Mapped power-path findings must match retained source rows",
+    ):
+        DesignLintReport.model_validate_json(json.dumps(payload))
+
+    payload = json.loads(report.model_dump_json())
+    payload["power_path_candidate_source_scan"]["map_sha256"] = "f" * 64
+    with pytest.raises(
+        ValueError,
+        match="Mapped power-path source rows must match the run map digest",
+    ):
+        DesignLintReport.model_validate_json(json.dumps(payload))
+
+    payload = json.loads(report.model_dump_json())
+    payload["power_path_candidate_source_scan"]["netlist_sha256"] = "f" * 64
+    with pytest.raises(
+        ValueError,
+        match="Mapped power-path source rows must match the run netlist digest",
+    ):
+        DesignLintReport.model_validate_json(json.dumps(payload))
 
 
 @pytest.mark.parametrize(
@@ -317,6 +390,7 @@ def test_unconfigured_and_unbound_maps_have_explicit_execution_states() -> None:
     assert unconfigured.status == "NOT_CONFIGURED"
     assert unconfigured.map_sha256 is None
     assert unconfigured.requirement_count == 0
+    assert without_map.power_path_candidate_source_scan is None
     assert "No project-authored map" in (unconfigured.reason or "")
 
     unbound_coach = ContractCoachReport(
@@ -334,6 +408,9 @@ def test_unconfigured_and_unbound_maps_have_explicit_execution_states() -> None:
     assert blocked.status == "BLOCKED"
     assert blocked.requirement_count == 1
     assert "no source-bound SHA-256" in (blocked.reason or "")
+    assert unbound.power_path_candidate_source_scan is not None
+    assert unbound.power_path_candidate_source_scan.netlist_sha256 is None
+    assert unbound.power_path_candidate_source_scan.candidates == ()
 
 
 def test_map_order_is_stable_and_fixing_path_clears_finding() -> None:

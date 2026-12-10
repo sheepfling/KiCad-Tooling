@@ -16,18 +16,15 @@ from .governance_records import (
     read_governance_team_policy,
     require_governance_document_current,
 )
-from .models import (
-    InterfaceRecord,
-    InterfacesCatalog,
-    LibrariesCatalog,
-    LibraryRecord,
-)
+from .interface_catalog_models import InterfaceRecord, InterfacesCatalog
+from .library_catalog_models import LibrariesCatalog, LibraryRecord
 from .part_catalog_models import PartRecord, PartsCatalog
 from .product_source_inputs import (
     ProductIndexDocument,
     read_product_index_document,
     require_product_index_document_current,
 )
+from .project_configuration_sources import ProjectConfigurationSelection
 from .project_models import ToolchainRecord, ToolchainsCatalog
 from .release_contract_models import ReleasePoliciesCatalog
 
@@ -63,6 +60,8 @@ class GovernanceLintSharedInputs:
 def read_governance_lint_shared_inputs(
     root: Path,
     snapshot: ProjectRegistrySnapshot,
+    *,
+    project_configuration_selection: ProjectConfigurationSelection | None = None,
 ) -> GovernanceLintSharedInputs:
     """Capture the named shared catalogs and policy selected by one registry snapshot."""
     registry = snapshot.registry
@@ -71,7 +70,25 @@ def read_governance_lint_shared_inputs(
     parts = read_governance_catalog(root, registry.catalogs.parts, PartsCatalog)
     interfaces = read_governance_catalog(root, registry.catalogs.interfaces, InterfacesCatalog)
     libraries = read_governance_catalog(root, registry.catalogs.libraries, LibrariesCatalog)
-    toolchains = read_governance_catalog(root, registry.catalogs.toolchains, ToolchainsCatalog)
+    if project_configuration_selection is None:
+        toolchains = read_governance_catalog(
+            root,
+            registry.catalogs.toolchains,
+            ToolchainsCatalog,
+        )
+    else:
+        if project_configuration_selection.registry is not snapshot:
+            raise ValueError("Governance and project-config routes must share one registry capture")
+        captured_toolchains = project_configuration_selection.toolchains_document
+        if captured_toolchains.source.path != registry.catalogs.toolchains:
+            raise ValueError("Captured project toolchains differ from the governance catalog route")
+        toolchains = GovernanceCatalogDocument(
+            source=GovernanceDocumentSource(
+                path=captured_toolchains.source.path,
+                sha256=captured_toolchains.source.sha256,
+            ),
+            value=captured_toolchains.value,
+        )
     release_policies = read_governance_catalog(
         root, registry.catalogs.release_policies, ReleasePoliciesCatalog
     )

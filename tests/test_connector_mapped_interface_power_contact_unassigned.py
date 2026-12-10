@@ -27,16 +27,26 @@ from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import ContractCoachReport, NetlistContract
-from tests.connector_mapped_interface_support import CATALOG_SHA256, interface_coverage
+from tests.connector_mapped_interface_support import (
+    CATALOG_SHA256,
+    interface_catalog_source_identity,
+    interface_coverage,
+    netlist_contract_sha256,
+)
 from tests.design_lint_fixtures.connector_mapped_interface_signal import (
     mapped_interface_netlist,
 )
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.interface_lint]
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.interface_lint,
+    pytest.mark.power_lint,
+    pytest.mark.return_path_lint,
+]
 
 RULE_ID = "connector.mapped_interface_power_contact_unassigned"
 PROJECT_ID = "synthetic-mapped-interface-power-contact"
-NETLIST_SHA256 = "a" * 64
 NATIVE_FIXTURE_CASES = (
     "mapped-interface-signal-unassigned-fault",
     "mapped-interface-signal-unassigned-control",
@@ -70,12 +80,14 @@ def _coverage(
     role: ConnectorPinRole = "return",
     unconnected_reason: str | None = None,
     pin_numbers: tuple[str, ...] = ("1", "2", "3"),
+    netlist_sha256: str | None = None,
 ) -> ConnectorCoverageReport:
     return interface_coverage(
         source,
         target_role=role,
         unconnected_reason=unconnected_reason,
         pin_numbers=pin_numbers,
+        netlist_sha256=netlist_sha256,
     )
 
 
@@ -96,13 +108,16 @@ def _report(
         status="READY_FOR_REVIEW",
         project_id=PROJECT_ID,
         observed=source,
-        netlist_sha256=NETLIST_SHA256,
+        netlist_sha256=netlist_contract_sha256(source),
     )
     report = evaluate(
         PROJECT_ID,
         coach,
         policy or DesignLintPolicy(),
         connector_coverage=current_coverage,
+        current_interface_catalog_source_identity=interface_catalog_source_identity(
+            current_coverage
+        ),
     )
     return report, current_coverage
 
@@ -361,7 +376,12 @@ def test_native_mapped_power_contact_fault_and_control_are_repeatable(
                 context.normalized_netlist_hashes[case, "first"]
                 == context.normalized_netlist_hashes[case, "repeat"]
             )
-            coverage = _coverage(observed, role=role, pin_numbers=("1", "2"))
+            coverage = _coverage(
+                observed,
+                role=role,
+                pin_numbers=("1", "2"),
+                netlist_sha256=context.netlist_hashes[case, "first"],
+            )
             coach = ContractCoachReport(
                 status="READY_FOR_REVIEW",
                 project_id=PROJECT_ID,
@@ -373,6 +393,9 @@ def test_native_mapped_power_contact_fault_and_control_are_repeatable(
                 coach,
                 DesignLintPolicy(),
                 connector_coverage=coverage,
+                current_interface_catalog_source_identity=interface_catalog_source_identity(
+                    coverage
+                ),
             )
             findings = _findings(report)
             if case == NATIVE_FIXTURE_CASES[0]:

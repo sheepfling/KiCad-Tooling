@@ -36,7 +36,7 @@ def test_component_pin_evidence_has_a_focused_owner() -> None:
     )
     assert any(
         isinstance(node, ast.ImportFrom)
-        and node.module == "design_lint_types"
+        and node.module == "kicad_tooling.hwrepo.design_lint_types"
         and "CandidateEvidenceProjection" in {alias.name for alias in node.names}
         for node in owner_tree.body
     )

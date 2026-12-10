@@ -15,6 +15,7 @@ from .hwrepo.contract_coach import pinned_image, run_command
 from .hwrepo.contracts import read_kicad_erc_report, write_model
 from .hwrepo.design_lint_rs485_candidates import rs485_peer_reference_candidates
 from .hwrepo.electrical import selected_config
+from .hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
 from .hwrepo.evidence import digest
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
@@ -277,8 +278,10 @@ def rs485_peer_reference_native_fixture_lane(
         context = Rs485PeerReferenceContext(
             state="required",
             analysis=analyses[case],
-            source_path=f"tests/fixtures/design_lint/rs485-peer-reference-native/{case}.json",
-            source_sha256=source_hashes[case]["analysis"],
+            source_identity=ElectricalContractSourceIdentity(
+                path=f"tests/fixtures/design_lint/rs485-peer-reference-native/{case}.json",
+                sha256=source_hashes[case]["analysis"],
+            ),
         )
         scan = scan_rs485_peer_references(context, observed)
         expected_disposition = (

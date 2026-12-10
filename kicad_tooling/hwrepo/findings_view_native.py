@@ -17,7 +17,7 @@ from .findings_view_mapping import (
     drc_finding,
     erc_finding,
 )
-from .findings_view_models import ReviewDrawing, ReviewFinding
+from .findings_view_models import ReviewDrawing, ReviewDrawingCapture, ReviewFinding
 from .findings_view_svg import prepare_drawing
 from .native_project_validation_models import ValidationSummary
 from .native_report_parsing import check_report
@@ -112,10 +112,8 @@ def _command(artifacts: NativeArtifacts, config: ProjectConfig, name: str) -> No
         raise ValueError(f"Native {name} check and command return codes disagree")
 
 
-def drawings(
-    artifacts: NativeArtifacts, config: ProjectConfig
-) -> tuple[tuple[ReviewDrawing, bytes], ...]:
-    found: list[tuple[ReviewDrawing, bytes]] = []
+def drawings(artifacts: NativeArtifacts, config: ProjectConfig) -> tuple[ReviewDrawingCapture, ...]:
+    found: list[ReviewDrawingCapture] = []
     specs: tuple[tuple[Literal["schematic", "pcb"], str], ...] = (
         ("schematic", "schematic_svg"),
         ("pcb", "pcb_svg"),
@@ -136,8 +134,8 @@ def drawings(
             parsed = prepare_drawing(artifacts.read(name), kind)
             output_name = f"schematic-{index}.svg" if kind == "schematic" else "pcb.svg"
             found.append(
-                (
-                    ReviewDrawing(
+                ReviewDrawingCapture(
+                    drawing=ReviewDrawing(
                         kind=kind,
                         file=output_name,
                         source_artifact=name,
@@ -152,7 +150,7 @@ def drawings(
                             else DRC_MAPPING_VERSIONS
                         ),
                     ),
-                    parsed.content,
+                    content=parsed.content,
                 )
             )
     return tuple(found)

@@ -11,12 +11,21 @@ from typing import Protocol
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
 from kicad_tooling.hwrepo.electrical_simulation_models import (
-    HighFrequencyAnalysis,
+    HighFrequencyAnalysis as HighFrequencyAnalysis,  # noqa: PLC0414 - compatibility re-export
+)
+from kicad_tooling.hwrepo.electrical_simulation_models import (
     PowerAnalysis,
-    SimulationCase,
+)
+from kicad_tooling.hwrepo.electrical_simulation_models import (
+    SimulationCase as SimulationCase,  # noqa: PLC0414 - compatibility re-export
 )
 from kicad_tooling.hwrepo.grounding_models import GroundingAnalysis
-from kicad_tooling.hwrepo.pcb_test_access_models import PcbAccessAnalysis, TestAccessAnalysis
+from kicad_tooling.hwrepo.grounding_return_pin_coverage import (
+    grounding_return_component_pin_role_check,
+    grounding_return_pin_coverage_check,
+    pending_ground_return_pin_hint,
+)
+from kicad_tooling.hwrepo.pcb_test_access_models import TestAccessAnalysis
 from kicad_tooling.hwrepo.pin_connectivity_models import PinConnectivityAnalysis
 
 from .contracts import parse_model_text, read_model, repo_path
@@ -27,8 +36,10 @@ from .electrical_report_models import (
     ElectricalInputBindingRole,
     ElectricalInputDigest,
 )
+from .electrical_simulation_cases import simulation_cases
 from .model_primitives import Digest, RepositoryPath
 from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_exact_pin_net_index
 from .project_models import (
     ProjectConfig,
     ProjectKind,
@@ -43,6 +54,14 @@ from .source_state_models import SourceHashInventory
 class _ModeledAnalysisSection(Protocol):
     @property
     def mode(self) -> str: ...
+
+
+def production_pin_connectivity_required(config: ProjectConfig) -> bool:
+    """Return whether this project profile requires an explicit pin assessment."""
+    return config.assurance_profile == "production" and config.kind in {
+        ProjectKind.PCB,
+        ProjectKind.SCHEMATIC,
+    }
 
 
 def regular_input_bytes(path: Path) -> bytes:
@@ -77,19 +96,6 @@ def model_digest(path: Path) -> str:
 def selected_config(root: Path, project_id: str) -> ProjectConfig:
     project = resolve_project(root, project_id)
     return load_config(root, project.config)
-
-
-def simulation_cases(contract: ElectricalAnalysisContract) -> tuple[SimulationCase, ...]:
-    cases: list[SimulationCase] = []
-    power: PowerAnalysis | AnalysisNotApplicable | AnalysisPending = contract.power
-    if isinstance(power, PowerAnalysis):
-        cases.extend((*power.startup, *power.steady_state))
-    high_frequency: HighFrequencyAnalysis | AnalysisNotApplicable | AnalysisPending = (
-        contract.high_frequency
-    )
-    if isinstance(high_frequency, HighFrequencyAnalysis):
-        cases.extend((*high_frequency.sweeps, *high_frequency.waveforms))
-    return tuple(cases)
 
 
 def load_analysis(root: Path, config: ProjectConfig) -> ElectricalAnalysisContract | None:
@@ -200,6 +206,7 @@ def grounding_checks(
         groups = return_net_groups(observed)
         names = ", ".join("/".join(group.nets) for group in groups[:5])
         hint = f" Possible split returns need connector-pinout review: {names}." if groups else ""
+        hint += pending_ground_return_pin_hint(observed)
         return (
             ElectricalCheck(id="grounding", status="NOT_CONFIGURED", detail=spec.reason + hint),
         )
@@ -207,10 +214,7 @@ def grounding_checks(
         return (ElectricalCheck(id="grounding", status="NOT_APPLICABLE", detail=spec.reason),)
     results: list[ElectricalCheck] = []
     covered: set[str] = set()
-    pin_nets: dict[str, set[str]] = {}
-    for name, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(name)
+    pin_nets = netlist_exact_pin_net_index(observed)
     for domain in spec.domains:
         expected = set(domain.pins)
         actual = set(observed.nets.get(domain.net, ()))
@@ -234,6 +238,8 @@ def grounding_checks(
                 ),
             )
         )
+    results.append(grounding_return_pin_coverage_check(spec, observed))
+    results.append(grounding_return_component_pin_role_check(spec, observed))
     groups = return_net_groups(observed)
     candidates = {name for group in groups for name in group.nets}
     declared = {domain.net for domain in spec.domains}
@@ -258,6 +264,7 @@ def grounding_checks(
             )
         )
     exemptions = set(spec.exempt_components)
+    covered.update(pin.rsplit(".", 1)[0] for pin in spec.reviewed_return_pin_exceptions)
     components = set(observed.components)
     missing_coverage = sorted(components - covered - exemptions)
     stale = sorted((covered | exemptions) - components)
@@ -279,10 +286,7 @@ def pin_relationship_checks(
     spec: PinConnectivityAnalysis, observed: NetlistContract
 ) -> tuple[ElectricalCheck, ...]:
     """Check approved pin relationships against exact exported schematic nets."""
-    pin_nets: dict[str, set[str]] = {}
-    for net, pins in observed.nets.items():
-        for pin in pins:
-            pin_nets.setdefault(pin, set()).add(net)
+    pin_nets = netlist_exact_pin_net_index(observed)
     results: list[ElectricalCheck] = []
     for rule in spec.rules:
         actual = {pin: tuple(sorted(pin_nets.get(pin, ()))) for pin in rule.pins}
@@ -392,7 +396,12 @@ def power_budget_checks(
     return tuple(results)
 
 
-def pending_sections(contract: ElectricalAnalysisContract) -> tuple[str, ...]:
+def pending_sections(
+    contract: ElectricalAnalysisContract,
+    *,
+    project_config: ProjectConfig | None = None,
+) -> tuple[str, ...]:
+    """List pending sections and production-required assessments that are absent."""
     sections: tuple[tuple[str, _ModeledAnalysisSection | None], ...] = (
         ("grounding", contract.grounding),
         ("pcb_return_paths", contract.pcb_return_paths),
@@ -416,34 +425,61 @@ def pending_sections(contract: ElectricalAnalysisContract) -> tuple[str, ...]:
     pending = tuple(
         name for name, section in sections if section is not None and section.mode == "pending"
     )
+    if (
+        project_config is not None
+        and production_pin_connectivity_required(project_config)
+        and contract.pin_connectivity is None
+    ):
+        pending = (*pending, "pin_connectivity")
+    if (
+        project_config is not None
+        and production_pin_connectivity_required(project_config)
+        and isinstance(contract.pin_connectivity, PinConnectivityAnalysis)
+        and contract.pin_connectivity.scope != "all_reviewed_connector_pins"
+    ):
+        pending = (*pending, "pin_connectivity.connector_coverage")
     test_access: TestAccessAnalysis | AnalysisNotApplicable | AnalysisPending | None = (
         contract.test_access
     )
     if test_access is None:
         return (*pending, "test_access")
-    if isinstance(test_access, TestAccessAnalysis):
-        accessibility: PcbAccessAnalysis | AnalysisNotApplicable | AnalysisPending = (
-            test_access.pcb_accessibility
-        )
-        if accessibility.mode == "pending":
-            return (*pending, "test_access.pcb_accessibility")
+    if test_access.mode == "pending":
+        return (*pending, "test_access")
+    if test_access.mode == "required" and test_access.pcb_accessibility.mode == "pending":
+        return (*pending, "test_access.pcb_accessibility")
     return pending
 
 
 def policy_issues(root: Path, config: ProjectConfig) -> tuple[str, ...]:
-    """Portable checks validate requirements/models/budgets, never claim a simulation ran."""
+    """Validate authored requirements; production projects need explicit pin-relationship scope."""
     try:
         contract = load_analysis(root, config)
         if contract is None:
+            if production_pin_connectivity_required(config):
+                detail = (
+                    "Production PCB and schematic projects must declare an electrical contract "
+                    "and set pin_connectivity to required with exact rules or not_applicable "
+                    "with a review reason. Run `kicad-team electrical --init` to create the "
+                    "project-owned contract."
+                )
+                return (detail,)
             return ()
-        pending = pending_sections(contract)
+        pending = pending_sections(contract, project_config=config)
         if pending:
-            return (
-                (
-                    f"Pending electrical requirements: {', '.join(pending)}. "
-                    "Complete tests/electrical.json using the electrical quickstart."
-                ),
+            detail = (
+                f"Pending electrical requirements: {', '.join(pending)}. "
+                "Complete tests/electrical.json using the electrical quickstart."
             )
+            if any(name.startswith("pin_connectivity") for name in pending):
+                detail += (
+                    " Set pin_connectivity to required with exact rules or to "
+                    "not_applicable with a review reason."
+                )
+                if "pin_connectivity.connector_coverage" in pending:
+                    detail += (
+                        " Production required mode must set scope to all_reviewed_connector_pins."
+                    )
+            return (detail,)
         bound_inputs(root, config, contract)
         from .spice import expanded_deck
 

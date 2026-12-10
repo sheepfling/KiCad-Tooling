@@ -6,7 +6,16 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint_connector_coverage import mapped_usb_c_protection_pins
-from kicad_tooling.hwrepo.external_protection import evaluate
+from kicad_tooling.hwrepo.electrical_contract_source_binding import ElectricalContractSourceIdentity
+from kicad_tooling.hwrepo.external_protection import (
+    ExternalProtectionEvaluationRequest,
+    evaluate,
+    evaluate_request,
+)
+from kicad_tooling.hwrepo.external_protection_models import (
+    ExistingProtectionContractScope,
+    ExistingProtectionPinAssignment,
+)
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageEntry,
     ConnectorCoverageReport,
@@ -173,6 +182,83 @@ def test_explicit_unmapped_pin_reason_and_usb_c_contract_suppress_duplicate_prom
     )
     assert duplicate.entries[0].status == "INCOMPLETE"
     assert "already covered" in duplicate.entries[0].issues[0]
+
+
+def test_typed_existing_contract_scope_matches_legacy_evaluation_adapter() -> None:
+    source = ElectricalContractSourceIdentity(
+        path="examples/project/tests/electrical.json",
+        sha256="f" * 64,
+    )
+    scope = ExistingProtectionContractScope.from_pin_nets(
+        {"J1.1": "USB_DP"},
+        electrical_contract_source=source,
+    )
+    request = ExternalProtectionEvaluationRequest(
+        requirements=None,
+        observed=observed_netlist(),
+        connector_coverage=connector_coverage(),
+        netlist_sha256="e" * 64,
+        existing_contract_scope=scope,
+    )
+
+    typed = evaluate_request(request)
+    legacy = evaluate(
+        None,
+        observed_netlist(),
+        connector_coverage(),
+        "e" * 64,
+        handled_by_existing_contract={"J1.1": "USB_DP"},
+        electrical_contract_path=source.path,
+        electrical_contract_sha256=source.sha256,
+    )
+
+    assert typed.model_dump(mode="json") == legacy.model_dump(mode="json")
+    assert typed.electrical_contract_path == source.path
+    assert typed.electrical_contract_sha256 == source.sha256
+
+
+def test_empty_existing_scope_retains_its_electrical_contract_identity() -> None:
+    source = ElectricalContractSourceIdentity(
+        path="examples/project/tests/electrical.json",
+        sha256="a" * 64,
+    )
+    scope = ExistingProtectionContractScope.from_pin_nets(
+        {},
+        electrical_contract_source=source,
+    )
+
+    report = evaluate_request(
+        ExternalProtectionEvaluationRequest(
+            requirements=None,
+            observed=observed_netlist(),
+            connector_coverage=None,
+            netlist_sha256=None,
+            existing_contract_scope=scope,
+        )
+    )
+
+    assert report.status == "NOT_REQUESTED"
+    assert report.entries == ()
+    assert report.electrical_contract_path == source.path
+    assert report.electrical_contract_sha256 == source.sha256
+
+
+def test_existing_scope_normalizes_casefolded_pin_duplicates_like_legacy_mapping() -> None:
+    scope = ExistingProtectionContractScope.from_pin_nets({"J1.1": "USB_DP", "j1.1": "USB_DM"})
+
+    assert scope.assignments == (
+        ExistingProtectionPinAssignment(connector_pin="j1.1", signal_net="USB_DM"),
+    )
+
+
+def test_existing_scope_rejects_duplicate_casefolded_pin_records() -> None:
+    with pytest.raises(ValidationError, match="unique connector pins"):
+        ExistingProtectionContractScope(
+            assignments=(
+                ExistingProtectionPinAssignment(connector_pin="J1.1", signal_net="USB_DP"),
+                ExistingProtectionPinAssignment(connector_pin="j1.1", signal_net="USB_DM"),
+            )
+        )
 
 
 def test_usb_c_protection_map_covers_only_matching_signal_pins() -> None:
