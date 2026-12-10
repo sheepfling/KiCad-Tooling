@@ -47,10 +47,11 @@ def review_fabrication_copper_connectivity(
     assembly_variant: str | None = None,
     _captured: CapturedFabricationInputs | None = None,
 ) -> FabricationCopperReview:
-    """Review positive X2 circular copper geometry against netlist terminals.
+    """Review supported X2 copper geometry against netlist terminals.
 
-    The geometry profile intentionally rejects polygons, clear polarity, arcs,
-    non-circular apertures, and unsupported layer transitions as REVIEW.
+    The profile supports circular pad/stroke primitives and bounded linear
+    regions. Gerber arcs, clear polarity, non-circular apertures, and
+    unsupported layer transitions return REVIEW.
     """
     if kicad_version not in SUPPORTED_KICAD_VERSIONS:
         return _unsupported(kicad_version, coordinate_origin, "unvalidated KiCad parser profile")

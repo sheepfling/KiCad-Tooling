@@ -120,7 +120,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     )
 
     assert isinstance(copper.control, FabricationCopperReview)
-    assert copper.schema_version == "4"
+    assert copper.schema_version == "5"
     assert set(copper.mutated_gerber_sha256) == {
         "missing_pad",
         "open",
@@ -131,6 +131,8 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",
+        "multiple_signal_cutout_removed",
+        "multiple_signal_b_cutout_removed",
     }
     assert NativeFabricationCopperReceipt.model_validate_json(copper.model_dump_json()) == copper
     assert isinstance(drill.control, FabricationDrillReview)
@@ -139,6 +141,6 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     invalid_copper = copper.model_dump(mode="json")
     mutations = invalid_copper["mutated_gerber_sha256"]
     assert isinstance(mutations, dict)
-    mutations.pop("thermal_zone_region_removed")
+    mutations.pop("multiple_signal_b_cutout_removed")
     with pytest.raises(ValidationError, match="identify every reviewed Gerber mutation"):
         NativeFabricationCopperReceipt.model_validate_json(json.dumps(invalid_copper))

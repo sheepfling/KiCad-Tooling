@@ -55,6 +55,58 @@
     "status": "REVIEW",
     "terminal_count": 0
   },
+  "multiple_signal_b_cutout_removed_fault": {
+    "coordinate_origin": "absolute",
+    "findings": [
+      {
+        "code": "CROSS_NET_COPPER_CONTACT",
+        "layers": [
+          "F.Cu"
+        ],
+        "location": "F.Cu copper",
+        "message": "Exported copper geometry for RETURN contacts geometry for SIGNAL_B.",
+        "nets": [
+          "RETURN",
+          "SIGNAL_B"
+        ]
+      }
+    ],
+    "kicad_version": "10.0.0",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "primitive_count": 4,
+    "region_count": 1,
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "status": "REVIEW",
+    "terminal_count": 4
+  },
+  "multiple_signal_cutout_removed_fault": {
+    "coordinate_origin": "absolute",
+    "findings": [
+      {
+        "code": "CROSS_NET_COPPER_CONTACT",
+        "layers": [
+          "F.Cu"
+        ],
+        "location": "F.Cu copper",
+        "message": "Exported copper geometry for RETURN contacts geometry for SIGNAL.",
+        "nets": [
+          "RETURN",
+          "SIGNAL"
+        ]
+      }
+    ],
+    "kicad_version": "10.0.0",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "primitive_count": 4,
+    "region_count": 1,
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "status": "REVIEW",
+    "terminal_count": 4
+  },
   "multiple_zone_holes_control": {
     "coordinate_origin": "absolute",
     "findings": [],
@@ -93,6 +145,8 @@
   "mutated_gerber_sha256": {
     "bridge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "missing_pad": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "multiple_signal_b_cutout_removed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "multiple_signal_cutout_removed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
     "multiple_zone_holes_filled": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
     "open": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "partial_via_span": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -163,7 +217,7 @@
   },
   "reference_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "repeatable": true,
-  "schema_version": "4",
+  "schema_version": "5",
   "source_gerber_sha256": {
     "B_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

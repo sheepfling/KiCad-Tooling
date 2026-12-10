@@ -45,7 +45,7 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     receipt = NativeFabricationCopperReceipt.model_validate_json(receipt_path.read_bytes())
     result = receipt.model_dump(mode="json")
 
-    assert result["schema_version"] == "4"
+    assert result["schema_version"] == "5"
     assert result["status"] == "PASS"
     assert result["fixture"] == "pcb-return-isolation-bridged.kicad_pcb"
     assert result["via_fixture"] == "pcb-return-alternate-layer-via.kicad_pcb"
@@ -68,6 +68,8 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",
+        "multiple_signal_cutout_removed",
+        "multiple_signal_b_cutout_removed",
     }
     assert result["control"]["status"] == "MATCHED"
     assert result["control"]["terminal_count"] == 6
@@ -130,6 +132,26 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
         if finding["code"] == "CROSS_NET_COPPER_CONTACT"
     }
     assert {("RETURN", "SIGNAL"), ("RETURN", "SIGNAL_B")} <= multiple_hole_cross_nets
+    assert result["multiple_signal_cutout_removed_fault"]["status"] == "REVIEW"
+    assert result["multiple_signal_cutout_removed_fault"]["findings"] == [
+        {
+            "code": "CROSS_NET_COPPER_CONTACT",
+            "location": "F.Cu copper",
+            "message": "Exported copper geometry for RETURN contacts geometry for SIGNAL.",
+            "nets": ["RETURN", "SIGNAL"],
+            "layers": ["F.Cu"],
+        }
+    ]
+    assert result["multiple_signal_b_cutout_removed_fault"]["status"] == "REVIEW"
+    assert result["multiple_signal_b_cutout_removed_fault"]["findings"] == [
+        {
+            "code": "CROSS_NET_COPPER_CONTACT",
+            "location": "F.Cu copper",
+            "message": "Exported copper geometry for RETURN contacts geometry for SIGNAL_B.",
+            "nets": ["RETURN", "SIGNAL_B"],
+            "layers": ["F.Cu"],
+        }
+    ]
     assert "OPEN_NET_COMPONENTS" not in {
         finding["code"] for finding in result["partial_via_fault"]["findings"]
     }

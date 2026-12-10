@@ -21,6 +21,8 @@ CopperGerberMutation = Literal[
     "thermal_zone_region_removed",
     "zone_hole_filled",
     "multiple_zone_holes_filled",
+    "multiple_signal_cutout_removed",
+    "multiple_signal_b_cutout_removed",
 ]
 ArtifactDigests = Mapping[RepositoryPath, Digest]
 
@@ -28,7 +30,7 @@ ArtifactDigests = Mapping[RepositoryPath, Digest]
 class NativeFabricationCopperReceipt(StrictModel):
     """Serialized native controls, fault cases, and source identity for copper review."""
 
-    schema_version: Literal["4"]
+    schema_version: Literal["5"]
     status: Literal["PASS"]
     fixture: NonEmptyText
     fixture_sha256: Digest
@@ -76,6 +78,8 @@ class NativeFabricationCopperReceipt(StrictModel):
     zone_short_fault: FabricationCopperReview
     zone_hole_filled_fault: FabricationCopperReview
     multiple_zone_holes_filled_fault: FabricationCopperReview
+    multiple_signal_cutout_removed_fault: FabricationCopperReview
+    multiple_signal_b_cutout_removed_fault: FabricationCopperReview
 
     @model_validator(mode="after")
     def mutation_inventory_is_complete(self) -> NativeFabricationCopperReceipt:
@@ -89,6 +93,8 @@ class NativeFabricationCopperReceipt(StrictModel):
             "thermal_zone_region_removed",
             "zone_hole_filled",
             "multiple_zone_holes_filled",
+            "multiple_signal_cutout_removed",
+            "multiple_signal_b_cutout_removed",
         }
         if set(self.mutated_gerber_sha256) != expected:
             raise ValueError("Copper receipt must identify every reviewed Gerber mutation")

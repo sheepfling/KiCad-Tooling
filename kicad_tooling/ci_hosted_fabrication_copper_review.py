@@ -294,7 +294,7 @@ def fabrication_copper_review_fixture_lane(
     _require_finding(zone_short_fault, "CROSS_NET_COPPER_CONTACT")
 
     report = NativeFabricationCopperReceipt(
-        schema_version="4",
+        schema_version="5",
         status="PASS",
         fixture=_FIXTURE_NAME,
         fixture_sha256=digest(inputs / "board.kicad_pcb"),
@@ -333,6 +333,12 @@ def fabrication_copper_review_fixture_lane(
             "thermal_zone_region_removed": digest(thermal_zone_evidence.removed_gerber),
             "zone_hole_filled": digest(zone_hole_evidence.single_mutated_gerber),
             "multiple_zone_holes_filled": digest(zone_hole_evidence.multiple_mutated_gerber),
+            "multiple_signal_cutout_removed": digest(
+                zone_hole_evidence.multiple_signal_cutout_removed_gerber
+            ),
+            "multiple_signal_b_cutout_removed": digest(
+                zone_hole_evidence.multiple_signal_b_cutout_removed_gerber
+            ),
         },
         faults_keep_reference_unchanged=True,
         repeatable=True,
@@ -360,6 +366,12 @@ def fabrication_copper_review_fixture_lane(
         zone_short_fault=zone_short_fault,
         zone_hole_filled_fault=zone_hole_evidence.single_fault,
         multiple_zone_holes_filled_fault=zone_hole_evidence.multiple_fault,
+        multiple_signal_cutout_removed_fault=(
+            zone_hole_evidence.multiple_signal_cutout_removed_fault
+        ),
+        multiple_signal_b_cutout_removed_fault=(
+            zone_hole_evidence.multiple_signal_b_cutout_removed_fault
+        ),
     )
     receipt = log.directory / "fabrication-copper-review.json"
     receipt.write_text(
@@ -404,6 +416,16 @@ def fabrication_copper_review_fixture_lane(
             f.code
             for f in zone_hole_evidence.multiple_fault.findings
             if f.code == "CROSS_NET_COPPER_CONTACT"
+        ),
+        multiple_signal_cutout_removed_fault=next(
+            finding.code
+            for finding in zone_hole_evidence.multiple_signal_cutout_removed_fault.findings
+            if finding.code == "CROSS_NET_COPPER_CONTACT"
+        ),
+        multiple_signal_b_cutout_removed_fault=next(
+            finding.code
+            for finding in zone_hole_evidence.multiple_signal_b_cutout_removed_fault.findings
+            if finding.code == "CROSS_NET_COPPER_CONTACT"
         ),
         receipt=receipt.relative_to(root).as_posix(),
     )

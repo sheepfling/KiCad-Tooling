@@ -37,7 +37,9 @@ for distinct foreign-net terminals in one Gerber region. The valid control
 matches all four terminals; replacing that output region with a filled
 rectangle must localize cross-net contact to both signal nets while retaining
 the source board and D356. Exact native exports run for both pinned KiCad 10
-versions.
+versions. Two further output-only faults retain just one of the two holes;
+each must report contact to the signal pad whose clearance was removed while
+the remaining hole stays clear.
 
 The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source board on the exact KiCad 10.0.0 and

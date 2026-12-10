@@ -28,12 +28,16 @@ class NativeCopperZoneHoleEvidence:
     multiple_control: FabricationCopperReview
     single_fault: FabricationCopperReview
     multiple_fault: FabricationCopperReview
+    multiple_signal_cutout_removed_fault: FabricationCopperReview
+    multiple_signal_b_cutout_removed_fault: FabricationCopperReview
     single_artifact_hashes: dict[str, str]
     multiple_artifact_hashes: dict[str, str]
     single_d356: Path
     multiple_d356: Path
     single_mutated_gerber: Path
     multiple_mutated_gerber: Path
+    multiple_signal_cutout_removed_gerber: Path
+    multiple_signal_b_cutout_removed_gerber: Path
 
 
 def review_zone_hole_exports(
@@ -80,18 +84,65 @@ def review_zone_hole_exports(
             f"{multiple_fault.findings}"
         )
 
+    signal_cutout_path = _replace_with_one_clearance(
+        multiple_gerbers,
+        fault_directory,
+        "signal-cutout-removed",
+        left_x_nm=11_500_000,
+    )
+    signal_cutout_fault = _review(
+        _replace_gerber(multiple_gerbers, _front_copper(multiple_gerbers), signal_cutout_path),
+        multiple_d356,
+        kicad_version,
+    )
+    _require_only_cross_net_contact(signal_cutout_fault, ("RETURN", "SIGNAL"))
+
+    signal_b_cutout_path = _replace_with_one_clearance(
+        multiple_gerbers,
+        fault_directory,
+        "signal-b-cutout-removed",
+        left_x_nm=9_000_000,
+    )
+    signal_b_cutout_fault = _review(
+        _replace_gerber(multiple_gerbers, _front_copper(multiple_gerbers), signal_b_cutout_path),
+        multiple_d356,
+        kicad_version,
+    )
+    _require_only_cross_net_contact(signal_b_cutout_fault, ("RETURN", "SIGNAL_B"))
+
     return NativeCopperZoneHoleEvidence(
         single_control=single_control,
         multiple_control=multiple_control,
         single_fault=single_fault,
         multiple_fault=multiple_fault,
+        multiple_signal_cutout_removed_fault=signal_cutout_fault,
+        multiple_signal_b_cutout_removed_fault=signal_b_cutout_fault,
         single_artifact_hashes=single_hashes,
         multiple_artifact_hashes=multiple_hashes,
         single_d356=single_d356,
         multiple_d356=multiple_d356,
         single_mutated_gerber=single_fault_path,
         multiple_mutated_gerber=multiple_fault_path,
+        multiple_signal_cutout_removed_gerber=signal_cutout_path,
+        multiple_signal_b_cutout_removed_gerber=signal_b_cutout_path,
     )
+
+
+def _require_only_cross_net_contact(
+    report: FabricationCopperReview, expected_nets: tuple[str, str]
+) -> None:
+    contacts = {
+        finding.nets for finding in report.findings if finding.code == "CROSS_NET_COPPER_CONTACT"
+    }
+    if (
+        report.status != "REVIEW"
+        or contacts != {expected_nets}
+        or {finding.code for finding in report.findings} != {"CROSS_NET_COPPER_CONTACT"}
+    ):
+        raise ValueError(
+            "Single-cutout removal did not isolate its expected cross-net contact: "
+            f"{report.findings}"
+        )
 
 
 def _require_control(report: FabricationCopperReview, *, terminal_count: int) -> None:
@@ -115,6 +166,31 @@ def _fill_zone_region(gerbers: tuple[Path, ...], fault_directory: Path, prefix: 
     )
     mutated = fault_directory / f"{prefix}-filled-{front_copper.name}"
     mutated.write_text(original[:start] + filled_region + original[end:], encoding="ascii")
+    return mutated
+
+
+def _replace_with_one_clearance(
+    gerbers: tuple[Path, ...],
+    fault_directory: Path,
+    prefix: str,
+    *,
+    left_x_nm: int,
+) -> Path:
+    """Replace one multi-hole zone with a rectangle retaining one pad clearance."""
+    front_copper = _front_copper(gerbers)
+    original = front_copper.read_text(encoding="ascii")
+    start = original.index("G36*\n")
+    end = original.index("G37*\n", start) + len("G37*\n")
+    right_x_nm = left_x_nm + 2_000_000
+    region = (
+        "G36*\nX0Y0D02*\nG01*\nX20000000Y0D01*\n"
+        "X20000000Y-10000000D01*\nX0Y-10000000D01*\nX0Y-4000000D01*\n"
+        f"X{left_x_nm}Y-4000000D01*\nX{left_x_nm}Y-6000000D01*\n"
+        f"X{right_x_nm}Y-6000000D01*\nX{right_x_nm}Y-4000000D01*\n"
+        f"X{left_x_nm}Y-4000000D01*\nX0Y-4000000D01*\nX0Y0D01*\nG37*\n"
+    )
+    mutated = fault_directory / f"{prefix}-{front_copper.name}"
+    mutated.write_text(original[:start] + region + original[end:], encoding="ascii")
     return mutated
 
 

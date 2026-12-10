@@ -769,6 +769,14 @@ standalone parity work when it closes a demonstrated feature regression.
   passes 38 tests and the exact pinned KiCad 10.0.0/10.0.5 Docker lane passes
   both versions. This verifies copper connectivity within the parser profile,
   not thermal performance or spoke adequacy.
+- **LINT-368 extension verified — Localize each missing zone clearance
+  independently (2026-12-10):** The multi-hole native control now has two
+  output-only fault mutations. Each replacement retains one synthetic
+  clearance and fills the other; the report must identify only the pad whose
+  clearance was removed, respectively `RETURN`/`SIGNAL` and
+  `RETURN`/`SIGNAL_B`, while the retained hole stays clear. The all-filled
+  fault still reports both contacts. Both exact KiCad 10.0.0 and 10.0.5 lanes
+  pass, with the unchanged native board and D356 reference.
 - **LINT-368 receipt schema guard (2026-12-10):** Native copper and drill
   fixture receipts now use strict typed models. The architecture regression
   checks JSON round-trips and rejects a copper receipt that omits a reviewed
@@ -20579,13 +20587,14 @@ acceptance threads while new lint features proceed:
 - **Zone and input-capture extension (2026-12-10):** The native synthetic zone
   control exports one solid-connected, explicitly closed linear contour. Unit
   and Docker cases cover the intact zone, output-only removal (same-net open),
-  and output-only wrong-net attribution (cross-net contact). Unit tests reject
-  a self-intersecting contour; native Docker exports of the thermal-relief
-  fixture must remain `UNSUPPORTED_EVIDENCE` on both KiCad versions. A
+  and output-only wrong-net attribution (cross-net contact). At this earlier
+  milestone, unit tests reject a self-intersecting contour and native Docker
+  exports of the thermal-relief fixture remain `UNSUPPORTED_EVIDENCE`; the
+  later multi-hole/thermal extension above supersedes that boundary. A
   separately captured source snapshot feeds the Gerber,
   Excellon, and IPC-D-356 parsers and supplies the hashes written into the
   release receipt; source verification rejects changed bytes, file identity, or
-  selected input inventory. Thermal/self-touching contours remain `REVIEW`.
+  selected input inventory.
   The scoped CI and native results are recorded below.
 - **Zone/capture acceptance (local, 2026-12-10):** The focused package runner
   passed 57 tests and 11 parity subtests, including the exact KiCad 10.0.0 and
@@ -20601,14 +20610,17 @@ acceptance threads while new lint features proceed:
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative
   image and step-and-repeat support. The first-party analyzer does not adopt
-  that runtime; its own support boundary is exact circular-flash/straight-stroke
-  geometry plus simple single-contour linear regions, with holes, thermal
-  self-touching contours, and other unsupported commands returned as `REVIEW`.
-  Do not promote results to a blocking gate until broad plane fills, arcs,
-  non-circular apertures, negative image behavior, and real-board false-result
-  limits have independent controls. Defer broader support if source-bound
-  release generation and hashes already rule out the artifact mutation class in
-  the intended workflow or if added geometry introduces material false results.
+  that runtime; its current support boundary is exact circular-flash and
+  straight-stroke geometry plus closed linear regions with bounded, disjoint
+  cut-in holes. Polygonal thermal relief is accepted when it meets that same
+  profile; neither case establishes thermal adequacy. Regions with arcs,
+  touching or nested holes, ambiguous cut-in trees, and other unsupported
+  commands remain `REVIEW`. Do not promote results to a blocking gate until
+  broad plane fills, arcs, non-circular apertures, negative image behavior, and
+  real-board false-result limits have independent controls. Defer broader
+  support if source-bound release generation and hashes already rule out the
+  artifact mutation class in the intended workflow or if added geometry
+  introduces material false results.
 - **Input boundary:** The trial uses only a synthetic fixture already owned by
   this tooling repository and generated native outputs. No customer or private
   project source was used or stored.
