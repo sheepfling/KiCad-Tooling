@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -177,8 +178,36 @@ def fabrication_drill_review_fixture_lane(
             f"{unexpected_unplated_fault.findings}"
         )
 
+    wrong_size_pth = fault_directory / f"wrong-size-{pth_first.name}"
+    wrong_size_pth.write_text(_replace_first_tool_diameter(original, "0.600"), encoding="ascii")
+    plated_size_fault = review_plated_drill_locations(
+        d356,
+        (wrong_size_pth, npth_first),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in plated_size_fault.findings) != ("DRILL_SIZE_MISMATCH",):
+        raise ValueError(
+            f"Native plated drill-size fault was not localized: {plated_size_fault.findings}"
+        )
+
+    wrong_size_npth = fault_directory / f"wrong-size-{npth_first.name}"
+    wrong_size_npth.write_text(
+        _replace_first_tool_diameter(original_npth, "0.800"), encoding="ascii"
+    )
+    unplated_size_fault = review_plated_drill_locations(
+        d356,
+        (pth_first, wrong_size_npth),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in unplated_size_fault.findings) != ("DRILL_SIZE_MISMATCH",):
+        raise ValueError(
+            f"Native NPTH drill-size fault was not localized: {unplated_size_fault.findings}"
+        )
+
     report: dict[str, Any] = {
-        "schema_version": "2",
+        "schema_version": "3",
         "status": "PASS",
         "fixture": "fabrication-drill-review-board-with-npth",
         "kicad_version": kicad_version,
@@ -191,6 +220,8 @@ def fabrication_drill_review_fixture_lane(
         "unplated_fault": unplated_fault.model_dump(mode="json"),
         "unexpected_plated_fault": unexpected_plated_fault.model_dump(mode="json"),
         "unexpected_unplated_fault": unexpected_unplated_fault.model_dump(mode="json"),
+        "plated_size_fault": plated_size_fault.model_dump(mode="json"),
+        "unplated_size_fault": unplated_size_fault.model_dump(mode="json"),
     }
     receipt = log.directory / "fabrication-drill-review.json"
     receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -203,6 +234,8 @@ def fabrication_drill_review_fixture_lane(
         unplated_fault=unplated_fault.findings[0].code,
         unexpected_plated_fault=unexpected_plated_fault.findings[0].code,
         unexpected_unplated_fault=unexpected_unplated_fault.findings[0].code,
+        plated_size_fault=plated_size_fault.findings[0].code,
+        unplated_size_fault=unplated_size_fault.findings[0].code,
         repeatable=str(repeatable).lower(),
         receipt=receipt.relative_to(root).as_posix(),
     )
@@ -225,6 +258,17 @@ def _drill_file(directory: Path, plating: str, hole_type: str) -> Path:
     if len(matches) != 1:
         raise ValueError(f"Expected one {plating} {hole_type} output, found {len(matches)}")
     return matches[0]
+
+
+def _replace_first_tool_diameter(contents: str, diameter: str) -> str:
+    lines = contents.splitlines()
+    for index, line in enumerate(lines):
+        match = re.fullmatch(r"T(?P<tool>\d+)C\d+(?:\.\d+)?", line)
+        if match is None:
+            continue
+        lines[index] = f"T{match.group('tool')}C{diameter}"
+        return "\n".join(lines) + "\n"
+    raise ValueError("Native drill output has no supported Excellon tool definition")
 
 
 def _normalized_artifact_hashes(directory: Path) -> dict[str, str]:

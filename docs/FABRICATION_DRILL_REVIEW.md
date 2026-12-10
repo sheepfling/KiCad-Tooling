@@ -1,9 +1,9 @@
-# Fabrication plated drill review
+# Fabrication drill review
 
 The native release export can optionally compare plated and non-plated drill
 locations in KiCad's IPC-D-356 netlist and Excellon drill output. This narrow
-deterministic check is intended to surface a missing or unexpected drill hit in
-the files generated for the same committed board source.
+deterministic check is intended to surface missing or unexpected drill hits and
+tool-size differences in files generated for the same committed board source.
 
 Enable it in the project's `project.json` under `release_exports`:
 
@@ -27,11 +27,19 @@ tolerance to account for IPC-D-356's 0.0001 inch coordinate rounding. A mechanic
 drill field is not treated as a hole. Unrecognized file-function records, inconsistent plating
 fields, and drilled surface records remain `REVIEW` evidence gaps.
 
-`MATCHED` means all supported plated and unplated drill locations correspond
-within that tolerance. `REVIEW` identifies a missing or unexpected location,
-unsupported coordinates, or missing evidence. The result stays review-only and
-does not change the export status. KiCad artifact hashes and source identity are
-retained with the report, and later release verification reruns the same
+For location matches, the check also compares the IPC-D-356 hole diameter with the selected
+Excellon tool diameter. KiCad writes the D356 drill size in 0.0001-inch increments (2,540 nm), so
+the comparison allows half of that increment (1,270 nm) plus half of the last printed Excellon
+metric decimal place. KiCad's metric Excellon output uses three decimal places, giving a 1,770 nm
+tolerance for the validated images. Findings retain both diameters and the applied tolerance in
+nanometers. The [KiCad D356 exporter source][kicad-d356-export] and
+[Excellon writer source][kicad-excellon-writer] show those size encodings and output precision.
+
+`MATCHED` means all supported plated and unplated drill locations and diameters
+correspond within their respective quantization tolerances. `REVIEW` identifies a missing or
+unexpected location, a drill-size mismatch, unsupported coordinates, or missing evidence. The
+result stays review-only and does not change the export status. KiCad artifact hashes and source
+identity are retained with the report, and later release verification reruns the same
 comparison from those hashed outputs. Release readiness carries `REVIEW`
 results as non-blocking `review_candidates`, so a clean export does not hide
 them from the release summary. The report's `matched_location_count` totals
@@ -55,6 +63,9 @@ The regression suite uses only small tooling-owned synthetic text fixtures (see
 the [fixture notes](../tests/fixtures/fabrication-drill-review/README.md)). The
 native lane regenerates the IPC-D-356, plated drill, and non-plated drill outputs
 from a tooling-owned synthetic board in the exact pinned KiCad 10.0.0 and 10.0.5
-images, then checks repeatability, an intact control, and separate plated and
-non-plated omitted-hit and unexpected-hit faults. Faults change only a copied
-Excellon output; the source board and IPC-D-356 reference remain unchanged.
+images, then checks repeatability, an intact control, omitted and unexpected hits, and plated and
+non-plated tool-size mismatch faults. Faults change only a copied Excellon output; the source board
+and IPC-D-356 reference remain unchanged.
+
+[kicad-d356-export]: https://gitlab.com/kicad/code/kicad/-/blob/10.0.5/pcbnew/exporters/export_d356.cpp
+[kicad-excellon-writer]: https://gitlab.com/kicad/code/kicad/-/blob/c90d9b7ebe889a18b8142d89fb4a0b2ea3da6973/pcbnew/exporters/gendrill_Excellon_writer.cpp

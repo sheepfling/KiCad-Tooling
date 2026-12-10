@@ -42,7 +42,7 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     )
     result = json.loads(receipt_path.read_text(encoding="utf-8"))
 
-    assert result["schema_version"] == "2"
+    assert result["schema_version"] == "3"
     assert result["status"] == "PASS"
     assert result["fixture"] == "fabrication-drill-review-board-with-npth"
     assert result["kicad_version"] == version
@@ -66,3 +66,17 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     assert [finding["code"] for finding in result["unexpected_unplated_fault"]["findings"]] == [
         "UNEXPECTED_UNPLATED_DRILL"
     ]
+    assert result["plated_size_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["plated_size_fault"]["findings"]] == [
+        "DRILL_SIZE_MISMATCH"
+    ]
+    assert result["plated_size_fault"]["findings"][0]["d356_drill_diameter_nm"] == 299720
+    assert result["plated_size_fault"]["findings"][0]["excellon_tool_diameter_nm"] == 600000
+    assert result["plated_size_fault"]["findings"][0]["diameter_tolerance_nm"] == 1770
+    assert result["unplated_size_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["unplated_size_fault"]["findings"]] == [
+        "DRILL_SIZE_MISMATCH"
+    ]
+    assert result["unplated_size_fault"]["findings"][0]["d356_drill_diameter_nm"] == 1000760
+    assert result["unplated_size_fault"]["findings"][0]["excellon_tool_diameter_nm"] == 800000
+    assert result["unplated_size_fault"]["findings"][0]["diameter_tolerance_nm"] == 1770

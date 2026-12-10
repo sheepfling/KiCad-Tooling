@@ -15,14 +15,46 @@ class FabricationDrillFinding(StrictModel):
         "UNEXPECTED_PLATED_DRILL",
         "MISSING_UNPLATED_DRILL",
         "UNEXPECTED_UNPLATED_DRILL",
+        "DRILL_SIZE_MISMATCH",
         "UNSUPPORTED_EVIDENCE",
     ]
     location: NonEmptyText
     message: NonEmptyText
+    d356_drill_diameter_nm: NonNegativeCount | None = None
+    excellon_tool_diameter_nm: NonNegativeCount | None = None
+    diameter_tolerance_nm: NonNegativeCount | None = None
+
+    @model_validator(mode="after")
+    def size_evidence_matches_code(self) -> FabricationDrillFinding:
+        values = (
+            self.d356_drill_diameter_nm,
+            self.excellon_tool_diameter_nm,
+            self.diameter_tolerance_nm,
+        )
+        if self.code == "DRILL_SIZE_MISMATCH":
+            if (
+                self.d356_drill_diameter_nm is None
+                or self.excellon_tool_diameter_nm is None
+                or self.diameter_tolerance_nm is None
+            ):
+                raise ValueError("Drill-size mismatch needs both diameters and its tolerance")
+            if (
+                self.d356_drill_diameter_nm <= 0
+                or self.excellon_tool_diameter_nm <= 0
+                or self.diameter_tolerance_nm <= 0
+            ):
+                raise ValueError("Drill-size evidence needs positive diameters and tolerance")
+            if abs(self.d356_drill_diameter_nm - self.excellon_tool_diameter_nm) <= (
+                self.diameter_tolerance_nm
+            ):
+                raise ValueError("Drill-size mismatch must exceed its recorded tolerance")
+        elif any(value is not None for value in values):
+            raise ValueError("Only drill-size findings can carry diameter comparison evidence")
+        return self
 
 
 class FabricationDrillReview(StrictModel):
-    """Review supported plated and unplated drill centers against IPC-D-356."""
+    """Review supported plated and unplated drill locations and sizes."""
 
     status: Literal["MATCHED", "REVIEW"]
     kicad_version: NonEmptyText

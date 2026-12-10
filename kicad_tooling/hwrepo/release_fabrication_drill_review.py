@@ -12,11 +12,16 @@ from .release_fabrication_models import FabricationDrillFinding, FabricationDril
 
 SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
 _D356_COORDINATE = re.compile(r"X([+-]\d{6})Y([+-]\d{6})")
-_D356_HOLE = re.compile(r"D\d{4}(?P<plating>[PU])")
+_D356_HOLE = re.compile(r"D(?P<diameter>\d{4})(?P<plating>[PU])")
 _EXCELLON_HIT = re.compile(
     r"^X(?P<x>[+-]?(?:\d+(?:\.\d*)?|\.\d+))Y(?P<y>[+-]?(?:\d+(?:\.\d*)?|\.\d+))$"
 )
 _TOLERANCE_NM = 5_000
+_D356_DIAMETER_QUANTUM_NM = 2_540
+_D356_DIAMETER_ROUNDING_NM = _D356_DIAMETER_QUANTUM_NM // 2
+
+_Point = tuple[int, int]
+_ExcellonTool = tuple[int, int]
 
 
 def review_plated_drill_locations(
@@ -27,7 +32,7 @@ def review_plated_drill_locations(
     coordinate_origin: Literal["absolute", "plot"],
     assembly_variant: str | None = None,
 ) -> FabricationDrillReview:
-    """Return a non-blocking review of the supported IPC and Excellon subset."""
+    """Review supported IPC-D-356 drill locations and sizes against Excellon."""
     if kicad_version not in SUPPORTED_KICAD_VERSIONS:
         return _unsupported(
             kicad_version,
@@ -68,12 +73,12 @@ def review_plated_drill_locations(
                 netlist_count=len(netlist_plated),
                 netlist_unplated_count=len(netlist_unplated),
             )
-        plated_drill_hits: set[tuple[int, int]] = set()
+        plated_drill_hits: dict[_Point, _ExcellonTool] = {}
         for path in plated_files:
-            plated_drill_hits.update(_parse_excellon_hits(path))
-        unplated_drill_hits: set[tuple[int, int]] = set()
+            _merge_drill_hits(plated_drill_hits, _parse_excellon_drills(path), path.name)
+        unplated_drill_hits: dict[_Point, _ExcellonTool] = {}
         for path in unplated_files:
-            unplated_drill_hits.update(_parse_excellon_hits(path))
+            _merge_drill_hits(unplated_drill_hits, _parse_excellon_drills(path), path.name)
     except OSError as exc:
         return _unsupported(
             kicad_version,
@@ -92,7 +97,7 @@ def review_plated_drill_locations(
     if netlist_unplated and not unplated_files:
         missing_unplated_evidence = True
         missing_unplated = ()
-        matched_unplated = 0
+        matched_unplated = ()
     else:
         missing_unplated_evidence = False
     if (
@@ -138,6 +143,10 @@ def review_plated_drill_locations(
         )
         for point in unexpected_unplated
     )
+    findings.extend(_size_mismatch_findings(netlist_plated, plated_drill_hits, matched_plated))
+    findings.extend(
+        _size_mismatch_findings(netlist_unplated, unplated_drill_hits, matched_unplated)
+    )
     if missing_unplated_evidence:
         findings.append(
             FabricationDrillFinding(
@@ -158,22 +167,22 @@ def review_plated_drill_locations(
         plated_drill_hit_count=len(plated_drill_hits),
         netlist_unplated_location_count=len(netlist_unplated),
         unplated_drill_hit_count=len(unplated_drill_hits),
-        matched_location_count=matched_plated + matched_unplated,
+        matched_location_count=len(matched_plated) + len(matched_unplated),
         findings=tuple(findings),
     )
 
 
 def _parse_d356_drill_locations(
     path: Path,
-) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+) -> tuple[dict[_Point, int], dict[_Point, int]]:
     try:
         lines = path.read_text(encoding="ascii").splitlines()
     except UnicodeError as exc:
         raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
     if "P  CODE 00" not in lines or "P  UNITS CUST 0" not in lines:
         raise ValueError("IPC-D-356 header is outside the supported KiCad 10 format")
-    plated_points: set[tuple[int, int]] = set()
-    unplated_points: set[tuple[int, int]] = set()
+    plated_points: dict[_Point, int] = {}
+    unplated_points: dict[_Point, int] = {}
     terminal = False
     for line_number, line in enumerate(lines, start=1):
         if line.startswith("999"):
@@ -206,10 +215,13 @@ def _parse_d356_drill_locations(
                 )
             # KiCad 10 emits these coordinates in 0.0001 inch units.
             point = (int(match.group(1)) * 2_540, int(match.group(2)) * 2_540)
+            diameter_nm = int(hole.group("diameter")) * _D356_DIAMETER_QUANTUM_NM
+            if diameter_nm <= 0:
+                raise ValueError(f"IPC-D-356 drill at line {line_number} has a zero diameter")
             if record == "317":
-                plated_points.add(point)
+                _record_d356_diameter(plated_points, point, diameter_nm, line_number)
             else:
-                unplated_points.add(point)
+                _record_d356_diameter(unplated_points, point, diameter_nm, line_number)
         else:
             raise ValueError(f"IPC-D-356 record {record!r} at line {line_number} is unsupported")
     if not terminal:
@@ -238,7 +250,18 @@ def _drill_file_kind(path: Path) -> Literal["plated", "unplated"] | None:
     return None
 
 
-def _parse_excellon_hits(path: Path) -> set[tuple[int, int]]:
+def _record_d356_diameter(
+    locations: dict[_Point, int], point: _Point, diameter_nm: int, line_number: int
+) -> None:
+    previous = locations.get(point)
+    if previous is not None and previous != diameter_nm:
+        raise ValueError(
+            f"IPC-D-356 drill records at line {line_number} give one location conflicting sizes"
+        )
+    locations[point] = diameter_nm
+
+
+def _parse_excellon_drills(path: Path) -> dict[_Point, _ExcellonTool]:
     lines = path.read_text(encoding="ascii").splitlines()
     format_header = next((line for line in lines if "FORMAT=" in line), "")
     if (
@@ -252,9 +275,9 @@ def _parse_excellon_hits(path: Path) -> set[tuple[int, int]]:
         or any(line in {"G91", "INCH", "ICI,ON"} for line in lines)
     ):
         raise ValueError(f"Drill file {path.name} is outside the supported absolute metric format")
-    hits: set[tuple[int, int]] = set()
-    defined_tools: set[str] = set()
-    active_tool: str | None = None
+    hits: dict[_Point, _ExcellonTool] = {}
+    defined_tools: dict[str, _ExcellonTool] = {}
+    active_tool: _ExcellonTool | None = None
     in_tool_table = True
     for line_number, raw_line in enumerate(lines, start=1):
         line = raw_line.strip()
@@ -268,7 +291,23 @@ def _parse_excellon_hits(path: Path) -> set[tuple[int, int]]:
                 raise ValueError(
                     f"Drill file {path.name} has an unsupported tool at line {line_number}"
                 )
-            defined_tools.add(tool_match.group("tool"))
+            diameter_text = tool_match.group("diameter")
+            diameter_nm = _millimeters_to_nm(Decimal(diameter_text))
+            if diameter_nm <= 0:
+                raise ValueError(
+                    f"Drill file {path.name} has a zero-diameter tool at line {line_number}"
+                )
+            tool = (
+                diameter_nm,
+                _millimeter_rounding_tolerance_nm(diameter_text),
+            )
+            tool_number = tool_match.group("tool")
+            previous_tool = defined_tools.get(tool_number)
+            if previous_tool is not None and previous_tool != tool:
+                raise ValueError(
+                    f"Drill file {path.name} redefines tool {tool_number} at line {line_number}"
+                )
+            defined_tools[tool_number] = tool
             continue
         if line.startswith("T"):
             tool_match = re.fullmatch(r"T(?P<tool>\d+)", line)
@@ -276,7 +315,7 @@ def _parse_excellon_hits(path: Path) -> set[tuple[int, int]]:
                 raise ValueError(
                     f"Drill file {path.name} selects an undefined tool at line {line_number}"
                 )
-            active_tool = tool_match.group("tool")
+            active_tool = defined_tools[tool_match.group("tool")]
             continue
         if "G85" in line or line.startswith(("G00", "G01", "M15", "M16")):
             raise ValueError(f"Drill file {path.name} uses a slot or routed-hole command")
@@ -289,15 +328,27 @@ def _parse_excellon_hits(path: Path) -> set[tuple[int, int]]:
             raise ValueError(f"Drill file {path.name} has a hit before selecting a drill tool")
         x_nm = _millimeters_to_nm(Decimal(match.group("x")))
         y_nm = _millimeters_to_nm(Decimal(match.group("y")))
-        hits.add((x_nm, y_nm))
+        point = (x_nm, y_nm)
+        previous_hit = hits.get(point)
+        if previous_hit is not None and previous_hit != active_tool:
+            raise ValueError(f"Drill file {path.name} gives one location conflicting tool sizes")
+        hits[point] = active_tool
     return hits
+
+
+def _millimeter_rounding_tolerance_nm(value: str) -> int:
+    decimal_places = len(value.partition(".")[2])
+    if decimal_places >= 6:
+        return 1
+    resolution_nm = 10 ** (6 - decimal_places)
+    return (resolution_nm + 1) // 2
 
 
 def _millimeters_to_nm(value: Decimal) -> int:
     scaled = value * Decimal(1_000_000)
     integral = scaled.to_integral_value()
     if scaled != integral:
-        raise ValueError("Drill coordinates have precision finer than one nanometer")
+        raise ValueError("Excellon drill values have precision finer than one nanometer")
     return int(integral)
 
 
@@ -328,15 +379,62 @@ def _assign_nearby_drill(
 
 
 def _compare_locations(
-    netlist_points: set[tuple[int, int]], drill_hits: set[tuple[int, int]]
-) -> tuple[tuple[tuple[int, int], ...], tuple[tuple[int, int], ...], int]:
-    matched_drills: dict[tuple[int, int], tuple[int, int]] = {}
-    missing: list[tuple[int, int]] = []
+    netlist_points: dict[_Point, int], drill_hits: dict[_Point, _ExcellonTool]
+) -> tuple[tuple[_Point, ...], tuple[_Point, ...], tuple[tuple[_Point, _Point], ...]]:
+    drill_points = set(drill_hits)
+    matched_drills: dict[_Point, _Point] = {}
+    missing: list[_Point] = []
     for point in sorted(netlist_points):
-        if not _assign_nearby_drill(point, drill_hits, matched_drills, set()):
+        if not _assign_nearby_drill(point, drill_points, matched_drills, set()):
             missing.append(point)
-    unexpected = tuple(sorted(drill_hits - set(matched_drills)))
-    return tuple(missing), unexpected, len(matched_drills)
+    unexpected = tuple(sorted(drill_points - set(matched_drills)))
+    matches = tuple(
+        sorted(
+            (netlist_point, drill_point) for drill_point, netlist_point in matched_drills.items()
+        )
+    )
+    return tuple(missing), unexpected, matches
+
+
+def _merge_drill_hits(
+    destination: dict[_Point, _ExcellonTool],
+    incoming: dict[_Point, _ExcellonTool],
+    file_name: str,
+) -> None:
+    for point, tool in incoming.items():
+        previous = destination.get(point)
+        if previous is not None and previous != tool:
+            raise ValueError(f"Drill file {file_name} conflicts with another tool at one location")
+        destination[point] = tool
+
+
+def _size_mismatch_findings(
+    netlist_points: dict[_Point, int],
+    drill_hits: dict[_Point, _ExcellonTool],
+    matches: tuple[tuple[_Point, _Point], ...],
+) -> tuple[FabricationDrillFinding, ...]:
+    findings: list[FabricationDrillFinding] = []
+    for netlist_point, drill_point in matches:
+        d356_diameter_nm = netlist_points[netlist_point]
+        excellon_diameter_nm, excellon_tolerance_nm = drill_hits[drill_point]
+        tolerance_nm = _D356_DIAMETER_ROUNDING_NM + excellon_tolerance_nm
+        if abs(d356_diameter_nm - excellon_diameter_nm) <= tolerance_nm:
+            continue
+        findings.append(
+            FabricationDrillFinding(
+                code="DRILL_SIZE_MISMATCH",
+                location=_format_location(netlist_point),
+                message=(
+                    f"IPC-D-356 drill diameter {d356_diameter_nm} nm differs from Excellon "
+                    f"tool diameter {excellon_diameter_nm} nm by more than the {tolerance_nm} nm "
+                    "quantization tolerance."
+                ),
+                d356_drill_diameter_nm=d356_diameter_nm,
+                excellon_tool_diameter_nm=excellon_diameter_nm,
+                diameter_tolerance_nm=tolerance_nm,
+            )
+        )
+    return tuple(findings)
 
 
 def _format_location(point: tuple[int, int]) -> str:

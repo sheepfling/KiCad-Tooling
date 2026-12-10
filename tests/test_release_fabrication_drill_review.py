@@ -118,6 +118,88 @@ def test_unlisted_nonplated_drill_hit_is_a_localized_review_candidate(tmp_path: 
     assert report.findings[0].location == "(30.000000, -20.000000) mm"
 
 
+@pytest.mark.parametrize(
+    ("source", "old_tool", "new_tool", "expected_nm", "actual_nm"),
+    (
+        (_PTH, "T1C0.300", "T1C0.302", 299_720, 302_000),
+        (_NPTH, "T1C1.000", "T1C1.003", 1_000_760, 1_003_000),
+    ),
+)
+def test_drill_tool_size_mismatch_is_a_typed_review_candidate(
+    tmp_path: Path,
+    source: Path,
+    old_tool: str,
+    new_tool: str,
+    expected_nm: int,
+    actual_nm: int,
+) -> None:
+    pth = tmp_path / "board-PTH.drl"
+    npth = tmp_path / "board-NPTH.drl"
+    pth.write_text(_PTH.read_text(encoding="ascii"), encoding="ascii")
+    npth_text = _NPTH.read_text(encoding="ascii")
+    npth.write_text(npth_text, encoding="ascii")
+    if source == _PTH:
+        original = _PTH.read_text(encoding="ascii")
+        changed = original.replace(old_tool, new_tool)
+        assert changed != original
+        pth.write_text(changed, encoding="ascii")
+    else:
+        changed = npth_text.replace(old_tool, new_tool)
+        assert changed != npth_text
+        npth.write_text(changed, encoding="ascii")
+
+    report = review_plated_drill_locations(
+        _D356,
+        (pth, npth),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["DRILL_SIZE_MISMATCH"], report.findings
+    finding = report.findings[0]
+    assert finding.d356_drill_diameter_nm == expected_nm
+    assert finding.excellon_tool_diameter_nm == actual_nm
+    assert finding.diameter_tolerance_nm == 1_770
+    assert type(report).model_validate_json(report.model_dump_json()) == report
+
+
+@pytest.mark.parametrize("tool", ("T1C0.301", "T1C0.30"))
+def test_drill_size_quantization_stays_within_review_tolerance(tmp_path: Path, tool: str) -> None:
+    drill = tmp_path / "rounded-PTH.drl"
+    drill.write_text(_PTH.read_text(encoding="ascii").replace("T1C0.300", tool), encoding="ascii")
+
+    report = review_plated_drill_locations(
+        _D356,
+        (drill, _NPTH),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "MATCHED"
+    assert report.findings == ()
+
+
+def test_conflicting_drill_sizes_at_one_d356_location_stay_review_only(
+    tmp_path: Path,
+) -> None:
+    netlist = tmp_path / "conflicting-hole-sizes.d356"
+    original = _D356.read_text(encoding="ascii")
+    extra = "317RETURN           VIA        MD0218PA00X+003937Y-001969X0315Y0000R000S3\n"
+    netlist.write_text(original.replace("999\n", extra + "999\n"), encoding="ascii")
+
+    report = review_plated_drill_locations(
+        netlist,
+        (_PTH, _NPTH),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "conflicting sizes" in report.findings[0].message
+
+
 def test_board_without_nonplated_holes_does_not_need_an_npth_file(tmp_path: Path) -> None:
     netlist = tmp_path / "no-npth.d356"
     netlist.write_text(

@@ -6,6 +6,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from kicad_tooling.hwrepo import (
     models,
@@ -13,6 +14,7 @@ from kicad_tooling.hwrepo import (
     release_report_models,
 )
 from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
+from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillFinding
 
 pytestmark = pytest.mark.architecture
 
@@ -130,3 +132,31 @@ def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
         models.ReleaseReadinessReport.model_validate_json(readiness.model_dump_json()) == readiness
     )
     assert models.ReleasePackageReport.model_validate_json(package.model_dump_json()) == package
+
+
+def test_drill_size_mismatch_requires_complete_typed_evidence() -> None:
+    finding = FabricationDrillFinding(
+        code="DRILL_SIZE_MISMATCH",
+        location="(9.999980, -5.001260) mm",
+        message="The IPC and Excellon tool diameters differ.",
+        d356_drill_diameter_nm=299_720,
+        excellon_tool_diameter_nm=302_000,
+        diameter_tolerance_nm=1_770,
+    )
+    restored = FabricationDrillFinding.model_validate_json(finding.model_dump_json())
+
+    assert restored == finding
+    with pytest.raises(ValidationError, match="needs both diameters"):
+        FabricationDrillFinding(
+            code="DRILL_SIZE_MISMATCH",
+            location="(0, 0) mm",
+            message="incomplete comparison",
+            d356_drill_diameter_nm=299_720,
+        )
+    with pytest.raises(ValidationError, match="Only drill-size findings"):
+        FabricationDrillFinding(
+            code="MISSING_PLATED_DRILL",
+            location="(0, 0) mm",
+            message="missing drill",
+            d356_drill_diameter_nm=299_720,
+        )
