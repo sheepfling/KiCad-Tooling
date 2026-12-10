@@ -734,16 +734,28 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-368 extension verified — Add bounded solid-zone geometry and
+- **LINT-368 base extension verified — Add bounded solid-zone geometry and
   single-capture evidence hashing (2026-12-10):** A tooling-owned KiCad 10
   synthetic zone exports as one closed, simple linear contour and connects two
   D356 terminals. The parser accepts only this bounded region profile;
   output-only removal and wrong-net mutations are covered on both supported
   native versions. Copper, drill, and D356 parsers consume one captured byte
   snapshot, with receipt hashes tied to that snapshot and file identity checked
-  after review. Thermal/self-touching contours, arcs, holes, and multiple
-  contours remain `REVIEW`. The scoped package runner and both exact-version
-  Docker lanes pass; two additional capture-pipeline mutation tests also pass.
+  after review. At this milestone, thermal/self-touching contours, arcs, holes,
+  and multiple contours returned `REVIEW`; the following extension adds one
+  narrower supported hole profile.
+- **LINT-368 extension verified — Bound one simple zone cut-in hole
+  (2026-12-10):** The accepted profile includes a single horizontal or vertical
+  cut-in hole whose closed linear contour is strictly contained and whose duplicated cut
+  segment touches each contour only at an endpoint. A tooling-owned board with
+  a foreign-net terminal inside the zone is the valid control; filling the
+  hole in output-only Gerber evidence must report `CROSS_NET_COPPER_CONTACT`
+  while retaining the original D356. Pure geometry tests cover containment,
+  boundaries, strokes, invalid cut-ins, and a separate region inside the hole.
+  The focused parser/service/receipt selection passed 33 tests with the two
+  opt-in native cases skipped; the digest-pinned Docker lane then passed both
+  KiCad 10.0.0 and 10.0.5. Multiple/ambiguous holes, arcs, thermal relief, and
+  other self-touching contours remain `REVIEW`.
 - **LINT-368 receipt schema guard (2026-12-10):** Native copper and drill
   fixture receipts now use strict typed models. The architecture regression
   checks JSON round-trips and rejects a copper receipt that omits a reviewed
@@ -20459,14 +20471,15 @@ acceptance threads while new lint features proceed:
   geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
   straight circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at most
-  512 vertices. It reports missing D356 pad flashes, disconnected same-net
+  512 vertices, including one bounded horizontal or vertical cut-in hole. It
+  reports missing D356 pad flashes, disconnected same-net
   components, cross-net copper contact, and unlisted copper nets. Export,
   verification, and parsers consume captured fabrication bytes; receipt
   artifact hashes come from those same bytes, with file identity and input
   inventory rechecked after review.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Regions with arcs, holes,
-  multiple contours, or self-intersection, clear polarity, non-circular
+  pad flashes on every selected copper layer. Regions with arcs, multiple or
+  ambiguous holes, multiple contours, or self-intersection, clear polarity, non-circular
   apertures, incomplete stacks, assembly variants, and partial plated-via spans
   remain `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
@@ -20477,6 +20490,7 @@ acceptance threads while new lint features proceed:
   bridge between nets; missing pad copper;
   connected plated through-via control; partial-via-span REVIEW control;
   simple solid-zone control; removed-zone open; wrong-net-zone contact;
+  foreign-net pad inside a zone-hole control and output-only filled-hole fault;
   unsupported thermal/self-touching contour; mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports

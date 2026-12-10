@@ -23,6 +23,7 @@ from kicad_tooling.release import format_text
 pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 _FIXTURES = Path(__file__).parent / "fixtures/fabrication-copper-review"
+_ZONE_HOLE = _FIXTURES / "zone-hole"
 
 
 def _review(
@@ -149,6 +150,42 @@ def test_solid_connected_native_zone_matches_both_d356_terminals() -> None:
     assert report.primitive_count == 2
     assert report.region_count == 1
     assert report.findings == ()
+
+
+def test_native_cut_in_zone_hole_matches_foreign_net_terminal() -> None:
+    report = _review(
+        _ZONE_HOLE / "board-F_Cu.gbr",
+        _ZONE_HOLE / "board-B_Cu.gbr",
+        _ZONE_HOLE / "board.d356",
+    )
+
+    assert report.status == "MATCHED"
+    assert report.terminal_count == 3
+    assert report.primitive_count == 3
+    assert report.region_count == 1
+    assert report.findings == ()
+
+
+def test_filling_native_cut_in_zone_hole_reports_cross_net_contact(tmp_path: Path) -> None:
+    fcu, bcu, d356 = _copy_fixture(tmp_path, _ZONE_HOLE)
+    original = fcu.read_text(encoding="ascii")
+    region_start = original.index("G36*\n")
+    region_end = original.index("G37*\n", region_start) + len("G37*\n")
+    filled_region = (
+        "G36*\nX0Y0D02*\nG01*\nX20000000Y0D01*\n"
+        "X20000000Y-10000000D01*\nX0Y-10000000D01*\nX0Y0D01*\nG37*\n"
+    )
+    mutated = original[:region_start] + filled_region + original[region_end:]
+    assert mutated != original
+    fcu.write_text(mutated, encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+
+    cross_net = [
+        finding for finding in report.findings if finding.code == "CROSS_NET_COPPER_CONTACT"
+    ]
+    assert report.status == "REVIEW"
+    assert any(finding.nets == ("RETURN", "SIGNAL") for finding in cross_net)
 
 
 def test_removing_native_zone_reports_disconnected_same_net_pads(tmp_path: Path) -> None:

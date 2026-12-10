@@ -22,6 +22,14 @@ The native lane also exports the tooling-owned
 outside the simple-contour profile and must return `UNSUPPORTED_EVIDENCE` on
 both supported KiCad versions.
 
+The `zone-hole/` outputs come from the synthetic `zone-hole.kicad_pcb` board.
+It places a SIGNAL terminal within a RETURN zone's clearance, so KiCad emits a
+single linear cut-in hole in the copper region. The valid control must match
+all three D356 terminals while keeping the foreign-net pad out of RETURN
+copper. The native lane replaces only the F.Cu Gerber region with a filled
+rectangle; the unchanged D356 then provides the fault control for detected
+cross-net copper contact.
+
 The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source board on the exact KiCad 10.0.0 and
 10.0.5 images before applying output-only faults. No customer or private board

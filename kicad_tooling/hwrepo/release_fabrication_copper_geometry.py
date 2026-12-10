@@ -15,7 +15,7 @@ from .release_fabrication_copper_regions import (
     primitive_touches_region,
     regions_touch,
     segments_within,
-    validate_region_vertices,
+    validate_region_contours,
 )
 from .release_ipcd356 import IPCD356Record
 
@@ -137,8 +137,10 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
         if line == "G37*":
             if region_vertices is None or region_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} closes no copper region")
-            vertices = validate_region_vertices(region_vertices, path, line_number)
-            regions.append(CopperRegion(identity.layer, identity.layer_index, region_net, vertices))
+            vertices, holes = validate_region_contours(region_vertices, path, line_number)
+            regions.append(
+                CopperRegion(identity.layer, identity.layer_index, region_net, vertices, holes)
+            )
             region_vertices = None
             region_net = None
             current = None

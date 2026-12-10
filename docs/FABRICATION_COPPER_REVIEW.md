@@ -30,9 +30,11 @@ absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular pad flashes
 with `SMDPad`, `ComponentPad`, or `ViaPad` attributes, straight conductor
 strokes with circular apertures, and bounded linear copper regions. A region
-must be one explicitly closed, simple contour with at most 512 vertices. The
-review compares these shapes with IPC-D-356 `317` and `327` conductive terminal
-records.
+may be one explicitly closed, simple contour with at most 512 vertices, or one
+simple contour containing a single horizontal or vertical cut-in hole. The
+hole must be strictly inside the outer contour and the duplicated cut edge
+must touch each contour only at its endpoint. The review compares these shapes
+with IPC-D-356 `317` and `327` conductive terminal records.
 
 Within this profile, it reports a terminal without its X2 pad flash, disconnected
 same-net copper components, copper assigned to a net absent from the D356 list,
@@ -40,13 +42,13 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Regions with arcs, multiple contours or holes, open contours, self-intersection,
-clear polarity, non-circular apertures, missing X2 attributes, assembly
-variants, non-absolute origins, incomplete layer stacks, and uncertain blind
-or buried via spans return `REVIEW`. A plated terminal is bridged across layers
-only when a supported pad flash is present on every selected copper layer.
-This zone support is limited to simple linear fills; thermal or otherwise
-self-touching contours remain unsupported.
+Regions with arcs, multiple contours, multiple or ambiguous holes, open
+contours, self-intersection, clear polarity, non-circular apertures, missing
+X2 attributes, assembly variants, non-absolute origins, incomplete layer
+stacks, and uncertain blind or buried via spans return `REVIEW`. A plated
+terminal is bridged across layers only when a supported pad flash is present
+on every selected copper layer. Thermal and otherwise self-touching contours
+remain unsupported.
 
 The exporter captures each selected Gerber, Excellon, and IPC-D-356 input once.
 Review parses those captured bytes, records their hashes in the release

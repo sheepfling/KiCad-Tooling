@@ -1,5 +1,5 @@
 {
-  "schema_version": "1",
+  "schema_version": "2",
   "status": "PASS",
   "fixture": "pcb-return-isolation-bridged.kicad_pcb",
   "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -37,7 +37,8 @@
     "bridge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "partial_via_span": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "zone_open": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "zone_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    "zone_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "zone_hole_filled": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
   },
   "faults_keep_reference_unchanged": true,
   "repeatable": true,
@@ -196,6 +197,46 @@
     ]
   },
   "zone_short_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "zone_hole_fixture": "zone-hole.kicad_pcb",
+  "zone_hole_fixture_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "native_zone_hole_artifacts_sha256": {
+    "F_Cu.gbr": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "B_Cu.gbr": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "board.d356": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "zone_hole_d356_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "zone_hole_control": {
+    "status": "MATCHED",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "terminal_count": 3,
+    "primitive_count": 3,
+    "region_count": 1,
+    "findings": []
+  },
+  "zone_hole_filled_fault": {
     "status": "REVIEW",
     "kicad_version": "10.0.0",
     "coordinate_origin": "absolute",
