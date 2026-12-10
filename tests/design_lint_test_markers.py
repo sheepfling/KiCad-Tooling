@@ -237,6 +237,8 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_architecture_two_wire_same_net_candidate_evidence.py",
                 "tests/test_usb_c_cc_same_net_candidate_evidence.py",
                 "tests/test_design_lint_architecture_usb_c_cc_same_net_candidate_evidence.py",
+                "tests/test_usb_c_sbu_candidate_evidence.py",
+                "tests/test_design_lint_architecture_usb_c_sbu_candidate_evidence.py",
                 "tests/test_design_lint_architecture_component_repeated_signal_candidate_evidence.py",
                 "tests/test_component_peer_open_candidate_evidence.py",
                 "tests/test_design_lint_architecture_component_peer_open_candidate_evidence.py",

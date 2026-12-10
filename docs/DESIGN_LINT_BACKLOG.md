@@ -6327,6 +6327,13 @@ control are documented in the
   catalog reachability, focused selector and marker, plus digest-pinned
   repeated KiCad 10.0.0/10.0.5 native fault/control exports with expected
   unconnected-pin inventory and zero ERC errors.
+- **Typed source evidence (2026-12-10):** The REVIEW candidate retains the
+  exact typed netlist observation and validates both SBU functions, their
+  inventory membership, fitted state, and current net assignments before
+  projecting evidence. A regression rejects additional SBU role metadata
+  outside the native pin inventory, even when the reported pair itself still
+  matches. The typed owner and candidate adapter have dedicated architecture
+  coverage and focused `evidence_lint` selection.
 - **Focused selection:**
 
   ```sh
@@ -6362,6 +6369,10 @@ control are documented in the
   repair; three-process hash-seed stability; CLI/MCP parity; active-rule
   reachability and exact selectors; plus source-hashed, repeated KiCad
   10.0.0/10.0.5 native fault/control exports with zero ERC errors.
+- **Typed source evidence (2026-12-10):** The REVIEW candidate retains the
+  exact typed netlist observation and rejects stale pin-function or net
+  assignments before evidence projection. Architecture checks bind the
+  catalog implementation reference to the typed evidence owner.
 - **Focused selection:**
 
   ```sh

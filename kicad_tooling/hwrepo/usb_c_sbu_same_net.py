@@ -7,6 +7,11 @@ import re
 from .bus_signal_roles import usb_c_sbu_role
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .design_lint_usb_c_sbu_candidate_evidence import (
+    UsbCSbuPinEvidence,
+    UsbCSbuSameNetCandidate,
+    UsbCSbuSameNetEvidence,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 
@@ -70,9 +75,16 @@ def usb_c_sbu_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
             continue
 
         reference = fitted[reference_key]
+        source_evidence = UsbCSbuSameNetEvidence(
+            observed=observed,
+            component=reference,
+            sbu1=UsbCSbuPinEvidence(pin=sbu1_pin, function=sbu1_function),
+            sbu2=UsbCSbuPinEvidence(pin=sbu2_pin, function=sbu2_function),
+            net=sbu1_net,
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            UsbCSbuSameNetCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{reference}: USB-C SBU1/SBU2 pins share {sbu1_net}",
                 message=(
                     f"The fitted USB-C controller {reference} has SBU1 pin {sbu1_pin} "
@@ -82,14 +94,6 @@ def usb_c_sbu_same_net_candidates(observed: NetlistContract) -> tuple[Candidate,
                     "that the lines must be separate, prove USB-C behavior, or assess "
                     "PCB copper or physical continuity."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "SBU1_pin": (sbu1_pin,),
-                    "SBU1_function": (sbu1_function,),
-                    "SBU2_pin": (sbu2_pin,),
-                    "SBU2_function": (sbu2_function,),
-                    "net": (sbu1_net,),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

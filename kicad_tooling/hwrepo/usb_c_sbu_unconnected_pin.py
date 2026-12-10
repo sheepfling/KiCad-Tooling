@@ -2,23 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from .bus_signal_roles import usb_c_sbu_role
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .design_lint_usb_c_sbu_candidate_evidence import (
+    UnconnectedUsbCSbuPin,
+    UsbCSbuUnconnectedPinCandidate,
+    UsbCSbuUnconnectedPinEvidence,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
-
-
-@dataclass(frozen=True, slots=True)
-class UnconnectedUsbCSbuPin:
-    pin: str
-    function: str
-    paired_pin: str
-    paired_function: str
-    paired_net: str
-
 
 RULE_ID: DesignLintRuleId = "bus.usb_c_sbu_unconnected_pin"
 
@@ -91,8 +84,8 @@ def usb_c_sbu_unconnected_pin_candidates(
 ) -> tuple[Candidate, ...]:
     """Build localized review prompts for asymmetric SBU assignments."""
     return tuple(
-        Candidate(
-            rule_id=RULE_ID,
+        UsbCSbuUnconnectedPinCandidate.from_source_evidence(
+            UsbCSbuUnconnectedPinEvidence(observed=observed, finding=item),
             subject=f"{item.pin}: {item.function}",
             message=(
                 f"This fitted IC {item.function} pin is unassigned while its paired "
@@ -101,14 +94,6 @@ def usb_c_sbu_unconnected_pin_candidates(
                 "or a connection is missing. Function names do not establish controller "
                 "identity, alternate-mode use, or PCB routing."
             ),
-            evidence={
-                item.pin: (),
-                "function": (item.function,),
-                "usb_c_sbu_role": (item.function,),
-                "paired_pin": (item.paired_pin,),
-                "paired_function": (item.paired_function,),
-                "paired_net": (item.paired_net,),
-            },
         )
         for item in unconnected_usb_c_sbu_pins(observed)
     )

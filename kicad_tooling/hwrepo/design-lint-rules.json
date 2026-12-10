@@ -6505,7 +6505,8 @@
         "tests.test_usb_c_sbu_unconnected_native_fixture_lane.test_native_usb_c_sbu_unconnected_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_usb_c_sbu_unconnected_pin.test_reordering_and_repair_preserve_expected_finding_behavior"
+        "tests.test_usb_c_sbu_unconnected_pin.test_reordering_and_repair_preserve_expected_finding_behavior",
+        "tests.test_usb_c_sbu_candidate_evidence.test_open_pin_candidate_retains_and_checks_its_netlist_source"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_USB_C_SBU_UNCONNECTED_FIXTURES"
@@ -6513,6 +6514,7 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_c_sbu_unconnected_pin.py#unconnected_usb_c_sbu_pins",
         "kicad_tooling/hwrepo/usb_c_sbu_unconnected_pin.py#usb_c_sbu_unconnected_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_usb_c_sbu_candidate_evidence.py#UsbCSbuUnconnectedPinCandidate",
         "kicad_tooling/hwrepo/design_lint_unconnected_interface_candidates.py#unconnected_interface_candidates"
       ],
       "theme": "interfaces",
@@ -6638,13 +6640,15 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_c_sbu_unconnected_pin.test_sbu_same_net_ordering_is_stable_and_separating_lines_clears_finding",
-        "tests.test_design_lint_determinism_usb_c_sbu_unconnected_pin.test_usb_c_sbu_same_net_reports_are_hashseed_deterministic"
+        "tests.test_design_lint_determinism_usb_c_sbu_unconnected_pin.test_usb_c_sbu_same_net_reports_are_hashseed_deterministic",
+        "tests.test_usb_c_sbu_candidate_evidence.test_shared_net_candidate_retains_and_checks_its_netlist_source"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_USB_C_SBU_SAME_NET_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_c_sbu_same_net.py#usb_c_sbu_same_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_usb_c_sbu_candidate_evidence.py#UsbCSbuSameNetCandidate",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
       "theme": "interfaces",
