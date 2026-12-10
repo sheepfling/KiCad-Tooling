@@ -7495,9 +7495,11 @@
         "tests.test_i2c_generic_connector_pair_review.test_named_roles_and_source_matched_pin_map_suppress_review",
         "tests.test_i2c_generic_connector_pair_review.test_one_sided_pair_dnp_and_incomplete_inventories_are_quiet",
         "tests.test_i2c_generic_connector_pair_review.test_ambiguous_assignments_and_not_applicable_disposition_are_quiet",
+        "tests.test_i2c_generic_connector_pair_review.test_case_variant_connector_nets_do_not_match_i2c_endpoint_pair",
         "tests.test_i2c_generic_connector_native_fixture_lane.test_native_generic_connector_fault_and_named_control"
       ],
       "metamorphic_fixtures": [
+        "tests.test_i2c_generic_connector_pair_review.test_case_variant_native_i2c_nets_remain_distinct_for_pair_review",
         "tests.test_i2c_generic_connector_pair_review.test_report_is_stable_when_netlist_mappings_are_reordered",
         "tests.test_i2c_generic_connector_native_fixture_registry.test_native_source_registry_is_hash_pinned_and_local"
       ],

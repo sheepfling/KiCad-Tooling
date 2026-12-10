@@ -101,6 +101,33 @@ def test_generic_contacts_on_exact_i2c_pair_emit_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_native_i2c_nets_remain_distinct_for_pair_review() -> None:
+    observed = generic_i2c_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["i2c_sda"] = nets.pop("I2C_SCL")
+    split_case_variant = observed.model_copy(update={"nets": nets})
+
+    finding = _finding(_report(split_case_variant))
+
+    assert finding.evidence["SDA_net"] == ("I2C_SDA",)
+    assert finding.evidence["SCL_net"] == ("i2c_sda",)
+    assert finding.evidence["I2C_endpoint_pairs"] == ("U1:U1.1=SDA/I2C_SDA;U1.2=SCL/i2c_sda",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_connector_nets_do_not_match_i2c_endpoint_pair() -> None:
+    observed = generic_i2c_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["I2C_SDA"] = ("U1.1",)
+    nets["I2C_SCL"] = ("U1.2",)
+    nets["i2c_sda"] = ("J1.1",)
+    nets["i2c_scl"] = ("J1.2",)
+    split_connector_nets = observed.model_copy(update={"nets": nets})
+
+    assert not any(item.rule_id == RULE_ID for item in _report(split_connector_nets).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_named_roles_and_source_matched_pin_map_suppress_review() -> None:
     named = generic_i2c_connector_pair_netlist(connector_functions=("SDA", "SCL", "3V3", "GND"))
     stale_map = ConnectorCoverageReport(
