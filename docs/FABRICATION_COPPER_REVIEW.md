@@ -80,3 +80,9 @@ source boards and D356 references remain unchanged during those mutations.
 
 The retained minimal Gerber and IPC-D-356 controls are described in the
 [synthetic fixture README](../tests/fixtures/fabrication-copper-review/README.md).
+The cross-process regression also replays the retained zone-hole controls and
+output-only mutations in three isolated Python processes with distinct hash
+secrets, then compares the complete typed reports and source-artifact hashes.
+Those stored exports were generated with KiCad 10.0.5; the exact-version native
+regression above separately regenerates and checks both supported KiCad 10
+versions.

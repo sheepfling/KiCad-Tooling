@@ -777,6 +777,14 @@ standalone parity work when it closes a demonstrated feature regression.
   `RETURN`/`SIGNAL_B`, while the retained hole stays clear. The all-filled
   fault still reports both contacts. Both exact KiCad 10.0.0 and 10.0.5 lanes
   pass, with the unchanged native board and D356 reference.
+- **LINT-368 determinism extension — Verify copper reports across hash seeds
+  (2026-12-10):** The stored KiCad 10.0.5 zone-hole Gerber and D356 outputs
+  replay the intact single- and multi-hole controls, filled-region faults, and
+  independent clearance-removal faults in three isolated Python processes.
+  Their complete typed review reports and retained-input hashes must remain
+  byte-for-byte stable under distinct randomized hash secrets. This is a
+  cross-process check of retained synthetic exports; the digest-pinned native
+  lane separately regenerates exports on exact KiCad 10.0.0 and 10.0.5.
 - **LINT-368 receipt schema guard (2026-12-10):** Native copper and drill
   fixture receipts now use strict typed models. The architecture regression
   checks JSON round-trips and rejects a copper receipt that omits a reviewed
