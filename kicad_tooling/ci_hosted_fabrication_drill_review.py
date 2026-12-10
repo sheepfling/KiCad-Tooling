@@ -1,4 +1,4 @@
-"""Run exact KiCad IPC-D-356 and plated-drill review acceptance fixtures."""
+"""Run exact KiCad IPC-D-356 plated and non-plated drill review fixtures."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ def fabrication_drill_review_fixture_lane(
     root = root.resolve()
     _validate_toolchain(kicad_version, image)
     fixture = tooling_checkout_root() / (
-        "kicad_tooling/hwrepo/fixtures/pcb-return-stitched-planes.kicad_pcb"
+        "tests/fixtures/fabrication-drill-review/board-with-npth.kicad_pcb"
     )
-    if digest(fixture) != "b744f3760dd38bc4061f1df1c4540e888006ed4ff720f279a9118ee609e9ecc9":
+    if digest(fixture) != "0a2f24ed698c3078d42abbf28c3d7003eb532ad58fd890d5483e8697bc3ab2a9":
         raise ValueError("Synthetic fabrication board changed from its reviewed digest")
     scratch = Path(tempfile.mkdtemp(prefix="fabrication-drill-review-", dir=log.directory))
     inputs = scratch / "input"
@@ -87,8 +87,10 @@ def fabrication_drill_review_fixture_lane(
     log.run("native-export", argv, cwd=root)
     first = output / "first"
     repeated = output / "repeat"
-    pth_first = _plated_drill_file(first)
-    _plated_drill_file(repeated)
+    pth_first = _drill_file(first, "Plated", "PTH")
+    npth_first = _drill_file(first, "NonPlated", "NPTH")
+    _drill_file(repeated, "Plated", "PTH")
+    _drill_file(repeated, "NonPlated", "NPTH")
     repeatable = _normalized_artifact_hashes(first) == _normalized_artifact_hashes(repeated)
     if not repeatable:
         raise ValueError("Native D356 and Excellon outputs were not repeatable")
@@ -96,7 +98,7 @@ def fabrication_drill_review_fixture_lane(
     d356 = first / "board.d356"
     control = review_plated_drill_locations(
         d356,
-        tuple(first.glob("*.drl")),
+        (pth_first, npth_first),
         kicad_version=kicad_version,
         coordinate_origin="absolute",
     )
@@ -110,26 +112,45 @@ def fabrication_drill_review_fixture_lane(
     if mutated == original:
         raise ValueError("Native plated drill fixture no longer contains the expected via hit")
     fault_drill.write_text(mutated, encoding="ascii")
-    fault = review_plated_drill_locations(
+    plated_fault = review_plated_drill_locations(
         d356,
-        (fault_drill,),
+        (fault_drill, npth_first),
         kicad_version=kicad_version,
         coordinate_origin="absolute",
     )
-    if tuple(finding.code for finding in fault.findings) != ("MISSING_PLATED_DRILL",):
-        raise ValueError(f"Native omitted-drill fault was not localized: {fault.findings}")
+    if tuple(finding.code for finding in plated_fault.findings) != ("MISSING_PLATED_DRILL",):
+        raise ValueError(
+            f"Native omitted plated-drill fault was not localized: {plated_fault.findings}"
+        )
+    fault_npth = fault_directory / npth_first.name
+    original_npth = npth_first.read_text(encoding="ascii")
+    mutated_npth = original_npth.replace("X30.0Y-20.0\n", "")
+    if mutated_npth == original_npth:
+        raise ValueError("Native NPTH fixture no longer contains the expected mechanical hole")
+    fault_npth.write_text(mutated_npth, encoding="ascii")
+    unplated_fault = review_plated_drill_locations(
+        d356,
+        (pth_first, fault_npth),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in unplated_fault.findings) != ("MISSING_UNPLATED_DRILL",):
+        raise ValueError(
+            f"Native omitted non-plated-drill fault was not localized: {unplated_fault.findings}"
+        )
 
     report: dict[str, Any] = {
         "schema_version": "1",
         "status": "PASS",
-        "fixture": "pcb-return-stitched-planes",
+        "fixture": "fabrication-drill-review-board-with-npth",
         "kicad_version": kicad_version,
         "image": pinned,
         "fixture_sha256": digest(inputs / "board.kicad_pcb"),
         "native_artifacts_sha256": _normalized_artifact_hashes(first),
         "repeatable": repeatable,
         "control": control.model_dump(mode="json"),
-        "fault": fault.model_dump(mode="json"),
+        "plated_fault": plated_fault.model_dump(mode="json"),
+        "unplated_fault": unplated_fault.model_dump(mode="json"),
     }
     receipt = log.directory / "fabrication-drill-review.json"
     receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -138,7 +159,8 @@ def fabrication_drill_review_fixture_lane(
         "PASS",
         kicad_version=kicad_version,
         control=control.status,
-        fault=fault.findings[0].code,
+        plated_fault=plated_fault.findings[0].code,
+        unplated_fault=unplated_fault.findings[0].code,
         repeatable=str(repeatable).lower(),
         receipt=receipt.relative_to(root).as_posix(),
     )
@@ -150,16 +172,16 @@ def _validate_toolchain(kicad_version: str, image: str) -> None:
         raise ValueError("Native fabrication review requires a registered exact KiCad 10 image")
 
 
-def _plated_drill_file(directory: Path) -> Path:
+def _drill_file(directory: Path, plating: str, hole_type: str) -> Path:
     matches: list[Path] = []
     for path in directory.glob("*.drl"):
         if any(
-            ",Plated," in line and line.rstrip().endswith(",PTH")
+            f",{plating}," in line and line.rstrip().endswith(f",{hole_type}")
             for line in path.read_text(encoding="ascii").splitlines()
         ):
             matches.append(path)
     if len(matches) != 1:
-        raise ValueError(f"Expected one plated PTH output, found {len(matches)}")
+        raise ValueError(f"Expected one {plating} {hole_type} output, found {len(matches)}")
     return matches[0]
 
 

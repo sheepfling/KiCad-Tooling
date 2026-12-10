@@ -114,7 +114,7 @@ def test_models_registry_reexports_preserve_release_identity_and_json() -> None:
             PolicyIssue(
                 code="FABRICATION_DRILL_REVIEW",
                 location="board-1",
-                message="Review plated drill locations only: MISSING_PLATED_DRILL (10,-5) mm",
+                message="Review plated and unplated drill locations: MISSING_PLATED_DRILL (10,-5) mm",
             ),
         ),
     )

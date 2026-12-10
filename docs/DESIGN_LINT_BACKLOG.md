@@ -20384,8 +20384,9 @@ acceptance threads while new lint features proceed:
 #### LINT-368 — Compare fabrication copper and drill connectivity to IPC-D-356
 
 - **Priority and status:** P2 release-output verification candidate; a first-party
-  plated-drill location review is implemented behind project opt-in. Full copper
-  connectivity comparison remains in the backlog; there is no blocking gate.
+  plated and non-plated drill-location review is implemented behind project
+  opt-in. Full copper connectivity comparison remains in the backlog; there is
+  no blocking gate.
 - **Cohort input and trial:** The
   [MIT-licensed Gerber checker][pcb-layout-skill-revision] at pinned commit
   `62921624db3dffdb0afa097f6b270f68acde3c4d`
@@ -20411,19 +20412,35 @@ acceptance threads while new lint features proceed:
   validated geometry model and reviewed handling for intentionally disconnected
   pads, blind/buried vias, plane fills, slots, and multi-layer stacks.
 - **Implemented sub-slice:** `release_exports.fabrication_drill_review` adds an
-  opt-in `REVIEW` candidate that compares IPC-D-356 `317` coordinates with
+  opt-in `REVIEW` candidate that compares drilled IPC-D-356 `317` records with
   absolute metric Excellon hits whose KiCad file-function header declares
-  plated PTH. It reports missing and unexpected hits and uses a one-to-one
-  deterministic match within 5,000 nm. The result is re-evaluated from the
-  retained, hashed export files. See
-  [fabrication plated drill review](FABRICATION_DRILL_REVIEW.md). This is not a
-  copper connectivity check and does not block release.
-- **Required fixture matrix:** Intact control; omitted plated-via drill hit;
-  disconnected copper segment; unintended bridge between nets; missing pad
-  copper; coordinate-origin and mirrored-output controls; output/netlist source
+  plated PTH. It also compares drilled mechanical `367` records with declared
+  non-plated NPTH hits. Unsupported record kinds, inconsistent plating fields,
+  unknown drill file functions, and missing required output evidence remain
+  `REVIEW`; a mechanical record without a drill field is not counted as a hole.
+  Both coordinate sets use a one-to-one deterministic match within 5,000 nm.
+  The report is re-evaluated from retained, hashed export files. Exact native
+  fault/control exports cover plated and non-plated omitted hits on KiCad
+  10.0.0 and 10.0.5. See
+  [fabrication drill review](FABRICATION_DRILL_REVIEW.md). This is not a copper
+  connectivity check and does not block release.
+- **Required fixture matrix:** Intact control; omitted plated-via and unplated
+  mechanical-hole hits; unexpected plated and unplated drill hits; disconnected
+  copper segment; unintended bridge between nets; missing pad copper;
+  coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports
   on the exact supported KiCad 10.0.0 and 10.0.5 images and retain normalized
   reports and hashes under ignored `build/`.
+- **Implemented-slice verification (local, 2026-12-10):** The focused
+  prerelease runner passed 92 selected tests, including native omitted-hit
+  faults and controls on both pinned KiCad versions. Ruff, both configured
+  Alphus profiles, rumdl, mdrepo, strict Pyright for the host and Windows
+  targets, wheel/sdist rebuilds, and installed-wheel checks against the clean
+  public template at `ed89536f0dbbcb013145af2994fef41b2250143e` all passed; the
+  installed-wheel run covered standard and adapted layouts, verification, and
+  playtest. The dedicated CLI/MCP native-export parity test passed separately.
+  Copper connectivity, shorts, missing pad copper, and false-result limits are
+  still unimplemented and unmeasured.
 - **Limits and stop condition:** The cohort implementation rasterizes at 50
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative

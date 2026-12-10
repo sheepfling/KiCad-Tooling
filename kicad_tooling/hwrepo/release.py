@@ -532,7 +532,7 @@ def check(
                         issue(
                             "FABRICATION_DRILL_REVIEW",
                             project.id,
-                            "Review plated drill locations only: " + locations,
+                            "Review plated and unplated drill locations: " + locations,
                         )
                     )
                 verify_board_population(

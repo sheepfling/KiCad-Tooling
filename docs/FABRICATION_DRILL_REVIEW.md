@@ -1,9 +1,9 @@
 # Fabrication plated drill review
 
-The native release export can optionally compare plated through-drill locations
-in KiCad's IPC-D-356 netlist and Excellon drill output. This narrow deterministic
-check is intended to surface a missing or unexpected plated drill hit in the
-files generated for the same committed board source.
+The native release export can optionally compare plated and non-plated drill
+locations in KiCad's IPC-D-356 netlist and Excellon drill output. This narrow
+deterministic check is intended to surface a missing or unexpected drill hit in
+the files generated for the same committed board source.
 
 Enable it in the project's `project.json` under `release_exports`:
 
@@ -16,22 +16,27 @@ Enable it in the project's `project.json` under `release_exports`:
 }
 ```
 
-The export adds `fabrication/board.d356` when needed and records a typed
-`fabrication_drill_review` result in `exports.json`. The comparison is opt-in,
-uses absolute coordinates, and is validated against native KiCad 10.0.0 and
-10.0.5 output. It matches plated IPC record `317` locations to hits in Excellon
-files with KiCad's `Plated,...,PTH` file-function header. Coordinate matching
-uses a 5,000 nm tolerance to account for IPC-D-356's 0.0001 inch coordinate
-rounding. Non-plated drill files do not enter this comparison.
+The export adds `fabrication/board.d356` when needed and records a typed `fabrication_drill_review`
+result in `exports.json`. The comparison is opt-in, uses absolute coordinates, and is validated
+against native KiCad 10.0.0 and 10.0.5 output. It matches drilled IPC record `317` locations with a
+`D...P` hole field to Excellon files declaring `Plated,...,PTH`. It also matches drilled mechanical
+record `367` locations with a `D...U` hole field to files declaring `NonPlated,...,NPTH`. KiCad's
+[10.0.5 IPC-D-356 exporter](https://gitlab.com/kicad/code/kicad/-/blob/10.0.5/pcbnew/exporters/export_d356.cpp)
+emits these record kinds and distinguishes the P/U hole field. Coordinate matching uses a 5,000 nm
+tolerance to account for IPC-D-356's 0.0001 inch coordinate rounding. A mechanical record without a
+drill field is not treated as a hole. Unrecognized file-function records, inconsistent plating
+fields, and drilled surface records remain `REVIEW` evidence gaps.
 
-`MATCHED` means all supported plated drill locations correspond within that
-tolerance. `REVIEW` identifies a missing or unexpected location, unsupported
-coordinates, or missing evidence. The result stays review-only and does not
-change the export status. KiCad artifact hashes and source identity are retained
-with the report, and later release verification reruns the same comparison from
-those hashed outputs. Release readiness carries `REVIEW` results as non-blocking
-`review_candidates`, so a clean export does not hide them from the release
-summary.
+`MATCHED` means all supported plated and unplated drill locations correspond
+within that tolerance. `REVIEW` identifies a missing or unexpected location,
+unsupported coordinates, or missing evidence. The result stays review-only and
+does not change the export status. KiCad artifact hashes and source identity are
+retained with the report, and later release verification reruns the same
+comparison from those hashed outputs. Release readiness carries `REVIEW`
+results as non-blocking `review_candidates`, so a clean export does not hide
+them from the release summary. The report's `matched_location_count` totals
+matched locations across both drill types; the separate netlist and hit counts
+show the plated and unplated breakdown.
 
 Projects selecting an assembly variant remain `REVIEW`: KiCad 10's IPC-D-356
 export command does not accept the assembly-variant option used by the Gerber
@@ -40,12 +45,15 @@ populations.
 
 This check does not rebuild copper geometry. It cannot identify copper opens,
 shorts, missing pad copper, plane-fill problems, mirrors/origin errors shared by
-both outputs, or incorrect schematic intent. Plot-origin exports, routed slots,
+both outputs, or incorrect schematic intent. It does not compare blind/buried
+drills, routed slots, or drilled surface records. Plot-origin exports,
 unrecognized output records, unsupported KiCad versions, and empty comparisons
 remain `REVIEW`. A `MATCHED` result is not electrical approval or a fabrication
 quality certificate.
 
-The regression suite uses only small tooling-owned synthetic text fixtures. The
-native lane regenerates the IPC-D-356 and plated drill outputs from a tooling-
-owned synthetic board in the exact pinned KiCad 10.0.0 and 10.0.5 images, then
-checks repeatability, intact control behavior, and a drill-hit omission fault.
+The regression suite uses only small tooling-owned synthetic text fixtures (see
+the [fixture notes](../tests/fixtures/fabrication-drill-review/README.md)). The
+native lane regenerates the IPC-D-356, plated drill, and non-plated drill outputs
+from a tooling-owned synthetic board in the exact pinned KiCad 10.0.0 and 10.0.5
+images, then checks repeatability, an intact control, and separate plated and
+non-plated drill-hit omission faults.

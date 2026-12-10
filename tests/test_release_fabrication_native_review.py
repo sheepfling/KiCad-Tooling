@@ -43,9 +43,17 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     result = json.loads(receipt_path.read_text(encoding="utf-8"))
 
     assert result["status"] == "PASS"
-    assert result["fixture"] == "pcb-return-stitched-planes"
+    assert result["fixture"] == "fabrication-drill-review-board-with-npth"
     assert result["kicad_version"] == version
     assert result["repeatable"] is True
     assert result["control"]["status"] == "MATCHED"
-    assert result["fault"]["status"] == "REVIEW"
-    assert [finding["code"] for finding in result["fault"]["findings"]] == ["MISSING_PLATED_DRILL"]
+    assert result["control"]["netlist_plated_location_count"] == 1
+    assert result["control"]["netlist_unplated_location_count"] == 1
+    assert result["plated_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["plated_fault"]["findings"]] == [
+        "MISSING_PLATED_DRILL"
+    ]
+    assert result["unplated_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["unplated_fault"]["findings"]] == [
+        "MISSING_UNPLATED_DRILL"
+    ]

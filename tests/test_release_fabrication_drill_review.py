@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +14,7 @@ from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
 from kicad_tooling.hwrepo.release_fabrication_drill_review import (
     review_plated_drill_locations,
 )
+from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillReview
 from kicad_tooling.hwrepo.release_model_types import ReleaseClass
 from kicad_tooling.hwrepo.release_report_models import (
     ReleaseExportReport,
@@ -29,7 +31,7 @@ _PTH = _FIXTURES / "board-PTH.drl"
 _NPTH = _FIXTURES / "board-NPTH.drl"
 
 
-def test_supported_control_matches_only_plated_drill_hits() -> None:
+def test_supported_control_matches_plated_and_unplated_drill_hits() -> None:
     report = review_plated_drill_locations(
         _D356,
         (_PTH, _NPTH),
@@ -40,7 +42,10 @@ def test_supported_control_matches_only_plated_drill_hits() -> None:
     assert report.status == "MATCHED"
     assert report.netlist_plated_location_count == 1
     assert report.plated_drill_hit_count == 1
-    assert report.matched_location_count == 1
+    assert report.netlist_unplated_location_count == 1
+    assert report.unplated_drill_hit_count == 1
+    assert report.matched_location_count == 2
+    assert report.scope == "plated_and_unplated_drill_locations"
     assert report.findings == ()
 
 
@@ -50,7 +55,7 @@ def test_missing_plated_drill_hit_is_a_localized_review_candidate(tmp_path: Path
 
     report = review_plated_drill_locations(
         _D356,
-        (drill,),
+        (drill, _NPTH),
         kicad_version="10.0.5",
         coordinate_origin="absolute",
     )
@@ -66,7 +71,7 @@ def test_unlisted_plated_drill_hit_is_a_localized_review_candidate(tmp_path: Pat
 
     report = review_plated_drill_locations(
         _D356,
-        (drill,),
+        (drill, _NPTH),
         kicad_version="10.0.5",
         coordinate_origin="absolute",
     )
@@ -74,6 +79,132 @@ def test_unlisted_plated_drill_hit_is_a_localized_review_candidate(tmp_path: Pat
     assert report.status == "REVIEW"
     assert [finding.code for finding in report.findings] == ["UNEXPECTED_PLATED_DRILL"]
     assert report.findings[0].location == "(20.000000, 20.000000) mm"
+
+
+def test_missing_nonplated_drill_hit_is_a_localized_review_candidate(tmp_path: Path) -> None:
+    drill = tmp_path / "fault-NPTH.drl"
+    drill.write_text(_NPTH.read_text(encoding="ascii").replace("X30.0Y-20.0\n", ""))
+
+    report = review_plated_drill_locations(
+        _D356,
+        (_PTH, drill),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["MISSING_UNPLATED_DRILL"]
+    assert report.findings[0].location == "(29.999940, -19.999960) mm"
+
+
+def test_unlisted_nonplated_drill_hit_is_a_localized_review_candidate(tmp_path: Path) -> None:
+    netlist = tmp_path / "no-npth.d356"
+    netlist.write_text(
+        _D356.read_text(encoding="ascii").replace(
+            "367N/C              H3          D0394UA00X+011811Y-007874X0787Y0000R000S0\n",
+            "",
+        )
+    )
+
+    report = review_plated_drill_locations(
+        netlist,
+        (_PTH, _NPTH),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNEXPECTED_UNPLATED_DRILL"]
+    assert report.findings[0].location == "(30.000000, -20.000000) mm"
+
+
+def test_board_without_nonplated_holes_does_not_need_an_npth_file(tmp_path: Path) -> None:
+    netlist = tmp_path / "no-npth.d356"
+    netlist.write_text(
+        _D356.read_text(encoding="ascii").replace(
+            "367N/C              H3          D0394UA00X+011811Y-007874X0787Y0000R000S0\n",
+            "",
+        )
+    )
+
+    report = review_plated_drill_locations(
+        netlist,
+        (_PTH,),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "MATCHED"
+    assert report.netlist_unplated_location_count == 0
+    assert report.unplated_drill_hit_count == 0
+    assert report.matched_location_count == 1
+
+
+def test_expected_nonplated_hole_without_npth_output_is_unsupported_evidence() -> None:
+    report = review_plated_drill_locations(
+        _D356,
+        (_PTH,),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert report.findings[0].location == "non-plated drill output"
+
+
+def test_unsupported_drill_file_function_keeps_comparison_in_review(tmp_path: Path) -> None:
+    unknown = tmp_path / "unknown.drl"
+    unknown.write_text(_PTH.read_text(encoding="ascii").replace(",Plated,", ",Unknown,"))
+
+    report = review_plated_drill_locations(
+        _D356,
+        (_PTH, _NPTH, unknown),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "no supported KiCad PTH or NPTH" in report.findings[0].message
+
+
+def test_unplated_drill_field_must_match_ipc_record_kind(tmp_path: Path) -> None:
+    netlist = tmp_path / "wrong-plating.d356"
+    netlist.write_text(
+        _D356.read_text(encoding="ascii").replace("D0394U", "D0394P", 1),
+        encoding="ascii",
+    )
+
+    report = review_plated_drill_locations(
+        netlist,
+        (_PTH, _NPTH),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert [finding.code for finding in report.findings] == ["UNSUPPORTED_EVIDENCE"]
+    assert "inconsistent plating code" in report.findings[0].message
+
+
+def test_through_hole_record_without_drill_field_does_not_claim_a_drill(tmp_path: Path) -> None:
+    netlist = tmp_path / "no-through-drill-field.d356"
+    netlist.write_text(
+        _D356.read_text(encoding="ascii").replace("D0118P", "      ", 1),
+        encoding="ascii",
+    )
+
+    report = review_plated_drill_locations(
+        netlist,
+        (_PTH, _NPTH),
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+    )
+
+    assert report.status == "REVIEW"
+    assert report.netlist_plated_location_count == 0
+    assert [finding.code for finding in report.findings] == ["UNEXPECTED_PLATED_DRILL"]
 
 
 def test_coordinate_tolerance_matching_is_one_to_one(tmp_path: Path) -> None:
@@ -84,7 +215,7 @@ def test_coordinate_tolerance_matching_is_one_to_one(tmp_path: Path) -> None:
 
     report = review_plated_drill_locations(
         netlist,
-        (_PTH,),
+        (_PTH, _NPTH),
         kicad_version="10.0.5",
         coordinate_origin="absolute",
     )
@@ -92,7 +223,7 @@ def test_coordinate_tolerance_matching_is_one_to_one(tmp_path: Path) -> None:
     assert report.status == "REVIEW"
     assert report.netlist_plated_location_count == 2
     assert report.plated_drill_hit_count == 1
-    assert report.matched_location_count == 1
+    assert report.matched_location_count == 2
     assert [finding.code for finding in report.findings] == ["MISSING_PLATED_DRILL"]
 
 
@@ -142,6 +273,14 @@ def test_review_report_is_repeatable_and_json_round_trips() -> None:
     )
 
     assert first == second
+    legacy_payload = first.model_dump(mode="json")
+    legacy_payload["scope"] = "plated_drill_locations_only"
+    legacy_payload["matched_location_count"] = 1
+    legacy_payload.pop("netlist_unplated_location_count")
+    legacy_payload.pop("unplated_drill_hit_count")
+    assert FabricationDrillReview.model_validate_json(json.dumps(legacy_payload)).scope == (
+        "plated_drill_locations_only"
+    )
     assert (
         ReleaseExportReport.model_validate_json(
             ReleaseExportReport(
@@ -183,7 +322,7 @@ def test_readiness_text_surfaces_drill_review_without_making_it_blocking() -> No
             PolicyIssue(
                 code="FABRICATION_DRILL_REVIEW",
                 location="synthetic-board",
-                message="Review plated drill locations only: MISSING_PLATED_DRILL (10,-5) mm",
+                message="Review plated and unplated drill locations: MISSING_PLATED_DRILL (10,-5) mm",
             ),
         ),
     )
