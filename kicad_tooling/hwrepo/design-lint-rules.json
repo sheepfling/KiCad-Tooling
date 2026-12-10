@@ -7509,6 +7509,52 @@
       "implementation_owner": "kicad_tooling/hwrepo/i2c_generic_connector_candidates.py#generic_i2c_connector_pairs"
     },
     {
+      "rule_id": "bus.i3c_generic_connector_pair_review",
+      "title": "Generic connector contacts match a recognized I3C SDA/SCL pair",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, retaining complete connector and IC pin inventories, native pin functions, pin electrical types, and exact net membership",
+      "predicate": "For each fitted U/IC endpoint with a complete, unique native pin inventory and exactly one uniquely assigned I3C SDA function and one uniquely assigned I3C SCL function in the same channel on distinct nets, emit a REVIEW prompt when a fully inventoried connector candidate has one or more generic Pin_N contacts on each exact bus net. The prompt asks whether the connector belongs to this I3C interface and whether its exact pinout is documented; it does not infer connector identity or intended electrical connections.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture exports; the selected project's exact version is checked before export"
+      ],
+      "limitations": [
+        "Both IC and connector inventories must be complete and unique, all native pin functions and electrical types must be present, and each counted pin must have exactly one net assignment. Incomplete, ambiguous, DNP, same-net, or one-sided groups remain quiet.",
+        "The heuristic recognizes only bounded I3C SDA/SCL functions through i3c_signal_identity on fitted U/IC references. It does not infer I3C from net names, references, values, connector identity, or wiring conventions.",
+        "A source-matched connector pin map assigning every generic contact to its observed I3C role and exact net, or a reviewed NOT_APPLICABLE connector disposition, suppresses the prompt. Stale, partial, or mismatched maps do not count as review evidence.",
+        "The prompt does not prove connector identity, I3C participation, common grounds or power, off-board wiring, or PCB copper continuity."
+      ],
+      "fault_fixtures": [
+        "tests.test_i3c_generic_connector_pair_review.test_generic_contacts_on_exact_i3c_pair_emit_review",
+        "tests.test_i3c_generic_connector_pair_review.test_policy_override_and_exact_ignore_are_project_configurable",
+        "tests.test_design_lint_mcp_parity_i3c_generic_connector_pair.test_generic_connector_review_cli_mcp_parity",
+        "tests.test_i3c_generic_connector_native_fixture_lane.test_native_generic_connector_fault_and_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_i3c_generic_connector_pair_review.test_named_roles_source_matched_map_and_not_applicable_are_quiet",
+        "tests.test_i3c_generic_connector_pair_review.test_one_sided_dnp_incomplete_and_ambiguous_evidence_stays_quiet",
+        "tests.test_i3c_generic_connector_native_fixture_lane.test_native_generic_connector_fault_and_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_i3c_generic_connector_pair_review.test_neutral_net_rename_and_mapping_reorder_preserve_candidate",
+        "tests.test_i3c_generic_connector_native_fixture_registry.test_native_source_registry_is_hash_pinned_and_local"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/i3c_generic_connector_candidates.py#generic_i3c_connector_pairs",
+        "kicad_tooling/hwrepo/i3c_generic_connector_models.py#I3cGenericConnectorPair",
+        "kicad_tooling/hwrepo/design_lint_i3c_generic_connector_candidates.py#generic_i3c_connector_pair_review_candidates",
+        "kicad_tooling/hwrepo/design_lint_i3c_generic_connector_candidate_evidence.py#I3cGenericConnectorCandidate",
+        "kicad_tooling/hwrepo/design_lint_i3c_bus_candidates.py#i3c_protocol_bus_candidates"
+      ],
+      "theme": "interfaces",
+      "implementation_owner": "kicad_tooling/hwrepo/i3c_generic_connector_candidates.py#generic_i3c_connector_pairs"
+    },
+    {
       "rule_id": "bus.spi_generic_connector_triad_review",
       "title": "Generic connector contacts match an SPI clock and both data roles",
       "status": "active",

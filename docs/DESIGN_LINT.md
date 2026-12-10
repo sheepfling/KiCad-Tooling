@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 283 active rules.
+The catalog currently contains 284 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -2594,6 +2594,36 @@ KiCad schematics are exported twice using the digest-pinned KiCad 10.0.0 and
 KICAD_RUN_NATIVE_I2C_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_i2c_generic_connector_native_fixture_lane.py \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_generic_connector_pair_review")'
+```
+
+## Review generic connector contacts on an I3C pair
+
+`bus.i3c_generic_connector_pair_review` asks for pinout review when a complete
+connector has generic `Pin_N` contacts on both exact I3C SDA and SCL nets from
+one recognized channel of a fitted, completely inventoried U/IC endpoint. A
+source-matched connector pin map assigning each generic contact to its observed
+I3C role and exact net, or a reviewed `NOT_APPLICABLE` disposition, suppresses
+the prompt. Named connector functions, DNP parts, incomplete inventories,
+ambiguous assignments, same-net lines, and one-sided matches stay quiet. It
+does not infer connector identity, I3C membership, common grounds or power,
+off-board wiring, or PCB copper continuity. Project policy can set it to
+`block` or `off`, or ignore one exact finding.
+
+Synthetic tests cover fault/control behavior, pin-map and not-applicable
+controls, ambiguity and DNP exclusions, policy overrides, stable behavior under
+net renaming and input reordering, and multiple endpoint channels. Tooling-owned
+schematics are exported repeatedly with digest-pinned KiCad 10.0.0 and 10.0.5;
+see the
+[fixture record](../tests/fixtures/design_lint/i3c-generic-connector-native/README.md).
+CLI and MCP use the same typed evaluator, verified by a parity test.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_i3c_generic_connector_pair_review.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i3c_generic_connector_pair_review")'
+
+KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_i3c_generic_connector_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i3c_generic_connector_pair_review")'
 ```
 
 ## Review generic connector contacts on an SPI triad

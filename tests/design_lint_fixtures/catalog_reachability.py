@@ -349,6 +349,11 @@ def catalog_reachability_rule_ids() -> set[str]:
         for coverage in peer_coverages
         for item in lint_report(peer_assignments, coverage).findings
     )
+    from tests.design_lint_fixtures.i3c_generic_connector_pair import (
+        generic_i3c_connector_pair_netlist,
+    )
+
+    result.update(item.rule_id for item in candidates(generic_i3c_connector_pair_netlist()))
     return result | i2c_unmapped_address_pin_rule_ids()
 
 

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 283 rules are implemented with synthetic regression coverage.
+The following 284 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 283 active rules.
+The catalog currently contains 284 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -563,6 +563,7 @@ skipped under prerelease policy.
 - `bus.i2c_multiple_pullup_rail_families`
 - `bus.i2c_peer_reference_review`
 - `bus.i2c_generic_connector_pair_review`
+- `bus.i3c_generic_connector_pair_review`
 - `bus.i2c_address_mismatch`
 - `bus.i2c_address_collision`
 - `bus.i2c_unmapped_responder`
@@ -3739,7 +3740,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 283 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 284 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -20681,6 +20682,43 @@ acceptance threads while new lint features proceed:
 - **Input boundary:** The trial uses only a synthetic fixture already owned by
   this tooling repository and generated native outputs. No customer or private
   project source was used or stored.
+
+#### LINT-369 — Review generic connector contacts on I3C line pairs
+
+- **Priority and status:** P2 interface-review coverage; implemented as a
+  configurable `REVIEW` heuristic. A project-authored connector pin map or an
+  explicit `NOT_APPLICABLE` disposition suppresses the prompt. Rule overrides
+  and exact ignores remain available through the existing policy service.
+- **Gap hypothesis:** I3C already recognizes native SDA/SCL endpoint functions,
+  but a generic connector can carry both exact endpoint nets without naming its
+  contacts. That pattern is worth asking a reviewer to resolve; it does not
+  establish that the connector is an I3C port or that its return or power pins
+  should be common.
+- **Predicate boundary:** Require a fitted U/IC with a complete, unique native
+  pin inventory, one uniquely assigned SDA and SCL function in the same
+  recognized I3C channel, and distinct single-assignment nets. Review a fully
+  inventoried connector only when generic contacts appear on both exact nets.
+  Incomplete metadata, ambiguous assignments, DNP endpoints/connectors,
+  same-net lines, one-sided contact groups, and named contact functions remain
+  quiet. Net names do not establish I3C identity.
+- **Evidence and limits:** Evaluate KiCad 10 native XML netlists through the
+  typed source parser. The finding asks whether the connector belongs to the
+  interface and whether its exact pinout is documented. It cannot establish
+  board-copper continuity, off-board wiring, common ground/power requirements,
+  connector identity, or interface intent. Default mode remains `REVIEW`.
+- **Regression set:** Synthetic fault/control tests cover source-matched maps,
+  `NOT_APPLICABLE`, DNP and incomplete inventories, ambiguity, policy override,
+  exact ignore, mapping-order stability, neutral net renaming, and multiple
+  native I3C channels. Hash-pinned native schematics are tooling-owned and are
+  exported repeatedly with the exact KiCad 10.0.0 and 10.0.5 images. CLI and
+  MCP both consume the same typed evaluator and have an explicit parity test.
+- **Verification (local, 2026-12-10):** Six focused synthetic tests passed.
+  Exact Docker tests passed fault/control exports on KiCad 10.0.0 and 10.0.5;
+  both runs produced one stable I3C review for the generic-contact fault and no
+  finding for the named-contact control. This establishes synthetic behavior
+  and native export compatibility only; it does not establish field precision
+  or independent reviewer value. No private project sources or fixtures were
+  used.
 
 ## Completion and release gate
 

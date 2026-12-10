@@ -77,6 +77,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="i2c-generic-connector-pair",
     ),
     pytest.param(
+        "bus.i3c_generic_connector_pair_review",
+        "KICAD_RUN_NATIVE_I3C_GENERIC_CONNECTOR_FIXTURES",
+        "tests.test_i3c_generic_connector_native_fixture_lane."
+        "test_native_generic_connector_fault_and_control_repeat",
+        id="i3c-generic-connector-pair",
+    ),
+    pytest.param(
         "bus.spi_generic_connector_triad_review",
         "KICAD_RUN_NATIVE_SPI_GENERIC_CONNECTOR_FIXTURES",
         "tests.test_spi_generic_connector_native_fixture_lane."

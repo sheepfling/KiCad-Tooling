@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.ci_hosted_generic_connector_pair_lane import (
+    GENERIC_CONNECTOR_PAIR_TOOLCHAINS,
+)
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.electrical import selected_config
 
@@ -21,21 +24,9 @@ pytestmark = [
     pytest.mark.template_checkout,
 ]
 
-PROJECT_TOOLCHAINS = (
-    pytest.param(
-        "controller",
-        "10.0.0",
-        "ghcr.io/kicad/kicad:10.0.0@sha256:"
-        "9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3",
-        id="controller-kicad-10.0.0",
-    ),
-    pytest.param(
-        "raspberry-pi-status-led",
-        "10.0.5",
-        "ghcr.io/kicad/kicad:10.0.5@sha256:"
-        "fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c",
-        id="raspberry-pi-status-led-kicad-10.0.5",
-    ),
+PROJECT_TOOLCHAINS = tuple(
+    pytest.param(project, version, image, id=f"{project}-kicad-{version}")
+    for project, version, image in GENERIC_CONNECTOR_PAIR_TOOLCHAINS
 )
 
 
