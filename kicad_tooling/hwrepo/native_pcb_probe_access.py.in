@@ -18,13 +18,15 @@ def access_probe_observations(
 
     def aperture_geometry(
         pad: NativePad, mask_layer: int
-    ) -> tuple[Literal["circle", "oval", "unsupported"], int | None]:
-        """Measure circle fit in circular or oval, undrilled pad-mask apertures."""
+    ) -> tuple[Literal["circle", "oval", "rectangle", "unsupported"], int | None]:
+        """Measure a conservative inscribed circle in supported undrilled apertures."""
         shape = pad.GetShape(mask_layer)
         if shape == native_pcbnew.PAD_SHAPE_CIRCLE:
-            shape_name: Literal["circle", "oval"] = "circle"
+            shape_name: Literal["circle", "oval", "rectangle"] = "circle"
         elif shape == native_pcbnew.PAD_SHAPE_OVAL:
             shape_name = "oval"
+        elif shape == native_pcbnew.PAD_SHAPE_RECT:
+            shape_name = "rectangle"
         else:
             return "unsupported", None
         drill = pad.GetDrillSize()

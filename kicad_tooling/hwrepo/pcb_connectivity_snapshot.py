@@ -67,6 +67,7 @@ class PcbConnectivitySnapshot(StrictModel):
         "14",
         "15",
         "16",
+        "17",
     ] = "3"
     board_sha256: Digest
     kicad_version: NonEmptyText
@@ -385,6 +386,10 @@ def _validate_access_probe_relationships(
     if len(set(probe_keys)) != len(probe_keys):
         raise ValueError("Native PCB probe endpoint and side identities must be unique")
     for item in snapshot.access_probe_observations:
+        if item.target_aperture_shape == "rectangle" and schema_version < 17:
+            raise ValueError(
+                "Rectangular target aperture evidence requires native PCB schema v17 or later"
+            )
         target = index.pads_by_reference.get(item.endpoint.casefold())
         if target is None:
             raise ValueError("Native PCB probe observation refers to an unobserved pad")

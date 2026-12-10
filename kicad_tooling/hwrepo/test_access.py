@@ -317,7 +317,7 @@ def pcb_probe_envelope_checks(
                 if observation.target_aperture_shape is None:
                     aperture_clear = False
                     side_details.append(f"{side}: target aperture geometry is unavailable")
-                elif observation.target_aperture_shape not in {"circle", "oval"}:
+                elif observation.target_aperture_shape not in {"circle", "oval", "rectangle"}:
                     aperture_clear = False
                     side_details.append(
                         f"{side}: target aperture shape is unsupported for deterministic probe-tip fit"
@@ -328,7 +328,10 @@ def pcb_probe_envelope_checks(
                     aperture_label = (
                         "circular target mask aperture is"
                         if observation.target_aperture_shape == "circle"
-                        else "oval target mask aperture inscribed-circle diameter is"
+                        else (
+                            f"{observation.target_aperture_shape} target mask aperture "
+                            "inscribed-circle diameter is"
+                        )
                     )
                     side_details.append(
                         f"{side}: {aperture_label} "
@@ -367,10 +370,10 @@ def pcb_probe_envelope_checks(
             for endpoint, _endpoint_pass, side_details in endpoint_results
         )
         limitation = (
-            "Target fit is measured only for circular or oval, undrilled pad apertures from KiCad "
-            "mask-layer bounds; oval fit uses the smaller native axis. "
+            "Target fit is measured only for circular, oval, or rectangular undrilled pad apertures "
+            "from KiCad mask-layer bounds; oval and rectangle fit use the smaller native axis. "
             "Neighbor clearance checks fitted exposed footprint pads from the target pad center; "
-            "rectangular, custom and other pad shapes, tracks, vias, zone apertures, component bodies, fixtures, covers "
+            "custom and other pad shapes, tracks, vias, zone apertures, component bodies, fixtures, covers "
             "and probe reach are not evaluated."
         )
         checks.append(

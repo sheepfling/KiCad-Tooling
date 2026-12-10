@@ -169,6 +169,7 @@ PCB_THEME_SUITES = (
     "test_pcb_track_width_native_fixture_lane.py",
     "test_pcb_switching_loop_geometry.py",
     "test_pcb_switching_loop_routes.py",
+    "test_pcb_access_pad_aperture.py",
     "test_pcb_access_fixture_lane.py",
     "test_pcb_access_native_fixture_lane.py",
     "test_pcb_drc_coverage.py",

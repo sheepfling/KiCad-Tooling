@@ -3633,7 +3633,9 @@ exact touch-pad-to-filled-copper clearance observations and the digest of the
 explicit requests supplied to the native probe. Schema 15 adds native arc
 midpoints and centerline lengths. Schema 16 adds native Fab and courtyard
 bounding hulls for referenced footprints. Current source-bound KiCad 10
-geometry captures use schema 16. These additions retain the earlier aperture and
+geometry captures use schema 17. Schema 17 also adds rectangular target
+aperture observations, using the smaller mask-layer axis as a conservative
+inscribed-circle fit. These additions retain the earlier aperture and
 zone-contour evidence.
 The probe copies each native filled-zone polygon set and calls KiCad's
 `SHAPE_POLY_SET.Unfracture()` before recording its outlines and holes. This
@@ -3709,7 +3711,7 @@ requirement and native design review for those decisions.
 
 The `pcb.via_under_body` heuristic adapts a cohort's documented review idea
 for vias under package bodies. This implementation uses source-bound native
-`F.Fab`/`B.Fab` bounding hulls recorded in PCB snapshot schema 16. A project
+`F.Fab`/`B.Fab` bounding hulls recorded in PCB snapshot schema 17. A project
 can opt selected footprint identifiers or references into screening:
 
 ```json
@@ -7542,10 +7544,11 @@ projects or boards without a required physical access point, record a reasoned
 pass electrical policy.
 
 An endpoint may add `probe_envelope` with a reviewed `tip_diameter_mm` and
-`clearance_mm`. For circular, undrilled target pads, the pinned KiCad 10
-geometry probe combines the circular pad size with KiCad's resolved solder-mask
-expansion and requires the resulting aperture diameter to fit
-`tip_diameter_mm + 2 * clearance_mm`. Other pad shapes and
+`clearance_mm`. For circular, oval, and rectangular undrilled target pads, the
+pinned KiCad 10 geometry probe combines pad dimensions with KiCad's resolved
+solder-mask expansion. It uses the smaller native axis for oval and rectangle
+pads as a conservative inscribed-circle diameter and requires that diameter to
+fit `tip_diameter_mm + 2 * clearance_mm`. Custom, other unsupported shapes, and
 drilled pads are reported as unproven and fail this configured fit check. The
 probe also measures from the target pad center to the nearest fitted,
 mask-layer-assigned pad on the same board side that belongs to a different net
@@ -7561,16 +7564,17 @@ probe source.
 The synthetic native acceptance fixture exercises a fitted different-net pad,
 a closer same-net pad, a closer DNP pad, a no-net obstacle, front-only access,
 an undersize circular aperture, an exact-fit aperture with a mask contraction,
-a rectangular target, and a drilled target. It checks front/back/either-side
-behavior, exact aperture and clearance boundaries, unsupported-shape reporting,
-expected faults, and repeatability across two native loads. Package acceptance
+an exact-fit rectangular aperture, narrow-axis oval and rectangular faults, and
+a drilled target. It checks front/back/either-side behavior, exact aperture and
+clearance boundaries, unsupported-shape reporting, expected faults, and
+repeatability across two native loads. Package acceptance
 runs it against the project's digest-pinned KiCad 10.0.0 and 10.0.5 images and
 retains the request, snapshot, probe, and command receipt under ignored
 `build/ci/` output.
 
 This is a bounded pad-aperture and pad-neighbor check. It skips DNP footprints
 and same-net neighbor pads; it does not inspect exposed tracks, vias,
-copper-zone mask openings, non-circular or drilled target-pad fit, component
+copper-zone mask openings, custom or drilled target-pad fit, component
 bodies, fixtures, covers, probe reach, or manufacturing test coverage. A
 passing result describes only the configured geometry around the selected PCB
 pad. Review the physical access path and first-article test separately.

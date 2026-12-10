@@ -271,11 +271,11 @@ class PcbAccessProbeObservation(StrictModel):
     obstacle: Reference | None
     obstacle_net: NetName | None
     distance_nm: NonNegativeCount | None
-    target_aperture_shape: Literal["circle", "oval", "unsupported"] | None = None
+    target_aperture_shape: Literal["circle", "oval", "rectangle", "unsupported"] | None = None
     target_aperture_diameter_nm: NonNegativeCount | None = Field(
         default=None,
         description=(
-            "Circle diameter, or an oval's smaller-axis inscribed-circle diameter after mask expansion."
+            "Circle diameter, or an oval/rectangle smaller-axis inscribed-circle diameter after mask expansion."
         ),
     )
 
@@ -294,7 +294,7 @@ class PcbAccessProbeObservation(StrictModel):
             raise ValueError("Native probe obstacle cannot be the target endpoint")
         elif self.target_net is not None and self.obstacle_net == self.target_net:
             raise ValueError("Native probe obstacle must be on another net or unconnected")
-        if self.target_aperture_shape in {"circle", "oval"}:
+        if self.target_aperture_shape in {"circle", "oval", "rectangle"}:
             if self.target_aperture_diameter_nm is None or self.target_aperture_diameter_nm <= 0:
                 raise ValueError("Supported native probe aperture needs a positive fit diameter")
         elif self.target_aperture_diameter_nm is not None:

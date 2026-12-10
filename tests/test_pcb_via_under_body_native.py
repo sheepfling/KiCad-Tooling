@@ -90,7 +90,7 @@ def _native_snapshot(
     assert command.returncode == 0, command.stderr or command.error
     assert snapshot is not None
     assert snapshot.kicad_version == expected_version
-    assert snapshot.schema_version == "16"
+    assert snapshot.schema_version == "17"
     assert snapshot.probe_sha256 == expected_probe_sha256()
     assert snapshot.board_sha256
     return snapshot

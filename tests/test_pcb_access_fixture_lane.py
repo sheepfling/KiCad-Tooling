@@ -1,4 +1,4 @@
-"""Synthetic orchestration checks for the PCB access native fixture lane."""
+"""Synthetic source-bound orchestration for the PCB access fixture lane."""
 
 from __future__ import annotations
 
@@ -57,6 +57,9 @@ def test_probe_envelope_fixture_uses_repeatable_source_bound_requests(
         ("J12.1", "front"),
         ("J13.1", "front"),
         ("J14.1", "front"),
+        ("J15.1", "front"),
+        ("J16.1", "front"),
+        ("J17.1", "front"),
     }
     result = next(
         json.loads(line)
@@ -65,6 +68,7 @@ def test_probe_envelope_fixture_uses_repeatable_source_bound_requests(
     )
     assert result["status"] == "PASS"
     assert result["kicad_version"] == config.kicad_version
+    assert result["checks"] == "5 PASS, 5 expected FAIL"
     assert result["repeatable"] == "true"
     assert (root / result["receipt"]).is_relative_to(root)
 

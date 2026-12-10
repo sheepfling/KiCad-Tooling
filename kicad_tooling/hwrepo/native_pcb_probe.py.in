@@ -228,6 +228,7 @@ class NativePcbnew(Protocol):
     F_Mask: int
     B_Mask: int
     PAD_SHAPE_CIRCLE: int
+    PAD_SHAPE_RECT: int
     PCB_VIA: type[NativeVia]
     SHAPE_POLY_SET: Callable[[object], NativePolygonSet]
     ZONE_FILLER: Callable[[NativeBoard], NativeZoneFiller]
@@ -320,8 +321,8 @@ class AccessProbeObservation(TypedDict):
     obstacle: str | None
     obstacle_net: str | None
     distance_nm: int | None
-    target_aperture_shape: Literal["circle", "oval", "unsupported"] | None
-    # For oval targets, this is the smaller-axis inscribed-circle diameter.
+    target_aperture_shape: Literal["circle", "oval", "rectangle", "unsupported"] | None
+    # For oval and rectangular targets, this is the smaller-axis inscribed-circle diameter.
     target_aperture_diameter_nm: int | None
 
 
@@ -430,7 +431,7 @@ class TrackObservation(TypedDict):
 
 
 class NativeProbeSnapshot(TypedDict):
-    schema_version: Literal["16"]
+    schema_version: Literal["17"]
     board_sha256: str
     kicad_version: str
     zones_refilled: bool

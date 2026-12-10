@@ -13261,7 +13261,7 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "off",
-      "evidence_adapter": "Exact-version KiCad 10 native PCB probe schema 16, including source-bound footprint Fab/courtyard bounding hulls and via geometry",
+      "evidence_adapter": "Exact-version KiCad 10 native PCB probe schema 17, including source-bound footprint Fab/courtyard bounding hulls and via geometry",
       "predicate": "For project-scoped fitted footprint patterns or explicit references, review each via whose copper-drill center/diameter circle intersects the footprint's native Fab bounding hull, or its courtyard hull when the project enables fallback. Preserve exact board, probe, snapshot, configuration, outline, footprint, and via identities in finding evidence.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture exports; the selected project's exact version is checked before capture"

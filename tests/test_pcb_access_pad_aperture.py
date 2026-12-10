@@ -1,11 +1,14 @@
-"""Deterministic test-access probe fit for oval PCB pads."""
+"""Deterministic test-access probe fit for circular, oval, and rectangular pads."""
 
 from __future__ import annotations
+
+from typing import Literal
 
 import pytest
 
 from kicad_tooling.hwrepo.pcb_connectivity_observations import (
     PcbAccessProbeObservation,
+    PcbFootprintPlacementObservation,
     PcbPadConnectivityObservation,
 )
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
@@ -34,7 +37,7 @@ def _requirement() -> AccessAnalysis:
         decisions=(
             RequiredTestAccess(
                 mode="required",
-                id="oval-fit",
+                id="pad-fit",
                 basis="Synthetic access target requires the authored probe envelope",
                 net="ACCESS",
                 endpoints=(
@@ -57,8 +60,14 @@ def _requirement() -> AccessAnalysis:
     )
 
 
-def _snapshot(inscribed_diameter_nm: int) -> PcbConnectivitySnapshot:
+def _snapshot(
+    inscribed_diameter_nm: int,
+    *,
+    shape: Literal["oval", "rectangle"] = "oval",
+    schema_version: Literal["16", "17"] = "17",
+) -> PcbConnectivitySnapshot:
     return PcbConnectivitySnapshot(
+        schema_version=schema_version,
         board_sha256="a" * 64,
         kicad_version="10.0.5",
         image="registry.example/kicad:10.0.5@sha256:" + "b" * 64,
@@ -74,11 +83,29 @@ def _snapshot(inscribed_diameter_nm: int) -> PcbConnectivitySnapshot:
                 connected_zones=(),
                 connected_islands=(),
                 connected_vias=(),
+                positions_nm=((0, 0),),
             ),
         ),
         net_ties=(),
         zones=(),
         vias=(),
+        tracks=(),
+        copper_layers=("F.Cu", "B.Cu"),
+        rule_areas=(),
+        footprints=(
+            PcbFootprintPlacementObservation(
+                reference="TP1",
+                footprint="Synthetic:AccessTarget",
+                dnp=False,
+                value="AccessTarget",
+                position_nm=(0, 0),
+                orientation_microdegrees=0,
+                side="F.Cu",
+            ),
+        ),
+        footprint_outlines=(),
+        touch_pad_clearance_observations=(),
+        touch_pad_clearance_requests_sha256=None,
         access_probe_observations=(
             PcbAccessProbeObservation(
                 endpoint="TP1.1",
@@ -88,10 +115,11 @@ def _snapshot(inscribed_diameter_nm: int) -> PcbConnectivitySnapshot:
                 obstacle=None,
                 obstacle_net=None,
                 distance_nm=None,
-                target_aperture_shape="oval",
+                target_aperture_shape=shape,
                 target_aperture_diameter_nm=inscribed_diameter_nm,
             ),
         ),
+        access_probe_requests_sha256="d" * 64,
     )
 
 
@@ -124,3 +152,41 @@ def test_oval_fit_requires_positive_native_diameter_evidence() -> None:
             target_aperture_shape="oval",
             target_aperture_diameter_nm=0,
         )
+
+
+def test_rectangular_fit_accepts_exact_inscribed_circle_boundary() -> None:
+    rows = pcb_probe_envelope_checks(_requirement(), _snapshot(800_000, shape="rectangle"))
+
+    assert len(rows) == 1
+    assert rows[0].status == "PASS"
+    assert "rectangle target mask aperture inscribed-circle diameter is 0.8 mm" in rows[0].detail
+
+
+def test_rectangular_fit_rejects_one_nanometer_below_required_envelope() -> None:
+    rows = pcb_probe_envelope_checks(_requirement(), _snapshot(799_999, shape="rectangle"))
+
+    assert len(rows) == 1
+    assert rows[0].status == "FAIL"
+    assert (
+        "rectangle target mask aperture inscribed-circle diameter is 0.799999 mm" in rows[0].detail
+    )
+
+
+def test_rectangular_fit_requires_positive_native_diameter_evidence() -> None:
+    with pytest.raises(ValueError, match="positive fit diameter"):
+        PcbAccessProbeObservation(
+            endpoint="TP1.1",
+            side="front",
+            target_net="ACCESS",
+            target_exposed=True,
+            obstacle=None,
+            obstacle_net=None,
+            distance_nm=None,
+            target_aperture_shape="rectangle",
+            target_aperture_diameter_nm=0,
+        )
+
+
+def test_rectangular_aperture_evidence_requires_snapshot_schema_17() -> None:
+    with pytest.raises(ValueError, match="requires native PCB schema v17 or later"):
+        _snapshot(800_000, shape="rectangle", schema_version="16")

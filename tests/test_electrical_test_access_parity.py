@@ -55,7 +55,7 @@ def _testpoint_board_source() -> str:
         '(kicad_pcb (version 20250114) (net 0 "") (net 1 "+3V3") (net 2 "OTHER") '
         '(footprint "TestPoint:TestPoint_Pad_D1.0mm" (layer "F.Cu") '
         '(property "Reference" "TP1") '
-        '(pad "1" smd circle (at 0 0) (size 1 1) '
+        '(pad "1" smd rect (at 0 0) (size 1 1) '
         '(layers "F.Cu" "F.Mask") (net 1 "+3V3"))) '
         '(footprint "Synthetic:Obstacle" (layer "F.Cu") (at 1 0) '
         '(property "Reference" "TP2") '
@@ -143,13 +143,14 @@ async def _run_test_access_schematic_and_board_stages_match_cli_and_mcp(
         "request = output / args[-1].removeprefix('/output/')\n"
         "rows = json.loads(request.read_text(encoding='utf-8'))['requests']\n"
         "distance = int(os.environ['FAKE_ACCESS_DISTANCE_NM'])\n"
-        "data = {'schema_version': '10', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
+        "data = {'schema_version': '17', 'board_sha256': hashlib.sha256(board.read_bytes()).hexdigest(), "
         f"'kicad_version': {config.kicad_version!r}, "
         "'zones_refilled': True, 'pads': ["
         "{'pad': 'TP1.1', 'net': '+3V3', 'footprint': 'TestPoint:TestPoint_Pad_D1.0mm', 'dnp': False, 'connected_pads': ['TP1.1'], 'connected_vias': [], 'connected_zones': [], 'connected_islands': [], 'positions_nm': [[0, 0]]}, "
-        "{'pad': 'TP2.1', 'net': 'OTHER', 'footprint': 'Synthetic:Obstacle', 'dnp': False, 'connected_pads': ['TP2.1'], 'connected_vias': [], 'connected_zones': [], 'connected_islands': [], 'positions_nm': [[500000, 0]]}], "
-        "'vias': [], 'net_ties': [], 'zones': [], 'tracks': [], 'copper_layers': ['F.Cu', 'B.Cu'], 'access_probe_observations': ["
-        "{'endpoint': item['endpoint'], 'side': item['side'], 'target_net': item['net'], 'target_exposed': True, 'obstacle': 'TP2.1', 'obstacle_net': 'OTHER', 'distance_nm': distance, 'target_aperture_shape': 'circle', 'target_aperture_diameter_nm': 1000000} for item in rows], "
+        "{'pad': 'TP2.1', 'net': 'OTHER', 'footprint': 'Synthetic:Obstacle', 'dnp': False, 'connected_pads': ['TP2.1'], 'connected_vias': [], 'connected_zones': [], 'connected_islands': [], 'positions_nm': [[1000000, 0]]}], "
+        "'vias': [], 'net_ties': [], 'zones': [], 'rule_areas': [], 'tracks': [], 'copper_layers': ['F.Cu', 'B.Cu'], "
+        "'footprints': [{'reference': 'TP1', 'footprint': 'TestPoint:TestPoint_Pad_D1.0mm', 'dnp': False, 'value': 'TP1', 'position_nm': [0, 0], 'orientation_microdegrees': 0, 'side': 'F.Cu'}, {'reference': 'TP2', 'footprint': 'Synthetic:Obstacle', 'dnp': False, 'value': 'TP2', 'position_nm': [1000000, 0], 'orientation_microdegrees': 0, 'side': 'F.Cu'}], 'footprint_outlines': [], 'touch_pad_clearance_observations': [], 'touch_pad_clearance_requests_sha256': None, 'access_probe_observations': ["
+        "{'endpoint': item['endpoint'], 'side': item['side'], 'target_net': item['net'], 'target_exposed': True, 'obstacle': 'TP2.1', 'obstacle_net': 'OTHER', 'distance_nm': distance, 'target_aperture_shape': 'rectangle', 'target_aperture_diameter_nm': 1000000} for item in rows], "
         "'access_probe_requests_sha256': hashlib.sha256(request.read_bytes()).hexdigest()}\n"
         "snapshot.write_text(json.dumps(data, sort_keys=True), encoding='utf-8')\n",
     )
@@ -201,7 +202,9 @@ async def _run_test_access_schematic_and_board_stages_match_cli_and_mcp(
                 if row.id == "test-access/pcb-probe-envelope/logic-rail"
             )
             assert check.status == expected
-            assert "target mask aperture is 1 mm" in check.detail
+            assert (
+                "rectangle target mask aperture inscribed-circle diameter is 1 mm" in check.detail
+            )
             assert "required tip-plus-clearance diameter is 1 mm" in check.detail
             assert "pcb-connectivity" in report.commands
 
