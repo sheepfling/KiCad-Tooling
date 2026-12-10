@@ -20441,6 +20441,12 @@ acceptance threads while new lint features proceed:
   playtest. The dedicated CLI/MCP native-export parity test passed separately.
   Copper connectivity, shorts, missing pad copper, and false-result limits are
   still unimplemented and unmeasured.
+- **Native fault-matrix extension (2026-12-10):** The digest-pinned native
+  acceptance also inserts an unexpected PTH hit and an unexpected NPTH hit into
+  copied Excellon outputs while retaining the unchanged source board and IPC-D-356
+  reference. Both findings must be localized independently on KiCad 10.0.0 and
+  10.0.5. This closes the four drill-hit mutation cases in the scoped native
+  matrix; it does not validate copper connectivity or mirrored outputs.
 - **Limits and stop condition:** The cohort implementation rasterizes at 50
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative

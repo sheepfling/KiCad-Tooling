@@ -139,8 +139,46 @@ def fabrication_drill_review_fixture_lane(
             f"Native omitted non-plated-drill fault was not localized: {unplated_fault.findings}"
         )
 
+    unexpected_pth = fault_directory / f"unexpected-{pth_first.name}"
+    unexpected_pth_text = original.replace("M30\n", "X20.0Y20.0\nM30\n", 1)
+    if unexpected_pth_text == original:
+        raise ValueError("Native plated drill fixture has no supported M30 terminator")
+    unexpected_pth.write_text(unexpected_pth_text, encoding="ascii")
+    unexpected_plated_fault = review_plated_drill_locations(
+        d356,
+        (unexpected_pth, npth_first),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in unexpected_plated_fault.findings) != (
+        "UNEXPECTED_PLATED_DRILL",
+    ):
+        raise ValueError(
+            "Native unexpected plated-drill fault was not localized: "
+            f"{unexpected_plated_fault.findings}"
+        )
+
+    unexpected_npth = fault_directory / f"unexpected-{npth_first.name}"
+    unexpected_npth_text = original_npth.replace("M30\n", "X40.0Y40.0\nM30\n", 1)
+    if unexpected_npth_text == original_npth:
+        raise ValueError("Native NPTH drill fixture has no supported M30 terminator")
+    unexpected_npth.write_text(unexpected_npth_text, encoding="ascii")
+    unexpected_unplated_fault = review_plated_drill_locations(
+        d356,
+        (pth_first, unexpected_npth),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in unexpected_unplated_fault.findings) != (
+        "UNEXPECTED_UNPLATED_DRILL",
+    ):
+        raise ValueError(
+            "Native unexpected non-plated-drill fault was not localized: "
+            f"{unexpected_unplated_fault.findings}"
+        )
+
     report: dict[str, Any] = {
-        "schema_version": "1",
+        "schema_version": "2",
         "status": "PASS",
         "fixture": "fabrication-drill-review-board-with-npth",
         "kicad_version": kicad_version,
@@ -151,6 +189,8 @@ def fabrication_drill_review_fixture_lane(
         "control": control.model_dump(mode="json"),
         "plated_fault": plated_fault.model_dump(mode="json"),
         "unplated_fault": unplated_fault.model_dump(mode="json"),
+        "unexpected_plated_fault": unexpected_plated_fault.model_dump(mode="json"),
+        "unexpected_unplated_fault": unexpected_unplated_fault.model_dump(mode="json"),
     }
     receipt = log.directory / "fabrication-drill-review.json"
     receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -161,6 +201,8 @@ def fabrication_drill_review_fixture_lane(
         control=control.status,
         plated_fault=plated_fault.findings[0].code,
         unplated_fault=unplated_fault.findings[0].code,
+        unexpected_plated_fault=unexpected_plated_fault.findings[0].code,
+        unexpected_unplated_fault=unexpected_unplated_fault.findings[0].code,
         repeatable=str(repeatable).lower(),
         receipt=receipt.relative_to(root).as_posix(),
     )

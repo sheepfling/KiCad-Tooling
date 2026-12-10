@@ -56,4 +56,5 @@ the [fixture notes](../tests/fixtures/fabrication-drill-review/README.md)). The
 native lane regenerates the IPC-D-356, plated drill, and non-plated drill outputs
 from a tooling-owned synthetic board in the exact pinned KiCad 10.0.0 and 10.0.5
 images, then checks repeatability, an intact control, and separate plated and
-non-plated drill-hit omission faults.
+non-plated omitted-hit and unexpected-hit faults. Faults change only a copied
+Excellon output; the source board and IPC-D-356 reference remain unchanged.

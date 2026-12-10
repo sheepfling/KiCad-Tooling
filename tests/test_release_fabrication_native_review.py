@@ -42,6 +42,7 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     )
     result = json.loads(receipt_path.read_text(encoding="utf-8"))
 
+    assert result["schema_version"] == "2"
     assert result["status"] == "PASS"
     assert result["fixture"] == "fabrication-drill-review-board-with-npth"
     assert result["kicad_version"] == version
@@ -56,4 +57,12 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     assert result["unplated_fault"]["status"] == "REVIEW"
     assert [finding["code"] for finding in result["unplated_fault"]["findings"]] == [
         "MISSING_UNPLATED_DRILL"
+    ]
+    assert result["unexpected_plated_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["unexpected_plated_fault"]["findings"]] == [
+        "UNEXPECTED_PLATED_DRILL"
+    ]
+    assert result["unexpected_unplated_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["unexpected_unplated_fault"]["findings"]] == [
+        "UNEXPECTED_UNPLATED_DRILL"
     ]
