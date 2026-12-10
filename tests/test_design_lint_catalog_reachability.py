@@ -27,7 +27,6 @@ import tests.design_lint_fixtures.i3c_signal_named_rail as _i3c_signal_named_rai
 import tests.design_lint_fixtures.ic_decoupling as _ic_decoupling_fixtures
 import tests.design_lint_fixtures.mosfet_gate_source_bias as _mosfet_gate_source_bias_fixtures
 import tests.design_lint_fixtures.mosfet_terminal_same_net as _mosfet_terminal_same_net_fixtures
-import tests.design_lint_fixtures.open_drain_control_voltage as _open_drain_control_voltage_fixtures
 import tests.design_lint_fixtures.power_input_paths as _power_input_paths
 import tests.design_lint_fixtures.power_pin_net_roles as _power_pin_net_roles
 import tests.design_lint_fixtures.repeated_signal_pin_functions as _repeated_signal_pin_fixtures
@@ -79,6 +78,9 @@ from tests.design_lint_fixtures.catalog_reachability import (
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.component_catalog_reachability import (
     reachable_component_rule_ids,
+)
+from tests.design_lint_fixtures.open_drain_voltage_reachability import (
+    open_drain_voltage_rule_ids,
 )
 from tests.design_lint_fixtures.unconnected_protocol_reachability import (
     unconnected_protocol_candidate_rule_ids,
@@ -402,6 +404,7 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
             _tests_test_open_drain_heuristics.signal_netlist(output_type="open_emitter")
         )
     )
+    emitted.update(open_drain_voltage_rule_ids())
     emitted.update(
         item.rule_id
         for item in candidates(
@@ -483,12 +486,6 @@ def test_every_active_rule_is_reachable_from_synthetic_cases() -> None:
     emitted.update(
         item.rule_id
         for item in candidates(_gpio_control_voltage_fixtures.gpio_control_voltage_netlist())
-    )
-    emitted.update(
-        item.rule_id
-        for item in candidates(
-            _open_drain_control_voltage_fixtures.open_drain_control_voltage_netlist()
-        )
     )
     emitted.update(
         item.rule_id
