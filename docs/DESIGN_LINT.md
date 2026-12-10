@@ -6243,6 +6243,34 @@ The related push-pull GPIO fixtures are described in the
 
 [lint278-native-fixture]: ../tests/fixtures/design_lint/open-drain-control-voltage-native/README.md
 
+## Review open-collector alert and interrupt pull-up voltage labels
+
+`power.open_drain_alert_input_pullup_voltage_review` extends the voltage-label
+prompt to a deliberately bounded set of native alert and interrupt input
+functions: `ALERT`, `SMBALERT`, `INT`, `IRQ`, and `DRDY`, including their
+explicit active-low spellings. It requires exactly one fitted U/IC
+`open_collector` output and one fitted U/IC input on the signal net, a unique
+positive voltage-labeled supply for both endpoints, and visible fitted resistor
+paths to exactly one positive voltage-labeled rail. It prompts only when that
+pull-up label differs from either endpoint supply label.
+
+The rule leaves reset, enable, boot, I2C, and SPI inputs to their specialized
+checks. Extra U/IC signal pins, DNP parts, incomplete supply evidence,
+ambiguous pull-up rails, and unsupported resistor paths stay quiet. Exact
+function matching avoids substring guesses. Voltage labels do not establish
+actual voltages, tolerances, incompatibility, or a requirement to translate;
+the reviewer checks absolute maximum, input-high limits, and sequencing.
+Projects can set the rule to `off` or `block`, or disposition an exact finding
+by fingerprint.
+
+Synthetic fault/control, alias, ambiguity, policy, and ordering cases are in
+[`tests/test_open_drain_alert_voltage.py`](../tests/test_open_drain_alert_voltage.py).
+CLI/MCP parity is in
+[`tests/test_design_lint_mcp_parity_open_drain_control_voltage.py`](../tests/test_design_lint_mcp_parity_open_drain_control_voltage.py).
+The digest-pinned KiCad 10.0.0/10.0.5 exports are recorded in the
+[alert fixture notes](../tests/fixtures/design_lint/open-drain-alert-voltage-native/README.md)
+and run through the shared open-drain voltage fixture lane.
+
 ## Review direct UART peers with separate reference pins
 
 `bus.serial_peer_reference_review` prompts when a directionally clear UART

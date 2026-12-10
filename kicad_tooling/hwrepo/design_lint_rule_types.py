@@ -50,6 +50,7 @@ DesignLintRuleId = Literal[
     "power.pin_function_net_role_conflict",
     "power.gpio_to_control_input_voltage_review",
     "power.open_drain_control_input_pullup_voltage_review",
+    "power.open_drain_alert_input_pullup_voltage_review",
     "power.named_supply_pin_on_negative_rail",
     "power.return_like_net_has_native_power_output",
     "component.peer_power_pin_assignment_divergence",

@@ -22,6 +22,7 @@ from tests.support import reference_root
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.power_lint]
 
 RULE_ID = "power.open_drain_control_input_pullup_voltage_review"
+ALERT_RULE_ID = "power.open_drain_alert_input_pullup_voltage_review"
 PROJECT_TOOLCHAINS = (
     pytest.param(
         "controller",
@@ -42,7 +43,7 @@ PROJECT_TOOLCHAINS = (
 
 def _events(log: HostedLog) -> dict[str, dict[str, str]]:
     lines = log.events.read_text(encoding="utf-8").splitlines()
-    prefix = "open-drain-control-voltage-fixture/"
+    prefix = "open-drain-voltage-fixture/"
     return {
         item["stage"]: item
         for item in (json.loads(line) for line in lines)
@@ -50,12 +51,12 @@ def _events(log: HostedLog) -> dict[str, dict[str, str]]:
     }
 
 
-def _fixture_netlist(*, fault: bool) -> NetlistContract:
+def _fixture_netlist(*, fault: bool, alert: bool = False) -> NetlistContract:
     rail = "+5V" if fault else "+3V3"
     source = open_drain_control_voltage_netlist(
         pullup_rail=rail,
-        signal_net="CONTROL_SIGNAL",
-        receiver_function="EN",
+        signal_net="ALERT_SIGNAL" if alert else "CONTROL_SIGNAL",
+        receiver_function="ALERT_N" if alert else "EN",
     )
     symbols = {
         "U1": "Synthetic:GpioController",
@@ -72,7 +73,12 @@ def test_native_lane_uses_only_reviewed_synthetic_fixture_sources(
     image = "ghcr.io/kicad/kicad:10.0.0"
     pinned = image + "@sha256:" + "a" * 64
     config = SimpleNamespace(image=image, kicad_version="10.0.0")
-    observed = {"control": _fixture_netlist(fault=False), "fault": _fixture_netlist(fault=True)}
+    observed = {
+        "control": _fixture_netlist(fault=False),
+        "fault": _fixture_netlist(fault=True),
+        "alert_control": _fixture_netlist(fault=False, alert=True),
+        "alert_fault": _fixture_netlist(fault=True, alert=True),
+    }
 
     def fake_run_command(root_arg: Path, argv: tuple[str, ...], timeout: int) -> CommandEvidence:
         assert root_arg == root
@@ -118,21 +124,29 @@ def test_native_lane_uses_only_reviewed_synthetic_fixture_sources(
     monkeypatch.setattr(lane, "run_command", fake_run_command)
     monkeypatch.setattr(lane, "read_netlist", fake_read_netlist)
 
-    log = HostedLog(root, "open-drain-control-voltage-fixture-unit")
+    log = HostedLog(root, "open-drain-voltage-fixture-unit")
     lane.open_drain_control_voltage_fixture_lane(root, project="synthetic", image=image, log=log)
 
     results = _events(log)
     assert set(results) == {
-        "open-drain-control-voltage-fixture/native-export",
-        "open-drain-control-voltage-fixture/control",
-        "open-drain-control-voltage-fixture/fault",
+        "open-drain-voltage-fixture/native-export",
+        "open-drain-voltage-fixture/control",
+        "open-drain-voltage-fixture/fault",
+        "open-drain-voltage-fixture/alert_control",
+        "open-drain-voltage-fixture/alert_fault",
     }
-    assert results["open-drain-control-voltage-fixture/control"]["findings"] == 0
-    fault = results["open-drain-control-voltage-fixture/fault"]
+    assert results["open-drain-voltage-fixture/control"]["findings"] == 0
+    fault = results["open-drain-voltage-fixture/fault"]
     assert fault["findings"] == 1
     assert json.loads(fault["evidence"])["pullup_paths"] == ["R1 (10000 Ω): CONTROL_SIGNAL ↔ +5V"]
+    assert results["open-drain-voltage-fixture/alert_control"]["findings"] == 0
+    alert_fault = results["open-drain-voltage-fixture/alert_fault"]
+    assert alert_fault["findings"] == 1
+    assert json.loads(alert_fault["evidence"])["pullup_paths"] == [
+        "R1 (10000 Ω): ALERT_SIGNAL ↔ +5V"
+    ]
     for case in lane.FIXTURE_SOURCE_HASHES:
-        result = results[f"open-drain-control-voltage-fixture/{case}"]
+        result = results[f"open-drain-voltage-fixture/{case}"]
         assert result["source_sha256"] == lane.FIXTURE_SOURCE_HASHES[case]
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
         assert result["repeatable"] == "true"
@@ -173,13 +187,14 @@ def native_project_root(tmp_path: Path) -> Path:
     reason="Open-drain control-voltage fixtures run in the digest-pinned package acceptance lane",
 )
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.design_lint_rule(rule_id=ALERT_RULE_ID)
 @pytest.mark.parametrize(("project", "version", "image"), PROJECT_TOOLCHAINS)
-def test_native_open_drain_control_fault_and_control(
+def test_native_open_drain_voltage_fault_controls(
     native_project_root: Path, project: str, version: str, image: str
 ) -> None:
     config = lane.selected_config(native_project_root, project)
     assert (config.kicad_version, config.image) == (version, image)
-    log = HostedLog(native_project_root, f"native-open-drain-control-{project}")
+    log = HostedLog(native_project_root, f"native-open-drain-voltage-{project}")
     lane.open_drain_control_voltage_fixture_lane(
         native_project_root,
         project=project,
@@ -189,18 +204,25 @@ def test_native_open_drain_control_fault_and_control(
 
     results = _events(log)
     assert set(results) == {
-        "open-drain-control-voltage-fixture/native-export",
-        "open-drain-control-voltage-fixture/control",
-        "open-drain-control-voltage-fixture/fault",
+        "open-drain-voltage-fixture/native-export",
+        "open-drain-voltage-fixture/control",
+        "open-drain-voltage-fixture/fault",
+        "open-drain-voltage-fixture/alert_control",
+        "open-drain-voltage-fixture/alert_fault",
     }
-    assert results["open-drain-control-voltage-fixture/native-export"]["status"] == "PASS"
-    assert results["open-drain-control-voltage-fixture/control"]["findings"] == 0
-    assert results["open-drain-control-voltage-fixture/fault"]["findings"] == 1
-    assert json.loads(results["open-drain-control-voltage-fixture/fault"]["evidence"])[
+    assert results["open-drain-voltage-fixture/native-export"]["status"] == "PASS"
+    assert results["open-drain-voltage-fixture/control"]["findings"] == 0
+    assert results["open-drain-voltage-fixture/fault"]["findings"] == 1
+    assert results["open-drain-voltage-fixture/alert_control"]["findings"] == 0
+    assert results["open-drain-voltage-fixture/alert_fault"]["findings"] == 1
+    assert json.loads(results["open-drain-voltage-fixture/fault"]["evidence"])["pullup_paths"] == [
+        "R1 (10000 Ω): CONTROL_SIGNAL ↔ +5V"
+    ]
+    assert json.loads(results["open-drain-voltage-fixture/alert_fault"]["evidence"])[
         "pullup_paths"
-    ] == ["R1 (10000 Ω): CONTROL_SIGNAL ↔ +5V"]
+    ] == ["R1 (10000 Ω): ALERT_SIGNAL ↔ +5V"]
     for case in lane.FIXTURE_SOURCE_HASHES:
-        result = results[f"open-drain-control-voltage-fixture/{case}"]
+        result = results[f"open-drain-voltage-fixture/{case}"]
         assert result["kicad_version"] == version
         assert result["source_sha256"] == lane.FIXTURE_SOURCE_HASHES[case]
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]

@@ -12713,13 +12713,13 @@
         "tests.test_open_drain_control_voltage.test_open_collector_control_pullup_to_different_supply_requests_review",
         "tests.test_open_drain_control_voltage.test_pullup_voltage_review_adds_detection_over_existing_bias_checks",
         "tests.test_open_drain_control_voltage.test_multiple_visible_pullups_to_one_rail_keep_the_review",
-        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_control_fault_and_control",
+        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
         "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_control_fault_and_control_match_cli_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_open_drain_control_voltage.test_equal_or_ambiguous_cases_remain_quiet",
         "tests.test_open_drain_control_voltage.test_pullup_voltage_review_adds_detection_over_existing_bias_checks",
-        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_control_fault_and_control",
+        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
         "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_control_fault_and_control_match_cli_mcp"
       ],
       "metamorphic_status": "covered",
@@ -12731,10 +12731,52 @@
         "KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/power_open_drain_control_voltage.py#open_drain_control_pullup_voltage_candidates"
+        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_control_pullup_voltage_candidates"
       ],
       "theme": "power",
-      "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_control_voltage.py#open_drain_control_pullup_voltage_candidates"
+      "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_control_pullup_voltage_candidates"
+    },
+    {
+      "rule_id": "power.open_drain_alert_input_pullup_voltage_review",
+      "title": "Open-collector alert input pull-up differs from an endpoint supply label",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Normalized KiCad native XML netlist with pin types, functions, net assignments, component population, and passive values",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "predicate": "For a fitted U/IC open_collector output and one fitted U/IC native input directly assigned to the same unique signal net, recognize only the exact alert/interrupt aliases ALERT, ALERT#, ALERT_N, ~{ALERT}, SMBALERT, SMBALERT#, SMBALERT_N, ~{SMBALERT}, INT, INT#, INT_N, ~{INT}, IRQ, IRQ#, IRQ_N, ~{IRQ}, DRDY, DRDY_N, or ~{DRDY}. Require exactly two fitted U/IC pins on the signal net: one open_collector output and one recognized input. Require one unambiguous positive voltage-named supply per endpoint and at least one visible fitted conventional resistor path from the signal net, with every recognized path resolving to the same unique positive voltage-named rail. Emit REVIEW when that pull-up rail label differs from either endpoint supply label. Evidence identifies exact pins, functions, symbols, resistor paths, nominal label values, and the direction of each label difference.",
+      "limitations": [
+        "Net-name voltages are clues only; the finding does not establish measured voltage, device limits, incompatibility, a required common domain, or a need for level translation.",
+        "Only the exact alert/interrupt aliases in the predicate are recognized. Control inputs, I2C/SPI roles, unrecognized function names, DNP endpoints or resistors, extra U/IC signal pins on the net, multiple pull-up rails, incomplete supply evidence, branched or unsupported resistor paths, internal bias, active pull-ups, and off-board circuitry are outside this predicate.",
+        "This check does not validate output absolute maximum, receiver VIH, timing, transient behavior, power sequencing, resistor adequacy, external pull-ups, PCB continuity, or physical population. Projects can override the rule or record an exact finding disposition after review."
+      ],
+      "fault_fixtures": [
+        "tests.test_open_drain_alert_voltage.test_alert_pullup_voltage_difference_adds_a_distinct_review",
+        "tests.test_open_drain_alert_voltage.test_each_endpoint_supply_label_is_compared",
+        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
+        "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_alert_fault_and_control_match_cli_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_open_drain_alert_voltage.test_unsupported_or_intentionally_equal_cases_stay_quiet",
+        "tests.test_open_drain_alert_voltage.test_exact_alert_aliases_are_supported_without_substring_matching",
+        "tests.test_open_drain_control_voltage_native_fixture_lane.test_native_open_drain_voltage_fault_controls",
+        "tests.test_design_lint_mcp_parity_open_drain_control_voltage.test_open_drain_alert_fault_and_control_match_cli_mcp"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_open_drain_alert_voltage.test_fingerprint_is_stable_under_source_mapping_order",
+        "tests.test_open_drain_alert_voltage.test_rule_policy_can_block_disable_or_ignore_exact_finding"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates"
+      ],
+      "theme": "power",
+      "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates"
     },
     {
       "rule_id": "power.ic_decoupling_below_project_minimum",

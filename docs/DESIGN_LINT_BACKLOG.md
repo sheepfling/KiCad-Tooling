@@ -20720,6 +20720,52 @@ acceptance threads while new lint features proceed:
   or independent reviewer value. No private project sources or fixtures were
   used.
 
+#### LINT-370 — Review open-collector alert and interrupt pull-up voltage labels
+
+- **Priority and status:** P2 power/interface review coverage; implemented as
+  a configurable `REVIEW` heuristic. Existing rule overrides and exact finding
+  dispositions apply.
+- **Gap hypothesis:** The existing voltage-label review recognizes reset,
+  enable, and boot control inputs. Similar open-collector alert and interrupt
+  inputs can also have a visible pull-up rail whose label differs from either
+  endpoint supply. The difference is a prompt for datasheet review, not proof
+  of incompatible logic levels or a required translator.
+- **Predicate boundary:** Recognize only exact native input aliases `ALERT`,
+  `SMBALERT`, `INT`, `IRQ`, and `DRDY`, including the enumerated active-low
+  spellings. Require exactly two fitted U/IC pins on the direct signal net:
+  one `open_collector` output and one recognized input. Require a unique
+  positive voltage-labeled supply for each endpoint and fitted, visible
+  resistor paths to exactly one positive voltage-labeled rail. Review when
+  that rail label differs from either endpoint supply label. Control, I2C,
+  and SPI roles stay with their specialized checks. Extra signal pins, DNP
+  endpoints or resistors, ambiguous or incomplete supplies, multiple rails,
+  unsupported paths, and unknown aliases remain quiet.
+- **Evidence and limits:** Evidence names the source net, exact endpoint pins
+  and native functions, symbols, fitted resistor paths, nominal voltage
+  labels, and each direction of label difference. Labels do not prove actual
+  voltage, absolute maximum, VIH, incompatibility, physical population,
+  sequencing, PCB continuity, or a requirement to translate. Default mode is
+  `REVIEW`; project-authored policy can change the mode or disposition one
+  exact finding.
+- **Regression set:** Synthetic cases cover higher/lower endpoint relations, every accepted alias
+  and substring rejection, same-label control, I2C and control exclusions, DNP, ambiguity,
+  incomplete evidence, exact policy overrides, and stable finding fingerprints. CLI/MCP parity uses
+  the same typed evaluator. Native schematic exports are tooling-owned synthetic fault/control
+  fixtures whose source hashes, exact container image digests, and normalized netlist digests are
+  recorded in the
+  [alert fixture notes](../tests/fixtures/design_lint/open-drain-alert-voltage-native/README.md).
+  The Docker lane checks KiCad 10.0.0 and 10.0.5, repeat-normalized exports, and exact expected
+  evidence for both this rule and the existing control rule.
+- **Verification (local, 2026-12-10):** The focused synthetic, existing
+  control-rule, CLI/MCP parity, catalog, and selector selection passed 191
+  tests; the narrower alert/control/parity rerun after type corrections passed
+  52 tests. Four focused power architecture checks passed, and strict Pyright
+  reported zero errors. Digest-pinned Docker exports passed on KiCad 10.0.0
+  and 10.0.5 with exact fault/control evidence and repeat-normalized outputs.
+  These checks establish synthetic behavior and native export compatibility
+  only, not field precision or independent reviewer value. No private project
+  source or fixture is used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

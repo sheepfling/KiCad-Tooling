@@ -2,7 +2,8 @@
 
 These tooling-owned schematics exercise the open-collector control pull-up voltage-label review
 with the native KiCad netlist exporter. They are synthetic, are not based on a product board, and
-are not for manufacture.
+are not for manufacture. The shared native lane also exports the bounded alert/interrupt pair in
+[`open-drain-alert-voltage-native`](../open-drain-alert-voltage-native/README.md).
 
 - `fault.kicad_sch`: U1 and U2 are both supplied from `+3V3`; a fitted 10 kΩ resistor pulls their
   shared open-collector `CONTROL_SIGNAL` line to `+5V`.
@@ -11,8 +12,9 @@ are not for manufacture.
 
 The lane checks source hashes before and after export, requires KiCad 10.0.0 or 10.0.5 from the
 selected public tooling template, runs the pinned container without network access, exports each
-schematic twice, and compares normalized typed netlists. The fault must produce one finding with
-the reviewed endpoint and resistor-path evidence; the valid control must remain quiet.
+control and alert schematic twice, and compares normalized typed netlists. Each fault must
+produce one finding with the reviewed endpoint and resistor-path evidence; each matching-rail
+control must remain quiet.
 
 | Fixture             | SHA-256                                                            |
 | ------------------- | ------------------------------------------------------------------ |
