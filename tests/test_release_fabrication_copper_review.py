@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -73,6 +74,24 @@ def test_native_export_control_matches_every_terminal_and_net() -> None:
     assert report.terminal_count == 6
     assert report.primitive_count == 10
     assert report.findings == ()
+
+
+def test_mirrored_copper_output_does_not_match_unchanged_d356(tmp_path: Path) -> None:
+    fcu, bcu, d356 = _copy_fixture(tmp_path)
+    original = fcu.read_text(encoding="ascii")
+    mirrored = re.sub(
+        r"(?m)^X([+-]?\d+)Y([+-]?\d+)(D0?[123]\*?)$",
+        lambda match: f"X{-int(match[1])}Y{match[2]}{match[3]}",
+        original,
+    )
+    assert mirrored != original
+    fcu.write_text(mirrored, encoding="ascii")
+
+    report = _review(fcu, bcu, d356)
+
+    assert report.status == "REVIEW"
+    codes = {finding.code for finding in report.findings}
+    assert "MISSING_TERMINAL_COPPER" in codes
 
 
 def test_plated_through_via_bridges_matching_components_on_both_layers() -> None:

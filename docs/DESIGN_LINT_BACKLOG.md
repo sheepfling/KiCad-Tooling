@@ -20525,6 +20525,14 @@ acceptance threads while new lint features proceed:
   passed. This covers a disagreement between one fabrication artifact set and
   its reference; a common mirror/origin transformation shared by D356 and drills
   remains outside the comparison's detection boundary.
+- **Gerber mirrored-output regression (2026-12-10):** A synthetic output-only
+  mutation mirrors the X coordinates in the top-copper Gerber while preserving
+  the original D356 reference. The review remains `REVIEW` and identifies
+  missing terminal copper; it does not overstate the result as an open-net
+  topology finding. The focused copper-review module passes 19 tests. This
+  closes the single-artifact mirror control for copper, while a common
+  mirror/origin transformation shared by Gerber and D356 remains outside the
+  comparison's detection boundary.
 - **Bounded Gerber copper native matrix (2026-12-10):** The first-party review
   parser accepts native KiCad 10.0.0 and 10.0.5 exports for the tooling-owned
   round-pad/straight-track board and a second board with a plated through-via.
