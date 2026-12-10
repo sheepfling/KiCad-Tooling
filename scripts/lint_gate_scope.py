@@ -21,6 +21,7 @@ from kicad_tooling.pytest_scope import (
 LINT_AREAS = frozenset(
     {
         "design_lint",
+        "release_lint",
         "catalog_lint",
         "architecture",
         "schematic_lint",
@@ -59,7 +60,7 @@ class LintGateScope:
             )
         if self.area is None:
             raise ValueError("lint gate scope has no selector")
-        if self.area in {"design_lint", "architecture"}:
+        if self.area in {"design_lint", "architecture", "release_lint"}:
             return self.area
         return f"design_lint and {self.area}"
 

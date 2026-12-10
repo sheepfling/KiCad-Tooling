@@ -1,0 +1,203 @@
+"""Conservative X2 circular-arc stroke review and fail-closed boundaries."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.release_fabrication_copper_arcs import (
+    GerberArc,
+    arc_polyline,
+    arc_stroke_contact,
+)
+from kicad_tooling.hwrepo.release_fabrication_copper_geometry import (
+    CopperPrimitive,
+    copper_shapes_touch,
+    parse_copper_gerber,
+)
+from kicad_tooling.hwrepo.release_fabrication_copper_regions import (
+    CopperRegion,
+    GerberInputError,
+)
+from kicad_tooling.hwrepo.release_fabrication_copper_review import (
+    review_fabrication_copper_connectivity,
+)
+
+pytestmark = [pytest.mark.release_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+
+_FIXTURES = Path(__file__).parent / "fixtures/fabrication-copper-review"
+_ARC_BLOCK = "G75*\nG03*\nX9000000Y-7500000I3250000J750000D01*\nG01*\n"
+
+
+def _copy_review_fixture(tmp_path: Path) -> tuple[Path, Path, Path]:
+    paths = (
+        tmp_path / "board-F_Cu.gbr",
+        tmp_path / "board-B_Cu.gbr",
+        tmp_path / "board.d356",
+    )
+    sources = (
+        _FIXTURES / "board-F_Cu.gbr",
+        _FIXTURES / "board-B_Cu.gbr",
+        _FIXTURES / "board.d356",
+    )
+    for source, target in zip(sources, paths, strict=True):
+        target.write_bytes(source.read_bytes())
+    return paths
+
+
+def _review(paths: tuple[Path, Path, Path]):
+    return review_fabrication_copper_connectivity(
+        paths[:2],
+        paths[2],
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+        expected_copper_layer_count=2,
+    )
+
+
+def _with_arc(fcu: Path) -> None:
+    original = fcu.read_text(encoding="ascii")
+    straight = "X5000000Y-5000000D02*\nX9000000Y-7500000D01*\n"
+    assert original.count(straight) == 1
+    fcu.write_text(original.replace(straight, "X5000000Y-5000000D02*\n" + _ARC_BLOCK, 1))
+
+
+def test_arc_stroke_matches_native_copper_and_missing_arc_is_reviewed(tmp_path: Path) -> None:
+    paths = _copy_review_fixture(tmp_path)
+    _with_arc(paths[0])
+
+    parsed = parse_copper_gerber(paths[0])
+    arc_primitives = tuple(
+        primitive for primitive in parsed.primitives if primitive.arc is not None
+    )
+    assert len(arc_primitives) == 1
+    assert arc_primitives[0].arc == GerberArc((16_500_000, -8_500_000), clockwise=False)
+    assert _review(paths).status == "MATCHED"
+
+    original = paths[0].read_text(encoding="ascii")
+    assert original.count(_ARC_BLOCK) == 1
+    paths[0].write_text(original.replace(_ARC_BLOCK, "", 1), encoding="ascii")
+    fault = _review(paths)
+
+    assert fault.status == "REVIEW"
+    assert [finding.code for finding in fault.findings] == ["OPEN_NET_COMPONENTS"]
+    assert fault.findings[0].nets == ("RETURN_A",)
+
+
+def test_arc_requires_explicit_g75_multi_quadrant_mode(tmp_path: Path) -> None:
+    paths = _copy_review_fixture(tmp_path)
+    _with_arc(paths[0])
+    source = paths[0].read_text(encoding="ascii")
+    paths[0].write_text(source.replace("G75*\n", "", 1), encoding="ascii")
+
+    report = _review(paths)
+
+    assert report.status == "REVIEW"
+    assert report.findings[0].code == "UNSUPPORTED_EVIDENCE"
+    assert "lacks G75 multi-quadrant mode" in report.findings[0].message
+
+
+def test_arc_inside_a_region_remains_unsupported(tmp_path: Path) -> None:
+    zone_fcu = _FIXTURES / "zone/board-F_Cu.gbr"
+    source = zone_fcu.read_text(encoding="ascii")
+    line = "G01*\nX19988614Y-73658D01*\n"
+    arc = "G75*\nG03*\nX19988614Y-73658I0J0D01*\n"
+    assert line in source
+    path = tmp_path / "zone-F_Cu.gbr"
+    path.write_text(source.replace(line, arc, 1), encoding="ascii")
+
+    with pytest.raises(GerberInputError, match="unsupported circular geometry inside a region"):
+        parse_copper_gerber(path)
+
+
+def test_arc_polyline_has_exact_endpoints_and_bounded_chords() -> None:
+    arc = GerberArc(center2=(10_000_000, 0), clockwise=True)
+    approximation = arc_polyline((0, 0), (20_000_000, 0), arc)
+
+    assert approximation.points2[0] == (0, 0)
+    assert approximation.points2[-1] == (20_000_000, 0)
+    assert len(approximation.points2) > 3
+    assert approximation.error2 <= 24
+
+
+def test_full_circle_arc_is_supported_and_returns_to_its_start() -> None:
+    start = (10_000_000, 0)
+    approximation = arc_polyline(start, start, GerberArc((0, 0), clockwise=False))
+
+    assert len(approximation.points2) > 4
+    assert approximation.points2[0] == approximation.points2[-1] == start
+
+
+def test_unstable_or_inconsistent_arc_geometry_is_rejected() -> None:
+    with pytest.raises(GerberInputError, match="radii do not agree"):
+        arc_polyline((10_000_000, 0), (10_000_000, 10_000_000), GerberArc((0, 0), True))
+    with pytest.raises(GerberInputError, match="2 um stability bound"):
+        arc_polyline((1_000, 0), (999, 10), GerberArc((0, 0), True))
+    with pytest.raises(GerberInputError, match="2 um stability bound"):
+        arc_polyline((100, 0), (100, 0), GerberArc((0, 0), True))
+
+
+def test_arc_contact_detects_clear_join_gap_and_uncertain_band() -> None:
+    arc = GerberArc(center2=(10_000_000, 0), clockwise=True)
+    contact = arc_stroke_contact(
+        (0, 0),
+        (20_000_000, 0),
+        arc,
+        300_000,
+        (0, 0),
+        (0, 0),
+        None,
+        300_000,
+    )
+    separate = arc_stroke_contact(
+        (0, 0),
+        (20_000_000, 0),
+        arc,
+        300_000,
+        (30_000_000, 20_000_000),
+        (40_000_000, 20_000_000),
+        None,
+        300_000,
+    )
+    uncertain = arc_stroke_contact(
+        (0, 0),
+        (20_000_000, 0),
+        arc,
+        100_000,
+        (9_999_000, 10_200_012),
+        (10_001_000, 10_200_012),
+        None,
+        100_000,
+    )
+
+    assert contact is True
+    assert separate is False
+    assert uncertain is None
+
+
+def test_arc_region_bbox_overlap_is_reported_as_uncertain_not_contact() -> None:
+    arc = CopperPrimitive(
+        "F.Cu",
+        1,
+        "ARC_NET",
+        "Conductor",
+        (0, 0),
+        (20_000_000, 0),
+        300_000,
+        False,
+        GerberArc((10_000_000, 0), clockwise=True),
+    )
+    region = CopperRegion(
+        "F.Cu",
+        1,
+        "ZONE_NET",
+        (
+            (9_000_000, 9_000_000),
+            (11_000_000, 9_000_000),
+            (11_000_000, 11_000_000),
+            (9_000_000, 11_000_000),
+        ),
+    )
+
+    assert copper_shapes_touch(arc, region) is None

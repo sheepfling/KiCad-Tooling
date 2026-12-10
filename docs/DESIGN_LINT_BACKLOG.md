@@ -20523,7 +20523,11 @@ acceptance threads while new lint features proceed:
   512 vertices, including multiple bounded horizontal or vertical cut-in
   holes joined by an unambiguous contour tree. It
   reports missing D356 pad flashes, disconnected same-net
-  components, cross-net copper contact, and unlisted copper nets. Export,
+  components, cross-net copper contact, and unlisted copper nets. Circular
+  G02/G03 conductor strokes outside regions are also accepted when G75 is
+  explicit and the I/J offsets describe a stable arc. Their contact tests use
+  bounded deterministic chords; unsupported or uncertain arc contact returns
+  `REVIEW`. Export,
   verification, and parsers consume captured fabrication bytes; receipt
   artifact hashes come from those same bytes, with file identity and input
   inventory rechecked after review.
@@ -20531,12 +20535,22 @@ acceptance threads while new lint features proceed:
   that same profile; the result does not assess thermal performance or spoke
   adequacy.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Regions with arcs, touching,
+  pad flashes on every selected copper layer. Arc strokes inside regions and
+  conservative arc/region bound overlaps remain `REVIEW`. Regions with touching,
   nested, or ambiguously joined holes, multiple contours, or self-intersection,
   clear polarity, non-circular apertures, incomplete stacks, assembly variants,
   and partial plated-via spans remain `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
   review-only and does not authorize fabrication.
+- **Circular copper-stroke extension (2026-12-10):** The synthetic
+  `pcb-fabrication-gerber-arc.kicad_pcb` fixture exports a circular conductor
+  stroke with pinned KiCad 10.0.0 and 10.0.5. Each lane compares the intact
+  Gerber set with its unchanged IPC-D-356 file, repeats the export to check
+  normalized hashes, then removes only the native arc draw command from a
+  copied Gerber and requires `OPEN_NET_COMPONENTS`. The fixture source remains
+  unchanged. Unit controls cover G75, radius consistency, short/large-arc
+  bounds, definite contact/separation, uncertain contact, and region overlap.
+  Arc geometry inside regions remains unsupported. Results stay review-only.
 - **Required fixture matrix:** Intact control; omitted plated-via and unplated
   mechanical-hole hits; unexpected plated and unplated drill hits; incorrect
   plated and unplated tool diameters; disconnected copper segment; unintended
@@ -20546,7 +20560,9 @@ acceptance threads while new lint features proceed:
   foreign-net pad inside one- and two-hole controls, with output-only
   filled-region faults that localize each cross-net terminal;
   polygonal thermal-zone connectivity control and output-only removed-region
-  open fault; unsupported out-of-profile self-touching contour;
+  open fault; circular-stroke native control and output-only arc removal;
+  arc/region interaction requiring unsupported review;
+  unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
   mismatch; missing or unsupported drill/layer evidence. Repeat native exports

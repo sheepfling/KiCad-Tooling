@@ -10,6 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.ci_hosted_fabrication_receipt_models import (
+    NativeFabricationCopperArcReceipt,
     NativeFabricationCopperReceipt,
     NativeFabricationDrillReceipt,
 )
@@ -25,6 +26,7 @@ _COPPER_SUPPORT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_suppo
 _COPPER_ZONE_HOLES_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_zone_holes.py"
 _COPPER_THERMAL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_thermal.py"
 _DRILL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_drill_review.py"
+_COPPER_ARC_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_arcs.py"
 
 
 def _imports(path: Path) -> set[str]:
@@ -47,12 +49,17 @@ def test_receipt_model_has_a_closed_domain_dependency_boundary() -> None:
         "hwrepo.release_fabrication_copper_models",
         "hwrepo.release_fabrication_models",
     }
+    assert (
+        NativeFabricationCopperArcReceipt.model_fields["arc_removed_fault"].annotation
+        is FabricationCopperReview
+    )
 
 
 @pytest.mark.parametrize(
     ("path", "owner_name"),
     (
         (_COPPER_PATH, "NativeFabricationCopperReceipt"),
+        (_COPPER_ARC_PATH, "NativeFabricationCopperArcReceipt"),
         (_DRILL_PATH, "NativeFabricationDrillReceipt"),
     ),
 )

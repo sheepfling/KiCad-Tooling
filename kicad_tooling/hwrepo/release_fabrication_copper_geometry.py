@@ -6,7 +6,15 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import Literal
 
+from .release_fabrication_copper_arcs import (
+    GerberArc,
+    arc_bounds,
+    arc_may_touch_region,
+    arc_polyline,
+    arc_stroke_contact,
+)
 from .release_fabrication_copper_regions import (
     CopperRegion,
     GerberInputError,
@@ -21,6 +29,9 @@ from .release_ipcd356 import IPCD356Record
 
 _FILE_FUNCTION = re.compile(r"^%TF\.FileFunction,([^*]+)\*%$")
 _COORDINATE = re.compile(r"^X([+-]?\d+)Y([+-]?\d+)D0?([123])\*?$")
+_ARC_COORDINATE = re.compile(
+    r"^X(?P<x>[+-]?\d+)Y(?P<y>[+-]?\d+)I(?P<i>[+-]?\d+)J(?P<j>[+-]?\d+)D0?1\*?$"
+)
 _CIRCLE_APERTURE = re.compile(r"^%ADD(?P<code>\d+)C,(?P<diameter>\d+(?:\.\d+)?)\*%$")
 _APERTURE_SELECT = re.compile(r"^D(?P<code>\d+)\*?$")
 _NET_ATTRIBUTE = re.compile(r"^%TO\.N,(?P<net>[^*]+)\*%$")
@@ -30,7 +41,7 @@ _PAD_FUNCTIONS = frozenset({"SMDPad", "ComponentPad", "ViaPad"})
 
 @dataclass(frozen=True)
 class CopperPrimitive:
-    """A circular flash or circularly stroked line in doubled nanometers."""
+    """A circular flash, line, or bounded circularly stroked arc."""
 
     layer: str
     layer_index: int
@@ -40,6 +51,7 @@ class CopperPrimitive:
     end2: Point2
     radius2: int
     is_flash: bool
+    arc: GerberArc | None = None
 
     @property
     def is_pad_flash(self) -> bool:
@@ -114,9 +126,23 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
     region_vertices: list[Point2] | None = None
     region_net: str | None = None
     ended = False
+    interpolation_mode: Literal["linear", "clockwise", "counterclockwise"] = "linear"
+    multi_quadrant = False
 
     for line_number, line in enumerate(lines, start=1):
-        if line.startswith(("G04", "%TF.", "%FS", "%MO")) or line in {"", "G01*", "G1*", "%LPD*%"}:
+        if line.startswith(("G04", "%TF.", "%FS", "%MO")) or line in {"", "%LPD*%"}:
+            continue
+        if line in {"G01*", "G1*"}:
+            interpolation_mode = "linear"
+            continue
+        if line == "G02*":
+            interpolation_mode = "clockwise"
+            continue
+        if line == "G03*":
+            interpolation_mode = "counterclockwise"
+            continue
+        if line == "G75*":
+            multi_quadrant = True
             continue
         if line == "M02*":
             if region_vertices is not None:
@@ -131,7 +157,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     f"{path.name}:{line_number} region lacks Conductor function or net attribution"
                 )
             region_vertices = []
-            region_net = active_net
+            region_net = str(active_net)
             current = None
             continue
         if line == "G37*":
@@ -153,7 +179,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
             continue
         function_match = _APERTURE_ATTRIBUTE.fullmatch(line)
         if function_match is not None:
-            pending_function = function_match.group("function")
+            pending_function = str(function_match.group("function"))
             continue
         aperture_match = _CIRCLE_APERTURE.fullmatch(line)
         if aperture_match is not None:
@@ -176,7 +202,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 raise GerberInputError(
                     f"{path.name}:{line_number} changes net attribution inside a region"
                 )
-            active_net = net_match.group("net")
+            active_net = str(net_match.group("net"))
             continue
         if line == "%TD*%":
             if region_vertices is not None:
@@ -185,6 +211,58 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             active_net = None
             pending_function = None
+            continue
+
+        arc_match = _ARC_COORDINATE.fullmatch(line)
+        if arc_match is not None:
+            if interpolation_mode == "linear":
+                raise GerberInputError(
+                    f"{path.name}:{line_number} uses circular coordinates outside arc mode"
+                )
+            if not multi_quadrant:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} circular interpolation lacks G75 multi-quadrant mode"
+                )
+            if region_vertices is not None:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} uses unsupported circular geometry inside a region"
+                )
+            if active_aperture is None or active_aperture not in apertures:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} draws without a supported aperture"
+                )
+            if active_net is None:
+                raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
+            aperture = apertures[active_aperture]
+            diameter_nm = int(aperture[0])
+            aperture_function = str(aperture[1])
+            if aperture_function != "Conductor" or current is None:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} is not a supported circular conductor stroke"
+                )
+            point = (int(arc_match.group("x")) * 2, int(arc_match.group("y")) * 2)
+            arc = GerberArc(
+                (
+                    current[0] + int(arc_match.group("i")) * 2,
+                    current[1] + int(arc_match.group("j")) * 2,
+                ),
+                clockwise=interpolation_mode == "clockwise",
+            )
+            arc_polyline(current, point, arc)
+            primitives.append(
+                CopperPrimitive(
+                    identity.layer,
+                    identity.layer_index,
+                    str(active_net),
+                    aperture_function,
+                    current,
+                    point,
+                    diameter_nm,
+                    False,
+                    arc,
+                )
+            )
+            current = point
             continue
 
         coordinate_match = _COORDINATE.fullmatch(line)
@@ -203,6 +281,10 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     continue
                 current = point
                 continue
+            if operation == 1 and interpolation_mode != "linear":
+                raise GerberInputError(
+                    f"{path.name}:{line_number} has unsupported circular interpolation parameters"
+                )
             if region_vertices is not None:
                 if operation != 1 or current is None or active_net != region_net:
                     raise GerberInputError(
@@ -221,7 +303,9 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            diameter_nm, aperture_function = apertures[active_aperture]
+            aperture = apertures[active_aperture]
+            diameter_nm = int(aperture[0])
+            aperture_function = str(aperture[1])
             if operation == 1:
                 if current is None or aperture_function != "Conductor":
                     raise GerberInputError(
@@ -231,7 +315,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        active_net,
+                        str(active_net),
                         aperture_function,
                         current,
                         point,
@@ -249,7 +333,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        active_net,
+                        str(active_net),
                         aperture_function,
                         point,
                         point,
@@ -306,6 +390,8 @@ def copper_shape_bounds(shape: CopperPrimitive | CopperRegion) -> tuple[int, int
         xs = tuple(point[0] for point in shape.vertices2)
         ys = tuple(point[1] for point in shape.vertices2)
         return min(xs), min(ys), max(xs), max(ys)
+    if shape.arc is not None:
+        return arc_bounds(shape.start2, shape.end2, shape.arc, shape.radius2)
     return (
         min(shape.start2[0], shape.end2[0]) - shape.radius2,
         min(shape.start2[1], shape.end2[1]) - shape.radius2,
@@ -316,15 +402,42 @@ def copper_shape_bounds(shape: CopperPrimitive | CopperRegion) -> tuple[int, int
 
 def copper_shapes_touch(
     first: CopperPrimitive | CopperRegion, second: CopperPrimitive | CopperRegion
-) -> bool:
+) -> bool | None:
     if isinstance(first, CopperRegion):
+        if isinstance(second, CopperPrimitive) and second.arc is not None:
+            return (
+                None
+                if arc_may_touch_region(
+                    second.start2, second.end2, second.arc, second.radius2, first.vertices2
+                )
+                else False
+            )
         return (
             regions_touch(first, second)
             if isinstance(second, CopperRegion)
             else primitive_touches_region(second, first)
         )
     if isinstance(second, CopperRegion):
+        if first.arc is not None:
+            return (
+                None
+                if arc_may_touch_region(
+                    first.start2, first.end2, first.arc, first.radius2, second.vertices2
+                )
+                else False
+            )
         return primitive_touches_region(first, second)
+    if first.arc is not None or second.arc is not None:
+        return arc_stroke_contact(
+            first.start2,
+            first.end2,
+            first.arc,
+            first.radius2,
+            second.start2,
+            second.end2,
+            second.arc,
+            second.radius2,
+        )
     return segments_within(
         first.start2,
         first.end2,

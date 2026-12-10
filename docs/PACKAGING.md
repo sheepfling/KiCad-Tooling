@@ -117,10 +117,11 @@ Lint-Rule: power.mapped_sequence_dependency_mismatch
 Native-Fixture: KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES
 ```
 
-An area is combined with `design_lint` by the workflow; a rule is selected with
-`design_lint_rule(rule_id="...")`. In either case unrelated tests are deselected,
-while the selected synthetic regressions and any explicitly named exact-native
-fixtures remain enabled. The tag scope is validated before tests run; missing,
+Design-lint themes are combined with `design_lint` by the workflow; the
+`release_lint` and `architecture` areas select their dedicated markers. A rule
+is selected with `design_lint_rule(rule_id="...")`. Unrelated tests are
+deselected, while the selected synthetic regressions and any explicitly named
+exact-native fixtures remain enabled. The tag scope is validated before tests run; missing,
 ambiguous, inactive, or unsupported declarations fail the prerelease gate. Use a
 stable version tag for the full release acceptance run.
 

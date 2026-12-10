@@ -104,12 +104,17 @@ def review_fabrication_copper_connectivity(
     groups = _DisjointSet(len(shapes))
     index = _SpatialIndex(shapes)
     cross_net: dict[tuple[str, str, str], None] = {}
+    uncertain_arc_contact = False
     for primitive_id, primitive in enumerate(shapes):
         for other_id in index.candidates_for(primitive):
             other = shapes[other_id]
-            if other.layer_index != primitive.layer_index or not copper_shapes_touch(
-                primitive, other
-            ):
+            if other.layer_index != primitive.layer_index:
+                continue
+            contact = copper_shapes_touch(primitive, other)
+            if contact is None:
+                uncertain_arc_contact = True
+                continue
+            if not contact:
                 continue
             if other.net == primitive.net:
                 groups.union(primitive_id, other_id)
@@ -117,6 +122,14 @@ def review_fabrication_copper_connectivity(
                 nets = tuple(sorted((other.net, primitive.net)))
                 cross_net[(primitive.layer, nets[0], nets[1])] = None
         index.insert(primitive_id)
+
+    if uncertain_arc_contact:
+        captured.assert_unchanged()
+        return _unsupported(
+            kicad_version,
+            coordinate_origin,
+            "a circular arc may contact a copper region or its chord error overlaps a contact boundary",
+        )
 
     findings: list[FabricationCopperFinding] = [
         FabricationCopperFinding(

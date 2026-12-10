@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from scripts.lint_gate_scope import (
+    configured_native_fixtures,
     main,
     parse_tag_message,
     read_message_scope,
@@ -192,6 +193,41 @@ def test_annotated_area_tag_resolves_existing_test_paths_and_writes_action_outpu
         "markexpr=design_lint and pcb_lint\n"
         "pytestpaths=tests/test_probe.py,tests/nested/test_peer.py\n"
     )
+
+
+def test_release_area_tag_uses_release_marker_without_design_lint() -> None:
+    scope = parse_tag_message(
+        "Fabrication output review gate\n\nLint-Area: release_lint\n",
+        frozenset(),
+    )
+
+    assert scope.pytest_markexpr == "release_lint"
+
+
+@pytest.mark.release_lint
+def test_release_copper_arc_tag_selects_its_synthetic_and_native_tests() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    paths = (
+        "tests/test_release_fabrication_copper_arcs.py",
+        "tests/test_release_fabrication_copper_arc_native.py",
+        "tests/test_lint_gate_scope.py",
+    )
+    fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_ARCS"
+    message = "\n".join(
+        (
+            "Circular Gerber stroke review gate",
+            "",
+            "Lint-Area: release_lint",
+            f"Native-Fixture: {fixture}",
+            *(f"Test-Path: {path}" for path in paths),
+        )
+    )
+
+    scope = parse_tag_message(message, configured_native_fixtures(repository))
+
+    assert scope.pytest_markexpr == "release_lint"
+    assert scope.native_fixtures == (fixture,)
+    assert scope.test_paths == paths
 
 
 @pytest.mark.parametrize(
