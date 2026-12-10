@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from .design_lint_serial_same_net_candidate_evidence import (
+    SerialTxRxEndpoint,
+    SerialTxRxSameNetCandidate,
+    SerialTxRxSameNetFindingEvidence,
+    serial_tx_rx_channel_label,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .serial_participants import serial_function_role_and_channel
-
-RULE_ID = "bus.serial_tx_rx_same_net"
 
 
 def serial_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
@@ -43,20 +47,22 @@ def serial_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candida
             continue
         tx_pin, tx_net = transmitters[0]
         rx_pin, rx_net = receivers[0]
-        if tx_net.casefold() != rx_net.casefold():
+        if tx_net != rx_net:
             continue
 
         reference = fitted[reference_key]
-        channel_label = (
-            channel.upper()
-            if channel.startswith(("uart", "usart"))
-            else "TX/RX"
-            if channel == "default"
-            else f"serial channel {channel.removeprefix('index')}"
+        channel_label = serial_tx_rx_channel_label(channel)
+        source_evidence = SerialTxRxSameNetFindingEvidence(
+            observed=observed,
+            reference=reference,
+            channel=channel,
+            tx=SerialTxRxEndpoint(pin=tx_pin, function=observed.pin_functions[tx_pin]),
+            rx=SerialTxRxEndpoint(pin=rx_pin, function=observed.pin_functions[rx_pin]),
+            net=tx_net,
         )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            SerialTxRxSameNetCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{reference}: {channel_label} TX/RX share {tx_net}",
                 message=(
                     f"The native {channel_label} transmit pin {tx_pin} and receive pin {rx_pin} "
@@ -64,13 +70,6 @@ def serial_tx_rx_same_net_candidates(observed: NetlistContract) -> tuple[Candida
                     "is an intentional single-wire or loopback topology, or a pin-assignment "
                     "mistake. The netlist does not establish which topology was intended."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "channel": (channel_label,),
-                    "tx_pin": (tx_pin,),
-                    "rx_pin": (rx_pin,),
-                    "net": (tx_net,),
-                },
             )
         )
     return tuple(findings)

@@ -82,6 +82,11 @@ def test_dnp_open_ambiguous_and_different_channel_pairs_are_unclassified() -> No
             "pin_functions": {**fault.pin_functions, "U1.5": "USART1_RX"},
         }
     )
+    case_variant_nets = dict(fault.nets)
+    del case_variant_nets["UART1_DATA"]
+    case_variant_nets["UART1_DATA"] = ("U1.1",)
+    case_variant_nets["uart1_data"] = ("U1.2",)
+    case_variant_net_names = fault.model_copy(update={"nets": case_variant_nets})
     different_channel = fault.model_copy(
         update={"pin_functions": {**fault.pin_functions, "U1.2": "UART2_RX"}}
     )
@@ -90,6 +95,7 @@ def test_dnp_open_ambiguous_and_different_channel_pairs_are_unclassified() -> No
     assert serial_tx_rx_same_net_candidates(dnp) == ()
     assert serial_tx_rx_same_net_candidates(open_rx) == ()
     assert serial_tx_rx_same_net_candidates(extra_assignment) == ()
+    assert serial_tx_rx_same_net_candidates(case_variant_net_names) == ()
     assert serial_tx_rx_same_net_candidates(duplicate_role) == ()
     assert serial_tx_rx_same_net_candidates(different_channel) == ()
 

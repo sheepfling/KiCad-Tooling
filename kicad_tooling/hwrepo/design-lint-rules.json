@@ -9991,13 +9991,15 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
-        "tests.test_serial_tx_rx_same_net.test_ordering_is_stable_and_separating_the_pair_clears_the_candidate"
+        "tests.test_serial_tx_rx_same_net.test_ordering_is_stable_and_separating_the_pair_clears_the_candidate",
+        "tests.test_design_lint_architecture_serial_same_net_candidate_evidence.test_candidate_source_treats_case_variant_net_names_as_distinct"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_SERIAL_TX_RX_SAME_NET_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/serial_same_net.py#serial_tx_rx_same_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_serial_same_net_candidate_evidence.py#SerialTxRxSameNetCandidate",
         "kicad_tooling/hwrepo/serial_participants.py#serial_function_role_and_channel",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"

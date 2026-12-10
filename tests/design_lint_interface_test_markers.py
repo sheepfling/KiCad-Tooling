@@ -204,6 +204,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_determinism_usb_c_sbu_unconnected_pin.py",
         "tests/test_usb_c_sbu_unconnected_native_fixture_lane.py",
         "tests/test_serial_tx_rx_same_net.py",
+        "tests/test_design_lint_architecture_serial_same_net_candidate_evidence.py",
         "tests/test_serial_tx_rx_same_net_native_fixture_lane.py",
         "tests/test_serial_tx_rx_label_mismatch.py",
         "tests/test_serial_signal_named_rail.py",

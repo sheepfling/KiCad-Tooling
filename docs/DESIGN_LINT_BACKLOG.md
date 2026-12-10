@@ -13077,6 +13077,11 @@ control are documented in the
   multiply assigned, multiple-role, and different-channel controls; policy,
   exact-ignore, ordering, and repair checks. A source-hashed native schematic
   pair exports twice on digest-pinned KiCad 10.0.0 and 10.0.5 images.
+- **Exact net identity (2026-12-10):** TX/RX now count as sharing a net only
+  when their native net names match exactly. A synthetic valid control gives
+  the two pins names that differ only by case; it remains quiet, and typed
+  source evidence rejects the same mismatch. The comparison does not normalize
+  names because case-folded strings can represent distinct net records.
 - **Focused selection:**
 
   ```sh
