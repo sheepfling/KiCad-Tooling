@@ -285,6 +285,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_i2c_pullup_tolerance.py",
         "tests/test_open_drain_bias_fixture_lane.py",
         "tests/test_open_drain_heuristics.py",
+        "tests/test_open_drain_alert_voltage.py",
         "tests/test_open_drain_control_voltage.py",
         "tests/test_design_lint_mcp_parity_open_drain_control_voltage.py",
         "tests/test_open_drain_control_voltage_native_fixture_lane.py",

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 284 rules are implemented with synthetic regression coverage.
+The following 285 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 284 active rules.
+The catalog currently contains 285 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -542,6 +542,7 @@ skipped under prerelease policy.
 - `component.mapped_led_current_range_mismatch`
 - `oscillator.output_load_path_mismatch`
 - `power.gpio_to_control_input_voltage_review`
+- `power.open_drain_alert_input_pullup_voltage_review`
 - `power.open_drain_control_input_pullup_voltage_review`
 - `power.ic_decoupling_below_project_minimum`
 - `power.ic_rail_without_fitted_capacitor`
