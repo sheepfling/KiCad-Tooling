@@ -67,7 +67,7 @@ def serial_generic_connector_pairs(
     )
     by_net_pair: dict[tuple[str, str], list[SerialGenericEndpointPair]] = {}
     for endpoint in endpoint_pairs:
-        key = (endpoint.tx_net.casefold(), endpoint.rx_net.casefold())
+        key = (endpoint.tx_net, endpoint.rx_net)
         by_net_pair.setdefault(key, []).append(endpoint)
 
     findings: list[SerialGenericConnectorPair] = []
@@ -107,9 +107,9 @@ def serial_generic_connector_pairs(
                 if len(nets) != 1 or not pin_function_is_generic(function):
                     continue
                 net = next(iter(nets))
-                if net.casefold() == net_keys[0]:
+                if net == net_keys[0]:
                     tx_assignments.append((pin, function or ""))
-                elif net.casefold() == net_keys[1]:
+                elif net == net_keys[1]:
                     rx_assignments.append((pin, function or ""))
 
             if ambiguous or not tx_assignments or not rx_assignments:
@@ -208,7 +208,7 @@ def _recognized_serial_endpoint_pairs(
             if len(tx_nets) != 1 or len(rx_nets) != 1:
                 continue
             tx_net, rx_net = next(iter(tx_nets)), next(iter(rx_nets))
-            if tx_net.casefold() == rx_net.casefold():
+            if tx_net == rx_net:
                 continue
             result.append(
                 SerialGenericEndpointPair(
@@ -231,9 +231,7 @@ def _source_map_covers_pair(
 ) -> bool:
     for pin, _function in assignments:
         evidence = mapped.get(pin.casefold())
-        if evidence is None or tuple(net.casefold() for net in evidence.nets) != (
-            expected_net.casefold(),
-        ):
+        if evidence is None or evidence.nets != (expected_net,):
             return False
         role_channel = serial_function_role_and_channel(evidence.interface_signal)
         if role_channel is None or role_channel[0] != expected_role:

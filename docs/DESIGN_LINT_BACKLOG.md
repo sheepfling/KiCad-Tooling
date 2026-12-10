@@ -19330,6 +19330,10 @@ acceptance threads while new lint features proceed:
   and exported twice with exact KiCad 10.0.0 and 10.0.5 container images.
   These verify predicate behavior and export compatibility, not field
   precision or reviewer value.
+- **Exact net identity (2026-12-10):** Endpoint pair grouping, connector-pin
+  matching, and source-matched map comparison use exact native net names.
+  Synthetic cases keep a case-only-distinct TX/RX pair eligible for REVIEW
+  and prove that connector pins on case variants of other nets do not match.
 - **Selection:** `.venv/bin/python -I -m pytest -q
   tests/test_serial_generic_connector_pair_review.py -m 'design_lint and
   interface_lint and design_lint_rule(rule_id="bus.serial_generic_connector_pair_review")'`.

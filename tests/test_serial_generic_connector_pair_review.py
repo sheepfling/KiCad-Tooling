@@ -100,6 +100,32 @@ def test_generic_contacts_on_exact_native_uart_pair_emit_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_native_uart_nets_remain_distinct_for_pair_review() -> None:
+    observed = generic_serial_connector_pair_netlist(signal_nets=("UART_LINE", "uart_line"))
+
+    finding = _finding(_report(observed))
+
+    assert finding.evidence["TX_net"] == ("UART_LINE",)
+    assert finding.evidence["RX_net"] == ("uart_line",)
+    assert finding.evidence["UART_endpoint_pairs"] == (
+        "U1:default:TX=U1.1/UART_LINE;RX=U1.2/uart_line",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_connector_nets_do_not_match_uart_endpoint_pair() -> None:
+    observed = generic_serial_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["LINE_A"] = ("U1.1",)
+    nets["LINE_B"] = ("U1.2",)
+    nets["line_a"] = ("J1.1",)
+    nets["line_b"] = ("J1.2",)
+    split_connector_nets = observed.model_copy(update={"nets": nets})
+
+    assert not any(item.rule_id == RULE_ID for item in _report(split_connector_nets).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_uart_net_labels_do_not_replace_native_endpoint_functions() -> None:
     label_only = generic_serial_connector_pair_netlist(
         endpoint_functions=("GPIO1", "GPIO2"),
