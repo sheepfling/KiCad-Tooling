@@ -1,0 +1,180 @@
+{
+  "schema_version": "4",
+  "status": "PASS",
+  "fixture": "fabrication-drill-review-board-with-npth",
+  "kicad_version": "10.0.0",
+  "image": "ghcr.io/kicad/kicad:10.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "native_artifacts_sha256": {
+    "board.d356": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "plated.drl": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "repeatable": true,
+  "control": {
+    "status": "MATCHED",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": []
+  },
+  "plated_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "unplated_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "unexpected_plated_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "unexpected_unplated_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "plated_size_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "unplated_size_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  },
+  "mirrored_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "plated_and_unplated_drill_locations",
+    "tolerance_nm": 5000,
+    "netlist_plated_location_count": 0,
+    "plated_drill_hit_count": 0,
+    "netlist_unplated_location_count": 0,
+    "unplated_drill_hit_count": 0,
+    "matched_location_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "d356_drill_diameter_nm": null,
+        "excellon_tool_diameter_nm": null,
+        "diameter_tolerance_nm": null
+      }
+    ]
+  }
+}

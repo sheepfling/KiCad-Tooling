@@ -744,6 +744,11 @@ standalone parity work when it closes a demonstrated feature regression.
   after review. Thermal/self-touching contours, arcs, holes, and multiple
   contours remain `REVIEW`. The scoped package runner and both exact-version
   Docker lanes pass; two additional capture-pipeline mutation tests also pass.
+- **LINT-368 receipt schema guard (2026-12-10):** Native copper and drill
+  fixture receipts now use strict typed models. The architecture regression
+  checks JSON round-trips and rejects a copper receipt that omits a reviewed
+  Gerber mutation hash. Exact native fault/control lanes passed on both pinned
+  versions; no geometry predicate or release policy changed.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;

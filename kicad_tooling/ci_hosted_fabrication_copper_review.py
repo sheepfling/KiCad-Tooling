@@ -8,8 +8,8 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any
 
+from .ci_hosted_fabrication_receipt_models import NativeFabricationCopperReceipt
 from .ci_hosted_fabrication_support import normalized_fabrication_artifact_hashes
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_support import HostedLog, tooling_checkout_root
@@ -247,29 +247,29 @@ def fabrication_copper_review_fixture_lane(
     )
     _require_finding(zone_short_fault, "CROSS_NET_COPPER_CONTACT")
 
-    report: dict[str, Any] = {
-        "schema_version": "1",
-        "status": "PASS",
-        "fixture": _FIXTURE_NAME,
-        "fixture_sha256": digest(inputs / "board.kicad_pcb"),
-        "via_fixture": _VIA_FIXTURE_NAME,
-        "via_fixture_sha256": digest(inputs / "via-board.kicad_pcb"),
-        "zone_fixture": _ZONE_FIXTURE_NAME,
-        "zone_fixture_sha256": digest(inputs / "zone-board.kicad_pcb"),
-        "thermal_zone_fixture": _THERMAL_ZONE_FIXTURE_NAME,
-        "thermal_zone_fixture_sha256": digest(inputs / "thermal-zone-board.kicad_pcb"),
-        "kicad_version": kicad_version,
-        "image": pinned,
-        "native_artifacts_sha256": first_hashes,
-        "native_via_artifacts_sha256": via_hashes,
-        "native_zone_artifacts_sha256": zone_hashes,
-        "native_thermal_zone_artifacts_sha256": thermal_zone_hashes,
-        "reference_d356_sha256": digest(d356),
-        "via_d356_sha256": digest(via_d356),
-        "zone_d356_sha256": digest(zone_d356),
-        "thermal_zone_d356_sha256": digest(thermal_zone_d356),
-        "source_gerber_sha256": {path.name: digest(path) for path in gerbers},
-        "mutated_gerber_sha256": {
+    report = NativeFabricationCopperReceipt(
+        schema_version="1",
+        status="PASS",
+        fixture=_FIXTURE_NAME,
+        fixture_sha256=digest(inputs / "board.kicad_pcb"),
+        via_fixture=_VIA_FIXTURE_NAME,
+        via_fixture_sha256=digest(inputs / "via-board.kicad_pcb"),
+        zone_fixture=_ZONE_FIXTURE_NAME,
+        zone_fixture_sha256=digest(inputs / "zone-board.kicad_pcb"),
+        thermal_zone_fixture=_THERMAL_ZONE_FIXTURE_NAME,
+        thermal_zone_fixture_sha256=digest(inputs / "thermal-zone-board.kicad_pcb"),
+        kicad_version=kicad_version,
+        image=pinned,
+        native_artifacts_sha256=first_hashes,
+        native_via_artifacts_sha256=via_hashes,
+        native_zone_artifacts_sha256=zone_hashes,
+        native_thermal_zone_artifacts_sha256=thermal_zone_hashes,
+        reference_d356_sha256=digest(d356),
+        via_d356_sha256=digest(via_d356),
+        zone_d356_sha256=digest(zone_d356),
+        thermal_zone_d356_sha256=digest(thermal_zone_d356),
+        source_gerber_sha256={path.name: digest(path) for path in gerbers},
+        mutated_gerber_sha256={
             "missing_pad": digest(missing_pad_path),
             "open": digest(open_path),
             "bridge": digest(bridge_path),
@@ -277,27 +277,30 @@ def fabrication_copper_review_fixture_lane(
             "zone_open": digest(zone_open_path),
             "zone_short": digest(zone_short_path),
         },
-        "faults_keep_reference_unchanged": True,
-        "repeatable": True,
-        "source_unchanged": (
+        faults_keep_reference_unchanged=True,
+        repeatable=True,
+        source_unchanged=(
             digest(inputs / "board.kicad_pcb") == _FIXTURE_SHA256
             and digest(inputs / "via-board.kicad_pcb") == _VIA_FIXTURE_SHA256
             and digest(inputs / "zone-board.kicad_pcb") == _ZONE_FIXTURE_SHA256
             and digest(inputs / "thermal-zone-board.kicad_pcb") == _THERMAL_ZONE_FIXTURE_SHA256
         ),
-        "control": control.model_dump(mode="json"),
-        "via_control": via_control.model_dump(mode="json"),
-        "zone_control": zone_control.model_dump(mode="json"),
-        "thermal_zone_review": thermal_zone_review.model_dump(mode="json"),
-        "missing_pad_fault": missing_pad.model_dump(mode="json"),
-        "open_fault": open_fault.model_dump(mode="json"),
-        "bridge_fault": bridge_fault.model_dump(mode="json"),
-        "partial_via_fault": partial_via_fault.model_dump(mode="json"),
-        "zone_open_fault": zone_open_fault.model_dump(mode="json"),
-        "zone_short_fault": zone_short_fault.model_dump(mode="json"),
-    }
+        control=control,
+        via_control=via_control,
+        zone_control=zone_control,
+        thermal_zone_review=thermal_zone_review,
+        missing_pad_fault=missing_pad,
+        open_fault=open_fault,
+        bridge_fault=bridge_fault,
+        partial_via_fault=partial_via_fault,
+        zone_open_fault=zone_open_fault,
+        zone_short_fault=zone_short_fault,
+    )
     receipt = log.directory / "fabrication-copper-review.json"
-    receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    receipt.write_text(
+        json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     log.event(
         "fabrication-copper-review/compare",
         "PASS",

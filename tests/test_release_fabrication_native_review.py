@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
@@ -11,6 +10,9 @@ import pytest
 from kicad_tooling.ci_hosted import HostedLog
 from kicad_tooling.ci_hosted_fabrication_drill_review import (
     fabrication_drill_review_fixture_lane,
+)
+from kicad_tooling.ci_hosted_fabrication_receipt_models import (
+    NativeFabricationDrillReceipt,
 )
 from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 
@@ -40,7 +42,8 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     receipt_path = fabrication_drill_review_fixture_lane(
         root, kicad_version=version, image=image, log=log
     )
-    result = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt = NativeFabricationDrillReceipt.model_validate_json(receipt_path.read_bytes())
+    result = receipt.model_dump(mode="json")
 
     assert result["schema_version"] == "4"
     assert result["status"] == "PASS"

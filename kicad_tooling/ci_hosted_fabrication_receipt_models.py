@@ -1,0 +1,97 @@
+"""Typed receipts emitted by native fabrication review fixture lanes."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Literal
+
+from pydantic import model_validator
+
+from .hwrepo.model_primitives import Digest, NonEmptyText, RepositoryPath, StrictModel
+from .hwrepo.release_fabrication_copper_models import FabricationCopperReview
+from .hwrepo.release_fabrication_models import FabricationDrillReview
+
+CopperGerberMutation = Literal[
+    "missing_pad",
+    "open",
+    "bridge",
+    "partial_via_span",
+    "zone_open",
+    "zone_short",
+]
+ArtifactDigests = Mapping[RepositoryPath, Digest]
+
+
+class NativeFabricationCopperReceipt(StrictModel):
+    """Serialized native controls, fault cases, and source identity for copper review."""
+
+    schema_version: Literal["1"]
+    status: Literal["PASS"]
+    fixture: NonEmptyText
+    fixture_sha256: Digest
+    via_fixture: NonEmptyText
+    via_fixture_sha256: Digest
+    zone_fixture: NonEmptyText
+    zone_fixture_sha256: Digest
+    thermal_zone_fixture: NonEmptyText
+    thermal_zone_fixture_sha256: Digest
+    kicad_version: NonEmptyText
+    image: NonEmptyText
+    native_artifacts_sha256: ArtifactDigests
+    native_via_artifacts_sha256: ArtifactDigests
+    native_zone_artifacts_sha256: ArtifactDigests
+    native_thermal_zone_artifacts_sha256: ArtifactDigests
+    reference_d356_sha256: Digest
+    via_d356_sha256: Digest
+    zone_d356_sha256: Digest
+    thermal_zone_d356_sha256: Digest
+    source_gerber_sha256: ArtifactDigests
+    mutated_gerber_sha256: Mapping[CopperGerberMutation, Digest]
+    faults_keep_reference_unchanged: Literal[True]
+    repeatable: Literal[True]
+    source_unchanged: bool
+    control: FabricationCopperReview
+    via_control: FabricationCopperReview
+    zone_control: FabricationCopperReview
+    thermal_zone_review: FabricationCopperReview
+    missing_pad_fault: FabricationCopperReview
+    open_fault: FabricationCopperReview
+    bridge_fault: FabricationCopperReview
+    partial_via_fault: FabricationCopperReview
+    zone_open_fault: FabricationCopperReview
+    zone_short_fault: FabricationCopperReview
+
+    @model_validator(mode="after")
+    def mutation_inventory_is_complete(self) -> NativeFabricationCopperReceipt:
+        expected = {
+            "missing_pad",
+            "open",
+            "bridge",
+            "partial_via_span",
+            "zone_open",
+            "zone_short",
+        }
+        if set(self.mutated_gerber_sha256) != expected:
+            raise ValueError("Copper receipt must identify every reviewed Gerber mutation")
+        return self
+
+
+class NativeFabricationDrillReceipt(StrictModel):
+    """Serialized native controls and fault cases for plated and NPTH drill review."""
+
+    schema_version: Literal["4"]
+    status: Literal["PASS"]
+    fixture: NonEmptyText
+    kicad_version: NonEmptyText
+    image: NonEmptyText
+    fixture_sha256: Digest
+    native_artifacts_sha256: ArtifactDigests
+    repeatable: Literal[True]
+    control: FabricationDrillReview
+    plated_fault: FabricationDrillReview
+    unplated_fault: FabricationDrillReview
+    unexpected_plated_fault: FabricationDrillReview
+    unexpected_unplated_fault: FabricationDrillReview
+    plated_size_fault: FabricationDrillReview
+    unplated_size_fault: FabricationDrillReview
+    mirrored_fault: FabricationDrillReview

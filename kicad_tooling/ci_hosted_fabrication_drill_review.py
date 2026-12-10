@@ -10,8 +10,8 @@ import sys
 import tempfile
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
 
+from .ci_hosted_fabrication_receipt_models import NativeFabricationDrillReceipt
 from .ci_hosted_fabrication_support import normalized_fabrication_artifact_hashes
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_support import HostedLog, tooling_checkout_root
@@ -229,26 +229,29 @@ def fabrication_drill_review_fixture_lane(
             f"Native mirrored drill fault was not localized: {mirrored_fault.findings}"
         )
 
-    report: dict[str, Any] = {
-        "schema_version": "4",
-        "status": "PASS",
-        "fixture": "fabrication-drill-review-board-with-npth",
-        "kicad_version": kicad_version,
-        "image": pinned,
-        "fixture_sha256": digest(inputs / "board.kicad_pcb"),
-        "native_artifacts_sha256": normalized_fabrication_artifact_hashes(first.iterdir()),
-        "repeatable": repeatable,
-        "control": control.model_dump(mode="json"),
-        "plated_fault": plated_fault.model_dump(mode="json"),
-        "unplated_fault": unplated_fault.model_dump(mode="json"),
-        "unexpected_plated_fault": unexpected_plated_fault.model_dump(mode="json"),
-        "unexpected_unplated_fault": unexpected_unplated_fault.model_dump(mode="json"),
-        "plated_size_fault": plated_size_fault.model_dump(mode="json"),
-        "unplated_size_fault": unplated_size_fault.model_dump(mode="json"),
-        "mirrored_fault": mirrored_fault.model_dump(mode="json"),
-    }
+    report = NativeFabricationDrillReceipt(
+        schema_version="4",
+        status="PASS",
+        fixture="fabrication-drill-review-board-with-npth",
+        kicad_version=kicad_version,
+        image=pinned,
+        fixture_sha256=digest(inputs / "board.kicad_pcb"),
+        native_artifacts_sha256=normalized_fabrication_artifact_hashes(first.iterdir()),
+        repeatable=True,
+        control=control,
+        plated_fault=plated_fault,
+        unplated_fault=unplated_fault,
+        unexpected_plated_fault=unexpected_plated_fault,
+        unexpected_unplated_fault=unexpected_unplated_fault,
+        plated_size_fault=plated_size_fault,
+        unplated_size_fault=unplated_size_fault,
+        mirrored_fault=mirrored_fault,
+    )
     receipt = log.directory / "fabrication-drill-review.json"
-    receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    receipt.write_text(
+        json.dumps(report.model_dump(mode="json"), indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     log.event(
         "fabrication-drill-review/compare",
         "PASS",

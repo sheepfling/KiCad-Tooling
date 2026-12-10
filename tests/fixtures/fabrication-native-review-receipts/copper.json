@@ -1,0 +1,217 @@
+{
+  "schema_version": "1",
+  "status": "PASS",
+  "fixture": "pcb-return-isolation-bridged.kicad_pcb",
+  "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "via_fixture": "pcb-return-alternate-layer-via.kicad_pcb",
+  "via_fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "zone_fixture": "pcb-return-copper-zone-solid.kicad_pcb",
+  "zone_fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "thermal_zone_fixture": "pcb-return-zone-connected.kicad_pcb",
+  "thermal_zone_fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "kicad_version": "10.0.0",
+  "image": "ghcr.io/kicad/kicad:10.0.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "native_artifacts_sha256": {
+    "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "native_via_artifacts_sha256": {
+    "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "native_zone_artifacts_sha256": {
+    "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "native_thermal_zone_artifacts_sha256": {
+    "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "reference_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "via_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "zone_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "thermal_zone_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "source_gerber_sha256": {
+    "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "B_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "mutated_gerber_sha256": {
+    "missing_pad": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "open": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bridge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "partial_via_span": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "zone_open": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "zone_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "faults_keep_reference_unchanged": true,
+  "repeatable": true,
+  "source_unchanged": true,
+  "control": {
+    "status": "MATCHED",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "terminal_count": 1,
+    "primitive_count": 1,
+    "region_count": 0,
+    "findings": []
+  },
+  "via_control": {
+    "status": "MATCHED",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "terminal_count": 1,
+    "primitive_count": 1,
+    "region_count": 0,
+    "findings": []
+  },
+  "zone_control": {
+    "status": "MATCHED",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "terminal_count": 1,
+    "primitive_count": 1,
+    "region_count": 0,
+    "findings": []
+  },
+  "thermal_zone_review": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "missing_pad_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "open_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "bridge_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "partial_via_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "zone_open_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  },
+  "zone_short_fault": {
+    "status": "REVIEW",
+    "kicad_version": "10.0.0",
+    "coordinate_origin": "absolute",
+    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "layer_names": [],
+    "terminal_count": 0,
+    "primitive_count": 0,
+    "region_count": 0,
+    "findings": [
+      {
+        "code": "UNSUPPORTED_EVIDENCE",
+        "location": "synthetic receipt fixture",
+        "message": "Minimal nested review payload for receipt-model validation.",
+        "nets": [],
+        "layers": []
+      }
+    ]
+  }
+}
