@@ -11,9 +11,9 @@ from typing import Literal
 from .release_fabrication_copper_arcs import (
     GerberArc,
     arc_bounds,
-    arc_may_touch_region,
     arc_polyline,
     arc_stroke_contact,
+    arc_stroke_region_contact,
 )
 from .release_fabrication_copper_regions import (
     CopperRegion,
@@ -405,12 +405,8 @@ def copper_shapes_touch(
 ) -> bool | None:
     if isinstance(first, CopperRegion):
         if isinstance(second, CopperPrimitive) and second.arc is not None:
-            return (
-                None
-                if arc_may_touch_region(
-                    second.start2, second.end2, second.arc, second.radius2, first.vertices2
-                )
-                else False
+            return arc_stroke_region_contact(
+                second.start2, second.end2, second.arc, second.radius2, first
             )
         return (
             regions_touch(first, second)
@@ -419,25 +415,24 @@ def copper_shapes_touch(
         )
     if isinstance(second, CopperRegion):
         if first.arc is not None:
-            return (
-                None
-                if arc_may_touch_region(
-                    first.start2, first.end2, first.arc, first.radius2, second.vertices2
-                )
-                else False
+            return arc_stroke_region_contact(
+                first.start2, first.end2, first.arc, first.radius2, second
             )
         return primitive_touches_region(first, second)
     if first.arc is not None or second.arc is not None:
-        return arc_stroke_contact(
-            first.start2,
-            first.end2,
-            first.arc,
-            first.radius2,
-            second.start2,
-            second.end2,
-            second.arc,
-            second.radius2,
-        )
+        try:
+            return arc_stroke_contact(
+                first.start2,
+                first.end2,
+                first.arc,
+                first.radius2,
+                second.start2,
+                second.end2,
+                second.arc,
+                second.radius2,
+            )
+        except GerberInputError:
+            return None
     return segments_within(
         first.start2,
         first.end2,

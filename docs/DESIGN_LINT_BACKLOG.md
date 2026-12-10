@@ -20535,8 +20535,10 @@ acceptance threads while new lint features proceed:
   that same profile; the result does not assess thermal performance or spoke
   adequacy.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Arc strokes inside regions and
-  conservative arc/region bound overlaps remain `REVIEW`. Regions with touching,
+  pad flashes on every selected copper layer. Arc interpolation commands inside
+  G36/G37 regions remain `REVIEW`. Arc strokes outside regions compare the swept
+  path with zone boundaries; an unresolved chord-error band or exceeded
+  geometry-operation budget remains `REVIEW`. Regions with touching,
   nested, or ambiguously joined holes, multiple contours, or self-intersection,
   clear polarity, non-circular apertures, incomplete stacks, assembly variants,
   and partial plated-via spans remain `REVIEW`. See
@@ -20550,7 +20552,15 @@ acceptance threads while new lint features proceed:
   copied Gerber and requires `OPEN_NET_COMPONENTS`. The fixture source remains
   unchanged. Unit controls cover G75, radius consistency, short/large-arc
   bounds, definite contact/separation, uncertain contact, and region overlap.
-  Arc geometry inside regions remains unsupported. Results stay review-only.
+  Arc commands inside regions remain unsupported. Results stay review-only.
+- **Swept-path versus zone extension (2026-12-10):** Arc/region contact is now
+  evaluated from each bounded chord and the polygon's outer and hole contours.
+  The full-circle arc bound remains a broad-phase candidate index only. A
+  tooling-owned fixture checks an arc that shares that bound but clears the
+  zone, a definite arc-to-zone contact, and a chord-error contact band that
+  remains `UNSUPPORTED_EVIDENCE`. The work budget caps chord/contour comparisons;
+  exceeding it also remains review-only. The change reduces unnecessary REVIEW
+  results without upgrading the evidence to release approval.
 - **Required fixture matrix:** Intact control; omitted plated-via and unplated
   mechanical-hole hits; unexpected plated and unplated drill hits; incorrect
   plated and unplated tool diameters; disconnected copper segment; unintended
@@ -20561,7 +20571,8 @@ acceptance threads while new lint features proceed:
   filled-region faults that localize each cross-net terminal;
   polygonal thermal-zone connectivity control and output-only removed-region
   open fault; circular-stroke native control and output-only arc removal;
-  arc/region interaction requiring unsupported review;
+  arc/region clear-sweep, definite-contact, and uncertain-contact controls;
+  arc interpolation commands inside regions requiring unsupported review;
   unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
@@ -20655,13 +20666,15 @@ acceptance threads while new lint features proceed:
   treats plated drills as through-holes across all layers, and omits negative
   image and step-and-repeat support. The first-party analyzer does not adopt
   that runtime; its current support boundary is exact circular-flash and
-  straight-stroke geometry plus closed linear regions with bounded, disjoint
-  cut-in holes. Polygonal thermal relief is accepted when it meets that same
-  profile; neither case establishes thermal adequacy. Regions with arcs,
+  straight-stroke geometry, circular arc strokes outside regions, and closed
+  linear regions with bounded, disjoint cut-in holes. Polygonal thermal relief
+  is accepted when it meets that same profile; neither case establishes thermal
+  adequacy. Arc interpolation commands inside regions,
   touching or nested holes, ambiguous cut-in trees, and other unsupported
   commands remain `REVIEW`. Do not promote results to a blocking gate until
-  broad plane fills, arcs, non-circular apertures, negative image behavior, and
-  real-board false-result limits have independent controls. Defer broader
+  broad plane-fill formats, arc interpolation within regions, non-circular
+  apertures, negative image behavior, and real-board false-result limits have
+  independent controls. Defer broader
   support if source-bound release generation and hashes already rule out the
   artifact mutation class in the intended workflow or if added geometry
   introduces material false results.

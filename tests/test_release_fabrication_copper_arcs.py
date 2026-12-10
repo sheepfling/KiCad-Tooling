@@ -10,6 +10,7 @@ from kicad_tooling.hwrepo.release_fabrication_copper_arcs import (
     GerberArc,
     arc_polyline,
     arc_stroke_contact,
+    arc_stroke_region_contact,
 )
 from kicad_tooling.hwrepo.release_fabrication_copper_geometry import (
     CopperPrimitive,
@@ -176,7 +177,34 @@ def test_arc_contact_detects_clear_join_gap_and_uncertain_band() -> None:
     assert uncertain is None
 
 
-def test_arc_region_bbox_overlap_is_reported_as_uncertain_not_contact() -> None:
+def test_arc_pair_operation_limit_becomes_uncertain_review() -> None:
+    first_arc = CopperPrimitive(
+        "F.Cu",
+        1,
+        "ARC_A",
+        "Conductor",
+        (20_000_000, 0),
+        (20_000_000, 0),
+        300_000,
+        False,
+        GerberArc((0, 0), clockwise=False),
+    )
+    second_arc = CopperPrimitive(
+        "F.Cu",
+        1,
+        "ARC_B",
+        "Conductor",
+        (20_000_000, 0),
+        (20_000_000, 0),
+        300_000,
+        False,
+        GerberArc((0, 0), clockwise=True),
+    )
+
+    assert copper_shapes_touch(first_arc, second_arc) is None
+
+
+def test_arc_region_contact_uses_swept_path_not_full_circle_bounds() -> None:
     arc = CopperPrimitive(
         "F.Cu",
         1,
@@ -193,6 +221,18 @@ def test_arc_region_bbox_overlap_is_reported_as_uncertain_not_contact() -> None:
         1,
         "ZONE_NET",
         (
+            (9_000_000, -11_000_000),
+            (11_000_000, -11_000_000),
+            (11_000_000, -9_000_000),
+            (9_000_000, -9_000_000),
+        ),
+    )
+
+    touching_region = CopperRegion(
+        "F.Cu",
+        1,
+        "ZONE_NET",
+        (
             (9_000_000, 9_000_000),
             (11_000_000, 9_000_000),
             (11_000_000, 11_000_000),
@@ -200,4 +240,47 @@ def test_arc_region_bbox_overlap_is_reported_as_uncertain_not_contact() -> None:
         ),
     )
 
+    assert copper_shapes_touch(arc, region) is False
+    assert copper_shapes_touch(arc, touching_region) is True
+
+
+def test_arc_region_contact_band_is_reviewed_as_uncertain() -> None:
+    arc = CopperPrimitive(
+        "F.Cu",
+        1,
+        "ARC_NET",
+        "Conductor",
+        (0, 0),
+        (20_000_000, 0),
+        300_000,
+        False,
+        GerberArc((10_000_000, 0), clockwise=True),
+    )
+    region = CopperRegion(
+        "F.Cu",
+        1,
+        "ZONE_NET",
+        (
+            (9_999_000, 10_000_000 + 300_012),
+            (10_001_000, 10_000_000 + 300_012),
+            (10_001_000, 10_000_000 + 302_012),
+            (9_999_000, 10_000_000 + 302_012),
+        ),
+    )
+
     assert copper_shapes_touch(arc, region) is None
+
+
+def test_arc_region_operation_limit_becomes_uncertain_review() -> None:
+    points = (
+        *((x, 0) for x in range(129)),
+        *((128, y) for y in range(1, 129)),
+        *((x, 128) for x in range(127, -1, -1)),
+        *((0, y) for y in range(127, 0, -1)),
+    )
+    region = CopperRegion("F.Cu", 1, "ZONE_NET", points)
+    start = (20_000_000, 0)
+    arc = GerberArc((0, 0), clockwise=False)
+
+    assert len(points) == 512
+    assert arc_stroke_region_contact(start, start, arc, 300_000, region) is None

@@ -34,9 +34,10 @@ Circular strokes require explicit G75 multi-quadrant mode and G02/G03 direction;
 their I/J center offsets must describe radii agreeing within 2 nm. The checker
 uses deterministic chords with a 10 nm maximum chord error and a 12 nm contact
 uncertainty margin. Arcs shorter than 2 µm or exceeding the geometry-operation
-bounds return `REVIEW`. A region is also returned for `REVIEW` when an arc's
-conservative full-circle bound overlaps it, even if the actual swept arc may
-pass clear. A region
+bounds return `REVIEW`. The review also returns `REVIEW` when an arc's chord-error
+band may touch a region but the actual contact cannot be resolved within the
+stated tolerance or operation budget. Full-circle bounds only select possible
+geometry pairs; they do not by themselves produce `REVIEW`. A region
 may be one explicitly closed, simple contour with at most 512 vertices, or one
 simple contour containing multiple horizontal or vertical cut-in holes. Hole
 contours must be strictly inside the outer contour and pairwise disjoint. Their
@@ -50,7 +51,7 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Circular strokes inside regions, multiple contours, touching, nested or
+Circular interpolation commands inside G36/G37 regions, multiple contours, touching, nested or
 ambiguously joined holes, open contours, self-intersection, clear polarity,
 non-circular apertures, missing X2 attributes, assembly variants, non-absolute
 origins, incomplete layer stacks, and uncertain blind or buried via spans

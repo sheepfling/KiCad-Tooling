@@ -5,7 +5,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from .release_fabrication_copper_regions import GerberInputError, Point2, segments_within
+from .release_fabrication_copper_regions import (
+    CopperRegion,
+    GerberInputError,
+    Point2,
+    point_in_region,
+    primitive_touches_region,
+    segments_within,
+)
 
 _ARC_CHORD_ERROR2 = 20
 _ARC_CONTACT_MARGIN2 = 24
@@ -28,6 +35,13 @@ class ArcPolyline:
 
     points2: tuple[Point2, ...]
     error2: int
+
+
+@dataclass(frozen=True, slots=True)
+class _ArcChord:
+    start2: Point2
+    end2: Point2
+    radius2: int
 
 
 def arc_polyline(start2: Point2, end2: Point2, arc: GerberArc) -> ArcPolyline:
@@ -135,22 +149,37 @@ def arc_stroke_contact(
     return None if has_possible_contact else False
 
 
-def arc_may_touch_region(
+def arc_stroke_region_contact(
     start2: Point2,
     end2: Point2,
     arc: GerberArc,
     stroke_radius2: int,
-    region_points2: tuple[Point2, ...],
-) -> bool:
-    """Fail closed when a stroked arc's full-circle bound overlaps a copper region."""
-    min_x, min_y, max_x, max_y = arc_bounds(start2, end2, arc, stroke_radius2)
-    region_min_x = min(point[0] for point in region_points2)
-    region_min_y = min(point[1] for point in region_points2)
-    region_max_x = max(point[0] for point in region_points2)
-    region_max_y = max(point[1] for point in region_points2)
-    return not (
-        max_x < region_min_x or region_max_x < min_x or max_y < region_min_y or region_max_y < min_y
-    )
+    region: CopperRegion,
+) -> bool | None:
+    """Classify the swept stroke against a region with bounded chord error."""
+    approximation = arc_polyline(start2, end2, arc)
+    edge_count = sum(len(contour) for contour in (region.vertices2, *region.holes2))
+    chord_count = len(approximation.points2) - 1
+    if chord_count * edge_count > _MAX_SEGMENT_PAIRS:
+        return None
+
+    possible_radius2 = stroke_radius2 + approximation.error2
+    definite_radius2 = stroke_radius2 - approximation.error2
+    uncertain = False
+    for chord_start, chord_end in zip(
+        approximation.points2, approximation.points2[1:], strict=False
+    ):
+        possible = _ArcChord(chord_start, chord_end, possible_radius2)
+        if not primitive_touches_region(possible, region):
+            continue
+        if point_in_region(chord_start, region) or point_in_region(chord_end, region):
+            return True
+        if definite_radius2 > 0 and primitive_touches_region(
+            _ArcChord(chord_start, chord_end, definite_radius2), region
+        ):
+            return True
+        uncertain = True
+    return None if uncertain else False
 
 
 def _segment_bounds_near(
