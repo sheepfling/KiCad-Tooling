@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
-from .serial_participants import SerialSignalRole, serial_function_role_and_channel
+from .serial_participants import serial_function_role_and_channel
 
 SERIAL_TX_RX_SAME_NET_RULE_ID: DesignLintRuleId = "bus.serial_tx_rx_same_net"
 
@@ -69,7 +69,7 @@ class SerialTxRxSameNetFindingEvidence:
         }:
             raise ValueError("Serial TX/RX evidence requires a fitted component")
 
-        endpoints: dict[SerialSignalRole, list[tuple[SerialTxRxEndpoint, str]]] = {
+        endpoints: dict[str, list[tuple[SerialTxRxEndpoint, str]]] = {
             "tx": [],
             "rx": [],
         }
