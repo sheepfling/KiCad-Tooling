@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -206,8 +207,28 @@ def fabrication_drill_review_fixture_lane(
             f"Native NPTH drill-size fault was not localized: {unplated_size_fault.findings}"
         )
 
+    mirrored_pth = fault_directory / f"mirrored-{pth_first.name}"
+    mirrored_npth = fault_directory / f"mirrored-{npth_first.name}"
+    mirrored_pth.write_text(_mirror_excellon_x(original), encoding="ascii")
+    mirrored_npth.write_text(_mirror_excellon_x(original_npth), encoding="ascii")
+    mirrored_fault = review_plated_drill_locations(
+        d356,
+        (mirrored_pth, mirrored_npth),
+        kicad_version=kicad_version,
+        coordinate_origin="absolute",
+    )
+    if tuple(finding.code for finding in mirrored_fault.findings) != (
+        "MISSING_PLATED_DRILL",
+        "UNEXPECTED_PLATED_DRILL",
+        "MISSING_UNPLATED_DRILL",
+        "UNEXPECTED_UNPLATED_DRILL",
+    ):
+        raise ValueError(
+            f"Native mirrored drill fault was not localized: {mirrored_fault.findings}"
+        )
+
     report: dict[str, Any] = {
-        "schema_version": "3",
+        "schema_version": "4",
         "status": "PASS",
         "fixture": "fabrication-drill-review-board-with-npth",
         "kicad_version": kicad_version,
@@ -222,6 +243,7 @@ def fabrication_drill_review_fixture_lane(
         "unexpected_unplated_fault": unexpected_unplated_fault.model_dump(mode="json"),
         "plated_size_fault": plated_size_fault.model_dump(mode="json"),
         "unplated_size_fault": unplated_size_fault.model_dump(mode="json"),
+        "mirrored_fault": mirrored_fault.model_dump(mode="json"),
     }
     receipt = log.directory / "fabrication-drill-review.json"
     receipt.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -236,6 +258,7 @@ def fabrication_drill_review_fixture_lane(
         unexpected_unplated_fault=unexpected_unplated_fault.findings[0].code,
         plated_size_fault=plated_size_fault.findings[0].code,
         unplated_size_fault=unplated_size_fault.findings[0].code,
+        mirrored_fault=",".join(finding.code for finding in mirrored_fault.findings),
         repeatable=str(repeatable).lower(),
         receipt=receipt.relative_to(root).as_posix(),
     )
@@ -269,6 +292,24 @@ def _replace_first_tool_diameter(contents: str, diameter: str) -> str:
         lines[index] = f"T{match.group('tool')}C{diameter}"
         return "\n".join(lines) + "\n"
     raise ValueError("Native drill output has no supported Excellon tool definition")
+
+
+def _mirror_excellon_x(contents: str) -> str:
+    lines = contents.splitlines()
+    changed = False
+    for index, line in enumerate(lines):
+        match = re.fullmatch(
+            r"X(?P<sign>[+-]?)(?P<x>\d+(?:\.\d*)?)Y(?P<y>[+-]?\d+(?:\.\d*)?)",
+            line,
+        )
+        if match is None or Decimal(match.group("x")) == 0:
+            continue
+        sign = "" if match.group("sign") == "-" else "-"
+        lines[index] = f"X{sign}{match.group('x')}Y{match.group('y')}"
+        changed = True
+    if not changed:
+        raise ValueError("Native drill output had no nonzero X coordinates to mirror")
+    return "\n".join(lines) + "\n"
 
 
 def _normalized_artifact_hashes(directory: Path) -> dict[str, str]:

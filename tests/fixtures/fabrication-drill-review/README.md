@@ -10,7 +10,8 @@ two surface pads, one plated via, and one mechanical non-plated hole. It is
 used only by the exact KiCad 10.0.0 and 10.0.5 fixture lane. No external board
 source or project requirement is represented here.
 
-The native fixture lane removes or adds one hit and changes one tool diameter in
-each copied Excellon output. This covers omitted and unexpected plated via hits,
-non-plated mechanical-hole hits, and plated/non-plated size mismatches while
-leaving the synthetic board and IPC-D-356 reference unchanged.
+The native fixture lane removes or adds one hit, changes one tool diameter, and
+mirrors the X coordinates in copied Excellon outputs. This covers omitted and
+unexpected plated via hits, non-plated mechanical-hole hits, plated/non-plated
+size mismatches, and drill outputs mirrored relative to the unchanged IPC-D-356
+reference. The synthetic board and reference are never changed by these faults.

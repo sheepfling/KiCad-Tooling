@@ -64,8 +64,10 @@ the [fixture notes](../tests/fixtures/fabrication-drill-review/README.md)). The
 native lane regenerates the IPC-D-356, plated drill, and non-plated drill outputs
 from a tooling-owned synthetic board in the exact pinned KiCad 10.0.0 and 10.0.5
 images, then checks repeatability, an intact control, omitted and unexpected hits, and plated and
-non-plated tool-size mismatch faults. Faults change only a copied Excellon output; the source board
-and IPC-D-356 reference remain unchanged.
+non-plated tool-size mismatch faults, plus mirrored PTH/NPTH drill outputs. Faults change only
+copied Excellon outputs; the source board and IPC-D-356 reference remain unchanged.
+A mirrored drill pair must produce both missing and unexpected findings against the unchanged
+reference. Mirroring the D356 and drill outputs together is outside this check's detection boundary.
 
 [kicad-d356-export]: https://gitlab.com/kicad/code/kicad/-/blob/10.0.5/pcbnew/exporters/export_d356.cpp
 [kicad-excellon-writer]: https://gitlab.com/kicad/code/kicad/-/blob/c90d9b7ebe889a18b8142d89fb4a0b2ea3da6973/pcbnew/exporters/gendrill_Excellon_writer.cpp

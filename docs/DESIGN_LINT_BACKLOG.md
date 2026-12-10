@@ -20460,8 +20460,8 @@ acceptance threads while new lint features proceed:
   result remains `REVIEW` and does not establish drill manufacturability or
   replace Gerber copper connectivity analysis.
 - **Extended-slice verification (local, 2026-12-10):** The focused prerelease
-  runner passed 98 selected tests, including native omission, addition, and
-  size-mismatch faults against exact KiCad 10.0.0 and 10.0.5 images. Ruff,
+  runner passed 98 selected tests, including native omission, addition,
+  mirroring, and size-mismatch faults against exact KiCad 10.0.0 and 10.0.5 images. Ruff,
   both configured Alphus profiles, rumdl, mdrepo, strict host and Windows
   Pyright, wheel/sdist rebuilds, and installed-wheel verification all passed.
   The installed wheel was checked against the public template at
@@ -20470,6 +20470,13 @@ acceptance threads while new lint features proceed:
   parity test passed with three scenarios. Gerber copper topology checks remain
   unimplemented for opens, shorts, missing pad copper, and orientation errors
   shared by both fabrication outputs.
+- **Mirrored-output control (2026-12-10):** A native acceptance case mirrors
+  the X coordinates in copied PTH and NPTH Excellon files while preserving the
+  source board and D356 reference. It requires localized missing and unexpected
+  findings for both drill classes on KiCad 10.0.0 and 10.0.5; both versions
+  passed. This covers a disagreement between one fabrication artifact set and
+  its reference; a common mirror/origin transformation shared by D356 and drills
+  remains outside the comparison's detection boundary.
 - **Limits and stop condition:** The cohort implementation rasterizes at 50
   pixels/mm by default, documents that sub-0.04 mm gaps may be unresolved,
   treats plated drills as through-holes across all layers, and omits negative

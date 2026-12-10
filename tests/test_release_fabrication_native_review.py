@@ -1,4 +1,4 @@
-"""Digest-pinned native controls for the fabrication plated-drill review."""
+"""Digest-pinned native controls for fabrication drill review."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     )
     result = json.loads(receipt_path.read_text(encoding="utf-8"))
 
-    assert result["schema_version"] == "3"
+    assert result["schema_version"] == "4"
     assert result["status"] == "PASS"
     assert result["fixture"] == "fabrication-drill-review-board-with-npth"
     assert result["kicad_version"] == version
@@ -80,3 +80,10 @@ def test_native_fabrication_drill_review_fault_control_and_repeatability(
     assert result["unplated_size_fault"]["findings"][0]["d356_drill_diameter_nm"] == 1000760
     assert result["unplated_size_fault"]["findings"][0]["excellon_tool_diameter_nm"] == 800000
     assert result["unplated_size_fault"]["findings"][0]["diameter_tolerance_nm"] == 1770
+    assert result["mirrored_fault"]["status"] == "REVIEW"
+    assert [finding["code"] for finding in result["mirrored_fault"]["findings"]] == [
+        "MISSING_PLATED_DRILL",
+        "UNEXPECTED_PLATED_DRILL",
+        "MISSING_UNPLATED_DRILL",
+        "UNEXPECTED_UNPLATED_DRILL",
+    ]
