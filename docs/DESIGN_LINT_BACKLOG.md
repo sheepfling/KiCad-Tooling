@@ -20746,6 +20746,10 @@ acceptance threads while new lint features proceed:
   native I3C channels. Hash-pinned native schematics are tooling-owned and are
   exported repeatedly with the exact KiCad 10.0.0 and 10.0.5 images. CLI and
   MCP both consume the same typed evaluator and have an explicit parity test.
+- **Exact net identity (2026-12-10):** Endpoint grouping, connector-pin
+  matching, and source-matched map comparison use exact native net names.
+  Synthetic cases keep SDA/SCL names that differ only by letter case reviewable
+  and prove that contacts on case variants of other nets do not match.
 - **Verification (local, 2026-12-10):** Six focused synthetic tests passed.
   Exact Docker tests passed fault/control exports on KiCad 10.0.0 and 10.0.5;
   both runs produced one stable I3C review for the generic-contact fault and no

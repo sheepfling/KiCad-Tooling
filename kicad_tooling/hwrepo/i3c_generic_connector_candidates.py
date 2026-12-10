@@ -65,7 +65,7 @@ def generic_i3c_connector_pairs(
     )
     by_bus: dict[tuple[str, str], list[I3cGenericEndpointPair]] = defaultdict(list)
     for endpoint in endpoints:
-        by_bus[(endpoint.sda_net.casefold(), endpoint.scl_net.casefold())].append(endpoint)
+        by_bus[(endpoint.sda_net, endpoint.scl_net)].append(endpoint)
 
     findings: list[I3cGenericConnectorPair] = []
     for connector_reference in connectors:
@@ -103,9 +103,9 @@ def generic_i3c_connector_pairs(
                 if len(nets) != 1 or not pin_function_is_generic(function):
                     continue
                 assigned_net = next(iter(nets))
-                if assigned_net.casefold() == sda_net_key:
+                if assigned_net == sda_net_key:
                     sda_assignments.append((pin, function or ""))
-                elif assigned_net.casefold() == scl_net_key:
+                elif assigned_net == scl_net_key:
                     scl_assignments.append((pin, function or ""))
 
             if ambiguous or not sda_assignments or not scl_assignments:
@@ -207,7 +207,7 @@ def _recognized_i3c_endpoint_pairs(
                 continue
             sda_net = next(iter(sda_nets))
             scl_net = next(iter(scl_nets))
-            if sda_net.casefold() == scl_net.casefold():
+            if sda_net == scl_net:
                 continue
             endpoints.append(
                 I3cGenericEndpointPair(
@@ -238,7 +238,7 @@ def _source_map_covers_role(
         role = identity.role if identity is not None else i2c_signal_role(evidence.interface_signal)
         if role != expected_role:
             return False
-        if tuple(net.casefold() for net in evidence.nets) != (expected_net.casefold(),):
+        if evidence.nets != (expected_net,):
             return False
     return bool(assignments)
 
