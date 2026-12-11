@@ -20,6 +20,10 @@ from .model_primitives import (
 )
 
 
+def _empty_existing_usb_c_protection_map() -> dict[Reference, NetName]:
+    return {}
+
+
 class ExternalProtectionChannelRequirement(StrictModel):
     """Reviewed TVS or clamp channel between one interface signal and its reference."""
 
@@ -130,7 +134,7 @@ class ExistingUsbCProtectionScope:
     """Existing USB-C pin decisions bound to their authored contract source."""
 
     handled_by_existing_contract: Mapping[Reference, NetName] = field(
-        default_factory=dict[Reference, NetName]
+        default_factory=_empty_existing_usb_c_protection_map
     )
     electrical_contract_path: RepositoryPath | None = None
     electrical_contract_sha256: Digest | None = None
