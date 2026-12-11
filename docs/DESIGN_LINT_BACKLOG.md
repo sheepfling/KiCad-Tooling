@@ -736,9 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-396 in progress (2026-12-11) — Verify project-derived USB-C
+- **LINT-396 complete (2026-12-11) — Verify project-derived USB-C
   protection scope provenance:** Exercise the typed scope from an actual
-  synthetic project electrical-contract file, including the no-contract control.
+  synthetic project electrical-contract file, including the no-contract
+  control. Hosted acceptance passed on `v0.5.3rc1181` (run `48821454765`),
+  including the focused selection and installed-wheel rehearsal against a
+  separate project checkout.
 - **LINT-395 complete (2026-12-11) — Pass existing USB-C protection
   coverage as one typed source scope:** Keep the handled-pin map and its
   electrical-contract path/digest bound together at the coverage service.
@@ -21469,8 +21472,9 @@ acceptance threads while new lint features proceed:
   contains synthetic fault/control coverage and requires no native tool.
 - **Verification (local, 2026-12-11):** The complete six-module external
   protection scope selection passed 48 tests. Focused strict Pyright reported
-  0 diagnostics; Ruff, format, and diff checks passed. Hosted acceptance is
-  pending.
+  0 diagnostics; Ruff, format, and diff checks passed. Hosted acceptance
+  passed on `v0.5.3rc1181` (run `48821454765`), including the focused
+  selection and installed-wheel rehearsal against a separate project checkout.
 
 #### LINT-395 — Pass existing USB-C protection coverage as one typed source scope
 
