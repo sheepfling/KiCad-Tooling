@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-390 in progress (2026-12-11) — Link peer-divergence to its exact
+  native fault/control test:** The connector-native registry test found that
+  `connector.peer_pin_assignment_divergence` omitted the shared pinned-KiCad
+  peer-assignment case from its catalog fixtures. Add the existing test to
+  fault and valid-control coverage so a rule-tagged run selects it.
 - **LINT-389 in progress (2026-12-11) — Bind connector return-to-rail
   findings to exact source evidence:** Retain the normalized netlist,
   source-matched connector coverage, reviewed connector scope, exact pin/net
@@ -21334,6 +21339,28 @@ acceptance threads while new lint features proceed:
   registry test exposed a missing fixture locator for
   `connector.peer_pin_assignment_divergence`; that catalog-selection defect is
   tracked separately as LINT-390. Hosted acceptance is pending.
+
+#### LINT-390 — Link peer-divergence to its native fault/control test
+
+- **Priority and status:** P0 native test-selection integrity for the active
+  default-REVIEW rule `connector.peer_pin_assignment_divergence`.
+- **Gap:** The shared pinned-KiCad test
+  `test_peer_pin_assignments_and_offboard_scope` covers both a peer outlier and
+  peer divergence, but only the outlier rule referenced it. The connector
+  native-registry architecture check therefore failed, and a divergence-tagged
+  gate could miss the native fixture module.
+- **Change:** Add the existing test to both the divergence rule's
+  `fault_fixtures` and `valid_control_fixtures`. No predicate, finding, policy,
+  or report changes.
+- **Boundary:** This closes a catalog and test-selection gap. The shared test
+  still proves only its synthetic native fixture behavior; it does not declare
+  peer assignments a required common net.
+- **Verification (local, 2026-12-11):** The connector-native registry
+  regression passed (1 test), rule-tag selection passed (99 tests), and the
+  catalog-fixture check passed (1 test). Tag preflight resolves the divergence
+  rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. The exact Docker fault/control
+  test passed on KiCad 10.0.0 and 10.0.5 (2 tests). Hosted acceptance is
+  pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
