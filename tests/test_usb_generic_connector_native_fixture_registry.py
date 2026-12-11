@@ -20,7 +20,7 @@ def test_native_source_registry_is_hash_pinned_and_local() -> None:
     fixture_root = Path(__file__).parent / "fixtures/design_lint/usb-generic-connector-native"
     sources = usb_generic_connector_fixture_sources()
 
-    assert set(sources) == {"fault", "control"}
+    assert set(sources) == {"fault", "case-variant", "control"}
     assert all(path.resolve().is_relative_to(fixture_root.resolve()) for path in sources.values())
     assert {
         case: hashlib.sha256(path.read_bytes()).hexdigest() for case, path in sources.items()

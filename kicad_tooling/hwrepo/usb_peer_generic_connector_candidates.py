@@ -33,14 +33,20 @@ def generic_usb_connector_data_pair_candidates(
     phy_endpoints = (
         endpoint
         for reference in observed.component_symbols
-        for endpoint in usb_endpoint(reference, observed, connector=False, assignments=assignments)
+        for endpoint in usb_endpoint(
+            reference,
+            observed,
+            connector=False,
+            assignments=assignments,
+            exact_net_identity=True,
+        )
         if endpoint.signal_family == "USB 2.0 data"
     )
     for endpoint in phy_endpoints:
         if len(endpoint.positive_pins) != 1 or len(endpoint.negative_pins) != 1:
             continue
-        positive_net_key = endpoint.positive_net.casefold()
-        negative_net_key = endpoint.negative_net.casefold()
+        positive_net_key = endpoint.positive_net
+        negative_net_key = endpoint.negative_net
         for connector_reference in connectors:
             connector_key = connector_reference.casefold()
             if connector_key == endpoint.reference.casefold() or connector_key in dnp:
@@ -74,9 +80,9 @@ def generic_usb_connector_data_pair_candidates(
                 if len(nets) != 1 or not pin_function_is_generic(function):
                     continue
                 net = next(iter(nets))
-                if net.casefold() == positive_net_key:
+                if net == positive_net_key:
                     positive.append((pin, function or ""))
-                elif net.casefold() == negative_net_key:
+                elif net == negative_net_key:
                     negative.append((pin, function or ""))
             if ambiguous or not positive or not negative:
                 continue

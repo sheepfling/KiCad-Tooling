@@ -63,7 +63,9 @@ def usb_endpoint(
     *,
     connector: bool,
     assignments: UsbPeerPinNetIndex,
+    exact_net_identity: bool = False,
 ) -> tuple[UsbEndpoint, ...]:
+    """Recognize USB endpoints, optionally preserving exact native net identity."""
     reference_key = reference.casefold()
     if reference_key in {item.casefold() for item in observed.dnp_components}:
         return ()
@@ -112,8 +114,12 @@ def usb_endpoint(
             continue
         if not side_roles["positive"] or not side_roles["negative"]:
             continue
-        positive_nets = {net.casefold() for _pin, net in side_roles["positive"]}
-        negative_nets = {net.casefold() for _pin, net in side_roles["negative"]}
+        if exact_net_identity:
+            positive_nets = {net for _pin, net in side_roles["positive"]}
+            negative_nets = {net for _pin, net in side_roles["negative"]}
+        else:
+            positive_nets = {net.casefold() for _pin, net in side_roles["positive"]}
+            negative_nets = {net.casefold() for _pin, net in side_roles["negative"]}
         if len(positive_nets) != 1 or len(negative_nets) != 1:
             continue
         positive_pins = tuple(
@@ -130,7 +136,12 @@ def usb_endpoint(
         )
         positive_net = side_roles["positive"][0][1]
         negative_net = side_roles["negative"][0][1]
-        if positive_net.casefold() == negative_net.casefold():
+        same_net = (
+            positive_net == negative_net
+            if exact_net_identity
+            else positive_net.casefold() == negative_net.casefold()
+        )
+        if same_net:
             continue
         endpoints.append(
             UsbEndpoint(

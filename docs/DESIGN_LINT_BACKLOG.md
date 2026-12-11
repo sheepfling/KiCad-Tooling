@@ -19197,6 +19197,12 @@ acceptance threads while new lint features proceed:
   interface_lint and design_lint_rule(rule_id="bus.usb_generic_connector_phy_pair_review")'`.
   The exact native test uses the existing
   `KICAD_RUN_NATIVE_USB_DATA_PATH_FIXTURES=1` lane.
+- **Exact net identity (2026-12-10):** Generic connector review's USB 2.0
+  endpoint recognition and contact matching preserve exact native net names.
+  Case-only-distinct D+/D- nets remain reviewable; case-only connector lookalikes
+  do not match the PHY pair. Digest-pinned native exports of a tooling-owned
+  schematic retained `LINE_A` and `line_a` as separate nets on KiCad 10.0.0 and
+  10.0.5.
 
 #### LINT-290 — Prompt review of generic connector pins assigned to CAN pairs
 

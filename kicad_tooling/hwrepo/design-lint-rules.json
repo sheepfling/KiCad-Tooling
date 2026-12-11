@@ -10484,11 +10484,13 @@
       "valid_control_fixtures": [
         "tests.test_usb_generic_connector_pair_review.test_explicit_connector_roles_are_outside_the_generic_pin_prompt",
         "tests.test_usb_generic_connector_pair_review.test_incomplete_pair_dnp_and_missing_pin_inventory_are_quiet",
+        "tests.test_usb_generic_connector_pair_review.test_case_variant_connector_nets_do_not_match_usb_phy_pair",
         "tests.test_usb_generic_connector_pair_review.test_exact_endpoint_map_resolves_the_generic_connector_review",
         "tests.test_usb_generic_connector_native_fixture_lane.test_native_generic_connector_fault_and_named_control"
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_generic_connector_pair_review.test_report_is_stable_when_netlist_mappings_are_reordered",
+        "tests.test_usb_generic_connector_pair_review.test_case_variant_native_usb_data_nets_remain_distinct_for_review",
         "tests.test_usb_generic_connector_native_fixture_registry.test_native_source_registry_is_hash_pinned_and_local"
       ],
       "required_native_fixtures": [
@@ -10496,6 +10498,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_peer_generic_connector_candidates.py#generic_usb_connector_data_pair_candidates",
+        "kicad_tooling/hwrepo/usb_peer_endpoint_analysis.py#usb_endpoint",
         "kicad_tooling/hwrepo/usb_peer_generic_connector_models.py#UsbGenericConnectorDataPair",
         "kicad_tooling/hwrepo/design_lint_usb_generic_connector_candidates.py#generic_usb_connector_phy_pair_review_candidates",
         "kicad_tooling/hwrepo/design_lint_usb_generic_connector_candidate_evidence.py#UsbGenericConnectorCandidate",

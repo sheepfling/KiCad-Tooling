@@ -147,16 +147,31 @@ def generic_usb_connector_fixture_lane(
             raise ValueError(f"Native {case} generic USB netlists differ after normalization")
         if finding_signatures[0] != finding_signatures[1]:
             raise ValueError(f"Native {case} generic USB findings differ on repeat export")
-        expected_count = 1 if case == "fault" else 0
+        expected_count = 0 if case == "control" else 1
         if len(finding_signatures[0]) != expected_count:
             raise ValueError(
                 f"Native {case} expected {expected_count} generic USB review(s), "
                 f"got {len(finding_signatures[0])}"
             )
-        if case == "fault" and finding_signatures[0][0][0] != (
-            "J1 / U1: generic pins match USB data nets"
-        ):
-            raise ValueError("Native generic connector finding omitted the exact endpoint pair")
+        if expected_count:
+            subject, raw_evidence = finding_signatures[0][0]
+            expected_subject = "J1 / U1: generic pins match USB data nets"
+            positive_net, negative_net = (
+                ("LINE_A", "line_a") if case == "case-variant" else ("USB_D+", "USB_D-")
+            )
+            evidence = dict(raw_evidence)
+            expected_evidence = {
+                "USB_D+_PHY_net": (positive_net,),
+                "USB_D+_generic_connector_pins": ("J1.1",),
+                "USB_D-_PHY_net": (negative_net,),
+                "USB_D-_generic_connector_pins": ("J1.2",),
+            }
+            if subject != expected_subject or any(
+                evidence.get(key) != value for key, value in expected_evidence.items()
+            ):
+                raise ValueError(
+                    f"Native {case} generic connector finding omitted exact pin/net evidence"
+                )
         log.event(
             f"usb-generic-connector-fixture/{case}",
             "PASS",

@@ -105,6 +105,34 @@ def test_generic_connector_pair_emits_bounded_port_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_native_usb_data_nets_remain_distinct_for_review() -> None:
+    observed = generic_usb_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["usb_dp"] = nets.pop("USB_DM")
+    case_variant_endpoint_pair = observed.model_copy(update={"nets": nets})
+
+    finding = _finding(_report(case_variant_endpoint_pair))
+
+    assert finding.evidence["USB_D+_PHY_net"] == ("USB_DP",)
+    assert finding.evidence["USB_D-_PHY_net"] == ("usb_dp",)
+    assert finding.evidence["USB_D+_generic_connector_pins"] == ("J2.2",)
+    assert finding.evidence["USB_D-_generic_connector_pins"] == ("J2.3",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_connector_nets_do_not_match_usb_phy_pair() -> None:
+    observed = generic_usb_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["USB_DP"] = ("U1.1",)
+    nets["USB_DM"] = ("U1.2",)
+    nets["usb_dp"] = ("J2.2",)
+    nets["usb_dm"] = ("J2.3",)
+    split_connector_nets = observed.model_copy(update={"nets": nets})
+
+    assert not any(item.rule_id == RULE_ID for item in _report(split_connector_nets).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_explicit_connector_roles_are_outside_the_generic_pin_prompt() -> None:
     observed = generic_usb_connector_pair_netlist(connector_functions=("VBUS", "D+", "D-", "GND"))
 
