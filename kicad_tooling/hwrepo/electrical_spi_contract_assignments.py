@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import MutableSequence
+
 from kicad_tooling.hwrepo.analysis_state_models import AnalysisNotApplicable, AnalysisPending
 
 from .electrical_contract_consistency import AuthoredPinNetAssignment
@@ -98,6 +100,6 @@ def spi_authored_pin_net_assignments(
 
 
 def _append_assignment(
-    rows: list[AuthoredPinNetAssignment], pin: str, net: str, source: str
+    rows: MutableSequence[AuthoredPinNetAssignment], pin: str, net: str, source: str
 ) -> None:
     rows.append(AuthoredPinNetAssignment(pin=pin, net=net, source=source))

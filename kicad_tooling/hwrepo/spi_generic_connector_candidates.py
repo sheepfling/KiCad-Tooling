@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 
 from .casefold_mapping_lookup import casefolded_unique_index
@@ -11,11 +11,15 @@ from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedP
 from .connector_identity import connector_candidate_references, pin_function_is_generic
 from .connector_pin_metadata import connector_pin_metadata_matches_inventory
 from .netlist_contract_models import ComponentContract, NetlistContract
-from .spi_generic_connector_models import SpiGenericConnectorTriad, SpiGenericEndpointTriad
+from .spi_generic_connector_models import (
+    SpiGenericConnectorRole,
+    SpiGenericConnectorTriad,
+    SpiGenericEndpointTriad,
+)
 from .spi_participants import spi_signal_role_and_channel
 from .spi_role_assignments import SpiRolePinAssignment, spi_role_assignment_groups
 
-_ROLE_ORDER = ("clock", "data_input", "data_output")
+_ROLE_ORDER: tuple[SpiGenericConnectorRole, ...] = ("clock", "data_input", "data_output")
 
 
 def generic_spi_connector_triads(
@@ -97,12 +101,14 @@ def generic_spi_connector_triads(
 
         for _net_keys, endpoint_group in sorted(by_nets.items()):
             endpoint = endpoint_group[0]
-            nets_by_role = {
+            nets_by_role: dict[SpiGenericConnectorRole, str] = {
                 "clock": endpoint.clock_net,
                 "data_input": endpoint.data_input_net,
                 "data_output": endpoint.data_output_net,
             }
-            pins_by_role: dict[str, list[tuple[str, str]]] = {role: [] for role in _ROLE_ORDER}
+            pins_by_role: dict[SpiGenericConnectorRole, list[tuple[str, str]]] = {
+                role: [] for role in _ROLE_ORDER
+            }
             ambiguous = False
             for number, function in zip(numbers, connector_functions, strict=True):
                 pin = f"{references[connector_key]}.{number}"
@@ -187,7 +193,7 @@ def _recognized_spi_endpoint_triads(
         role_pins = {role: group.roles.get(role, ()) for role in _ROLE_ORDER}
         if any(len(role_pins[role]) != 1 for role in _ROLE_ORDER):
             continue
-        selected: dict[str, SpiRolePinAssignment] = {
+        selected: dict[SpiGenericConnectorRole, SpiRolePinAssignment] = {
             role: role_pins[role][0] for role in _ROLE_ORDER
         }
         if any(
@@ -195,7 +201,9 @@ def _recognized_spi_endpoint_triads(
             for pin in selected.values()
         ):
             continue
-        nets = {role: selected[role].nets[0] for role in _ROLE_ORDER}
+        nets: dict[SpiGenericConnectorRole, str] = {
+            role: selected[role].nets[0] for role in _ROLE_ORDER
+        }
         if len({net.casefold() for net in nets.values()}) != len(_ROLE_ORDER):
             continue
         if any(
@@ -218,8 +226,8 @@ def _recognized_spi_endpoint_triads(
 
 
 def _source_map_covers_triad(
-    pins_by_role: Mapping[str, list[tuple[str, str]]],
-    nets_by_role: Mapping[str, str],
+    pins_by_role: Mapping[SpiGenericConnectorRole, Sequence[tuple[str, str]]],
+    nets_by_role: Mapping[SpiGenericConnectorRole, str],
     mapped_by_pin: Mapping[str, ConnectorMappedPinEvidence],
 ) -> bool:
     for role in _ROLE_ORDER:

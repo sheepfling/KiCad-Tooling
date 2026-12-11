@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, TypeAlias
 
 from kicad_tooling.hwrepo.serial_peer_models import (
     SerialPeerAnalysis,
@@ -16,6 +16,7 @@ from .netlist_contract_models import NetlistContract
 from .return_nets import is_return_like_net_name
 
 SerialPeerRosterState = Literal["not_configured", "pending", "not_applicable", "required"]
+SerialSignalRole: TypeAlias = Literal["tx", "rx"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +63,7 @@ _SERIAL_OUTPUT_TYPES = frozenset({"output", "tri_state", "bidirectional"})
 _SERIAL_INPUT_TYPES = frozenset({"input", "bidirectional"})
 
 
-def serial_function_role_and_channel(value: str) -> tuple[str, str] | None:
+def serial_function_role_and_channel(value: str) -> tuple[SerialSignalRole, str] | None:
     """Recognize a deliberately small set of UART TX/RX pin-function spellings."""
     if not _SAFE_FUNCTION.fullmatch(value):
         return None
@@ -74,7 +75,10 @@ def serial_function_role_and_channel(value: str) -> tuple[str, str] | None:
     match = _UNPREFIXED_FUNCTION.fullmatch(function)
     if match is not None:
         role, number = match.groups()
-        return ("tx" if role.startswith("tx") else "rx", f"index{number}" if number else "default")
+        return (
+            "tx" if role.startswith("tx") else "rx",
+            f"index{number}" if number else "default",
+        )
     return None
 
 

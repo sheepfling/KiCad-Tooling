@@ -8,6 +8,7 @@ from typing import Literal, TypeAlias
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
+from .spi_participants import SpiSignalRole
 from .spi_role_assignments import (
     SpiRoleAssignmentGroup,
     SpiRolePinAssignment,
@@ -39,7 +40,7 @@ def _require_current_group(
 
 def _require_role_endpoint(
     group: SpiRoleAssignmentGroup,
-    role: str,
+    role: SpiSignalRole,
     endpoint: SpiRolePinAssignment,
 ) -> None:
     matches = group.roles.get(role, ())
@@ -59,7 +60,7 @@ def _require_non_output_conflict(
 
 @dataclass(frozen=True, slots=True)
 class SpiDataRolesSameNetEvidence:
-    """One fitted SPI IC data-input/output pair on an exact native net."""
+    """One fitted SPI IC data-input/output pair on one exact native net."""
 
     observed: NetlistContract
     group: SpiRoleAssignmentGroup

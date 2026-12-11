@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .netlist_contract_models import NetlistContract
-from .spi_participants import is_spi_ic_reference, spi_signal_role_and_channel
+from .spi_participants import SpiSignalRole, is_spi_ic_reference, spi_signal_role_and_channel
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,7 +27,7 @@ class SpiRoleAssignmentGroup:
 
     reference: str
     channel: str
-    roles: Mapping[str, tuple[SpiRolePinAssignment, ...]]
+    roles: Mapping[SpiSignalRole, tuple[SpiRolePinAssignment, ...]]
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -58,7 +58,7 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
         for pin, value in observed.pin_electrical_types.items()
     }
 
-    role_pins: dict[tuple[str, str, str], list[SpiRolePinAssignment]] = {}
+    role_pins: dict[tuple[str, str, SpiSignalRole], list[SpiRolePinAssignment]] = {}
     for pin, function in observed.pin_functions.items():
         reference, separator, number = pin.rpartition(".")
         reference_key = reference.casefold()
@@ -81,7 +81,7 @@ def spi_role_assignment_groups(observed: NetlistContract) -> tuple[SpiRoleAssign
             )
         )
 
-    grouped: dict[tuple[str, str], dict[str, list[SpiRolePinAssignment]]] = {}
+    grouped: dict[tuple[str, str], dict[SpiSignalRole, list[SpiRolePinAssignment]]] = {}
     for (reference, channel, role), endpoints in role_pins.items():
         grouped.setdefault((reference, channel), {}).setdefault(role, []).extend(endpoints)
 

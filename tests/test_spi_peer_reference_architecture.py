@@ -79,8 +79,11 @@ def test_bus_candidate_coordinator_delegates_spi_in_stable_order() -> None:
     )
     names = [name for _, name in calls]
     assert (
-        names.index("i2c_peer_reference_candidates")
-        < names.index("spi_peer_reference_candidates")
-        < names.index("spi_bias_candidates")
+        names.index("i2c_protocol_bus_candidates")
+        < names.index("serial_protocol_bus_candidates")
+        < names.index("spi_protocol_bus_candidates")
+        < names.index("unconnected_interface_candidates")
     )
+    assert "spi_peer_reference_candidates" not in names
+    assert "spi_bias_candidates" not in names
     assert not any(name == "Candidate" for name in names)

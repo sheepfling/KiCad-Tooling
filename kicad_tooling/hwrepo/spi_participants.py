@@ -31,6 +31,8 @@ _SPI_SELECT_FUNCTIONS = frozenset(
 )
 
 SpiRosterState = Literal["not_configured", "pending", "not_applicable", "required"]
+SpiDataDirection = Literal["input", "output"]
+SpiSignalRole = Literal["clock", "data_input", "data_output", "chip_select"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +91,7 @@ def _spi_participant_roles(value: str) -> frozenset[str]:
     return frozenset(roles)
 
 
-def spi_data_function_role_and_channel(value: str) -> tuple[str, str] | None:
+def spi_data_function_role_and_channel(value: str) -> tuple[SpiDataDirection, str] | None:
     """Recognize bounded SPI data aliases while preserving an optional channel index."""
     function, channel = _canonical_function_and_channel(value)
     if function in _SPI_INPUT_DATA_FUNCTIONS:
@@ -109,12 +111,12 @@ def spi_data_label_role(value: str) -> Literal["MOSI", "MISO"] | None:
     return None
 
 
-def spi_signal_role_and_channel(value: str) -> tuple[str, str] | None:
+def spi_signal_role_and_channel(value: str) -> tuple[SpiSignalRole, str] | None:
     """Recognize bounded SPI clock, data, and chip-select roles with channel identity."""
     data_role = spi_data_function_role_and_channel(value)
     if data_role is not None:
         direction, channel = data_role
-        return f"data_{direction}", channel
+        return ("data_input" if direction == "input" else "data_output"), channel
 
     function, channel = _canonical_function_and_channel(value)
     if function in _SPI_CLOCK_FUNCTIONS:

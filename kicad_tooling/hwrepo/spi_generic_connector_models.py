@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
+from typing import Literal
+
+SpiGenericConnectorRole = Literal["clock", "data_input", "data_output"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,9 +30,9 @@ class SpiGenericConnectorTriad:
 
     connector_reference: str
     connector_pin_count: int
-    role_connector_pins: Mapping[str, tuple[str, ...]]
-    role_connector_functions: Mapping[str, tuple[str, ...]]
-    role_nets: Mapping[str, str]
+    role_connector_pins: Mapping[SpiGenericConnectorRole, tuple[str, ...]]
+    role_connector_functions: Mapping[SpiGenericConnectorRole, tuple[str, ...]]
+    role_nets: Mapping[SpiGenericConnectorRole, str]
     endpoint_triads: tuple[SpiGenericEndpointTriad, ...]
 
     def __post_init__(self) -> None:
