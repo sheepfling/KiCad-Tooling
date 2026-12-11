@@ -81,6 +81,4 @@ def test_native_vmot_return_fault_and_signal_control_are_repeatable(
         assert result["kicad_version"] == version
         assert result["image"] == expected_image
         assert result["repeatable"] == "true"
-        assert result["normalized_netlist_sha256"] == result[
-            "repeat_normalized_netlist_sha256"
-        ]
+        assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
