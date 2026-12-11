@@ -14251,6 +14251,9 @@ control are documented in the
   REVIEW candidate when two or more such contacts are assigned to at least two
   native nets. Contacts with reasoned opens, multiply assigned nets, or DNP
   status are excluded.
+- **Source evidence:** Findings retain the current native netlist and
+  source-matched connector coverage, and revalidate each repeated signal
+  contact, catalog digest, and exact net assignment before report projection.
 - **Boundary:** A repeated map name is a review clue, not a requirement that
   contacts be directly commoned. An intentional circuit split, inline
   component, alias, or incorrect map can explain the difference. Named native
