@@ -37,6 +37,7 @@ PeerPowerPinScenario = Literal[
     "named-open",
     "named-divergence",
     "connector-named-input-all-open",
+    "connector-named-output-all-open",
     "connector-named-open",
     "connector-named-divergence",
     "connector-named-output-open",
@@ -68,6 +69,13 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             target_functions=("BIAS_IN", "BIAS_IN"),
             target_types=("power_in", "power_in"),
         )
+    elif scenario == "connector-named-output-all-open":
+        return named_connector_power_alias_netlist(
+            assignments=(None, None) if fault else ("+3V3", "+3V3"),
+            part_ids=("SYNTHETIC-POWER-OUTPUT-PEER", "SYNTHETIC-POWER-OUTPUT-PEER"),
+            target_functions=("BIAS_OUT", "BIAS_OUT"),
+            target_types=("power_out", "power_out"),
+        )
     elif scenario == "connector-named-divergence":
         return named_connector_power_alias_netlist(
             assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3"),
@@ -83,7 +91,7 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             target_types=("power_out", "power_out"),
         )
     else:
-        raise ValueError(f"unsupported peer power-input scenario: {scenario}")
+        raise ValueError(f"unsupported peer power-pin scenario: {scenario}")
     return builder(assignments=assignments)
 
 

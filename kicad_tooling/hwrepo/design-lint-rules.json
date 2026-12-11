@@ -1713,13 +1713,13 @@
       "fault_fixtures": [
         "tests.test_design_lint_connector_named_power_input_peers.test_named_power_input_open_on_every_connector_alias_is_reviewed",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_all_open_aliases_match_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_named_power_input_all_open_alias_reaches_verify_and_ci",
+        "tests.test_verify_connector_named_power_input_lint.test_named_power_input_all_open_alias_reaches_verify_and_ci",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_input_peers.test_named_power_input_alias_all_open_rule_keeps_assignment_controls_quiet",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_all_open_aliases_match_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_common_named_power_input_all_open_alias_control_stays_quiet_in_verify_and_ci",
+        "tests.test_verify_connector_named_power_input_lint.test_common_named_power_input_all_open_alias_control_stays_quiet_in_verify_and_ci",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_hosted_case_validator_accepts_all_four_cases",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_alias_fixture_sources_match_reviewed_digests",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
@@ -1764,14 +1764,14 @@
         "tests.test_design_lint_connector_named_power_input_peers.test_open_named_power_input_on_one_connector_symbol_alias_is_reviewed",
         "tests.test_design_lint_connector_named_power_input_peers.test_named_power_input_alias_rule_obeys_policy_and_exact_ignore",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_open_assignment_matches_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_named_power_input_open_alias_reaches_verify_and_ci",
+        "tests.test_verify_connector_named_power_input_lint.test_named_power_input_open_alias_reaches_verify_and_ci",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_input_peers.test_common_and_all_open_named_power_input_aliases_are_controls",
         "tests.test_design_lint_connector_named_power_input_peers.test_named_power_input_alias_rule_requires_guarded_identity_and_eligible_metadata",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_open_assignment_matches_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_common_named_power_input_open_alias_control_stays_quiet_in_verify_and_ci",
+        "tests.test_verify_connector_named_power_input_lint.test_common_named_power_input_open_alias_control_stays_quiet_in_verify_and_ci",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_alias_fixture_sources_match_reviewed_digests",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
       ],
@@ -1815,7 +1815,7 @@
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_aliases_on_distinct_nets_are_reviewed",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_assignment_divergence_matches_between_cli_and_mcp",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable",
-        "tests.test_verify_connector_named_power_pin_lint.test_named_power_input_alias_divergence_reaches_verify_and_ci"
+        "tests.test_verify_connector_named_power_input_lint.test_named_power_input_alias_divergence_reaches_verify_and_ci"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_divergence_ignores_common_open_mixed_and_ambiguous_groups",
@@ -1824,7 +1824,7 @@
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_hosted_case_validator_accepts_all_four_cases",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_alias_fixture_sources_match_reviewed_digests",
         "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable",
-        "tests.test_verify_connector_named_power_pin_lint.test_common_named_power_input_alias_control_stays_quiet_in_verify_and_ci"
+        "tests.test_verify_connector_named_power_input_lint.test_common_named_power_input_alias_control_stays_quiet_in_verify_and_ci"
       ],
       "metamorphic_fixtures": [
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_divergence_is_stable_under_mapping_order",
@@ -1867,14 +1867,14 @@
         "tests.test_design_lint_connector_named_power_output_peers.test_open_named_power_output_on_one_connector_symbol_alias_is_reviewed",
         "tests.test_design_lint_connector_named_power_output_peers.test_named_power_output_alias_rule_obeys_policy_and_exact_ignore",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_output_open_assignment_matches_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_named_power_output_open_alias_reaches_verify_and_ci",
+        "tests.test_verify_connector_named_power_output_lint.test_named_power_output_open_alias_reaches_verify_and_ci",
         "tests.test_connector_named_power_output_native_fixture_lane.test_native_connector_named_power_output_alias_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_output_peers.test_common_all_open_and_split_assigned_output_aliases_are_controls",
         "tests.test_design_lint_connector_named_power_output_peers.test_named_power_output_alias_rule_requires_guarded_identity_and_metadata",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_output_open_assignment_matches_between_cli_and_mcp",
-        "tests.test_verify_connector_named_power_pin_lint.test_common_named_power_output_open_alias_control_stays_quiet_in_verify_and_ci",
+        "tests.test_verify_connector_named_power_output_lint.test_common_named_power_output_open_alias_control_stays_quiet_in_verify_and_ci",
         "tests.test_connector_named_power_output_native_fixture_lane.test_named_connector_power_output_hosted_case_validator_accepts_all_four_cases",
         "tests.test_connector_named_power_output_native_fixture_lane.test_named_connector_power_output_fixture_sources_match_reviewed_digests",
         "tests.test_connector_named_power_output_native_fixture_lane.test_native_connector_named_power_output_alias_fault_and_control_are_repeatable"
@@ -1918,12 +1918,14 @@
       "fault_fixtures": [
         "tests.test_design_lint_connector_named_power_output_peers.test_named_power_output_open_on_every_connector_alias_is_reviewed",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_output_all_open_aliases_match_between_cli_and_mcp",
+        "tests.test_verify_connector_named_power_output_lint.test_named_power_output_all_open_alias_reaches_verify_and_ci",
         "tests.test_connector_named_power_output_native_fixture_lane.test_native_connector_named_power_output_alias_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_output_peers.test_named_power_output_alias_all_open_rule_keeps_ineligible_groups_quiet",
         "tests.test_design_lint_connector_named_power_output_peers.test_named_power_output_all_open_rule_obeys_policy_and_exact_ignore",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_output_all_open_aliases_match_between_cli_and_mcp",
+        "tests.test_verify_connector_named_power_output_lint.test_common_named_power_output_all_open_alias_control_stays_quiet_in_verify_and_ci",
         "tests.test_connector_named_power_output_native_fixture_lane.test_named_connector_power_output_hosted_case_validator_accepts_all_four_cases",
         "tests.test_connector_named_power_output_native_fixture_lane.test_named_connector_power_output_fixture_sources_match_reviewed_digests",
         "tests.test_connector_named_power_output_native_fixture_lane.test_native_connector_named_power_output_alias_fault_and_control_are_repeatable"
@@ -3615,13 +3617,13 @@
       "fault_fixtures": [
         "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns.test_unconnected_supply_and_return_pins_without_a_peer_are_reported",
         "tests.test_connector_return_role_coverage.test_reviewed_return_roles_refine_connector_net_heuristics",
-        "tests.test_verify_connector_named_power_pin_lint.test_single_open_named_supply_pin_reaches_verify_and_ci",
+        "tests.test_verify_connector_named_power_input_lint.test_single_open_named_supply_pin_reaches_verify_and_ci",
         "tests.test_ci_hosted_connector_returns.test_native_unconnected_named_connector_supply_pin_cases_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_returns.test_connector_power_labels_do_not_merge_distinct_domains",
         "tests.test_design_lint_connector_roles.test_connector_population_heuristics_ignore_dnp_instances",
-        "tests.test_verify_connector_named_power_pin_lint.test_assigned_single_named_supply_control_stays_quiet_but_unreviewed",
+        "tests.test_verify_connector_named_power_input_lint.test_assigned_single_named_supply_control_stays_quiet_but_unreviewed",
         "tests.test_ci_hosted_connector_returns.test_native_unconnected_named_connector_supply_pin_cases_repeat"
       ],
       "metamorphic_fixtures": [
