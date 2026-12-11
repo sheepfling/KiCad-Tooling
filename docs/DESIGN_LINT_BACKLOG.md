@@ -736,6 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-387 implemented; hosted acceptance pending (2026-12-11) — Bind
+  mechanical-edge DRC coverage
+  candidates to typed source evidence:** Preserve the project-authored
+  requirement map, selected requirement, native DRC capture, exact parsed
+  rule observations, and stable report projection in one typed candidate.
+  Predicate and default REVIEW behavior remain unchanged. The focused local
+  suite and Docker fault/control runs passed on KiCad 10.0.0 and 10.0.5.
 - **LINT-386 complete (2026-12-11) — Bind RS-485 open-pair reviews to their
   captured netlist:** Both the OFF-by-default data-role prompt and default-
   REVIEW A/B line prompt now retain typed evidence that rechecks fitted
@@ -21211,6 +21218,39 @@ acceptance threads while new lint features proceed:
   catalog JSON, and diff checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1169` (run `48763586108`), including scoped CI, wheel and sdist
   builds, installed-wheel checks, and the external project rehearsal.
+
+#### LINT-387 — Bind mechanical-edge DRC coverage to typed source evidence
+
+- **Priority and status:** P1 evidence hardening for the active default-REVIEW
+  rule `pcb.mechanical_edge_clearance_rule_coverage`. Its predicate, exact
+  native DRC requirements, and default policy remain unchanged.
+- **Gap:** Candidate evidence was assembled inline from the requirement map,
+  parsed native rules, and a verified DRC capture. The report projected those
+  fields, but the candidate did not retain a single typed record proving which
+  authored requirement and verified source capture produced that projection.
+- **Change:** A typed finding record now binds the full authored map, selected
+  requirement, source-bound board/rules/DRC/summary evidence, KiCad version,
+  and coverage issue. A focused projection creates the report fields, and the
+  candidate rejects projections detached from that source record. The catalog
+  points at the evidence owner and includes the detached-requirement rejection
+  as a fault fixture. No electrical or mechanical expectation was added.
+- **Fault and controls:** Existing synthetic regressions cover missing,
+  mismatched, suppressed, ambiguous, and potentially overriding native rules;
+  exact authored/native coverage remains the control. A focused regression
+  rejects a requirement detached from its source map. Tooling-owned fault and
+  control boards run through digest-pinned Docker KiCad 10.0.0 and 10.0.5 DRC.
+- **Evidence boundary:** The finding confirms source-bound native rule
+  coverage for the project-authored requirement. It does not select a
+  mechanical margin or establish enclosure fit, fabrication, or physical
+  approval. The check remains REVIEW by default.
+- **Selection:** Focus the service, typed evidence, architecture, catalog,
+  deterministic-report, and native fixture modules with the
+  `pcb.mechanical_edge_clearance_rule_coverage` selector.
+- **Verification (local, 2026-12-11):** 30 focused rule, evidence,
+  architecture, catalog, marker, and determinism tests passed. All four
+  digest-pinned Docker fault/control and precedence tests passed on KiCad
+  10.0.0 and 10.0.5. Strict Pyright, Ruff, rumdl, catalog JSON parsing, and
+  diff checks passed. Scoped hosted tag acceptance is pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

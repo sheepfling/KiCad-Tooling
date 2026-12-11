@@ -30,16 +30,19 @@ def test_custom_drc_source_records_and_candidates_have_a_focused_owner() -> None
         "PcbDruTextVariableFindingEvidence",
         "PcbDruRuleWithoutConstraintFindingEvidence",
         "PcbDruConflictingSeveritiesFindingEvidence",
+        "PcbMechanicalEdgeClearanceFindingEvidence",
         "PcbDruRuleCandidate",
         "PcbDruTextVariableCandidate",
         "PcbDruRuleWithoutConstraintCandidate",
         "PcbDruConflictingSeveritiesCandidate",
+        "PcbMechanicalEdgeClearanceCandidate",
     } <= classes
     assert {
         "project_pcb_dru_rule_evidence",
         "project_pcb_dru_text_variable_evidence",
         "project_pcb_dru_rule_without_constraint_evidence",
         "project_pcb_dru_conflicting_severities_evidence",
+        "project_pcb_mechanical_edge_clearance_evidence",
     } <= functions
     parser_imports = {
         alias.name
@@ -58,7 +61,7 @@ def test_custom_drc_source_records_and_candidates_have_a_focused_owner() -> None
         for node in tree.body
         if isinstance(node, ast.FunctionDef) and node.name.startswith("project_")
     }
-    assert len(projections) == 4
+    assert len(projections) == 5
     for function in projections.values():
         assert not any(
             isinstance(node, ast.Attribute) and node.attr == "local_path"

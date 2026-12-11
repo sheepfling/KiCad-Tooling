@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, TypeAlias
+from typing import Final, Literal, TypeAlias
 
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .model_primitives import Digest, RepositoryPath
@@ -14,6 +15,13 @@ from .pcb_drc_rule_parser import (
     NativeDrcRuleWithConflictingSeverities,
     NativeDrcRuleWithSeverity,
     NativeIgnoredDrcRule,
+    NativeRuleConstraint,
+    native_constraints,
+)
+from .pcb_drc_source_evidence import BoundDrcEvidence
+from .pcb_mechanical_edge_models import (
+    PcbMechanicalEdgeClearanceMap,
+    PcbMechanicalEdgeClearanceRequirement,
 )
 from .project_models import ProjectKind
 
@@ -30,6 +38,9 @@ PcbDruRuleId: TypeAlias = Literal[
 ]
 PcbDruParsedRule: TypeAlias = NativeIgnoredDrcRule | NativeDrcRuleWithSeverity
 PcbDruInputRole: TypeAlias = Literal["project", "board"]
+PcbMechanicalEdgeRuleId: TypeAlias = Literal["pcb.mechanical_edge_clearance_rule_coverage"]
+PCB_MECHANICAL_EDGE_RULE_ID: PcbMechanicalEdgeRuleId = "pcb.mechanical_edge_clearance_rule_coverage"
+PCB_MECHANICAL_EDGE_CONDITION: Final[str] = "B.Layer == 'Edge.Cuts'"
 
 
 def is_supported_pcb_dru_kicad_version(version: str) -> bool:
@@ -148,6 +159,77 @@ class PcbDruConflictingSeveritiesFindingEvidence:
             raise ValueError(
                 "Conflicting custom DRC severity review requires a supported KiCad version"
             )
+
+
+@dataclass(frozen=True, slots=True)
+class PcbMechanicalEdgeClearanceFindingEvidence:
+    """Project-authored clearance mapped to verified native DRC source evidence."""
+
+    requirement_map: PcbMechanicalEdgeClearanceMap
+    requirement: PcbMechanicalEdgeClearanceRequirement
+    source: BoundDrcEvidence
+    kicad_version: str
+    coverage_issue: str
+
+    def __post_init__(self) -> None:
+        if self.requirement not in self.requirement_map.requirements:
+            raise ValueError("Mechanical-edge finding requirement must belong to its source map")
+        if not self.coverage_issue.strip():
+            raise ValueError("Mechanical-edge finding requires a coverage issue")
+        if self.source.rules_sha256 is None and self.source.rules_source:
+            raise ValueError("Absent native DRC rules cannot carry parsed source text")
+
+    @property
+    def rule_id(self) -> PcbMechanicalEdgeRuleId:
+        return PCB_MECHANICAL_EDGE_RULE_ID
+
+    @property
+    def map_sha256(self) -> Digest:
+        return hashlib.sha256(self.requirement_map.model_dump_json().encode("utf-8")).hexdigest()
+
+    @property
+    def constraints(self) -> tuple[NativeRuleConstraint, ...]:
+        return native_constraints(self.source.rules_source)
+
+
+def project_pcb_mechanical_edge_clearance_evidence(
+    source: PcbMechanicalEdgeClearanceFindingEvidence,
+) -> CandidateEvidenceProjection:
+    """Project exact project and native DRC identities into stable report fields."""
+    requirement = source.requirement
+    matching = tuple(
+        item
+        for item in source.constraints
+        if item.rule_name.casefold() == requirement.rule_name.casefold()
+    )
+    evidence: dict[str, tuple[str, ...]] = {
+        "requirement_id": (requirement.id,),
+        "requirement_basis": (requirement.basis,),
+        "map_sha256": (source.map_sha256,),
+        "rule_name": (requirement.rule_name,),
+        "courtyard_layer": (requirement.courtyard_layer,),
+        "expected_condition": (PCB_MECHANICAL_EDGE_CONDITION,),
+        "expected_minimum_clearance_nm": (str(requirement.minimum_clearance_nm),),
+        "observed_condition": tuple(sorted({item.condition for item in matching})),
+        "observed_layers": tuple(sorted({item.layer or "<missing>" for item in matching})),
+        "observed_constraint_bounds": tuple(
+            sorted(f"{item.name}:min={item.minimum_nm};max={item.maximum_nm}" for item in matching)
+        ),
+        "observed_severities": tuple(sorted({item.severity or "<default>" for item in matching})),
+        "project_path": (source.source.project_path,),
+        "project_sha256": (source.source.project_sha256,),
+        "source_path": (source.source.rules_path,),
+        "source_sha256": (source.source.rules_sha256 or "<rules-file-absent>",),
+        "board_path": (source.source.board_path,),
+        "board_sha256": (source.source.board_sha256,),
+        "native_drc_path": (source.source.native_drc_path,),
+        "native_drc_sha256": (source.source.native_drc_sha256,),
+        "native_drc_kicad_version": (source.kicad_version,),
+        "native_summary_path": (source.source.native_summary_path,),
+        "native_summary_sha256": (source.source.native_summary_sha256,),
+        "coverage_issue": (source.coverage_issue,),
+    }
+    return CandidateEvidenceProjection(rule_id=source.rule_id, evidence=evidence)
 
 
 def project_pcb_dru_rule_evidence(
@@ -338,3 +420,33 @@ class PcbDruConflictingSeveritiesCandidate(Candidate):
         projection = project_pcb_dru_conflicting_severities_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
             raise ValueError("Conflicting-severity fields must match their source-bound projection")
+
+
+@dataclass(frozen=True, slots=True)
+class PcbMechanicalEdgeClearanceCandidate(Candidate):
+    """Mechanical-edge review candidate retaining its complete source route."""
+
+    source_evidence: PcbMechanicalEdgeClearanceFindingEvidence
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        source_evidence: PcbMechanicalEdgeClearanceFindingEvidence,
+        *,
+        subject: str,
+        message: str,
+    ) -> PcbMechanicalEdgeClearanceCandidate:
+        projection = project_pcb_mechanical_edge_clearance_evidence(source_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_pcb_mechanical_edge_clearance_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+            raise ValueError("Mechanical-edge fields must match their source-bound projection")

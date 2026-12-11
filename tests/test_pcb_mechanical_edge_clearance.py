@@ -12,6 +12,10 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintIgnore,
     DesignLintRuleOverride,
 )
+from kicad_tooling.hwrepo.design_lint_pcb_dru_rule_candidate_evidence import (
+    PcbMechanicalEdgeClearanceCandidate,
+    PcbMechanicalEdgeClearanceFindingEvidence,
+)
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
@@ -20,6 +24,7 @@ from kicad_tooling.hwrepo.models import (
     ProjectKind,
 )
 from kicad_tooling.hwrepo.pcb_drc_rule_parser import native_constraints
+from kicad_tooling.hwrepo.pcb_drc_source_evidence import BoundDrcEvidence
 from kicad_tooling.hwrepo.pcb_mechanical_edge_clearance import (
     mechanical_edge_rule_coverage_candidates,
     mechanical_edge_rule_coverage_issue,
@@ -173,16 +178,21 @@ def test_source_bound_scan_reports_missing_requirement_rule_and_policy_off(
 ) -> None:
     import kicad_tooling.hwrepo.pcb_mechanical_edge_clearance as owner
 
-    evidence = SimpleNamespace(
-        rules_source=_rule(minimum="1.0mm"),
-        rules_path="projects/synthetic/board.kicad_dru",
-        rules_sha256="a" * 64,
-        board_path="projects/synthetic/board.kicad_pcb",
-        board_sha256="b" * 64,
-        native_drc_path="build/native/drc.json",
-        native_drc_sha256="c" * 64,
-        native_summary_path="build/native/summary.json",
-        native_summary_sha256="d" * 64,
+    evidence = cast(
+        BoundDrcEvidence,
+        SimpleNamespace(
+            project_path="projects/synthetic/board.kicad_pro",
+            project_sha256="9" * 64,
+            rules_source=_rule(minimum="1.0mm"),
+            rules_path="projects/synthetic/board.kicad_dru",
+            rules_sha256="a" * 64,
+            board_path="projects/synthetic/board.kicad_pcb",
+            board_sha256="b" * 64,
+            native_drc_path="build/native/drc.json",
+            native_drc_sha256="c" * 64,
+            native_summary_path="build/native/summary.json",
+            native_summary_sha256="d" * 64,
+        ),
     )
     monkeypatch.setattr(owner, "source_bound_drc_evidence", lambda *args: evidence)
     monkeypatch.setattr(owner, "verify_source_bound_drc_unchanged", lambda *args: None)
@@ -194,8 +204,41 @@ def test_source_bound_scan_reports_missing_requirement_rule_and_policy_off(
     )
 
     assert len(candidates) == 1
+    assert isinstance(candidates[0], PcbMechanicalEdgeClearanceCandidate)
     assert candidates[0].rule_id == RULE_ID
+    assert tuple(candidates[0].evidence) == (
+        "requirement_id",
+        "requirement_basis",
+        "map_sha256",
+        "rule_name",
+        "courtyard_layer",
+        "expected_condition",
+        "expected_minimum_clearance_nm",
+        "observed_condition",
+        "observed_layers",
+        "observed_constraint_bounds",
+        "observed_severities",
+        "project_path",
+        "project_sha256",
+        "source_path",
+        "source_sha256",
+        "board_path",
+        "board_sha256",
+        "native_drc_path",
+        "native_drc_sha256",
+        "native_drc_kicad_version",
+        "native_summary_path",
+        "native_summary_sha256",
+        "coverage_issue",
+    )
     assert candidates[0].evidence["expected_minimum_clearance_nm"] == ("1500000",)
+    assert candidates[0].evidence["observed_constraint_bounds"] == (
+        "physical_clearance:min=1000000;max=None",
+    )
+    assert candidates[0].evidence["project_path"] == ("projects/synthetic/board.kicad_pro",)
+    assert candidates[0].evidence["project_sha256"] == ("9" * 64,)
+    assert candidates[0].source_evidence.requirement_map == map_for_test()
+    assert candidates[0].source_evidence.source is evidence
     assert "confirmed, unambiguous source-bound native DRC coverage" in candidates[0].message
 
     coach = ContractCoachReport(
@@ -276,3 +319,24 @@ def map_for_test() -> PcbMechanicalEdgeClearanceMap:
         basis="Reviewed synthetic mechanical drawing",
         requirements=(_requirement(),),
     )
+
+
+def test_mechanical_edge_source_evidence_rejects_detached_requirements() -> None:
+    requirement = _requirement()
+    other_requirement = requirement.model_copy(update={"id": "another-edge"})
+    source = cast(
+        BoundDrcEvidence,
+        SimpleNamespace(rules_sha256=None, rules_source=""),
+    )
+
+    with pytest.raises(ValueError, match="must belong to its source map"):
+        PcbMechanicalEdgeClearanceFindingEvidence(
+            requirement_map=PcbMechanicalEdgeClearanceMap(
+                basis="Reviewed synthetic mechanical drawing",
+                requirements=(other_requirement,),
+            ),
+            requirement=requirement,
+            source=source,
+            kicad_version="10.0.5",
+            coverage_issue="The named native DRC rule is missing.",
+        )
