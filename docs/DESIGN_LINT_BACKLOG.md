@@ -21020,7 +21020,35 @@ acceptance threads while new lint features proceed:
   0 diagnostics and Ruff check/format passed. The exact native fixture lane
   passed on both pinned versions (1 test). Hosted tag acceptance is pending.
 
-  fault/control exports passed both pinned versions (2 tests).
+#### LINT-375 — Bind serial endpoint-role reviews to typed native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the active default-review
+  `bus.serial_endpoint_role_collision` heuristic. Its candidate predicate,
+  disposition, and report fields are unchanged.
+- **Gap:** The candidate assembled report evidence from local endpoint values
+  without retaining one typed record that independently rechecked each pin
+  against the fitted connector/controller and exact native netlist.
+- **Change:** An interface-owned evidence record validates native pin inventory,
+  pin functions and electrical types, unique assignments, component roles, and
+  the exact two contacts on the shared net. Candidate report fields are
+  projected from that record; a mutated net assignment is rejected.
+- **Fault and controls:** The synthetic UART fault keeps same-role TX and RX
+  connector/controller pairs as REVIEW findings. Correctly crossed TX/RX nets,
+  unsupported endpoints, and changed assignment order remain controls.
+- **Evidence boundary:** Native fault/control exports repeat on digest-pinned
+  KiCad 10.0.0 and 10.0.5. Pin-function text does not verify the part datasheet
+  or approved port map, and a schematic netlist does not prove routed copper or
+  physical continuity.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_serial_endpoint_role_collision.py
+  tests/test_design_lint_architecture_serial_endpoint_role_collision.py -m
+  'design_lint_rule(rule_id="bus.serial_endpoint_role_collision") or architecture'`.
+  The exact native lane uses
+  `KICAD_RUN_NATIVE_SERIAL_ENDPOINT_ROLE_COLLISION_FIXTURES=1`.
+- **Verification (local, 2026-12-10):** The focused rule and owner selection
+  passed 6 tests; package asset coverage passed 58; Ruff check and format
+  passed. Exact native fault/control exports passed both pinned versions (2
+  tests). Hosted tag acceptance is pending.
 
 ## Completion and release gate
 

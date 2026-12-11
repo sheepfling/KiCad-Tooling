@@ -10013,6 +10013,9 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/serial_endpoint_role_collision.py#serial_endpoint_role_collision_candidates",
+        "kicad_tooling/hwrepo/design_lint_serial_peer_candidate_evidence.py#SerialEndpointRoleCollisionFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_serial_peer_candidate_evidence.py#SerialPeerCandidate",
+        "kicad_tooling/hwrepo/design_lint_serial_peer_candidate_evidence.py#project_serial_peer_evidence",
         "kicad_tooling/hwrepo/serial_participants.py#serial_function_role_and_channel",
         "kicad_tooling/hwrepo/connector_identity.py#connector_candidate_references",
         "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",

@@ -7,6 +7,10 @@ import pytest
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_serial_peer_candidate_evidence import (
+    SerialEndpointRoleCollisionFindingEvidence,
+    SerialPeerCandidate,
+)
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride
 from kicad_tooling.hwrepo.serial_endpoint_role_collision import (
     RULE_ID,
@@ -38,7 +42,9 @@ def _report(source, *, mode: str | None = None, ignore: DesignLintIgnore | None 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_same_role_tx_and_rx_endpoint_pairs_request_review() -> None:
-    report = _report(serial_endpoint_role_netlist())
+    source = serial_endpoint_role_netlist()
+    candidates = serial_endpoint_role_collision_candidates(source)
+    report = _report(source)
     findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
 
     assert report.status == "REVIEW"
@@ -56,6 +62,29 @@ def test_same_role_tx_and_rx_endpoint_pairs_request_review() -> None:
         "pin_types": ("input", "output"),
         "net": ("UART_RX",),
     }
+    assert isinstance(candidates[0], SerialPeerCandidate)
+    assert isinstance(
+        candidates[0].source_evidence,
+        SerialEndpointRoleCollisionFindingEvidence,
+    )
+    assert candidates[0].source_evidence.observed is source
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_source_rejects_a_report_net_that_disagrees_with_the_native_contract() -> None:
+    candidate = serial_endpoint_role_collision_candidates(serial_endpoint_role_netlist())[0]
+    assert isinstance(candidate, SerialPeerCandidate)
+    source = candidate.source_evidence
+    assert isinstance(source, SerialEndpointRoleCollisionFindingEvidence)
+
+    with pytest.raises(ValueError, match="source assignments"):
+        SerialEndpointRoleCollisionFindingEvidence(
+            observed=source.observed,
+            connector_endpoint=source.connector_endpoint,
+            controller_endpoint=source.controller_endpoint,
+            role=source.role,
+            net="NOT_THE_SOURCE_NET",
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

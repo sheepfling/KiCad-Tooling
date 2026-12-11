@@ -1,13 +1,23 @@
-"""Typed source projections for serial-peer coverage and reference findings."""
+"""Typed source projections for serial-peer coverage and endpoint findings."""
 
 from __future__ import annotations
 
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from typing import TypeAlias
 
+from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
-from .serial_participants import SerialPeerRosterContext, UnmappedSerialPeer
+from .netlist_contract_models import NetlistContract
+from .netlist_pin_assignments import netlist_pin_inventory_contains, netlist_pin_net_index
+from .serial_participants import (
+    SerialPeerRosterContext,
+    SerialSignalRole,
+    UnmappedSerialPeer,
+    is_serial_ic_reference,
+    serial_function_role_and_channel,
+)
 from .serial_peer_reference_types import (
     SerialPeerReferenceReview,
     SerialPeerReferenceScan,
@@ -35,12 +45,134 @@ class SerialPeerReferenceFindingEvidence:
             raise ValueError("Serial reference review must belong to its source scan")
 
 
+@dataclass(frozen=True, slots=True)
+class SerialRoleCollisionEndpoint:
+    """One connector or controller UART endpoint retained from the source netlist."""
+
+    reference: str
+    pin: str
+    function: str
+    electrical_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class SerialEndpointRoleCollisionFindingEvidence:
+    """A same-role connector/controller pair bound to its exact native netlist."""
+
+    observed: NetlistContract
+    connector_endpoint: SerialRoleCollisionEndpoint
+    controller_endpoint: SerialRoleCollisionEndpoint
+    role: SerialSignalRole
+    net: str
+
+    def __post_init__(self) -> None:
+        connector_references = {
+            reference.casefold() for reference in connector_candidate_references(self.observed)
+        }
+        if not self._endpoint_matches(
+            self.connector_endpoint, connector_references, connector=True
+        ):
+            raise ValueError("Serial connector endpoint must match its source netlist")
+        if not self._endpoint_matches(
+            self.controller_endpoint, connector_references, connector=False
+        ):
+            raise ValueError("Serial controller endpoint must match its source netlist")
+        if (
+            self.connector_endpoint.reference.casefold()
+            == self.controller_endpoint.reference.casefold()
+        ):
+            raise ValueError("Serial collision endpoints must belong to different components")
+        if (
+            self._endpoint_role(self.connector_endpoint) != self.role
+            or self._endpoint_role(self.controller_endpoint) != self.role
+        ):
+            raise ValueError("Serial collision role must match both source pin functions")
+
+        assignments = netlist_pin_net_index(self.observed)
+        connector_nets = assignments.get(self.connector_endpoint.pin.casefold(), frozenset())
+        controller_nets = assignments.get(self.controller_endpoint.pin.casefold(), frozenset())
+        if len(connector_nets) != 1 or len(controller_nets) != 1:
+            raise ValueError("Serial collision endpoints must have unique source net assignments")
+        if any(
+            net.casefold() != self.net.casefold() for net in (*connector_nets, *controller_nets)
+        ):
+            raise ValueError("Serial collision net must match both source assignments")
+
+        exact_net_pins = self.observed.nets.get(self.net, ())
+        if len(exact_net_pins) != 2 or {pin.casefold() for pin in exact_net_pins} != {
+            self.connector_endpoint.pin.casefold(),
+            self.controller_endpoint.pin.casefold(),
+        }:
+            raise ValueError("Serial collision net must contain exactly the two source endpoints")
+        if (
+            self.connector_endpoint.electrical_type
+            == self.controller_endpoint.electrical_type
+            == "output"
+        ):
+            raise ValueError("Two output endpoints are not a serial role collision candidate")
+
+    def _endpoint_matches(
+        self,
+        endpoint: SerialRoleCollisionEndpoint,
+        connector_references: AbstractSet[str],
+        *,
+        connector: bool,
+    ) -> bool:
+        references = {reference.casefold(): reference for reference in self.observed.components}
+        canonical_reference = references.get(endpoint.reference.casefold())
+        pin_reference, separator, pin_number = endpoint.pin.rpartition(".")
+        if (
+            canonical_reference != endpoint.reference
+            or not separator
+            or not pin_number
+            or pin_reference.casefold() != endpoint.reference.casefold()
+            or netlist_pin_inventory_contains(self.observed, endpoint.pin) is not True
+            or endpoint.reference.casefold()
+            in {item.casefold() for item in self.observed.dnp_components}
+        ):
+            return False
+        if (endpoint.reference.casefold() in connector_references) != connector:
+            return False
+        if not connector and not is_serial_ic_reference(endpoint.reference):
+            return False
+
+        functions = {
+            pin.casefold(): function for pin, function in self.observed.pin_functions.items()
+        }
+        electrical_types = {
+            pin.casefold(): value.strip().casefold()
+            for pin, value in self.observed.pin_electrical_types.items()
+        }
+        if (
+            functions.get(endpoint.pin.casefold()) != endpoint.function
+            or electrical_types.get(endpoint.pin.casefold()) != endpoint.electrical_type
+            or not endpoint.electrical_type
+        ):
+            return False
+
+        serial_pin_count = sum(
+            serial_function_role_and_channel(function) is not None
+            for pin, function in self.observed.pin_functions.items()
+            if pin.rpartition(".")[0].casefold() == endpoint.reference.casefold()
+            and netlist_pin_inventory_contains(self.observed, pin) is True
+        )
+        return serial_pin_count == 2
+
+    @staticmethod
+    def _endpoint_role(endpoint: SerialRoleCollisionEndpoint) -> SerialSignalRole | None:
+        identity = serial_function_role_and_channel(endpoint.function)
+        return None if identity is None else identity[0]
+
+
 SerialPeerFindingSource: TypeAlias = (
-    UnmappedSerialPeerFindingEvidence | SerialPeerReferenceFindingEvidence
+    UnmappedSerialPeerFindingEvidence
+    | SerialPeerReferenceFindingEvidence
+    | SerialEndpointRoleCollisionFindingEvidence
 )
 
 _UNMAPPED_SERIAL_PEER: DesignLintRuleId = "bus.serial_unmapped_peer"
 _SERIAL_PEER_REFERENCE: DesignLintRuleId = "bus.serial_peer_reference_review"
+_SERIAL_ENDPOINT_ROLE_COLLISION: DesignLintRuleId = "bus.serial_endpoint_role_collision"
 
 
 def _project_unmapped_peer(
@@ -104,13 +236,32 @@ def _project_reference_review(
     return CandidateEvidenceProjection(rule_id=_SERIAL_PEER_REFERENCE, evidence=evidence)
 
 
+def _project_endpoint_role_collision(
+    source: SerialEndpointRoleCollisionFindingEvidence,
+) -> CandidateEvidenceProjection:
+    connector = source.connector_endpoint
+    controller = source.controller_endpoint
+    evidence = {
+        "connector": (connector.reference,),
+        "controller": (controller.reference,),
+        "role": (source.role.upper(),),
+        "pins": tuple(sorted((connector.pin, controller.pin), key=str.casefold)),
+        "functions": tuple(sorted((connector.function, controller.function), key=str.casefold)),
+        "pin_types": tuple(sorted((connector.electrical_type, controller.electrical_type))),
+        "net": (source.net,),
+    }
+    return CandidateEvidenceProjection(rule_id=_SERIAL_ENDPOINT_ROLE_COLLISION, evidence=evidence)
+
+
 def project_serial_peer_evidence(
     source: SerialPeerFindingSource,
 ) -> CandidateEvidenceProjection:
     """Project one serial-peer source variant into its existing report fields."""
     if isinstance(source, UnmappedSerialPeerFindingEvidence):
         return _project_unmapped_peer(source)
-    return _project_reference_review(source)
+    if isinstance(source, SerialPeerReferenceFindingEvidence):
+        return _project_reference_review(source)
+    return _project_endpoint_role_collision(source)
 
 
 @dataclass(frozen=True, slots=True)

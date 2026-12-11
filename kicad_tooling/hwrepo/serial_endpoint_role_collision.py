@@ -2,22 +2,31 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from types import MappingProxyType
 
 from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
-from .design_lint_types import Candidate
+from .design_lint_serial_peer_candidate_evidence import (
+    SerialEndpointRoleCollisionFindingEvidence,
+    SerialPeerCandidate,
+    SerialRoleCollisionEndpoint,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
-from .serial_participants import is_serial_ic_reference, serial_function_role_and_channel
+from .serial_participants import (
+    SerialSignalRole,
+    is_serial_ic_reference,
+    serial_function_role_and_channel,
+)
 
 RULE_ID: DesignLintRuleId = "bus.serial_endpoint_role_collision"
-_ROLE_LABELS = MappingProxyType({"tx": "TX", "rx": "RX"})
+_ROLE_LABELS: Mapping[SerialSignalRole, str] = MappingProxyType({"tx": "TX", "rx": "RX"})
 
 
 def serial_endpoint_role_collision_candidates(
     observed: NetlistContract,
-) -> tuple[Candidate, ...]:
+) -> tuple[SerialPeerCandidate, ...]:
     """Prompt when a connector and IC share a direct same-role serial pin net.
 
     The check requires exact native serial function roles, complete pin
@@ -40,7 +49,7 @@ def serial_endpoint_role_collision_candidates(
     pins_by_net: dict[str, tuple[str, ...]] = {
         net: tuple(pins) for net, pins in observed.nets.items()
     }
-    endpoints_by_net: dict[str, list[tuple[str, str, str, str, str]]] = {}
+    endpoints_by_net: dict[str, list[tuple[str, str, SerialSignalRole, str, str]]] = {}
     serial_pin_counts: dict[str, int] = {}
 
     for pin, function in observed.pin_functions.items():
@@ -68,13 +77,13 @@ def serial_endpoint_role_collision_candidates(
             (canonical_reference, pin, identity[0], function, electrical_type)
         )
 
-    findings: list[Candidate] = []
+    findings: list[SerialPeerCandidate] = []
     for net_key, endpoints in sorted(endpoints_by_net.items()):
         if len(endpoints) != 2:
             continue
         left, right = sorted(endpoints, key=lambda item: (item[0].casefold(), item[1].casefold()))
-        left_ref, left_pin, left_role, left_function, left_type = left
-        right_ref, right_pin, right_role, right_function, right_type = right
+        left_ref, left_pin, left_role, _, left_type = left
+        right_ref, right_pin, right_role, _, right_type = right
         left_key, right_key = left_ref.casefold(), right_ref.casefold()
         if left_key == right_key or left_role != right_role:
             continue
@@ -105,10 +114,32 @@ def serial_endpoint_role_collision_candidates(
         connector, controller = (
             (left_ref, right_ref) if left_key in connectors else (right_ref, left_ref)
         )
+        connector_endpoint, controller_endpoint = (
+            (left, right) if left_key in connectors else (right, left)
+        )
+        connector_source = SerialRoleCollisionEndpoint(
+            reference=connector_endpoint[0],
+            pin=connector_endpoint[1],
+            function=connector_endpoint[3],
+            electrical_type=connector_endpoint[4],
+        )
+        controller_source = SerialRoleCollisionEndpoint(
+            reference=controller_endpoint[0],
+            pin=controller_endpoint[1],
+            function=controller_endpoint[3],
+            electrical_type=controller_endpoint[4],
+        )
         role_label = _ROLE_LABELS[left_role]
+        source = SerialEndpointRoleCollisionFindingEvidence(
+            observed=observed,
+            connector_endpoint=connector_source,
+            controller_endpoint=controller_source,
+            role=left_role,
+            net=net,
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            SerialPeerCandidate.from_source_evidence(
+                source,
                 subject=f"{connector}/{controller}: serial {role_label} functions share {net}",
                 message=(
                     f"Connector {connector} and serial IC {controller} assign their native "
@@ -116,15 +147,6 @@ def serial_endpoint_role_collision_candidates(
                     "direction and the approved port map; TX/RX labels are role clues and "
                     "do not establish whether this same-role connection is intentional."
                 ),
-                evidence={
-                    "connector": (connector,),
-                    "controller": (controller,),
-                    "role": (role_label,),
-                    "pins": tuple(sorted((left_pin, right_pin), key=str.casefold)),
-                    "functions": tuple(sorted((left_function, right_function), key=str.casefold)),
-                    "pin_types": tuple(sorted((left_type, right_type))),
-                    "net": (net,),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))
