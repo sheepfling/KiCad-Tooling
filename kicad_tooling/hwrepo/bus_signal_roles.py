@@ -30,7 +30,9 @@ _CAN_FUNCTIONS: Mapping[str, str] = MappingProxyType(
     }
 )
 
-_USB_C_CC_FUNCTIONS: Mapping[str, str] = MappingProxyType({"cc1": "CC1", "cc2": "CC2"})
+UsbCcRole = Literal["CC1", "CC2"]
+
+_USB_C_CC_FUNCTIONS: Mapping[str, UsbCcRole] = MappingProxyType({"cc1": "CC1", "cc2": "CC2"})
 _USB_C_SBU_FUNCTIONS: Mapping[str, str] = MappingProxyType({"sbu1": "SBU1", "sbu2": "SBU2"})
 
 _SPI_CHIP_SELECT_FUNCTIONS = frozenset(
@@ -78,7 +80,7 @@ def can_function_role(function: str) -> str | None:
     return _CAN_FUNCTIONS.get(compact)
 
 
-def usb_c_cc_role(function: str) -> str | None:
+def usb_c_cc_role(function: str) -> UsbCcRole | None:
     """Return the bounded USB-C CC1/CC2 function role, if recognized."""
     compact = re.sub(r"[^a-z0-9]", "", function.casefold())
     return _USB_C_CC_FUNCTIONS.get(compact)
