@@ -736,10 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-399 local gate passed (2026-12-11) — Recognize exact symbolic `V-` on
+- **LINT-399 complete (2026-12-11) — Recognize exact symbolic `V-` on
   negative-supply-pin review:** Extend the existing default-REVIEW rule with a
   single exact symbolic negative-rail label. Preserve `VEE`, `V -`, and
-  `V-_EN` as controls. Waiting for the tagged hosted acceptance run.
+  `V-_EN` as controls. Hosted acceptance passed on `v0.5.3rc1184` (run
+  `48835865940`), including the focused rule gate and installed-wheel rehearsal
+  against a separate project checkout. Package and preview jobs were skipped
+  under prerelease policy.
 - **LINT-398 complete (2026-12-11) — Recognize bounded AVSS and DVSS return
   labels:** Extend the existing default-REVIEW return-label group heuristic
   based on a cohort release note. Keep `VGND` and bare `COM` as explicit
@@ -21516,9 +21519,8 @@ acceptance threads while new lint features proceed:
 #### LINT-399 — Recognize exact symbolic V- on negative-supply-pin review
 
 - **Priority and status:** P1 cohort-informed extension to the active default-
-  REVIEW `power.named_supply_pin_on_negative_rail` rule; local gate passed,
-  tagged hosted acceptance pending. The default disposition and numeric-label
-  behavior are unchanged.
+  REVIEW `power.named_supply_pin_on_negative_rail` rule; complete. The default
+  disposition and numeric-label behavior are unchanged.
 - **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
   identify exact `V-` as a rail label. This supplied a bounded name to evaluate;
   no cohort code, board, or project source was imported.
@@ -21545,7 +21547,10 @@ acceptance threads while new lint features proceed:
   10.0.5 (2 tests). The focused nine-module slice passed 75 tests with 6
   exact-native tests skipped in the non-Docker run. Strict package Pyright
   reported 0 diagnostics; Ruff, Markdown, JSON, and diff checks passed. Hosted
-  tag acceptance is pending.
+  tag acceptance passed on `v0.5.3rc1184` (run `48835865940`), including the
+  exact rule selection and installed-wheel rehearsal against a separate public
+  project checkout. Package and portability preview jobs were skipped under
+  prerelease policy.
 
 #### LINT-397 — Make design-lint policy states explicit
 
