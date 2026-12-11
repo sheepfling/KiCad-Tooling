@@ -22272,6 +22272,42 @@ acceptance threads while new lint features proceed:
   jobs were skipped under prerelease policy. No proprietary project input was
   used.
 
+#### LINT-406 — Carry named peer power-input divergence through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.peer_power_input_named_assignment_divergence`
+  heuristic. The predicate, default disposition, and native fixtures are
+  unchanged.
+- **Gap and change:** The named assignment-divergence rule already had direct
+  synthetic, CLI/MCP, source-evidence, and exact-version native coverage, but
+  no focused regression proved that an empty connectivity contract carries the
+  finding through `verify` and the repository CI gate. The focused verify suite
+  now exercises both paths with the same source-bound synthetic netlist.
+- **Fault and control:** Two fitted exact-symbol peers with complete matching
+  pin inventories and identical explicit `BIAS_IN` / `power_in` metadata
+  assigned to distinct synthetic rails produce one OPEN REVIEW finding. The
+  common-rail control does not trigger this rule. The finding explicitly says
+  that peer metadata does not establish the nets must be common; required
+  relationships belong in project-authored contracts.
+- **Evidence boundary:** The verify/CI tests mock only native export and make
+  no KiCad-version claim. The separate digest-pinned schematic lane remains
+  the native check on KiCad 10.0.0 and 10.0.5. This heuristic does not prove
+  board copper, off-board continuity, voltage compatibility, or population.
+- **Selection:** `.venv/bin/python -I -B -m pytest -q
+  tests/test_verify_component_peer_power_input.py -m 'design_lint and
+  component_lint and power_lint and
+  design_lint_rule(rule_id="component.peer_power_input_named_assignment_divergence")'`.
+  Run the exact Docker fixture lane separately with
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_POWER_INPUT_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The rule-selected verify/CI fault and
+  control pair passed (2 tests); the complete focused verify module passed (6
+  tests). Direct rule behavior passed (4 tests), and the CLI/MCP parity case
+  passed (1 test). Catalog reachability, theme-suite, and lint-tag selector
+  checks passed (385 tests). The existing digest-pinned native fault/control
+  exports passed in Docker on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format,
+  JSON, and diff checks passed. Hosted tag acceptance is pending. No
+  proprietary project input was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

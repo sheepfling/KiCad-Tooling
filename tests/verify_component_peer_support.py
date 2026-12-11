@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 from unittest.mock import patch
 
 from kicad_tooling.check_all import check_all
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
+    NetlistContract,
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckRequest
@@ -27,6 +29,24 @@ from tests.verify_design_lint_support import (
 )
 from tests.verify_support import runner_environment
 
+PeerPowerInputScenario = Literal["generic-divergence", "named-open", "named-divergence"]
+
+
+def _peer_power_input_netlist(scenario: PeerPowerInputScenario, *, fault: bool) -> NetlistContract:
+    """Build the small typed peer netlist for one verification gate scenario."""
+    if scenario == "generic-divergence":
+        builder = generic_peer_power_input_netlist
+        assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
+    elif scenario == "named-open":
+        builder = named_peer_power_input_netlist
+        assignments = ("SYNTHETIC_RAIL_A", None) if fault else ("+3V3", "+3V3")
+    elif scenario == "named-divergence":
+        builder = named_peer_power_input_netlist
+        assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
+    else:
+        raise ValueError(f"unsupported component peer power-input scenario: {scenario}")
+    return builder(assignments=assignments)
+
 
 def synthetic_component_peer_native(
     root: Path,
@@ -34,17 +54,11 @@ def synthetic_component_peer_native(
     cli: str,
     projects: tuple[str, ...],
     *,
+    scenario: PeerPowerInputScenario,
     fault: bool,
-    named: bool = False,
 ) -> CheckAllSummary:
     """Write a source-bound synthetic netlist for one peer-pin gate case."""
-    if named:
-        builder = named_peer_power_input_netlist
-        assignments = ("SYNTHETIC_RAIL_A", None) if fault else ("+3V3", "+3V3")
-    else:
-        builder = generic_peer_power_input_netlist
-        assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
-    observed = builder(assignments=assignments)
+    observed = _peer_power_input_netlist(scenario, fault=fault)
     return synthetic_native_netlist(
         root,
         output,
@@ -58,21 +72,26 @@ def _synthetic_component_peer_validation(
     root: Path,
     request: NativeProjectValidationRequest,
     *,
+    scenario: PeerPowerInputScenario,
     fault: bool,
-    named: bool = False,
 ) -> ValidationSummary:
     synthetic_component_peer_native(
         root,
         request.output.parent,
         request.cli,
         ("controller",),
+        scenario=scenario,
         fault=fault,
-        named=named,
     )
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
-def verify_component_peer_evidence(root: Path, *, fault: bool, named: bool = False):
+def verify_component_peer_evidence(
+    root: Path,
+    *,
+    scenario: PeerPowerInputScenario,
+    fault: bool,
+):
     """Run native-depth verify with deterministic component peer evidence."""
 
     def run_native(project_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
@@ -81,8 +100,8 @@ def verify_component_peer_evidence(root: Path, *, fault: bool, named: bool = Fal
             request.output,
             request.cli,
             request.project_ids or (),
+            scenario=scenario,
             fault=fault,
-            named=named,
         )
 
     with (
@@ -96,7 +115,11 @@ def verify_component_peer_evidence(root: Path, *, fault: bool, named: bool = Fal
 
 
 def check_ci_with_component_peer_evidence(
-    root: Path, output_name: str, *, fault: bool, named: bool = False
+    root: Path,
+    output_name: str,
+    *,
+    scenario: PeerPowerInputScenario,
+    fault: bool,
 ):
     """Run check-all with deterministic component peer native evidence."""
     with patch(
@@ -104,8 +127,8 @@ def check_ci_with_component_peer_evidence(
         side_effect=lambda project_root, request: _synthetic_component_peer_validation(
             project_root,
             request,
+            scenario=scenario,
             fault=fault,
-            named=named,
         ),
     ):
         return check_all(

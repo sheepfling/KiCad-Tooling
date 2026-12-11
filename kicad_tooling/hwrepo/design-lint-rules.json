@@ -2427,13 +2427,15 @@
         "tests.test_component_named_peer_power_input_divergence.test_named_peer_power_input_split_is_reviewed_with_controls",
         "tests.test_peer_power_assignment_cli_mcp.test_named_peer_power_input_divergence_matches_between_cli_and_mcp",
         "tests.test_component_peer_power_input_native_fixture_lane.test_named_component_peer_power_input_divergence_lane_exports_only_fault_and_control",
-        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_divergence_fault_and_control_are_repeatable"
+        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_divergence_fault_and_control_are_repeatable",
+        "tests.test_verify_component_peer_power_input.test_split_named_peer_power_input_reaches_verify_and_ci"
       ],
       "valid_control_fixtures": [
         "tests.test_component_named_peer_power_input_divergence.test_named_peer_power_input_split_is_reviewed_with_controls",
         "tests.test_component_named_peer_power_input_divergence.test_named_peer_power_input_identity_is_guarded",
         "tests.test_peer_power_assignment_cli_mcp.test_named_peer_power_input_divergence_matches_between_cli_and_mcp",
-        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_divergence_fault_and_control_are_repeatable"
+        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_divergence_fault_and_control_are_repeatable",
+        "tests.test_verify_component_peer_power_input.test_common_named_peer_power_input_stays_quiet_in_verify_and_ci"
       ],
       "metamorphic_fixtures": [
         "tests.test_component_named_peer_power_input_divergence.test_named_peer_power_input_split_is_stable_under_mapping_order",
