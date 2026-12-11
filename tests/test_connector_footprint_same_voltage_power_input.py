@@ -2,8 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
+from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
+    scan_connector_footprint_peer_pin_assignments,
+)
+from kicad_tooling.hwrepo.connector_footprint_same_voltage_power_input import (
+    unanchored_same_voltage_power_input_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_connector_footprint_candidate_evidence import (
+    ConnectorFootprintSameVoltagePowerInputCandidate,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     DesignLintRuleOverride,
@@ -103,3 +114,21 @@ def test_equal_voltage_peer_prompt_is_stable_under_mapping_order() -> None:
     first = next(item for item in _enabled_report(source).findings if item.rule_id == RULE_ID)
     second = next(item for item in _enabled_report(reordered).findings if item.rule_id == RULE_ID)
     assert (first.fingerprint, first.evidence) == (second.fingerprint, second.evidence)
+
+
+def test_candidate_retains_exact_scan_and_rejects_detached_finding() -> None:
+    source = _netlist()
+    scan = scan_connector_footprint_peer_pin_assignments(source)
+    (candidate,) = unanchored_same_voltage_power_input_candidates(scan)
+
+    assert isinstance(candidate, ConnectorFootprintSameVoltagePowerInputCandidate)
+    candidate.source_evidence.validate_current_source()
+    assert candidate.evidence["nominal_voltage_v"] == ("3.3",)
+    assert candidate.evidence["assignments"] == ("J1.2=+3V3", "J2.2=3.3V")
+
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, subject="J9.2: unrelated positive-rail assignment")
+
+    other_scan = scan_connector_footprint_peer_pin_assignments(_netlist(second_net="5V"))
+    with pytest.raises(ValueError, match="exact footprint-peer scan"):
+        replace(candidate.source_evidence, scan=other_scan)

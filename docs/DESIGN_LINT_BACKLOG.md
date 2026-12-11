@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-391 in progress (2026-12-11) — Bind equal-voltage connector
+  power-input findings to their exact peer scan:** Retain the native scan,
+  selected peer finding, exact pin/net assignments, and explicit voltage-label
+  values in typed source evidence. Revalidate the candidate subject and report
+  projection. Predicate and default OFF policy remain unchanged.
 - **LINT-390 in progress (2026-12-11) — Link peer-divergence to its exact
   native fault/control test:** The connector-native registry test found that
   `connector.peer_pin_assignment_divergence` omitted the shared pinned-KiCad
@@ -21361,6 +21366,30 @@ acceptance threads while new lint features proceed:
   rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. The exact Docker fault/control
   test passed on KiCad 10.0.0 and 10.0.5 (2 tests). Hosted acceptance is
   pending.
+
+#### LINT-391 — Bind equal-voltage connector power-input findings to their peer scan
+
+- **Priority and status:** P1 source-evidence hardening for the OFF-by-default
+  rule `connector.footprint_same_voltage_power_input_unanchored`.
+- **Gap:** The candidate compared similarly identified, unanchored connector
+  power inputs using one native peer scan but did not retain the selected
+  finding and complete assignments that produced the review clue.
+- **Change:** The typed source retains the exact peer scan, selected native
+  finding, every peer's pin/net assignment, and its explicit nominal-voltage
+  label. Validation checks exact scan membership, one assignment per pin,
+  distinct nets with the same positive labeled voltage, and candidate subject
+  and evidence projection. Predicate and OFF-by-default policy are unchanged.
+- **Boundary:** Matching voltage labels are a review cue, not proof that two
+  inputs share a required source. Isolation, filtering, and separate supplies
+  remain possible; a project-authored interface or power contract supplies
+  stronger intent.
+- **Verification (local, 2026-12-11):** The focused rule, parity, architecture,
+  and marker selection passed (16 passed, 1 deselected); the explicit catalog
+  check passed (1 test) and the wheel-asset guard passed (1 passed, 80
+  deselected). Strict Pyright, Ruff check/format, catalog JSON parsing, and
+  scoped diff checks passed. The digest-pinned native fault/control lane passed
+  on KiCad 10.0.0 and 10.0.5 (2 tests), and tag preflight resolved the exact
+  rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted acceptance is pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

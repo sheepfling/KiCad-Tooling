@@ -1257,10 +1257,15 @@
         "tests.test_connector_footprint_same_voltage_power_input_parity.test_unanchored_same_voltage_power_input_matches_cli_and_mcp"
       ],
       "metamorphic_fixtures": [
-        "tests.test_connector_footprint_same_voltage_power_input.test_equal_voltage_peer_prompt_is_stable_under_mapping_order"
+        "tests.test_connector_footprint_same_voltage_power_input.test_equal_voltage_peer_prompt_is_stable_under_mapping_order",
+        "tests.test_connector_footprint_same_voltage_power_input.test_candidate_retains_exact_scan_and_rejects_detached_finding"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_footprint_same_voltage_power_input.py#unanchored_same_voltage_power_input_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintSameVoltagePowerInputAssignment",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintSameVoltagePowerInputEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintSameVoltagePowerInputCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#project_connector_footprint_same_voltage_power_input_evidence",
         "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"

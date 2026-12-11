@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScan
 from .connector_identity import is_return_function
-from .design_lint_types import Candidate
+from .design_lint_connector_footprint_candidate_evidence import (
+    ConnectorFootprintSameVoltagePowerInputAssignment,
+    ConnectorFootprintSameVoltagePowerInputCandidate,
+    ConnectorFootprintSameVoltagePowerInputEvidence,
+)
 from .power_rails import explicit_voltage_rail_value
 
 RULE_ID = "connector.footprint_same_voltage_power_input_unanchored"
@@ -12,13 +16,13 @@ RULE_ID = "connector.footprint_same_voltage_power_input_unanchored"
 
 def unanchored_same_voltage_power_input_candidates(
     scan: ConnectorFootprintPeerPinScan,
-) -> tuple[Candidate, ...]:
+) -> tuple[ConnectorFootprintSameVoltagePowerInputCandidate, ...]:
     """Find comparable connector power-input pins split across equal-voltage rails.
 
     Explicit rail labels and matching native peer metadata are clues for review;
     they do not establish a common power domain or a requirement to join nets.
     """
-    candidates: list[Candidate] = []
+    candidates: list[ConnectorFootprintSameVoltagePowerInputCandidate] = []
     for item in scan.named_divergences:
         if (
             item.pin_electrical_type.strip().casefold() != "power_in"
@@ -36,11 +40,21 @@ def unanchored_same_voltage_power_input_candidates(
         net_names = {net for _, net, _ in assignments}
         if None in voltages or len(voltages) != 1 or len(net_names) < 2:
             continue
-        voltage = next(iter(voltages))
-        assert voltage is not None
+        source_assignments = tuple(
+            ConnectorFootprintSameVoltagePowerInputAssignment(pin, net, assignment_voltage)
+            for pin, net, assignment_voltage in assignments
+            if assignment_voltage is not None
+        )
+        if len(source_assignments) != len(assignments):
+            continue
+        source_evidence = ConnectorFootprintSameVoltagePowerInputEvidence(
+            scan=scan,
+            finding=item,
+            assignments=source_assignments,
+        )
         candidates.append(
-            Candidate(
-                rule_id=RULE_ID,
+            ConnectorFootprintSameVoltagePowerInputCandidate.from_source_evidence(
+                source_evidence,
                 subject=(
                     f"{item.value} [{item.footprint}] pin {item.pin_number} ({item.pin_function})"
                 ),
@@ -51,24 +65,6 @@ def unanchored_same_voltage_power_input_candidates(
                     "sources, filtering, or isolation are intentional; matching voltage labels "
                     "do not prove these domains should be joined."
                 ),
-                evidence={
-                    "value": (item.value,),
-                    "footprint": (item.footprint,),
-                    "pin_number": (item.pin_number,),
-                    "pin_function": (item.pin_function,),
-                    "pin_electrical_type": (item.pin_electrical_type.strip().casefold(),),
-                    "nominal_voltage_v": (str(voltage),),
-                    "assignments": tuple(f"{pin}={net}" for pin, net, _ in assignments),
-                    "symbols": item.symbols,
-                    **(
-                        {}
-                        if item.peer_assignment_group is None
-                        else {
-                            "peer_assignment_group": (item.peer_assignment_group,),
-                            "peer_assignment_basis": item.peer_assignment_basis,
-                        }
-                    ),
-                },
             )
         )
     return tuple(candidates)
