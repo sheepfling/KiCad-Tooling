@@ -736,9 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-384 in progress — Bind USB-C CC named-rail findings to their source:**
-  The existing REVIEW candidate now retains the normalized source netlist,
-  source-validated named-rail pin, and unique inventory-backed CC1/CC2 pair.
+- **LINT-384 complete (2026-12-11) — Bind USB-C CC named-rail findings to
+  their source:** The existing REVIEW candidate retains the normalized source
+  netlist, source-validated named-rail pin, and unique inventory-backed
+  CC1/CC2 pair. Local Docker fault/control exports passed on KiCad 10.0.0 and
+  10.0.5; hosted tag acceptance passed on `v0.5.3rc1165` (run
+  `48755616535`).
 - **LINT-383 complete (2026-12-11) — Bind partial peer power-input open
   findings to their exact scan:** The default-REVIEW hint validates that its
   existing scan matches the captured normalized netlist, retains exact scan
@@ -21188,8 +21191,14 @@ acceptance threads while new lint features proceed:
   catalog and fixture-reachability checks passed 288; focused architecture
   checks passed 2. Strict Pyright reported 0 errors, warnings, or informations;
   Ruff check and format passed. Digest-pinned Docker fault/control exports
-  passed on KiCad 10.0.0 and 10.0.5 (2 tests). Hosted tag acceptance is
-  pending.
+  passed on KiCad 10.0.0 and 10.0.5 (2 tests). Initial hosted acceptance on
+  `v0.5.3rc1164` (run `48755072806`) caught a clean-checkout import failure:
+  the evidence owner used the `UsbCcRole` alias from an unstaged shared-module
+  change. Commit `2f1795f0` added that bounded type alias and function return
+  annotation to the commit; acceptance on `v0.5.3rc1165` (run
+  `48755616535`) then passed focused unit tests, Pyright, Windows type checks,
+  wheel/sdist builds, and installed-wheel checks against separate project
+  checkouts.
 
 #### LINT-383 — Bind partial peer power-input open findings to their exact scan
 
