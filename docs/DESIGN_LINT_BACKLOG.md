@@ -736,6 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-373 complete — Carry standalone named connector supply-pin review
+  through verify and CI (2026-12-10):** A single connector with an open VBUS
+  contact now has a focused verify/CI fault and assigned-pin control. Both
+  gates preserve the REVIEW finding and keep connector coverage `UNDECLARED`;
+  the control stays quiet without implying an approved pinout. Exact-version
+  Docker fault/control exports pass for KiCad 10.0.0 and 10.0.5.
 - **LINT-372 complete — Bind crossed USB-C CC findings to typed native evidence
   (2026-12-10):** The existing crossed-endpoint review now retains the selected
   connector/controller source pins, exact CC functions, fitted status,
@@ -20947,6 +20953,33 @@ acceptance threads while new lint features proceed:
   fault/control exports passed both pinned versions (2 tests). Strict Pyright,
   Ruff check and format checks passed; strict Pyright reported 0 errors,
   warnings, or information. The scoped diff check passed.
+
+#### LINT-373 — Carry standalone named connector supply-pin review through verify and CI
+
+- **Priority and status:** P0 gate-integration coverage for the existing
+  `connector.unconnected_supply_pin` REVIEW heuristic. The lint predicate and
+  default policy are unchanged.
+- **Gap:** Direct rule and exact-native tests covered a lone open named supply
+  pin, while verify/CI integration only covered repeated power-pin peers.
+- **Fault and control:** One synthetic connector has an open VBUS contact and
+  an assigned TX contact; the control assigns both pins. Both go through
+  `verify` and CI with empty connectivity expectations. The fault remains one
+  `connector.unconnected_supply_pin` REVIEW. The control is quiet for this rule.
+  Both keep connector coverage `UNDECLARED` and the project gate non-PASS.
+- **Evidence boundary:** Gate integration uses a deterministic synthetic
+  netlist through a mocked native adapter and makes no KiCad-version claim.
+  The existing source fixtures repeat the native fault/control exports under
+  digest-pinned KiCad 10.0.0 and 10.0.5. The rule does not establish whether
+  the connector requires a board-supplied rail or whether power is available
+  off-board; blocking decisions still require project-authored intent.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  connector_lint and power_lint'`.
+- **Verification (local, 2026-12-10):** Verify/CI fault and control tests
+  passed 2; catalog fixture and reachability tests passed 4; marker and rule
+  selector architecture checks passed 19 with 1 deselected; Ruff check and
+  format passed. Exact native
+  fault/control exports passed both pinned versions (2 tests).
 
 ## Completion and release gate
 

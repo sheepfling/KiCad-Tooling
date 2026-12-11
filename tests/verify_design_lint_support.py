@@ -79,6 +79,17 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
             *power_members,
             ("COMMON_SIGNAL", tuple((reference, "2") for reference in references)),
         )
+    elif scenario in {"single-open-named-power-fault", "single-open-named-power-control"}:
+        references = ("J1",)
+        pin_functions = (("1", "VBUS"), ("2", "TX"))
+        pin_types["1"] = "power_in"
+        if scenario == "single-open-named-power-fault":
+            net_members = (("UART_TX", (("J1", "2"),)),)
+        else:
+            net_members = (
+                ("+5V", (("J1", "1"),)),
+                ("UART_TX", (("J1", "2"),)),
+            )
     else:
         raise ValueError(f"unsupported synthetic connector scenario: {scenario}")
 

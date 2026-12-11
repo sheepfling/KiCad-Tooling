@@ -3566,11 +3566,13 @@
       "fault_fixtures": [
         "tests.test_design_lint_power_pin_patterns.TestDesignLintPowerPinPatterns.test_unconnected_supply_and_return_pins_without_a_peer_are_reported",
         "tests.test_connector_return_role_coverage.test_reviewed_return_roles_refine_connector_net_heuristics",
+        "tests.test_verify_connector_named_power_pin_lint.test_single_open_named_supply_pin_reaches_verify_and_ci",
         "tests.test_ci_hosted_connector_returns.test_native_unconnected_named_connector_supply_pin_cases_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_returns.test_connector_power_labels_do_not_merge_distinct_domains",
         "tests.test_design_lint_connector_roles.test_connector_population_heuristics_ignore_dnp_instances",
+        "tests.test_verify_connector_named_power_pin_lint.test_assigned_single_named_supply_control_stays_quiet_but_unreviewed",
         "tests.test_ci_hosted_connector_returns.test_native_unconnected_named_connector_supply_pin_cases_repeat"
       ],
       "metamorphic_fixtures": [
