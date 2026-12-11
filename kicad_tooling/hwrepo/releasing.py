@@ -15,8 +15,10 @@ from .discovery import load_config, load_registry
 from .electrical_report_models import ElectricalAnalysisReport
 from .evidence import digest, evidence_path, source_state
 from .generation import expected_outputs
+from .interface_catalog_models import InterfacesCatalog
+from .library_catalog_models import LibrariesCatalog
 from .markdown import release_review, write_markdown
-from .models import InterfacesCatalog, LibrariesCatalog, ScopedReleasePortableReport
+from .models import ScopedReleasePortableReport
 from .native_dependencies import prepare_native_dependencies
 from .native_dependency_models import NativeDependencyPreparationRequest
 from .native_project_validation_models import ValidationSummary

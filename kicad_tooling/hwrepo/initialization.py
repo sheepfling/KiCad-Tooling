@@ -5,12 +5,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from .contracts import read_model, repo_path
+from .interface_catalog_models import InterfacesCatalog
 from .layout import RepositoryLayout, layout
+from .library_catalog_models import LibrariesCatalog
 from .licensing import template_license
 from .markdown import markdown_text, retitled_document
 from .models import (
-    InterfacesCatalog,
-    LibrariesCatalog,
     TemplateAdoptionRecord,
     TemplateContract,
     TemplateInitReport,

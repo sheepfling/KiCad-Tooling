@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
-from .models import InterfaceRecord
+from .interface_catalog_models import InterfaceRecord
 from .part_catalog_models import PartRecord
 from .policy_issue_models import PolicyIssue
 from .product_models import ProductRecord

@@ -21,12 +21,8 @@ from .connector_coverage_models import (
     ConnectorUnreviewedPinEvidence,
 )
 from .connector_identity import connector_candidate_references
-from .model_primitives import Reference
-from .models import (
-    InterfacePin,
-    InterfaceRecord,
-    RepositoryPath,
-)
+from .interface_catalog_models import InterfacePin, InterfaceRecord
+from .model_primitives import Reference, RepositoryPath
 from .netlist_contract_models import NetlistContract
 
 _SCOPE = (

@@ -33,13 +33,16 @@ EXTERNAL_PROTECTION_MODEL_NAMES = (
     "ExternalProtectionCoverageEntry",
     "ExternalProtectionCoverageReport",
 )
+_USB_C_PROTECTION_SCOPE_NAME = "ExistingUsbCProtectionScope"
 
 EXPECTED_OWNER_IMPORTS = MappingProxyType(
     {
         "design_lint_candidate_legacy_arguments.py": frozenset(
             {"ExternalProtectionCoverageReport"}
         ),
-        "design_lint_connector_coverage.py": frozenset({"ExternalProtectionCoverageReport"}),
+        "design_lint_connector_coverage.py": frozenset(
+            {"ExternalProtectionCoverageReport", _USB_C_PROTECTION_SCOPE_NAME}
+        ),
         "design_lint_evaluation_types.py": frozenset({"ExternalProtectionCoverageReport"}),
         "design_lint_evaluator.py": frozenset({"ExternalProtectionCoverageReport"}),
         "design_lint_protection_candidates.py": frozenset({"ExternalProtectionCoverageReport"}),
@@ -83,9 +86,21 @@ def test_external_protection_models_live_in_owner_and_registry_exports_keep_iden
         assert getattr(shared_models, name) is getattr(external_protection_models, name)
 
 
+def test_existing_usb_c_protection_scope_stays_theme_owned() -> None:
+    owner_path = REPO_ROOT / "kicad_tooling/hwrepo/external_protection_models.py"
+    registry_path = REPO_ROOT / "kicad_tooling/hwrepo/models.py"
+    owner_tree = ast.parse(owner_path.read_text(encoding="utf-8"))
+    registry_tree = ast.parse(registry_path.read_text(encoding="utf-8"))
+    registry_classes = {node.name for node in registry_tree.body if isinstance(node, ast.ClassDef)}
+
+    assert _USB_C_PROTECTION_SCOPE_NAME in _top_level_definitions(owner_tree)
+    assert _USB_C_PROTECTION_SCOPE_NAME not in registry_classes
+    assert not hasattr(shared_models, _USB_C_PROTECTION_SCOPE_NAME)
+
+
 def test_internal_external_protection_services_import_models_from_owner() -> None:
     package = REPO_ROOT / "kicad_tooling"
-    model_names = set(EXTERNAL_PROTECTION_MODEL_NAMES)
+    model_names = {*EXTERNAL_PROTECTION_MODEL_NAMES, _USB_C_PROTECTION_SCOPE_NAME}
     legacy_imports: list[str] = []
 
     for source in sorted(package.rglob("*.py")):

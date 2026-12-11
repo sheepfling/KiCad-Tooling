@@ -41,6 +41,8 @@ from . import file_access_models as _file_access_models
 from . import grounding_models as _grounding_models
 from . import i2c_address_models as _i2c_address_models
 from . import i2c_pullup_models as _i2c_pullup_models
+from . import interface_catalog_models as _interface_catalog_models
+from . import library_catalog_models as _library_catalog_models
 from . import mosfet_stress_models as _mosfet_stress_models
 from . import netlist_contract_models as _netlist_contract_models
 from . import part_catalog_models as _part_catalog_models
@@ -229,6 +231,10 @@ PartCadBinding = _part_catalog_models.PartCadBinding
 PartRecord = _part_catalog_models.PartRecord
 PartsCatalog = _part_catalog_models.PartsCatalog
 
+LibraryRecord = _library_catalog_models.LibraryRecord
+LibrariesCatalog = _library_catalog_models.LibrariesCatalog
+LibrarySbom = _library_catalog_models.LibrarySbom
+
 
 Assurance = _product_models.Assurance
 ProductIndexEntry = _product_models.ProductIndexEntry
@@ -368,6 +374,9 @@ ExternalProtectionCoverageEntry = _external_protection_models.ExternalProtection
 ExternalProtectionCoverageReport = _external_protection_models.ExternalProtectionCoverageReport
 ComponentPeerPinRuleCoverage = _component_peer_pin_models.ComponentPeerPinRuleCoverage
 ConnectorPinRole = _connector_peer_pin_models.ConnectorPinRole
+InterfacePin = _interface_catalog_models.InterfacePin
+InterfaceRecord = _interface_catalog_models.InterfaceRecord
+InterfacesCatalog = _interface_catalog_models.InterfacesCatalog
 SimilarConnectorPinGroup = _connector_peer_pin_models.SimilarConnectorPinGroup
 ConnectorPartIdPeerPinCoverage = _connector_peer_pin_models.ConnectorPartIdPeerPinCoverage
 ConnectorPeerPinHeuristicCoverage = _connector_peer_pin_models.ConnectorPeerPinHeuristicCoverage
@@ -609,57 +618,6 @@ class SchematicTextMetricsResource(StrictModel):
         if top >= bottom:
             raise ValueError("Schematic text metric vertical envelope is reversed")
         return self
-
-
-class InterfacePin(StrictModel):
-    number: NonEmptyText
-    signal: NonEmptyText
-    role: ConnectorPinRole | None = None
-    direction: NonEmptyText
-    voltage_domain: NonEmptyText
-    mating: NonEmptyText
-    orientation: NonEmptyText
-    mechanical_clearance: NonEmptyText
-
-
-class InterfaceRecord(StrictModel):
-    id: Identifier
-    revision: NonEmptyText
-    pins: tuple[InterfacePin, ...]
-
-    @model_validator(mode="after")
-    def unique_pin_numbers(self) -> InterfaceRecord:
-        if len({pin.number for pin in self.pins}) != len(self.pins):
-            raise ValueError("Interface pin numbers must be unique")
-        return self
-
-
-class InterfacesCatalog(StrictModel):
-    schema_version: NonEmptyText
-    interfaces: tuple[InterfaceRecord, ...]
-
-
-class LibraryRecord(StrictModel):
-    id: Identifier
-    version: NonEmptyText
-    path: RepositoryPath
-    owner: NonEmptyText
-    status: NonEmptyText
-    provenance_path: RepositoryPath
-    provenance_sha256: Digest
-    licensing_path: RepositoryPath
-    licensing_sha256: Digest
-
-
-class LibrariesCatalog(StrictModel):
-    schema_version: NonEmptyText
-    libraries: tuple[LibraryRecord, ...]
-
-
-class LibrarySbom(StrictModel):
-    schema_version: Literal["1"] = "1"
-    build_authorized: Literal[False] = False
-    libraries: tuple[LibraryRecord, ...]
 
 
 PolicyIssue = _policy_issue_models.PolicyIssue

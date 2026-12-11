@@ -13,8 +13,10 @@ from .contracts import read_model, repo_path
 from .discovery import load_config, load_registry
 from .evidence import digest as file_digest
 from .evidence import source_state
+from .interface_catalog_models import InterfacesCatalog
 from .layout import layout
-from .models import GovernanceRecord, InterfacesCatalog, LibrariesCatalog, TeamPolicy
+from .library_catalog_models import LibrariesCatalog
+from .models import GovernanceRecord, TeamPolicy
 from .native_evidence import verify_native
 from .policy_issue_models import PolicyIssue
 from .portable_evidence import verify_release_portable

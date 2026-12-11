@@ -8,6 +8,7 @@ import os
 import shutil
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -52,8 +53,8 @@ def generic_connector_pair_fixture_lane(
     image: str,
     log: HostedLog,
     rule_id: str,
-    fixture_sources: dict[str, Path],
-    expected_source_hashes: dict[str, str],
+    fixture_sources: Mapping[str, Path],
+    expected_source_hashes: Mapping[str, str],
     expected_fault_subject: str,
 ) -> None:
     """Export each synthetic fault/control schematic twice with its exact KiCad image."""

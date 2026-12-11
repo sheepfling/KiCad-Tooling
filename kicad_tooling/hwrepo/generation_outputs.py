@@ -13,9 +13,8 @@ from pydantic import BaseModel
 from .contracts import read_model, repo_path
 from .discovery import load_registry
 from .electrical_analysis_contract_models import ElectricalAnalysisContract
+from .library_catalog_models import LibrariesCatalog, LibrarySbom
 from .models import (
-    LibrariesCatalog,
-    LibrarySbom,
     TemplateAdoptionRecord,
     TemplateContract,
     TemplateUpgradesCatalog,

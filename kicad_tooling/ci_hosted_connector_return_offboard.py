@@ -10,11 +10,8 @@ from .hwrepo.connector_coverage_models import ConnectorInterfaceReview, Connecto
 from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
-    InterfacePin,
-    InterfaceRecord,
-)
+from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
+from .hwrepo.models import DesignLintPolicy
 
 
 def verify_offboard_connector_interfaces(ctx: ConnectorReturnFixtureContext):

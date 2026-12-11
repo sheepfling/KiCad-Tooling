@@ -8,9 +8,9 @@ from pathlib import Path
 from .contracts import read_model, repo_path, repo_path_is_within
 from .discovery import load_registry
 from .layout import CONFIG_NAME, layout
+from .library_catalog_models import LibrariesCatalog
 from .models import (
     ImpactPlan,
-    LibrariesCatalog,
 )
 from .product_models import (
     ProductIndex,

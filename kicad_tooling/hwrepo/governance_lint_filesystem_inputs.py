@@ -11,8 +11,8 @@ from .governance_records import (
     capture_governance_source_file,
     governance_source_file_freshness_issue,
 )
+from .library_catalog_models import LibraryRecord
 from .model_primitives import Digest, RepositoryPath
-from .models import LibraryRecord
 from .project_models import ProjectRecord
 
 LibraryEvidenceKind = Literal["provenance", "licensing"]

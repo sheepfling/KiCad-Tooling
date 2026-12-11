@@ -11,7 +11,8 @@ from .discovery import ProjectRegistrySnapshot
 from .governance_lint_inputs import GovernanceLintSharedInputs
 from .governance_lint_scope import GovernanceLintProjectScope
 from .governance_records import reviewed_value
-from .models import InterfaceRecord, LibraryRecord
+from .interface_catalog_models import InterfaceRecord
+from .library_catalog_models import LibraryRecord
 from .part_catalog_models import PartRecord, PartStatus
 from .project_models import ToolchainRecord
 from .release_model_types import ReleaseClass

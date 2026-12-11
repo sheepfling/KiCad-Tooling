@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
+from typing import get_type_hints
+
 import pytest
 from pydantic import ValidationError
 
-from kicad_tooling.hwrepo.design_lint_connector_coverage import mapped_usb_c_protection_pins
+from kicad_tooling.hwrepo.design_lint_connector_coverage import (
+    mapped_usb_c_protection_pins,
+    usb_c_protection_scope,
+)
 from kicad_tooling.hwrepo.external_protection import evaluate
+from kicad_tooling.hwrepo.external_protection_models import ExistingUsbCProtectionScope
 from kicad_tooling.hwrepo.models import (
     ConnectorCoverageEntry,
     ConnectorCoverageReport,
@@ -241,6 +248,28 @@ def test_usb_c_protection_map_covers_only_matching_signal_pins() -> None:
     ground = next(item for item in report.entries if item.connector_pin == "J1.2")
     assert data_line.status == "HANDLED_BY_EXISTING_CONTRACT"
     assert ground.status == "UNDECLARED"
+
+
+def test_existing_usb_c_scope_names_and_freezes_its_source_bound_route() -> None:
+    assert get_type_hints(usb_c_protection_scope)["return"] is ExistingUsbCProtectionScope
+    mutable_pins = {"J1.1": "USB_DP"}
+    scope = ExistingUsbCProtectionScope(
+        handled_by_existing_contract=mutable_pins,
+        electrical_contract_path="examples/project/tests/electrical.json",
+        electrical_contract_sha256="f" * 64,
+    )
+    mutable_pins["J1.2"] = "GND"
+
+    assert scope.handled_by_existing_contract == {"J1.1": "USB_DP"}
+    assert isinstance(scope.handled_by_existing_contract, MappingProxyType)
+    assert scope.electrical_contract_path == "examples/project/tests/electrical.json"
+    assert scope.electrical_contract_sha256 == "f" * 64
+
+    unbound = ExistingUsbCProtectionScope()
+    assert unbound.electrical_contract_path is None
+    assert unbound.electrical_contract_sha256 is None
+    with pytest.raises(ValueError, match="path and digest must be bound together"):
+        ExistingUsbCProtectionScope(electrical_contract_path="examples/project/electrical.json")
 
 
 def test_map_rejects_wrong_device_pin_ownership_and_duplicate_connector_pin() -> None:

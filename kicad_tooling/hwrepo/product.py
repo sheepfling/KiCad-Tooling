@@ -11,11 +11,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Protocol, TypeVar
 
-from kicad_tooling.hwrepo.models import (
-    InterfaceRecord,
-    InterfacesCatalog,
-    NetlistIdentityReport,
-)
+from kicad_tooling.hwrepo.interface_catalog_models import InterfaceRecord, InterfacesCatalog
+from kicad_tooling.hwrepo.models import NetlistIdentityReport
 from kicad_tooling.hwrepo.part_catalog_models import (
     PartRecord,
     PartsCatalog,

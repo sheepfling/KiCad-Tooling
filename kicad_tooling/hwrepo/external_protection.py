@@ -14,7 +14,7 @@ from .external_protection_models import (
     ExternalProtectionMap,
     external_protection_netlist_binding_issue,
 )
-from .models import Digest
+from .model_primitives import Digest, NetName, Reference, RepositoryPath
 from .netlist_contract_models import ComponentContract, NetlistContract
 
 
@@ -119,11 +119,11 @@ def evaluate(
     requirements: ExternalProtectionMap | None,
     observed: NetlistContract,
     connector_coverage: ConnectorCoverageReport | None,
-    netlist_sha256: str | None,
+    netlist_sha256: Digest | None,
     *,
-    handled_by_existing_contract: Mapping[str, str] | None = None,
-    electrical_contract_path: str | None = None,
-    electrical_contract_sha256: str | None = None,
+    handled_by_existing_contract: Mapping[Reference, NetName] | None = None,
+    electrical_contract_path: RepositoryPath | None = None,
+    electrical_contract_sha256: Digest | None = None,
 ) -> ExternalProtectionCoverageReport:
     """Compare explicit connector protection decisions with native netlist evidence."""
     handled = {

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 
 from .connector_coverage import evaluate as evaluate_connector_coverage
 from .connector_coverage_models import ConnectorCoverageReport
@@ -12,11 +14,12 @@ from .discovery import ProjectConfig, load_registry
 from .electrical import load_analysis
 from .evidence import digest
 from .external_protection import evaluate as evaluate_external_protection
-from .external_protection_models import ExternalProtectionCoverageReport
-from .models import (
-    InterfaceRecord,
-    InterfacesCatalog,
+from .external_protection_models import (
+    ExistingUsbCProtectionScope,
+    ExternalProtectionCoverageReport,
 )
+from .interface_catalog_models import InterfaceRecord, InterfacesCatalog
+from .model_primitives import NetName, Reference
 from .netlist_contract_models import NetlistContract
 from .usb_c_models import (
     UsbCAnalysis,
@@ -81,10 +84,10 @@ def usb_c_protection_scope(
     root: Path,
     config: ProjectConfig,
     connector_coverage: ConnectorCoverageReport,
-) -> tuple[dict[str, str], str | None, str | None]:
-    """Return connector pins whose protection disposition is owned by USB-C review."""
+) -> ExistingUsbCProtectionScope:
+    """Return existing USB-C decisions with the exact contract source identity."""
     if config.electrical is None:
-        return {}, None, None
+        return ExistingUsbCProtectionScope()
     path = repo_path(root, config.electrical)
     relative_path = path.relative_to(root).as_posix()
     expected_digest = digest(path)
@@ -93,7 +96,11 @@ def usb_c_protection_scope(
         raise ValueError("Electrical contract changed during external-protection inspection")
     handled: dict[str, str] = {}
     if contract is None or contract.usb_c is None or contract.usb_c.mode != "required":
-        return handled, relative_path, expected_digest
+        return ExistingUsbCProtectionScope(
+            handled_by_existing_contract=handled,
+            electrical_contract_path=relative_path,
+            electrical_contract_sha256=expected_digest,
+        )
     for port in contract.usb_c.ports:
         prefix = f"{port.connector}.".casefold()
         handled[port.cc1.connector_pin] = port.cc1.net
@@ -109,13 +116,17 @@ def usb_c_protection_scope(
             {pin: port.ground_net for pin in port.ground_pins if pin.casefold().startswith(prefix)}
         )
     handled.update(mapped_usb_c_protection_pins(contract.usb_c, connector_coverage))
-    return handled, relative_path, expected_digest
+    return ExistingUsbCProtectionScope(
+        handled_by_existing_contract=handled,
+        electrical_contract_path=relative_path,
+        electrical_contract_sha256=expected_digest,
+    )
 
 
 def mapped_usb_c_protection_pins(
     analysis: UsbCAnalysis,
     connector_coverage: ConnectorCoverageReport,
-) -> dict[str, str]:
+) -> Mapping[Reference, NetName]:
     """Map covered connector pins to exact non-reference nets in USB-C protector maps."""
     handled: dict[str, str] = {}
     for port in analysis.ports:
@@ -136,7 +147,7 @@ def mapped_usb_c_protection_pins(
             for pin in connector.mapped_pins:
                 if len(pin.nets) == 1 and pin.nets[0] in protected_signal_nets:
                     handled[pin.component_pin] = pin.nets[0]
-    return handled
+    return MappingProxyType(handled)
 
 
 def external_protection_coverage_from_project(
@@ -154,9 +165,7 @@ def external_protection_coverage_from_project(
     if policy.external_protection_map is None and not has_reviewed_interface_pins:
         return evaluate_external_protection(None, observed, None, netlist_sha256)
     try:
-        handled, contract_path, contract_hash = usb_c_protection_scope(
-            root, config, connector_coverage
-        )
+        scope = usb_c_protection_scope(root, config, connector_coverage)
     except (OSError, ValueError, TypeError) as exc:
         return ExternalProtectionCoverageReport(
             status="BLOCKED",
@@ -171,7 +180,7 @@ def external_protection_coverage_from_project(
         observed,
         connector_coverage,
         netlist_sha256,
-        handled_by_existing_contract=handled,
-        electrical_contract_path=contract_path,
-        electrical_contract_sha256=contract_hash,
+        handled_by_existing_contract=scope.handled_by_existing_contract,
+        electrical_contract_path=scope.electrical_contract_path,
+        electrical_contract_sha256=scope.electrical_contract_sha256,
     )

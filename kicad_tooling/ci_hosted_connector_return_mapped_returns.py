@@ -11,11 +11,8 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
-    InterfacePin,
-    InterfaceRecord,
-)
+from .hwrepo.interface_catalog_models import InterfacePin, InterfaceRecord
+from .hwrepo.models import DesignLintPolicy
 
 
 def verify_mapped_return_interfaces(ctx: ConnectorReturnFixtureContext) -> None:

@@ -25,10 +25,8 @@ from .hwrepo.contracts import read_kicad_erc_report, read_model, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_report_models import DesignLintReport
 from .hwrepo.evidence import digest
-from .hwrepo.models import (
-    DesignLintPolicy,
-    InterfacesCatalog,
-)
+from .hwrepo.interface_catalog_models import InterfacesCatalog
+from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
 

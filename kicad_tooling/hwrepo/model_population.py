@@ -25,10 +25,10 @@ from .discovery import load_config, load_registry
 from .kicad_sexpr import sexpr_atoms as _atoms
 from .kicad_sexpr import sexpr_children as _children
 from .layout import layout
+from .library_catalog_models import LibrariesCatalog
 from .model_inventory import inspect_models
 from .model_population_sources import ModelSourceResolution, resolve_model_source_path
 from .models import (
-    LibrariesCatalog,
     ModelMapAssignment,
     ModelPopulationReport,
 )

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -121,6 +123,26 @@ class ExternalProtectionMap(StrictModel):
         if used_devices != set(device_map):
             raise ValueError("Every declared protection device must serve a mapped channel")
         return self
+
+
+@dataclass(frozen=True, slots=True)
+class ExistingUsbCProtectionScope:
+    """Existing USB-C pin decisions bound to their authored contract source."""
+
+    handled_by_existing_contract: Mapping[Reference, NetName] = field(
+        default_factory=dict[Reference, NetName]
+    )
+    electrical_contract_path: RepositoryPath | None = None
+    electrical_contract_sha256: Digest | None = None
+
+    def __post_init__(self) -> None:
+        if (self.electrical_contract_path is None) != (self.electrical_contract_sha256 is None):
+            raise ValueError("Electrical contract path and digest must be bound together")
+        object.__setattr__(
+            self,
+            "handled_by_existing_contract",
+            MappingProxyType(dict(self.handled_by_existing_contract)),
+        )
 
 
 class ExternalProtectionCoverageEntry(StrictModel):

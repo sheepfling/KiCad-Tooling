@@ -16,12 +16,8 @@ from .governance_records import (
     read_governance_team_policy,
     require_governance_document_current,
 )
-from .models import (
-    InterfaceRecord,
-    InterfacesCatalog,
-    LibrariesCatalog,
-    LibraryRecord,
-)
+from .interface_catalog_models import InterfaceRecord, InterfacesCatalog
+from .library_catalog_models import LibrariesCatalog, LibraryRecord
 from .part_catalog_models import PartRecord, PartsCatalog
 from .product_source_inputs import (
     ProductIndexDocument,
