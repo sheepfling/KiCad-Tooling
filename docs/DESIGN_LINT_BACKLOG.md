@@ -741,17 +741,18 @@ standalone parity work when it closes a demonstrated feature regression.
   selected peer finding, exact pin/net assignments, and explicit voltage-label
   values in typed source evidence. Revalidate the candidate subject and report
   projection. Predicate and default OFF policy remain unchanged.
-- **LINT-390 in progress (2026-12-11) — Link peer-divergence to its exact
-  native fault/control test:** The connector-native registry test found that
-  `connector.peer_pin_assignment_divergence` omitted the shared pinned-KiCad
-  peer-assignment case from its catalog fixtures. Add the existing test to
-  fault and valid-control coverage so a rule-tagged run selects it.
-- **LINT-389 in progress (2026-12-11) — Bind connector return-to-rail
+- **LINT-390 correction in progress (2026-12-11) — Keep peer-divergence
+  selection focused:** Hosted run `48776327893` found that its broad shared
+  connector lane violated the focused-rule selection guard. The rule already
+  has a dedicated pinned-KiCad DB9 fault/control fixture; the registry now
+  names that exact fixture.
+- **LINT-389 complete (2026-12-11) — Bind connector return-to-rail
   findings to exact source evidence:** Retain the normalized netlist,
   source-matched connector coverage, reviewed connector scope, exact pin/net
   assignment, and recognized return and positive-rail evidence. Revalidate the
   finding projection from that source. Predicate and default REVIEW policy
-  remain unchanged.
+  remain unchanged. Hosted acceptance passed on `v0.5.3rc1172` (run
+  `48775219358`).
 - **LINT-388 complete (2026-12-11) — Bind connector return/signal
   findings to the complete source net:** Retain the normalized netlist,
   connector coverage, exact return contacts, and recognized protocol roles in
@@ -21340,32 +21341,30 @@ acceptance threads while new lint features proceed:
   79 deselected). Strict Pyright, Ruff check/format, catalog JSON parsing, and
   scoped diff checks passed. The digest-pinned Docker fixture lane passed its
   two KiCad 10.0.0 and 10.0.5 cases; tag-scope preflight selected the same rule
-  and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. A separate broad connector-native
-  registry test exposed a missing fixture locator for
-  `connector.peer_pin_assignment_divergence`; that catalog-selection defect is
-  tracked separately as LINT-390. Hosted acceptance is pending.
+  and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted tag acceptance passed on
+  `v0.5.3rc1172` (run `48775219358`).
 
-#### LINT-390 — Link peer-divergence to its native fault/control test
+#### LINT-390 — Keep peer-divergence native selection focused
 
 - **Priority and status:** P0 native test-selection integrity for the active
   default-REVIEW rule `connector.peer_pin_assignment_divergence`.
-- **Gap:** The shared pinned-KiCad test
-  `test_peer_pin_assignments_and_offboard_scope` covers both a peer outlier and
-  peer divergence, but only the outlier rule referenced it. The connector
-  native-registry architecture check therefore failed, and a divergence-tagged
-  gate could miss the native fixture module.
-- **Change:** Add the existing test to both the divergence rule's
-  `fault_fixtures` and `valid_control_fixtures`. No predicate, finding, policy,
-  or report changes.
-- **Boundary:** This closes a catalog and test-selection gap. The shared test
-  still proves only its synthetic native fixture behavior; it does not declare
-  peer assignments a required common net.
-- **Verification (local, 2026-12-11):** The connector-native registry
-  regression passed (1 test), rule-tag selection passed (99 tests), and the
-  catalog-fixture check passed (1 test). Tag preflight resolves the divergence
-  rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. The exact Docker fault/control
-  test passed on KiCad 10.0.0 and 10.0.5 (2 tests). Hosted acceptance is
-  pending.
+- **Gap:** The registry test expected a broad shared connector lane although
+  this rule already listed a dedicated native fault/control fixture. Adding
+  the broad lane caused a tagged run to select unrelated connector checks and
+  failed the focused-selector guard.
+- **Change:** Keep the rule's existing native DB9 fixture in fault and control
+  coverage, map the registry expectation to that fixture, and remove the broad
+  lane from the divergence rule. No predicate, finding, policy, or report
+  changes.
+- **Boundary:** This closes a catalog and test-selection gap. The pinned native
+  fixture exercises source-controlled synthetic fault/control schematics; it
+  does not declare arbitrary peer assignments a required common net.
+- **Verification (local, 2026-12-11):** The native-rule registry and focused
+  selector guard passed (2 tests), and the digest-pinned fault/control fixture
+  passed on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format, JSON parsing, and
+  scoped diff checks passed; tag preflight resolves the divergence rule and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48776327893` failed on the
+  previous broad fixture mapping. Acceptance of the correction is pending.
 
 #### LINT-391 — Bind equal-voltage connector power-input findings to their peer scan
 
@@ -21389,7 +21388,9 @@ acceptance threads while new lint features proceed:
   deselected). Strict Pyright, Ruff check/format, catalog JSON parsing, and
   scoped diff checks passed. The digest-pinned native fault/control lane passed
   on KiCad 10.0.0 and 10.0.5 (2 tests), and tag preflight resolved the exact
-  rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted acceptance is pending.
+  rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48778050140`
+  reported 335 passed and one failure in the peer-divergence selector guard;
+  LINT-390 records and corrects that unrelated fixture-selection defect.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

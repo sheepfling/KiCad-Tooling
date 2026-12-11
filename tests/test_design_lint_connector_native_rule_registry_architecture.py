@@ -29,7 +29,7 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
             "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
         },
         "connector.peer_pin_assignment_divergence": {
-            "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
+            "tests.test_connector_split_return_peers_native.test_native_four_peer_db9_split_returns_review_and_common_returns_clear",
         },
         "connector.generic_peer_pin_all_open": {
             "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",

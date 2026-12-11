@@ -357,8 +357,7 @@
         "tests.test_connector_peer_scope.test_peer_assignment_groups_scope_generic_pins_but_keep_return_review_global",
         "tests.test_connector_part_id_peers.test_common_part_id_aliases_are_a_quiet_control_and_split_groups_allow_isolation",
         "tests.test_connector_part_id_peers.test_part_id_connector_alias_assignment_matches_between_cli_and_mcp",
-        "tests.test_connector_part_id_peers.test_part_id_alias_findings_obey_project_policy_and_ignore_lifecycle",
-        "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope"
+        "tests.test_connector_part_id_peers.test_part_id_alias_findings_obey_project_policy_and_ignore_lifecycle"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_split_return_peers.test_four_peer_connectors_with_common_return_pins_do_not_diverge",
