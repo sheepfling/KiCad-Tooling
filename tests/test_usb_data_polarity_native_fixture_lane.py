@@ -68,6 +68,7 @@ def test_native_usb_data_polarity_fault_and_control_repeat(
         "usb-data-polarity-fixture/fault",
         "usb-data-pair-crossing-fixture/pair-control",
         "usb-data-pair-crossing-fixture/pair-fault",
+        "usb-data-pair-crossing-fixture/case-variant-control",
         "usb-unconnected-data-fixture/control",
         "usb-unconnected-data-fixture/unconnected-fault",
     }

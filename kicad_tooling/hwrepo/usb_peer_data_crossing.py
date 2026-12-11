@@ -28,9 +28,12 @@ def _crossed_net_shunts(
     endpoint_reference_nets: AbstractSet[str],
     net_members: Mapping[str, AbstractSet[str]],
     observed: NetlistContract,
+    *,
+    exact_net_identity: bool,
 ) -> bool:
     endpoint_pins = {pin.casefold() for pin in (*connector_pins, *phy_pins)}
-    members = net_members.get(net.casefold(), set())
+    net_key = net if exact_net_identity else net.casefold()
+    members = net_members.get(net_key, set())
     if not endpoint_pins <= members:
         return False
     return (
@@ -39,6 +42,7 @@ def _crossed_net_shunts(
             net,
             members - endpoint_pins,
             endpoint_reference_nets,
+            exact_net_identity=exact_net_identity,
         )
         is not None
     )
@@ -89,12 +93,14 @@ def usb_peer_data_pair_crossing_candidates(
         observed,
         assignments,
         connector=True,
+        exact_net_identity=True,
     )
     phys = usb_endpoints(
         phy_references,
         observed,
         assignments,
         connector=False,
+        exact_net_identity=True,
     )
     symbols = casefolded_unique_index(observed.component_symbols)
     components = casefolded_unique_index(observed.components)
@@ -112,8 +118,8 @@ def usb_peer_data_pair_crossing_candidates(
                     phy.reference,
                     connector.port_group,
                 )
-                or connector.positive_net.casefold() != phy.negative_net.casefold()
-                or connector.negative_net.casefold() != phy.positive_net.casefold()
+                or connector.positive_net != phy.negative_net
+                or connector.negative_net != phy.positive_net
             ):
                 continue
 
@@ -126,23 +132,25 @@ def usb_peer_data_pair_crossing_candidates(
                 continue
 
             reference_nets = {
-                connector.reference_net.casefold(),
-                phy.reference_net.casefold(),
+                connector.reference_net,
+                phy.reference_net,
             }
             if not _crossed_net_shunts(
                 connector.positive_pins,
                 phy.negative_pins,
                 connector.positive_net,
                 reference_nets,
-                assignments.pin_keys_by_net_key,
+                assignments.pin_keys_by_net_name,
                 observed,
+                exact_net_identity=True,
             ) or not _crossed_net_shunts(
                 connector.negative_pins,
                 phy.positive_pins,
                 connector.negative_net,
                 reference_nets,
-                assignments.pin_keys_by_net_key,
+                assignments.pin_keys_by_net_name,
                 observed,
+                exact_net_identity=True,
             ):
                 continue
 

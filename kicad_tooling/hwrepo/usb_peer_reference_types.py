@@ -16,10 +16,11 @@ UsbPeerSignalFamily = Literal[
 
 @dataclass(frozen=True, slots=True)
 class UsbPeerPinNetIndex:
-    """Named, read-only pin-to-net and net-to-pin indexes for one netlist."""
+    """Read-only pin/net indexes by pin, folded name, and exact native name."""
 
     nets_by_pin_key: Mapping[str, frozenset[str]]
     pin_keys_by_net_key: Mapping[str, frozenset[str]]
+    pin_keys_by_net_name: Mapping[str, frozenset[str]]
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -32,6 +33,13 @@ class UsbPeerPinNetIndex:
             "pin_keys_by_net_key",
             MappingProxyType(
                 {key: frozenset(pins) for key, pins in self.pin_keys_by_net_key.items()}
+            ),
+        )
+        object.__setattr__(
+            self,
+            "pin_keys_by_net_name",
+            MappingProxyType(
+                {name: frozenset(pins) for name, pins in self.pin_keys_by_net_name.items()}
             ),
         )
 

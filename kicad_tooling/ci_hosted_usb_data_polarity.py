@@ -20,6 +20,7 @@ from .hwrepo.electrical import selected_config
 from .hwrepo.evidence import digest
 from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
+from .hwrepo.netlist_contract_models import NetlistContract
 
 
 def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log: HostedLog) -> None:
@@ -41,6 +42,8 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
         / "tests/fixtures/design_lint/usb-data-pair-crossing-native/control.kicad_sch",
         "pair-fault": repository
         / "tests/fixtures/design_lint/usb-data-pair-crossing-native/fault.kicad_sch",
+        "case-variant-control": repository
+        / "tests/fixtures/design_lint/usb-data-pair-crossing-native/case-variant-control.kicad_sch",
         "unconnected-fault": repository
         / "tests/fixtures/design_lint/usb-unconnected-data-native/open-dp.kicad_sch",
     }
@@ -49,6 +52,7 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
         "fault": "c3586926cfb20926b90160f7b9823fcb9e5c955a17c35babd450aca183c08c7e",
         "pair-control": "e0cf5d7a0f585b025ad4dc28861a19d37e1af78b79da518ff6032fd32e97c239",
         "pair-fault": "29b47ef57440ff01c634efa31192fbe89b2af06bfc8ae95c563a28b847a30bdb",
+        "case-variant-control": "ced239cc2db7387e6a6acf65b3379ada55b09a75844daa9df7b13004c77d07de",
         "unconnected-fault": "86fcb43db0d885ee874ea8bc8d68387d808a1338248cacddded2591ec475079f",
     }
     source_hashes = {case: digest(path) for case, path in sources.items()}
@@ -75,7 +79,7 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
         'actual="$(kicad-cli version)"\n'
         'printf "kicad_version=%s\\n" "$actual"\n'
         f'test "$actual" = "{config.kicad_version}"\n'
-        "for case in control fault pair-control pair-fault unconnected-fault; do\n"
+        "for case in control fault pair-control pair-fault case-variant-control unconnected-fault; do\n"
         "  for run in first repeat; do\n"
         "    kicad-cli sch export netlist --format kicadxml "
         '      --output "/output/${case}.${run}.netlist.xml" '
@@ -145,6 +149,7 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
     normalized_hashes: dict[tuple[str, str], str] = {}
     reports: dict[tuple[str, str], DesignLintReport] = {}
     raw_hashes: dict[tuple[str, str], str] = {}
+    native_netlists: dict[str, NetlistContract] = {}
     for case in sources:
         for run in ("first", "repeat"):
             netlist_path = output / f"{case}.{run}.netlist.xml"
@@ -152,6 +157,8 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
                 raise ValueError(f"Native USB polarity export omitted {netlist_path.name}")
             raw_hashes[(case, run)] = digest(netlist_path)
             observed = read_netlist(netlist_path)
+            if run == "first":
+                native_netlists[case] = observed
             normalized = json.dumps(
                 observed.model_dump(mode="json"),
                 sort_keys=True,
@@ -173,6 +180,20 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
         for case in sources
     ):
         raise ValueError("Native USB polarity exports differ after netlist normalization")
+
+    case_variant_nets = native_netlists["case-variant-control"].nets
+    expected_case_variant_members = {
+        "USB_ROUTE_A": ("J1.2",),
+        "USB_ROUTE_B": ("J1.1",),
+        "usb_route_a": ("U1.1",),
+        "usb_route_b": ("U1.2",),
+    }
+    if any(
+        case_variant_nets.get(net) != pins for net, pins in expected_case_variant_members.items()
+    ):
+        raise ValueError(
+            "Native case-variant USB control did not preserve its four exact net memberships"
+        )
 
     polarity_rule_id = "bus.usb_data_polarity_label_mismatch"
     crossing_rule_id = "bus.usb_peer_data_pair_crossed"
@@ -207,6 +228,7 @@ def usb_data_polarity_fixture_lane(root: Path, *, project: str, image: str, log:
     expected_crossing = {
         "pair-control": (),
         "pair-fault": ("J1 / U1: USB 2.0 data pair is crossed",),
+        "case-variant-control": (),
     }
     for case, expected in expected_crossing.items():
         report = reports[(case, "first")]

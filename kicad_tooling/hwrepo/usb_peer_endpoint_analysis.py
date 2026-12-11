@@ -22,20 +22,26 @@ IC_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
 def pin_net_index(observed: NetlistContract) -> UsbPeerPinNetIndex:
     by_pin: dict[str, set[str]] = {}
     by_net: dict[str, set[str]] = {}
+    by_net_name: dict[str, set[str]] = {}
     for net, pins in observed.nets.items():
         net_key = net.casefold()
         for pin in pins:
             pin_key = pin.casefold()
             by_pin.setdefault(pin_key, set()).add(net)
             by_net.setdefault(net_key, set()).add(pin_key)
+            by_net_name.setdefault(net, set()).add(pin_key)
     return UsbPeerPinNetIndex(
         nets_by_pin_key={pin: frozenset(nets) for pin, nets in by_pin.items()},
         pin_keys_by_net_key={net: frozenset(pins) for net, pins in by_net.items()},
+        pin_keys_by_net_name={net: frozenset(pins) for net, pins in by_net_name.items()},
     )
 
 
 def usb_endpoint_reference_pins(
-    observed: NetlistContract, reference: str
+    observed: NetlistContract,
+    reference: str,
+    *,
+    exact_net_identity: bool = False,
 ) -> tuple[UsbReferencePinAssignment, ...] | None:
     """Return complete, uniquely assigned explicit signal-reference pins for one endpoint."""
     assignments = pin_net_index(observed)
@@ -43,7 +49,13 @@ def usb_endpoint_reference_pins(
     numbers = pin_inventories.get(reference.casefold())
     if not numbers:
         return None
-    evidence = peer_reference_assignments(reference, observed, assignments.nets_by_pin_key, numbers)
+    evidence = peer_reference_assignments(
+        reference,
+        observed,
+        assignments.nets_by_pin_key,
+        numbers,
+        exact_net_identity=exact_net_identity,
+    )
     if evidence.net is None:
         return None
     return tuple(
@@ -102,10 +114,16 @@ def usb_endpoint(
                 continue
             group[side].append((pin, next(iter(nets))))
 
-    reference_pins = usb_endpoint_reference_pins(observed, reference)
+    reference_pins = usb_endpoint_reference_pins(
+        observed,
+        reference,
+        exact_net_identity=exact_net_identity,
+    )
     if not reference_pins:
         return ()
-    reference_nets = {item.net.casefold() for item in reference_pins}
+    reference_nets = {
+        item.net if exact_net_identity else item.net.casefold() for item in reference_pins
+    }
     if len(reference_nets) != 1:
         return ()
     endpoints: list[UsbEndpoint] = []
@@ -174,11 +192,18 @@ def usb_endpoints(
     assignments: UsbPeerPinNetIndex,
     *,
     connector: bool,
+    exact_net_identity: bool = False,
 ) -> tuple[UsbEndpoint, ...]:
     endpoints: list[UsbEndpoint] = []
     for reference in references:
         endpoints.extend(
-            usb_endpoint(reference, observed, connector=connector, assignments=assignments)
+            usb_endpoint(
+                reference,
+                observed,
+                connector=connector,
+                assignments=assignments,
+                exact_net_identity=exact_net_identity,
+            )
         )
     return tuple(endpoints)
 

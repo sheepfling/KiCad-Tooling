@@ -56,6 +56,8 @@ def peer_reference_assignments(
     observed: NetlistContract,
     pin_nets: Mapping[str, AbstractSet[str]],
     pin_numbers: tuple[str, ...],
+    *,
+    exact_net_identity: bool = False,
 ) -> PeerReferenceAssignments:
     """Resolve explicit return pins from complete native pin metadata.
 
@@ -97,6 +99,6 @@ def peer_reference_assignments(
     if not assignments:
         return PeerReferenceAssignments(net=None, pins=())
     ordered = tuple(sorted(assignments, key=lambda item: item.pin.casefold()))
-    reference_nets = {item.net.casefold() for item in ordered}
+    reference_nets = {item.net if exact_net_identity else item.net.casefold() for item in ordered}
     reference_net = ordered[0].net if len(reference_nets) == 1 else None
     return PeerReferenceAssignments(net=reference_net, pins=ordered)

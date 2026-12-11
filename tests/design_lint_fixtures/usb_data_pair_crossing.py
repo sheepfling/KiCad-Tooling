@@ -47,6 +47,22 @@ def usb_data_pair_crossing_netlist(
     )
 
 
+def usb_data_pair_crossing_case_variant_netlist() -> NetlistContract:
+    """Return crossed pin roles whose case-variant native nets remain unconnected."""
+    observed = usb_data_pair_crossing_netlist()
+    return observed.model_copy(
+        update={
+            "nets": {
+                "DATA_A": ("J1.1",),
+                "DATA_B": ("J1.2",),
+                "data_a": ("U1.2",),
+                "data_b": ("U1.1",),
+                "BOARD_GND": ("J1.4", "U1.3"),
+            }
+        }
+    )
+
+
 def usb_data_pair_crossing_with_port_groups(
     *,
     connector_port_group: str | None,

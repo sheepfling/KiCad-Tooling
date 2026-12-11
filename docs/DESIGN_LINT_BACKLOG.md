@@ -13788,6 +13788,12 @@ control are documented in the
   no project board or cohort implementation is imported. Fixture roles,
   source hashes, and provenance boundaries are recorded in the
   [USB data-pair crossing fixture note](../tests/fixtures/design_lint/usb-data-pair-crossing-native/README.md).
+- **Exact net identity (2026-12-10):** Direct-crossing recognition compares
+  exact native net names and uses exact-net membership for endpoint and
+  D-designated TVS evidence. Case-only lookalike nets do not establish a shared
+  path. A source-hashed native control retains crossed pin functions while
+  assigning case-only-distinct connector and PHY nets; KiCad exports no shared
+  data net, so the rule remains quiet on 10.0.0 and 10.0.5.
 - **Focused selection:**
 
   ```sh

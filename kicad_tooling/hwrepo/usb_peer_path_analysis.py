@@ -27,6 +27,8 @@ def d_designated_shunt_branches(
     data_net: str,
     extra_pins: AbstractSet[str],
     reference_nets: AbstractSet[str],
+    *,
+    exact_net_identity: bool = False,
 ) -> tuple[UsbPeerDataShuntBranch, ...] | None:
     """Accept complete two-pin passive D-designated branches to endpoint references."""
     if not extra_pins:
@@ -78,8 +80,8 @@ def d_designated_shunt_branches(
             assigned_nets[number.casefold()] = (actual_net, actual_net.casefold())
         signal_numbers = {
             number
-            for number, (_actual_net, net_key) in assigned_nets.items()
-            if net_key == data_net.casefold()
+            for number, (actual_net, net_key) in assigned_nets.items()
+            if (actual_net == data_net if exact_net_identity else net_key == data_net.casefold())
         }
         if signal_numbers != extra_numbers:
             return None
@@ -88,7 +90,8 @@ def d_designated_shunt_branches(
             return None
         other_number = next(iter(other_numbers))
         other_actual_net, other_net_key = assigned_nets[other_number]
-        if other_net_key not in reference_nets:
+        other_reference_key = other_actual_net if exact_net_identity else other_net_key
+        if other_reference_key not in reference_nets:
             return None
         signal_number = next(iter(signal_numbers))
         signal_actual_net, _signal_net_key = assigned_nets[signal_number]

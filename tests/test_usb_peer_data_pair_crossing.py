@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.usb_data_path_models import (
 from kicad_tooling.hwrepo.usb_reference_pin_models import UsbReferencePinRequirement
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_data_pair_crossing import (
+    usb_data_pair_crossing_case_variant_netlist,
     usb_data_pair_crossing_netlist,
     usb_data_pair_crossing_with_port_groups,
     usb_data_pair_crossing_with_tvs_shunt,
@@ -58,6 +59,13 @@ def test_neutral_usb_data_nets_with_crossed_endpoint_functions_are_reviewed() ->
     indexed_candidate = next(iter(_findings(indexed)))
     assert indexed_candidate.evidence["connector_port_group"] == ("1",)
     assert indexed_candidate.evidence["phy_port_group"] == ("1",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_net_names_do_not_form_shared_crossing_paths() -> None:
+    observed = usb_data_pair_crossing_case_variant_netlist()
+
+    assert not _findings(observed)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
