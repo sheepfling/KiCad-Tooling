@@ -165,9 +165,11 @@ def test_explicit_unmapped_pin_reason_and_usb_c_contract_suppress_duplicate_prom
         observed,
         connector_coverage(),
         "e" * 64,
-        handled_by_existing_contract={"J1.1": "USB_DP"},
-        electrical_contract_path="examples/project/tests/electrical.json",
-        electrical_contract_sha256="f" * 64,
+        scope=ExistingUsbCProtectionScope(
+            handled_by_existing_contract={"J1.1": "USB_DP"},
+            electrical_contract_path="examples/project/tests/electrical.json",
+            electrical_contract_sha256="f" * 64,
+        ),
     )
     assert usb_c_owned.entries[0].status == "HANDLED_BY_EXISTING_CONTRACT"
 
@@ -176,7 +178,7 @@ def test_explicit_unmapped_pin_reason_and_usb_c_contract_suppress_duplicate_prom
         observed_netlist(),
         connector_coverage(),
         "e" * 64,
-        handled_by_existing_contract={"J1.1": "USB_DP"},
+        scope=ExistingUsbCProtectionScope(handled_by_existing_contract={"J1.1": "USB_DP"}),
     )
     assert duplicate.entries[0].status == "INCOMPLETE"
     assert "already covered" in duplicate.entries[0].issues[0]
@@ -242,7 +244,7 @@ def test_usb_c_protection_map_covers_only_matching_signal_pins() -> None:
         observed,
         coverage,
         "a" * 64,
-        handled_by_existing_contract=handled,
+        scope=ExistingUsbCProtectionScope(handled_by_existing_contract=handled),
     )
     data_line = next(item for item in report.entries if item.connector_pin == "J1.6")
     ground = next(item for item in report.entries if item.connector_pin == "J1.2")
@@ -252,6 +254,7 @@ def test_usb_c_protection_map_covers_only_matching_signal_pins() -> None:
 
 def test_existing_usb_c_scope_names_and_freezes_its_source_bound_route() -> None:
     assert get_type_hints(usb_c_protection_scope)["return"] is ExistingUsbCProtectionScope
+    assert get_type_hints(evaluate)["scope"] == ExistingUsbCProtectionScope | None
     mutable_pins = {"J1.1": "USB_DP"}
     scope = ExistingUsbCProtectionScope(
         handled_by_existing_contract=mutable_pins,

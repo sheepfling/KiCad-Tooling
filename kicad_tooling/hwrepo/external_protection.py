@@ -8,13 +8,14 @@ from dataclasses import dataclass
 
 from .connector_coverage_models import ConnectorCoverageReport
 from .external_protection_models import (
+    ExistingUsbCProtectionScope,
     ExternalProtectionCoverageEntry,
     ExternalProtectionCoverageReport,
     ExternalProtectionDeviceRequirement,
     ExternalProtectionMap,
     external_protection_netlist_binding_issue,
 )
-from .model_primitives import Digest, NetName, Reference, RepositoryPath
+from .model_primitives import Digest
 from .netlist_contract_models import ComponentContract, NetlistContract
 
 
@@ -121,13 +122,13 @@ def evaluate(
     connector_coverage: ConnectorCoverageReport | None,
     netlist_sha256: Digest | None,
     *,
-    handled_by_existing_contract: Mapping[Reference, NetName] | None = None,
-    electrical_contract_path: RepositoryPath | None = None,
-    electrical_contract_sha256: Digest | None = None,
+    scope: ExistingUsbCProtectionScope | None = None,
 ) -> ExternalProtectionCoverageReport:
     """Compare explicit connector protection decisions with native netlist evidence."""
+    if scope is None:
+        scope = ExistingUsbCProtectionScope()
     handled = {
-        pin.casefold(): (pin, net) for pin, net in (handled_by_existing_contract or {}).items()
+        pin.casefold(): (pin, net) for pin, net in scope.handled_by_existing_contract.items()
     }
     requirements_by_pin = (
         {}
@@ -187,7 +188,7 @@ def evaluate(
                 else next(
                     (
                         pin
-                        for pin, _ in (handled_by_existing_contract or {}).items()
+                        for pin in scope.handled_by_existing_contract
                         if pin.casefold() == pin_key
                     ),
                     pin_key,
@@ -315,14 +316,14 @@ def evaluate(
         return ExternalProtectionCoverageReport(
             status="NOT_REQUESTED",
             netlist_sha256=netlist_sha256,
-            electrical_contract_path=electrical_contract_path,
-            electrical_contract_sha256=electrical_contract_sha256,
+            electrical_contract_path=scope.electrical_contract_path,
+            electrical_contract_sha256=scope.electrical_contract_sha256,
         )
     if netlist_sha256 is None:
         return ExternalProtectionCoverageReport(
             status="BLOCKED",
-            electrical_contract_path=electrical_contract_path,
-            electrical_contract_sha256=electrical_contract_sha256,
+            electrical_contract_path=scope.electrical_contract_path,
+            electrical_contract_sha256=scope.electrical_contract_sha256,
             issue="Source-bound native netlist hash is unavailable for protection coverage",
         )
     if any(item.status in {"INCOMPLETE", "STALE"} for item in entries):
@@ -334,7 +335,7 @@ def evaluate(
     return ExternalProtectionCoverageReport(
         status=status,
         netlist_sha256=netlist_sha256,
-        electrical_contract_path=electrical_contract_path,
-        electrical_contract_sha256=electrical_contract_sha256,
+        electrical_contract_path=scope.electrical_contract_path,
+        electrical_contract_sha256=scope.electrical_contract_sha256,
         entries=tuple(entries),
     )

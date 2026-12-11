@@ -94,7 +94,7 @@ def usb_c_protection_scope(
     contract = load_analysis(root, config)
     if digest(path) != expected_digest:
         raise ValueError("Electrical contract changed during external-protection inspection")
-    handled: dict[str, str] = {}
+    handled: dict[Reference, NetName] = {}
     if contract is None or contract.usb_c is None or contract.usb_c.mode != "required":
         return ExistingUsbCProtectionScope(
             handled_by_existing_contract=handled,
@@ -128,7 +128,7 @@ def mapped_usb_c_protection_pins(
     connector_coverage: ConnectorCoverageReport,
 ) -> Mapping[Reference, NetName]:
     """Map covered connector pins to exact non-reference nets in USB-C protector maps."""
-    handled: dict[str, str] = {}
+    handled: dict[Reference, NetName] = {}
     for port in analysis.ports:
         if port.protection.mode != "required":
             continue
@@ -180,7 +180,5 @@ def external_protection_coverage_from_project(
         observed,
         connector_coverage,
         netlist_sha256,
-        handled_by_existing_contract=scope.handled_by_existing_contract,
-        electrical_contract_path=scope.electrical_contract_path,
-        electrical_contract_sha256=scope.electrical_contract_sha256,
+        scope=scope,
     )

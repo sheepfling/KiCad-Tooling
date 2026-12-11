@@ -736,10 +736,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-394 in progress (2026-12-11) — Bind PCB via-under-body reviews to
+- **LINT-395 in progress (2026-12-11) — Pass existing USB-C protection
+  coverage as one typed source scope:** Keep the handled-pin map and its
+  electrical-contract path/digest bound together at the coverage service.
+- **LINT-394 complete (2026-12-11) — Bind PCB via-under-body reviews to
   native outline evidence:** Retain the exact board snapshot and project scope
-  behind missing-hull and via-overlap candidates; run its focused rule gate
-  against the digest-pinned native fault/control fixtures.
+  behind missing-hull and via-overlap candidates. Hosted acceptance passed on
+  `v0.5.3rc1179` (run `48789224974`), including both pinned native fixture
+  versions and the installed-wheel rehearsal against a separate project.
 - **LINT-393 complete (2026-12-11) — Keep typed lint entrypoints and
   compatibility adapters bounded:** Guard the one-request typed scanner and
   evaluator surfaces while preserving their existing compatibility adapters.
@@ -21440,6 +21444,32 @@ acceptance threads while new lint features proceed:
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
 
+#### LINT-395 — Pass existing USB-C protection coverage as one typed source scope
+
+- **Priority and status:** P0 evidence-boundary hardening for the existing
+  external-protection coverage service. It changes no protection predicate,
+  finding, or default policy.
+- **Gap:** The coverage evaluator accepted the handled USB-C pin map, the
+  electrical-contract path, and its digest as separate optional arguments. A
+  caller could pass an incomplete or mismatched set, and the mapping was not
+  frozen at this service boundary.
+- **Change:** `evaluate` now accepts one `ExistingUsbCProtectionScope`. Its
+  initializer binds contract path and digest presence and freezes a copy of
+  the handled-pin mapping. Project integration passes the scope as one value;
+  unchanged four-argument call sites keep the empty-scope behavior.
+- **Evidence boundary:** The scope carries project-authored USB-C coverage
+  context used to avoid duplicate prompts. It does not prove a cited contract
+  is electrically correct, establish PCB copper or physical continuity, or
+  validate protector suitability.
+- **Selection:** The focused tag uses `Lint-Area: design_lint` with explicit
+  `Test-Path` entries for the external-protection contract, coverage review,
+  model ownership, CLI/MCP protection and connector-coverage parity, and
+  candidate-scanner parity suites.
+- **Verification (local, 2026-12-11):** The exact six-module selection passed
+  47 tests with the separate public template checkout configured. Focused
+  strict Pyright reported 0 diagnostics; Ruff, format, and diff checks passed.
+  Hosted acceptance is pending.
+
 #### LINT-394 — Bind PCB via-under-body reviews to native outline evidence
 
 - **Priority and status:** P0 source-evidence hardening for the existing
@@ -21463,7 +21493,9 @@ acceptance threads while new lint features proceed:
 - **Verification (local, 2026-12-11):** The exact focused rule selection passed
   343 tests (7,823 deselected), including native fault/control exports on
   KiCad 10.0.0 and 10.0.5. Ruff, format, focused strict Pyright, and diff
-  checks passed. Hosted tag acceptance is pending.
+  checks passed. Hosted tag acceptance passed on `v0.5.3rc1179` (run
+  `48789224974`), including the exact rule selection, both native fixture
+  versions, and installed-wheel rehearsal against a separate project checkout.
 
 #### LINT-393 — Keep typed lint entrypoints and architecture boundaries stable
 
