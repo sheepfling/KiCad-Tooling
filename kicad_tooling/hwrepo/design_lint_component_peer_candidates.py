@@ -17,13 +17,16 @@ from .design_lint_component_peer_candidate_evidence import (
     GenericPowerInputDivergenceEvidence,
     NamedPowerInputAllOpenEvidence,
     NamedPowerInputDivergenceEvidence,
-    NamedPowerInputOpenEvidence,
     PeerPinFunctionEvidence,
     PeerPowerPinDivergenceCandidate,
     PeerPowerPinDivergenceEvidence,
     PeerUnconnectedPinEvidence,
     PowerInputPeerCandidate,
     UnconnectedPeerPinCandidate,
+)
+from .design_lint_component_power_input_open_candidate_evidence import (
+    ComponentPowerInputOpenCandidate,
+    capture_component_power_input_open_scan,
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
@@ -119,14 +122,26 @@ def _component_peer_candidate_items(
             )
         )
 
-    for group in peer_pin_scans.power_input_open_assignment.outliers:
+    open_power_input_scan = peer_pin_scans.power_input_open_assignment
+    open_power_input_source = (
+        capture_component_power_input_open_scan(
+            observed,
+            open_power_input_scan,
+            reviewed_connector_references,
+        )
+        if open_power_input_scan.outliers
+        else None
+    )
+    for group in open_power_input_scan.outliers:
+        if open_power_input_source is None:
+            raise ValueError("Open peer power-input findings require their exact source scan")
         peer_identity = (
             group.peer_identity if group.peer_identity_basis == "part_id" else group.symbol
         )
-        source_evidence = NamedPowerInputOpenEvidence(outlier=group)
         found.append(
-            PowerInputPeerCandidate.from_source_evidence(
-                source_evidence,
+            ComponentPowerInputOpenCandidate.from_scan(
+                open_power_input_source,
+                group,
                 subject=(
                     f"{peer_identity} pin {group.pin_number} ({group.pin_function}): "
                     "power-input peer assignment is open"

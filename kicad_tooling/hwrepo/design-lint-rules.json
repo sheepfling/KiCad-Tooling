@@ -2368,11 +2368,13 @@
       "valid_control_fixtures": [
         "tests.test_component_peer_power_input_divergence.test_non_generic_peer_power_input_open_controls_preserve_specific_checks",
         "tests.test_component_peer_power_input_divergence.test_named_peer_power_input_open_uses_guarded_part_id_identity",
+        "tests.test_component_peer_power_input_source_evidence.test_common_named_peer_power_input_control_has_no_open_candidate",
         "tests.test_peer_power_assignment_cli_mcp.test_non_generic_peer_power_input_open_assignment_matches_between_cli_and_mcp",
         "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable"
       ],
       "metamorphic_fixtures": [
         "tests.test_component_peer_power_input_divergence.test_non_generic_peer_power_input_open_finding_is_stable_under_mapping_order",
+        "tests.test_component_peer_power_input_source_evidence.test_open_assignment_candidate_retains_exact_scan_and_rejects_source_drift",
         "tests.test_design_lint_determinism_power_input_peers.test_power_input_peer_fault_controls_are_stable_across_hash_seeds",
         "tests.test_component_peer_power_input_native_fixture_lane.test_named_peer_power_input_open_fixture_sources_match_reviewed_digests",
         "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable"
@@ -2382,6 +2384,11 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/component_power_input_peer_scan.py#scan_component_peer_power_input_open_assignments",
+        "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py#ComponentPowerInputOpenAssignmentScan",
+        "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py#ComponentPowerInputOpenAssignmentEvidence",
+        "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py#ComponentPowerInputOpenCandidate",
+        "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py#capture_component_power_input_open_scan",
+        "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py#project_component_power_input_open_evidence",
         "kicad_tooling/hwrepo/design_lint_component_peer_candidates.py#component_peer_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

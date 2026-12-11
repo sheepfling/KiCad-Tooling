@@ -19,7 +19,6 @@ from kicad_tooling.hwrepo.design_lint_component_peer_candidate_evidence import (
     GenericPowerInputDivergenceEvidence,
     NamedPowerInputAllOpenEvidence,
     NamedPowerInputDivergenceEvidence,
-    NamedPowerInputOpenEvidence,
     PeerPowerPinDivergenceCandidate,
     PeerUnconnectedPinEvidence,
     PowerInputPeerCandidate,
@@ -30,6 +29,11 @@ from kicad_tooling.hwrepo.design_lint_component_peer_candidate_evidence import (
 )
 from kicad_tooling.hwrepo.design_lint_component_peer_candidates import (
     component_peer_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_component_power_input_open_candidate_evidence import (
+    ComponentPowerInputOpenAssignmentEvidence,
+    ComponentPowerInputOpenCandidate,
+    project_component_power_input_open_evidence,
 )
 from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
@@ -162,7 +166,7 @@ def test_generic_peer_candidate_rejects_evidence_that_drifted_from_source() -> N
             named_peer_power_input_netlist(),
             NAMED_PEER_POWER_INPUT_OPEN_RULE_ID,
             "power_input_open_assignment",
-            NamedPowerInputOpenEvidence,
+            ComponentPowerInputOpenAssignmentEvidence,
         ),
         (
             named_peer_power_input_netlist(assignments=(None, None)),
@@ -186,12 +190,19 @@ def test_power_input_candidates_retain_their_typed_scan_records(
         if item.rule_id == rule_id
     )
 
-    assert isinstance(candidate, PowerInputPeerCandidate)
-    assert isinstance(candidate.source_evidence, source_type)
-    assert candidate.source_evidence.outlier is getattr(scans, scan_name).outliers[0]
-    assert (
-        candidate.evidence == project_power_input_peer_evidence(candidate.source_evidence).evidence
-    )
+    if rule_id == NAMED_PEER_POWER_INPUT_OPEN_RULE_ID:
+        assert isinstance(candidate, ComponentPowerInputOpenCandidate)
+        assert isinstance(candidate.source_evidence, source_type)
+        assert candidate.source_evidence.finding is getattr(scans, scan_name).outliers[0]
+        project = project_component_power_input_open_evidence(candidate.source_evidence)
+        expected_error = "source projection"
+    else:
+        assert isinstance(candidate, PowerInputPeerCandidate)
+        assert isinstance(candidate.source_evidence, source_type)
+        assert candidate.source_evidence.outlier is getattr(scans, scan_name).outliers[0]
+        project = project_power_input_peer_evidence(candidate.source_evidence)
+        expected_error = "typed source projection"
+    assert candidate.evidence == project.evidence
     legacy_projection = Candidate(
         rule_id=candidate.rule_id,
         subject=candidate.subject,
@@ -199,7 +210,7 @@ def test_power_input_candidates_retain_their_typed_scan_records(
         evidence=candidate.evidence,
     )
     assert fingerprint(candidate) == fingerprint(legacy_projection)
-    with pytest.raises(ValueError, match="typed source projection"):
+    with pytest.raises(ValueError, match=expected_error):
         replace(candidate, evidence={"pin_number": ("forged",)})
 
 

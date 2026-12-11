@@ -20,6 +20,8 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_component_peer_pin_mixed_open.py",
         "tests/test_component_peer_open_candidate_evidence.py",
         "tests/test_design_lint_architecture_component_peer_open_candidate_evidence.py",
+        "tests/test_component_peer_power_input_source_evidence.py",
+        "tests/test_design_lint_architecture_component_power_input_open_source_evidence.py",
         "tests/test_design_lint_mcp_parity_peer_pins.py",
         "tests/test_design_lint_mcp_parity_current_sink.py",
         "tests/test_design_lint_mcp_parity_unconnected_power_output.py",

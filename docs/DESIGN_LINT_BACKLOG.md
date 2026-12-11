@@ -736,6 +736,9 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-383 in progress — Bind partial peer power-input open findings to
+  their exact scan:** The default-REVIEW hint now needs its captured normalized
+  netlist and exact scan membership before it can project report fields.
 - **LINT-382 complete (2026-12-11) — Bind generic footprint-peer open-outlier
   findings to their exact native scan:** The active default-REVIEW rule now
   uses the same source-bound scan evidence as generic assignment divergence.
@@ -21147,6 +21150,47 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-383 — Bind partial peer power-input open findings to their exact scan
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  default-REVIEW `component.peer_power_input_open_assignment` heuristic. Its
+  predicate, report fields, and policy are unchanged.
+- **Gap:** The candidate retained typed peer assignments but not the exact scan
+  or normalized netlist that justified them. Detached findings and later
+  netlist mutation were not rejected at the candidate projection boundary.
+- **Change:** Candidate projection captures the normalized netlist
+  serialization and verifies that the existing open-pin scan still matches a
+  fresh scan of that source. The candidate retains the original scan and
+  requires identity membership; report projection rejects later source drift.
+- **Fault and controls:** Synthetic tests retain one open named power-input
+  contact, reject a cloned finding and a finding from another scan, and reject
+  projection after source mutation. A common-rail peer control stays quiet for
+  this rule; existing DNP, incomplete-inventory, ambiguity, all-open, and
+  recognized supply/return controls remain in place.
+- **Evidence boundary:** Matching component identity, native `power_in` type,
+  and explicit function text are comparison clues only. An open contact may be
+  intentionally unused. This REVIEW finding does not assert that peer pins
+  must share a net or that the source rail is suitable; project-authored
+  connectivity requirements remain the basis for blocking decisions.
+- **Selection:** Run the focused source/scanner/parity slice with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_component_peer_power_input_source_evidence.py
+  tests/test_component_peer_power_input_divergence.py
+  tests/test_peer_power_assignment_cli_mcp.py
+  tests/test_component_peer_power_input_native_fixture_lane.py
+  -m 'design_lint and component_lint and power_lint and
+  design_lint_rule(rule_id="component.peer_power_input_open_assignment")'`.
+  Run ownership and module-size checks separately with
+  `tests/test_design_lint_architecture_component_power_input_open_source_evidence.py`.
+  Exact native fixtures use
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_POWER_INPUT_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The focused component-peer source,
+  candidate, CLI/MCP, and assignment-divergence slice passed 19 tests with 7
+  unrelated/native cases deselected. Catalog, fixture reachability, source
+  ownership, and architecture checks passed 306 tests. Ruff check and format
+  passed. Digest-pinned Docker fault and control exports passed on KiCad 10.0.0
+  and 10.0.5 (2 tests). Hosted tag acceptance is pending.
 
 #### LINT-382 — Bind generic footprint-peer open-outlier findings to their exact native scan
 
