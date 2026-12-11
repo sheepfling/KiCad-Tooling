@@ -736,7 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-393 in progress (2026-12-11) — Keep typed lint entrypoints and
+- **LINT-394 in progress (2026-12-11) — Bind PCB via-under-body reviews to
+  native outline evidence:** Retain the exact board snapshot and project scope
+  behind missing-hull and via-overlap candidates; run its focused rule gate
+  against the digest-pinned native fault/control fixtures.
+- **LINT-393 complete (2026-12-11) — Keep typed lint entrypoints and
   compatibility adapters bounded:** Guard the one-request typed scanner and
   evaluator surfaces while preserving their existing compatibility adapters.
 - **LINT-392 complete (2026-12-11) — Bind GPIO-to-control voltage reviews
@@ -21436,6 +21440,31 @@ acceptance threads while new lint features proceed:
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
 
+#### LINT-394 — Bind PCB via-under-body reviews to native outline evidence
+
+- **Priority and status:** P0 source-evidence hardening for the existing
+  `pcb.via_under_body` screen. Detection, report fields, and policy remain
+  unchanged.
+- **Gap:** The rule assembled report maps from native snapshot fields but did
+  not retain typed evidence tying each overlap or missing-hull prompt to the
+  exact board snapshot, footprint scope, selected outline, and via.
+- **Change:** Typed source variants now represent unavailable native geometry,
+  a scoped footprint with no usable hull, and an overlapping via. Their report
+  projection revalidates the source snapshot, configured footprint scope,
+  fitted state, selected Fab/courtyard hull, via membership, and integer
+  circle/ring overlap. The geometry routine now has one focused owner.
+- **Evidence boundary:** This improves candidate provenance only. A footprint
+  hull overlap is a review cue, not proof of an assembly, inspection, rework,
+  or manufacturing defect. It does not evaluate copper clearance, drill
+  constraints, board fabrication rules, or the physical package body.
+- **Selection:** The rule tag selects the full catalogued fault, valid-control,
+  metamorphic, and rule-integrity suite with
+  `Native-Fixture: KICAD_RUN_NATIVE_PCB_FIXTURES`.
+- **Verification (local, 2026-12-11):** The exact focused rule selection passed
+  343 tests (7,823 deselected), including native fault/control exports on
+  KiCad 10.0.0 and 10.0.5. Ruff, format, focused strict Pyright, and diff
+  checks passed. Hosted tag acceptance is pending.
+
 #### LINT-393 — Keep typed lint entrypoints and architecture boundaries stable
 
 - **Priority and status:** P0 architecture guard for the shared design-lint
@@ -21463,7 +21492,9 @@ acceptance threads while new lint features proceed:
   The full `architecture` marker selection passed (1,052 tests, 2,545
   subtests; 7,110 deselected) with `KICAD_TEMPLATE_ROOT` pointed at the
   separate public template checkout. Focused Pyright reported 0 diagnostics;
-  Ruff, format, rumdl, and diff checks passed. Hosted acceptance is pending.
+  Ruff, format, rumdl, and diff checks passed. Hosted acceptance passed on
+  `v0.5.3rc1178` (run `48786723851`), including the architecture selection and
+  installed-wheel rehearsal against a separate project checkout.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
