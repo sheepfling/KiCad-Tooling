@@ -22391,6 +22391,42 @@ acceptance threads while new lint features proceed:
   checkout. Package and preview jobs were skipped under prerelease policy. No
   proprietary project input was used.
 
+#### LINT-409 — Carry a partially open connector power-output alias through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.peer_power_output_open_assignment` heuristic. Its
+  predicate, policy, and native fixture sources are unchanged.
+- **Gap and change:** The heuristic already had direct synthetic, CLI/MCP, and
+  exact-version native fault/control coverage, but no verify/CI regression
+  proving the finding survives project-gate report generation. The shared
+  peer power-pin test adapter now supports output-pin metadata as well as input
+  pins, and both connector and component verify suites use that common owner.
+- **Fault and control:** Two distinct connector symbols with matching synthetic
+  `PART_ID`, value, footprint, pin inventory, and explicit `BIAS_OUT` /
+  `power_out` metadata produce a REVIEW finding when one pin has a synthetic
+  net and its peer is open. Assigning both pins to the same synthetic net is a
+  quiet control. Similar aliases do not prove shared electrical intent;
+  project pinout and connectivity contracts remain authoritative.
+- **Evidence boundary:** Verify/CI tests inject deterministic synthetic native
+  netlist evidence and make no KiCad-version claim. The existing digest-pinned
+  native fixture lane covers KiCad 10.0.0 and 10.0.5. Neither lane establishes
+  PCB copper continuity, off-board wiring, or connector population. No
+  proprietary project source or fixture is included.
+- **Selection:** `.venv/bin/python -I -B -m pytest -q
+  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  connector_lint and power_lint and
+  design_lint_rule(rule_id="connector.peer_power_output_open_assignment")'`.
+  Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
+  `tests/test_connector_named_power_output_native_fixture_lane.py`.
+- **Verification (local, 2026-12-11):** The output-rule verify/CI fault-control
+  pair passed (2 tests); the combined connector/component verify modules
+  passed (14 tests). Direct rule and CLI/MCP parity selection passed (6 tests).
+  Catalog reachability, theme-suite, and lint-tag selector checks passed (411
+  tests). Digest-pinned Docker native fault/control fixtures passed for KiCad
+  10.0.0 and 10.0.5 (2 tests). Ruff, formatting, catalog JSON parsing, and diff
+  checks passed. Hosted tag acceptance is pending. No proprietary project
+  input was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
