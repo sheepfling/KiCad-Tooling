@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .bus_signal_pairs import usb_data_function_identity
+from .connector_identity import connector_candidate_references
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
+from .netlist_contract_models import NetlistContract
 from .usb_data_path_models import UsbDataPathMap
+from .usb_peer_endpoint_analysis import IC_REFERENCE, pin_net_index, usb_endpoints
 from .usb_peer_reference_types import (
+    UsbEndpoint,
     UsbPeerReferenceComponentObservation,
     UsbPeerReferenceReview,
     UsbPeerReferenceScan,
@@ -29,6 +34,134 @@ class UsbPeerReferenceFindingEvidence:
 
 
 _USB_PEER_REFERENCE_REVIEW: DesignLintRuleId = "bus.usb_peer_reference_review"
+_USB_PEER_DATA_PAIR_CROSSED: DesignLintRuleId = "bus.usb_peer_data_pair_crossed"
+
+
+def usb_data_path_map_covers_endpoint_pair(
+    path_map: UsbDataPathMap | None,
+    connector: UsbEndpoint,
+    phy: UsbEndpoint,
+) -> bool:
+    """Return whether an authored map owns this exact connector/PHY group."""
+    if path_map is None:
+        return False
+    return any(
+        item.connector_reference.casefold() == connector.reference.casefold()
+        and item.phy_reference.casefold() == phy.reference.casefold()
+        and item.data_port_group == connector.port_group
+        for item in path_map.interfaces
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class UsbPeerDataPairCrossingFindingEvidence:
+    """One crossed endpoint pair bound to the exact netlist and authored map."""
+
+    observed: NetlistContract
+    connector: UsbEndpoint
+    phy: UsbEndpoint
+    path_map: UsbDataPathMap | None
+    declared_connector_references: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        assignments = pin_net_index(self.observed)
+        connector_references = connector_candidate_references(
+            self.observed,
+            self.declared_connector_references,
+        )
+        connector_endpoints = usb_endpoints(
+            connector_references,
+            self.observed,
+            assignments,
+            connector=True,
+            exact_net_identity=True,
+        )
+        connector_keys = {reference.casefold() for reference in connector_references}
+        phy_references = tuple(
+            reference
+            for reference in sorted(
+                self.observed.components, key=lambda item: (item.casefold(), item)
+            )
+            if reference.casefold() not in connector_keys and IC_REFERENCE.fullmatch(reference)
+        )
+        phy_endpoints = usb_endpoints(
+            phy_references,
+            self.observed,
+            assignments,
+            connector=False,
+            exact_net_identity=True,
+        )
+        if self.connector not in connector_endpoints or self.phy not in phy_endpoints:
+            raise ValueError("USB crossing endpoints must match their exact source netlist")
+        if (
+            self.connector.signal_family != "USB 2.0 data"
+            or self.phy.signal_family != "USB 2.0 data"
+            or self.connector.port_group != self.phy.port_group
+            or self.connector.positive_net != self.phy.negative_net
+            or self.connector.negative_net != self.phy.positive_net
+            or usb_data_path_map_covers_endpoint_pair(self.path_map, self.connector, self.phy)
+            or any(
+                usb_data_function_identity(net) is not None
+                for net in (self.connector.positive_net, self.connector.negative_net)
+            )
+        ):
+            raise ValueError("USB crossing source must match the rule's unmapped neutral-net case")
+
+
+def project_usb_peer_data_pair_crossing_evidence(
+    source: UsbPeerDataPairCrossingFindingEvidence,
+) -> CandidateEvidenceProjection:
+    """Project exact crossed USB endpoint evidence into stable report fields."""
+    connector = source.connector
+    phy = source.phy
+    evidence = {
+        "connector": (f"{connector.reference}: {connector.symbol}; {connector.footprint}",),
+        "phy": (f"{phy.reference}: {phy.symbol}; {phy.footprint}",),
+        "connector_positive_pins": connector.positive_pins,
+        "connector_positive_net": (connector.positive_net,),
+        "phy_negative_pins": phy.negative_pins,
+        "connector_negative_pins": connector.negative_pins,
+        "connector_negative_net": (connector.negative_net,),
+        "phy_positive_pins": phy.positive_pins,
+        "connector_reference_net": (connector.reference_net,),
+        "phy_reference_net": (phy.reference_net,),
+        "connector_port_group": (connector.port_group or "unindexed",),
+        "phy_port_group": (phy.port_group or "unindexed",),
+    }
+    return CandidateEvidenceProjection(
+        rule_id=_USB_PEER_DATA_PAIR_CROSSED,
+        evidence=evidence,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class UsbPeerDataPairCrossingCandidate(Candidate):
+    """USB pair-crossing prompt retaining its exact netlist and map inputs."""
+
+    source_evidence: UsbPeerDataPairCrossingFindingEvidence
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        source_evidence: UsbPeerDataPairCrossingFindingEvidence,
+        *,
+        subject: str,
+        message: str,
+    ) -> UsbPeerDataPairCrossingCandidate:
+        projection = project_usb_peer_data_pair_crossing_evidence(source_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_usb_peer_data_pair_crossing_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+            raise ValueError("USB data-pair fields must match their typed source projection")
 
 
 def _reference_component_observation(component: UsbPeerReferenceComponentObservation) -> str:

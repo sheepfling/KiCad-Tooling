@@ -6,9 +6,12 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 
 from .bus_signal_pairs import usb_data_function_identity
-from .casefold_mapping_lookup import casefolded_unique_index
 from .connector_identity import connector_candidate_references
-from .design_lint_types import Candidate
+from .design_lint_usb_peer_candidate_evidence import (
+    UsbPeerDataPairCrossingCandidate,
+    UsbPeerDataPairCrossingFindingEvidence,
+    usb_data_path_map_covers_endpoint_pair,
+)
 from .netlist_contract_models import NetlistContract
 from .usb_data_path_models import UsbDataPathMap
 from .usb_peer_endpoint_analysis import (
@@ -48,27 +51,11 @@ def _crossed_net_shunts(
     )
 
 
-def _mapped_pair(
-    path_map: UsbDataPathMap | None,
-    connector_reference: str,
-    phy_reference: str,
-    port_group: str | None,
-) -> bool:
-    if path_map is None:
-        return False
-    return any(
-        item.connector_reference.casefold() == connector_reference.casefold()
-        and item.phy_reference.casefold() == phy_reference.casefold()
-        and item.data_port_group == port_group
-        for item in path_map.interfaces
-    )
-
-
 def usb_peer_data_pair_crossing_candidates(
     observed: NetlistContract,
     path_map: UsbDataPathMap | None = None,
     declared_connector_references: tuple[str, ...] = (),
-) -> tuple[Candidate, ...]:
+) -> tuple[UsbPeerDataPairCrossingCandidate, ...]:
     """Find direct cross-polarity USB 2.0 connector-to-PHY assignments.
 
     This deliberately requires an exact two-line path, allowing only the
@@ -102,9 +89,7 @@ def usb_peer_data_pair_crossing_candidates(
         connector=False,
         exact_net_identity=True,
     )
-    symbols = casefolded_unique_index(observed.component_symbols)
-    components = casefolded_unique_index(observed.components)
-    findings: list[Candidate] = []
+    findings: list[UsbPeerDataPairCrossingCandidate] = []
 
     for connector in connectors:
         for phy in phys:
@@ -112,11 +97,10 @@ def usb_peer_data_pair_crossing_candidates(
                 connector.signal_family != "USB 2.0 data"
                 or phy.signal_family != "USB 2.0 data"
                 or connector.port_group != phy.port_group
-                or _mapped_pair(
+                or usb_data_path_map_covers_endpoint_pair(
                     path_map,
-                    connector.reference,
-                    phy.reference,
-                    connector.port_group,
+                    connector,
+                    phy,
                 )
                 or connector.positive_net != phy.negative_net
                 or connector.negative_net != phy.positive_net
@@ -154,19 +138,16 @@ def usb_peer_data_pair_crossing_candidates(
             ):
                 continue
 
-            connector_component = components.get(connector.reference.casefold())
-            phy_component = components.get(phy.reference.casefold())
-            connector_identity = (
-                f"{connector.reference}: {symbols.get(connector.reference.casefold(), connector.symbol)}; "
-                f"{connector_component.footprint if connector_component is not None else connector.footprint}"
-            )
-            phy_identity = (
-                f"{phy.reference}: {symbols.get(phy.reference.casefold(), phy.symbol)}; "
-                f"{phy_component.footprint if phy_component is not None else phy.footprint}"
+            source_evidence = UsbPeerDataPairCrossingFindingEvidence(
+                observed=observed,
+                connector=connector,
+                phy=phy,
+                path_map=path_map,
+                declared_connector_references=declared_connector_references,
             )
             findings.append(
-                Candidate(
-                    rule_id=RULE_ID,
+                UsbPeerDataPairCrossingCandidate.from_source_evidence(
+                    source_evidence,
                     subject=f"{connector.reference} / {phy.reference}: USB 2.0 data pair is crossed",
                     message=(
                         "The connector D+ pins share a native net with PHY D− pins, and connector "
@@ -174,20 +155,6 @@ def usb_peer_data_pair_crossing_candidates(
                         "intended path. Native function names identify a candidate; this check does "
                         "not verify physical routing or device behavior."
                     ),
-                    evidence={
-                        "connector": (connector_identity,),
-                        "phy": (phy_identity,),
-                        "connector_positive_pins": connector.positive_pins,
-                        "connector_positive_net": (connector.positive_net,),
-                        "phy_negative_pins": phy.negative_pins,
-                        "connector_negative_pins": connector.negative_pins,
-                        "connector_negative_net": (connector.negative_net,),
-                        "phy_positive_pins": phy.positive_pins,
-                        "connector_reference_net": (connector.reference_net,),
-                        "phy_reference_net": (phy.reference_net,),
-                        "connector_port_group": (connector.port_group or "unindexed",),
-                        "phy_port_group": (phy.port_group or "unindexed",),
-                    },
                 )
             )
 

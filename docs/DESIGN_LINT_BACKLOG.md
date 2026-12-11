@@ -1265,9 +1265,10 @@ standalone parity work when it closes a demonstrated feature regression.
   netlist/ERC exports on digest-pinned KiCad 10.0.0 and 10.0.5 are registered.
   Findings preserve the exact netlist, fitted reference, identity evidence,
   A/B pin functions, inventory membership, and unique assignments before
-  projecting their report fields. Function and identity text do not prove the
-  exact part pinout or project intent; the schematic check does not establish
-  routed copper or physical continuity.
+  projecting their report fields.
+  Function and identity text do not prove the exact part pinout or project
+  intent; the schematic check does not establish routed copper or physical
+  continuity.
 - **LINT-255 USB-C connector CC1/CC2 pins assigned to the same net:** The
   default-review heuristic requires a fitted connector candidate, exactly one
   recognized CC1 and CC2 function, a complete native pin inventory, and one
@@ -13537,8 +13538,8 @@ control are documented in the
   native CAN/FDCAN function, unique net assignment, and conflicting label
   role. The report fields are projected from that validated source record;
   constructing a candidate rejects changed pin, assignment, label, or channel
-  evidence. This strengthens reproducibility without changing the rule's opt-in
-  default or treating label conventions as an electrical requirement.
+  evidence. This strengthens reproducibility without changing the rule's opt-in default
+  or treating label conventions as an electrical requirement.
 - **Fixtures:** Tooling-owned synthetic schematics contain crossed labels and
   a matching control using passive pin types. Native netlist and ERC exports
   are repeated on digest-pinned KiCad 10.0.0 and 10.0.5 images. The fault
@@ -19446,9 +19447,6 @@ acceptance threads while new lint features proceed:
   matching, and source-matched map comparison use exact native net names.
   Case-only-distinct A/B nets remain reviewable; connector contacts on case
   variants of other nets do not match the endpoint pair.
-- **Verification (local, 2026-12-10):** Eight focused synthetic tests passed.
-  The 344-test rule and integrity gate passed, including digest-pinned native
-  fault/control exports on KiCad 10.0.0 and 10.0.5.
 - **Selection:** `.venv/bin/python -I -m pytest -q
   tests/test_rs485_generic_connector_pair_review.py -m 'design_lint and
   interface_lint and design_lint_rule(rule_id="bus.rs485_generic_connector_pair_review")'`.
@@ -21018,7 +21016,8 @@ acceptance threads while new lint features proceed:
   passed 12 tests; rule-selector and fixture-reachability architecture tests
   passed 10; package asset coverage passed 58; project-aware Pyright reported
   0 diagnostics and Ruff check/format passed. The exact native fixture lane
-  passed on both pinned versions (1 test). Hosted tag acceptance is pending.
+  passed on both pinned versions (1 test). Hosted tag acceptance passed on
+  `v0.5.3rc1151` (run `48717897257`).
 
 #### LINT-375 — Bind serial endpoint-role reviews to typed native evidence
 
@@ -21047,6 +21046,37 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_SERIAL_ENDPOINT_ROLE_COLLISION_FIXTURES=1`.
 - **Verification (local, 2026-12-10):** The focused rule and owner selection
   passed 6 tests; package asset coverage passed 58; Ruff check and format
+  passed. Exact native fault/control exports passed both pinned versions (2
+  tests). Hosted tag acceptance passed on `v0.5.3rc1152` (run `48719106994`).
+
+#### LINT-376 — Bind USB peer pair-crossing findings to typed native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the active default-review
+  `bus.usb_peer_data_pair_crossed` heuristic. Its predicate, disposition, and
+  report fields are unchanged.
+- **Gap:** The rule assembled report fields directly from local endpoint values,
+  without retaining a typed record that tied the connector, PHY, and optional
+  authored data-path map back to the exact native netlist.
+- **Change:** An interface-owned evidence record re-resolves both endpoints and
+  validates their complete pin inventories, assigned nets, matching port group,
+  crossed D+/D− roles, neutral net names, and map exclusion. Candidate fields
+  project from that record; detached endpoint assignments and edited report
+  fields are rejected.
+- **Fault and controls:** The synthetic crossed pair with neutral route names
+  remains one REVIEW finding. Correct pair assignments, explicit USB polarity
+  labels, case-only-distinct nets, ambiguous inventories, a mapped endpoint
+  pair, and unrelated signal-net branches remain controls.
+- **Evidence boundary:** Tooling-owned synthetic schematics are exported twice
+  through digest-pinned KiCad 10.0.0 and 10.0.5 Docker images. Native functions
+  and netlist assignments do not prove authoritative part pinout, routed PCB
+  copper, or physical continuity.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_usb_peer_data_pair_crossing.py
+  tests/test_design_lint_architecture_usb_peer_candidate_evidence.py -m
+  'design_lint_rule(rule_id="bus.usb_peer_data_pair_crossed") or architecture'`.
+  The exact native lane uses `KICAD_RUN_NATIVE_USB_DATA_POLARITY_FIXTURES=1`.
+- **Verification (local, 2026-12-10):** The focused rule and owner selection
+  passed 12 tests; package asset coverage passed 58; Ruff and strict Pyright
   passed. Exact native fault/control exports passed both pinned versions (2
   tests). Hosted tag acceptance is pending.
 

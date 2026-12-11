@@ -6272,7 +6272,11 @@
         "kicad_tooling/hwrepo/usb_peer_reference_types.py#UsbPeerPinNetIndex",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
         "kicad_tooling/hwrepo/usb_peer_path_analysis.py#d_designated_shunt_branches",
-        "kicad_tooling/hwrepo/design_lint_peer_candidates.py#peer_candidates"
+        "kicad_tooling/hwrepo/design_lint_peer_candidates.py#peer_candidates",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_candidate_evidence.py#UsbPeerDataPairCrossingFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_candidate_evidence.py#UsbPeerDataPairCrossingCandidate",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_candidate_evidence.py#project_usb_peer_data_pair_crossing_evidence",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_candidate_evidence.py#usb_data_path_map_covers_endpoint_pair"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/usb_peer_data_crossing.py#usb_peer_data_pair_crossing_candidates"

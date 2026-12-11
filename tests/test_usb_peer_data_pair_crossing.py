@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_usb_peer_candidate_evidence import (
+    UsbPeerDataPairCrossingCandidate,
+    project_usb_peer_data_pair_crossing_evidence,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -41,6 +47,7 @@ def test_neutral_usb_data_nets_with_crossed_endpoint_functions_are_reviewed() ->
     report = evaluate("synthetic-usb-pair-crossing", coach(observed), DesignLintPolicy())
 
     finding = next(item for item in report.findings if item.rule_id == RULE_ID)
+    candidate = next(item for item in _findings(observed))
     assert report.status == "REVIEW"
     assert finding.mode == "review"
     assert finding.subject == "J1 / U1: USB 2.0 data pair is crossed"
@@ -49,6 +56,14 @@ def test_neutral_usb_data_nets_with_crossed_endpoint_functions_are_reviewed() ->
     assert finding.evidence["phy_negative_pins"] == ("U1.2",)
     assert finding.evidence["connector_negative_pins"] == ("J1.2",)
     assert finding.evidence["phy_positive_pins"] == ("U1.1",)
+    assert isinstance(candidate, UsbPeerDataPairCrossingCandidate)
+    assert candidate.source_evidence.observed is observed
+    assert candidate.source_evidence.connector.reference == "J1"
+    assert candidate.source_evidence.phy.reference == "U1"
+    assert (
+        project_usb_peer_data_pair_crossing_evidence(candidate.source_evidence).evidence
+        == candidate.evidence
+    )
     assert not any(
         item.rule_id == "bus.usb_data_polarity_label_mismatch" for item in report.findings
     )
@@ -79,6 +94,20 @@ def test_correct_data_pair_and_explicit_polarity_labels_are_left_to_other_checks
         item.rule_id == "bus.usb_data_polarity_label_mismatch"
         for item in candidates(explicitly_labelled)
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_crossing_candidate_rejects_detached_source_and_report_fields() -> None:
+    candidate = next(iter(_findings(usb_data_pair_crossing_netlist())))
+    assert isinstance(candidate, UsbPeerDataPairCrossingCandidate)
+
+    with pytest.raises(ValueError, match="exact source netlist"):
+        replace(
+            candidate.source_evidence,
+            connector=replace(candidate.source_evidence.connector, positive_net="UNBOUND"),
+        )
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={"connector": ("J9: detached",)})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

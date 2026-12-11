@@ -45,6 +45,7 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py",
         "kicad_tooling/hwrepo/serial_endpoint_role_collision.py",
         "kicad_tooling/hwrepo/design_lint_serial_peer_candidate_evidence.py",
+        "kicad_tooling/hwrepo/design_lint_usb_peer_candidate_evidence.py",
         "kicad_tooling/hwrepo/mcp_workflow_design_lint.py",
         "kicad_tooling/hwrepo/design_lint_usb_c_same_net_candidates.py",
         "kicad_tooling/ci_hosted_usb_c_cc_same_net.py",
