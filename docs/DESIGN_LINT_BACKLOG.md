@@ -736,6 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-397 in progress (2026-12-11) — Make design-lint policy states
+  explicit:** Document who owns rule maturity, project overrides, evidence
+  availability, finding disposition, report status, and reconciliation, then
+  exercise exact-ignore/off precedence and blocked-evidence status precedence
+  in a focused synthetic pytest module. This adds regression clarity without
+  changing rule behavior.
 - **LINT-396 complete (2026-12-11) — Verify project-derived USB-C
   protection scope provenance:** Exercise the typed scope from an actual
   synthetic project electrical-contract file, including the no-contract
@@ -21451,6 +21457,32 @@ acceptance threads while new lint features proceed:
   lane. Hosted acceptance passed on `v0.5.3rc1176` (run `48781273067`), including
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
+
+#### LINT-397 — Make design-lint policy states explicit
+
+- **Priority and status:** P0 configuration and report-policy regression; in
+  progress. It adds no detection rule and changes no policy behavior.
+- **Gap:** Rule maturity, catalog defaults, project overrides, evidence
+  coverage, candidate dispositions, top-level report status, and
+  reconciliation have distinct owners. Their precedence was documented across
+  separate modules and tests, making it easy to conflate `off`, exact ignore,
+  review, blocking findings, and unusable required evidence.
+- **Change:** Add a [contributor-facing state reference](DESIGN_LINT_POLICY_STATES.md)
+  and focused regressions for exact-ignore suppression of an open `block`
+  finding, `off` taking precedence when an exact ignore also exists, and
+  report-gating `BLOCKED` coverage taking precedence over an open blocking
+  finding. Existing suites remain the source of truth for stale ignores,
+  `REVIEW`/`FAIL` summaries, reconciliation, and non-authorizing reports.
+- **Boundary:** This clarifies and guards existing behavior; it does not
+  strengthen a heuristic into an electrical contract, turn an ignore into
+  coverage, or authorize a build. Catalog maturity remains independent of a
+  project's selected mode.
+- **Selection:** The focused selection is
+  `tests/test_design_lint_policy.py -m 'design_lint'`. It uses synthetic
+  reports only and requires no native KiCad export.
+- **Verification (local, 2026-12-11):** The focused policy module passed 5
+  tests. Markdown validation passed for
+  `docs/DESIGN_LINT_POLICY_STATES.md`; hosted tag acceptance is pending.
 
 #### LINT-396 — Verify project-derived USB-C protection scope provenance
 

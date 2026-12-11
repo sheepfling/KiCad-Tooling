@@ -25,6 +25,8 @@ For reviewed connector power, ground, and other pin relationships, see the
 [connector pin review workflow](docs/CONNECTOR_PIN_REVIEW.md).
 For reviewable pattern warnings, exact ignores, and per-project rule modes,
 see [design lint](docs/DESIGN_LINT.md).
+For the separate policy, evidence, disposition, report, and reconciliation
+states, see [design-lint policy states](docs/DESIGN_LINT_POLICY_STATES.md).
 For the planned lint and heuristic work, priorities, and completion evidence,
 see the [design lint backlog](docs/DESIGN_LINT_BACKLOG.md).
 For the product architecture, feature-development path, and staged reorganization, see the
