@@ -5,6 +5,10 @@ from __future__ import annotations
 from .can_signal_functions import can_signal_role_and_channel
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_can_tx_rx_candidate_evidence import (
+    CanTxRxLabelMismatchCandidate,
+    CanTxRxLabelMismatchEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 
@@ -61,9 +65,22 @@ def can_tx_rx_label_mismatch_candidates(
 
         pin_direction = pin_role[0].upper()
         net_direction = net_role[0].upper()
+        native_reference = next(
+            current for current in observed.components if current.casefold() == reference.casefold()
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            CanTxRxLabelMismatchCandidate.from_source_evidence(
+                CanTxRxLabelMismatchEvidence(
+                    observed=observed,
+                    reference=native_reference,
+                    pin=pin,
+                    pin_function=function,
+                    pin_role=pin_role[0],
+                    pin_channel=pin_role[1],
+                    net=net,
+                    net_role=net_role[0],
+                    net_channel=net_role[1],
+                ),
                 subject=f"{pin}: {function} on {net}",
                 message=(
                     f"Explicit CAN/FDCAN pin function indicates {pin_direction}, but the net "
@@ -71,15 +88,6 @@ def can_tx_rx_label_mismatch_candidates(
                     "naming convention; labels alone do not establish required direction "
                     "or topology."
                 ),
-                evidence={
-                    "pin": (pin,),
-                    "pin_function": (function,),
-                    "pin_role": (pin_role[0],),
-                    "pin_channel": (pin_role[1],),
-                    "net": (net,),
-                    "net_role": (net_role[0],),
-                    "net_channel": (net_role[1],),
-                },
             )
         )
     return tuple(findings)

@@ -13500,6 +13500,13 @@ control are documented in the
   map, transceiver behavior, firmware configuration, PCB copper, or off-board
   wiring. DNP, open, multiply assigned, or inventory-inconsistent pins are
   skipped.
+- **Typed source evidence (2026-12-10):** Each candidate retains the exact
+  `NetlistContract` that established the fitted IC, complete pin inventory,
+  native CAN/FDCAN function, unique net assignment, and conflicting label
+  role. The report fields are projected from that validated source record;
+  constructing a candidate rejects changed pin, assignment, label, or channel
+  evidence. This strengthens reproducibility without changing the rule's opt-in
+  default or treating label conventions as an electrical requirement.
 - **Fixtures:** Tooling-owned synthetic schematics contain crossed labels and
   a matching control using passive pin types. Native netlist and ERC exports
   are repeated on digest-pinned KiCad 10.0.0 and 10.0.5 images. The fault

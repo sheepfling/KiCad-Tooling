@@ -4,13 +4,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .can_signal_functions import can_channel_label, can_signal_role_and_channel
+from .can_signal_functions import (
+    CanSignalRole,
+    can_channel_label,
+    can_signal_role_and_channel,
+)
 from .component_references import is_integrated_circuit_reference
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 
 CAN_TX_RX_SAME_NET_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_same_net"
+CAN_TX_RX_LABEL_MISMATCH_RULE_ID: DesignLintRuleId = "bus.can_tx_rx_label_mismatch"
 
 
 def _current_reference(observed: NetlistContract, reference: str) -> str:
@@ -98,7 +103,10 @@ class CanTxRxSameNetEvidence:
             if _electrical_type(self.observed, endpoint.pin) != endpoint.electrical_type:
                 raise ValueError("CAN TX/RX electrical type must match its current native pin")
 
-        roles: dict[str, set[tuple[str, str, str, str]]] = {"tx": set(), "rx": set()}
+        roles: dict[CanSignalRole, set[tuple[str, str, str, str]]] = {
+            "tx": set(),
+            "rx": set(),
+        }
         for pin, function in self.observed.pin_functions.items():
             pin_reference, separator, number = pin.rpartition(".")
             if not separator or pin_reference.casefold() != reference.casefold():
@@ -177,3 +185,104 @@ class CanTxRxSameNetCandidate(Candidate):
         projection = project_can_tx_rx_same_net_evidence(self.source_evidence)
         if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
             raise ValueError("CAN TX/RX fields must match their typed source projection")
+
+
+@dataclass(frozen=True, slots=True)
+class CanTxRxLabelMismatchEvidence:
+    """One CAN/FDCAN native pin whose assigned net label states the opposite role."""
+
+    observed: NetlistContract
+    reference: str
+    pin: str
+    pin_function: str
+    pin_role: CanSignalRole
+    pin_channel: str
+    net: str
+    net_role: CanSignalRole
+    net_channel: str
+
+    def __post_init__(self) -> None:
+        reference = _current_reference(self.observed, self.reference)
+        if reference != self.reference:
+            raise ValueError("CAN label evidence must preserve the native reference spelling")
+
+        pin_reference, separator, number = self.pin.rpartition(".")
+        inventories = tuple(
+            numbers
+            for current_reference, numbers in self.observed.component_pin_numbers.items()
+            if current_reference.casefold() == reference.casefold()
+        )
+        if (
+            not separator
+            or not number
+            or pin_reference.casefold() != reference.casefold()
+            or len(inventories) != 1
+            or number.casefold() not in {item.casefold() for item in inventories[0]}
+        ):
+            raise ValueError("CAN label evidence pin must belong to the current native inventory")
+
+        functions = tuple(
+            (current_pin, function)
+            for current_pin, function in self.observed.pin_functions.items()
+            if current_pin.casefold() == self.pin.casefold()
+        )
+        if len(functions) != 1 or functions[0] != (self.pin, self.pin_function):
+            raise ValueError("CAN label evidence must match one exact current pin function")
+        if can_signal_role_and_channel(self.pin_function) != (self.pin_role, self.pin_channel):
+            raise ValueError("CAN pin role and channel must match the current native function")
+        if _assignments(self.observed, self.pin) != frozenset((self.net,)):
+            raise ValueError("CAN label evidence must match one exact current net assignment")
+        if can_signal_role_and_channel(self.net) != (self.net_role, self.net_channel):
+            raise ValueError("CAN net role and channel must match the current native net label")
+        if self.pin_channel != self.net_channel:
+            raise ValueError("CAN pin and net labels must identify the same channel")
+        if self.pin_role == self.net_role:
+            raise ValueError("CAN label evidence requires opposite pin and net roles")
+
+
+def project_can_tx_rx_label_mismatch_evidence(
+    source: CanTxRxLabelMismatchEvidence,
+) -> CandidateEvidenceProjection:
+    """Project the source-checked CAN role contradiction into stable report fields."""
+    return CandidateEvidenceProjection(
+        rule_id=CAN_TX_RX_LABEL_MISMATCH_RULE_ID,
+        evidence={
+            "pin": (source.pin,),
+            "pin_function": (source.pin_function,),
+            "pin_role": (source.pin_role,),
+            "pin_channel": (source.pin_channel,),
+            "net": (source.net,),
+            "net_role": (source.net_role,),
+            "net_channel": (source.net_channel,),
+        },
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CanTxRxLabelMismatchCandidate(Candidate):
+    """Candidate that retains the native source behind its role mismatch."""
+
+    source_evidence: CanTxRxLabelMismatchEvidence
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        source_evidence: CanTxRxLabelMismatchEvidence,
+        *,
+        subject: str,
+        message: str,
+    ) -> CanTxRxLabelMismatchCandidate:
+        projection = project_can_tx_rx_label_mismatch_evidence(source_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_can_tx_rx_label_mismatch_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+            raise ValueError("CAN label fields must match their typed source projection")

@@ -7364,7 +7364,8 @@
         "tests.test_can_tx_rx_label_mismatch_native_fixture_lane.test_native_can_tx_rx_label_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_can_tx_rx_label_mismatch.test_findings_are_order_stable_and_correction_clears_them"
+        "tests.test_can_tx_rx_label_mismatch.test_findings_are_order_stable_and_correction_clears_them",
+        "tests.test_design_lint_architecture_can_tx_rx_label_mismatch_candidate_evidence.test_candidate_retains_and_revalidates_the_exact_source_projection"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_CAN_TX_RX_LABEL_MISMATCH_FIXTURES"
@@ -7374,7 +7375,10 @@
         "kicad_tooling/hwrepo/can_signal_functions.py#can_signal_role_and_channel",
         "kicad_tooling/hwrepo/casefold_mapping_lookup.py#lookup_unique_casefold",
         "kicad_tooling/hwrepo/component_references.py#is_integrated_circuit_reference",
-        "kicad_tooling/hwrepo/design_lint_can_candidates.py#can_candidates"
+        "kicad_tooling/hwrepo/design_lint_can_candidates.py#can_candidates",
+        "kicad_tooling/hwrepo/design_lint_can_tx_rx_candidate_evidence.py#CanTxRxLabelMismatchEvidence",
+        "kicad_tooling/hwrepo/design_lint_can_tx_rx_candidate_evidence.py#CanTxRxLabelMismatchCandidate",
+        "kicad_tooling/hwrepo/design_lint_can_tx_rx_candidate_evidence.py#project_can_tx_rx_label_mismatch_evidence"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/can_tx_rx_label_mismatch.py#can_tx_rx_label_mismatch_candidates"
