@@ -736,13 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-386 in progress — Bind RS-485 open-pair reviews to their captured
-  netlist:** The existing open data-role and A/B line-role candidates are being
-  bound to typed evidence that rechecks fitted identity, complete native pin
-  inventory, exact role pairing, and the assigned member's source net. Their
-  OFF/REVIEW defaults and candidate predicates remain unchanged. Focused
-  synthetic fault/control and CLI/MCP parity tests pass; exact-version Docker
-  acceptance is pending.
+- **LINT-386 complete (2026-12-11) — Bind RS-485 open-pair reviews to their
+  captured netlist:** Both the OFF-by-default data-role prompt and default-
+  REVIEW A/B line prompt now retain typed evidence that rechecks fitted
+  identity, complete native pin inventory, exact role pairing, and the assigned
+  member's source net. Predicates and policy defaults are unchanged. Local
+  Docker fault/control exports passed on KiCad 10.0.0 and 10.0.5; hosted tag
+  acceptance passed on `v0.5.3rc1169` (run `48763586108`).
 - **LINT-385 complete (2026-12-11) — Bind USB-C VBUS capacitor reviews to
   their source:** The existing REVIEW candidate retains the normalized native
   netlist and authored USB-C port scope that produced its capacitor-absence
@@ -21171,6 +21171,46 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-386 — Bind RS-485 open-pair reviews to their captured netlist
+
+- **Priority and status:** P1 source-evidence hardening for
+  `bus.rs485_unconnected_data_pin` (default OFF) and
+  `bus.rs485_unconnected_line_pin` (default REVIEW). Their candidate predicates
+  and default policy remain unchanged.
+- **Gap:** Each candidate previously carried projected pair pins, roles, and
+  the assigned net without retaining the normalized `NetlistContract` that
+  supported fitted identity, complete function inventory, and exact role
+  assignments. Later source mutation or a detached pair member was not tied to
+  the original scan.
+- **Change:** The interfaces evidence owner now captures the netlist and
+  validates current fitted IC identity, unique complete native pin inventory,
+  exactly one recognized D/R or A/B pair, current pin-function roles, open-pin
+  state, and the exact assigned net for the paired pin. Both rule owners
+  construct candidates through this shared typed projection. Catalog metadata
+  names the evidence owner and stale-source regressions.
+- **Fault and controls:** Existing synthetic open-data and open-line cases keep
+  their report fields; connected, unsupported identity, DNP, incomplete,
+  duplicate, ambiguous, and multi-net cases remain quiet. New regressions reject
+  stale netlists and a paired net detached from the source. Dedicated CLI/MCP
+  parity tests cover both rules. Source-hashed synthetic fault/control
+  schematics repeat exports on digest-pinned KiCad 10.0.0 and 10.0.5.
+- **Evidence boundary:** These rules compare normalized schematic net
+  assignments and pin-function metadata. They do not establish the required
+  interface, intentional one-way operation, approved topology, PCB copper,
+  external wiring, or physical continuity. Data-role findings remain OFF by
+  default; A/B line findings remain REVIEW by default.
+- **Selection:** The focused tag `v0.5.3rc1169` declares both
+  `KICAD_RUN_NATIVE_RS485_UNCONNECTED_DATA_PIN_FIXTURES` and
+  `KICAD_RUN_NATIVE_RS485_UNCONNECTED_LINE_PIN_FIXTURES`, and scopes pytest to
+  the RS-485 rule, evidence, parity, and native fixture modules.
+- **Verification (local and hosted, 2026-12-11):** The focused rule/evidence/
+  parity selection passed 34 tests; catalog, marker, reachability, and package
+  checks passed 14. All four digest-pinned Docker fault/control exports passed
+  across KiCad 10.0.0 and 10.0.5. Ruff, rumdl, strict full-package Pyright,
+  catalog JSON, and diff checks passed. Hosted tag acceptance passed on
+  `v0.5.3rc1169` (run `48763586108`), including scoped CI, wheel and sdist
+  builds, installed-wheel checks, and the external project rehearsal.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
