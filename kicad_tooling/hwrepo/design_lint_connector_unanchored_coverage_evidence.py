@@ -99,11 +99,12 @@ def _validate_current_unanchored_coverage_evidence(
     coverage = source.coverage
     if coverage is not None and coverage.status not in INCOMPLETE_COVERAGE_STATUSES:
         raise ValueError("Unanchored coverage evidence requires absent or incomplete coverage")
-    references, _ = validate_current_unanchored_peer_contacts(
+    contacts = validate_current_unanchored_peer_contacts(
         scan=source.scan,
         divergences=source.divergences,
         partial_opens=source.partial_opens,
     )
+    references = contacts.unanchored_references
     entries = connector_coverage_entries_by_reference(coverage)
     if not unanchored_coverage_needs_review(references, coverage, entries):
         raise ValueError("Unanchored coverage cohort is outside the rule's reviewable scope")

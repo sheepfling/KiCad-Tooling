@@ -94,11 +94,13 @@ def _validate_current_unanchored_scope_evidence(
         or coverage.interface_catalog_sha256 is None
     ):
         raise ValueError("Unanchored peer scope requires complete reviewed connector coverage")
-    references, group_references = validate_current_unanchored_peer_contacts(
+    contacts = validate_current_unanchored_peer_contacts(
         scan=evidence.scan,
         divergences=evidence.divergences,
         partial_opens=(),
     )
+    references = contacts.unanchored_references
+    group_references = contacts.current_group_references
     if tuple(reference.casefold() for reference in references) != tuple(
         reference.casefold() for reference in group_references
     ):

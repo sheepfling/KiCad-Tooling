@@ -19,6 +19,10 @@ from kicad_tooling.hwrepo.design_lint_connector_unanchored_assignment_evidence i
     ConnectorUnanchoredAssignmentCandidate,
     project_connector_unanchored_assignment_evidence,
 )
+from kicad_tooling.hwrepo.design_lint_connector_unanchored_source_evidence import (
+    CurrentUnanchoredPeerContacts,
+    validate_current_unanchored_peer_contacts,
+)
 from tests.connector_footprint_peer_support import peer_netlist
 from tests.connector_peer_unanchored_scope_support import PEER_GROUP, reviewed_coverage
 
@@ -58,6 +62,20 @@ def test_reviewed_assignment_candidate_retains_current_scan_and_coverage() -> No
     )
     assert candidate.evidence["assignments"] == ("J1.1=PORT_A", "J2.1=PORT_B")
     assert candidate.evidence["peer_assignment_group"] == (PEER_GROUP,)
+
+
+def test_current_unanchored_contact_validation_names_selected_and_full_cohorts() -> None:
+    source = _candidate().source_evidence
+    contacts = validate_current_unanchored_peer_contacts(
+        scan=source.scan,
+        divergences=(source.divergence,),
+        partial_opens=(),
+        expected_peer_assignment_group=PEER_GROUP,
+    )
+
+    assert isinstance(contacts, CurrentUnanchoredPeerContacts)
+    assert contacts.unanchored_references == ("J1", "J2")
+    assert contacts.current_group_references == ("J1", "J2")
 
 
 def test_reviewed_assignment_evidence_rejects_mappings_stale_for_changed_netlist() -> None:

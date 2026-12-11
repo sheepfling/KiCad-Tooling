@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .connector_comparison_scope_types import connector_comparison_scopes_by_reference
 from .connector_footprint_peer_anchors import connector_footprint_peer_common_anchor_pin_numbers
 from .connector_footprint_peer_assignments import (
@@ -19,6 +21,14 @@ from .connector_footprint_peer_pin_types import (
 )
 from .connector_identity import native_pin_metadata_is_missing, pin_function_is_generic
 from .netlist_pin_assignments import netlist_pin_net_index
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentUnanchoredPeerContacts:
+    """Validated selected contacts and their complete current alias group."""
+
+    unanchored_references: tuple[str, ...]
+    current_group_references: tuple[str, ...]
 
 
 def connector_footprint_peer_unanchored_references(
@@ -53,7 +63,7 @@ def validate_current_unanchored_peer_contacts(
     divergences: tuple[ConnectorFootprintPeerPinDivergence, ...],
     partial_opens: tuple[ConnectorFootprintPeerPinOpenOutlier, ...],
     expected_peer_assignment_group: str | None = None,
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
+) -> CurrentUnanchoredPeerContacts:
     """Recheck one generic unanchored cohort against its current native source."""
     observed = scan.source.observed
     items = (*divergences, *partial_opens)
@@ -208,4 +218,7 @@ def validate_current_unanchored_peer_contacts(
         if anchors:
             raise ValueError("Unanchored peer contacts must have no current common anchor")
 
-    return references, group.references
+    return CurrentUnanchoredPeerContacts(
+        unanchored_references=references,
+        current_group_references=group.references,
+    )

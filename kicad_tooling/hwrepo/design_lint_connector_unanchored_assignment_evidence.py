@@ -63,12 +63,13 @@ def _validate_current_unanchored_assignment_evidence(
     if not item.peer_assignment_group or not item.peer_assignment_basis:
         raise ValueError("Unanchored assignment evidence requires a reviewed peer group and basis")
 
-    references, _ = validate_current_unanchored_peer_contacts(
+    contacts = validate_current_unanchored_peer_contacts(
         scan=scan,
         divergences=(item,),
         partial_opens=(),
         expected_peer_assignment_group=item.peer_assignment_group,
     )
+    references = contacts.unanchored_references
     partitions = partition_peer_assignments(item.assignments, current_peer_groups)
     if (
         len(partitions) != 1
