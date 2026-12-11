@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 from types import MappingProxyType
 
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
 from kicad_tooling.hwrepo.design_lint_types import Candidate
+from kicad_tooling.hwrepo.design_lint_usb_c_superspeed_lane_candidate_evidence import (
+    UsbCSuperspeedLaneMismatchCandidate,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -103,6 +107,17 @@ def test_cross_lane_labels_are_localized_against_native_connector_functions() ->
         "net_lane": ("USB SuperSpeed TX lane 2",),
         "net_side": ("positive",),
     }
+    assert isinstance(findings[0], UsbCSuperspeedLaneMismatchCandidate)
+    assert findings[0].source_evidence.observed is source
+    assert findings[0].source_evidence.pin == "J1.1"
+    assert findings[0].source_evidence.net == "USB_TX2_P"
+    with pytest.raises(ValueError, match="unique native net"):
+        replace(findings[0].source_evidence, net="USB_TX1_P")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(
+            findings[0],
+            evidence={**findings[0].evidence, "net": ("USB_TX1_P",)},
+        )
     assert not any(
         item.rule_id == "bus.complementary_pair_assignment" for item in candidates(source)
     )

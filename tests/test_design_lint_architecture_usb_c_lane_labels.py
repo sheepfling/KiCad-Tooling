@@ -40,5 +40,10 @@ def test_usb_c_superspeed_lane_label_rule_uses_a_focused_predicate_owner() -> No
         "kicad_tooling/hwrepo/component_references.py#is_integrated_circuit_reference"
         in rule.implementation_refs
     )
+    evidence_owner = "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py"
+    assert f"{evidence_owner}#UsbCSuperspeedLaneMismatchEvidence" in rule.implementation_refs
+    assert f"{evidence_owner}#UsbCSuperspeedLaneMismatchCandidate" in rule.implementation_refs
+    assert f"{evidence_owner}#project_usb_c_superspeed_lane_evidence" in rule.implementation_refs
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(HWREPO / "design_lint_usb_c_superspeed_lane_candidate_evidence.py") < 500
     assert line_count(HWREPO / "bus_signal_pairs.py") < IMPLEMENTATION_MAX_LINES

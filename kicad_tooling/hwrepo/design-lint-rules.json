@@ -6215,6 +6215,11 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_c_superspeed_lane_labels.py#usb_c_superspeed_lane_label_mismatch_candidates",
+        "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py#UsbCSuperspeedLaneMismatchEvidence",
+        "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py#UsbCSuperspeedLaneMismatchCandidate",
+        "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py#project_usb_c_superspeed_lane_evidence",
+        "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py#usb_superspeed_pin_function_role",
+        "kicad_tooling/hwrepo/design_lint_usb_c_superspeed_lane_candidate_evidence.py#usb_superspeed_net_label_role",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#complementary_pin_function_key",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_c_superspeed_lane_function_role",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_ic_superspeed_lane_function_role",

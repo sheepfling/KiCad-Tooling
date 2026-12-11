@@ -736,6 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-374 locally verified — Bind USB SuperSpeed lane-label reviews to
+  typed native evidence (2026-12-10):** The existing REVIEW rule now retains
+  its exact source pin function, unique net assignment, and lane-label role in
+  a typed record. Both a changed source assignment and independently edited
+  report evidence are rejected. Predicate and policy defaults are unchanged.
+  Local fault/control, architecture, package, Pyright, and digest-pinned native
+  checks pass; the pushed tag's hosted acceptance is pending.
 - **LINT-373 complete — Carry standalone named connector supply-pin review
   through verify and CI (2026-12-10):** A single connector with an open VBUS
   contact now has a focused verify/CI fault and assigned-pin control. Both
@@ -20979,6 +20986,38 @@ acceptance threads while new lint features proceed:
   passed 2; catalog fixture and reachability tests passed 4; marker and rule
   selector architecture checks passed 19 with 1 deselected; Ruff check and
   format passed. Exact native
+#### LINT-374 — Bind USB SuperSpeed lane-label reviews to typed native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  `bus.usb_c_superspeed_lane_label_mismatch` REVIEW heuristic. Its matching
+  criteria, default disposition, and report fields are unchanged.
+- **Gap:** The rule assembled evidence directly from local pin/net role values,
+  so the finding did not retain a typed record that independently checked the
+  native pin function, fitted endpoint, unique net assignment, and label role.
+- **Change:** A focused interface-owned evidence type rechecks those facts
+  against the `NetlistContract`. The candidate projects its report evidence
+  from that type; a stale net assignment or edited report field is rejected.
+- **Fault and controls:** The existing swapped SuperSpeed TX lane labels remain
+  REVIEW findings. Correct labels, ambiguous labels, DNP endpoints, and
+  unassigned or multiply assigned pins remain quiet. A direct mutation test
+  confirms that stale native assignment evidence and an independently edited
+  candidate report are rejected.
+- **Evidence boundary:** The exact native complementary-pair fixture exports
+  repeat on digest-pinned KiCad 10.0.0 and 10.0.5. Label/function mismatch is
+  a review cue; it does not prove the actual connector pinout, routed lane
+  topology, PCB copper, or physical continuity.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_usb_c_superspeed_lane_labels.py
+  tests/test_design_lint_architecture_usb_c_lane_labels.py -m
+  'design_lint_rule(rule_id="bus.usb_c_superspeed_lane_label_mismatch") or architecture'`.
+  The exact native test uses
+  `KICAD_RUN_NATIVE_COMPLEMENTARY_PAIR_FIXTURES=1`.
+- **Verification (local, 2026-12-10):** The focused rule and owner selection
+  passed 12 tests; rule-selector and fixture-reachability architecture tests
+  passed 10; package asset coverage passed 58; project-aware Pyright reported
+  0 diagnostics and Ruff check/format passed. The exact native fixture lane
+  passed on both pinned versions (1 test). Hosted tag acceptance is pending.
+
   fault/control exports passed both pinned versions (2 tests).
 
 ## Completion and release gate
