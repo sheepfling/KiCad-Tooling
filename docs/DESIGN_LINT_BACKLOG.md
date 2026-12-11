@@ -736,9 +736,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-395 in progress (2026-12-11) — Pass existing USB-C protection
+- **LINT-396 in progress (2026-12-11) — Verify project-derived USB-C
+  protection scope provenance:** Exercise the typed scope from an actual
+  synthetic project electrical-contract file, including the no-contract control.
+- **LINT-395 complete (2026-12-11) — Pass existing USB-C protection
   coverage as one typed source scope:** Keep the handled-pin map and its
   electrical-contract path/digest bound together at the coverage service.
+  Hosted acceptance passed on `v0.5.3rc1180` (run `48819563111`), including
+  the focused explicit-path selection and installed-wheel rehearsal.
 - **LINT-394 complete (2026-12-11) — Bind PCB via-under-body reviews to
   native outline evidence:** Retain the exact board snapshot and project scope
   behind missing-hull and via-overlap candidates. Hosted acceptance passed on
@@ -21444,6 +21449,29 @@ acceptance threads while new lint features proceed:
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
 
+#### LINT-396 — Verify project-derived USB-C protection scope provenance
+
+- **Priority and status:** P0 regression closure for source-bound project
+  integration. It adds no analyzer behavior or lint finding.
+- **Gap:** Existing coverage tests constructed `ExistingUsbCProtectionScope`
+  directly. They did not verify that the project adapter loads the same
+  USB-C decisions from the electrical-contract file and carries its exact path
+  and digest into the typed scope.
+- **Change:** A synthetic project writes an `ElectricalAnalysisContract`,
+  points `ProjectConfig` at that file, and checks that the derived scope
+  contains the file's digest and exact connector CC, VBUS, and ground pins.
+  A no-contract control remains empty and unbound.
+- **Evidence boundary:** This checks source selection and handoff only. It does
+  not validate the electrical requirements or establish physical connectivity.
+- **Selection:** The focused tag selects
+  `tests/test_external_protection_contract.py` with
+  `Lint-Area: interface_lint` and one `Test-Path` entry; the test module
+  contains synthetic fault/control coverage and requires no native tool.
+- **Verification (local, 2026-12-11):** The complete six-module external
+  protection scope selection passed 48 tests. Focused strict Pyright reported
+  0 diagnostics; Ruff, format, and diff checks passed. Hosted acceptance is
+  pending.
+
 #### LINT-395 — Pass existing USB-C protection coverage as one typed source scope
 
 - **Priority and status:** P0 evidence-boundary hardening for the existing
@@ -21468,7 +21496,9 @@ acceptance threads while new lint features proceed:
 - **Verification (local, 2026-12-11):** The exact six-module selection passed
   47 tests with the separate public template checkout configured. Focused
   strict Pyright reported 0 diagnostics; Ruff, format, and diff checks passed.
-  Hosted acceptance is pending.
+  Hosted acceptance passed on `v0.5.3rc1180` (run `48819563111`), including
+  the focused explicit-path selection and installed-wheel rehearsal against a
+  separate project checkout.
 
 #### LINT-394 — Bind PCB via-under-body reviews to native outline evidence
 

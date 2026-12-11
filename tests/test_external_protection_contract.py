@@ -2,24 +2,34 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import MappingProxyType
 from typing import get_type_hints
 
 import pytest
 from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.analysis_state_models import AnalysisPending
+from kicad_tooling.hwrepo.contracts import write_model
 from kicad_tooling.hwrepo.design_lint_connector_coverage import (
     mapped_usb_c_protection_pins,
     usb_c_protection_scope,
 )
+from kicad_tooling.hwrepo.electrical_analysis_contract_models import ElectricalAnalysisContract
+from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.external_protection import evaluate
 from kicad_tooling.hwrepo.external_protection_models import ExistingUsbCProtectionScope
 from kicad_tooling.hwrepo.models import (
+    ComponentIdentity,
     ConnectorCoverageEntry,
     ConnectorCoverageReport,
     ConnectorMappedPinEvidence,
     ExternalProtectionChannelRequirement,
     ExternalProtectionMap,
+    IgnoredChecks,
+    ProjectConfig,
+    ProjectKind,
+    SchematicValidationContract,
 )
 from kicad_tooling.hwrepo.usb_c_models import (
     UsbCNetPinAssignment,
@@ -273,6 +283,61 @@ def test_existing_usb_c_scope_names_and_freezes_its_source_bound_route() -> None
     assert unbound.electrical_contract_sha256 is None
     with pytest.raises(ValueError, match="path and digest must be bound together"):
         ExistingUsbCProtectionScope(electrical_contract_path="examples/project/electrical.json")
+
+
+def test_usb_c_scope_is_loaded_from_the_exact_project_contract(tmp_path: Path) -> None:
+    project_id = "synthetic-external-protection-scope"
+    electrical_path = "projects/synthetic/electrical.json"
+    contract_path = tmp_path / electrical_path
+    contract_path.parent.mkdir(parents=True)
+    write_model(
+        contract_path,
+        ElectricalAnalysisContract(
+            project_id=project_id,
+            ngspice_version="synthetic",
+            grounding=AnalysisPending(reason="Synthetic grounding review is pending."),
+            power=AnalysisPending(reason="Synthetic power review is pending."),
+            high_frequency=AnalysisPending(reason="Synthetic frequency review is pending."),
+            usb_c=usb_c_protection_requirement(),
+        ),
+    )
+    config = ProjectConfig(
+        schema_version="1",
+        kind=ProjectKind.SCHEMATIC,
+        assurance_profile="development",
+        not_for_manufacture=True,
+        project_id=project_id,
+        component_identity=ComponentIdentity(required=False, part_ids=()),
+        toolchain_id="synthetic-kicad-10",
+        kicad_version="10.0.6",
+        image="example.invalid/kicad@sha256:" + "c" * 64,
+        project="projects/synthetic/design.kicad_pro",
+        source_roots=(),
+        required_inputs=(),
+        validation=SchematicValidationContract(
+            kind=ProjectKind.SCHEMATIC,
+            expected_ignored_checks=IgnoredChecks(erc=(), drc=()),
+        ),
+        electrical=electrical_path,
+    )
+
+    scope = usb_c_protection_scope(tmp_path, config, connector_coverage())
+
+    assert scope.electrical_contract_path == electrical_path
+    assert scope.electrical_contract_sha256 == digest(contract_path)
+    assert dict(scope.handled_by_existing_contract) == {
+        "J1.1": "VBUS_PORT",
+        "J1.2": "GND",
+        "J1.4": "CC1",
+        "J1.5": "CC2",
+    }
+
+    empty_scope = usb_c_protection_scope(
+        tmp_path, config.model_copy(update={"electrical": None}), connector_coverage()
+    )
+    assert empty_scope.handled_by_existing_contract == {}
+    assert empty_scope.electrical_contract_path is None
+    assert empty_scope.electrical_contract_sha256 is None
 
 
 def test_map_rejects_wrong_device_pin_ownership_and_duplicate_connector_pin() -> None:
