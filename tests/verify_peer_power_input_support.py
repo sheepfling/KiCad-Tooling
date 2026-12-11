@@ -36,6 +36,7 @@ PeerPowerInputScenario = Literal[
     "generic-divergence",
     "named-open",
     "named-divergence",
+    "connector-named-open",
     "connector-named-divergence",
 ]
 
@@ -51,6 +52,13 @@ def _peer_power_input_netlist(scenario: PeerPowerInputScenario, *, fault: bool) 
     elif scenario == "named-divergence":
         builder = named_peer_power_input_netlist
         assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
+    elif scenario == "connector-named-open":
+        return named_connector_power_alias_netlist(
+            assignments=("SYNTHETIC_RAIL_A", None) if fault else ("+3V3", "+3V3"),
+            part_ids=("SYNTHETIC-POWER-INPUT-PEER", "SYNTHETIC-POWER-INPUT-PEER"),
+            target_functions=("BIAS_IN", "BIAS_IN"),
+            target_types=("power_in", "power_in"),
+        )
     elif scenario == "connector-named-divergence":
         return named_connector_power_alias_netlist(
             assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3"),
