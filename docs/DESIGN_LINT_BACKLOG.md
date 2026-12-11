@@ -13668,6 +13668,10 @@ control are documented in the
   pins, duplicate role functions, incomplete inventories, and two-output
   pairs. Current identity markers are deliberately bounded; other vendor
   families need a reviewed extension.
+- **Source evidence:** Each finding retains the observed netlist and
+  revalidates the fitted reference, explicit transceiver identity, exact D/R
+  pin roles, native inventory, electrical types, and unique shared-net
+  assignments before projecting its report fields.
 - **Fixtures:** Synthetic cases cover D/R, DI/RO, long-form function aliases,
   explicit identity via symbol ID and value, separate-net controls, generic
   D/R controls including a non-RS-485 SN65HVD23x identity, DNP, open and

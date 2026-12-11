@@ -8356,7 +8356,8 @@
         "tests.test_rs485_data_input_output_same_net_native_fixture_lane.test_native_rs485_same_net_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_rs485_data_input_output_same_net.test_reordering_preserves_findings_and_splitting_the_net_clears_them"
+        "tests.test_rs485_data_input_output_same_net.test_reordering_preserves_findings_and_splitting_the_net_clears_them",
+        "tests.test_design_lint_architecture_rs485_data_same_net_candidate_evidence.test_candidate_retains_and_revalidates_its_exact_native_pair"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_RS485_DATA_SAME_NET_FIXTURES"
@@ -8365,6 +8366,9 @@
         "kicad_tooling/hwrepo/rs485_same_net.py#rs485_data_input_output_same_net_candidates",
         "kicad_tooling/hwrepo/rs485_data_functions.py#rs485_data_pin_role",
         "kicad_tooling/hwrepo/rs485_data_functions.py#is_explicit_rs485_transceiver_identity",
+        "kicad_tooling/hwrepo/design_lint_rs485_data_same_net_candidate_evidence.py#Rs485DataSameNetEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_data_same_net_candidate_evidence.py#Rs485DataSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_data_same_net_candidate_evidence.py#project_rs485_data_same_net_evidence",
         "kicad_tooling/hwrepo/design_lint_rs485_candidates.py#rs485_candidates",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],

@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_rs485_data_same_net_candidate_evidence import (
+    RS485_DATA_SAME_NET_RULE_ID,
+    Rs485DataEndpoint,
+    Rs485DataSameNetCandidate,
+    Rs485DataSameNetEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 from .rs485_data_functions import explicit_rs485_transceiver_identity, rs485_data_pin_role
 
-RULE_ID = "bus.rs485_data_input_output_same_net"
+RULE_ID = RS485_DATA_SAME_NET_RULE_ID
 
 
 def rs485_data_input_output_same_net_candidates(
@@ -83,9 +89,23 @@ def rs485_data_input_output_same_net_candidates(
             continue
 
         net = assignments["tx"]
+        driver_input = Rs485DataEndpoint(
+            driver_pin, observed.pin_functions[driver_pin], driver_type
+        )
+        receiver_output = Rs485DataEndpoint(
+            receiver_pin, observed.pin_functions[receiver_pin], receiver_type
+        )
+        source_evidence = Rs485DataSameNetEvidence(
+            observed=observed,
+            reference=reference,
+            driver_input=driver_input,
+            receiver_output=receiver_output,
+            net=net,
+            identity_basis=identity,
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485DataSameNetCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{reference}: RS-485 driver input and receiver output share {net}",
                 message=(
                     f"Fitted RS-485 IC {reference} has driver-data input {driver_pin} "
@@ -95,17 +115,6 @@ def rs485_data_input_output_same_net_candidates(
                     "intentional echo or single-wire operation, or a pin-assignment mistake; "
                     "the heuristic does not establish required topology."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "driver_input_pin": (driver_pin,),
-                    "driver_input_function": (observed.pin_functions[driver_pin],),
-                    "driver_input_electrical_type": (driver_type,),
-                    "receiver_output_pin": (receiver_pin,),
-                    "receiver_output_function": (observed.pin_functions[receiver_pin],),
-                    "receiver_output_electrical_type": (receiver_type,),
-                    "net": (net,),
-                    "identity_basis": (identity,),
-                },
             )
         )
     return tuple(findings)
