@@ -1455,12 +1455,14 @@
       "fault_fixtures": [
         "tests.test_connector_footprint_named_power_output_all_open.test_named_power_output_open_on_every_alias_is_reviewed_with_common_anchor",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
+        "tests.test_verify_connector_footprint_named_power_output_all_open_lint.test_named_footprint_power_output_all_open_reaches_verify_and_ci",
         "tests.test_connector_footprint_named_power_output_all_open_native_fixture_lane.test_named_power_output_all_open_validator_checks_fault_and_control",
         "tests.test_connector_footprint_named_power_output_all_open_native_fixture_lane.test_native_named_power_output_all_open_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_named_power_output_all_open.test_common_unanchored_or_ineligible_contacts_are_not_all_open_findings",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
+        "tests.test_verify_connector_footprint_named_power_output_all_open_lint.test_common_footprint_power_output_all_open_control_stays_quiet_in_verify_and_ci",
         "tests.test_connector_footprint_named_power_output_all_open_native_fixture_lane.test_named_power_output_all_open_validator_checks_fault_and_control",
         "tests.test_connector_footprint_named_power_output_all_open_native_fixture_lane.test_native_named_power_output_all_open_fault_and_control_are_repeatable"
       ],

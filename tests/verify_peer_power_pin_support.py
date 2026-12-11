@@ -21,7 +21,10 @@ from tests.component_peer_power_input_support import (
     generic_peer_power_input_netlist,
     named_peer_power_input_netlist,
 )
-from tests.connector_footprint_peer_support import named_power_input_all_open_netlist
+from tests.connector_footprint_peer_support import (
+    named_power_input_all_open_netlist,
+    named_power_output_all_open_netlist,
+)
 from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
@@ -40,6 +43,7 @@ PeerPowerPinScenario = Literal[
     "connector-named-input-all-open",
     "connector-named-output-all-open",
     "connector-footprint-named-input-all-open",
+    "connector-footprint-named-output-all-open",
     "connector-named-open",
     "connector-named-divergence",
     "connector-named-output-open",
@@ -81,6 +85,10 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
     elif scenario == "connector-footprint-named-input-all-open":
         return named_power_input_all_open_netlist(
             target_assignments=(None, None) if fault else ("BIAS", "BIAS"),
+        )
+    elif scenario == "connector-footprint-named-output-all-open":
+        return named_power_output_all_open_netlist(
+            target_assignments=(None, None) if fault else ("BIAS_OUT", "BIAS_OUT"),
         )
     elif scenario == "connector-named-divergence":
         return named_connector_power_alias_netlist(
