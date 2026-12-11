@@ -736,7 +736,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-388 in progress (2026-12-11) — Bind connector return/signal
+- **LINT-388 complete (2026-12-11) — Bind connector return/signal
   findings to the complete source net:** Retain the normalized netlist,
   connector coverage, exact return contacts, and recognized protocol roles in
   one typed candidate. Revalidate complete membership and mapped-rule
@@ -21295,8 +21295,9 @@ acceptance threads while new lint features proceed:
   selection passed (26 passed, 2 deselected); package-asset checks passed
   (2 passed, 77 deselected). Both digest-pinned Docker fault/control runs
   passed on KiCad 10.0.0 and 10.0.5. Strict Pyright, Ruff, rumdl, catalog
-  JSON parsing, and tag-scope preflight passed. Hosted tag acceptance is
-  pending.
+  JSON parsing, and tag-scope preflight passed. Hosted tag acceptance passed
+  on `v0.5.3rc1171` (run `48770450072`), including the installed-wheel check
+  against the separate project checkout.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
