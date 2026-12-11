@@ -741,7 +741,10 @@ standalone parity work when it closes a demonstrated feature regression.
   invalid netlist or coverage object at the evidence boundary. Synthetic
   regressions and exact-version Docker fault/control exports passed on KiCad
   10.0.0 and 10.0.5; CLI/MCP parity and the evidence-owner architecture check
-  passed. This does not change the heuristic predicate or policy.
+  passed. Hosted acceptance passed on `v0.5.3rc1189` (run `48858849162`),
+  including the scoped lint gate and installed-wheel rehearsal against a
+  separate project checkout. Package and preview jobs were skipped under
+  prerelease policy. The heuristic predicate and policy are unchanged.
 - **LINT-401 complete (2026-12-11) — Carry generic open peer-contact review
   through verify and CI:** Empty connector expectations retain the generic
   open-contact REVIEW finding through both project gates, with a connected
@@ -22145,8 +22148,11 @@ acceptance threads while new lint features proceed:
 - **Verification (local, 2026-12-11):** The focused selection passed 20 tests
   with 27 unrelated tests deselected, including both digest-pinned KiCad 10.0.0
   and 10.0.5 fault/control fixtures. Ruff, diff checks, and strict Pyright on
-  the production evidence owner passed. No electrical behavior or report
-  disposition changed.
+  the production evidence owner passed. Hosted acceptance passed on
+  `v0.5.3rc1189` (run `48858849162`), including the scoped unit, Pyright, and
+  Windows typing gates and the installed-wheel rehearsal against a separate
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy. No electrical behavior or report disposition changed.
 
 ## Completion and release gate
 
