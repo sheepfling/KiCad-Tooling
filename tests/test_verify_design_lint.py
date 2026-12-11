@@ -32,6 +32,8 @@ pytestmark = [
     pytest.mark.return_path_lint,
 ]
 
+PEER_RETURN_RULE_ID = "connector.peer_pin_assignment_divergence"
+
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
@@ -190,6 +192,97 @@ def test_four_port_db9_pwm_common_return_is_quiet_in_verify_and_ci_with_empty_co
         for item in report.findings
         if item.rule_id in {"connector.repeated_pin_function", "net.numbered_returns"}
     }
+
+
+@pytest.mark.design_lint_rule(rule_id=PEER_RETURN_RULE_ID)
+def test_generic_db9_peer_return_split_reaches_verify_and_ci_with_empty_contract(
+    synthetic_project: Path,
+) -> None:
+    clear_connectivity_expectations(
+        synthetic_project,
+        design_lint=connector_lint_policy(),
+    )
+
+    result = verify_with_synthetic_connector_evidence(
+        synthetic_project,
+        scenario="four-port-db9-peer-return-fault",
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.status == "REVIEW"
+    assert result.design_lint.connector_coverage is not None
+    assert result.design_lint.connector_coverage.status == "UNDECLARED"
+    findings = [item for item in result.design_lint.findings if item.rule_id == PEER_RETURN_RULE_ID]
+    assert {item.subject for item in findings} == {
+        "Synthetic:Port pin 7",
+        "Synthetic:Port pin 9",
+    }
+    for finding in findings:
+        pin_number = finding.subject.rsplit(" ", maxsplit=1)[1]
+        assert finding.evidence[f"J1.{pin_number}"] == ("PORT_NORTH",)
+        assert finding.evidence[f"J4.{pin_number}"] == ("PORT_WEST",)
+        assert finding.mode == "review"
+        assert finding.disposition == "OPEN"
+
+    ci = check_ci_with_synthetic_connector_evidence(
+        synthetic_project,
+        "native-lint-db9-peer-return-fault",
+        scenario="four-port-db9-peer-return-fault",
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/native-lint-db9-peer-return-fault/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/native-lint-db9-peer-return-fault/controller/design-lint.json",
+        DesignLintReport,
+    )
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    assert {item.rule_id for item in report.findings} == {PEER_RETURN_RULE_ID}
+
+
+@pytest.mark.design_lint_rule(rule_id=PEER_RETURN_RULE_ID)
+def test_generic_db9_common_peer_return_control_stays_quiet_in_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    clear_connectivity_expectations(
+        synthetic_project,
+        design_lint=connector_lint_policy(),
+    )
+
+    result = verify_with_synthetic_connector_evidence(
+        synthetic_project,
+        scenario="four-port-db9-peer-return-control",
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.connector_coverage is not None
+    assert result.design_lint.connector_coverage.status == "UNDECLARED"
+    assert not any(item.rule_id == PEER_RETURN_RULE_ID for item in result.design_lint.findings)
+
+    ci = check_ci_with_synthetic_connector_evidence(
+        synthetic_project,
+        "native-lint-db9-peer-return-control",
+        scenario="four-port-db9-peer-return-control",
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/native-lint-db9-peer-return-control/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/native-lint-db9-peer-return-control/controller/design-lint.json",
+        DesignLintReport,
+    )
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    assert not any(item.rule_id == PEER_RETURN_RULE_ID for item in report.findings)
 
 
 def test_exact_ignores_do_not_clear_unreviewed_connector_coverage(

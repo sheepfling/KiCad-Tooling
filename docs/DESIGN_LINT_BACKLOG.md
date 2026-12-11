@@ -21078,7 +21078,39 @@ acceptance threads while new lint features proceed:
 - **Verification (local, 2026-12-10):** The focused rule and owner selection
   passed 12 tests; package asset coverage passed 58; Ruff and strict Pyright
   passed. Exact native fault/control exports passed both pinned versions (2
-  tests). Hosted tag acceptance is pending.
+  tests). Hosted tag acceptance passed on `v0.5.3rc1153` (run `48720489452`).
+
+#### LINT-377 — Gate generic DB9 peer-return reviews through verify and CI
+
+- **Priority and status:** P1 integration coverage for the active default-review
+  `connector.peer_pin_assignment_divergence` heuristic. Its predicate and
+  disposition are unchanged.
+- **Gap:** Direct synthetic and native DB9 peer tests covered pins 7 and 9, while
+  the existing verify/CI case used named GND functions and therefore exercised
+  the separate repeated-function and numbered-return rules.
+- **Change:** A deterministic mock-native netlist now gives four connector peers
+  generic `Pin_7` / `Pin_9` functions and neutral per-port nets. The fault case
+  verifies that generic peer divergence survives both project gates when
+  connectivity expectations are empty.
+- **Fault and controls:** Split assignments produce two OPEN REVIEW findings,
+  one for each return pin, with each peer's exact net shown. The common-net
+  control has no peer-divergence finding. Both retain `UNDECLARED` connector
+  coverage and a non-PASS project gate until the project authors its coverage.
+- **Evidence boundary:** This gate test mocks only the native export adapter and
+  makes no KiCad-version claim. The separate synthetic schematic fault/control
+  lane repeats under digest-pinned KiCad 10.0.0 and 10.0.5. Similar connector
+  pins still do not prove that separate return domains should be bonded.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_verify_design_lint.py -k 'generic_db9' -m 'design_lint and
+  connector_lint and return_path_lint and
+  design_lint_rule(rule_id="connector.peer_pin_assignment_divergence")'`.
+  The exact native lane uses `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` with
+  `tests/test_connector_split_return_peers_native.py`.
+- **Verification (local, 2026-12-10):** The two verify/CI fault and control
+  tests passed; direct peer fault/control tests passed 4; exact native
+  fault/control exports passed both pinned versions (2 tests). Catalog and
+  tag-selection tests passed 114; Ruff, rumdl, JSON, and diff checks passed.
+  Hosted tag acceptance is pending.
 
 ## Completion and release gate
 

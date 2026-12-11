@@ -64,6 +64,25 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                     tuple((f"J{index}", pin) for index in range(1, 5) for pin in ("7", "9")),
                 ),
             )
+    elif scenario in {
+        "four-port-db9-peer-return-fault",
+        "four-port-db9-peer-return-control",
+    }:
+        references = tuple(f"J{index}" for index in range(1, 5))
+        pin_functions = (("7", "Pin_7"), ("9", "Pin_9"))
+        if scenario == "four-port-db9-peer-return-fault":
+            peer_nets = ("PORT_NORTH", "PORT_SOUTH", "PORT_EAST", "PORT_WEST")
+            net_members = tuple(
+                (net, tuple((reference, pin) for pin in ("7", "9")))
+                for reference, net in zip(references, peer_nets, strict=True)
+            )
+        else:
+            net_members = (
+                (
+                    "COMMON_PEER_RETURN",
+                    tuple((reference, pin) for reference in references for pin in ("7", "9")),
+                ),
+            )
     elif scenario in {"three-port-peer-power-fault", "three-port-peer-power-control"}:
         references = ("J1", "J2", "J3")
         pin_functions = (("1", "VBUS"), ("2", "SIGNAL"))
