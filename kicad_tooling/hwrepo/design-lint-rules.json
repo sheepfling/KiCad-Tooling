@@ -13551,7 +13551,16 @@
         "kicad_tooling/hwrepo/pcb_via_under_body.py#pcb_via_under_body_candidates",
         "kicad_tooling/hwrepo/pcb_via_under_body.py#pcb_via_under_body_unavailable_candidate",
         "kicad_tooling/hwrepo/pcb_via_under_body_models.py#PcbFootprintOutlineObservation",
-        "kicad_tooling/hwrepo/pcb_via_under_body_models.py#PcbViaUnderBodyConfig"
+        "kicad_tooling/hwrepo/pcb_via_under_body_models.py#PcbViaUnderBodyConfig",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#PcbViaUnderBodyCandidate",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#PcbViaUnderBodySourceScan",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#PcbViaUnderBodyUnavailableEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#PcbViaUnderBodyMissingOutlineEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#PcbViaUnderBodyOverlapEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#project_pcb_via_under_body_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#matches_pcb_via_under_body_scope",
+        "kicad_tooling/hwrepo/design_lint_pcb_via_under_body_candidate_evidence.py#selected_pcb_via_under_body_outline",
+        "kicad_tooling/hwrepo/pcb_via_under_body_geometry.py#circle_intersects_ring"
       ]
     }
   ]

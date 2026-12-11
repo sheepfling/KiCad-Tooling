@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintRuleOverride
+from kicad_tooling.hwrepo.design_lint_pcb_via_under_body_candidate_evidence import (
+    PcbViaUnderBodyCandidate,
+    PcbViaUnderBodyMissingOutlineEvidence,
+    PcbViaUnderBodyOverlapEvidence,
+    PcbViaUnderBodyUnavailableEvidence,
+    project_pcb_via_under_body_candidate_evidence,
+)
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.pcb_connectivity_observations import (
@@ -13,7 +22,10 @@ from kicad_tooling.hwrepo.pcb_connectivity_observations import (
     PcbViaObservation,
 )
 from kicad_tooling.hwrepo.pcb_connectivity_snapshot import PcbConnectivitySnapshot
-from kicad_tooling.hwrepo.pcb_via_under_body import pcb_via_under_body_candidates
+from kicad_tooling.hwrepo.pcb_via_under_body import (
+    pcb_via_under_body_candidates,
+    pcb_via_under_body_unavailable_candidate,
+)
 from kicad_tooling.hwrepo.pcb_via_under_body_models import (
     PcbFootprintOutlineObservation,
     PcbViaUnderBodyConfig,
@@ -108,6 +120,100 @@ def test_via_inside_fab_hull_emits_source_bound_review_candidate() -> None:
     assert candidate.evidence["board_sha256"] == (board.board_sha256,)
     assert candidate.evidence["snapshot_sha256"] == ("e" * 64,)
     assert "review its assembly" in candidate.message
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.via_under_body")
+def test_candidates_retain_typed_source_variants_and_project_existing_evidence() -> None:
+    overlap_board = snapshot()
+    (overlap,) = pcb_via_under_body_candidates(
+        overlap_board,
+        board_sha256=overlap_board.board_sha256,
+        snapshot_sha256="e" * 64,
+    )
+    missing_board = snapshot(footprint_outlines=())
+    (missing,) = pcb_via_under_body_candidates(
+        missing_board,
+        board_sha256=missing_board.board_sha256,
+        snapshot_sha256="e" * 64,
+    )
+
+    assert isinstance(overlap, PcbViaUnderBodyCandidate)
+    assert isinstance(overlap.source_evidence, PcbViaUnderBodyOverlapEvidence)
+    assert set(overlap.evidence) == {
+        "board_sha256",
+        "snapshot_sha256",
+        "probe_sha256",
+        "kicad_version",
+        "image",
+        "scope_config_sha256",
+        "footprint_patterns",
+        "include_references",
+        "exclude_references",
+        "courtyard_fallback",
+        "footprint_reference",
+        "footprint",
+        "outline_source",
+        "outline_sha256",
+        "via_id",
+        "via_net",
+        "via_position_nm",
+        "via_diameter_nm",
+    }
+    assert (
+        overlap.evidence
+        == project_pcb_via_under_body_candidate_evidence(overlap.source_evidence).evidence
+    )
+    assert isinstance(missing.source_evidence, PcbViaUnderBodyMissingOutlineEvidence)
+    assert set(missing.evidence) == {
+        "board_sha256",
+        "snapshot_sha256",
+        "probe_sha256",
+        "kicad_version",
+        "image",
+        "scope_config_sha256",
+        "footprint_patterns",
+        "include_references",
+        "exclude_references",
+        "courtyard_fallback",
+        "footprint_reference",
+        "footprint",
+        "issue",
+    }
+    assert missing.evidence["issue"] == ("no Fab hull and no enabled courtyard fallback",)
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.via_under_body")
+def test_typed_candidate_rejects_detached_source_and_edited_projection() -> None:
+    board = snapshot()
+    (candidate,) = pcb_via_under_body_candidates(
+        board,
+        board_sha256=board.board_sha256,
+        snapshot_sha256="e" * 64,
+    )
+    source = candidate.source_evidence
+    assert isinstance(source, PcbViaUnderBodyOverlapEvidence)
+
+    with pytest.raises(ValueError, match="via must match the current native snapshot"):
+        replace(source, via=source.via.model_copy(update={"x_nm": source.via.x_nm + 1}))
+
+    edited_evidence = dict(candidate.evidence)
+    edited_evidence["via_net"] = ("OTHER",)
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence=edited_evidence)
+
+
+@pytest.mark.design_lint_rule(rule_id="pcb.via_under_body")
+def test_unavailable_candidate_retains_a_typed_issue_and_legacy_projection() -> None:
+    candidate = pcb_via_under_body_unavailable_candidate(
+        "boards/source.kicad_pcb", "native geometry capture failed", "a" * 64
+    )
+
+    assert isinstance(candidate.source_evidence, PcbViaUnderBodyUnavailableEvidence)
+    assert candidate.evidence == {
+        "board_path": ("boards/source.kicad_pcb",),
+        "issue": ("native geometry capture failed",),
+        "board_sha256": ("a" * 64,),
+    }
 
 
 @pytest.mark.design_lint_rule(rule_id="pcb.via_under_body")
