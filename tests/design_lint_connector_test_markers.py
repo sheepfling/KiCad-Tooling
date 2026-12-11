@@ -95,6 +95,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_footprint_named_power_output_all_open.py",
         "tests/test_connector_footprint_named_power_output_all_open_native_fixture_lane.py",
         "tests/test_connector_footprint_named_signal_all_open.py",
+        "tests/test_verify_connector_footprint_named_signal_all_open_lint.py",
         "tests/test_connector_footprint_all_open_candidate_evidence.py",
         "tests/test_connector_footprint_peer_metadata_evidence.py",
         "tests/test_design_lint_architecture_connector_footprint_peer_metadata_evidence.py",
