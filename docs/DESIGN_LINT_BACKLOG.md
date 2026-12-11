@@ -20857,6 +20857,48 @@ acceptance threads while new lint features proceed:
   only, not field precision or independent reviewer value. No private project
   source or fixture is used.
 
+#### LINT-371 — Carry peer power-pin review through verify and CI
+
+- **Priority and status:** P0 gate-integration coverage; implemented as a
+  synthetic fault/control regression for the existing
+  `connector.repeated_pin_function` heuristic. It adds no rule and does not
+  change policy defaults.
+- **Gap:** Named power-pin and repeated-connector checks had focused rule tests,
+  but the verify/CI integration only carried the four-port split-return case.
+  A missing power contact could therefore be detected in candidate tests
+  without a dedicated regression proving that the project gates preserve it.
+- **Fault and control:** Three repeated synthetic connectors expose native
+  `VBUS` pin functions. The fault assigns two contacts to distinct named VBUS
+  nets and leaves the third open; the control assigns all three contacts to
+  one net. The fault produces one grouped review with exact assignments for
+  all three pins. The separate unconnected-supply candidate is suppressed
+  because the grouped finding already localizes that open contact.
+- **Gate behavior:** Both `verify` and CI retain the fault finding with empty
+  component/net expectations. The common-net control is quiet for these rules.
+  Both cases remain non-PASS because connector inventory coverage is
+  `UNDECLARED`; the control does not turn heuristic agreement into an approved
+  pinout. Split VBUS domains may be intentional, and no common-power
+  requirement is inferred.
+- **Version and evidence boundary:** The gate integration uses a deterministic
+  synthetic netlist through a mocked native adapter, so it makes no KiCad
+  version claim. Exact-version connector named-power and split-return
+  fault/control exports are covered separately by the digest-pinned KiCad
+  10.0.0 and 10.0.5 lanes. No private board source or fixture is used.
+- **Selection:** `python -I -m pytest
+  tests/test_verify_connector_power_peer_lint.py -m 'design_lint and
+  connector_lint and power_lint'`.
+- **Verification (local, 2026-12-10):** The verify/CI power-peer regression
+  plus existing connector-gate regressions passed 8 tests. Catalog, marker,
+  theme-size, and fixture-reachability checks passed 28 tests. Ruff check and
+  format passed, and strict Pyright reported zero diagnostics. Related
+  digest-pinned Docker lanes passed on KiCad 10.0.0 and 10.0.5: split-return
+  peers (2 tests), named power-input peers (2 tests), alert/interrupt pull-up
+  labels (2 tests), and authored grounding/pin-connectivity contracts (2
+  tests). The last selection took 252.79 seconds because its shared fixture
+  generates the full connector matrix for both versions. These native lanes
+  validate adjacent existing checks; they do not claim native export coverage
+  for the new mocked verify/CI integration case.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

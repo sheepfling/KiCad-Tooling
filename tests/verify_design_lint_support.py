@@ -16,6 +16,10 @@ from kicad_tooling.hwrepo.models import (
     CheckAllSummary,
     CheckEvidence,
     CommandEvidence,
+    DesignLintIgnore,
+    DesignLintPolicy,
+    DesignLintRuleOverride,
+    ProjectTestContract,
     ValidationSummary,
 )
 from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckRequest
@@ -32,6 +36,7 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
     libparts = ET.SubElement(export, "libparts")
     libpart = ET.SubElement(libparts, "libpart", lib="Synthetic", part="Port")
     pins = ET.SubElement(libpart, "pins")
+    pin_types: dict[str, str] = {}
 
     if scenario == "two-port-split-ground":
         references = ("J1", "J2")
@@ -59,6 +64,21 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                     tuple((f"J{index}", pin) for index in range(1, 5) for pin in ("7", "9")),
                 ),
             )
+    elif scenario in {"three-port-peer-power-fault", "three-port-peer-power-control"}:
+        references = ("J1", "J2", "J3")
+        pin_functions = (("1", "VBUS"), ("2", "SIGNAL"))
+        pin_types["1"] = "power_in"
+        if scenario == "three-port-peer-power-fault":
+            power_members = (
+                ("USB_VBUS", (("J1", "1"),)),
+                ("SERIAL_VBUS", (("J2", "1"),)),
+            )
+        else:
+            power_members = (("+5V", tuple((reference, "1") for reference in references)),)
+        net_members = (
+            *power_members,
+            ("COMMON_SIGNAL", tuple((reference, "2") for reference in references)),
+        )
     else:
         raise ValueError(f"unsupported synthetic connector scenario: {scenario}")
 
@@ -67,7 +87,7 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
         ET.SubElement(component, "value").text = "Synthetic port"
         ET.SubElement(component, "libsource", lib="Synthetic", part="Port")
     for number, name in pin_functions:
-        ET.SubElement(pins, "pin", num=number, name=name, type="passive")
+        ET.SubElement(pins, "pin", num=number, name=name, type=pin_types.get(number, "passive"))
 
     nets = ET.SubElement(export, "nets")
     for code, (name, members) in enumerate(net_members, start=1):
@@ -146,6 +166,62 @@ def synthetic_connector_validation(
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
+def connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> DesignLintPolicy:
+    """Disable unrelated PCB evidence while retaining connector lint coverage."""
+    return DesignLintPolicy(
+        ignores=ignores,
+        rules=(
+            DesignLintRuleOverride(
+                rule_id="pcb.schematic_component_inventory",
+                mode="off",
+                reason="Synthetic connector-verification tests isolate connector review from native PCB inventory",
+            ),
+            DesignLintRuleOverride(
+                rule_id="pcb.schematic_pcb_dnp_mismatch",
+                mode="off",
+                reason="Synthetic connector-verification tests have no native PCB snapshot",
+            ),
+            DesignLintRuleOverride(
+                rule_id="pcb.schematic_pcb_value_mismatch",
+                mode="off",
+                reason="Synthetic connector-verification tests have no native PCB value snapshot",
+            ),
+            DesignLintRuleOverride(
+                rule_id="pcb.schematic_pcb_pad_net_mismatch",
+                mode="off",
+                reason="Synthetic connector-verification tests have no native PCB snapshot",
+            ),
+        ),
+    )
+
+
+def create_connector_lint_project(path: Path) -> Path:
+    """Create a public-template test checkout with unrelated PCB rules isolated."""
+    root = create_reference_project(path)
+    contract_path = root / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    write_model(
+        contract_path,
+        contract.model_copy(update={"design_lint": connector_lint_policy()}),
+    )
+    return root
+
+
+def clear_connectivity_expectations(
+    root: Path,
+    *,
+    design_lint: DesignLintPolicy | None = None,
+) -> None:
+    """Remove authored pin/net expectations without editing other contract sections."""
+    contract_path = root / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    validation = contract.validation.model_copy(update={"components": {}, "nets": {}})
+    write_model(
+        contract_path,
+        contract.model_copy(update={"validation": validation, "design_lint": design_lint}),
+    )
+
+
 def verify_with_synthetic_connector_evidence(
     root: Path, *, scenario: str = "two-port-split-ground"
 ):
@@ -190,6 +266,9 @@ def check_ci_with_synthetic_connector_evidence(
 
 __all__ = [
     "check_ci_with_synthetic_connector_evidence",
+    "clear_connectivity_expectations",
+    "connector_lint_policy",
+    "create_connector_lint_project",
     "create_reference_project",
     "synthetic_connector_native",
     "verify_with_synthetic_connector_evidence",

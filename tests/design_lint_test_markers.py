@@ -86,6 +86,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_open_drain_control_voltage_native_fixture_lane.py",
                 "tests/test_connector_unconnected_power_output.py",
                 "tests/test_design_lint_connector_power_pins.py",
+                "tests/test_verify_connector_power_peer_lint.py",
                 "tests/test_design_lint_connector_named_power_input_peers.py",
                 "tests/test_design_lint_connector_named_power_input_divergence.py",
                 "tests/test_design_lint_architecture_connector_named_power_alias_candidate_evidence.py",

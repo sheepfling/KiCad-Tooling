@@ -11,9 +11,7 @@ from kicad_tooling.hwrepo.models import (
     ConnectorInterfaceReview,
     ConnectorInventoryReview,
     DesignLintIgnore,
-    DesignLintPolicy,
     DesignLintReport,
-    DesignLintRuleOverride,
     ProjectManifest,
     ProjectTestContract,
     ValidationSummary,
@@ -21,7 +19,9 @@ from kicad_tooling.hwrepo.models import (
 from kicad_tooling.verify import format_report
 from tests.verify_design_lint_support import (
     check_ci_with_synthetic_connector_evidence,
-    create_reference_project,
+    clear_connectivity_expectations,
+    connector_lint_policy,
+    create_connector_lint_project,
     verify_with_synthetic_connector_evidence,
 )
 
@@ -35,55 +35,7 @@ pytestmark = [
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
-    root = create_reference_project(tmp_path / "repository")
-    contract_path = root / "examples/projects/controller/tests/contract.json"
-    contract = read_model(contract_path, ProjectTestContract)
-    write_model(
-        contract_path, contract.model_copy(update={"design_lint": _connector_lint_policy()})
-    )
-    return root
-
-
-def _connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> DesignLintPolicy:
-    return DesignLintPolicy(
-        ignores=ignores,
-        rules=(
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_component_inventory",
-                mode="off",
-                reason="Synthetic connector-verification tests isolate connector review from native PCB inventory",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_dnp_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB snapshot",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_value_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB value snapshot",
-            ),
-            DesignLintRuleOverride(
-                rule_id="pcb.schematic_pcb_pad_net_mismatch",
-                mode="off",
-                reason="Synthetic connector-verification tests have no native PCB snapshot",
-            ),
-        ),
-    )
-
-
-def _clear_connectivity_expectations(
-    project: Path,
-    *,
-    design_lint: DesignLintPolicy | None = None,
-) -> None:
-    contract_path = project / "examples/projects/controller/tests/contract.json"
-    contract = read_model(contract_path, ProjectTestContract)
-    validation = contract.validation.model_copy(update={"components": {}, "nets": {}})
-    write_model(
-        contract_path,
-        contract.model_copy(update={"validation": validation, "design_lint": design_lint}),
-    )
+    return create_connector_lint_project(tmp_path / "repository")
 
 
 def test_unreviewed_connector_findings_fail_verify_and_ci(synthetic_project: Path) -> None:
@@ -112,7 +64,7 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
 ) -> None:
     # A blank pin/net contract is a coverage gap; heuristic review must remain independent.
     contract_path = synthetic_project / "examples/projects/controller/tests/contract.json"
-    _clear_connectivity_expectations(synthetic_project)
+    clear_connectivity_expectations(synthetic_project)
 
     result = verify_with_synthetic_connector_evidence(synthetic_project)
 
@@ -147,9 +99,9 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
 def test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract(
     synthetic_project: Path,
 ) -> None:
-    _clear_connectivity_expectations(
+    clear_connectivity_expectations(
         synthetic_project,
-        design_lint=_connector_lint_policy(),
+        design_lint=connector_lint_policy(),
     )
 
     result = verify_with_synthetic_connector_evidence(
@@ -196,9 +148,9 @@ def test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract
 def test_four_port_db9_pwm_common_return_is_quiet_in_verify_and_ci_with_empty_contract(
     synthetic_project: Path,
 ) -> None:
-    _clear_connectivity_expectations(
+    clear_connectivity_expectations(
         synthetic_project,
-        design_lint=_connector_lint_policy(),
+        design_lint=connector_lint_policy(),
     )
 
     result = verify_with_synthetic_connector_evidence(
@@ -251,7 +203,7 @@ def test_exact_ignores_do_not_clear_unreviewed_connector_coverage(
         contract_path,
         contract.model_copy(
             update={
-                "design_lint": _connector_lint_policy(
+                "design_lint": connector_lint_policy(
                     ignores=tuple(
                         DesignLintIgnore(
                             rule_id=item.rule_id,
@@ -283,7 +235,7 @@ def test_reviewed_connector_inventory_clears_verify_and_ci_gate(synthetic_projec
         contract_path,
         contract.model_copy(
             update={
-                "design_lint": _connector_lint_policy(
+                "design_lint": connector_lint_policy(
                     ignores=tuple(
                         DesignLintIgnore(
                             rule_id=item.rule_id,
