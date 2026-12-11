@@ -21190,7 +21190,9 @@ acceptance threads while new lint features proceed:
   unrelated/native cases deselected. Catalog, fixture reachability, source
   ownership, and architecture checks passed 306 tests. Ruff check and format
   passed. Digest-pinned Docker fault and control exports passed on KiCad 10.0.0
-  and 10.0.5 (2 tests). Hosted tag acceptance is pending.
+  and 10.0.5 (2 tests). Hosted tag acceptance passed on `v0.5.3rc1163`
+  (run `48750906367`), including the scoped suite, strict typing, wheel and
+  sdist checks, and installed-wheel rehearsal against an external project.
 
 #### LINT-382 — Bind generic footprint-peer open-outlier findings to their exact native scan
 
