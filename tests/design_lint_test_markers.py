@@ -197,6 +197,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_architecture_rs485_data_same_net_candidate_evidence.py",
                 "tests/test_design_lint_architecture_spi_clock_select_candidate_evidence.py",
                 "tests/test_design_lint_architecture_serial_same_net_candidate_evidence.py",
+                "tests/test_design_lint_architecture_oscillator_output_path_candidate_evidence.py",
                 "tests/test_spi_same_net_candidate_evidence.py",
                 "tests/test_design_lint_architecture_spi_same_net_candidate_evidence.py",
                 "tests/test_named_rail_candidate_evidence.py",

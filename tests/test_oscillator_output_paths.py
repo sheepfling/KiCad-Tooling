@@ -9,6 +9,11 @@ import pytest
 from pydantic import ValidationError
 
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_oscillator_output_path_candidate_evidence import (
+    OscillatorOutputPathCandidate,
+    OscillatorOutputPathCandidateEvidence,
+    OscillatorOutputPathScanEvidence,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ContractCoachReport,
@@ -16,6 +21,9 @@ from kicad_tooling.hwrepo.models import (
     DesignLintPolicy,
     DesignLintRuleOverride,
     NetlistContract,
+)
+from kicad_tooling.hwrepo.oscillator_output_path_candidates import (
+    oscillator_output_path_candidates,
 )
 from kicad_tooling.hwrepo.oscillator_output_path_models import (
     OscillatorOutputLoadRequirement,
@@ -359,3 +367,54 @@ def test_topology_and_resistor_contract_must_agree(values: OscillatorOutputPathU
 def test_reversed_series_resistor_range_is_rejected() -> None:
     with pytest.raises(ValidationError):
         oscillator_output_path_map(minimum_ohms=48.0, maximum_ohms=47.0)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_candidate_retains_sources_and_preserves_wire_projection() -> None:
+    observed = oscillator_output_netlist(fault="split-load")
+    path_map = oscillator_output_path_map()
+    scan = OscillatorOutputPathScanEvidence(observed=observed, path_map=path_map)
+    mismatch = scan.mismatches[0]
+    typed_candidate = OscillatorOutputPathCandidate.from_source_evidence(
+        OscillatorOutputPathCandidateEvidence(scan=scan, mismatch=mismatch),
+        subject="subject",
+        message="message",
+    )
+    scanned_candidate = oscillator_output_path_candidates(observed, path_map)[0]
+
+    assert scan.observed is observed
+    assert scan.path_map is path_map
+    assert isinstance(scanned_candidate, OscillatorOutputPathCandidate)
+    assert scanned_candidate.source_evidence.scan.observed is observed
+    assert typed_candidate.evidence == scanned_candidate.evidence
+    assert tuple(typed_candidate.evidence) == (
+        "path_id",
+        "basis",
+        "oscillator_output_pin",
+        "expected_topology",
+        "load_pins",
+        "series_resistor",
+        "map_sha256",
+        "issues",
+    )
+    assert typed_candidate.evidence["map_sha256"] == (
+        hashlib.sha256(path_map.model_dump_json().encode("utf-8")).hexdigest(),
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_candidate_rejects_mismatch_from_a_different_scan() -> None:
+    faulty_scan = OscillatorOutputPathScanEvidence(
+        observed=oscillator_output_netlist(fault="split-load"),
+        path_map=oscillator_output_path_map(),
+    )
+    valid_scan = OscillatorOutputPathScanEvidence(
+        observed=oscillator_output_netlist(),
+        path_map=oscillator_output_path_map(),
+    )
+
+    with pytest.raises(ValueError, match="retained scan"):
+        OscillatorOutputPathCandidateEvidence(
+            scan=valid_scan,
+            mismatch=faulty_scan.mismatches[0],
+        )

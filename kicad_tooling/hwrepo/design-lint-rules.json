@@ -10605,6 +10605,8 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_oscillator_output_paths.test_netlist_record_order_does_not_change_the_path_finding",
+        "tests.test_oscillator_output_paths.test_typed_candidate_retains_sources_and_preserves_wire_projection",
+        "tests.test_oscillator_output_paths.test_typed_candidate_rejects_mismatch_from_a_different_scan",
         "tests.test_oscillator_output_paths_native_fixture_lane.test_native_fixture_sources_match_their_generator"
       ],
       "required_native_fixtures": [
@@ -10614,6 +10616,10 @@
         "kicad_tooling/hwrepo/oscillator_output_paths.py#oscillator_output_path_mismatches",
         "kicad_tooling/hwrepo/resistor_paths.py#direct_resistors",
         "kicad_tooling/hwrepo/oscillator_output_path_candidates.py#oscillator_output_path_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_oscillator_output_path_candidate_evidence.py#OscillatorOutputPathCandidate",
+        "kicad_tooling/hwrepo/design_lint_component_oscillator_output_path_candidate_evidence.py#OscillatorOutputPathCandidateEvidence",
+        "kicad_tooling/hwrepo/design_lint_component_oscillator_output_path_candidate_evidence.py#OscillatorOutputPathScanEvidence",
+        "kicad_tooling/hwrepo/design_lint_component_oscillator_output_path_candidate_evidence.py#project_oscillator_output_path_evidence",
         "kicad_tooling/hwrepo/design_lint_policy_models.py#DesignLintPolicy",
         "kicad_tooling/hwrepo/design_lint_mapped_topology_coverage.py#mapped_topology_coverage_runs"
       ]

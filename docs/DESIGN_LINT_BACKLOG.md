@@ -11402,6 +11402,9 @@ control are documented in the
   across the output and load nets is also reviewable. The map SHA-256, basis,
   mapped pins, topology, resistor, and mismatch evidence are included in the
   finding.
+- **Source evidence:** Each candidate retains the exact authored path map and
+  native netlist scan. Its mismatch must be one of the findings derived from
+  that scan, and report fields are projected from this validated record.
 - **Policy boundary:** This is not automatic oscillator discovery and does not
   claim that every clock needs a resistor. Direct-drive outputs are valid when
   explicitly mapped. Findings default to `REVIEW`; projects can select `block`,
