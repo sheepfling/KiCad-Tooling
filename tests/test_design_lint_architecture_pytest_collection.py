@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from tests.design_lint_test_markers import design_lint_markers_for_path
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
@@ -77,8 +78,8 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
         in result.stdout
     )
     assert (
-        "tests/test_design_lint_catalog_reachability.py::test_every_active_rule_is_reachable_from_synthetic_cases"
-        in result.stdout
+        "tests/test_design_lint_catalog_reachability.py::"
+        "test_every_active_rule_is_reachable_from_synthetic_cases" not in result.stdout
     )
     assert (
         "tests/test_design_lint_fixture_reachability.py::test_fixture_targets_follow_pytest_collection_names_and_class_controls"
@@ -96,24 +97,33 @@ def test_rule_gate_also_collects_cross_rule_integrity_checks() -> None:
     assert "tests/test_power_paths.py::" not in result.stdout
 
 
-def test_exact_rule_selector_collects_its_reachability_case() -> None:
+def test_exact_rule_selector_excludes_the_full_catalog_reachability_matrix() -> None:
     result = _collect_selected_tests(
         'design_lint_rule(rule_id="power.open_drain_alert_input_pullup_voltage_review")'
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
-    reachability_items = tuple(
-        line
-        for line in result.stdout.splitlines()
-        if "tests/test_design_lint_catalog_reachability.py::"
-        "test_every_active_rule_is_reachable_from_synthetic_cases" in line
+    assert (
+        "tests/test_design_lint_catalog_reachability.py::"
+        "test_every_active_rule_is_reachable_from_synthetic_cases" not in result.stdout
     )
-    expected_reachability_item = (
+
+
+def test_catalog_lint_selection_keeps_every_reachability_case() -> None:
+    result = _collect_selected_tests("design_lint and catalog_lint")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    reachability_prefix = (
         "tests/test_design_lint_catalog_reachability.py::"
         "test_every_active_rule_is_reachable_from_synthetic_cases["
-        "power.open_drain_alert_input_pullup_voltage_review]"
     )
-    assert reachability_items == (expected_reachability_item,)
+    selected = {
+        line.removeprefix(reachability_prefix).removesuffix("]")
+        for line in result.stdout.splitlines()
+        if line.startswith(reachability_prefix)
+    }
+    expected = {rule.rule_id for rule in rule_catalog().rules if rule.status == "active"}
+    assert selected == expected
 
 
 def test_native_connector_acceptance_uses_version_parameterized_pytest() -> None:

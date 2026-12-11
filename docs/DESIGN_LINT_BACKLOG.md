@@ -736,6 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-403 implementation complete; hosted acceptance pending — Keep
+  single-rule gates out of the global reachability matrix:** Single-rule
+  prerelease selection now excludes all 285 catalog reachability cases while
+  keeping catalogued fault/control tests and cross-rule integrity checks. The
+  complete matrix remains in the full `design_lint` test selection. Exact-
+  version Docker connector exports passed on KiCad 10.0.0 and 10.0.5.
 - **LINT-402 complete (2026-12-11) — Keep connector return/signal source
   evidence runtime-typed:** The existing default-REVIEW rule now rejects an
   invalid netlist or coverage object at the evidence boundary. Synthetic
@@ -22153,6 +22159,33 @@ acceptance threads while new lint features proceed:
   Windows typing gates and the installed-wheel rehearsal against a separate
   project checkout. Package and preview jobs were skipped under prerelease
   policy. No electrical behavior or report disposition changed.
+
+#### LINT-403 — Keep single-rule gates out of the global reachability matrix
+
+- **Priority and status:** P1 focused-test selection quality. This changes no
+  lint predicate, configuration, finding, or default policy.
+- **Gap and change:** Every per-rule native tag gate selected the full 285-case
+  catalog reachability matrix because its cases also carried the
+  `rule_gate_integrity` marker and a per-rule marker. The case tests a global
+  invariant, while the selected rule's catalogued fault/control tests already
+  provide its focused behavioral evidence. The matrix now runs in the full
+  `design_lint` selection; a single-rule gate excludes it and retains the
+  independent cross-rule owner, fixture-reference, marker, and selector
+  integrity checks.
+- **Coverage boundary:** No fault/control fixture or active rule was removed.
+  This only narrows one-rule tag acceptance. Full suite and
+  `-m design_lint` still execute all 285 reachability cases.
+- **Selection:**
+  `.venv/bin/python -I -B -m pytest -q --durations=10 -m 'design_lint and
+  (design_lint_rule(rule_id="connector.return_pin_shares_protocol_signal_net")
+  or rule_gate_integrity)'`.
+- **Verification (local, 2026-12-11):** Before the change, the selection
+  passed 343 tests with 2 native tests skipped and 7,853 deselected in 9.95s.
+  Afterward it passed 58 tests with the same 2 native tests skipped and 8,138
+  deselected in 8.83s. The selector architecture suite passed 6 tests, and the
+  complete reachability module still passed all 285 cases. The connector
+  fault/control native lane passed both pinned KiCad 10.0.0 and 10.0.5 Docker
+  images. No proprietary project input was used. Hosted acceptance is pending.
 
 ## Completion and release gate
 
