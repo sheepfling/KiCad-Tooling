@@ -20986,6 +20986,8 @@ acceptance threads while new lint features proceed:
   passed 2; catalog fixture and reachability tests passed 4; marker and rule
   selector architecture checks passed 19 with 1 deselected; Ruff check and
   format passed. Exact native
+  fault/control exports passed both pinned versions (2 tests).
+
 #### LINT-374 — Bind USB SuperSpeed lane-label reviews to typed native evidence
 
 - **Priority and status:** P1 source-evidence hardening for the active
