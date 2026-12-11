@@ -9,12 +9,16 @@ from typing import get_type_hints
 import pytest
 
 from kicad_tooling.hwrepo import (
+    design_lint_bus_candidates,
     design_lint_candidate_aggregation,
     design_lint_evaluator,
     design_lint_peer_candidates,
     digital_peer_voltage_types,
 )
 from kicad_tooling.hwrepo.connector_pin_metadata import connector_pin_metadata_matches_inventory
+from kicad_tooling.hwrepo.design_lint_bus_candidate_results import (
+    BusCandidateResult as BusCandidateResultOwner,
+)
 from kicad_tooling.hwrepo.design_lint_bus_inputs import BusCandidateInputs
 from kicad_tooling.hwrepo.design_lint_candidate_inputs import DesignLintCandidateInputs
 from kicad_tooling.hwrepo.design_lint_component_candidates import (
@@ -93,38 +97,34 @@ def test_peer_candidate_coordinator_delegates_by_protocol() -> None:
 def test_bus_candidate_coordinator_delegates_by_theme_in_stable_order() -> None:
     facade = HWREPO / "design_lint_bus_candidates.py"
     modules = (
-        "design_lint_i2c_candidates.py",
-        "design_lint_i2c_bus_candidates.py",
-        "design_lint_i2c_pullup_candidates.py",
-        "design_lint_spi_candidates.py",
-        "design_lint_spi_bus_candidates.py",
-        "design_lint_spi_generic_connector_candidates.py",
-        "design_lint_serial_bus_candidates.py",
-        "design_lint_serial_generic_connector_candidates.py",
-        "design_lint_unconnected_interface_candidates.py",
+        "bus_ethernet_pair_labels.py",
+        "design_lint_bus_named_rail_candidates.py",
         "design_lint_can_candidates.py",
-        "design_lint_rs485_candidates.py",
-        "design_lint_signal_pair_candidates.py",
+        "design_lint_ethernet_unconnected_candidates.py",
+        "design_lint_i2c_bus_candidates.py",
+        "design_lint_i2c_candidates.py",
+        "design_lint_i3c_bus_candidates.py",
         "design_lint_interfaces_usb_data_polarity.py",
+        "design_lint_rs485_candidates.py",
+        "design_lint_serial_bus_candidates.py",
+        "design_lint_signal_pair_candidates.py",
+        "design_lint_spi_bus_candidates.py",
         "design_lint_two_wire_signal_candidates.py",
-        "design_lint_bus_named_rail_candidates.py",
-        "design_lint_serial_signal_candidates.py",
-        "design_lint_spi_signal_candidates.py",
-        "design_lint_bus_named_rail_candidates.py",
+        "design_lint_unconnected_interface_candidates.py",
+        "design_lint_usb_c_same_net_candidates.py",
+        "ethernet_management_peer_reference.py",
+        "ethernet_management_same_net.py",
+        "usb_c_cc_endpoint_pairing.py",
+        "usb_c_sbu_same_net.py",
+        "usb_c_superspeed_lane_labels.py",
+        "usb_data_same_net.py",
     )
 
     assert line_count(facade) < FACADE_MAX_LINES
     assert all((HWREPO / name).is_file() for name in modules)
-    grouped_candidates = tuple(
-        HWREPO / name
-        for name in (
-            "design_lint_two_wire_signal_candidates.py",
-            "design_lint_serial_signal_candidates.py",
-            "design_lint_spi_signal_candidates.py",
-        )
-    )
-    assert all(line_count(path) < FACADE_MAX_LINES for path in grouped_candidates)
-
+    result_owner = HWREPO / "design_lint_bus_candidate_results.py"
+    assert line_count(result_owner) < IMPLEMENTATION_MAX_LINES
+    assert design_lint_bus_candidates.BusCandidateResult is BusCandidateResultOwner
     tree = ast.parse(facade.read_text(encoding="utf-8"), filename=facade.name)
     function = next(
         node
@@ -146,6 +146,7 @@ def test_bus_candidate_coordinator_delegates_by_theme_in_stable_order() -> None:
 
     assert [name for _, name in calls] == [
         "i2c_protocol_bus_candidates",
+        "i3c_protocol_bus_candidates",
         "two_wire_signal_candidates",
         "serial_protocol_bus_candidates",
         "spi_protocol_bus_candidates",
@@ -154,6 +155,8 @@ def test_bus_candidate_coordinator_delegates_by_theme_in_stable_order() -> None:
         "rs485_candidates",
         "ethernet_data_label_mismatch_candidates",
         "ethernet_management_label_mismatch_candidates",
+        "ethernet_management_same_net_candidates",
+        "ethernet_management_peer_reference_candidates",
         "ethernet_unconnected_pin_candidates",
         "bus_named_rail_candidates",
         "complementary_signal_candidates",

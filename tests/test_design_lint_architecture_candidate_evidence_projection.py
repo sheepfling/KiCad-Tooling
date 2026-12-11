@@ -263,27 +263,40 @@ def test_component_peer_power_input_candidates_keep_typed_sources() -> None:
         isinstance(node, ast.FunctionDef) and node.name == "project_peer_power_pin_divergence"
         for node in owner_tree.body
     )
-    for scan_name in (
-        "power_input_assignment_divergence",
-        "named_power_input_assignment_divergence",
-        "power_input_open_assignment",
-        "named_power_input_all_open",
-    ):
+    source_factories = (
+        ("power_input_assignment_divergence", "from_source_evidence"),
+        ("named_power_input_assignment_divergence", "from_source_evidence"),
+        ("power_input_open_assignment", "from_scan"),
+        ("named_power_input_all_open", "from_source_evidence"),
+    )
+    for scan_name, factory_name in source_factories:
+        iterator = (
+            "open_power_input_scan.outliers"
+            if scan_name == "power_input_open_assignment"
+            else f"peer_pin_scans.{scan_name}.outliers"
+        )
         loop = next(
             node
             for node in ast.walk(candidate_builder)
-            if isinstance(node, ast.For)
-            and ast.unparse(node.iter) == f"peer_pin_scans.{scan_name}.outliers"
+            if isinstance(node, ast.For) and ast.unparse(node.iter) == iterator
         )
         assert any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "from_source_evidence"
+            and node.func.attr == factory_name
             for node in ast.walk(loop)
         ), scan_name
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(loop)
         ), scan_name
+    assert any(
+        isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "open_power_input_scan"
+        and ast.unparse(node.value) == "peer_pin_scans.power_input_open_assignment"
+        for node in ast.walk(candidate_builder)
+    )
     assert not any(
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)

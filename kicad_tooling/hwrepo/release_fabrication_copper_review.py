@@ -333,9 +333,11 @@ def _point_text(point_nm: tuple[int, int]) -> str:
 
 
 def _unique_findings(
-    findings: list[FabricationCopperFinding],
+    findings: Iterable[FabricationCopperFinding],
 ) -> list[FabricationCopperFinding]:
-    unique: dict[tuple[object, ...], FabricationCopperFinding] = {}
+    unique: dict[
+        tuple[str, str, tuple[str, ...], tuple[str, ...], str], FabricationCopperFinding
+    ] = {}
     for finding in findings:
         key = (finding.code, finding.location, finding.nets, finding.layers, finding.message)
         unique[key] = finding

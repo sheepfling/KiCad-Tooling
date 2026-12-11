@@ -736,21 +736,23 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-392 in progress (2026-12-11) — Bind GPIO-to-control voltage
-  prompts to current endpoint and rail evidence:** Retain the exact direct
-  signal assignment, recognized GPIO/control pin roles, explicit positive
-  supply labels, and mapped-peer precedence in a typed source owner. The
-  existing REVIEW predicate is unchanged.
-- **LINT-391 in progress (2026-12-11) — Bind equal-voltage connector
-  power-input findings to their exact peer scan:** Retain the native scan,
-  selected peer finding, exact pin/net assignments, and explicit voltage-label
-  values in typed source evidence. Revalidate the candidate subject and report
-  projection. Predicate and default OFF policy remain unchanged.
-- **LINT-390 correction in progress (2026-12-11) — Keep peer-divergence
-  selection focused:** Hosted run `48776327893` found that its broad shared
-  connector lane violated the focused-rule selection guard. The rule already
-  has a dedicated pinned-KiCad DB9 fault/control fixture; the registry now
-  names that exact fixture.
+- **LINT-393 in progress (2026-12-11) — Keep typed lint entrypoints and
+  compatibility adapters bounded:** Guard the one-request typed scanner and
+  evaluator surfaces while preserving their existing compatibility adapters.
+- **LINT-392 complete (2026-12-11) — Bind GPIO-to-control voltage reviews
+  to current endpoint and rail evidence:** The typed source retains the direct
+  assignment, recognized GPIO/control roles, positive supply labels, and
+  mapped-peer precedence. Hosted acceptance passed on `v0.5.3rc1176` (run
+  `48781273067`); the existing REVIEW predicate is unchanged.
+- **LINT-391 complete (2026-12-11) — Bind equal-voltage connector
+  power-input findings to their exact peer scan:** The original tagged run
+  exposed the LINT-390 selector defect. After the selector correction, the
+  focused LINT-391 rerun passed hosted acceptance on `v0.5.3rc1177` (run
+  `48783811227`).
+- **LINT-390 complete (2026-12-11) — Keep peer-divergence selection
+  focused:** The broad shared connector lane was replaced by the dedicated
+  pinned-KiCad DB9 fault/control fixture. Hosted acceptance of the correction
+  passed on `v0.5.3rc1175` (run `48779348359`).
 - **LINT-389 complete (2026-12-11) — Bind connector return-to-rail
   findings to exact source evidence:** Retain the normalized netlist,
   source-matched connector coverage, reviewed connector scope, exact pin/net
@@ -21398,9 +21400,10 @@ acceptance threads while new lint features proceed:
   rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48778050140`
   reported 335 passed and one failure in the peer-divergence selector guard;
   LINT-390 records and corrects that unrelated fixture-selection defect.
-  Hosted acceptance of the correction passed on `v0.5.3rc1175` (run
-  `48779348359`), including the scoped rule gate and installed-wheel rehearsal
-  against a separate project checkout.
+  Direct hosted acceptance for LINT-391 then passed on `v0.5.3rc1177` (run
+  `48783811227`), including the focused rule gate and installed-wheel rehearsal
+  against a separate project checkout. The selector correction itself passed
+  on `v0.5.3rc1175` (run `48779348359`).
 
 #### LINT-392 — Bind GPIO-to-control voltage reviews to current source evidence
 
@@ -21432,6 +21435,35 @@ acceptance threads while new lint features proceed:
   lane. Hosted acceptance passed on `v0.5.3rc1176` (run `48781273067`), including
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
+
+#### LINT-393 — Keep typed lint entrypoints and architecture boundaries stable
+
+- **Priority and status:** P0 architecture guard for the shared design-lint
+  scanner and evaluator. No finding predicate, report schema, or policy changes.
+- **Gap:** The evaluator and candidate scanner have typed one-request entry
+  points alongside broad compatibility adapters. The bus facade also exceeded
+  its 100-line architecture limit by two lines and owned a result record, while
+  several architecture assertions had drifted from the current source owners
+  and delegation paths.
+- **Change:** Architecture tests require `scan_candidate_result` to accept one
+  `DesignLintCandidateInputs` and `evaluate_request` to accept one
+  `DesignLintEvaluationRequest`; compatibility adapter parameter surfaces stay
+  pinned. `BusCandidateResult` now lives in a focused result owner and remains
+  re-exported by the bus facade. Architecture checks now reflect the actual
+  bus call order, source-bound peer-open projection, USB endpoint delegation,
+  connector-return module set, and typed fabrication finding key.
+- **Evidence boundary:** This protects the tooling API shape only. It adds no
+  electrical detection and does not validate any project design.
+- **Selection:** Select the focused file with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_design_lint_architecture_entrypoint_contracts.py -m architecture`;
+  the prerelease tag selects the repository's full `architecture` marker.
+- **Verification (local, 2026-12-11):** The exact entrypoint file passed 4
+  tests; bus result, peer-key, and scanner-parity regressions passed 37 tests.
+  The full `architecture` marker selection passed (1,052 tests, 2,545
+  subtests; 7,110 deselected) with `KICAD_TEMPLATE_ROOT` pointed at the
+  separate public template checkout. Focused Pyright reported 0 diagnostics;
+  Ruff, format, rumdl, and diff checks passed. Hosted acceptance is pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
