@@ -736,6 +736,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-399 local gate passed (2026-12-11) — Recognize exact symbolic `V-` on
+  negative-supply-pin review:** Extend the existing default-REVIEW rule with a
+  single exact symbolic negative-rail label. Preserve `VEE`, `V -`, and
+  `V-_EN` as controls. Waiting for the tagged hosted acceptance run.
 - **LINT-398 complete (2026-12-11) — Recognize bounded AVSS and DVSS return
   labels:** Extend the existing default-REVIEW return-label group heuristic
   based on a cohort release note. Keep `VGND` and bare `COM` as explicit
@@ -10464,27 +10468,27 @@ control are documented in the
 
 - **Status:** Implemented as the default-`REVIEW` rule
   `power.named_supply_pin_on_negative_rail`. The rule recognizes a narrow set
-  of explicitly minus-prefixed numeric rail labels and asks for a pinout and
-  rail-name review.
+  of explicitly minus-prefixed numeric rail labels and exact symbolic `V-`,
+  then asks for a pinout and rail-name review.
 - **Priority:** P1 power-assignment review. ERC can accept a named supply pin
   on a separately named rail without knowing whether the documented pin role
   matches the intended board supply. This is a review clue for suspicious
   assignments, not a substitute for a project-owned pinout or voltage map.
 - **Predicate:** For each fitted pin with exactly one exported net, recognize
   the pin function through the existing `power_function_key` vocabulary and
-  report when the assigned net begins with `-` followed by an explicitly
-  supported numeric voltage rail spelling. The recognized spellings are
-  limited to the existing positive-rail aliases with the sign reversed.
-- **Boundary:** A signed label and pin function do not prove electrical
-  potential, a pinout defect, or project intent. A negative or re-referenced
+  report when the assigned net is exact `V-` or begins with `-` followed by an
+  explicitly supported numeric voltage rail spelling. The numeric spellings
+  are limited to existing positive-rail aliases with the sign reversed.
+- **Boundary:** A recognized negative-rail label and pin function do not prove
+  electrical potential, a pinout defect, or project intent. A negative or re-referenced
   supply can be intentional, and custom names such as `VEE` are outside the
   predicate. DNP, unassigned, multiply assigned, unknown-function, and
   unrecognized-rail cases do not trigger. The rule does not assess ratings,
   copper continuity, population, or conduction. Project policy can promote,
   disable, or fingerprint-ignore the review; mandatory relationships belong
   in project-authored requirements.
-- **Evidence:** Synthetic tests cover recognized numeric spellings, excluded
-  aliases and role functions, DNP and ambiguous assignments, correction of
+- **Evidence:** Synthetic tests cover recognized numeric spellings and exact
+  symbolic `V-`, excluded aliases and role functions, DNP and ambiguous assignments, correction of
   the assignment, policy and exact-ignore behavior, and CLI/MCP parity. A
   minimal tooling-owned schematic fault and positive-rail control are repeated
   through the digest-pinned KiCad 10.0.0 and 10.0.5 native acceptance lane.
@@ -21508,6 +21512,40 @@ acceptance threads while new lint features proceed:
   `48830378782`), including the tagged rule selection and installed-wheel
   rehearsal against a separate project checkout. Package and preview jobs were
   skipped under prerelease policy.
+
+#### LINT-399 — Recognize exact symbolic V- on negative-supply-pin review
+
+- **Priority and status:** P1 cohort-informed extension to the active default-
+  REVIEW `power.named_supply_pin_on_negative_rail` rule; local gate passed,
+  tagged hosted acceptance pending. The default disposition and numeric-label
+  behavior are unchanged.
+- **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
+  identify exact `V-` as a rail label. This supplied a bounded name to evaluate;
+  no cohort code, board, or project source was imported.
+- **Gap and change:** The first-party negative-rail recognizer accepted a narrow
+  set of explicitly minus-prefixed numeric labels, but omitted exact symbolic
+  `V-`. It now accepts case-insensitive exact `V-` and retains the label as its
+  own evidence key. It does not assign a voltage value or broaden positive-rail
+  recognition.
+- **Faults and controls:** Tooling-owned schematic tests cover `-5V` and `V-`;
+  `VEE`, `V -`, `V-_EN`, DNP, open, ambiguous, and non-supply-role cases remain
+  quiet. CLI and MCP report the same findings. A hash-pinned native schematic
+  is exported twice under KiCad 10.0.0 and 10.0.5 alongside existing numeric
+  and valid-control fixtures.
+- **Evidence boundary:** A named supply pin on a `V-` label is a review cue.
+  It does not prove potential, pinout error, a required rail, or an electrical
+  defect. Projects state intended voltage, endpoint role, and required
+  topology in reviewed project-owned contracts.
+- **Selection:** Use the catalog-derived single-rule tag scope for
+  `power.named_supply_pin_on_negative_rail`, which requires
+  `KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES`.
+- **Verification (local, 2026-12-11):** The full single-rule prerelease
+  selector passed 369 tests with 7,814 deselected, including rule-integrity
+  checks. Digest-pinned Docker fault/control exports passed on KiCad 10.0.0 and
+  10.0.5 (2 tests). The focused nine-module slice passed 75 tests with 6
+  exact-native tests skipped in the non-Docker run. Strict package Pyright
+  reported 0 diagnostics; Ruff, Markdown, JSON, and diff checks passed. Hosted
+  tag acceptance is pending.
 
 #### LINT-397 — Make design-lint policy states explicit
 

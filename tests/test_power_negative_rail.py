@@ -31,17 +31,18 @@ def _report(rail: str, *, function: str = "VDD", **options: object):
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_named_supply_pin_on_negative_rail_is_reviewed() -> None:
-    report = _report("-5V")
+@pytest.mark.parametrize(("rail", "negative_key"), (("-5V", "5V"), ("V-", "V-")))
+def test_named_supply_pin_on_negative_rail_is_reviewed(rail: str, negative_key: str) -> None:
+    report = _report(rail)
 
     findings = [item for item in report.findings if item.rule_id == RULE_ID]
     assert report.status == "REVIEW"
     assert len(findings) == 1
-    assert findings[0].subject == "U1.1: VDD pin assigned to -5V"
+    assert findings[0].subject == f"U1.1: VDD pin assigned to {rail}"
     assert findings[0].evidence == {
         "U1.1": ("native_function=VDD", "supply_function_key=vdd"),
-        "assigned_net": ("-5V",),
-        "negative_rail_key": ("5V",),
+        "assigned_net": (rail,),
+        "negative_rail_key": (negative_key,),
     }
     assert "do not prove electrical potential" in findings[0].message
     assert "power.pin_function_net_role_conflict" not in {item.rule_id for item in report.findings}
@@ -52,6 +53,7 @@ def test_named_supply_pin_on_negative_rail_is_reviewed() -> None:
     ("name", "expected"),
     (
         ("-5V", "5V"),
+        ("V-", "V-"),
         ("-5.0V", "5V"),
         ("-3V3", "3V3"),
         ("-3.3V", "3V3"),
@@ -61,6 +63,8 @@ def test_named_supply_pin_on_negative_rail_is_reviewed() -> None:
         ("-48V", "48V"),
         ("+5V", None),
         ("VEE", None),
+        ("V -", None),
+        ("V-_EN", None),
         ("--5V", None),
         ("-5V_AUX", None),
         ("NEG_5V", None),
@@ -79,6 +83,7 @@ def test_negative_rail_name_recognition_is_narrow(name: str, expected: str | Non
         ("5.0V", 5.0),
         ("-1V8", -1.8),
         ("-12V", -12.0),
+        ("V-", None),
         ("VCC", None),
         ("NEG_5V", None),
         ("--5V", None),

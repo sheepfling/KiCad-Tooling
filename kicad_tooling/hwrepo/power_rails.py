@@ -105,12 +105,15 @@ def explicit_voltage_rail_value(name: str) -> Decimal | None:
 
 
 def negative_voltage_rail_key(name: str) -> str | None:
-    """Return a narrow key for a net label explicitly prefixed with minus.
+    """Return a narrow key for an explicitly negative rail label.
 
     This recognizes only numeric voltage rail spellings already known to the
-    positive-rail vocabulary. The leading sign is evidence in the label, not
-    proof of the net's electrical potential.
+    positive-rail vocabulary plus the exact symbolic label ``V-``. The sign or
+    symbolic name is evidence in the label, not proof of the net's electrical
+    potential.
     """
+    if name.strip().casefold() == "v-":
+        return "V-"
     value = explicit_voltage_rail_value(name)
     if value is None or value >= 0:
         return None

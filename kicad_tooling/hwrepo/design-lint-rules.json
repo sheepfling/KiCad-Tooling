@@ -12686,13 +12686,13 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted pin with exactly one exported net, report a review candidate when the native pin function is recognized by power_function_key and the assigned net has an explicitly leading minus sign followed by one of the supported numeric voltage rail names. The negative rail recognizer uses only numeric aliases already present in the positive rail catalog; it does not infer polarity from VEE, VSS, NEG labels, or arbitrary text.",
+      "predicate": "For each fitted pin with exactly one exported net, report a review candidate when the native pin function is recognized by power_function_key and the assigned net is either the exact symbolic label V- or an explicitly leading minus sign followed by one of the supported numeric voltage rail names. The negative rail recognizer uses only numeric aliases already present in the positive rail catalog plus exact V-; it does not infer polarity from VEE, VSS, NEG labels, or arbitrary text.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
-        "The recognized negative labels are limited to -1V8/-1.8V, -2V5/-2.5V, -3V3/-3.3V, -5V/-5.0V, -9V, -12V, -24V, and -48V, including spaces that do not change the token. Custom negative-rail names and negative aliases such as VEE are outside the predicate.",
-        "A named function and signed net label are review clues, not proof of potential, symbol correctness, an electrical defect, or project intent. A valid isolated or re-referenced domain may use these names intentionally. The rule does not check rail magnitude, absolute maximum ratings, PCB copper, physical population, or conduction."
+        "The recognized negative labels are limited to exact V- and -1V8/-1.8V, -2V5/-2.5V, -3V3/-3.3V, -5V/-5.0V, -9V, -12V, -24V, and -48V, including spaces that do not change the numeric token. Custom negative-rail names and negative aliases such as VEE are outside the predicate.",
+        "A named function and recognized negative-rail label are review clues, not proof of potential, symbol correctness, an electrical defect, or project intent. A valid isolated or re-referenced domain may use these names intentionally. The rule does not check rail magnitude, absolute maximum ratings, PCB copper, physical population, or conduction."
       ],
       "fault_fixtures": [
         "tests.test_power_negative_rail.test_named_supply_pin_on_negative_rail_is_reviewed",

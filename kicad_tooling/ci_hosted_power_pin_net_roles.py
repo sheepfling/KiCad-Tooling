@@ -42,6 +42,7 @@ def power_pin_net_role_fixture_lane(
         "fault": "fault.kicad_sch",
         "control": "control.kicad_sch",
         "negative-rail-fault": "negative-rail-fault.kicad_sch",
+        "vminus-rail-fault": "vminus-rail-fault.kicad_sch",
         "return-source-fault": "return-source-fault.kicad_sch",
         "return-source-control": "return-source-control.kicad_sch",
     }
@@ -118,6 +119,7 @@ def power_pin_net_role_fixture_lane(
         "fault": {"U1.1": "VDD", "U1.2": "GND"},
         "control": {"U1.1": "VDD", "U1.2": "GND"},
         "negative-rail-fault": {"U1.1": "VDD", "U1.2": "GND"},
+        "vminus-rail-fault": {"U1.1": "VDD", "U1.2": "GND"},
         "return-source-fault": {"U1.1": "OUT", "U1.2": "GND"},
         "return-source-control": {"U1.1": "OUT", "U1.2": "GND"},
     }
@@ -125,6 +127,7 @@ def power_pin_net_role_fixture_lane(
         "fault": {"GND": {"U1.1", "U1.2"}},
         "control": {"+3V3": {"U1.1"}, "GND": {"U1.2"}},
         "negative-rail-fault": {"-5V": {"U1.1"}, "GND": {"U1.2"}},
+        "vminus-rail-fault": {"V-": {"U1.1"}, "GND": {"U1.2"}},
         "return-source-fault": {"VSS": {"U1.1"}, "GND": {"U1.2"}},
         "return-source-control": {"+3V3": {"U1.1"}, "GND": {"U1.2"}},
     }
@@ -166,6 +169,9 @@ def power_pin_net_role_fixture_lane(
         "control": {},
         "negative-rail-fault": {
             "power.named_supply_pin_on_negative_rail": "U1.1: VDD pin assigned to -5V"
+        },
+        "vminus-rail-fault": {
+            "power.named_supply_pin_on_negative_rail": "U1.1: VDD pin assigned to V-"
         },
         "return-source-fault": {
             "power.return_like_net_has_native_power_output": (

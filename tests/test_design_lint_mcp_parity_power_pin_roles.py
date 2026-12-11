@@ -127,7 +127,8 @@ def test_named_power_pin_net_role_review_cli_mcp_parity(tmp_path: Path) -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id="power.named_supply_pin_on_negative_rail")
-def test_named_supply_pin_on_negative_rail_cli_mcp_parity(tmp_path: Path) -> None:
+@pytest.mark.parametrize("rail", ("-5V", "V-"))
+def test_named_supply_pin_on_negative_rail_cli_mcp_parity(tmp_path: Path, rail: str) -> None:
     policy = DesignLintPolicy(
         rules=(
             DesignLintRuleOverride(
@@ -176,7 +177,7 @@ def test_named_supply_pin_on_negative_rail_cli_mcp_parity(tmp_path: Path) -> Non
         ),
     )
     netlist = native.parent / "netlist.xml"
-    netlist.write_text(contract_netlist_xml(supply_pin_on_rail_netlist("-5V")), encoding="utf-8")
+    netlist.write_text(contract_netlist_xml(supply_pin_on_rail_netlist(rail)), encoding="utf-8")
     summary = read_model(native, ValidationSummary)
     write_model(
         native,
@@ -214,7 +215,7 @@ def test_named_supply_pin_on_negative_rail_cli_mcp_parity(tmp_path: Path) -> Non
         item for item in cli.findings if item.rule_id == "power.named_supply_pin_on_negative_rail"
     ]
     assert len(findings) == 1
-    assert findings[0].subject == "U1.1: VDD pin assigned to -5V"
+    assert findings[0].subject == f"U1.1: VDD pin assigned to {rail}"
 
 
 @pytest.mark.design_lint_rule(rule_id="power.return_like_net_has_native_power_output")

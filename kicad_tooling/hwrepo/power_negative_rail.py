@@ -12,7 +12,7 @@ from .power_rails import negative_voltage_rail_key
 
 
 def positive_supply_pins_on_negative_rails(observed: NetlistContract) -> tuple[Candidate, ...]:
-    """Prompt review for a named supply pin assigned to an explicitly minus-prefixed rail."""
+    """Prompt review for a named supply pin assigned to a bounded negative rail label."""
     dnp = {reference.casefold() for reference in observed.dnp_components}
     nets_by_pin = netlist_pin_net_index(observed)
 
@@ -41,7 +41,7 @@ def positive_supply_pins_on_negative_rails(observed: NetlistContract) -> tuple[C
                 subject=f"{pin}: {function} pin assigned to {net}",
                 message=(
                     "This named supply pin is assigned to a net whose label has an explicit "
-                    "negative-voltage form. Review the symbol pinout and the rail naming; "
+                    "negative-rail form. Review the symbol pinout and the rail naming; "
                     "these names do not prove electrical potential or project intent."
                 ),
             )

@@ -111,7 +111,7 @@ def test_named_supply_pin_on_negative_rail_fault_and_control_export_repeatably(
         project=project,
         image=expected_image,
         log=log,
-        cases=("negative-rail-fault", "control"),
+        cases=("negative-rail-fault", "vminus-rail-fault", "control"),
     )
     events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
     passed = {
@@ -123,16 +123,21 @@ def test_named_supply_pin_on_negative_rail_fault_and_control_export_repeatably(
     assert set(passed) == {
         "power-pin-net-role/native-export",
         "power-pin-net-role/negative-rail-fault",
+        "power-pin-net-role/vminus-rail-fault",
         "power-pin-net-role/control",
     }
     fault = passed["power-pin-net-role/negative-rail-fault"]
+    vminus_fault = passed["power-pin-net-role/vminus-rail-fault"]
     control = passed["power-pin-net-role/control"]
     assert fault["lint_status"] == "REVIEW"
     assert fault["findings"] == "U1.1: VDD pin assigned to -5V"
     assert fault["finding_rules"] == "power.named_supply_pin_on_negative_rail"
+    assert vminus_fault["lint_status"] == "REVIEW"
+    assert vminus_fault["findings"] == "U1.1: VDD pin assigned to V-"
+    assert vminus_fault["finding_rules"] == "power.named_supply_pin_on_negative_rail"
     assert control["lint_status"] == "PASS"
     assert control["findings"] == "none"
-    for result in (fault, control):
+    for result in (fault, vminus_fault, control):
         assert result["kicad_version"] == version
         assert result["image"] == expected_image
         assert result["repeatable"] == "true"

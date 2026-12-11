@@ -2511,6 +2511,12 @@ for dispositions and timing; leave unmeasured values unstated.
   fault/control fixtures confirm that the split names produce exact REVIEW
   evidence and that name-only `VGND`/`COM` remain quiet. No cohort code,
   candidate package, or project source was copied.
+- **Additional bounded rail-name question (2026-12-11):** The release also
+  identifies exact `V-` as a named rail. Local negative-supply-pin review
+  recognized only minus-prefixed numeric labels. LINT-399 adds exact symbolic
+  `V-` to that existing REVIEW predicate while keeping `VEE`, `V -`, and
+  `V-_EN` outside the classifier. It does not import the cohort's rail
+  classifier or infer a voltage value from `V-`.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 285 active rules. Each entry has a deterministic predicate, evidence
