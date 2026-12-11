@@ -736,9 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-385 in progress — Bind USB-C VBUS capacitor reviews to their source:**
-  The existing REVIEW candidate will retain the normalized native netlist and
-  authored USB-C port scope that produced its capacitor-absence observation.
+- **LINT-385 complete (2026-12-11) — Bind USB-C VBUS capacitor reviews to
+  their source:** The existing REVIEW candidate retains the normalized native
+  netlist and authored USB-C port scope that produced its capacitor-absence
+  observation. Local Docker fault/control exports passed on KiCad 10.0.0 and
+  10.0.5; hosted tag acceptance passed on `v0.5.3rc1166` (run
+  `48759090210`).
 - **LINT-384 complete (2026-12-11) — Bind USB-C CC named-rail findings to
   their source:** The existing REVIEW candidate retains the normalized source
   netlist, source-validated named-rail pin, and unique inventory-backed
@@ -21190,7 +21193,10 @@ acceptance threads while new lint features proceed:
   catalog, fixture-reachability, and wheel-asset regressions passed 349.
   Strict Pyright, Ruff check/format, rumdl, mdrepo, and diff checks passed.
   Digest-pinned Docker fault/control exports passed on KiCad 10.0.0 and 10.0.5
-  (2 tests). Hosted tag acceptance is pending.
+  (2 tests). Hosted tag acceptance passed on `v0.5.3rc1166` (run
+  `48759090210`), including the focused unit selection, Pyright, Windows type
+  checks, wheel/sdist builds, and installed-wheel checks against separate
+  project checkouts.
 
 #### LINT-384 — Bind USB-C CC named-rail findings to their source
 
