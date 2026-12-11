@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import ast
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import rule_catalog
+from kicad_tooling.package_assets import REQUIRED_WHEEL_ASSETS
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -113,3 +116,51 @@ def test_named_rail_protocol_rules_use_focused_predicate_owners() -> None:
 
     for rule_id in TYPED_LINE_RULES:
         assert TYPED_LINE_OWNER in catalog[rule_id].implementation_refs
+
+
+def test_usb_cc_named_rail_uses_a_packaged_source_bound_candidate_owner() -> None:
+    predicate_path = HWREPO / "usb_c_cc_named_rail.py"
+    predicate = ast.parse(predicate_path.read_text(encoding="utf-8"))
+    direct_evidence_maps = [
+        node
+        for node in ast.walk(predicate)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "Candidate"
+        and any(
+            keyword.arg == "evidence" and isinstance(keyword.value, ast.Dict)
+            for keyword in node.keywords
+        )
+    ]
+    imports_evidence_owner = any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "design_lint_usb_c_cc_named_rail_candidate_evidence"
+        and {alias.name for alias in node.names}
+        >= {
+            "UsbCcNamedRailCandidate",
+            "build_usb_cc_named_rail_source_evidence",
+        }
+        for node in ast.walk(predicate)
+    )
+    rule = next(
+        item for item in rule_catalog().rules if item.rule_id == "bus.usb_c_cc_signal_on_named_rail"
+    )
+    evidence_module = "kicad_tooling/hwrepo/design_lint_usb_c_cc_named_rail_candidate_evidence.py"
+    expected_references = {
+        f"{evidence_module}#UsbCcNamedRailSourceEvidence",
+        f"{evidence_module}#UsbCcNamedRailCandidate",
+        f"{evidence_module}#build_usb_cc_named_rail_source_evidence",
+        f"{evidence_module}#project_usb_cc_named_rail_evidence",
+    }
+
+    assert not direct_evidence_maps
+    assert imports_evidence_owner
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/usb_c_cc_named_rail.py#usb_c_cc_signal_on_named_rail_candidates"
+    )
+    assert expected_references <= set(rule.implementation_refs)
+    assert (
+        "tests.test_usb_c_cc_named_rail."
+        "test_candidate_retains_named_rail_source_and_rejects_projection_mismatch"
+    ) in rule.metamorphic_fixtures
+    assert evidence_module in REQUIRED_WHEEL_ASSETS

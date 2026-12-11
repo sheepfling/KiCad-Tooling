@@ -6434,6 +6434,7 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_c_cc_named_rail.test_mapping_order_is_stable_and_corrected_assignments_clear_review",
+        "tests.test_usb_c_cc_named_rail.test_candidate_retains_named_rail_source_and_rejects_projection_mismatch",
         "tests.test_design_lint_determinism_usb_c_cc_named_rail.test_usb_c_cc_named_rail_reports_are_hashseed_deterministic"
       ],
       "required_native_fixtures": [
@@ -6443,6 +6444,10 @@
         "kicad_tooling/hwrepo/usb_c_cc_named_rail.py#usb_c_cc_signal_on_named_rail_candidates",
         "kicad_tooling/hwrepo/bus_signal_roles.py#usb_c_cc_role",
         "kicad_tooling/hwrepo/named_rail_pin_evidence.py#assigned_named_rail_ic_pins",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_named_rail_candidate_evidence.py#UsbCcNamedRailSourceEvidence",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_named_rail_candidate_evidence.py#UsbCcNamedRailCandidate",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_named_rail_candidate_evidence.py#build_usb_cc_named_rail_source_evidence",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_named_rail_candidate_evidence.py#project_usb_cc_named_rail_evidence",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
       "theme": "interfaces",

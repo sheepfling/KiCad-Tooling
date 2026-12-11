@@ -736,6 +736,9 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-384 in progress — Bind USB-C CC named-rail findings to their source:**
+  The existing REVIEW candidate now retains the normalized source netlist,
+  source-validated named-rail pin, and unique inventory-backed CC1/CC2 pair.
 - **LINT-383 complete (2026-12-11) — Bind partial peer power-input open
   findings to their exact scan:** The default-REVIEW hint validates that its
   existing scan matches the captured normalized netlist, retains exact scan
@@ -21152,6 +21155,41 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-384 — Bind USB-C CC named-rail findings to their source
+
+- **Priority and status:** P1 source-evidence hardening for the active default-
+  REVIEW `bus.usb_c_cc_signal_on_named_rail` heuristic. The predicate and
+  policy stay unchanged.
+- **Gap:** The finding previously retained the named-rail pin fields but not
+  the normalized netlist snapshot or the unique native CC1/CC2 pair that
+  bounded applicability. Source mutation, pair drift, or edited report fields
+  were not rejected at candidate projection.
+- **Change:** A focused interface evidence owner binds the source-validated
+  named-rail pin and inventory-backed CC1/CC2 pair to the normalized netlist.
+  It rejects stale sources, detached or changed pair pins, and report fields
+  that do not match the typed source projection.
+- **Fault and controls:** The synthetic GND/+3V3 named-rail fault retains the
+  selected CC1 and CC2 pin identities. The source-evidence regression rejects
+  a forged pair, edited projection, and later source mutation. Existing neutral
+  labels, non-CC functions, DNP, open, ambiguous, duplicate-pair,
+  connector-only, and incomplete-inventory controls remain quiet.
+- **Evidence boundary:** A bounded CC function and a rail-like net label are
+  review clues only. They do not establish USB-C source/sink role, Rp/Rd
+  behavior, actual potential, or a defect. This schematic check does not trace
+  passive paths or establish PCB copper continuity or physical behavior.
+- **Selection:** Run the active-rule regression with
+  `.venv/bin/python -I -m pytest -q tests/test_usb_c_cc_named_rail.py
+  -m 'design_lint_rule(rule_id="bus.usb_c_cc_signal_on_named_rail")'`.
+  The source-owner and wheel-asset check is in
+  `tests/test_design_lint_architecture_named_rail_protocols.py`; the exact
+  native lane uses `KICAD_RUN_NATIVE_USB_C_CC_NAMED_RAIL_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The focused rule suite passed 8 tests;
+  catalog and fixture-reachability checks passed 288; focused architecture
+  checks passed 2. Strict Pyright reported 0 errors, warnings, or informations;
+  Ruff check and format passed. Digest-pinned Docker fault/control exports
+  passed on KiCad 10.0.0 and 10.0.5 (2 tests). Hosted tag acceptance is
+  pending.
 
 #### LINT-383 — Bind partial peer power-input open findings to their exact scan
 

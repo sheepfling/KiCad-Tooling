@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.bus_signal_roles import usb_c_cc_role
@@ -9,7 +11,12 @@ from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_usb_c_cc_named_rail_candidate_evidence import (
+    UsbCcNamedRailCandidate,
+    project_usb_cc_named_rail_evidence,
+)
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride, NetlistContract
+from kicad_tooling.hwrepo.usb_c_cc_named_rail import usb_c_cc_signal_on_named_rail_candidates
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.usb_c_cc_named_rail import usb_c_cc_named_rail_netlist
 
@@ -179,3 +186,29 @@ def test_mapping_order_is_stable_and_corrected_assignments_clear_review() -> Non
         item.model_dump() for item in reordered_findings
     )
     assert not any(item.rule_id == RULE_ID for item in _report(repaired).findings)
+
+
+def test_candidate_retains_named_rail_source_and_rejects_projection_mismatch() -> None:
+    source = usb_c_cc_named_rail_netlist()
+    candidate = next(
+        item
+        for item in usb_c_cc_signal_on_named_rail_candidates(source)
+        if item.source_evidence.role == "CC1"
+    )
+
+    assert isinstance(candidate, UsbCcNamedRailCandidate)
+    assert candidate.source_evidence.pin_source.observed is source
+    assert candidate.source_evidence.cc1_pin == "U1.1"
+    assert candidate.source_evidence.cc2_pin == "U1.2"
+    assert (
+        candidate.evidence == project_usb_cc_named_rail_evidence(candidate.source_evidence).evidence
+    )
+
+    with pytest.raises(ValueError, match="pair must match its current native functions"):
+        replace(candidate.source_evidence, cc1_pin="U1.9")
+    with pytest.raises(ValueError, match="fields must match their source projection"):
+        replace(candidate, evidence={"pin": ("U1.2",)})
+
+    source.nets["GND"] = ()
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_usb_cc_named_rail_evidence(candidate.source_evidence)
