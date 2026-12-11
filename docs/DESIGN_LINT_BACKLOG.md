@@ -736,12 +736,15 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-403 implementation complete; hosted acceptance pending — Keep
-  single-rule gates out of the global reachability matrix:** Single-rule
-  prerelease selection now excludes all 285 catalog reachability cases while
-  keeping catalogued fault/control tests and cross-rule integrity checks. The
-  complete matrix remains in the full `design_lint` test selection. Exact-
-  version Docker connector exports passed on KiCad 10.0.0 and 10.0.5.
+- **LINT-403 complete (2026-12-11) — Keep single-rule gates out of the global
+  reachability matrix:** Single-rule prerelease selection now excludes all 285
+  catalog reachability cases while keeping catalogued fault/control tests and
+  cross-rule integrity checks. The full matrix remains in the full
+  `design_lint` selection. Exact-version Docker connector exports passed on
+  KiCad 10.0.0 and 10.0.5. Hosted acceptance passed on `v0.5.3rc1190` (run
+  `48864828670`), including the architecture gate and installed-wheel rehearsal
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 - **LINT-402 complete (2026-12-11) — Keep connector return/signal source
   evidence runtime-typed:** The existing default-REVIEW rule now rejects an
   invalid netlist or coverage object at the evidence boundary. Synthetic
@@ -22185,7 +22188,13 @@ acceptance threads while new lint features proceed:
   deselected in 8.83s. The selector architecture suite passed 6 tests, and the
   complete reachability module still passed all 285 cases. The connector
   fault/control native lane passed both pinned KiCad 10.0.0 and 10.0.5 Docker
-  images. No proprietary project input was used. Hosted acceptance is pending.
+  images. No proprietary project input was used. Hosted acceptance passed on
+  `v0.5.3rc1190` (run `48864828670`), including the architecture selection,
+  quality/type checks, and installed-wheel rehearsal against the separate
+  public project checkout. The hosted unit stage took 447.238s, and Pyright plus
+  Windows typing took 260.736s and 260.213s. Those timings are for the tagged
+  architecture area, not the single-rule selector. Package and preview jobs
+  were skipped under prerelease policy.
 
 ## Completion and release gate
 
