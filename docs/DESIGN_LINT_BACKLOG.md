@@ -21428,7 +21428,10 @@ acceptance threads while new lint features proceed:
   `.venv` interpreter reported 0 diagnostics; Ruff check/format, catalog JSON
   parsing, and diff checks passed. The digest-pinned Docker native fault/control
   fixtures passed on KiCad 10.0.0 and 10.0.5 (2 tests) using the separate public
-  template checkout. Tag preflight and hosted acceptance are pending.
+  template checkout. Tag preflight selected this rule and its native fixture
+  lane. Hosted acceptance passed on `v0.5.3rc1176` (run `48781273067`), including
+  the focused rule gate and installed-wheel rehearsal against a separate project
+  checkout.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 
