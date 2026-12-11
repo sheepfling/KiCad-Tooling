@@ -2534,7 +2534,9 @@ for dispositions and timing; leave unmeasured values unstated.
   controls while retaining exact `VMOT` as the fault cue. This protects the
   whole-label classifier against future substring broadening; it adds no new
   detection claim or voltage inference. No cohort code or project source was
-  copied.
+  copied. The 8-test service selection and two-case native Docker lane pass,
+  and the tagged LINT-400 acceptance passed on `v0.5.3rc1187` (run
+  `48847102816`).
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 285 active rules. Each entry has a deterministic predicate, evidence

@@ -21525,8 +21525,8 @@ acceptance threads while new lint features proceed:
 
 - **Priority and status:** P1 cohort-informed extension to the active default-
   REVIEW `connector.return_pin_on_positive_rail` rule. Exact `VMOT` support is
-  complete; a false-positive-boundary follow-up adds signal-label controls
-  without changing the predicate or default disposition.
+  complete, including signal-label false-positive controls. The predicate and
+  default disposition are unchanged.
 - **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
   identify exact `VMOT` as a rail name. This supplies a bounded alias to
   evaluate; no cohort code, board, or project source is imported.
@@ -21551,18 +21551,18 @@ acceptance threads while new lint features proceed:
   coverage is the two-case selection
   `tests/test_connector_vmot_positive_rail_native_fixture_lane.py` under
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
-- **Verification (local, 2026-12-11):** The exact single-rule selector passed
-  340 tests with 7,848 deselected, including the focused Docker-native VMOT
-  fault/control pair on KiCad 10.0.0 and 10.0.5. The parity, fixture
-  reachability, native-rule registry, pytest marker, and architecture checks
-  passed. Ruff, Markdown, JSON, and diff checks passed. Targeted Pyright on the
-  changed rail classifier and native-lane services reported 0 diagnostics.
-  The added signal-label controls passed the focused eight-test service file,
-  and the Docker-native fault/control lane passed again on both pinned versions.
-  Hosted tag acceptance passed on `v0.5.3rc1186` (run `48843505012`), including
-  the scoped rule gate and installed-wheel rehearsal against a separate public
-  project checkout. The signal-label controls are included in the next tagged
-  rerun. Package and preview jobs were skipped under prerelease policy.
+- **Verification (local, 2026-12-11):** The post-control rule and integrity
+  selector passed 338 tests, with the two exact-native cases skipped because
+  the Docker switch was unset; 7,848 tests were deselected. The focused
+  eight-test service file passed, and the digest-pinned Docker-native
+  fault/control lane passed two cases on KiCad 10.0.0 and 10.0.5. The parity,
+  fixture reachability, native-rule registry, pytest marker, and architecture
+  checks passed. Ruff, Markdown, JSON, and diff checks passed. Targeted Pyright
+  on the changed rail classifier and native-lane services reported 0
+  diagnostics. Hosted tag acceptance passed on `v0.5.3rc1187` (run
+  `48847102816`), including the scoped rule gate and installed-wheel rehearsal
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 
 #### LINT-399 — Recognize exact symbolic V- on negative-supply-pin review
 
