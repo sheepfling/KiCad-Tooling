@@ -21369,7 +21369,9 @@ acceptance threads while new lint features proceed:
   passed on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format, JSON parsing, and
   scoped diff checks passed; tag preflight resolves the divergence rule and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48776327893` failed on the
-  previous broad fixture mapping. Acceptance of the correction is pending.
+  previous broad fixture mapping. Hosted acceptance of the correction passed
+  on `v0.5.3rc1175` (run `48779348359`), including the scoped rule gate and
+  installed-wheel rehearsal against a separate project checkout.
 
 #### LINT-391 — Bind equal-voltage connector power-input findings to their peer scan
 
@@ -21396,6 +21398,9 @@ acceptance threads while new lint features proceed:
   rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48778050140`
   reported 335 passed and one failure in the peer-divergence selector guard;
   LINT-390 records and corrects that unrelated fixture-selection defect.
+  Hosted acceptance of the correction passed on `v0.5.3rc1175` (run
+  `48779348359`), including the scoped rule gate and installed-wheel rehearsal
+  against a separate project checkout.
 
 #### LINT-392 — Bind GPIO-to-control voltage reviews to current source evidence
 
