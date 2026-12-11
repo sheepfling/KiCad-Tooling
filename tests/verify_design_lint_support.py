@@ -46,6 +46,20 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
             ("GND2", (("J2", "7"),)),
             ("+5V", (("J1", "1"),)),
         )
+    elif scenario in {
+        "two-peer-open-generic-contact-fault",
+        "two-peer-common-generic-contact-control",
+    }:
+        references = ("J1", "J2")
+        pin_functions = (("1", "Pin_1"), ("2", "GND"))
+        if scenario == "two-peer-open-generic-contact-fault":
+            contact_members = (("+5V", (("J1", "1"),)),)
+        else:
+            contact_members = (("+5V", (("J1", "1"), ("J2", "1"))),)
+        net_members = (
+            *contact_members,
+            ("GND", (("J1", "2"), ("J2", "2"))),
+        )
     elif scenario in {"four-port-db9-pwm-fault", "four-port-db9-pwm-control"}:
         references = tuple(f"J{index}" for index in range(1, 5))
         pin_functions = (("7", "GND"), ("9", "GND"))

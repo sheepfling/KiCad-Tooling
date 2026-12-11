@@ -120,6 +120,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/four-db9-neutral-control",
         "connector-return-fixture/ret-numbered-fault",
         "connector-return-fixture/ret-unindexed-fault",
+        "connector-return-fixture/avss-dvss-fault",
+        "connector-return-fixture/virtual-ground-com-control",
         "connector-return-fixture/ret-control",
         "connector-return-fixture/vss-control",
         "connector-return-fixture/ground-contract-common-fault",

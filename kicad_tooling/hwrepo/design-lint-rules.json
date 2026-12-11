@@ -290,7 +290,8 @@
         "tests.test_connector_part_id_peers.test_shared_part_id_symbol_aliases_surface_open_generic_pin_with_coverage",
         "tests.test_connector_part_id_peers.test_part_id_connector_alias_assignment_matches_between_cli_and_mcp",
         "tests.test_connector_part_id_peers.test_part_id_alias_findings_obey_project_policy_and_ignore_lifecycle",
-        "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope"
+        "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
+        "tests.test_verify_connector_peer_pin_outlier.test_open_generic_peer_contact_reaches_verify_and_ci"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_peer_pins.test_exact_symbol_peer_pin_controls_exclude_consistent_independent_and_dnp_cases",
@@ -301,7 +302,8 @@
         "tests.test_connector_part_id_peers.test_common_part_id_aliases_are_a_quiet_control_and_split_groups_allow_isolation",
         "tests.test_connector_part_id_peers.test_dnp_and_ambiguous_pin_assignments_do_not_trigger_alias_findings",
         "tests.test_connector_part_id_peers.test_part_id_connector_alias_assignment_matches_between_cli_and_mcp",
-        "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope"
+        "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
+        "tests.test_verify_connector_peer_pin_outlier.test_common_generic_peer_contact_stays_quiet_but_unreviewed"
       ],
       "metamorphic_fixtures": [
         "tests.test_design_lint_connector_peer_pins.test_generic_connector_outlier_order_is_stable_and_completion_clears_it",

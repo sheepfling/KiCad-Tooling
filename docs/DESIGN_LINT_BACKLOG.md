@@ -22064,6 +22064,44 @@ acceptance threads while new lint features proceed:
   the focused lint gate and installed-wheel check against a separate project
   checkout.
 
+#### LINT-401 — Carry generic open peer-contact review through verify and CI
+
+- **Priority and status:** P0 gate-integration coverage for the existing
+  default-REVIEW `connector.peer_pin_assignment_outlier` heuristic. Predicate
+  and policy defaults are unchanged.
+- **Gap:** Direct synthetic and native fixtures covered a generic `Pin_N`
+  contact that is assigned on one comparable connector and open on another,
+  but there was no focused verify/CI regression proving that the finding
+  survives project gating when connectivity expectations are empty.
+- **Fault and control:** A deterministic mocked-native netlist gives two exact
+  connector peers a generic pin 1 and shared GND pin 2. The fault assigns J1.1
+  to `+5V` and leaves J2.1 open; the control assigns both pin 1 contacts to
+  `+5V`. The fault retains one source-localized REVIEW finding in both verify
+  and CI. The control has no finding for this rule in either gate.
+- **Gate behavior:** Both cases remain non-PASS with connector coverage
+  `UNDECLARED`; agreement among peers does not replace a project-authored
+  connector contract. The heuristic does not assert that pin 1 must be
+  connected or that its peers must share a net.
+- **Evidence boundary:** Verify/CI integration mocks native export and makes
+  no KiCad-version claim. Existing source-hashed native connector fixtures
+  exercise this rule on digest-pinned KiCad 10.0.0 and 10.0.5. The rule does
+  not prove PCB copper continuity, off-board wiring, or interface intent.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_verify_connector_peer_pin_outlier.py -m 'design_lint and
+  connector_lint and
+  design_lint_rule(rule_id="connector.peer_pin_assignment_outlier")'`.
+- **Verification (local, 2026-12-11):** The focused verify/CI fault-control
+  pair passed 2 tests. The complete rule-scoped pytest selection passed 24
+  tests with 2 native cases skipped and 8,164 tests deselected. Catalog fixture
+  and native-rule registry checks passed 2 tests, marker architecture passed
+  9, and lint architecture passed 15. Ruff, format, Markdown, diff, and
+  targeted Pyright checks passed; Pyright reported 0 diagnostics. The
+  digest-pinned Docker connector lane passed 2 cases on KiCad 10.0.0 and
+  10.0.5. Its first attempt exposed two already-emitted return-label stages
+  missing from the expected-stage set; the registry now includes the AVSS/
+  DVSS fault and VGND/COM control, and the complete two-version rerun passed.
+  Hosted tagged acceptance remains pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
