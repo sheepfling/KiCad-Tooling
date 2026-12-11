@@ -1810,7 +1810,8 @@
       "fault_fixtures": [
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_aliases_on_distinct_nets_are_reviewed",
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_assignment_divergence_matches_between_cli_and_mcp",
-        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
+        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable",
+        "tests.test_verify_connector_named_power_pin_lint.test_named_power_input_alias_divergence_reaches_verify_and_ci"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_divergence_ignores_common_open_mixed_and_ambiguous_groups",
@@ -1818,7 +1819,8 @@
         "tests.test_design_lint_mcp_parity_connector_named_power_peers.test_named_connector_power_input_assignment_divergence_matches_between_cli_and_mcp",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_hosted_case_validator_accepts_all_four_cases",
         "tests.test_connector_named_power_input_native_fixture_lane.test_named_connector_power_input_alias_fixture_sources_match_reviewed_digests",
-        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable"
+        "tests.test_connector_named_power_input_native_fixture_lane.test_native_connector_named_power_input_alias_fault_and_control_are_repeatable",
+        "tests.test_verify_connector_named_power_pin_lint.test_common_named_power_input_alias_control_stays_quiet_in_verify_and_ci"
       ],
       "metamorphic_fixtures": [
         "tests.test_design_lint_connector_named_power_input_divergence.test_named_power_input_divergence_is_stable_under_mapping_order",

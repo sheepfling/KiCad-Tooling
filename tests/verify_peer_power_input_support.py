@@ -1,4 +1,4 @@
-"""Synthetic native evidence for component-peer verification gates."""
+"""Synthetic native evidence for peer power-input verification gates."""
 
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ from tests.component_peer_power_input_support import (
     generic_peer_power_input_netlist,
     named_peer_power_input_netlist,
 )
+from tests.design_lint_fixtures.connector_named_power_aliases import (
+    named_connector_power_alias_netlist,
+)
 from tests.verify_design_lint_support import (
     clear_connectivity_expectations,
     connector_lint_policy,
@@ -29,7 +32,12 @@ from tests.verify_design_lint_support import (
 )
 from tests.verify_support import runner_environment
 
-PeerPowerInputScenario = Literal["generic-divergence", "named-open", "named-divergence"]
+PeerPowerInputScenario = Literal[
+    "generic-divergence",
+    "named-open",
+    "named-divergence",
+    "connector-named-divergence",
+]
 
 
 def _peer_power_input_netlist(scenario: PeerPowerInputScenario, *, fault: bool) -> NetlistContract:
@@ -43,12 +51,19 @@ def _peer_power_input_netlist(scenario: PeerPowerInputScenario, *, fault: bool) 
     elif scenario == "named-divergence":
         builder = named_peer_power_input_netlist
         assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
+    elif scenario == "connector-named-divergence":
+        return named_connector_power_alias_netlist(
+            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3"),
+            part_ids=("SYNTHETIC-POWER-INPUT-PEER", "SYNTHETIC-POWER-INPUT-PEER"),
+            target_functions=("BIAS_IN", "BIAS_IN"),
+            target_types=("power_in", "power_in"),
+        )
     else:
-        raise ValueError(f"unsupported component peer power-input scenario: {scenario}")
+        raise ValueError(f"unsupported peer power-input scenario: {scenario}")
     return builder(assignments=assignments)
 
 
-def synthetic_component_peer_native(
+def synthetic_peer_power_input_native(
     root: Path,
     output: Path,
     cli: str,
@@ -68,14 +83,14 @@ def synthetic_component_peer_native(
     )
 
 
-def _synthetic_component_peer_validation(
+def _synthetic_peer_power_input_validation(
     root: Path,
     request: NativeProjectValidationRequest,
     *,
     scenario: PeerPowerInputScenario,
     fault: bool,
 ) -> ValidationSummary:
-    synthetic_component_peer_native(
+    synthetic_peer_power_input_native(
         root,
         request.output.parent,
         request.cli,
@@ -86,16 +101,16 @@ def _synthetic_component_peer_validation(
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
-def verify_component_peer_evidence(
+def verify_peer_power_input_evidence(
     root: Path,
     *,
     scenario: PeerPowerInputScenario,
     fault: bool,
 ):
-    """Run native-depth verify with deterministic component peer evidence."""
+    """Run native-depth verify with deterministic peer power-input evidence."""
 
     def run_native(project_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
-        return synthetic_component_peer_native(
+        return synthetic_peer_power_input_native(
             project_root,
             request.output,
             request.cli,
@@ -114,17 +129,17 @@ def verify_component_peer_evidence(
         return verify(root, "controller", depth="native", runner="local")
 
 
-def check_ci_with_component_peer_evidence(
+def check_ci_with_peer_power_input_evidence(
     root: Path,
     output_name: str,
     *,
     scenario: PeerPowerInputScenario,
     fault: bool,
 ):
-    """Run check-all with deterministic component peer native evidence."""
+    """Run check-all with deterministic peer power-input native evidence."""
     with patch(
         "kicad_tooling.hwrepo.native_project_check.validate_project",
-        side_effect=lambda project_root, request: _synthetic_component_peer_validation(
+        side_effect=lambda project_root, request: _synthetic_peer_power_input_validation(
             project_root,
             request,
             scenario=scenario,
@@ -139,7 +154,7 @@ def check_ci_with_component_peer_evidence(
         )
 
 
-def create_component_peer_lint_project(path: Path) -> Path:
+def create_peer_power_input_lint_project(path: Path) -> Path:
     """Create a disposable public template checkout without connectivity expectations."""
     root = create_connector_lint_project(path)
     clear_connectivity_expectations(root, design_lint=connector_lint_policy())
@@ -147,7 +162,7 @@ def create_component_peer_lint_project(path: Path) -> Path:
 
 
 __all__ = [
-    "check_ci_with_component_peer_evidence",
-    "create_component_peer_lint_project",
-    "verify_component_peer_evidence",
+    "check_ci_with_peer_power_input_evidence",
+    "create_peer_power_input_lint_project",
+    "verify_peer_power_input_evidence",
 ]

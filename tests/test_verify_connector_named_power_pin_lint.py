@@ -15,6 +15,10 @@ from tests.verify_design_lint_support import (
     create_connector_lint_project,
     verify_with_synthetic_connector_evidence,
 )
+from tests.verify_peer_power_input_support import (
+    check_ci_with_peer_power_input_evidence,
+    verify_peer_power_input_evidence,
+)
 
 pytestmark = [
     pytest.mark.template_checkout,
@@ -22,6 +26,8 @@ pytestmark = [
     pytest.mark.connector_lint,
     pytest.mark.power_lint,
 ]
+
+NAMED_POWER_INPUT_DIVERGENCE_RULE_ID = "connector.peer_power_input_named_assignment_divergence"
 
 
 @pytest.fixture
@@ -103,3 +109,92 @@ def test_assigned_single_named_supply_control_stays_quiet_but_unreviewed(
         DesignLintReport,
     )
     _assert_gate_report(report, fault=False)
+
+
+def _assert_named_power_input_alias_divergence_report(
+    report: DesignLintReport,
+    *,
+    fault: bool,
+) -> None:
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    findings = tuple(
+        item for item in report.findings if item.rule_id == NAMED_POWER_INPUT_DIVERGENCE_RULE_ID
+    )
+    if not fault:
+        assert findings == ()
+        return
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
+    assert finding.subject == (
+        "PART_ID SYNTHETIC-POWER-INPUT-PEER pin 1 (BIAS_IN): "
+        "named connector power-input peer assignments diverge"
+    )
+    assert finding.evidence["J1.1"] == ("SYNTHETIC_RAIL_A",)
+    assert finding.evidence["J2.1"] == ("SYNTHETIC_RAIL_B",)
+    assert finding.evidence["distinct_net_assignments"] == (
+        "J1.1=SYNTHETIC_RAIL_A",
+        "J2.1=SYNTHETIC_RAIL_B",
+    )
+    assert "do not establish that the nets should be joined" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=NAMED_POWER_INPUT_DIVERGENCE_RULE_ID)
+def test_named_power_input_alias_divergence_reaches_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    result = verify_peer_power_input_evidence(
+        synthetic_project,
+        scenario="connector-named-divergence",
+        fault=True,
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.status == "REVIEW"
+    _assert_named_power_input_alias_divergence_report(result.design_lint, fault=True)
+
+    ci = check_ci_with_peer_power_input_evidence(
+        synthetic_project,
+        "connector-named-power-input-divergence-fault",
+        scenario="connector-named-divergence",
+        fault=True,
+    )
+    assert ci.status == "FAIL"
+    output = synthetic_project / "build/connector-named-power-input-divergence-fault/controller"
+    summary = read_model(output / "summary.json", ValidationSummary)
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(output / "design-lint.json", DesignLintReport)
+    assert report.status == "REVIEW"
+    _assert_named_power_input_alias_divergence_report(report, fault=True)
+
+
+@pytest.mark.design_lint_rule(rule_id=NAMED_POWER_INPUT_DIVERGENCE_RULE_ID)
+def test_common_named_power_input_alias_control_stays_quiet_in_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    result = verify_peer_power_input_evidence(
+        synthetic_project,
+        scenario="connector-named-divergence",
+        fault=False,
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    _assert_named_power_input_alias_divergence_report(result.design_lint, fault=False)
+
+    ci = check_ci_with_peer_power_input_evidence(
+        synthetic_project,
+        "connector-named-power-input-divergence-control",
+        scenario="connector-named-divergence",
+        fault=False,
+    )
+    assert ci.status == "FAIL"
+    output = synthetic_project / "build/connector-named-power-input-divergence-control/controller"
+    summary = read_model(output / "summary.json", ValidationSummary)
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(output / "design-lint.json", DesignLintReport)
+    _assert_named_power_input_alias_divergence_report(report, fault=False)

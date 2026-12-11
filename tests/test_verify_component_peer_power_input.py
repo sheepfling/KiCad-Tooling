@@ -8,10 +8,10 @@ import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model
 from kicad_tooling.hwrepo.models import DesignLintReport, ValidationSummary
-from tests.verify_component_peer_support import (
-    check_ci_with_component_peer_evidence,
-    create_component_peer_lint_project,
-    verify_component_peer_evidence,
+from tests.verify_peer_power_input_support import (
+    check_ci_with_peer_power_input_evidence,
+    create_peer_power_input_lint_project,
+    verify_peer_power_input_evidence,
 )
 
 pytestmark = [
@@ -28,7 +28,7 @@ NAMED_DIVERGENCE_RULE_ID = "component.peer_power_input_named_assignment_divergen
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
-    return create_component_peer_lint_project(tmp_path / "repository")
+    return create_peer_power_input_lint_project(tmp_path / "repository")
 
 
 def _assert_peer_report(
@@ -78,7 +78,7 @@ def _assert_peer_report(
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_split_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="generic-divergence",
         fault=True,
@@ -88,7 +88,7 @@ def test_split_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=True)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-power-input-fault",
         scenario="generic-divergence",
@@ -111,7 +111,7 @@ def test_split_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -
 def test_common_peer_power_input_stays_quiet_in_verify_and_ci(
     synthetic_project: Path,
 ) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="generic-divergence",
         fault=False,
@@ -121,7 +121,7 @@ def test_common_peer_power_input_stays_quiet_in_verify_and_ci(
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=False)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-power-input-control",
         scenario="generic-divergence",
@@ -142,7 +142,7 @@ def test_common_peer_power_input_stays_quiet_in_verify_and_ci(
 
 @pytest.mark.design_lint_rule(rule_id=NAMED_OPEN_RULE_ID)
 def test_open_named_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="named-open",
         fault=True,
@@ -152,7 +152,7 @@ def test_open_named_peer_power_input_reaches_verify_and_ci(synthetic_project: Pa
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=True, rule_id=NAMED_OPEN_RULE_ID)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-named-power-input-open-fault",
         scenario="named-open",
@@ -170,7 +170,7 @@ def test_open_named_peer_power_input_reaches_verify_and_ci(synthetic_project: Pa
 def test_assigned_named_peer_power_input_control_stays_quiet_in_verify_and_ci(
     synthetic_project: Path,
 ) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="named-open",
         fault=False,
@@ -180,7 +180,7 @@ def test_assigned_named_peer_power_input_control_stays_quiet_in_verify_and_ci(
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=False, rule_id=NAMED_OPEN_RULE_ID)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-named-power-input-open-control",
         scenario="named-open",
@@ -196,7 +196,7 @@ def test_assigned_named_peer_power_input_control_stays_quiet_in_verify_and_ci(
 
 @pytest.mark.design_lint_rule(rule_id=NAMED_DIVERGENCE_RULE_ID)
 def test_split_named_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="named-divergence",
         fault=True,
@@ -206,7 +206,7 @@ def test_split_named_peer_power_input_reaches_verify_and_ci(synthetic_project: P
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=True, rule_id=NAMED_DIVERGENCE_RULE_ID)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-named-power-input-divergence-fault",
         scenario="named-divergence",
@@ -226,7 +226,7 @@ def test_split_named_peer_power_input_reaches_verify_and_ci(synthetic_project: P
 def test_common_named_peer_power_input_stays_quiet_in_verify_and_ci(
     synthetic_project: Path,
 ) -> None:
-    result = verify_component_peer_evidence(
+    result = verify_peer_power_input_evidence(
         synthetic_project,
         scenario="named-divergence",
         fault=False,
@@ -236,7 +236,7 @@ def test_common_named_peer_power_input_stays_quiet_in_verify_and_ci(
     assert result.design_lint is not None
     _assert_peer_report(result.design_lint, fault=False, rule_id=NAMED_DIVERGENCE_RULE_ID)
 
-    ci = check_ci_with_component_peer_evidence(
+    ci = check_ci_with_peer_power_input_evidence(
         synthetic_project,
         "component-peer-named-power-input-divergence-control",
         scenario="named-divergence",
