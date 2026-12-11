@@ -66,9 +66,7 @@ def rs485_generic_connector_pairs(
     )
     by_line_pair: dict[tuple[str, str], list[Rs485GenericEndpointPair]] = {}
     for endpoint in endpoint_pairs:
-        by_line_pair.setdefault((endpoint.a_net.casefold(), endpoint.b_net.casefold()), []).append(
-            endpoint
-        )
+        by_line_pair.setdefault((endpoint.a_net, endpoint.b_net), []).append(endpoint)
 
     findings: list[Rs485GenericConnectorPair] = []
     for connector_reference in connectors:
@@ -107,9 +105,9 @@ def rs485_generic_connector_pairs(
                 if len(nets) != 1 or not pin_function_is_generic(function):
                     continue
                 net = next(iter(nets))
-                if net.casefold() == net_keys[0]:
+                if net == net_keys[0]:
                     a_assignments.append((pin, function or ""))
-                elif net.casefold() == net_keys[1]:
+                elif net == net_keys[1]:
                     b_assignments.append((pin, function or ""))
 
             if ambiguous or not a_assignments or not b_assignments:
@@ -199,7 +197,7 @@ def _recognized_endpoint_pairs(
         if len(a_nets) != 1 or len(b_nets) != 1:
             continue
         a_net, b_net = next(iter(a_nets)), next(iter(b_nets))
-        if a_net.casefold() == b_net.casefold():
+        if a_net == b_net:
             continue
         result.append(
             Rs485GenericEndpointPair(
@@ -228,7 +226,7 @@ def _source_map_covers_role(
         )
         if observed_role != expected_role:
             return False
-        if tuple(net.casefold() for net in evidence.nets) != (expected_net.casefold(),):
+        if evidence.nets != (expected_net,):
             return False
     return bool(assignments)
 

@@ -19376,6 +19376,13 @@ acceptance threads while new lint features proceed:
   and exported twice with digest-pinned KiCad 10.0.0 and 10.0.5 images. These
   establish deterministic fixture behavior and export compatibility, not field
   precision or reviewer value.
+- **Exact net identity (2026-12-10):** Endpoint A/B grouping, connector-pin
+  matching, and source-matched map comparison use exact native net names.
+  Case-only-distinct A/B nets remain reviewable; connector contacts on case
+  variants of other nets do not match the endpoint pair.
+- **Verification (local, 2026-12-10):** Eight focused synthetic tests passed.
+  The 344-test rule and integrity gate passed, including digest-pinned native
+  fault/control exports on KiCad 10.0.0 and 10.0.5.
 - **Selection:** `.venv/bin/python -I -m pytest -q
   tests/test_rs485_generic_connector_pair_review.py -m 'design_lint and
   interface_lint and design_lint_rule(rule_id="bus.rs485_generic_connector_pair_review")'`.

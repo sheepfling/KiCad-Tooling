@@ -101,6 +101,33 @@ def test_generic_contacts_on_exact_identified_rs485_pair_emit_review() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_native_rs485_nets_remain_distinct_for_pair_review() -> None:
+    observed = generic_rs485_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["line_a"] = nets.pop("LINE_B")
+    split_case_variant = observed.model_copy(update={"nets": nets})
+
+    finding = _finding(_report(split_case_variant))
+
+    assert finding.evidence["A_net"] == ("LINE_A",)
+    assert finding.evidence["B_net"] == ("line_a",)
+    assert finding.evidence["RS485_endpoint_pairs"] == ("U1:A=U1.1/LINE_A;B=U1.2/line_a",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_case_variant_connector_nets_do_not_match_rs485_endpoint_pair() -> None:
+    observed = generic_rs485_connector_pair_netlist()
+    nets = dict(observed.nets)
+    nets["LINE_A"] = ("U1.1",)
+    nets["LINE_B"] = ("U1.2",)
+    nets["line_a"] = ("J1.1",)
+    nets["line_b"] = ("J1.2",)
+    split_connector_nets = observed.model_copy(update={"nets": nets})
+
+    assert not any(item.rule_id == RULE_ID for item in _report(split_connector_nets).findings)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_named_connector_roles_and_source_matched_map_suppress_review() -> None:
     named = generic_rs485_connector_pair_netlist(
         connector_functions=("RS485_A", "RS485_B", "VCC", "GND")
