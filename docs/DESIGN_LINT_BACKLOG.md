@@ -736,7 +736,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-381 in progress — Bind footprint-peer divergence findings to the exact
+- **LINT-381 complete (2026-12-11) — Bind footprint-peer divergence findings to the exact
   native scan:** The generic contact-divergence candidate now retains its
   source scan, including the normalized netlist and frozen comparison scopes.
   It rejects detached findings, stale source projection, and edited report
@@ -21184,7 +21184,11 @@ acceptance threads while new lint features proceed:
   architecture passed 15. CLI/MCP parity passed 1 test. Digest-pinned Docker
   fault/control fixtures passed on KiCad 10.0.0 and 10.0.5 (2 tests, 248
   seconds). Ruff passed and full-package strict Pyright reported 0 errors.
-  Hosted tag acceptance is pending.
+  Tag `v0.5.3rc1161` passed hosted acceptance (run `48739582628`), including
+  the scoped rule gate and installed-wheel rehearsal against a separate
+  project checkout. The initial `v0.5.3rc1160` run (`48738881821`) stopped at
+  repository Ruff formatting; commit `745fb174` corrected the three formatting
+  findings before the accepted tag was issued.
 
 #### LINT-380 — Bind USB D+/D- same-net findings to their captured netlist
 
