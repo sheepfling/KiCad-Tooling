@@ -736,13 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-374 locally verified — Bind USB SuperSpeed lane-label reviews to
-  typed native evidence (2026-12-10):** The existing REVIEW rule now retains
-  its exact source pin function, unique net assignment, and lane-label role in
-  a typed record. Both a changed source assignment and independently edited
-  report evidence are rejected. Predicate and policy defaults are unchanged.
-  Local fault/control, architecture, package, Pyright, and digest-pinned native
-  checks pass; the pushed tag's hosted acceptance is pending.
+- **LINT-377 complete — Gate generic DB9 peer-return reviews through verify and
+  CI (2026-12-10):** Empty authored expectations retain the generic pin 7/9
+  divergence reviews through both project gates, while the common-return
+  control stays quiet. Docker fault/control exports passed on KiCad 10.0.0 and
+  10.0.5, and hosted tag acceptance passed on `v0.5.3rc1154` (run
+  `48722303935`). Peer similarity remains a review cue, not a required-bond
+  declaration.
 - **LINT-373 complete — Carry standalone named connector supply-pin review
   through verify and CI (2026-12-10):** A single connector with an open VBUS
   contact now has a focused verify/CI fault and assigned-pin control. Both
@@ -21110,7 +21110,9 @@ acceptance threads while new lint features proceed:
   tests passed; direct peer fault/control tests passed 4; exact native
   fault/control exports passed both pinned versions (2 tests). Catalog and
   tag-selection tests passed 114; Ruff, rumdl, JSON, and diff checks passed.
-  Hosted tag acceptance is pending.
+  Hosted tag acceptance passed on `v0.5.3rc1154` (run `48722303935`), including
+  the focused lint gate and installed-wheel check against a separate project
+  checkout.
 
 ## Completion and release gate
 
