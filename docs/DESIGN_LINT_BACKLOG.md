@@ -736,9 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-383 in progress — Bind partial peer power-input open findings to
-  their exact scan:** The default-REVIEW hint now needs its captured normalized
-  netlist and exact scan membership before it can project report fields.
+- **LINT-383 complete (2026-12-11) — Bind partial peer power-input open
+  findings to their exact scan:** The default-REVIEW hint validates that its
+  existing scan matches the captured normalized netlist, retains exact scan
+  membership, and rejects stale projection. Hosted tag acceptance passed on
+  `v0.5.3rc1163`.
 - **LINT-382 complete (2026-12-11) — Bind generic footprint-peer open-outlier
   findings to their exact native scan:** The active default-REVIEW rule now
   uses the same source-bound scan evidence as generic assignment divergence.
