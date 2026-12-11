@@ -1,0 +1,105 @@
+"""Verify generic component peer power-input findings gate verify and CI."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from kicad_tooling.hwrepo.contracts import read_model
+from kicad_tooling.hwrepo.models import DesignLintReport, ValidationSummary
+from tests.verify_component_peer_support import (
+    check_ci_with_component_peer_evidence,
+    create_component_peer_lint_project,
+    verify_component_peer_evidence,
+)
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.component_lint,
+    pytest.mark.power_lint,
+]
+
+RULE_ID = "component.peer_power_input_assignment_divergence"
+
+
+@pytest.fixture
+def synthetic_project(tmp_path: Path) -> Path:
+    return create_component_peer_lint_project(tmp_path / "repository")
+
+
+def _assert_peer_report(report: DesignLintReport, *, fault: bool) -> None:
+    findings = [item for item in report.findings if item.rule_id == RULE_ID]
+    coverage = next(item for item in report.component_peer_pin_coverage if item.rule_id == RULE_ID)
+    if not fault:
+        assert findings == []
+        assert coverage.status == "EVALUATED"
+        assert coverage.finding_count == 0
+        return
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.subject == (
+        "Lint:GenericPowerInputPeer pin 1: generic peer power-input assignments differ"
+    )
+    assert finding.evidence["U1.1"] == ("SYNTHETIC_RAIL_A",)
+    assert finding.evidence["U2.1"] == ("SYNTHETIC_RAIL_B",)
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
+    assert coverage.status == "EVALUATED"
+    assert coverage.finding_count == 1
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_split_peer_power_input_reaches_verify_and_ci(synthetic_project: Path) -> None:
+    result = verify_component_peer_evidence(synthetic_project, fault=True)
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    _assert_peer_report(result.design_lint, fault=True)
+
+    ci = check_ci_with_component_peer_evidence(
+        synthetic_project,
+        "component-peer-power-input-fault",
+        fault=True,
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/component-peer-power-input-fault/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/component-peer-power-input-fault/controller/design-lint.json",
+        DesignLintReport,
+    )
+    _assert_peer_report(report, fault=True)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_common_peer_power_input_stays_quiet_in_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    result = verify_component_peer_evidence(synthetic_project, fault=False)
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    _assert_peer_report(result.design_lint, fault=False)
+
+    ci = check_ci_with_component_peer_evidence(
+        synthetic_project,
+        "component-peer-power-input-control",
+        fault=False,
+    )
+    assert ci.status == "FAIL"
+    summary = read_model(
+        synthetic_project / "build/component-peer-power-input-control/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(
+        synthetic_project / "build/component-peer-power-input-control/controller/design-lint.json",
+        DesignLintReport,
+    )
+    _assert_peer_report(report, fault=False)

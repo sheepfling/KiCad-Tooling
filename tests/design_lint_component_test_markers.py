@@ -42,6 +42,7 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_peer_power_assignment_cli_mcp.py",
         "tests/test_peer_power_assignment_native.py",
         "tests/test_component_peer_power_input_divergence.py",
+        "tests/test_verify_component_peer_power_input.py",
         "tests/test_component_named_peer_power_input_divergence.py",
         "tests/test_component_named_peer_power_input_all_open.py",
         "tests/test_component_named_peer_power_input_all_open_native.py",

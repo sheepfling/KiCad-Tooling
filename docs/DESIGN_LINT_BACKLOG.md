@@ -22196,6 +22196,40 @@ acceptance threads while new lint features proceed:
   architecture area, not the single-rule selector. Package and preview jobs
   were skipped under prerelease policy.
 
+#### LINT-404 — Carry generic component peer power-input review through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.peer_power_input_assignment_divergence` rule. Its
+  predicate and default policy are unchanged.
+- **Gap and change:** The rule already had direct synthetic fault/control,
+  CLI/MCP parity, and exact-version native evidence, but no focused regression
+  proved that an empty connectivity contract still carries this finding through
+  `verify` and the repository CI gate. A synthetic native-netlist adapter now
+  exercises both paths with the component peer fault and common-rail control.
+- **Fault and control:** Two fitted exact-symbol peers with generic `power_in`
+  pin 1 assigned to separate neutral net names produce one OPEN REVIEW finding
+  in both saved reports. The common-net control produces no finding for this
+  rule. The contract contains no authored connectivity expectations, so peer
+  agreement does not become an electrical requirement.
+- **Evidence boundary:** The verify/CI test mocks only native export and makes
+  no KiCad-version claim. The separate digest-pinned Docker fixture lane still
+  exports the fault and control on KiCad 10.0.0 and 10.0.5. Neither the
+  heuristic nor native export proves PCB copper, off-board connectivity, or
+  that the two power domains should be common.
+- **Selection:** `.venv/bin/python -I -B -m pytest -q
+  tests/test_verify_component_peer_power_input.py -m 'design_lint and
+  component_lint and power_lint and
+  design_lint_rule(rule_id="component.peer_power_input_assignment_divergence")'`.
+  Run the exact native lane separately with
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_POWER_INPUT_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The new verify/CI fault-control pair
+  passed (2 tests). The catalog-derived rule selection passed 8 tests with 2
+  native cases skipped and 16 unrelated cases deselected; catalog reachability
+  passed all 285 cases, and pytest-selection/theme architecture checks passed
+  107 tests. The existing source-hashed Docker fault/control exports passed on
+  pinned KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format, Markdown, catalog
+  JSON, and diff checks passed. No proprietary project source was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

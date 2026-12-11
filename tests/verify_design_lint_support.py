@@ -152,11 +152,28 @@ def synthetic_connector_native(
     scenario: str = "two-port-split-ground",
 ) -> CheckAllSummary:
     """Write deterministic native-evidence stand-ins for connector gate tests."""
+    return synthetic_native_netlist(
+        root,
+        output,
+        cli,
+        projects,
+        _synthetic_netlist_xml(scenario),
+    )
+
+
+def synthetic_native_netlist(
+    root: Path,
+    output: Path,
+    cli: str,
+    projects: Sequence[str],
+    netlist_xml: bytes,
+) -> CheckAllSummary:
+    """Write source-bound synthetic native evidence from a serialized netlist."""
     _ = cli, projects
     project_output = output / "controller"
     project_output.mkdir(parents=True)
     netlist = project_output / "netlist.xml"
-    netlist.write_bytes(_synthetic_netlist_xml(scenario))
+    netlist.write_bytes(netlist_xml)
     evidence = CommandEvidence(
         argv=("synthetic-kicad-cli",),
         started_utc=datetime.now(UTC).isoformat(),
@@ -189,8 +206,9 @@ def synthetic_connector_native(
             },
         ),
     )
-    write_model(output / "summary.json", native_summary())
-    return native_summary()
+    summary = native_summary()
+    write_model(output / "summary.json", summary)
+    return summary
 
 
 def synthetic_connector_validation(
@@ -315,5 +333,6 @@ __all__ = [
     "create_connector_lint_project",
     "create_reference_project",
     "synthetic_connector_native",
+    "synthetic_native_netlist",
     "verify_with_synthetic_connector_evidence",
 ]

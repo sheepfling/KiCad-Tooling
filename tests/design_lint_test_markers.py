@@ -124,6 +124,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_component_named_peer_power_input_divergence.py",
                 "tests/test_component_named_peer_power_input_all_open.py",
                 "tests/test_component_named_peer_power_input_all_open_native.py",
+                "tests/test_verify_component_peer_power_input.py",
                 "tests/test_component_peer_power_input_source_evidence.py",
                 "tests/test_design_lint_architecture_component_power_input_open_source_evidence.py",
                 "tests/test_design_lint_determinism_component_peers.py",

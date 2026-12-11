@@ -220,7 +220,8 @@ python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="component.peer_power_input_assignment_divergence")' \
   tests/test_component_peer_power_input_divergence.py \
   tests/test_component_peer_power_input_native_fixture_lane.py \
-  tests/test_peer_power_assignment_cli_mcp.py
+  tests/test_peer_power_assignment_cli_mcp.py \
+  tests/test_verify_component_peer_power_input.py
 python -I -B -m pytest -q \
   -m 'design_lint_rule(rule_id="component.peer_power_input_open_assignment")' \
   tests/test_component_peer_power_input_divergence.py \
