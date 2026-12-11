@@ -1236,9 +1236,11 @@ standalone parity work when it closes a demonstrated feature regression.
   and exact-ignore behavior, deterministic ordering, three-process hash-seed
   stability, catalog reachability, selector coverage, and repeated native
   netlist/ERC exports on digest-pinned KiCad 10.0.0 and 10.0.5 are registered.
-  Function and identity text do not prove the exact part pinout or project
-  intent; the schematic check does not establish routed copper or physical
-  continuity.
+  Findings preserve the exact netlist, fitted reference, identity evidence,
+  A/B pin functions, inventory membership, and unique assignments before
+  projecting their report fields. Function and identity text do not prove the
+  exact part pinout or project intent; the schematic check does not establish
+  routed copper or physical continuity.
 - **LINT-255 USB-C connector CC1/CC2 pins assigned to the same net:** The
   default-review heuristic requires a fitted connector candidate, exactly one
   recognized CC1 and CC2 function, a complete native pin inventory, and one

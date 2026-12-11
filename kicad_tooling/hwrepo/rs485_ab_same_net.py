@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from .component_references import is_integrated_circuit_reference
-from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_rs485_ab_same_net_candidate_evidence import (
+    RS485_AB_SAME_NET_RULE_ID,
+    Rs485AbEndpoint,
+    Rs485AbSameNetCandidate,
+    Rs485AbSameNetEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 from .rs485_data_functions import explicit_rs485_transceiver_identity
 from .rs485_line_functions import rs485_bus_line_role
 
-RULE_ID: DesignLintRuleId = "bus.rs485_ab_same_net"
+RULE_ID = RS485_AB_SAME_NET_RULE_ID
 
 
 def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
@@ -80,8 +85,15 @@ def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             continue
 
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485AbSameNetCandidate.from_source_evidence(
+                Rs485AbSameNetEvidence(
+                    observed=observed,
+                    reference=reference,
+                    a=Rs485AbEndpoint(pin_a, function_a),
+                    b=Rs485AbEndpoint(pin_b, function_b),
+                    net=net_a,
+                    identity_basis=identity,
+                ),
                 subject=f"{reference}: RS-485 A/B bus pins share {net_a}",
                 message=(
                     f"Explicitly identified RS-485 IC {reference} has A pin {pin_a} "
@@ -90,15 +102,6 @@ def rs485_ab_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
                     "Native symbol identity and function names are recognition clues; this "
                     "heuristic does not establish the exact part pinout or intended topology."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "A_pin": (pin_a,),
-                    "A_function": (function_a,),
-                    "B_pin": (pin_b,),
-                    "B_function": (function_b,),
-                    "net": (net_a,),
-                    "identity_basis": (identity,),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

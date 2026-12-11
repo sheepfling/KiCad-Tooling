@@ -8311,13 +8311,17 @@
       "metamorphic_fixtures": [
         "tests.test_rs485_ab_same_net.test_policy_can_block_disable_or_exactly_ignore_a_shared_pair",
         "tests.test_rs485_ab_same_net.test_reordering_is_stable_and_splitting_the_pair_clears_review",
-        "tests.test_design_lint_determinism_rs485_ab_same_net.test_rs485_ab_same_net_reports_are_hashseed_deterministic"
+        "tests.test_design_lint_determinism_rs485_ab_same_net.test_rs485_ab_same_net_reports_are_hashseed_deterministic",
+        "tests.test_design_lint_architecture_rs485_ab_same_net_candidate_evidence.test_candidate_retains_and_revalidates_its_exact_native_pair"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_RS485_AB_SAME_NET_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/rs485_ab_same_net.py#rs485_ab_same_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_rs485_ab_same_net_candidate_evidence.py#Rs485AbSameNetEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_ab_same_net_candidate_evidence.py#Rs485AbSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_ab_same_net_candidate_evidence.py#project_rs485_ab_same_net_evidence",
         "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
         "kicad_tooling/hwrepo/rs485_line_functions.py#rs485_bus_line_role",
         "kicad_tooling/hwrepo/rs485_data_functions.py#explicit_rs485_transceiver_identity",

@@ -219,6 +219,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_rs485_data_input_output_same_net.py",
         "tests/test_rs485_data_input_output_same_net_native_fixture_lane.py",
         "tests/test_rs485_ab_same_net.py",
+        "tests/test_design_lint_architecture_rs485_ab_same_net_candidate_evidence.py",
         "tests/test_design_lint_determinism_rs485_ab_same_net.py",
         "tests/test_rs485_ab_same_net_native_fixture_lane.py",
         "tests/test_rs485_unconnected_data_pins.py",
