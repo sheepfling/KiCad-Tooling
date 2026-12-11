@@ -1,4 +1,4 @@
-"""Synthetic native evidence for peer power-input verification gates."""
+"""Synthetic native evidence for peer power-pin verification gates."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from tests.component_peer_power_input_support import (
     generic_peer_power_input_netlist,
     named_peer_power_input_netlist,
 )
+from tests.connector_footprint_peer_support import named_power_input_all_open_netlist
 from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
@@ -38,6 +39,7 @@ PeerPowerPinScenario = Literal[
     "named-divergence",
     "connector-named-input-all-open",
     "connector-named-output-all-open",
+    "connector-footprint-named-input-all-open",
     "connector-named-open",
     "connector-named-divergence",
     "connector-named-output-open",
@@ -75,6 +77,10 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             part_ids=("SYNTHETIC-POWER-OUTPUT-PEER", "SYNTHETIC-POWER-OUTPUT-PEER"),
             target_functions=("BIAS_OUT", "BIAS_OUT"),
             target_types=("power_out", "power_out"),
+        )
+    elif scenario == "connector-footprint-named-input-all-open":
+        return named_power_input_all_open_netlist(
+            target_assignments=(None, None) if fault else ("BIAS", "BIAS"),
         )
     elif scenario == "connector-named-divergence":
         return named_connector_power_alias_netlist(
