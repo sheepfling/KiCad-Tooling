@@ -736,10 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-398 in progress — Recognize bounded AVSS and DVSS return labels:**
-  Extend the existing default-REVIEW return-label group heuristic based on a
-  cohort release note. Keep `VGND` and bare `COM` as explicit name-only
-  controls; validate synthetic and exact-version native exports.
+- **LINT-398 complete (2026-12-11) — Recognize bounded AVSS and DVSS return
+  labels:** Extend the existing default-REVIEW return-label group heuristic
+  based on a cohort release note. Keep `VGND` and bare `COM` as explicit
+  name-only controls; validate synthetic and exact-version native exports.
+  Hosted acceptance passed on `v0.5.3rc1183` (run `48830378782`), including
+  the focused rule gate and installed-wheel rehearsal against a separate
+  project checkout.
 - **LINT-397 complete (2026-12-11) — Make design-lint policy states
   explicit:** Document who owns rule maturity, project overrides, evidence
   availability, finding disposition, report status, and reconciliation, then
@@ -21466,8 +21469,7 @@ acceptance threads while new lint features proceed:
 #### LINT-398 — Recognize bounded AVSS and DVSS return labels
 
 - **Priority and status:** P1 cohort-derived coverage extension to the active
-  `net.return_labels_without_pin_roles` review rule; implementation and local
-  native verification complete. Hosted acceptance is pending.
+  `net.return_labels_without_pin_roles` review rule; complete.
 - **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
   identify `AVSS` and `DVSS` as ground-like labels, distinguish virtual
   `VGND`, and describe `COM` as ambiguous without power-symbol context. This
@@ -21502,8 +21504,10 @@ acceptance threads while new lint features proceed:
   tests with 4 exact-native cases skipped as expected when its switch was
   unset. The source-hashed Docker native lane then passed 2 tests on KiCad
   10.0.0 and 10.0.5, including repeated normalized-netlist equality. Ruff
-  checks passed. Hosted acceptance and the installed-wheel rehearsal remain
-  pending.
+  and Markdown checks passed. Hosted acceptance passed on `v0.5.3rc1183` (run
+  `48830378782`), including the tagged rule selection and installed-wheel
+  rehearsal against a separate project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 
 #### LINT-397 — Make design-lint policy states explicit
 
