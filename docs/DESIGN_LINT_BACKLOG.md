@@ -21137,7 +21137,7 @@ acceptance threads while new lint features proceed:
   the connector requires a board-supplied rail or whether power is available
   off-board; blocking decisions still require project-authored intent.
 - **Selection:** `.venv/bin/python -I -m pytest
-  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  tests/test_verify_connector_named_power_input_lint.py -m 'design_lint and
   connector_lint and power_lint'`.
 - **Verification (local, 2026-12-10):** Verify/CI fault and control tests
   passed 2; catalog fixture and reachability tests passed 4; marker and rule
@@ -22335,7 +22335,7 @@ acceptance threads while new lint features proceed:
   heuristic does not prove PCB copper, off-board wiring, or connector
   population.
 - **Selection:** `.venv/bin/python -I -B -m pytest -q
-  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  tests/test_verify_connector_named_power_input_lint.py -m 'design_lint and
   connector_lint and power_lint and
   design_lint_rule(rule_id="connector.peer_power_input_named_assignment_divergence")'`.
   Run the exact Docker fixture lane separately with
@@ -22375,7 +22375,7 @@ acceptance threads while new lint features proceed:
   PCB copper continuity, off-board wiring, or connector population. No
   proprietary project source or fixture is included.
 - **Selection:** `.venv/bin/python -I -B -m pytest -q
-  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  tests/test_verify_connector_named_power_input_lint.py -m 'design_lint and
   connector_lint and power_lint and
   design_lint_rule(rule_id="connector.peer_power_input_open_assignment")'`.
   Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
@@ -22413,7 +22413,7 @@ acceptance threads while new lint features proceed:
   PCB copper continuity, off-board wiring, or connector population. No
   proprietary project source or fixture is included.
 - **Selection:** `.venv/bin/python -I -B -m pytest -q
-  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  tests/test_verify_connector_named_power_output_lint.py -m 'design_lint and
   connector_lint and power_lint and
   design_lint_rule(rule_id="connector.peer_power_output_open_assignment")'`.
   Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
@@ -22451,7 +22451,7 @@ acceptance threads while new lint features proceed:
   PCB copper continuity, off-board wiring, or connector population. No
   proprietary project source or fixture is included.
 - **Selection:** `.venv/bin/python -I -B -m pytest -q
-  tests/test_verify_connector_named_power_pin_lint.py -m 'design_lint and
+  tests/test_verify_connector_named_power_input_lint.py -m 'design_lint and
   connector_lint and power_lint and
   design_lint_rule(rule_id="connector.peer_power_input_named_all_open")'`.
   Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
@@ -22466,6 +22466,44 @@ acceptance threads while new lint features proceed:
   `48890730590`), including the scoped gate and installed-wheel rehearsal
   against a separate public project checkout. Package and preview jobs were
   skipped under prerelease policy. No proprietary project input was used.
+
+#### LINT-411 — Carry all-open connector power-output aliases through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.peer_power_output_named_all_open` heuristic. Its
+  predicate, policy, and native fixture sources are unchanged.
+- **Gap and change:** The heuristic already had direct synthetic, CLI/MCP, and
+  exact-version native fault/control coverage, but no verify/CI regression
+  proving the finding survives project-gate report generation. The peer-power
+  verify tests are now split by input/output direction; the shared project
+  factory remains in the power-pin test-support module.
+- **Fault and control:** Two distinct synthetic connector symbols share
+  guarded `PART_ID`, value, footprint, complete pin inventory, and explicit
+  `BIAS_OUT` / `power_out` metadata. The fault leaves both corresponding pins
+  unassigned and produces one REVIEW candidate. Assigning both aliases to one
+  synthetic net is quiet. Similar identity does not establish that either
+  contact is required; project pinout and connectivity contracts remain
+  authoritative.
+- **Evidence boundary:** Verify/CI tests inject deterministic synthetic native
+  netlist evidence and make no KiCad-version claim. The existing digest-pinned
+  native fixture lane covers KiCad 10.0.0 and 10.0.5. Neither lane establishes
+  PCB copper continuity, off-board wiring, or connector population. No
+  proprietary project source or fixture is included.
+- **Selection:** `.venv/bin/python -I -B -m pytest -q
+  tests/test_verify_connector_named_power_output_lint.py -m 'design_lint and
+  connector_lint and power_lint and
+  design_lint_rule(rule_id="connector.peer_power_output_named_all_open")'`.
+  Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
+  `tests/test_connector_named_power_output_native_fixture_lane.py`.
+- **Verification (local, 2026-12-11):** The split input/output verify suites
+  passed (12 tests); direct rule and CLI/MCP parity selection passed (5 tests).
+  Catalog reachability, marker, selector, and theme-suite architecture checks
+  passed (411 tests). Digest-pinned Docker fixtures passed for KiCad 10.0.0 and
+  10.0.5 (2 tests). Ruff, format, catalog JSON parsing, and diff checks passed.
+  Hosted acceptance passed on `v0.5.3rc1198` (run `48894376203`), including
+  the scoped gate and installed-wheel rehearsal against a separate public
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy. No proprietary project input was used.
 
 ## Completion and release gate
 
