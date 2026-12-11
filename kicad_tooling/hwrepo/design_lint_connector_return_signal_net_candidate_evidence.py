@@ -66,7 +66,12 @@ class ConnectorReturnSignalNetEvidence:
         """Recheck selected pins, fitted scope, role labels, and mapped-rule precedence."""
         if not self.assigned_net.strip() or not self.return_pins or not self.signal_roles:
             raise ValueError("Connector return/signal evidence requires a net and both pin roles")
-        observed, coverage = _source_models(self)
+        observed = getattr(self, "observed", None)
+        coverage = getattr(self, "connector_coverage", None)
+        if not isinstance(observed, NetlistContract):
+            raise TypeError("Connector return/signal evidence requires a native netlist contract")
+        if coverage is not None and not isinstance(coverage, ConnectorCoverageReport):
+            raise TypeError("Connector return/signal coverage must use its typed report model")
 
         canonical_returns = tuple(sorted(set(self.return_pins), key=str.casefold))
         expected_signals = tuple(sorted(self.signal_roles, key=lambda item: item.pin.casefold()))
@@ -158,19 +163,6 @@ class ConnectorReturnSignalNetEvidence:
 
         if self.assigned_net in mapped_connector_return_signal_nets(observed, coverage):
             raise ValueError("Mapped connector return/signal evidence owns this shared net")
-
-
-def _source_models(
-    source: ConnectorReturnSignalNetEvidence,
-) -> tuple[NetlistContract, ConnectorCoverageReport | None]:
-    """Read and runtime-check Pydantic models retained by this frozen dataclass."""
-    observed = getattr(source, "observed", None)
-    coverage = getattr(source, "connector_coverage", None)
-    if not isinstance(observed, NetlistContract):
-        raise TypeError("Connector return/signal evidence requires a native netlist contract")
-    if coverage is not None and not isinstance(coverage, ConnectorCoverageReport):
-        raise TypeError("Connector return/signal coverage must use its typed report model")
-    return observed, coverage
 
 
 def mapped_connector_return_signal_nets(

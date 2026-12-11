@@ -178,6 +178,11 @@ def test_candidate_retains_native_source_and_rejects_detached_role_evidence() ->
         candidate.evidence
     )
 
+    with pytest.raises(TypeError, match="requires a native netlist contract"):
+        replace(candidate.source_evidence, observed=object())
+    with pytest.raises(TypeError, match="coverage must use its typed report model"):
+        replace(candidate.source_evidence, connector_coverage=object())
+
     signal_role = candidate.source_evidence.signal_roles[0]
     altered_role = replace(signal_role, protocol_role="I2C SCL")
     with pytest.raises(ValueError, match="must match its native source"):

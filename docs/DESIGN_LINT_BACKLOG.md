@@ -736,11 +736,21 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-400 in progress — Recognize exact VMOT as a named supply rail:**
-  Extend the default-REVIEW connector return-on-positive-rail heuristic with
-  the cohort-reported exact `VMOT` alias. Preserve `VMOT_SIGNAL` and `VMOTOR`
-  as near-match controls; do not infer voltage. Add source-hashed native
-  fault/control schematics, CLI/MCP parity, and exact-version Docker exports.
+- **LINT-402 complete (2026-12-11) — Keep connector return/signal source
+  evidence runtime-typed:** The existing default-REVIEW rule now rejects an
+  invalid netlist or coverage object at the evidence boundary. Synthetic
+  regressions and exact-version Docker fault/control exports passed on KiCad
+  10.0.0 and 10.0.5; CLI/MCP parity and the evidence-owner architecture check
+  passed. This does not change the heuristic predicate or policy.
+- **LINT-401 complete (2026-12-11) — Carry generic open peer-contact review
+  through verify and CI:** Empty connector expectations retain the generic
+  open-contact REVIEW finding through both project gates, with a connected
+  control. Hosted acceptance passed on `v0.5.3rc1188` (run `48854161066`).
+- **LINT-400 complete (2026-12-11) — Recognize exact VMOT as a named supply
+  rail:** The default-REVIEW connector return-on-positive-rail heuristic
+  recognizes exact `VMOT`; `VMOT_SIGNAL` and `VMOTOR` remain controls, and no
+  voltage is inferred. Hosted acceptance passed on `v0.5.3rc1187` (run
+  `48847102816`).
 - **LINT-399 complete (2026-12-11) — Recognize exact symbolic `V-` on
   negative-supply-pin review:** Extend the existing default-REVIEW rule with a
   single exact symbolic negative-rail label. Preserve `VEE`, `V -`, and
@@ -22104,6 +22114,39 @@ acceptance threads while new lint features proceed:
   including focused rule scope and the installed-wheel rehearsal against the
   separate public template checkout. Package and preview jobs were skipped
   under prerelease policy.
+
+#### LINT-402 — Preserve runtime type checks on connector return/signal evidence
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `connector.return_pin_shares_protocol_signal_net` rule. The
+  candidate predicate, report fields, and default policy are unchanged.
+- **Gap and change:** The typed evidence record retains a native
+  `NetlistContract` and optional `ConnectorCoverageReport`. Runtime projection
+  must reject malformed values because Python annotations alone do not validate
+  dataclass inputs. The evidence boundary checks both retained models before
+  inspecting assignments, roles, or mapped-rule precedence.
+- **Faults and controls:** Synthetic regressions replace the retained netlist
+  or coverage report with an unrelated object and require a precise `TypeError`.
+  Existing detached-role, changed-source, omitted-source-role, report-projection,
+  and valid fault/control cases remain covered.
+- **Evidence boundary:** The checks ensure the evidence record contains the
+  declared source model types. They do not authenticate the native export or
+  establish approved pinout, PCB copper, external wiring, or physical
+  continuity. The heuristic remains REVIEW-only by default.
+- **Selection:** `.venv/bin/python -I -m pytest -q
+  tests/test_connector_return_signal_net.py
+  tests/test_design_lint_connector_returns.py
+  tests/test_design_lint_mcp_parity_connector_returns.py
+  tests/test_design_lint_architecture_connector_return_signal_net_candidate_evidence.py
+  tests/test_connector_return_signal_net_native_fixture_lane.py -m
+  'design_lint and connector_lint and interface_lint and return_path_lint'`.
+  Set `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` to run the two exact-native
+  fault/control exports.
+- **Verification (local, 2026-12-11):** The focused selection passed 20 tests
+  with 27 unrelated tests deselected, including both digest-pinned KiCad 10.0.0
+  and 10.0.5 fault/control fixtures. Ruff, diff checks, and strict Pyright on
+  the production evidence owner passed. No electrical behavior or report
+  disposition changed.
 
 ## Completion and release gate
 
