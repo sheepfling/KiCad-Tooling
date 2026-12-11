@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_rs485_unconnected_pair_candidate_evidence import (
+    Rs485DataEndpointRole,
+    Rs485UnconnectedPairCandidate,
+    Rs485UnconnectedPairFindingEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .rs485_data_functions import explicit_rs485_transceiver_identity, rs485_data_pin_role
@@ -71,6 +76,8 @@ def rs485_unconnected_data_pin_candidates(observed: NetlistContract) -> tuple[Ca
         rx_pin, rx_function = role_pins["rx"][0]
         tx_nets = assignments.get(tx_pin.casefold(), set())
         rx_nets = assignments.get(rx_pin.casefold(), set())
+        open_role: Rs485DataEndpointRole
+        paired_role: Rs485DataEndpointRole
         if len(tx_nets) == 1 and not rx_nets:
             open_pin, open_function, open_role = rx_pin, rx_function, "receiver-output"
             paired_pin, paired_function, paired_role = tx_pin, tx_function, "driver-input"
@@ -82,9 +89,23 @@ def rs485_unconnected_data_pin_candidates(observed: NetlistContract) -> tuple[Ca
         else:
             continue
 
+        source_evidence = Rs485UnconnectedPairFindingEvidence(
+            observed=observed,
+            pair_kind="data",
+            reference=reference,
+            open_pin=open_pin,
+            open_function=open_function,
+            open_role=open_role,
+            paired_pin=paired_pin,
+            paired_function=paired_function,
+            paired_role=paired_role,
+            paired_net=paired_net,
+            identity_basis=identity,
+            component_pin_inventory=tuple(sorted(number.casefold() for number in inventory)),
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485UnconnectedPairCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{open_pin}: {open_function}",
                 message=(
                     f"This RS-485 {open_role} pin has no net assignment while its paired "
@@ -92,16 +113,6 @@ def rs485_unconnected_data_pin_candidates(observed: NetlistContract) -> tuple[Ca
                     "whether one-way operation is intentional or a connection is missing; "
                     "pin functions do not establish interface use or PCB routing."
                 ),
-                evidence={
-                    open_pin: (),
-                    "function": (open_function,),
-                    "rs485_data_role": (open_role,),
-                    "paired_pin": (paired_pin,),
-                    "paired_function": (paired_function,),
-                    "paired_role": (paired_role,),
-                    "paired_net": (paired_net,),
-                    "identity_basis": (identity,),
-                },
             )
         )
     return tuple(findings)

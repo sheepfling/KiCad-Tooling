@@ -8172,7 +8172,8 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
-        "tests.test_rs485_unconnected_data_pins.test_reordering_is_stable_and_connecting_open_pin_clears_candidate"
+        "tests.test_rs485_unconnected_data_pins.test_reordering_is_stable_and_connecting_open_pin_clears_candidate",
+        "tests.test_design_lint_architecture_rs485_unconnected_pair_candidate_evidence.test_data_candidate_rejects_projection_after_source_netlist_changes"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_RS485_UNCONNECTED_DATA_PIN_FIXTURES"
@@ -8184,6 +8185,9 @@
         "kicad_tooling/hwrepo/design_lint_rs485_candidates.py#rs485_candidates"
       ],
       "theme": "interfaces",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
       "implementation_owner": "kicad_tooling/hwrepo/rs485_unconnected_data_pins.py#rs485_unconnected_data_pin_candidates"
     },
     {
@@ -8213,7 +8217,8 @@
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
-        "tests.test_rs485_unconnected_line_pins.test_mapping_order_is_stable_and_assignment_repair_clears_candidate"
+        "tests.test_rs485_unconnected_line_pins.test_mapping_order_is_stable_and_assignment_repair_clears_candidate",
+        "tests.test_design_lint_architecture_rs485_unconnected_pair_candidate_evidence.test_line_candidate_rejects_projection_after_source_netlist_changes"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_RS485_UNCONNECTED_LINE_PIN_FIXTURES"
@@ -8225,6 +8230,9 @@
         "kicad_tooling/hwrepo/design_lint_unconnected_interface_candidates.py#unconnected_interface_candidates"
       ],
       "theme": "interfaces",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
       "implementation_owner": "kicad_tooling/hwrepo/rs485_unconnected_line_pin.py#rs485_unconnected_line_pin_candidates"
     },
     {

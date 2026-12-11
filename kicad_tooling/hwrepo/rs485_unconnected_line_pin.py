@@ -4,6 +4,11 @@ from __future__ import annotations
 
 from .casefold_mapping_lookup import lookup_unique_casefold
 from .component_references import is_integrated_circuit_reference
+from .design_lint_rs485_unconnected_pair_candidate_evidence import (
+    Rs485LineEndpointRole,
+    Rs485UnconnectedPairCandidate,
+    Rs485UnconnectedPairFindingEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .rs485_data_functions import explicit_rs485_transceiver_identity
@@ -53,9 +58,9 @@ def rs485_unconnected_line_pin_candidates(observed: NetlistContract) -> tuple[Ca
 
         role_pins: dict[str, list[tuple[str, str]]] = {"a": [], "b": []}
         for pin, _number, function in pin_functions:
-            role = rs485_bus_line_role(function)
-            if role is not None:
-                role_pins[role].append((pin, function))
+            line_role = rs485_bus_line_role(function)
+            if line_role is not None:
+                role_pins[line_role].append((pin, function))
         if len(role_pins["a"]) != 1 or len(role_pins["b"]) != 1:
             continue
 
@@ -63,6 +68,7 @@ def rs485_unconnected_line_pin_candidates(observed: NetlistContract) -> tuple[Ca
         b_pin, b_function = role_pins["b"][0]
         a_nets = assignments.get(a_pin.casefold(), set())
         b_nets = assignments.get(b_pin.casefold(), set())
+        role: Rs485LineEndpointRole
         if len(a_nets) == 1 and not b_nets:
             open_pin, open_function, role = b_pin, b_function, "b"
             paired_pin, paired_function, net = a_pin, a_function, next(iter(a_nets))
@@ -72,9 +78,23 @@ def rs485_unconnected_line_pin_candidates(observed: NetlistContract) -> tuple[Ca
         else:
             continue
 
+        source_evidence = Rs485UnconnectedPairFindingEvidence(
+            observed=observed,
+            pair_kind="line",
+            reference=reference,
+            open_pin=open_pin,
+            open_function=open_function,
+            open_role=role,
+            paired_pin=paired_pin,
+            paired_function=paired_function,
+            paired_role=None,
+            paired_net=net,
+            identity_basis=identity,
+            component_pin_inventory=tuple(sorted(number.casefold() for number in inventory)),
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            Rs485UnconnectedPairCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{open_pin}: RS-485 {role.upper()} bus-line function is open",
                 message=(
                     f"This explicitly identified RS-485 {role.upper()} bus-line pin is "
@@ -83,19 +103,6 @@ def rs485_unconnected_line_pin_candidates(observed: NetlistContract) -> tuple[Ca
                     "or a connection is missing; identity and pin names do not establish "
                     "interface use or PCB routing."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "open_pin": (open_pin,),
-                    "open_function": (open_function,),
-                    "open_role": (role,),
-                    "paired_pin": (paired_pin,),
-                    "paired_function": (paired_function,),
-                    "paired_net": (net,),
-                    "identity_basis": (identity,),
-                    "component_pin_inventory": tuple(
-                        sorted(number.casefold() for number in inventory)
-                    ),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

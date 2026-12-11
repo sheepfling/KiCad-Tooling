@@ -736,6 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-386 in progress — Bind RS-485 open-pair reviews to their captured
+  netlist:** The existing open data-role and A/B line-role candidates are being
+  bound to typed evidence that rechecks fitted identity, complete native pin
+  inventory, exact role pairing, and the assigned member's source net. Their
+  OFF/REVIEW defaults and candidate predicates remain unchanged. Focused
+  synthetic fault/control and CLI/MCP parity tests pass; exact-version Docker
+  acceptance is pending.
 - **LINT-385 complete (2026-12-11) — Bind USB-C VBUS capacitor reviews to
   their source:** The existing REVIEW candidate retains the normalized native
   netlist and authored USB-C port scope that produced its capacitor-absence

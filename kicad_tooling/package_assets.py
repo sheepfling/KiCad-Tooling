@@ -56,6 +56,7 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/netlist_pin_assignments.py",
         "kicad_tooling/hwrepo/rs485_ab_same_net.py",
         "kicad_tooling/ci_hosted_rs485_ab_same_net.py",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py",
         "kicad_tooling/ci_hosted_kicad10_images.py",
         "kicad_tooling/hwrepo/can_signal_functions.py",
         "kicad_tooling/hwrepo/can_tx_output_sharing.py",
