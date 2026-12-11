@@ -76,6 +76,8 @@ def test_reference_net_negative_rail_and_unrecognized_pin_are_controls() -> None
         return_pin_positive_rail_netlist(return_net="-5V"),
         return_pin_positive_rail_netlist(return_net="VMOT_SIGNAL"),
         return_pin_positive_rail_netlist(return_net="VMOTOR"),
+        return_pin_positive_rail_netlist(return_net="V24.RX"),
+        return_pin_positive_rail_netlist(return_net="EN_VCC"),
         return_pin_positive_rail_netlist(return_function="TX"),
     ):
         assert RULE_ID not in {finding.rule_id for finding in _report(netlist).findings}
@@ -90,6 +92,8 @@ def test_vmot_is_an_exact_net_name_alias_without_voltage_inference() -> None:
             "VMOTOR": ("J1.3",),
             "V_MOT": ("J1.4",),
             "VMOT1": ("J1.5",),
+            "V24.RX": ("J1.6",),
+            "EN_VCC": ("J1.7",),
         },
     )
 

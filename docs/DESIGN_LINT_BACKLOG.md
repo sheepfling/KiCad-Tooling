@@ -21524,9 +21524,9 @@ acceptance threads while new lint features proceed:
 #### LINT-400 — Recognize exact VMOT on connector return-to-rail review
 
 - **Priority and status:** P1 cohort-informed extension to the active default-
-  REVIEW `connector.return_pin_on_positive_rail` rule; implementation and
-  local validation are in progress. The existing rule default and numeric
-  rail behavior remain unchanged.
+  REVIEW `connector.return_pin_on_positive_rail` rule. Exact `VMOT` support is
+  complete; a false-positive-boundary follow-up adds signal-label controls
+  without changing the predicate or default disposition.
 - **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
   identify exact `VMOT` as a rail name. This supplies a bounded alias to
   evaluate; no cohort code, board, or project source is imported.
@@ -21539,7 +21539,9 @@ acceptance threads while new lint features proceed:
   parity case, and hash-pinned native schematics. The native fault assigns
   GND-function connector pins to `VMOT`; the control keeps returns on GND and
   uses `VMOT_SIGNAL` for shared data. Export both on exact KiCad 10.0.0 and
-  10.0.5 images.
+  10.0.5 images. Additional typed-netlist controls keep `V24.RX` and `EN_VCC`
+  signal labels outside the positive-rail classifier, alongside the existing
+  `VMOT_SIGNAL` and `VMOTOR` near-match controls.
 - **Evidence boundary:** A VMOT label is evidence for REVIEW, not proof of
   actual potential, a wrong pinout, a required connection, or PCB continuity.
   Project-authored connector and grounding requirements remain authoritative.
@@ -21555,7 +21557,12 @@ acceptance threads while new lint features proceed:
   reachability, native-rule registry, pytest marker, and architecture checks
   passed. Ruff, Markdown, JSON, and diff checks passed. Targeted Pyright on the
   changed rail classifier and native-lane services reported 0 diagnostics.
-  Hosted tag acceptance is pending.
+  The added signal-label controls passed the focused eight-test service file,
+  and the Docker-native fault/control lane passed again on both pinned versions.
+  Hosted tag acceptance passed on `v0.5.3rc1186` (run `48843505012`), including
+  the scoped rule gate and installed-wheel rehearsal against a separate public
+  project checkout. The signal-label controls are included in the next tagged
+  rerun. Package and preview jobs were skipped under prerelease policy.
 
 #### LINT-399 — Recognize exact symbolic V- on negative-supply-pin review
 

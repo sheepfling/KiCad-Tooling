@@ -2528,6 +2528,13 @@ for dispositions and timing; leave unmeasured values unstated.
   and names shared data `VMOT_SIGNAL`. Both are source hashed and exported on
   KiCad 10.0.0 and 10.0.5. CLI/MCP parity uses the same typed finding. No
   cohort code, candidate package, or project source was copied.
+- **Signal-label boundary regression:** The release notes also call out
+  `V24.RX` and `EN_VCC` as signals rather than rails. The existing
+  `positive_power_nets` and connector-return tests now pin both labels as quiet
+  controls while retaining exact `VMOT` as the fault cue. This protects the
+  whole-label classifier against future substring broadening; it adds no new
+  detection claim or voltage inference. No cohort code or project source was
+  copied.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 285 active rules. Each entry has a deterministic predicate, evidence
