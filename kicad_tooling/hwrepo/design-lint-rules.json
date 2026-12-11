@@ -3958,14 +3958,20 @@
         "tests.test_connector_mapped_signals_share_net_native_fixture_lane.test_native_shared_net_is_reviewed_only_for_distinct_mapped_signals"
       ],
       "metamorphic_fixtures": [
-        "tests.test_connector_mapped_signals_share_net.test_candidate_is_stable_under_netlist_mapping_order"
+        "tests.test_connector_mapped_signals_share_net.test_candidate_is_stable_under_netlist_mapping_order",
+        "tests.test_design_lint_architecture_mapped_signal_candidate_evidence.test_share_candidate_retains_current_netlist_and_connector_coverage",
+        "tests.test_design_lint_architecture_mapped_signal_candidate_evidence.test_typed_mapped_signal_record_rejects_stale_source_and_incomplete_coverage"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_mapped_signal_sharing.py#mapped_distinct_signal_contacts_sharing_net",
-        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates"
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_signal_candidate_evidence.py#MappedConnectorSignalFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_signal_candidate_evidence.py#MappedConnectorSignalCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_signal_candidate_evidence.py#project_mapped_connector_signal_evidence",
+        "kicad_tooling/hwrepo/design_lint_connector_mapped_signal_candidate_evidence.py#source_matched_generic_connector_signal_contacts"
       ],
       "theme": "connectors",
       "implementation_owner": "kicad_tooling/hwrepo/connector_mapped_signal_sharing.py#mapped_distinct_signal_contacts_sharing_net"

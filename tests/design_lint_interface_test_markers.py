@@ -23,6 +23,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_mapped_shield_signal_sharing.py",
         "tests/test_connector_mapped_signal_return_sharing.py",
         "tests/test_design_lint_architecture_mapped_contact_sharing_candidate_evidence.py",
+        "tests/test_design_lint_architecture_mapped_signal_candidate_evidence.py",
         "tests/test_design_lint_mcp_parity_mapped_contact_sharing.py",
         "tests/test_connector_mapped_signals_split_nets.py",
         "tests/test_connector_mapped_signals_split_nets_native_fixture_lane.py",

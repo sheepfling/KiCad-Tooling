@@ -4,61 +4,58 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .connector_coverage import source_matched_connector_pin_evidence
-from .connector_coverage_models import ConnectorCoverageReport
-from .connector_identity import pin_function_is_generic
-from .design_lint_rule_types import DesignLintRuleId
-from .design_lint_types import Candidate
+from .connector_coverage_models import ConnectorCoverageReport, ConnectorMappedPinEvidence
+from .design_lint_connector_mapped_signal_candidate_evidence import (
+    MAPPED_SIGNALS_SHARE_NET_RULE_ID,
+    MappedConnectorSignalCandidate,
+    MappedConnectorSignalFindingEvidence,
+    source_matched_generic_connector_signal_contacts,
+)
 from .netlist_contract_models import NetlistContract
 
-RULE_ID: DesignLintRuleId = "connector.mapped_signals_share_net"
+RULE_ID = MAPPED_SIGNALS_SHARE_NET_RULE_ID
 
 
 def mapped_distinct_signal_contacts_sharing_net(
     observed: NetlistContract,
     coverage: ConnectorCoverageReport | None,
-) -> tuple[Candidate, ...]:
+) -> tuple[MappedConnectorSignalCandidate, ...]:
     """Review distinct mapped signal names that share one schematic net."""
     if coverage is None or coverage.status != "COMPLETE":
         return ()
 
-    dnp_references = {reference.casefold() for reference in observed.dnp_components}
-    contacts_by_reference_and_net: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
-    for pin, mapped in sorted(source_matched_connector_pin_evidence(observed, coverage).items()):
-        reference, separator, _pin_number = pin.rpartition(".")
-        if (
-            not separator
-            or mapped.role != "signal"
-            or mapped.unconnected_reason is not None
-            or reference.casefold() in dnp_references
-            or not pin_function_is_generic(mapped.symbol_function)
-            or len(mapped.nets) != 1
-        ):
-            continue
+    contacts_by_reference_and_net: dict[tuple[str, str], list[ConnectorMappedPinEvidence]] = (
+        defaultdict(list)
+    )
+    for mapped in source_matched_generic_connector_signal_contacts(observed, coverage):
+        reference, _separator, _pin_number = mapped.component_pin.rpartition(".")
+        contacts_by_reference_and_net[(reference, mapped.nets[0])].append(mapped)
 
-        signal_name = mapped.interface_signal.strip()
-        if not signal_name:
-            continue
-        contacts_by_reference_and_net[(reference, mapped.nets[0])].append((pin, signal_name))
-
-    candidates: list[Candidate] = []
+    candidates: list[MappedConnectorSignalCandidate] = []
     for (reference, net_name), contacts in sorted(contacts_by_reference_and_net.items()):
-        signals_by_key: dict[str, str] = {}
-        for _pin, signal_name in contacts:
+        names_by_key: dict[str, str] = {}
+        for contact in contacts:
+            signal_name = contact.interface_signal.strip()
             key = signal_name.casefold()
-            current = signals_by_key.get(key)
+            current = names_by_key.get(key)
             if current is None or signal_name < current:
-                signals_by_key[key] = signal_name
+                names_by_key[key] = signal_name
         signal_names = tuple(
-            sorted(signals_by_key.values(), key=lambda name: (name.casefold(), name))
+            sorted(names_by_key.values(), key=lambda name: (name.casefold(), name))
         )
         if len(signal_names) < 2:
             continue
 
-        pins = tuple(sorted(pin for pin, _signal_name in contacts))
+        source_evidence = MappedConnectorSignalFindingEvidence(
+            observed=observed,
+            coverage=coverage,
+            rule_id=RULE_ID,
+            component_reference=reference,
+            contacts=tuple(sorted(contacts, key=lambda item: item.component_pin)),
+        )
         candidates.append(
-            Candidate(
-                rule_id=RULE_ID,
+            MappedConnectorSignalCandidate.from_source_evidence(
+                source_evidence,
                 subject=(
                     f"{reference}: distinct mapped signals {', '.join(signal_names)} "
                     f"share native net {net_name}"
@@ -71,14 +68,6 @@ def mapped_distinct_signal_contacts_sharing_net(
                     "that the signals must be electrically separate; this review does not infer "
                     "signal direction, voltage, or PCB copper continuity."
                 ),
-                evidence={
-                    "component_reference": (reference,),
-                    "component_pin": pins,
-                    "interface_signal": signal_names,
-                    "interface_role": ("signal",),
-                    "assigned_nets": (net_name,),
-                    "interface_catalog_sha256": (str(coverage.interface_catalog_sha256),),
-                },
             )
         )
     return tuple(candidates)

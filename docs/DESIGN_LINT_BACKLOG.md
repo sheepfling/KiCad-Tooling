@@ -14204,6 +14204,10 @@ control are documented in the
   `signal` have distinct interface signal names and exactly one shared native
   net. DNP, named native functions, reasoned opens, stale or incomplete maps,
   digestless evidence, and multi-net pins are excluded.
+- **Source evidence:** Findings retain the current native netlist and the
+  complete source-matched connector coverage. Each mapped contact is
+  revalidated against its pin, function, role, interface signal, catalog
+  digest, and unique net before report fields are projected.
 - **Boundary:** Distinct authored signal names are a review clue, not a
   declaration that the contacts must be electrically separate. A shared signal
   or alias may be intentional. The rule does not infer direction, voltage, or
