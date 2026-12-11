@@ -187,6 +187,30 @@ def fully_mapped_link(
     observed: NetlistContract,
     assignments: DigitalPeerPinAssignmentIndex,
 ) -> bool:
+    return fully_mapped_endpoint_pair(
+        output_reference=link.output_reference,
+        output_pin=link.output_pin,
+        input_reference=link.input_reference,
+        input_pin=link.input_pin,
+        net=link.net,
+        analysis=analysis,
+        observed=observed,
+        assignments=assignments,
+    )
+
+
+def fully_mapped_endpoint_pair(
+    *,
+    output_reference: str,
+    output_pin: str,
+    input_reference: str,
+    input_pin: str,
+    net: str,
+    analysis: DigitalPeerVoltageAnalysis | None,
+    observed: NetlistContract,
+    assignments: DigitalPeerPinAssignmentIndex,
+) -> bool:
+    """Match one fully sourced exact output/input pair to current native pins."""
     if analysis is None:
         return False
     for reviewed in analysis.links:
@@ -197,12 +221,12 @@ def fully_mapped_link(
         if output_limits is None or input_limits is None:
             continue
         if (
-            driver.reference.casefold() != link.output_reference.casefold()
-            or driver.pin.casefold() != link.output_pin.casefold()
-            or receiver.reference.casefold() != link.input_reference.casefold()
-            or receiver.pin.casefold() != link.input_pin.casefold()
-            or driver.net != link.net
-            or receiver.net != link.net
+            driver.reference.casefold() != output_reference.casefold()
+            or driver.pin.casefold() != output_pin.casefold()
+            or receiver.reference.casefold() != input_reference.casefold()
+            or receiver.pin.casefold() != input_pin.casefold()
+            or driver.net != net
+            or receiver.net != net
         ):
             continue
         if endpoint_matches_native(driver, observed, assignments) and endpoint_matches_native(

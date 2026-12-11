@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint_gpio_control_voltage_candidate_evidence import (
+    GpioControlInputVoltageCandidate,
+)
 from kicad_tooling.hwrepo.digital_peer_voltage_models import (
     DigitalLogicInputLimits,
     DigitalLogicOutputLimits,
@@ -28,6 +33,7 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.interface_lint,
     pytest.mark.power_lint,
+    pytest.mark.evidence_lint,
 ]
 
 RULE_ID = "power.gpio_to_control_input_voltage_review"
@@ -80,6 +86,23 @@ def test_lower_named_gpio_rail_to_control_input_requests_review() -> None:
     assert finding.evidence["input_supply_label"] == ("+5V: 5 V",)
     assert finding.evidence["supply_label_relation"] == ("output_lower",)
     assert "VIH" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_gpio_candidate_retains_and_revalidates_typed_source_evidence() -> None:
+    source = gpio_control_voltage_netlist()
+    finding = gpio_to_control_input_voltage_candidates(source)[0]
+
+    assert isinstance(finding, GpioControlInputVoltageCandidate)
+    assert finding.source_evidence.observed is source
+    assert finding.source_evidence.signal_net == "CONTROL_SIGNAL"
+    assert finding.source_evidence.output_rail.net == "+5V"
+    assert finding.source_evidence.input_rail.net == "+3V3"
+    assert finding.source_evidence.rail_relation == "output_higher"
+    with pytest.raises(ValueError, match="current native pin"):
+        replace(finding.source_evidence, output_pin="U1.2")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(finding, evidence={"signal_net": ("STALE_SIGNAL",)})
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

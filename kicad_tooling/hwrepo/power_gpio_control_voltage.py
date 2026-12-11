@@ -2,61 +2,31 @@
 
 from __future__ import annotations
 
-import re
-
 from .control_input_inventory import control_input_family
-from .design_lint_types import Candidate
+from .design_lint_gpio_control_voltage_candidate_evidence import (
+    GpioControlInputVoltageCandidate,
+    GpioControlInputVoltageEvidence,
+    is_gpio_output_function,
+)
 from .digital_peer_voltage_analysis import (
     IC_REFERENCE,
-    endpoint_matches_native,
+    fully_mapped_endpoint_pair,
     nominal_voltage_from_net_name,
     pin_assignment_index,
     unambiguous_voltage_named_supply,
 )
 from .digital_peer_voltage_models import DigitalPeerVoltageAnalysis
-from .digital_peer_voltage_types import DigitalPeerPinAssignmentIndex, VoltageNamedRail
+from .digital_peer_voltage_types import VoltageNamedRail
 from .netlist_contract_models import NetlistContract
 from .return_nets import is_return_like_net_name
 
 RULE_ID = "power.gpio_to_control_input_voltage_review"
-_GPIO_OUTPUT_FUNCTION = re.compile(r"^(?:(?:GPIO|IO)\d*|P[A-Z]\d+)$", re.IGNORECASE)
-
-
-def _is_gpio_output_function(function: str) -> bool:
-    return _GPIO_OUTPUT_FUNCTION.fullmatch(function.strip()) is not None
-
-
-def _is_exactly_mapped(
-    output_reference: str,
-    output_pin: str,
-    input_reference: str,
-    input_pin: str,
-    net: str,
-    observed: NetlistContract,
-    analysis: DigitalPeerVoltageAnalysis | None,
-    assignments: DigitalPeerPinAssignmentIndex,
-) -> bool:
-    if analysis is None:
-        return False
-    return any(
-        link.output_limits is not None
-        and link.input_limits is not None
-        and link.driver.reference.casefold() == output_reference.casefold()
-        and link.driver.pin.casefold() == output_pin.casefold()
-        and link.driver.net == net
-        and link.receiver.reference.casefold() == input_reference.casefold()
-        and link.receiver.pin.casefold() == input_pin.casefold()
-        and link.receiver.net == net
-        and endpoint_matches_native(link.driver, observed, assignments)
-        and endpoint_matches_native(link.receiver, observed, assignments)
-        for link in analysis.links
-    )
 
 
 def gpio_to_control_input_voltage_candidates(
     observed: NetlistContract,
     analysis: DigitalPeerVoltageAnalysis | None = None,
-) -> tuple[Candidate, ...]:
+) -> tuple[GpioControlInputVoltageCandidate, ...]:
     """Flag direct GPIO-to-control links with differing explicit supply labels."""
     assignments = pin_assignment_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -71,7 +41,7 @@ def gpio_to_control_input_voltage_candidates(
         for net, pins in observed.nets.items()
         if not is_return_like_net_name(net) and nominal_voltage_from_net_name(net) is None
     }
-    candidates: list[Candidate] = []
+    candidates: list[GpioControlInputVoltageCandidate] = []
 
     for net, pins in sorted(by_net.items(), key=lambda item: (item[0].casefold(), item[0])):
         for output_pin in pins:
@@ -84,7 +54,7 @@ def gpio_to_control_input_voltage_candidates(
                 or not IC_REFERENCE.fullmatch(output_reference)
                 or output_key not in assignments.symbols_by_reference_key
                 or electrical_types.get(output_pin.casefold()) != "output"
-                or not _is_gpio_output_function(output_function)
+                or not is_gpio_output_function(output_function)
                 or assignments.net_names_by_pin_key.get(output_pin.casefold()) != frozenset({net})
             ):
                 continue
@@ -119,15 +89,15 @@ def gpio_to_control_input_voltage_candidates(
                     output_rail is None
                     or input_rail is None
                     or output_rail.voltage_v == input_rail.voltage_v
-                    or _is_exactly_mapped(
-                        output_reference,
-                        output_pin,
-                        input_reference,
-                        input_pin,
-                        net,
-                        observed,
-                        analysis,
-                        assignments,
+                    or fully_mapped_endpoint_pair(
+                        output_reference=output_reference,
+                        output_pin=output_pin,
+                        input_reference=input_reference,
+                        input_pin=input_pin,
+                        net=net,
+                        analysis=analysis,
+                        observed=observed,
+                        assignments=assignments,
                     )
                 ):
                     continue
@@ -138,12 +108,21 @@ def gpio_to_control_input_voltage_candidates(
                     else "output_lower"
                 )
 
+                source_evidence = GpioControlInputVoltageEvidence(
+                    observed=observed,
+                    analysis=analysis,
+                    signal_net=net,
+                    output_pin=output_pin,
+                    input_pin=input_pin,
+                    output_function=output_function,
+                    input_function=input_function,
+                    output_rail=output_rail,
+                    input_rail=input_rail,
+                    rail_relation=rail_relation,
+                )
                 candidates.append(
-                    Candidate(
-                        rule_id=RULE_ID,
-                        subject=(
-                            f"{output_pin} -> {input_pin}: GPIO-to-control voltage-domain review"
-                        ),
+                    GpioControlInputVoltageCandidate.from_source_evidence(
+                        source_evidence,
                         message=(
                             "A direct GPIO output is assigned to a named reset, enable, or boot "
                             "control input, and the endpoint components have different explicit "
@@ -153,26 +132,6 @@ def gpio_to_control_input_voltage_candidates(
                             "incompatibility; this prompt does not require level translation. A "
                             "complete exact digital-peer voltage map is evaluated separately."
                         ),
-                        evidence={
-                            "signal_net": (net,),
-                            "GPIO_output": (
-                                (
-                                    f"{output_pin}: {output_function} ("
-                                    f"{assignments.symbols_by_reference_key[output_key]})"
-                                ),
-                            ),
-                            "control_input": (
-                                (
-                                    f"{input_pin}: {input_function} ("
-                                    f"{assignments.symbols_by_reference_key[input_key]})"
-                                ),
-                            ),
-                            "output_supply_label": (
-                                f"{output_rail.net}: {output_rail.voltage_v} V",
-                            ),
-                            "input_supply_label": (f"{input_rail.net}: {input_rail.voltage_v} V",),
-                            "supply_label_relation": (rail_relation,),
-                        },
                     )
                 )
 

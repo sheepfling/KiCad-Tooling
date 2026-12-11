@@ -74,6 +74,8 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_architecture_mapped_candidate_evidence.py",
         "tests/test_design_lint_architecture_digital_peer_voltage_candidate_evidence.py",
         "tests/test_digital_peer_voltage_candidate_evidence.py",
+        "tests/test_gpio_control_input_voltage.py",
+        "tests/test_design_lint_architecture_gpio_control_voltage_candidate_evidence.py",
         "tests/test_design_lint_i2c_parity.py",
         "tests/test_i2c_coverage_source_boundary.py",
         "tests/test_electrical_bus_contract_parity.py",

@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-392 in progress (2026-12-11) — Bind GPIO-to-control voltage
+  prompts to current endpoint and rail evidence:** Retain the exact direct
+  signal assignment, recognized GPIO/control pin roles, explicit positive
+  supply labels, and mapped-peer precedence in a typed source owner. The
+  existing REVIEW predicate is unchanged.
 - **LINT-391 in progress (2026-12-11) — Bind equal-voltage connector
   power-input findings to their exact peer scan:** Retain the native scan,
   selected peer finding, exact pin/net assignments, and explicit voltage-label
@@ -21391,6 +21396,34 @@ acceptance threads while new lint features proceed:
   rule and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. Hosted run `48778050140`
   reported 335 passed and one failure in the peer-divergence selector guard;
   LINT-390 records and corrects that unrelated fixture-selection defect.
+
+#### LINT-392 — Bind GPIO-to-control voltage reviews to current source evidence
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  default-REVIEW heuristic `power.gpio_to_control_input_voltage_review`. The
+  predicate, evidence schema, and default policy remain unchanged.
+- **Gap:** A candidate compared direct GPIO/control assignments and named rail
+  values without retaining the native netlist, exact endpoints, or voltage-map
+  context that produced the review clue.
+- **Change:** `GpioControlInputVoltageEvidence` retains the observed native
+  netlist, optional digital-peer voltage map, signal net, exact output and
+  input pins and functions, both explicit rail records, and their voltage
+  relation. Validation rechecks current assignments, fitted distinct U/IC
+  endpoints, recognized functions, unique positive named supplies, and
+  precedence from a complete exact voltage map. The candidate report is
+  projected from this typed source.
+- **Boundary:** Rail names are review clues, not measured potentials, device
+  VIH thresholds, or absolute-maximum limits. A finding does not imply that
+  level translation is required; the reviewer checks the data-sheet limits and
+  project interface requirements.
+- **Verification (local, 2026-12-11):** Focused synthetic, CLI/MCP parity, and
+  evidence-owner tests passed (23 tests); pytest marker architecture passed
+  (9 tests) and catalog fixture reachability passed (3 tests). The package
+  asset guard passed (1 passed, 81 deselected); strict Pyright with the active
+  `.venv` interpreter reported 0 diagnostics; Ruff check/format, catalog JSON
+  parsing, and diff checks passed. The digest-pinned Docker native fault/control
+  fixtures passed on KiCad 10.0.0 and 10.0.5 (2 tests) using the separate public
+  template checkout. Tag preflight and hosted acceptance are pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

@@ -12841,13 +12841,18 @@
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_gpio_control_input_voltage.test_gpio_voltage_fingerprint_is_stable_under_mapping_reordering",
-        "tests.test_gpio_control_input_voltage.test_rule_policy_can_block_turn_off_or_ignore_exact_finding"
+        "tests.test_gpio_control_input_voltage.test_rule_policy_can_block_turn_off_or_ignore_exact_finding",
+        "tests.test_gpio_control_input_voltage.test_gpio_candidate_retains_and_revalidates_typed_source_evidence"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_GPIO_CONTROL_VOLTAGE_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/power_gpio_control_voltage.py#gpio_to_control_input_voltage_candidates"
+        "kicad_tooling/hwrepo/power_gpio_control_voltage.py#gpio_to_control_input_voltage_candidates",
+        "kicad_tooling/hwrepo/design_lint_gpio_control_voltage_candidate_evidence.py#GpioControlInputVoltageEvidence",
+        "kicad_tooling/hwrepo/design_lint_gpio_control_voltage_candidate_evidence.py#GpioControlInputVoltageCandidate",
+        "kicad_tooling/hwrepo/design_lint_gpio_control_voltage_candidate_evidence.py#project_gpio_control_input_voltage_evidence",
+        "kicad_tooling/hwrepo/digital_peer_voltage_analysis.py#fully_mapped_endpoint_pair"
       ],
       "theme": "power",
       "implementation_owner": "kicad_tooling/hwrepo/power_gpio_control_voltage.py#gpio_to_control_input_voltage_candidates"

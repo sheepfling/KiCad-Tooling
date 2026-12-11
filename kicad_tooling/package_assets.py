@@ -20,6 +20,7 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/component_mosfet_symbols.py",
         "kicad_tooling/hwrepo/design_lint_component_mosfet_terminals.py",
         "kicad_tooling/hwrepo/design_lint_component_power_input_open_candidate_evidence.py",
+        "kicad_tooling/hwrepo/design_lint_gpio_control_voltage_candidate_evidence.py",
         "kicad_tooling/hwrepo/design_lint_connector_return_signal_net_candidate_evidence.py",
         "kicad_tooling/hwrepo/connector_return_signal_roles.py",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py",
