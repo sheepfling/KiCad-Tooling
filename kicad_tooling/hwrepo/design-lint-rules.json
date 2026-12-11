@@ -2372,14 +2372,16 @@
         "tests.test_component_peer_power_input_divergence.test_named_peer_power_input_open_uses_guarded_part_id_identity",
         "tests.test_peer_power_assignment_cli_mcp.test_non_generic_peer_power_input_open_assignment_matches_between_cli_and_mcp",
         "tests.test_component_peer_power_input_native_fixture_lane.test_named_component_peer_power_input_open_lane_exports_only_its_fault_and_control",
-        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable"
+        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable",
+        "tests.test_verify_component_peer_power_input.test_open_named_peer_power_input_reaches_verify_and_ci"
       ],
       "valid_control_fixtures": [
         "tests.test_component_peer_power_input_divergence.test_non_generic_peer_power_input_open_controls_preserve_specific_checks",
         "tests.test_component_peer_power_input_divergence.test_named_peer_power_input_open_uses_guarded_part_id_identity",
         "tests.test_component_peer_power_input_source_evidence.test_common_named_peer_power_input_control_has_no_open_candidate",
         "tests.test_peer_power_assignment_cli_mcp.test_non_generic_peer_power_input_open_assignment_matches_between_cli_and_mcp",
-        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable"
+        "tests.test_component_peer_power_input_native_fixture_lane.test_native_named_peer_power_input_open_fault_and_control_are_repeatable",
+        "tests.test_verify_component_peer_power_input.test_assigned_named_peer_power_input_control_stays_quiet_in_verify_and_ci"
       ],
       "metamorphic_fixtures": [
         "tests.test_component_peer_power_input_divergence.test_non_generic_peer_power_input_open_finding_is_stable_under_mapping_order",

@@ -15,7 +15,10 @@ from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckR
 from kicad_tooling.hwrepo.native_project_validation_models import NativeProjectValidationRequest
 from kicad_tooling.verify import verify
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
-from tests.component_peer_power_input_support import generic_peer_power_input_netlist
+from tests.component_peer_power_input_support import (
+    generic_peer_power_input_netlist,
+    named_peer_power_input_netlist,
+)
 from tests.verify_design_lint_support import (
     clear_connectivity_expectations,
     connector_lint_policy,
@@ -32,11 +35,16 @@ def synthetic_component_peer_native(
     projects: tuple[str, ...],
     *,
     fault: bool,
+    named: bool = False,
 ) -> CheckAllSummary:
     """Write a source-bound synthetic netlist for one peer-pin gate case."""
-    observed = generic_peer_power_input_netlist(
-        assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
-    )
+    if named:
+        builder = named_peer_power_input_netlist
+        assignments = ("SYNTHETIC_RAIL_A", None) if fault else ("+3V3", "+3V3")
+    else:
+        builder = generic_peer_power_input_netlist
+        assignments = ("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B") if fault else ("+3V3", "+3V3")
+    observed = builder(assignments=assignments)
     return synthetic_native_netlist(
         root,
         output,
@@ -51,6 +59,7 @@ def _synthetic_component_peer_validation(
     request: NativeProjectValidationRequest,
     *,
     fault: bool,
+    named: bool = False,
 ) -> ValidationSummary:
     synthetic_component_peer_native(
         root,
@@ -58,11 +67,12 @@ def _synthetic_component_peer_validation(
         request.cli,
         ("controller",),
         fault=fault,
+        named=named,
     )
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
-def verify_component_peer_evidence(root: Path, *, fault: bool):
+def verify_component_peer_evidence(root: Path, *, fault: bool, named: bool = False):
     """Run native-depth verify with deterministic component peer evidence."""
 
     def run_native(project_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
@@ -72,6 +82,7 @@ def verify_component_peer_evidence(root: Path, *, fault: bool):
             request.cli,
             request.project_ids or (),
             fault=fault,
+            named=named,
         )
 
     with (
@@ -84,7 +95,9 @@ def verify_component_peer_evidence(root: Path, *, fault: bool):
         return verify(root, "controller", depth="native", runner="local")
 
 
-def check_ci_with_component_peer_evidence(root: Path, output_name: str, *, fault: bool):
+def check_ci_with_component_peer_evidence(
+    root: Path, output_name: str, *, fault: bool, named: bool = False
+):
     """Run check-all with deterministic component peer native evidence."""
     with patch(
         "kicad_tooling.hwrepo.native_project_check.validate_project",
@@ -92,6 +105,7 @@ def check_ci_with_component_peer_evidence(root: Path, output_name: str, *, fault
             project_root,
             request,
             fault=fault,
+            named=named,
         ),
     ):
         return check_all(
