@@ -736,12 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-397 in progress (2026-12-11) — Make design-lint policy states
+- **LINT-397 complete (2026-12-11) — Make design-lint policy states
   explicit:** Document who owns rule maturity, project overrides, evidence
   availability, finding disposition, report status, and reconciliation, then
   exercise exact-ignore/off precedence and blocked-evidence status precedence
-  in a focused synthetic pytest module. This adds regression clarity without
-  changing rule behavior.
+  in a focused synthetic pytest module. Hosted acceptance passed on
+  `v0.5.3rc1182` (run `48825517411`), including the installed-wheel rehearsal
+  against a separate project checkout.
 - **LINT-396 complete (2026-12-11) — Verify project-derived USB-C
   protection scope provenance:** Exercise the typed scope from an actual
   synthetic project electrical-contract file, including the no-contract
@@ -21460,8 +21461,8 @@ acceptance threads while new lint features proceed:
 
 #### LINT-397 — Make design-lint policy states explicit
 
-- **Priority and status:** P0 configuration and report-policy regression; in
-  progress. It adds no detection rule and changes no policy behavior.
+- **Priority and status:** P0 configuration and report-policy regression;
+  complete. It adds no detection rule and changes no policy behavior.
 - **Gap:** Rule maturity, catalog defaults, project overrides, evidence
   coverage, candidate dispositions, top-level report status, and
   reconciliation have distinct owners. Their precedence was documented across
@@ -21482,7 +21483,9 @@ acceptance threads while new lint features proceed:
   reports only and requires no native KiCad export.
 - **Verification (local, 2026-12-11):** The focused policy module passed 5
   tests. Markdown validation passed for
-  `docs/DESIGN_LINT_POLICY_STATES.md`; hosted tag acceptance is pending.
+  `docs/DESIGN_LINT_POLICY_STATES.md`. Hosted acceptance passed on
+  `v0.5.3rc1182` (run `48825517411`), including the focused policy selection
+  and installed-wheel rehearsal against a separate project checkout.
 
 #### LINT-396 — Verify project-derived USB-C protection scope provenance
 
