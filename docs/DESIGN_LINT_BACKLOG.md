@@ -736,6 +736,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-378 complete — Bind connector peer-pin candidates to their captured
+  native netlist scan (2026-12-11):** The peer outlier and divergence evidence
+  now carries the exact normalized `NetlistContract`, authored peer scopes, and
+  findings produced by that scan. Candidate projection rejects a finding that
+  was detached from the scan or whose retained netlist changed afterward. This
+  hardens evidence provenance without changing either default-REVIEW heuristic.
+  The check remains limited to schematic netlist assignments and does not
+  establish an approved pinout, PCB copper path, or physical continuity.
 - **LINT-377 complete — Gate generic DB9 peer-return reviews through verify and
   CI (2026-12-10):** Empty authored expectations retain the generic pin 7/9
   divergence reviews through both project gates, while the common-return
@@ -21079,6 +21087,42 @@ acceptance threads while new lint features proceed:
   passed 12 tests; package asset coverage passed 58; Ruff and strict Pyright
   passed. Exact native fault/control exports passed both pinned versions (2
   tests). Hosted tag acceptance passed on `v0.5.3rc1153` (run `48720489452`).
+
+#### LINT-378 — Bind connector peer-pin candidates to their captured netlist scan
+
+- **Priority and status:** P1 source-evidence hardening for the active default-
+  REVIEW `connector.peer_pin_assignment_outlier` and
+  `connector.peer_pin_assignment_divergence` heuristics. Predicate and policy
+  are unchanged.
+- **Gap:** Candidate evidence retained the immutable finding but not the exact
+  `NetlistContract` scan and reviewed peer scopes that produced it. A detached
+  finding could therefore be supplied to the report projection without proving
+  that it belonged to the scan being reported.
+- **Change:** A typed scan record captures the normalized netlist snapshot and
+  peer scopes, runs both canonical predicate owners, and retains their results.
+  Typed finding evidence requires membership in that scan; projection rejects
+  a changed netlist. The rule catalog points to the evidence owner and names the
+  detached-finding and stale-netlist regressions.
+- **Fault and controls:** Synthetic regressions reject a fabricated detached
+  assignment and mutations to the retained netlist, while preserving the exact
+  outlier and divergence report fields. Existing peer fault/control scenarios
+  remain covered, including a four-port DB9 split-return fault and common-return
+  control on digest-pinned KiCad 10.0.0 and 10.0.5.
+- **Evidence boundary:** Evidence binds findings to the normalized netlist
+  object captured by this scan. It does not prove the source XML or export
+  command was authentic, that the pinout is approved, or that PCB copper and
+  physical continuity match the schematic. Both heuristics remain REVIEW-only.
+- **Selection:** The two single-rule tag scopes are
+  `connector.peer_pin_assignment_outlier` and
+  `connector.peer_pin_assignment_divergence`; each declares
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **Verification (local, 2026-12-11):** The combined catalog-derived rule and
+  integrity selection passed 374 tests with 7,736 deselected, with public
+  template parity and native connector fixture lanes enabled. The focused
+  evidence, architecture, catalog-fixture, peer, and CLI/MCP parity selection
+  passed 43 tests with 4 deselected. The DB9 native fault/control pair passed
+  separately on both pinned KiCad versions. Focused Pyright, Ruff, rumdl,
+  catalog JSON parsing, and `git diff --check` passed.
 
 #### LINT-377 — Gate generic DB9 peer-return reviews through verify and CI
 

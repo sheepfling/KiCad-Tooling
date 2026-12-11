@@ -29,15 +29,13 @@ from .connector_mapped_signal_sharing import mapped_distinct_signal_contacts_sha
 from .connector_mapped_signal_split_nets import mapped_repeated_signal_contacts_split_nets
 from .connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
+    ConnectorPeerPinAssignmentFindingEvidence,
+    ConnectorPeerPinAssignmentScanEvidence,
     RepeatedConnectorPinCandidate,
     RepeatedConnectorPinFindingEvidence,
     connector_group_message,
 )
 from .connector_peer_pin_all_open import all_open_generic_connector_peer_pin_candidates
-from .connector_peer_pin_findings import (
-    connector_peer_pin_assignment_divergences,
-    connector_peer_pin_assignment_outliers,
-)
 from .connector_peer_power_input import (
     connector_named_power_input_all_open,
     connector_named_power_input_assignment_divergence,
@@ -180,11 +178,12 @@ def connector_pin_candidates(
         )
         repeated_pin_evidence.update(group.pins)
 
-    for group in connector_peer_pin_assignment_outliers(
-        observed,
-        reviewed_connector_references,
-        reviewed_connector_peer_assignment_groups,
-    ):
+    peer_assignment_scan = ConnectorPeerPinAssignmentScanEvidence(
+        observed=observed,
+        declared_references=reviewed_connector_references,
+        peer_assignment_groups=reviewed_connector_peer_assignment_groups,
+    )
+    for group in peer_assignment_scan.outlier_findings:
         if {pin.casefold() for pin in group.outlier_pins} <= unconnected_power_input_pin_keys:
             # The typed power-input finding already identifies every open outlier pin.
             continue
@@ -221,7 +220,10 @@ def connector_pin_candidates(
             )
         found.append(
             ConnectorPeerPinAssignmentCandidate.from_source_evidence(
-                group,
+                ConnectorPeerPinAssignmentFindingEvidence(
+                    scan=peer_assignment_scan,
+                    finding=group,
+                ),
                 subject=subject,
                 message=(
                     message
@@ -234,11 +236,7 @@ def connector_pin_candidates(
             )
         )
 
-    for group in connector_peer_pin_assignment_divergences(
-        observed,
-        reviewed_connector_references,
-        reviewed_connector_peer_assignment_groups,
-    ):
+    for group in peer_assignment_scan.divergence_findings:
         if any(
             set(group.assignments) <= set(specific_group.pins)
             for specific_group in repeated_connector_pin_groups
@@ -267,7 +265,10 @@ def connector_pin_candidates(
             )
         found.append(
             ConnectorPeerPinAssignmentCandidate.from_source_evidence(
-                group,
+                ConnectorPeerPinAssignmentFindingEvidence(
+                    scan=peer_assignment_scan,
+                    finding=group,
+                ),
                 subject=subject,
                 message=(
                     message

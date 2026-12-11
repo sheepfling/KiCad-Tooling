@@ -41,6 +41,14 @@ def test_repeated_and_generic_peer_findings_have_one_connector_evidence_owner() 
         and node.name == "project_connector_peer_pin_assignment_evidence"
         for node in owner_tree.body
     )
+    assert any(
+        isinstance(node, ast.ClassDef) and node.name == "ConnectorPeerPinAssignmentScanEvidence"
+        for node in owner_tree.body
+    )
+    assert any(
+        isinstance(node, ast.ClassDef) and node.name == "ConnectorPeerPinAssignmentFindingEvidence"
+        for node in owner_tree.body
+    )
     assert (
         design_lint_connector_pin_candidates.RepeatedConnectorPinCandidate
         is connector_peer_candidate_evidence.RepeatedConnectorPinCandidate
@@ -70,6 +78,10 @@ def test_repeated_and_generic_peer_findings_have_one_connector_evidence_owner() 
                 "connector_peer_pin_assignment_outliers",
                 "connector_peer_pin_assignment_divergences",
             }
+            or isinstance(node.iter, ast.Attribute)
+            and isinstance(node.iter.value, ast.Name)
+            and node.iter.value.id == "peer_assignment_scan"
+            and node.iter.attr in {"outlier_findings", "divergence_findings"}
         )
     ]
 

@@ -7,8 +7,16 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TypeAlias
 
+from .connector_comparison_scope_types import (
+    ConnectorComparisonScopes,
+    connector_comparison_scopes_by_reference,
+)
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_identity import connector_power_function_key, power_function_key
+from .connector_peer_pin_findings import (
+    connector_peer_pin_assignment_divergences,
+    connector_peer_pin_assignment_outliers,
+)
 from .connector_peer_pin_models import SimilarConnectorPinGroup
 from .connector_peer_pin_scan import (
     ConnectorPeerPinAssignmentDivergence,
@@ -239,33 +247,100 @@ ConnectorPeerPinAssignmentSource: TypeAlias = (
 )
 
 
+@dataclass(frozen=True, slots=True, init=False)
+class ConnectorPeerPinAssignmentScanEvidence:
+    """One connector peer scan bound to the exact netlist and authored scopes."""
+
+    observed: NetlistContract
+    declared_references: tuple[str, ...]
+    peer_assignment_groups: ConnectorComparisonScopes | None
+    outlier_findings: tuple[ConnectorPeerPinAssignmentOutlier, ...]
+    divergence_findings: tuple[ConnectorPeerPinAssignmentDivergence, ...]
+    source_netlist: str = field(repr=False, compare=False)
+
+    def __init__(
+        self,
+        observed: NetlistContract,
+        declared_references: tuple[str, ...] = (),
+        peer_assignment_groups: ConnectorComparisonScopes | None = None,
+    ) -> None:
+        frozen_references = tuple(declared_references)
+        frozen_groups = connector_comparison_scopes_by_reference(peer_assignment_groups)
+        source_netlist = observed.model_dump_json()
+        outlier_findings = connector_peer_pin_assignment_outliers(
+            observed,
+            frozen_references,
+            frozen_groups,
+        )
+        divergence_findings = connector_peer_pin_assignment_divergences(
+            observed,
+            frozen_references,
+            frozen_groups,
+        )
+        if observed.model_dump_json() != source_netlist:
+            raise ValueError("Connector peer source changed during native scan capture")
+        object.__setattr__(self, "observed", observed)
+        object.__setattr__(self, "declared_references", frozen_references)
+        object.__setattr__(self, "peer_assignment_groups", frozen_groups)
+        object.__setattr__(self, "outlier_findings", outlier_findings)
+        object.__setattr__(self, "divergence_findings", divergence_findings)
+        object.__setattr__(self, "source_netlist", source_netlist)
+
+    def validate_source(self) -> None:
+        """Reject reports after the retained native netlist has changed."""
+        if self.observed.model_dump_json() != self.source_netlist:
+            raise ValueError("Connector peer findings are stale against the source netlist")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorPeerPinAssignmentFindingEvidence:
+    """One peer finding retained with its complete native connector scan."""
+
+    scan: ConnectorPeerPinAssignmentScanEvidence
+    finding: ConnectorPeerPinAssignmentSource
+
+    def __post_init__(self) -> None:
+        self.validate_source()
+
+    def validate_source(self) -> None:
+        """Require this finding to belong to the retained source scan."""
+        self.scan.validate_source()
+        if (
+            self.finding not in self.scan.outlier_findings
+            and self.finding not in self.scan.divergence_findings
+        ):
+            raise ValueError("Connector peer finding must match its exact source scan")
+
+
 def project_connector_peer_pin_assignment_evidence(
-    source: ConnectorPeerPinAssignmentSource,
+    source: ConnectorPeerPinAssignmentFindingEvidence,
 ) -> CandidateEvidenceProjection:
     """Project a typed outlier or divergence record without losing peer identity."""
-    evidence = dict(source.assignments)
-    if isinstance(source, ConnectorPeerPinAssignmentOutlier):
+    source.validate_source()
+    finding = source.finding
+    evidence = dict(finding.assignments)
+    if isinstance(finding, ConnectorPeerPinAssignmentOutlier):
         rule_id = "connector.peer_pin_assignment_outlier"
         evidence["symbol"] = (
-            source.peer_symbols if source.peer_identity_basis == "part_id" else (source.symbol,)
+            finding.peer_symbols if finding.peer_identity_basis == "part_id" else (finding.symbol,)
         )
-        evidence["pin_number"] = (source.pin_number,)
-        evidence["outlier_pins"] = source.outlier_pins
+        evidence["pin_number"] = (finding.pin_number,)
+        evidence["outlier_pins"] = finding.outlier_pins
     else:
         rule_id = "connector.peer_pin_assignment_divergence"
         evidence["symbol"] = (
-            source.peer_symbols if source.peer_identity_basis == "part_id" else (source.symbol,)
+            finding.peer_symbols if finding.peer_identity_basis == "part_id" else (finding.symbol,)
         )
-        evidence["pin_number"] = (source.pin_number,)
-        evidence["missing_pin_function_pins"] = source.missing_function_pins
+        evidence["pin_number"] = (finding.pin_number,)
+        evidence["missing_pin_function_pins"] = finding.missing_function_pins
 
-    if source.peer_identity_basis == "part_id":
+    if finding.peer_identity_basis == "part_id":
         evidence["peer_identity_basis"] = ("part_id",)
-        evidence["peer_identity"] = (source.peer_identity,)
-        evidence["peer_symbols"] = source.peer_symbols
-    if source.peer_assignment_group is not None:
-        evidence["peer_assignment_group"] = (source.peer_assignment_group,)
-        evidence["peer_assignment_basis"] = source.peer_assignment_basis
+        evidence["peer_identity"] = (finding.peer_identity,)
+        evidence["peer_symbols"] = finding.peer_symbols
+    if finding.peer_assignment_group is not None:
+        evidence["peer_assignment_group"] = (finding.peer_assignment_group,)
+        evidence["peer_assignment_basis"] = finding.peer_assignment_basis
     return CandidateEvidenceProjection(rule_id=rule_id, evidence=evidence)
 
 
@@ -273,12 +348,12 @@ def project_connector_peer_pin_assignment_evidence(
 class ConnectorPeerPinAssignmentCandidate(Candidate):
     """Internal generic connector peer finding retaining its typed scan record."""
 
-    source_evidence: ConnectorPeerPinAssignmentSource
+    source_evidence: ConnectorPeerPinAssignmentFindingEvidence
 
     @classmethod
     def from_source_evidence(
         cls,
-        source_evidence: ConnectorPeerPinAssignmentSource,
+        source_evidence: ConnectorPeerPinAssignmentFindingEvidence,
         *,
         subject: str,
         message: str,

@@ -280,6 +280,7 @@
         "DNP connector instances are excluded, and the result remains a review hint subject to project rule overrides or an exact ignore."
       ],
       "fault_fixtures": [
+        "tests.test_connector_peer_candidate_evidence.test_peer_outlier_candidate_rejects_detached_and_mutated_source_evidence",
         "tests.test_design_lint_connector_peer_pins.test_exact_symbol_peer_pin_outlier_localizes_missing_generic_contact",
         "tests.test_design_lint_connector_peer_pins.test_two_peer_open_generic_contact_prompts_and_supports_exact_ignore",
         "tests.test_connector_peer_pin_coverage.test_open_generic_peer_pin_is_reported_with_a_valid_common_control",
@@ -310,6 +311,9 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_peer_pin_findings.py#connector_peer_pin_assignment_outliers",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#ConnectorPeerPinAssignmentScanEvidence",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#ConnectorPeerPinAssignmentFindingEvidence",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#project_connector_peer_pin_assignment_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "connectors",
@@ -340,6 +344,7 @@
         "DNP connector instances are excluded, and the result does not establish PCB copper connectivity or off-board wiring."
       ],
       "fault_fixtures": [
+        "tests.test_connector_peer_candidate_evidence.test_peer_divergence_candidate_preserves_missing_function_assignments",
         "tests.test_connector_split_return_peers.test_four_peer_connectors_with_two_split_return_pins_are_reviewed",
         "tests.test_connector_split_return_peers.test_missing_return_function_metadata_does_not_hide_split_peer_assignments",
         "tests.test_verify_design_lint.test_generic_db9_peer_return_split_reaches_verify_and_ci_with_empty_contract",
@@ -375,6 +380,9 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_peer_pin_findings.py#connector_peer_pin_assignment_divergences",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#ConnectorPeerPinAssignmentScanEvidence",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#ConnectorPeerPinAssignmentFindingEvidence",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#project_connector_peer_pin_assignment_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "connectors",

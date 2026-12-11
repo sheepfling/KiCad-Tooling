@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
+from kicad_tooling.hwrepo.connector_comparison_scope_types import ConnectorComparisonScope
 from kicad_tooling.hwrepo.connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
+    ConnectorPeerPinAssignmentFindingEvidence,
+    ConnectorPeerPinAssignmentScanEvidence,
     RepeatedConnectorPinCandidate,
     RepeatedConnectorPinFindingEvidence,
-    project_connector_peer_pin_assignment_evidence,
     project_repeated_connector_pin_evidence,
 )
 from kicad_tooling.hwrepo.connector_peer_pin_models import SimilarConnectorPinGroup
-from kicad_tooling.hwrepo.connector_peer_pin_scan import (
-    ConnectorPeerPinAssignmentDivergence,
-    ConnectorPeerPinAssignmentOutlier,
-)
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from tests.design_lint_fixtures.connector_peer_pin_all_open import (
+    generic_open_part_id_peer_netlist,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
 
@@ -102,53 +105,83 @@ def test_repeated_pin_candidate_explains_compound_supply_category_match() -> Non
     )
 
 
-def test_peer_outlier_candidate_retains_immutable_part_identity_and_scope() -> None:
-    assignments = {"J1.1": ("NET_A",), "J2.1": (), "J3.1": ("NET_A",)}
-    source = ConnectorPeerPinAssignmentOutlier(
-        symbol="multiple connector symbols",
-        pin_number="1",
-        assignments=assignments,
-        outlier_pins=("J2.1",),
-        peer_assignment_group="front_panel_ports",
-        peer_assignment_basis=("Project-reviewed peer set",),
-        peer_identity_basis="part_id",
-        peer_identity="PORT-3P",
-        peer_symbols=("Vendor:PortA", "Vendor:PortB"),
+def test_peer_outlier_candidate_rejects_detached_and_mutated_source_evidence() -> None:
+    references = ("J1", "J2", "J3")
+    observed = generic_open_part_id_peer_netlist(references=references).model_copy(
+        update={
+            "nets": {
+                "+5V": tuple(f"{reference}.1" for reference in references),
+                "NET_A": ("J1.2", "J3.2"),
+            }
+        }
     )
-    assignments["J2.1"] = ("MUTATED",)
+    peer_groups = {
+        reference: ConnectorComparisonScope(
+            group="front_panel_ports",
+            basis="Project-reviewed peer set",
+        )
+        for reference in references
+    }
+    scan = ConnectorPeerPinAssignmentScanEvidence(
+        observed=observed,
+        peer_assignment_groups=peer_groups,
+    )
+    finding = next(item for item in scan.outlier_findings if item.peer_identity_basis == "part_id")
+    source = ConnectorPeerPinAssignmentFindingEvidence(scan=scan, finding=finding)
 
     candidate = ConnectorPeerPinAssignmentCandidate.from_source_evidence(
         source,
-        subject="PART_ID PORT-3P pin 1",
+        subject="PART_ID SYNTHETIC-PASSIVE-PORT-001 pin 2",
         message="Review the open peer contact.",
     )
 
     assert candidate.source_evidence is source
+    assert candidate.source_evidence.finding is finding
     assert candidate.rule_id == "connector.peer_pin_assignment_outlier"
     assert candidate.evidence == {
-        "J1.1": ("NET_A",),
-        "J2.1": (),
-        "J3.1": ("NET_A",),
-        "symbol": ("Vendor:PortA", "Vendor:PortB"),
-        "pin_number": ("1",),
-        "outlier_pins": ("J2.1",),
+        "J1.2": ("NET_A",),
+        "J2.2": (),
+        "J3.2": ("NET_A",),
+        "symbol": ("Lint:PassiveGenericPortLeft", "Lint:PassiveGenericPortRight"),
+        "pin_number": ("2",),
+        "outlier_pins": ("J2.2",),
         "peer_identity_basis": ("part_id",),
-        "peer_identity": ("PORT-3P",),
-        "peer_symbols": ("Vendor:PortA", "Vendor:PortB"),
+        "peer_identity": ("SYNTHETIC-PASSIVE-PORT-001",),
+        "peer_symbols": ("Lint:PassiveGenericPortLeft", "Lint:PassiveGenericPortRight"),
         "peer_assignment_group": ("front_panel_ports",),
-        "peer_assignment_basis": ("Project-reviewed peer set",),
+        "peer_assignment_basis": (
+            "J1: front_panel_ports; Project-reviewed peer set",
+            "J2: front_panel_ports; Project-reviewed peer set",
+            "J3: front_panel_ports; Project-reviewed peer set",
+        ),
     }
     with pytest.raises(TypeError):
-        source.assignments["J2.1"] = ("MUTATED",)  # type: ignore[index]
+        finding.assignments["J2.2"] = ("MUTATED",)  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="exact source scan"):
+        ConnectorPeerPinAssignmentFindingEvidence(
+            scan=scan,
+            finding=replace(
+                finding,
+                assignments={**finding.assignments, "J2.2": ("NET_A",)},
+            ),
+        )
+
+    observed.nets["NET_A"] = ("J1.2", "J2.2", "J3.2")  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against the source netlist"):
+        candidate.source_evidence.validate_source()
 
 
 def test_peer_divergence_candidate_preserves_missing_function_assignments() -> None:
-    source = ConnectorPeerPinAssignmentDivergence(
-        symbol="Synthetic:GenericPort",
-        pin_number="2",
-        assignments={"J1.2": ("SIGNAL_A",), "J2.2": ("SIGNAL_B",)},
-        missing_function_pins=("J1.2",),
+    observed = NetlistContract(
+        components={},
+        nets={"SIGNAL_A": ("J1.2",), "SIGNAL_B": ("J2.2",)},
+        component_symbols={"J1": "Synthetic:GenericPort", "J2": "Synthetic:GenericPort"},
+        component_pin_numbers={"J1": ("2",), "J2": ("2",)},
+        pin_functions={"J1.2": "Pin_2", "J2.2": "Pin_2"},
     )
+    scan = ConnectorPeerPinAssignmentScanEvidence(observed=observed)
+    finding = scan.divergence_findings[0]
+    source = ConnectorPeerPinAssignmentFindingEvidence(scan=scan, finding=finding)
 
     candidate = ConnectorPeerPinAssignmentCandidate.from_source_evidence(
         source,
@@ -157,12 +190,15 @@ def test_peer_divergence_candidate_preserves_missing_function_assignments() -> N
     )
 
     assert candidate.source_evidence is source
+    assert candidate.source_evidence.finding is finding
     assert candidate.rule_id == "connector.peer_pin_assignment_divergence"
     assert candidate.evidence == {
         "J1.2": ("SIGNAL_A",),
         "J2.2": ("SIGNAL_B",),
         "symbol": ("Synthetic:GenericPort",),
         "pin_number": ("2",),
-        "missing_pin_function_pins": ("J1.2",),
+        "missing_pin_function_pins": ("J1.2", "J2.2"),
     }
-    assert project_connector_peer_pin_assignment_evidence(source).evidence == candidate.evidence
+    observed.nets["SIGNAL_B"] = ("J1.2", "J2.2")  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against the source netlist"):
+        source.validate_source()
