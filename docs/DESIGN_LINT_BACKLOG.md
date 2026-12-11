@@ -22229,6 +22229,10 @@ acceptance threads while new lint features proceed:
   107 tests. The existing source-hashed Docker fault/control exports passed on
   pinned KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format, Markdown, catalog
   JSON, and diff checks passed. No proprietary project source was used.
+  Hosted acceptance passed on `v0.5.3rc1191` (run `48871950299`), including
+  the scoped rule gate and installed-wheel rehearsal against the separate
+  public project checkout. Package and preview jobs were skipped under
+  prerelease policy.
 
 ## Completion and release gate
 
