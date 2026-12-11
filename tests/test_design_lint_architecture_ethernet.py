@@ -14,6 +14,11 @@ from kicad_tooling.hwrepo.design_lint_bus_ethernet_label_candidate_evidence impo
     EthernetLabelMismatchCandidate,
     project_ethernet_label_mismatch_evidence,
 )
+from kicad_tooling.hwrepo.design_lint_ethernet_management_same_net_candidate_evidence import (
+    EthernetManagementSameNetCandidate,
+    EthernetManagementSameNetEvidence,
+    project_ethernet_management_same_net_evidence,
+)
 from tests.design_lint_fixtures.ethernet_data_labels import ethernet_data_label_netlist
 from tests.design_lint_fixtures.ethernet_management_labels import ethernet_management_netlist
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
@@ -124,6 +129,62 @@ def test_ethernet_management_same_net_rule_has_a_focused_theme_owner() -> None:
         for node in module.body
     )
     assert line_count(HWREPO / "ethernet_management_same_net.py") < IMPLEMENTATION_MAX_LINES
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.ethernet_management_same_net")
+def test_ethernet_management_same_net_rule_retains_typed_source_evidence() -> None:
+    from kicad_tooling.hwrepo.design_lint import rule_catalog
+    from kicad_tooling.hwrepo.ethernet_management_same_net import (
+        ethernet_management_same_net_candidates,
+    )
+
+    path = HWREPO / "design_lint_ethernet_management_same_net_candidate_evidence.py"
+    rule = next(
+        item for item in rule_catalog().rules if item.rule_id == "bus.ethernet_management_same_net"
+    )
+    evidence_owner = (
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_same_net_candidate_evidence.py"
+    )
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/ethernet_management_same_net.py#"
+        "ethernet_management_same_net_candidates"
+    )
+    assert f"{evidence_owner}#EthernetManagementSameNetEvidence" in rule.implementation_refs
+    assert f"{evidence_owner}#EthernetManagementSameNetCandidate" in rule.implementation_refs
+    assert (
+        f"{evidence_owner}#project_ethernet_management_same_net_evidence"
+        in rule.implementation_refs
+    )
+    assert line_count(path) < IMPLEMENTATION_MAX_LINES
+
+    source = ethernet_management_netlist(labels=("ETH_MGMT", "ETH_MGMT"))
+    candidate = ethernet_management_same_net_candidates(source)[0]
+    assert isinstance(candidate, EthernetManagementSameNetCandidate)
+    assert isinstance(candidate.source_evidence, EthernetManagementSameNetEvidence)
+    assert candidate.source_evidence.observed is source
+    assert (
+        candidate.evidence
+        == project_ethernet_management_same_net_evidence(candidate.source_evidence).evidence
+    )
+
+    predicate_path = HWREPO / "ethernet_management_same_net.py"
+    predicate_tree = ast.parse(
+        predicate_path.read_text(encoding="utf-8"), filename=predicate_path.name
+    )
+    predicate = next(
+        node
+        for node in predicate_tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "ethernet_management_same_net_candidates"
+    )
+    calls = [node for node in ast.walk(predicate) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in calls
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(predicate)
+    )
 
 
 def test_ethernet_management_peer_reference_rule_has_a_focused_theme_owner() -> None:

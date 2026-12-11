@@ -186,6 +186,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_connector_fixture_lane_evidence.py",
                 "tests/test_ethernet_data_labels.py",
                 "tests/test_ethernet_management_labels.py",
+                "tests/test_ethernet_management_same_net.py",
                 "tests/test_design_lint_architecture_ethernet.py",
                 "tests/test_ethernet_unconnected_candidate_evidence.py",
                 "tests/test_design_lint_architecture_ethernet_unconnected_candidate_evidence.py",

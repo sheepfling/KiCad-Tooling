@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_ethernet_management_same_net_candidate_evidence import (
+    EthernetManagementSameNetCandidate,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -15,7 +20,7 @@ from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.ethernet_management_labels import ethernet_management_netlist
 
 RULE_ID = "bus.ethernet_management_same_net"
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 
 def _rule_findings(source: NetlistContract):
@@ -44,6 +49,8 @@ def test_same_net_mdc_mdio_requests_review_and_separate_control_is_quiet() -> No
     control = ethernet_management_netlist()
 
     assert finding.subject == "U1: Ethernet MDC/MDIO share ETH_MGMT"
+    assert isinstance(finding, EthernetManagementSameNetCandidate)
+    assert finding.source_evidence.observed is fault
     assert finding.evidence == {
         "component": ("U1",),
         "clock_pin": ("U1.5",),
@@ -55,6 +62,27 @@ def test_same_net_mdc_mdio_requests_review_and_separate_control_is_quiet() -> No
     assert reviewed.mode == "review"
     assert reviewed.disposition == "OPEN"
     assert not _rule_findings(control)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_typed_candidate_rejects_changed_assignments_and_driver_types() -> None:
+    fault = ethernet_management_netlist(labels=("ETH_MGMT", "ETH_MGMT"))
+    candidate = _rule_findings(fault)[0]
+    source = candidate.source_evidence
+
+    with pytest.raises(ValueError, match="exact shared assignments"):
+        replace(source, observed=fault.model_copy(update={"nets": {"OTHER": ("U1.5", "U1.6")}}))
+
+    output_source = fault.model_copy(
+        update={"pin_electrical_types": {"U1.5": "output", "U1.6": "output"}}
+    )
+    with pytest.raises(ValueError, match="two native output pins"):
+        replace(
+            source,
+            observed=output_source,
+            clock_electrical_type="output",
+            data_electrical_type="output",
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

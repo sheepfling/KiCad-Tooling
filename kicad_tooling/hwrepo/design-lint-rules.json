@@ -7046,13 +7046,18 @@
         "tests.test_ethernet_management_same_net_native_fixture_lane.test_native_ethernet_management_same_net_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_ethernet_management_same_net.test_reordering_is_stable_and_splitting_the_net_clears_the_finding"
+        "tests.test_ethernet_management_same_net.test_reordering_is_stable_and_splitting_the_net_clears_the_finding",
+        "tests.test_ethernet_management_same_net.test_typed_candidate_rejects_changed_assignments_and_driver_types",
+        "tests.test_design_lint_architecture_ethernet.test_ethernet_management_same_net_rule_retains_typed_source_evidence"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_SAME_NET_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/ethernet_management_same_net.py#ethernet_management_same_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_same_net_candidate_evidence.py#EthernetManagementSameNetEvidence",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_same_net_candidate_evidence.py#EthernetManagementSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_same_net_candidate_evidence.py#project_ethernet_management_same_net_evidence",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#ethernet_management_function_role",
         "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"

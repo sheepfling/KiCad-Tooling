@@ -4,12 +4,16 @@ from __future__ import annotations
 
 from .bus_signal_pairs import ethernet_management_function_role
 from .component_references import is_integrated_circuit_reference
-from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_ethernet_management_same_net_candidate_evidence import (
+    ETHERNET_MANAGEMENT_SAME_NET_RULE_ID,
+    EthernetManagementSameNetCandidate,
+    EthernetManagementSameNetEvidence,
+)
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 
-RULE_ID: DesignLintRuleId = "bus.ethernet_management_same_net"
+RULE_ID = ETHERNET_MANAGEMENT_SAME_NET_RULE_ID
 
 
 def ethernet_management_same_net_candidates(
@@ -67,9 +71,20 @@ def ethernet_management_same_net_candidates(
         if pin_types.get(pin_clock.casefold()) == pin_types.get(pin_data.casefold()) == "output":
             continue
 
+        source_evidence = EthernetManagementSameNetEvidence(
+            observed=observed,
+            reference=reference,
+            clock_pin=pin_clock,
+            clock_function=function_clock,
+            data_pin=pin_data,
+            data_function=function_data,
+            net=net_clock,
+            clock_electrical_type=pin_types.get(pin_clock.casefold()),
+            data_electrical_type=pin_types.get(pin_data.casefold()),
+        )
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            EthernetManagementSameNetCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{reference}: Ethernet MDC/MDIO share {net_clock}",
                 message=(
                     f"The native Ethernet management clock pin {pin_clock} ({function_clock}) "
@@ -78,14 +93,6 @@ def ethernet_management_same_net_candidates(
                     "pin-assignment mistake; native pin names do not establish the exact "
                     "device pinout or intended topology."
                 ),
-                evidence={
-                    "component": (reference,),
-                    "clock_pin": (pin_clock,),
-                    "clock_function": (function_clock,),
-                    "data_pin": (pin_data,),
-                    "data_function": (function_data,),
-                    "net": (net_clock,),
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

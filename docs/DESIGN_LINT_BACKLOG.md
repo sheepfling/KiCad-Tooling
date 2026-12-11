@@ -20225,6 +20225,13 @@ acceptance threads while new lint features proceed:
   does not verify symbol truth, PCB copper, physical continuity, or release
   approval. DNP devices and incomplete pin inventories are excluded. It stays
   configurable and nonblocking by default.
+- **Typed source evidence (2026-12-10):** The candidate retains the exact
+  `NetlistContract` used to identify the fitted IC, unique MDC/MDIO functions,
+  shared native assignment, and pin electrical types. Report evidence is
+  projected from that validated record; constructing a candidate rejects
+  changed assignments or output/output pin types that no longer support the
+  finding. This improves reproducibility and evidence integrity without
+  changing the heuristic predicate or its default `REVIEW` policy.
 - **Fixtures and evidence:** Synthetic netlist cases cover common and split
   references, distinct signal pairs, incomplete peer metadata, DNP and open
   pins, same-net signal roles, multiple return pins on one endpoint, duplicate
