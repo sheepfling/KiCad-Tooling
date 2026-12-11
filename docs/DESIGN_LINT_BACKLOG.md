@@ -736,6 +736,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-372 complete — Bind crossed USB-C CC findings to typed native evidence
+  (2026-12-10):** The existing crossed-endpoint review now retains the selected
+  connector/controller source pins, exact CC functions, fitted status,
+  complete pin inventories, and unique net assignments in a theme-owned typed
+  evidence record. Candidate report fields are projected from that record and
+  reject stale or edited evidence. Synthetic fault/control, hash-seed, catalog,
+  package, and exact KiCad 10.0.0/10.0.5 Docker lanes pass. This hardens
+  reproducibility; it does not change rule behavior or establish a USB-C defect.
+- **LINT-371 complete — Carry peer power-pin review through verify and CI
+  (2026-12-10):** Empty authored expectations retain the repeated power-pin
+  review through both project gates, while a shared-net control stays quiet
+  and connector inventory remains explicitly undeclared. This closes a gate
+  integration gap without inferring common power intent; see its full evidence
+  record below.
 - **LINT-368 base extension verified — Add bounded solid-zone geometry and
   single-capture evidence hashing (2026-12-10):** A tooling-owned KiCad 10
   synthetic zone exports as one closed, simple linear contour and connects two
@@ -20898,6 +20912,41 @@ acceptance threads while new lint features proceed:
   generates the full connector matrix for both versions. These native lanes
   validate adjacent existing checks; they do not claim native export coverage
   for the new mocked verify/CI integration case.
+
+#### LINT-372 — Bind crossed USB-C CC findings to typed native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  `bus.usb_c_cc_endpoint_crossed` REVIEW rule; implemented without changing its
+  recognition criteria, default mode, or finding fields.
+- **Gap:** The predicate assembled its report evidence directly from local
+  variables. The candidate did not retain a typed record proving those
+  connector/controller pin functions, inventories, fitted states, and unique
+  net assignments still matched the normalized native source.
+- **Change:** A focused interface-owned evidence module revalidates one
+  connector/controller pair against the exact `NetlistContract`; candidate
+  evidence fields are projected from that record. Replacing either endpoint
+  assignment or editing a projected report field is rejected.
+- **Fault and controls:** The existing crossed-mapping fault remains one
+  REVIEW, while a direct mapping, same-net pair, DNP endpoint, incomplete
+  inventory, duplicate role, and ambiguous assignment remain quiet. Stale
+  connector/controller records and modified report evidence are rejected.
+- **Version and evidence boundary:** Digest-pinned Docker runs reproduce the
+  synthetic fault/control exports on KiCad 10.0.0 and 10.0.5. This preserves
+  the native export compatibility claim; the rule still does not trace
+  passives, prove the exact USB-C pinout, inspect routed copper, or establish
+  physical continuity. Project-authored requirements remain the basis for
+  blocking decisions.
+- **Selection:** `.venv/bin/python -I -m pytest
+  tests/test_usb_c_cc_endpoint_pairing.py
+  tests/test_design_lint_determinism_usb_c_cc_endpoint_pairing.py -m
+  'design_lint and interface_lint and
+  design_lint_rule(rule_id="bus.usb_c_cc_endpoint_crossed")'`.
+- **Verification (local, 2026-12-10):** Focused rule/determinism tests passed
+  6; theme-owner architecture tests passed 2; catalog and fixture-reachability
+  checks passed 303; wheel asset and scoped-tag checks passed 66. Exact native
+  fault/control exports passed both pinned versions (2 tests). Strict Pyright,
+  Ruff check and format checks passed; strict Pyright reported 0 errors,
+  warnings, or information. The scoped diff check passed.
 
 ## Completion and release gate
 

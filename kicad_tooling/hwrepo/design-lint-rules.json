@@ -6612,6 +6612,7 @@
         "tests.test_usb_c_cc_endpoint_crossed_native_fixture_lane.test_native_usb_c_cc_endpoint_crossed_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
+        "tests.test_usb_c_cc_endpoint_pairing.test_crossed_candidate_retains_and_revalidates_exact_endpoint_source",
         "tests.test_usb_c_cc_endpoint_pairing.test_endpoint_order_is_stable_and_corrected_mapping_clears_the_finding",
         "tests.test_design_lint_determinism_usb_c_cc_endpoint_pairing.test_crossed_usb_c_cc_reports_are_hashseed_deterministic"
       ],
@@ -6623,6 +6624,9 @@
         "kicad_tooling/hwrepo/bus_signal_roles.py#usb_c_cc_role",
         "kicad_tooling/hwrepo/connector_identity.py#connector_candidate_references",
         "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_endpoint_candidate_evidence.py#UsbCcCrossedEndpointEvidence",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_endpoint_candidate_evidence.py#UsbCcCrossedEndpointCandidate",
+        "kicad_tooling/hwrepo/design_lint_usb_c_cc_endpoint_candidate_evidence.py#project_usb_c_cc_crossed_endpoint_evidence",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
       "theme": "interfaces",

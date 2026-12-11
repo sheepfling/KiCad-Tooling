@@ -2,17 +2,19 @@
 
 from __future__ import annotations
 
-import re
-
 from .bus_signal_roles import usb_c_cc_role
+from .component_references import is_integrated_circuit_reference
 from .connector_identity import connector_candidate_references
-from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
+from .design_lint_usb_c_cc_endpoint_candidate_evidence import (
+    USB_C_CC_ENDPOINT_CROSSED_RULE_ID,
+    UsbCcCrossedEndpointCandidate,
+    UsbCcCrossedEndpointEvidence,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 
-RULE_ID: DesignLintRuleId = "bus.usb_c_cc_endpoint_crossed"
-_CONTROLLER_REFERENCE = re.compile(r"^(?:U|IC)[0-9]+$", re.IGNORECASE)
+RULE_ID = USB_C_CC_ENDPOINT_CROSSED_RULE_ID
 
 
 def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
@@ -27,7 +29,7 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
     controllers = {
         reference.casefold()
         for reference in observed.components
-        if _CONTROLLER_REFERENCE.fullmatch(reference)
+        if is_integrated_circuit_reference(reference)
     }
     dnp = {reference.casefold() for reference in observed.dnp_components}
     inventory = {
@@ -83,9 +85,16 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
         controller, controller_cc1_net, controller_cc2_net = controller_endpoints[0]
         if (connector_cc1_net, connector_cc2_net) != (controller_cc2_net, controller_cc1_net):
             continue
+        source_evidence = UsbCcCrossedEndpointEvidence.from_observed(
+            observed,
+            connector_reference=connector,
+            controller_reference=controller,
+        )
+        if net_pair != source_evidence.net_pair:
+            raise ValueError("USB-C CC endpoint group must match its retained source nets")
         findings.append(
-            Candidate(
-                rule_id=RULE_ID,
+            UsbCcCrossedEndpointCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{connector}/{controller}: USB-C CC1/CC2 endpoint nets appear crossed",
                 message=(
                     f"Recognized USB-C connector {connector} assigns CC1 to {connector_cc1_net} "
@@ -94,15 +103,6 @@ def crossed_usb_c_cc_endpoint_candidates(observed: NetlistContract) -> tuple[Can
                     "exact controller pinout and port map. This is a schematic-topology clue, "
                     "not proof that the mapping is wrong or that PCB copper is correct."
                 ),
-                evidence={
-                    "connector": (connector,),
-                    "controller": (controller,),
-                    "connector_CC1_net": (connector_cc1_net,),
-                    "connector_CC2_net": (connector_cc2_net,),
-                    "controller_CC1_net": (controller_cc1_net,),
-                    "controller_CC2_net": (controller_cc2_net,),
-                    "nets": net_pair,
-                },
             )
         )
     return tuple(sorted(findings, key=lambda item: (item.subject.casefold(), item.subject)))

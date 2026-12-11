@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_usb_c_cc_endpoint_candidate_evidence import (
+    UsbCcCrossedEndpointCandidate,
+    UsbCcCrossedEndpointEvidence,
+)
 from kicad_tooling.hwrepo.models import DesignLintRuleOverride
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.usb_c_cc_endpoint_pairing import (
     RULE_ID,
     crossed_usb_c_cc_endpoint_candidates,
@@ -20,7 +28,7 @@ from tests.design_lint_fixtures.usb_c_cc_endpoint_pairing import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
 
 
-def _report(source, policy: DesignLintPolicy | None = None):
+def _report(source: NetlistContract, policy: DesignLintPolicy | None = None) -> DesignLintReport:
     return evaluate(
         "synthetic-usb-c-cc-endpoint-pairing",
         coach(source),
@@ -48,6 +56,43 @@ def test_crossed_connector_controller_cc_assignments_request_review() -> None:
     }
     assert "does not establish" not in findings[0].message
     assert "not proof" in findings[0].message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_crossed_candidate_retains_and_revalidates_exact_endpoint_source() -> None:
+    source = usb_c_cc_endpoint_pairing_netlist()
+    candidate = crossed_usb_c_cc_endpoint_candidates(source)[0]
+
+    assert isinstance(candidate, UsbCcCrossedEndpointCandidate)
+    assert candidate.source_evidence.observed is source
+    assert candidate.source_evidence.connector.reference == "J1"
+    assert candidate.source_evidence.controller.reference == "U1"
+    assert candidate.source_evidence.connector.cc1_net == "CC1_BUS"
+    assert candidate.source_evidence.connector.cc2_net == "CC2_BUS"
+    assert candidate.source_evidence.controller.cc1_net == "CC2_BUS"
+    assert candidate.source_evidence.controller.cc2_net == "CC1_BUS"
+    with pytest.raises(ValueError, match="match its current native source"):
+        replace(
+            candidate.source_evidence,
+            connector=replace(candidate.source_evidence.connector, cc1_net="STALE"),
+        )
+    with pytest.raises(ValueError, match="match its current native source"):
+        replace(
+            candidate.source_evidence,
+            controller=replace(candidate.source_evidence.controller, cc1_net="STALE"),
+        )
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(
+            candidate,
+            evidence={**candidate.evidence, "connector_CC1_net": ("STALE",)},
+        )
+
+    with pytest.raises(ValueError, match="must remain crossed"):
+        UsbCcCrossedEndpointEvidence.from_observed(
+            usb_c_cc_endpoint_pairing_netlist(crossed=False),
+            connector_reference="J1",
+            controller_reference="U1",
+        )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
