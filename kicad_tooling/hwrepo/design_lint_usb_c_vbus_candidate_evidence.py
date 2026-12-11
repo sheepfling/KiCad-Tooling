@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
 
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .netlist_contract_models import NetlistContract
+from .usb_c_ports import UsbCPortRosterContext
 from .usb_c_vbus_review import UsbCVbusCapacitanceGap
 
 _USB_C_VBUS_CAPACITANCE_REVIEW: DesignLintRuleId = "bus.usb_c_vbus_capacitance_review"
@@ -13,14 +16,52 @@ _USB_C_VBUS_CAPACITANCE_REVIEW: DesignLintRuleId = "bus.usb_c_vbus_capacitance_r
 
 @dataclass(frozen=True, slots=True)
 class UsbCVbusCapacitanceReviewEvidence:
-    """Exact port contact assignments and capacitor observations for a prompt."""
+    """Port observations bound to the native netlist and authored scope."""
 
     gap: UsbCVbusCapacitanceGap
+    observed: NetlistContract
+    roster: UsbCPortRosterContext
+    declared_connector_references: tuple[str, ...]
+    _source_netlist_json: str = field(init=False, repr=False, compare=False)
+    _roster_signature: str = field(init=False, repr=False, compare=False)
+    _declared_references: tuple[str, ...] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        declared = tuple(self.declared_connector_references)
+        object.__setattr__(self, "declared_connector_references", declared)
+        object.__setattr__(self, "_source_netlist_json", self.observed.model_dump_json())
+        object.__setattr__(self, "_roster_signature", _roster_signature(self.roster))
+        object.__setattr__(self, "_declared_references", declared)
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Reject projection after the native netlist or authored scope changes."""
+        if self.observed.model_dump_json() != self._source_netlist_json:
+            raise ValueError("USB-C VBUS evidence is stale against its source netlist")
+        if _roster_signature(self.roster) != self._roster_signature:
+            raise ValueError("USB-C VBUS evidence is stale against its source port map")
+        if self.declared_connector_references != self._declared_references:
+            raise ValueError("USB-C VBUS evidence is stale against its connector scope")
+
+
+def _roster_signature(roster: UsbCPortRosterContext) -> str:
+    analysis = roster.analysis.model_dump_json() if roster.analysis is not None else None
+    return json.dumps(
+        {
+            "state": roster.state,
+            "analysis": analysis,
+            "source_path": roster.source_path,
+            "source_sha256": roster.source_sha256,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
 
 
 def project_usb_c_vbus_capacitance_evidence(
     source: UsbCVbusCapacitanceReviewEvidence,
 ) -> CandidateEvidenceProjection:
+    source.validate_current_source()
     gap = source.gap
     evidence: dict[str, tuple[str, ...]] = {
         "connector": (gap.connector,),

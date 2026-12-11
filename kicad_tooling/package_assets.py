@@ -99,6 +99,7 @@ REQUIRED_WHEEL_ASSETS = frozenset(
         "kicad_tooling/hwrepo/fixtures/pcb-reference-narrow-void-control.kicad_pcb",
         "kicad_tooling/hwrepo/fixtures/pcb-reference-narrow-void-fault.kicad_pcb",
         "kicad_tooling/hwrepo/kicad_library_license.txt",
+        "kicad_tooling/hwrepo/design_lint_usb_c_vbus_candidate_evidence.py",
     }
 )
 

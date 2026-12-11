@@ -64,7 +64,12 @@ def usb_c_vbus_capacitance_candidates(
         usb_c_scope,
         reviewed_connector_references,
     ):
-        source_evidence = UsbCVbusCapacitanceReviewEvidence(gap=gap)
+        source_evidence = UsbCVbusCapacitanceReviewEvidence(
+            gap=gap,
+            observed=observed,
+            roster=usb_c_scope,
+            declared_connector_references=reviewed_connector_references,
+        )
         found.append(
             UsbCVbusCapacitanceReviewCandidate.from_source_evidence(
                 source_evidence,

@@ -736,6 +736,9 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-385 in progress — Bind USB-C VBUS capacitor reviews to their source:**
+  The existing REVIEW candidate will retain the normalized native netlist and
+  authored USB-C port scope that produced its capacitor-absence observation.
 - **LINT-384 complete (2026-12-11) — Bind USB-C CC named-rail findings to
   their source:** The existing REVIEW candidate retains the normalized source
   netlist, source-validated named-rail pin, and unique inventory-backed
@@ -21158,6 +21161,36 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
+
+- **Priority and status:** P1 source-evidence hardening for the active default-
+  REVIEW `bus.usb_c_vbus_capacitance_review` heuristic. Its predicate and
+  policy remain unchanged.
+- **Gap:** The typed report projection retained contact assignments and
+  capacitor observations, but not the normalized native netlist or the
+  authored port scope that produced them. A source or scope mutation could
+  leave a stale candidate projection.
+- **Change:** The interface evidence owner now retains and fingerprints the
+  normalized netlist, USB-C roster context, and reviewed connector references.
+  Projection rejects a mutated netlist, roster, or connector scope, and the
+  existing candidate adapter supplies the complete scan context.
+- **Evidence boundary:** The finding remains a review prompt for a likely
+  USB-C port. It does not establish a universal capacitance requirement,
+  capacitor value, placement, copper continuity, or USB-C compliance.
+- **Selection:** Run the active-rule regression with
+  `.venv/bin/python -I -m pytest -q tests/test_usb_c_vbus_capacitance_review.py
+  -m 'design_lint_rule(rule_id="bus.usb_c_vbus_capacitance_review")'`.
+  The source owner and package-asset boundary are checked by
+  `tests/test_design_lint_architecture_usb_c_port_candidate_evidence.py`; the
+  digest-pinned native lane remains
+  `KICAD_RUN_NATIVE_USB_C_VBUS_CAP_REVIEW_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The focused rule/architecture
+  selection passed 7 tests (2 other architecture tests were deselected);
+  catalog, fixture-reachability, and wheel-asset regressions passed 349.
+  Strict Pyright, Ruff check/format, rumdl, mdrepo, and diff checks passed.
+  Digest-pinned Docker fault/control exports passed on KiCad 10.0.0 and 10.0.5
+  (2 tests). Hosted tag acceptance is pending.
 
 #### LINT-384 — Bind USB-C CC named-rail findings to their source
 

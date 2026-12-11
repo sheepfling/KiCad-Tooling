@@ -6,6 +6,8 @@ import ast
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint import rule_catalog
+from kicad_tooling.package_assets import REQUIRED_WHEEL_ASSETS
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -50,3 +52,29 @@ def test_usb_c_adapter_routes_through_the_typed_owner() -> None:
     assert not any(
         isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
     )
+
+
+@pytest.mark.design_lint_rule(rule_id="bus.usb_c_vbus_capacitance_review")
+def test_vbus_review_candidate_retains_source_and_is_packaged() -> None:
+    owner = HWREPO / "design_lint_usb_c_vbus_candidate_evidence.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    rule = next(
+        item for item in rule_catalog().rules if item.rule_id == "bus.usb_c_vbus_capacitance_review"
+    )
+    asset = "kicad_tooling/hwrepo/design_lint_usb_c_vbus_candidate_evidence.py"
+    expected_references = {
+        f"{asset}#UsbCVbusCapacitanceReviewEvidence",
+        f"{asset}#project_usb_c_vbus_capacitance_evidence",
+    }
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == "validate_current_source"
+        for node in ast.walk(tree)
+    )
+    assert expected_references <= set(rule.implementation_refs)
+    assert (
+        "tests.test_usb_c_vbus_capacitance_review."
+        "test_candidate_retains_vbus_source_and_rejects_projection_after_netlist_mutation"
+    ) in rule.metamorphic_fixtures
+    assert asset in REQUIRED_WHEEL_ASSETS

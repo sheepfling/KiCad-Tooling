@@ -5988,6 +5988,7 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_c_vbus_capacitance_review.test_candidate_order_is_stable_and_project_policy_is_configurable",
+        "tests.test_usb_c_vbus_capacitance_review.test_candidate_retains_vbus_source_and_rejects_projection_after_netlist_mutation",
         "tests.test_usb_c_vbus_capacitance_review_native_fixture_lane.test_native_usb_c_vbus_capacitance_review_fault_and_control_repeat"
       ],
       "required_native_fixtures": [
@@ -5995,6 +5996,7 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_c_vbus_review.py#usb_c_vbus_capacitance_gaps",
+        "kicad_tooling/hwrepo/design_lint_usb_c_vbus_candidate_evidence.py#UsbCVbusCapacitanceReviewEvidence",
         "kicad_tooling/hwrepo/design_lint_usb_c_vbus_candidate_evidence.py#project_usb_c_vbus_capacitance_evidence",
         "kicad_tooling/hwrepo/design_lint_usb_c_candidates.py#usb_c_vbus_capacitance_candidates",
         "kicad_tooling/hwrepo/design_lint_peer_candidates.py#peer_candidates"

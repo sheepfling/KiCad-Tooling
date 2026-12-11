@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_usb_c_candidates import (
+    usb_c_vbus_capacitance_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_usb_c_vbus_candidate_evidence import (
+    UsbCVbusCapacitanceReviewCandidate,
+    project_usb_c_vbus_capacitance_evidence,
+)
 from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy, DesignLintRuleOverride
+from kicad_tooling.hwrepo.usb_c_ports import UsbCPortRosterContext
 from tests.usb_c_vbus_capacitance_support import (
     usb_c_capacitance_roster,
     usb_c_vbus_netlist,
@@ -124,3 +132,22 @@ def test_candidate_order_is_stable_and_project_policy_is_configurable() -> None:
     assert (
         next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == "IGNORED"
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_vbus_source_and_rejects_projection_after_netlist_mutation() -> None:
+    source = usb_c_vbus_netlist()
+    roster = UsbCPortRosterContext(state="not_configured")
+    candidate = usb_c_vbus_capacitance_candidates(source, roster, ())[0]
+
+    assert isinstance(candidate, UsbCVbusCapacitanceReviewCandidate)
+    assert candidate.source_evidence.observed is source
+    assert candidate.source_evidence.roster is roster
+    assert (
+        candidate.evidence
+        == project_usb_c_vbus_capacitance_evidence(candidate.source_evidence).evidence
+    )
+
+    source.nets["VBUS_PORT"] = ()
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_usb_c_vbus_capacitance_evidence(candidate.source_evidence)
