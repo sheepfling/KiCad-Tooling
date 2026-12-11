@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from mcp import Client
 
+from kicad_tooling.hwrepo.connector_return_signal_net import (
+    return_pin_protocol_signal_net_candidates,
+)
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+from kicad_tooling.hwrepo.design_lint_connector_return_signal_net_candidate_evidence import (
+    ConnectorReturnSignalNetCandidate,
+    project_connector_return_signal_net_evidence,
+)
 from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -49,17 +57,28 @@ OWNER = (
 def _source(
     *,
     signal_function: str = "SDA",
+    other_signal_functions: tuple[str, ...] = (),
     shared: bool = True,
     dnp: tuple[str, ...] = (),
 ) -> NetlistContract:
-    nets = {"SDA_BUS": ("J1.1", "J1.2")} if shared else {"GND": ("J1.1",), "SDA_BUS": ("J1.2",)}
+    signal_functions = (signal_function, *other_signal_functions)
+    signal_pins = tuple(f"J1.{index}" for index in range(2, 2 + len(signal_functions)))
+    shared_net_pins = ("J1.1", *signal_pins)
+    nets = {"SDA_BUS": shared_net_pins} if shared else {"GND": ("J1.1",), "SDA_BUS": signal_pins}
+    pin_functions = {"J1.1": "GND"}
+    pin_functions.update(dict(zip(signal_pins, signal_functions, strict=True)))
     return NetlistContract(
-        components={"J1": ComponentContract(value="Synthetic two-pin port", footprint="")},
+        components={
+            "J1": ComponentContract(
+                value=f"Synthetic {len(signal_pins) + 1}-pin port",
+                footprint="",
+            )
+        },
         nets=nets,
         dnp_components=dnp,
-        component_symbols={"J1": "Connector_Generic:Conn_01x02"},
-        component_pin_numbers={"J1": ("1", "2")},
-        pin_functions={"J1.1": "GND", "J1.2": signal_function},
+        component_symbols={"J1": f"Connector_Generic:Conn_01x{len(signal_pins) + 1:02d}"},
+        component_pin_numbers={"J1": tuple(str(index) for index in range(1, len(signal_pins) + 2))},
+        pin_functions=pin_functions,
     )
 
 
@@ -146,6 +165,40 @@ def test_candidate_is_stable_under_netlist_order_and_repair_clears_it() -> None:
 
     assert reordered_finding.fingerprint == original.fingerprint
     assert not _findings(repaired)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_native_source_and_rejects_detached_role_evidence() -> None:
+    source = _source()
+    (candidate,) = return_pin_protocol_signal_net_candidates(source)
+
+    assert isinstance(candidate, ConnectorReturnSignalNetCandidate)
+    assert candidate.source_evidence.observed is source
+    assert project_connector_return_signal_net_evidence(candidate.source_evidence).evidence == (
+        candidate.evidence
+    )
+
+    signal_role = candidate.source_evidence.signal_roles[0]
+    altered_role = replace(signal_role, protocol_role="I2C SCL")
+    with pytest.raises(ValueError, match="must match its native source"):
+        replace(candidate.source_evidence, signal_roles=(altered_role,))
+
+    changed_source = _source(signal_function="SCL")
+    with pytest.raises(ValueError, match="must match its native source"):
+        replace(candidate.source_evidence, observed=changed_source)
+
+    (multi_signal_candidate,) = return_pin_protocol_signal_net_candidates(
+        _source(other_signal_functions=("SCL",))
+    )
+    with pytest.raises(ValueError, match="every source role on the shared net"):
+        replace(
+            multi_signal_candidate.source_evidence,
+            signal_roles=multi_signal_candidate.source_evidence.signal_roles[:1],
+        )
+
+    altered_evidence = {**candidate.evidence, "assigned_net": ("OTHER",)}
+    with pytest.raises(ValueError, match="must match its typed source"):
+        replace(candidate, evidence=altered_evidence)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

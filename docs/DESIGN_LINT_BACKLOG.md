@@ -736,13 +736,19 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-387 implemented; hosted acceptance pending (2026-12-11) — Bind
+- **LINT-388 in progress (2026-12-11) — Bind connector return/signal
+  findings to the complete source net:** Retain the normalized netlist,
+  connector coverage, exact return contacts, and recognized protocol roles in
+  one typed candidate. Revalidate complete membership and mapped-rule
+  precedence. Detection and default REVIEW policy remain unchanged.
+- **LINT-387 complete (2026-12-11) — Bind
   mechanical-edge DRC coverage
   candidates to typed source evidence:** Preserve the project-authored
   requirement map, selected requirement, native DRC capture, exact parsed
   rule observations, and stable report projection in one typed candidate.
   Predicate and default REVIEW behavior remain unchanged. The focused local
-  suite and Docker fault/control runs passed on KiCad 10.0.0 and 10.0.5.
+  suite and Docker fault/control runs passed on KiCad 10.0.0 and 10.0.5;
+  hosted tag acceptance passed on `v0.5.3rc1170` (run `48767591855`).
 - **LINT-386 complete (2026-12-11) — Bind RS-485 open-pair reviews to their
   captured netlist:** Both the OFF-by-default data-role prompt and default-
   REVIEW A/B line prompt now retain typed evidence that rechecks fitted
@@ -21250,7 +21256,47 @@ acceptance threads while new lint features proceed:
   architecture, catalog, marker, and determinism tests passed. All four
   digest-pinned Docker fault/control and precedence tests passed on KiCad
   10.0.0 and 10.0.5. Strict Pyright, Ruff, rumdl, catalog JSON parsing, and
-  diff checks passed. Scoped hosted tag acceptance is pending.
+  diff checks passed. Scoped hosted tag acceptance passed on
+  `v0.5.3rc1170` (run `48767591855`), including the installed-wheel check
+  against an external project checkout.
+
+#### LINT-388 — Bind connector return/signal findings to the complete source net
+
+- **Priority and status:** P1 source-evidence hardening for the active default-
+  REVIEW rule `connector.return_pin_shares_protocol_signal_net`. Its
+  protocol-role recognizers, finding condition, and default policy remain
+  unchanged.
+- **Gap:** The rule projected a return pin, a signal pin, and their protocol
+  roles from one normalized native netlist, but a candidate did not retain
+  that source. Detached role text or an omitted same-net role could leave a
+  partial finding that did not match its complete native source.
+- **Change:** A typed evidence owner retains the normalized `NetlistContract`,
+  source-matched connector coverage, reviewed connector scope, shared net,
+  every fitted return contact, and each exact native protocol function and
+  classified role. Candidate projection and subject are rebuilt from that
+  evidence. Validation rechecks source membership, complete same-net return
+  and signal groups, protocol classification, and mapped-rule precedence.
+  Predicate and REVIEW policy are unchanged.
+- **Fault and controls:** Synthetic cases cover a shared I2C return/signal net,
+  separated nets, unrecognized functions and name-only lookalikes, DNP scope,
+  policy overrides, detached roles, incomplete same-net membership, and the
+  existing mapped-contact owner. CLI/MCP parity compares the same fault report.
+  Digest-pinned Docker fixtures check repeatable KiCad 10.0.0 and 10.0.5
+  exports without adding project-owned or proprietary source.
+- **Evidence boundary:** A shared net is a review prompt. It does not establish
+  the approved pinout, a requirement to isolate the contacts, PCB copper,
+  external circuitry, or physical continuity. The check remains REVIEW by
+  default and keeps the existing OFF, BLOCK, and exact-ignore policy options.
+- **Packaging and selection:** Both new typed modules are registered as wheel
+  assets and tested by the package-asset gate. The lint tag uses the rule ID
+  and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES` so it selects the complete rule
+  slice, parity case, and native fault/control tests.
+- **Verification:** The focused rule, architecture, catalog, and marker
+  selection passed (26 passed, 2 deselected); package-asset checks passed
+  (2 passed, 77 deselected). Both digest-pinned Docker fault/control runs
+  passed on KiCad 10.0.0 and 10.0.5. Strict Pyright, Ruff, rumdl, catalog
+  JSON parsing, and tag-scope preflight passed. Hosted tag acceptance is
+  pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

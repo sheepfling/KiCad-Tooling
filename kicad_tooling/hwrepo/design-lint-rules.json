@@ -4284,6 +4284,7 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_return_signal_net.test_connector_return_sharing_i2c_signal_requests_review",
+        "tests.test_connector_return_signal_net.test_connector_return_signal_lint_cli_mcp_parity",
         "tests.test_connector_return_signal_net_native_fixture_lane.test_native_return_signal_shared_net_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
@@ -4294,11 +4295,16 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_return_signal_net.test_protocol_role_families_are_recognized_without_net_name_guessing",
-        "tests.test_connector_return_signal_net.test_candidate_is_stable_under_netlist_order_and_repair_clears_it"
+        "tests.test_connector_return_signal_net.test_candidate_is_stable_under_netlist_order_and_repair_clears_it",
+        "tests.test_connector_return_signal_net.test_candidate_retains_native_source_and_rejects_detached_role_evidence"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_return_signal_net.py#return_pin_protocol_signal_net_candidates",
-        "kicad_tooling/hwrepo/connector_return_signal_net.py#_protocol_signal_role",
+        "kicad_tooling/hwrepo/connector_return_signal_roles.py#connector_return_protocol_signal_role",
+        "kicad_tooling/hwrepo/design_lint_connector_return_signal_net_candidate_evidence.py#ConnectorReturnProtocolSignalEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_return_signal_net_candidate_evidence.py#ConnectorReturnSignalNetEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_return_signal_net_candidate_evidence.py#ConnectorReturnSignalNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_return_signal_net_candidate_evidence.py#project_connector_return_signal_net_evidence",
         "kicad_tooling/hwrepo/bus_signal_roles.py#i2c_signal_role",
         "kicad_tooling/hwrepo/serial_participants.py#serial_function_role_and_channel",
         "kicad_tooling/hwrepo/spi_participants.py#spi_signal_role_and_channel",
