@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.connector_coverage import evaluate as evaluate_connector_coverage
 from kicad_tooling.hwrepo.connector_return_supply import return_pin_positive_rail_candidates
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_return_candidate_evidence import (
+    ConnectorPositiveRailEvidence,
+    ReturnDomainCandidate,
+    project_return_candidate_evidence,
+)
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintPolicy,
@@ -160,3 +167,23 @@ def test_finding_is_order_stable_and_reassignment_clears_it() -> None:
         item.rule_id
         for item in _report(return_pin_positive_rail_netlist(return_net="GND")).findings
     }
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_source_and_rejects_altered_return_assignment() -> None:
+    source = return_pin_positive_rail_netlist()
+    (candidate,) = return_pin_positive_rail_candidates(source)
+
+    assert isinstance(candidate, ReturnDomainCandidate)
+    assert isinstance(candidate.source_evidence, ConnectorPositiveRailEvidence)
+    assert candidate.source_evidence.observed is source
+    assert project_return_candidate_evidence(candidate.source_evidence).evidence == (
+        candidate.evidence
+    )
+
+    with pytest.raises(ValueError, match="exact native net assignment"):
+        replace(candidate.source_evidence, net="GND")
+
+    altered_evidence = {"J1.1": ("native_function=TX", "assigned_net=+5V")}
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence=altered_evidence)

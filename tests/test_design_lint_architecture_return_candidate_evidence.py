@@ -6,6 +6,7 @@ import ast
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -68,3 +69,29 @@ def test_each_return_scan_loop_uses_its_typed_source_variant() -> None:
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(loop)
         ), source_name
+
+
+def test_positive_rail_predicate_uses_the_return_source_projector() -> None:
+    path = HWREPO / "connector_return_supply.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    calls = tuple(node for node in ast.walk(tree) if isinstance(node, ast.Call))
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "connector.return_pin_on_positive_rail"
+    )
+
+    assert not any(
+        isinstance(node.func, ast.Name)
+        and node.func.id == "Candidate"
+        and any(keyword.arg == "evidence" for keyword in node.keywords)
+        for node in calls
+    )
+    assert any(
+        ast.unparse(node.func) == "ReturnDomainCandidate.from_source_evidence" for node in calls
+    )
+    assert {
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ConnectorPositiveRailEvidence",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ReturnDomainCandidate",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
+    } <= set(rule.implementation_refs)

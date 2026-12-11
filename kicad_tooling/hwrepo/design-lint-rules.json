@@ -4252,10 +4252,14 @@
         "tests.test_ci_hosted_connector_returns.test_return_pin_on_positive_rail"
       ],
       "metamorphic_fixtures": [
-        "tests.test_design_lint_return_pin_positive_rail.test_finding_is_order_stable_and_reassignment_clears_it"
+        "tests.test_design_lint_return_pin_positive_rail.test_finding_is_order_stable_and_reassignment_clears_it",
+        "tests.test_design_lint_return_pin_positive_rail.test_candidate_retains_source_and_rejects_altered_return_assignment"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_return_supply.py#return_pin_positive_rail_candidates",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ConnectorPositiveRailEvidence",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ReturnDomainCandidate",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
         "kicad_tooling/hwrepo/resistor_paths.py#positive_power_nets",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

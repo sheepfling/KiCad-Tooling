@@ -10,7 +10,10 @@ from .connector_identity import (
     is_shield_function,
     pin_function_is_generic,
 )
-from .design_lint_types import Candidate
+from .design_lint_return_candidate_evidence import (
+    ConnectorPositiveRailEvidence,
+    ReturnDomainCandidate,
+)
 from .netlist_contract_models import NetlistContract
 from .resistor_paths import positive_power_nets
 
@@ -20,7 +23,7 @@ def return_pin_positive_rail_candidates(
     *,
     connector_coverage: ConnectorCoverageReport | None = None,
     reviewed_connector_references: tuple[str, ...] = (),
-) -> tuple[Candidate, ...]:
+) -> tuple[ReturnDomainCandidate, ...]:
     """Review connected return-role connector pins assigned to a recognized positive rail."""
     mapped_pins = source_matched_connector_pin_evidence(observed, connector_coverage)
     mapped_references = tuple(pin.rsplit(".", 1)[0] for pin in mapped_pins)
@@ -38,7 +41,7 @@ def return_pin_positive_rail_candidates(
         for pin in pins:
             nets_by_pin.setdefault(pin, set()).add(net)
 
-    findings: list[Candidate] = []
+    findings: list[ReturnDomainCandidate] = []
     for pin in sorted(set(observed.pin_functions) | set(mapped_pins)):
         reference = pin.rsplit(".", 1)[0]
         if reference.casefold() not in connector_references:
@@ -72,9 +75,17 @@ def return_pin_positive_rail_candidates(
             )
         else:
             continue
+        source_evidence = ConnectorPositiveRailEvidence(
+            observed=observed,
+            connector_coverage=connector_coverage,
+            reviewed_connector_references=reviewed_connector_references,
+            pin=pin,
+            net=net,
+            role_evidence=role_evidence,
+        )
         findings.append(
-            Candidate(
-                rule_id="connector.return_pin_on_positive_rail",
+            ReturnDomainCandidate.from_source_evidence(
+                source_evidence,
                 subject=f"{pin}: return assigned to {net}",
                 message=(
                     "This connector pin is identified as a ground/return and is assigned to a "
@@ -82,13 +93,6 @@ def return_pin_positive_rail_candidates(
                     "and net intent; native names and source-matched roles are review evidence, "
                     "not proof of electrical potential or required connectivity."
                 ),
-                evidence={
-                    pin: (
-                        role_evidence,
-                        f"assigned_net={net}",
-                        "positive_rail=recognized_by_net_name_or_attached_pin_function",
-                    )
-                },
             )
         )
     return tuple(findings)

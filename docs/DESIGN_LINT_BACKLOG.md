@@ -736,6 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-389 in progress (2026-12-11) — Bind connector return-to-rail
+  findings to exact source evidence:** Retain the normalized netlist,
+  source-matched connector coverage, reviewed connector scope, exact pin/net
+  assignment, and recognized return and positive-rail evidence. Revalidate the
+  finding projection from that source. Predicate and default REVIEW policy
+  remain unchanged.
 - **LINT-388 complete (2026-12-11) — Bind connector return/signal
   findings to the complete source net:** Retain the normalized netlist,
   connector coverage, exact return contacts, and recognized protocol roles in
@@ -21298,6 +21304,36 @@ acceptance threads while new lint features proceed:
   JSON parsing, and tag-scope preflight passed. Hosted tag acceptance passed
   on `v0.5.3rc1171` (run `48770450072`), including the installed-wheel check
   against the separate project checkout.
+
+#### LINT-389 — Bind connector positive-rail return findings to exact source
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  default-REVIEW rule `connector.return_pin_on_positive_rail`. Its predicate
+  and policy remain unchanged.
+- **Gap:** The candidate was constructed from a scan result without retaining
+  the normalized netlist and connector-coverage source that established its
+  connector scope, return role, assignment, and positive-rail classification.
+- **Change:** `ConnectorPositiveRailEvidence` retains the normalized native
+  netlist, optional source-matched connector coverage, reviewed connector
+  references, exact pin and net, and the classified return-role evidence.
+  Validation rechecks fitted/DNP scope, native or mapped return role, unique
+  native assignment, recognized positive rail, and projected report fields.
+  The rule predicate, evidence schema, and default REVIEW behavior stay the
+  same.
+- **Boundary:** A return pin assigned to a recognized positive rail is a
+  review clue. It does not establish electrical potential, required isolation,
+  or an approved connector pinout. A project-authored pinout or grounding
+  contract remains the authority for a blocking decision.
+- **Verification (local, 2026-12-11):** The focused rule and architecture
+  selection passed (19 passed, 1 deselected); the explicit catalog-fixture
+  check passed (1 passed), and the package-asset regression passed (1 passed,
+  79 deselected). Strict Pyright, Ruff check/format, catalog JSON parsing, and
+  scoped diff checks passed. The digest-pinned Docker fixture lane passed its
+  two KiCad 10.0.0 and 10.0.5 cases; tag-scope preflight selected the same rule
+  and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. A separate broad connector-native
+  registry test exposed a missing fixture locator for
+  `connector.peer_pin_assignment_divergence`; that catalog-selection defect is
+  tracked separately as LINT-390. Hosted acceptance is pending.
 
 #### LINT-385 — Bind USB-C VBUS capacitor reviews to their source
 

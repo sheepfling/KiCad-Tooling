@@ -4,11 +4,21 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import TypeAlias, cast
 
+from .connector_coverage import source_matched_connector_pin_evidence
+from .connector_coverage_models import ConnectorCoverageReport
+from .connector_identity import (
+    connector_candidate_references,
+    is_return_function,
+    is_shield_function,
+    pin_function_is_generic,
+)
 from .connector_return_pins import ConnectorReturnCoverage
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .netlist_contract_models import NetlistContract
+from .resistor_paths import positive_power_nets
 from .return_net_models import ReturnNetGroup
 
 
@@ -41,18 +51,110 @@ class UnroledReturnLabelsEvidence:
     group: ReturnNetGroup
 
 
+@dataclass(frozen=True, slots=True)
+class ConnectorPositiveRailEvidence:
+    """One connector return assignment bound to its native and mapped source evidence."""
+
+    observed: NetlistContract
+    connector_coverage: ConnectorCoverageReport | None
+    reviewed_connector_references: tuple[str, ...]
+    pin: str
+    net: str
+    role_evidence: str
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "reviewed_connector_references",
+            tuple(self.reviewed_connector_references),
+        )
+        self.validate_current_source()
+
+    @property
+    def subject(self) -> str:
+        self.validate_current_source()
+        return f"{self.pin}: return assigned to {self.net}"
+
+    def validate_current_source(self) -> None:
+        """Verify connector scope, the exact assignment, and its recognized positive rail."""
+        observed = cast(NetlistContract, getattr(self, "observed", None))
+        coverage = cast(ConnectorCoverageReport | None, getattr(self, "connector_coverage", None))
+        if not self.pin.strip() or not self.net.strip():
+            raise ValueError("Connector positive-rail evidence requires pin and net identities")
+
+        mapped_pins = source_matched_connector_pin_evidence(observed, coverage)
+        mapped_references = tuple(pin.rsplit(".", 1)[0] for pin in mapped_pins)
+        connector_references = {
+            reference.casefold()
+            for reference in connector_candidate_references(
+                observed,
+                (*self.reviewed_connector_references, *mapped_references),
+            )
+        }
+        reference, separator, _number = self.pin.rpartition(".")
+        dnp_references = {item.casefold() for item in observed.dnp_components}
+        if (
+            not separator
+            or reference.casefold() not in connector_references
+            or reference.casefold() in dnp_references
+            or reference not in observed.component_symbols
+        ):
+            raise ValueError("Connector positive-rail evidence requires a fitted connector pin")
+
+        function = observed.pin_functions.get(self.pin)
+        if is_shield_function(function or ""):
+            raise ValueError("Shield pins cannot support connector return-to-rail evidence")
+        mapped = mapped_pins.get(self.pin)
+        native_return = is_return_function(function or "")
+        if not native_return and not (
+            mapped is not None and mapped.role == "return" and pin_function_is_generic(function)
+        ):
+            raise ValueError("Connector pin must have a native or source-matched return role")
+
+        assignments = tuple(sorted(net for net, pins in observed.nets.items() if self.pin in pins))
+        if assignments != (self.net,):
+            raise ValueError("Connector return evidence must match one exact native net assignment")
+        if self.net not in positive_power_nets(observed):
+            raise ValueError("Connector return evidence must match a recognized positive rail")
+
+        if native_return:
+            expected_role_evidence = f"native_function={function}"
+        elif mapped is not None:
+            expected_role_evidence = (
+                "source_matched_interface_role=return;"
+                f"interface_pin={mapped.interface_pin_number};signal={mapped.interface_signal}"
+            )
+        else:
+            raise ValueError("Connector mapped return evidence is unavailable")
+        if self.role_evidence != expected_role_evidence:
+            raise ValueError("Connector return role text must match the retained source evidence")
+
+
 ReturnCandidateSource: TypeAlias = (
-    ConnectorNoReturnEvidence | NumberedReturnEvidence | UnroledReturnLabelsEvidence
+    ConnectorNoReturnEvidence
+    | NumberedReturnEvidence
+    | UnroledReturnLabelsEvidence
+    | ConnectorPositiveRailEvidence
 )
 
 _CONNECTOR_NO_RETURN: DesignLintRuleId = "connector.no_connected_return"
 _NUMBERED_RETURNS: DesignLintRuleId = "net.numbered_returns"
 _UNROLED_RETURN_LABELS: DesignLintRuleId = "net.return_labels_without_pin_roles"
+_CONNECTOR_POSITIVE_RAIL: DesignLintRuleId = "connector.return_pin_on_positive_rail"
 
 
 def _string_tuples(values: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[str, ...]]:
     """Project typed pin/net mappings into the stable report value type."""
     return {str(key): tuple(str(value) for value in items) for key, items in values.items()}
+
+
+def _return_group_nets(
+    source: NumberedReturnEvidence | UnroledReturnLabelsEvidence,
+) -> Mapping[str, tuple[str, ...]]:
+    """Read the validated net group through its typed model boundary."""
+    group = cast(ReturnNetGroup, getattr(source, "group", None))
+    nets = cast(Mapping[str, tuple[str, ...]], getattr(group, "nets", None))
+    return nets
 
 
 def project_return_candidate_evidence(
@@ -64,14 +166,26 @@ def project_return_candidate_evidence(
         if source.return_named_net_candidates:
             evidence["return_named_net_candidates"] = source.return_named_net_candidates
         return CandidateEvidenceProjection(rule_id=_CONNECTOR_NO_RETURN, evidence=evidence)
+    if isinstance(source, ConnectorPositiveRailEvidence):
+        source.validate_current_source()
+        return CandidateEvidenceProjection(
+            rule_id=_CONNECTOR_POSITIVE_RAIL,
+            evidence={
+                source.pin: (
+                    source.role_evidence,
+                    f"assigned_net={source.net}",
+                    "positive_rail=recognized_by_net_name_or_attached_pin_function",
+                )
+            },
+        )
     if isinstance(source, NumberedReturnEvidence):
         return CandidateEvidenceProjection(
             rule_id=_NUMBERED_RETURNS,
-            evidence=_string_tuples(source.group.nets),
+            evidence=_string_tuples(_return_group_nets(source)),
         )
     return CandidateEvidenceProjection(
         rule_id=_UNROLED_RETURN_LABELS,
-        evidence=_string_tuples(source.group.nets),
+        evidence=_string_tuples(_return_group_nets(source)),
     )
 
 
@@ -100,6 +214,19 @@ class ReturnDomainCandidate(Candidate):
 
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
-        projection = project_return_candidate_evidence(self.source_evidence)
-        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+        source: (
+            ConnectorNoReturnEvidence
+            | NumberedReturnEvidence
+            | UnroledReturnLabelsEvidence
+            | ConnectorPositiveRailEvidence
+        ) = self.source_evidence
+        projection = project_return_candidate_evidence(source)
+        subject_matches = (
+            not isinstance(source, ConnectorPositiveRailEvidence) or self.subject == source.subject
+        )
+        if (
+            self.rule_id != projection.rule_id
+            or self.evidence != projection.evidence
+            or not subject_matches
+        ):
             raise ValueError("Return candidate fields must match their typed source projection")
