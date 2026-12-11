@@ -132,9 +132,7 @@ def test_divergence_candidate_retains_exact_scan_and_rejects_source_drift() -> N
 
     observed.nets["DATA_A"] = ()  # pyright: ignore[reportIndexIssue]
     with pytest.raises(ValueError, match="stale against its source netlist"):
-        project_connector_footprint_peer_pin_divergence_scan_evidence(
-            candidate.scan_evidence
-        )
+        project_connector_footprint_peer_pin_divergence_scan_evidence(candidate.scan_evidence)
 
 
 @pytest.mark.parametrize(

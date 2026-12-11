@@ -72,10 +72,7 @@ def test_footprint_peer_rule_catalog_names_its_scan_evidence_and_regression() ->
             "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#"
             "ConnectorFootprintPeerPinScanSource"
         ),
-        (
-            f"kicad_tooling/hwrepo/{EVIDENCE_MODULE}#"
-            "ConnectorFootprintPeerPinDivergenceScanEvidence"
-        ),
+        (f"kicad_tooling/hwrepo/{EVIDENCE_MODULE}#ConnectorFootprintPeerPinDivergenceScanEvidence"),
         f"kicad_tooling/hwrepo/{EVIDENCE_MODULE}#ConnectorFootprintPeerPinCandidate",
         (
             f"kicad_tooling/hwrepo/{EVIDENCE_MODULE}#"

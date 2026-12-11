@@ -138,10 +138,7 @@ class ConnectorFootprintPeerPinCandidate(Candidate):
         Candidate.__post_init__(self)
         projection = project_connector_footprint_peer_pin_evidence(self.source_evidence)
         if projection.rule_id == "connector.footprint_peer_pin_assignment_divergence":
-            if (
-                self.scan_evidence is None
-                or self.scan_evidence.finding is not self.source_evidence
-            ):
+            if self.scan_evidence is None or self.scan_evidence.finding is not self.source_evidence:
                 raise ValueError("Footprint-peer divergence requires its exact source scan")
             projection = project_connector_footprint_peer_pin_divergence_scan_evidence(
                 self.scan_evidence
