@@ -2517,6 +2517,17 @@ for dispositions and timing; leave unmeasured values unstated.
   `V-` to that existing REVIEW predicate while keeping `VEE`, `V -`, and
   `V-_EN` outside the classifier. It does not import the cohort's rail
   classifier or infer a voltage value from `V-`.
+- **Additional bounded rail-name question (2026-12-11):** The same release
+  identifies exact `VMOT` as a named rail. The local positive-net name
+  classifier did not recognize it, so connector-return checks could miss an
+  explicitly named motor-supply rail. LINT-400 adds the exact alias to the existing
+  REVIEW rule. `VMOT_SIGNAL` and `VMOTOR` remain controls, and no voltage is
+  inferred from `VMOT`.
+- **Local response for LINT-400:** A synthetic native connector fault assigns
+  GND-function contacts to exact `VMOT`; a valid control keeps returns on GND
+  and names shared data `VMOT_SIGNAL`. Both are source hashed and exported on
+  KiCad 10.0.0 and 10.0.5. CLI/MCP parity uses the same typed finding. No
+  cohort code, candidate package, or project source was copied.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 285 active rules. Each entry has a deterministic predicate, evidence

@@ -20,6 +20,11 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
     NetlistContract,
 )
+from kicad_tooling.hwrepo.power_rails import explicit_voltage_rail_value
+from kicad_tooling.hwrepo.resistor_paths import (
+    positive_power_net_families,
+    positive_power_nets,
+)
 from tests.design_lint_fixtures.connector_coverage import (
     connector_return_role_catalog,
     connector_return_role_netlist,
@@ -47,17 +52,18 @@ def _report(netlist: NetlistContract, policy: DesignLintPolicy | None = None):
     return evaluate(source.project_id, source, policy or DesignLintPolicy())
 
 
-def test_return_pin_assigned_to_positive_supply_requests_review() -> None:
-    report = _report(return_pin_positive_rail_netlist())
+@pytest.mark.parametrize("return_net", ("+5V", "VMOT"), ids=("numeric-rail", "vmot"))
+def test_return_pin_assigned_to_positive_supply_requests_review(return_net: str) -> None:
+    report = _report(return_pin_positive_rail_netlist(return_net=return_net))
 
     assert report.status == "REVIEW"
     findings = [finding for finding in report.findings if finding.rule_id == RULE_ID]
     assert len(findings) == 1
-    assert findings[0].subject == "J1.1: return assigned to +5V"
+    assert findings[0].subject == f"J1.1: return assigned to {return_net}"
     assert findings[0].evidence == {
         "J1.1": (
             "native_function=GND",
-            "assigned_net=+5V",
+            f"assigned_net={return_net}",
             "positive_rail=recognized_by_net_name_or_attached_pin_function",
         )
     }
@@ -68,9 +74,28 @@ def test_reference_net_negative_rail_and_unrecognized_pin_are_controls() -> None
     for netlist in (
         return_pin_positive_rail_netlist(return_net="GND"),
         return_pin_positive_rail_netlist(return_net="-5V"),
+        return_pin_positive_rail_netlist(return_net="VMOT_SIGNAL"),
+        return_pin_positive_rail_netlist(return_net="VMOTOR"),
         return_pin_positive_rail_netlist(return_function="TX"),
     ):
         assert RULE_ID not in {finding.rule_id for finding in _report(netlist).findings}
+
+
+def test_vmot_is_an_exact_net_name_alias_without_voltage_inference() -> None:
+    observed = NetlistContract(
+        components={},
+        nets={
+            "VMOT": ("J1.1",),
+            "VMOT_SIGNAL": ("J1.2",),
+            "VMOTOR": ("J1.3",),
+            "V_MOT": ("J1.4",),
+            "VMOT1": ("J1.5",),
+        },
+    )
+
+    assert positive_power_nets(observed) == {"VMOT"}
+    assert positive_power_net_families(observed) == {"VMOT": "vmot"}
+    assert explicit_voltage_rail_value("VMOT") is None
 
 
 def test_project_policy_can_block_or_turn_off_the_review_hint() -> None:

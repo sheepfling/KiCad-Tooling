@@ -35,7 +35,7 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
             "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
         },
         "connector.return_pin_on_positive_rail": {
-            "tests.test_ci_hosted_connector_returns.test_return_pin_on_positive_rail",
+            "tests.test_connector_vmot_positive_rail_native_fixture_lane.test_native_vmot_return_fault_and_signal_control_are_repeatable",
         },
         "connector.return_pin_shares_protocol_signal_net": {
             "tests.test_connector_return_signal_net_native_fixture_lane.test_native_return_signal_shared_net_fault_and_control_are_repeatable",

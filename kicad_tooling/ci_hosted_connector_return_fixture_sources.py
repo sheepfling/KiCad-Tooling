@@ -13,6 +13,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "control": fixture_root / "cohort-connector-ground-domains/control.kicad_sch",
         "return-positive-rail-fault": fixture_root / "return-pin-positive-rail/fault.kicad_sch",
         "return-positive-rail-control": fixture_root / "return-pin-positive-rail/control.kicad_sch",
+        "return-vmot-positive-rail-fault": fixture_root
+        / "return-pin-positive-rail/vmot-fault.kicad_sch",
+        "return-vmot-positive-rail-control": fixture_root
+        / "return-pin-positive-rail/vmot-control.kicad_sch",
         "cross-symbol-fault": fixture_root
         / "cohort-cross-symbol-connectors/cross-symbol-fault.kicad_sch",
         "cross-symbol-control": fixture_root
@@ -285,6 +289,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "control": "9584fbcc1f0560ac66306691f49d161617199b240cb7520588ad298a69b72176",
         "return-positive-rail-fault": "1837bf8f8cec031d5dff5fb7ddb65ad59f87fdf7aa80706d142b969c7fc8a967",
         "return-positive-rail-control": "9584fbcc1f0560ac66306691f49d161617199b240cb7520588ad298a69b72176",
+        "return-vmot-positive-rail-fault": "3a3787fa525a936d6aa197302f83062b8261daf34ef47de0f29048f8be865cf0",
+        "return-vmot-positive-rail-control": "752a3312f9e938ee637ca93246ba380565f889308fd3c4ad7705c940330c1527",
         "cross-symbol-fault": "941aa1acc62384d86fe04e7dec77638a5e23cd8b67b196bc1d93130e5e99f21e",
         "cross-symbol-control": "5b9f1a9d18b4e57495d090e815ff192c44f61b8a164ef03622e3d962ac553baf",
         "cross-symbol-compound-fault": "2b652ee590c3f8b80d423fc6476842f7578c8c95cf39805c269fa7f2be8436ec",

@@ -68,7 +68,10 @@ from .ci_hosted_connector_return_returns import (
 from .ci_hosted_connector_return_signal_output import (
     verify_footprint_alias_named_signal_output,
 )
-from .ci_hosted_connector_return_supply import verify_positive_rail_return_cases
+from .ci_hosted_connector_return_supply import (
+    verify_positive_rail_return_cases,
+    verify_vmot_positive_rail_cases,
+)
 
 
 def connector_return_lint_fixture_lane(
@@ -79,6 +82,7 @@ def connector_return_lint_fixture_lane(
     db9_control_nets = verify_connector_return_distribution(context)
     verify_connector_power_inputs(context)
     verify_positive_rail_return_cases(context)
+    verify_vmot_positive_rail_cases(context)
     verify_connector_grounding_contracts(context, db9_control_nets)
     verify_db9_neutral_return_cases(context)
     verify_peer_power_inputs(context)
@@ -122,6 +126,25 @@ def numbered_pwm_return_fixture_lane(
         case_names=("four-db9-pwm-fault", "four-db9-pwm-control"),
     )
     verify_numbered_pwm_return_cases(context)
+    emit_connector_return_receipts(context, {})
+
+
+def connector_return_vmot_fixture_lane(
+    root: Path, *, project: str, image: str, log: ConnectorReturnLog
+) -> None:
+    """Run only the source-bound exact-VMOT fault and signal control pair."""
+    context = prepare_connector_return_fixture_context(
+        root,
+        project=project,
+        image=image,
+        log=log,
+        case_names=(
+            "return-vmot-positive-rail-fault",
+            "return-vmot-positive-rail-control",
+        ),
+        stage_prefix="connector-return-vmot",
+    )
+    verify_vmot_positive_rail_cases(context)
     emit_connector_return_receipts(context, {})
 
 

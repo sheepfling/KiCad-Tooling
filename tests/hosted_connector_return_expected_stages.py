@@ -9,6 +9,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/control",
         "connector-return-fixture/return-positive-rail-fault",
         "connector-return-fixture/return-positive-rail-control",
+        "connector-return-fixture/return-vmot-positive-rail-fault",
+        "connector-return-fixture/return-vmot-positive-rail-control",
         "connector-return-fixture/unconnected-generic-power-input-fault",
         "connector-return-fixture/unconnected-generic-power-input-control",
         "connector-return-fixture/unconnected-generic-component-power-input-fault",

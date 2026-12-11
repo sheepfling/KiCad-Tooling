@@ -107,8 +107,26 @@ def assert_positive_rail_return_cases(results, version):
     assert control["status"] == "PASS"
     assert control["lint_status"] == "PASS"
     assert control["findings"] == "none"
+    vmot_fault = results["connector-return-fixture/return-vmot-positive-rail-fault"]
+    vmot_control = results["connector-return-fixture/return-vmot-positive-rail-control"]
+    assert vmot_fault["status"] == "PASS"
+    assert vmot_fault["lint_status"] == "REVIEW"
+    assert "connector.return_pin_on_positive_rail" in vmot_fault["findings"].split(",")
+    assert {"J1.1: return assigned to VMOT", "J1.2: return assigned to VMOT"} <= set(
+        vmot_fault["subjects"].split(";")
+    )
+    assert vmot_control["status"] == "PASS"
+    assert vmot_control["lint_status"] == "PASS"
+    assert vmot_control["findings"] == "none"
     assert_connector_result_sources(
-        results, version, ("return-positive-rail-fault", "return-positive-rail-control")
+        results,
+        version,
+        (
+            "return-positive-rail-fault",
+            "return-positive-rail-control",
+            "return-vmot-positive-rail-fault",
+            "return-vmot-positive-rail-control",
+        ),
     )
 
 

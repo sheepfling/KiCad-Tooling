@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-400 in progress — Recognize exact VMOT as a named supply rail:**
+  Extend the default-REVIEW connector return-on-positive-rail heuristic with
+  the cohort-reported exact `VMOT` alias. Preserve `VMOT_SIGNAL` and `VMOTOR`
+  as near-match controls; do not infer voltage. Add source-hashed native
+  fault/control schematics, CLI/MCP parity, and exact-version Docker exports.
 - **LINT-399 complete (2026-12-11) — Recognize exact symbolic `V-` on
   negative-supply-pin review:** Extend the existing default-REVIEW rule with a
   single exact symbolic negative-rail label. Preserve `VEE`, `V -`, and
@@ -21515,6 +21520,42 @@ acceptance threads while new lint features proceed:
   `48830378782`), including the tagged rule selection and installed-wheel
   rehearsal against a separate project checkout. Package and preview jobs were
   skipped under prerelease policy.
+
+#### LINT-400 — Recognize exact VMOT on connector return-to-rail review
+
+- **Priority and status:** P1 cohort-informed extension to the active default-
+  REVIEW `connector.return_pin_on_positive_rail` rule; implementation and
+  local validation are in progress. The existing rule default and numeric
+  rail behavior remain unchanged.
+- **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
+  identify exact `VMOT` as a rail name. This supplies a bounded alias to
+  evaluate; no cohort code, board, or project source is imported.
+- **Gap and change:** The shared positive-supply classifier omitted `VMOT`,
+  so a connector GND/return assigned to that exact named rail could evade the
+  existing review rule. Add the exact alias to the positive-net name classifier
+  and preserve `VMOT_SIGNAL` and `VMOTOR` as near-match controls. Do not infer a
+  nominal voltage from the label.
+- **Faults and controls:** Add synthetic typed-netlist coverage, a CLI/MCP
+  parity case, and hash-pinned native schematics. The native fault assigns
+  GND-function connector pins to `VMOT`; the control keeps returns on GND and
+  uses `VMOT_SIGNAL` for shared data. Export both on exact KiCad 10.0.0 and
+  10.0.5 images.
+- **Evidence boundary:** A VMOT label is evidence for REVIEW, not proof of
+  actual potential, a wrong pinout, a required connection, or PCB continuity.
+  Project-authored connector and grounding requirements remain authoritative.
+- **Selection:** Focus on
+  `tests/test_design_lint_return_pin_positive_rail.py` and
+  `tests/test_design_lint_mcp_parity_connector_returns.py`; exact-native
+  coverage is the two-case selection
+  `tests/test_connector_vmot_positive_rail_native_fixture_lane.py` under
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **Verification (local, 2026-12-11):** The exact single-rule selector passed
+  340 tests with 7,848 deselected, including the focused Docker-native VMOT
+  fault/control pair on KiCad 10.0.0 and 10.0.5. The parity, fixture
+  reachability, native-rule registry, pytest marker, and architecture checks
+  passed. Ruff, Markdown, JSON, and diff checks passed. Targeted Pyright on the
+  changed rail classifier and native-lane services reported 0 diagnostics.
+  Hosted tag acceptance is pending.
 
 #### LINT-399 — Recognize exact symbolic V- on negative-supply-pin review
 

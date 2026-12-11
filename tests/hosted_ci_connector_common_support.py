@@ -14,6 +14,8 @@ def normalized_connector_return_patterns(results):
     cases = (
         "return-positive-rail-fault",
         "return-positive-rail-control",
+        "return-vmot-positive-rail-fault",
+        "return-vmot-positive-rail-control",
         "four-db9-fault",
         "four-db9-control",
         "four-db9-neutral-fault",

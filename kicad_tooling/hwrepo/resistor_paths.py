@@ -131,7 +131,7 @@ def positive_power_nets(observed: NetlistContract) -> set[str]:
     positive_rails = {
         net
         for net, pins in observed.nets.items()
-        if power_function_key(net) is not None
+        if _positive_power_net_name_key(net) is not None
         or any(power_function_key(observed.pin_functions.get(pin, "")) for pin in pins)
     }
     return positive_rails
@@ -141,7 +141,7 @@ def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
     """Return recognized positive nets with one stable, narrow naming family."""
     families: dict[str, str] = {}
     for net, pins in observed.nets.items():
-        family = power_function_key(net)
+        family = _positive_power_net_name_key(net)
         if family is None:
             pin_families = {
                 key
@@ -153,6 +153,13 @@ def positive_power_net_families(observed: NetlistContract) -> dict[str, str]:
         if family is not None:
             families[net] = family
     return families
+
+
+def _positive_power_net_name_key(name: str) -> str | None:
+    """Classify a complete net label without treating rail-like substrings as rails."""
+    if name.strip().casefold() == "vmot":
+        return "vmot"
+    return power_function_key(name)
 
 
 def visible_resistor_pullups(

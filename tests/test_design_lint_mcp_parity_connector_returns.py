@@ -41,6 +41,7 @@ from kicad_tooling.hwrepo.models import (
     ValidationSummary,
 )
 from tests.design_lint_fixtures import four_db9_return_domains
+from tests.design_lint_fixtures.connector_return_supply import return_pin_positive_rail_netlist
 from tests.electrical_parity_support import contract_netlist_xml
 from tests.mcp_parity_support import (
     McpParityHarness,
@@ -49,6 +50,51 @@ from tests.mcp_parity_support import (
 
 
 class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
+    async def _case_test_vmot_return_on_positive_rail_cli_mcp_parity(self) -> None:
+        """Compare the exact VMOT return-role hint across CLI and MCP."""
+        native = self.native_evidence()
+        netlist = native.parent / "netlist.xml"
+        observed = return_pin_positive_rail_netlist(return_net="VMOT").model_copy(
+            update={
+                "components": {
+                    "J1": ComponentContract(
+                        value="Synthetic serial port", footprint="Synthetic:SerialPort"
+                    )
+                }
+            }
+        )
+        netlist.write_text(
+            contract_netlist_xml(observed),
+            encoding="utf-8",
+        )
+        self.rehash_native_netlist(native)
+
+        async with Client(create_server(self.root), mode="legacy") as client:
+            cli = await self.cli(
+                "kicad_tooling.design_lint",
+                DesignLintReport,
+                "--project",
+                "controller",
+                "--native-summary",
+                str(native),
+                expected_exit=1,
+            )
+            mcp = await self.call(
+                client,
+                "inspect_design_lint",
+                DesignLintReport,
+                {
+                    "project_id": "controller",
+                    "native_summary": native.relative_to(self.root).as_posix(),
+                },
+            )
+
+        self.assertEqual(cli, mcp)
+        finding = next(
+            item for item in mcp.findings if item.rule_id == "connector.return_pin_on_positive_rail"
+        )
+        self.assertEqual(finding.subject, "J1.1: return assigned to VMOT")
+
     async def _case_test_numbered_pwm_return_cli_mcp_parity(self) -> None:
         native = self.native_evidence()
         netlist_path = native.parent / "netlist.xml"
@@ -360,6 +406,14 @@ def test_numbered_pwm_return_cli_mcp_parity() -> None:
     run_mcp_parity(
         _DesignLintMcpParityConnectorReturnsCases,
         "_case_test_numbered_pwm_return_cli_mcp_parity",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_pin_on_positive_rail")
+def test_vmot_return_on_positive_rail_cli_mcp_parity() -> None:
+    run_mcp_parity(
+        _DesignLintMcpParityConnectorReturnsCases,
+        "_case_test_vmot_return_on_positive_rail_cli_mcp_parity",
     )
 
 
