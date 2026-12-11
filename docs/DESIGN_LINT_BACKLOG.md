@@ -13539,8 +13539,12 @@ control are documented in the
 - **Predicate:** For a fitted U/IC, compare bounded SPI `clock` and
   `chip_select` pin functions with their unique native net assignment. Require
   each compared pin in the component pin inventory. Emit a review candidate
-  when the assigned net name resolves to the other role using the shared
-  `spi_signal_role_and_channel` parser.
+  when the assigned net name resolves to the other role on the same recognized
+  SPI channel using the shared `spi_signal_role_and_channel` parser. Labels
+  from a different channel remain unclassified.
+- **Source evidence:** The candidate retains the exact netlist and validates
+  its fitted reference, pin function, inventory membership, unique net
+  assignment, role, and channel before projecting report fields.
 - **Boundary:** DNP components, connectors, open or multiply assigned pins,
   inventory-inconsistent role groups, neutral labels, generic `CLOCK` or
   `SELECT`, and vendor-specific aliases remain unclassified. A role-label

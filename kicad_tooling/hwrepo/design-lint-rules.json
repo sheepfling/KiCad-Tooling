@@ -7767,7 +7767,7 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, including bounded SPI pin functions, exact net assignments, fitted state, and component pin inventory",
-      "predicate": "For each fitted U/IC pin with a bounded SPI clock or chip-select function, require its native pin number to appear in the component inventory and require exactly one native net assignment. Emit a REVIEW candidate when the assigned net name resolves to the opposite SPI clock or chip-select role under spi_signal_role_and_channel.",
+      "predicate": "For each fitted U/IC pin with a bounded SPI clock or chip-select function, require its native pin number to appear in the component inventory and require exactly one native net assignment. Emit a REVIEW candidate when the assigned net name resolves to the opposite SPI clock or chip-select role on the same recognized SPI channel under spi_signal_role_and_channel.",
       "supported_kicad_versions": [
         "KiCad 10.0.0 and 10.0.5 digest-pinned native export lanes"
       ],
@@ -7786,7 +7786,8 @@
         "tests.test_spi_clock_select_label_mismatch_native_fixture_lane.test_native_spi_clock_select_label_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
-        "tests.test_spi_clock_select_label_mismatch.test_findings_are_order_stable_and_correction_clears_them"
+        "tests.test_spi_clock_select_label_mismatch.test_findings_are_order_stable_and_correction_clears_them",
+        "tests.test_design_lint_architecture_spi_clock_select_candidate_evidence.test_evidence_rejects_opposite_role_label_from_another_spi_channel"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_SPI_CLOCK_SELECT_LABEL_FIXTURES"
@@ -7795,6 +7796,9 @@
         "kicad_tooling/hwrepo/spi_clock_select_label_mismatch.py#spi_clock_select_label_mismatch_candidates",
         "kicad_tooling/hwrepo/spi_role_assignments.py#spi_role_assignment_groups",
         "kicad_tooling/hwrepo/spi_participants.py#spi_signal_role_and_channel",
+        "kicad_tooling/hwrepo/design_lint_spi_clock_select_candidate_evidence.py#SpiClockSelectLabelMismatchEvidence",
+        "kicad_tooling/hwrepo/design_lint_spi_clock_select_candidate_evidence.py#SpiClockSelectLabelMismatchCandidate",
+        "kicad_tooling/hwrepo/design_lint_spi_clock_select_candidate_evidence.py#project_spi_clock_select_label_mismatch_evidence",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

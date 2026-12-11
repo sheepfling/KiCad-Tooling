@@ -247,6 +247,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_spi_bias_arrays_native_fixture_lane.py",
         "tests/test_spi_bias_arrays_architecture.py",
         "tests/test_spi_clock_select_label_mismatch.py",
+        "tests/test_design_lint_architecture_spi_clock_select_candidate_evidence.py",
         "tests/test_spi_clock_select_label_mismatch_native_fixture_lane.py",
         "tests/test_spi_shared_chip_select.py",
         "tests/test_spi_shared_chip_select_native_fixture_lane.py",
