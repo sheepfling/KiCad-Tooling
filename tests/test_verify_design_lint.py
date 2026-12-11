@@ -98,6 +98,8 @@ def test_empty_connectivity_expectations_still_raise_native_connector_review(
     assert (Path(result.run_directory) / "design-lint.json").is_file()
 
 
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+@pytest.mark.design_lint_rule(rule_id="net.numbered_returns")
 def test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract(
     synthetic_project: Path,
 ) -> None:
@@ -147,6 +149,8 @@ def test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract
     assert {item.rule_id for item in report.findings} == set(findings)
 
 
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+@pytest.mark.design_lint_rule(rule_id="net.numbered_returns")
 def test_four_port_db9_pwm_common_return_is_quiet_in_verify_and_ci_with_empty_contract(
     synthetic_project: Path,
 ) -> None:
