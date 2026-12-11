@@ -743,7 +743,9 @@ standalone parity work when it closes a demonstrated feature regression.
   was detached from the scan or whose retained netlist changed afterward. This
   hardens evidence provenance without changing either default-REVIEW heuristic.
   The check remains limited to schematic netlist assignments and does not
-  establish an approved pinout, PCB copper path, or physical continuity.
+  establish an approved pinout, PCB copper path, or physical continuity. Both
+  hosted rule-tag acceptances passed, including the installed-wheel check against
+  a separate public project checkout.
 - **LINT-377 complete — Gate generic DB9 peer-return reviews through verify and
   CI (2026-12-10):** Empty authored expectations retain the generic pin 7/9
   divergence reviews through both project gates, while the common-return
@@ -21122,7 +21124,10 @@ acceptance threads while new lint features proceed:
   evidence, architecture, catalog-fixture, peer, and CLI/MCP parity selection
   passed 43 tests with 4 deselected. The DB9 native fault/control pair passed
   separately on both pinned KiCad versions. Focused Pyright, Ruff, rumdl,
-  catalog JSON parsing, and `git diff --check` passed.
+  catalog JSON parsing, and `git diff --check` passed. Hosted acceptance passed
+  for `v0.5.3rc1155` (outlier, run `48727364664`) and `v0.5.3rc1156`
+  (divergence, run `48727364951`), including native fixture and external
+  installed-wheel checks.
 
 #### LINT-377 — Gate generic DB9 peer-return reviews through verify and CI
 
