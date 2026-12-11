@@ -22100,7 +22100,10 @@ acceptance threads while new lint features proceed:
   10.0.5. Its first attempt exposed two already-emitted return-label stages
   missing from the expected-stage set; the registry now includes the AVSS/
   DVSS fault and VGND/COM control, and the complete two-version rerun passed.
-  Hosted tagged acceptance remains pending.
+  Hosted tagged acceptance passed on `v0.5.3rc1188` (run `48854161066`),
+  including focused rule scope and the installed-wheel rehearsal against the
+  separate public template checkout. Package and preview jobs were skipped
+  under prerelease policy.
 
 ## Completion and release gate
 
