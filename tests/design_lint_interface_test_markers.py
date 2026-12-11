@@ -256,6 +256,7 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_spi_shared_chip_select_native_fixture_lane.py",
         "tests/test_spi_shared_data_outputs.py",
         "tests/test_spi_shared_data_outputs_native_fixture_lane.py",
+        "tests/test_design_lint_mcp_parity_spi_same_net.py",
         "tests/test_spi_clock_control_same_net.py",
         "tests/test_spi_clock_control_same_net_native_fixture_lane.py",
         "tests/test_spi_clock_chip_select_same_net.py",

@@ -30,6 +30,18 @@ PREDICATES = {
         "spi_clock_chip_select_same_net_candidates",
         "bus.spi_clock_chip_select_same_net",
     ),
+    "spi_shared_chip_select.py": (
+        "spi_chip_select_inputs_share_net_candidates",
+        "bus.spi_chip_select_inputs_share_net",
+    ),
+    "spi_shared_data_outputs.py": (
+        "spi_data_outputs_share_net_candidates",
+        "bus.spi_data_outputs_share_net",
+    ),
+}
+SOURCE_TYPES = {
+    "bus.spi_chip_select_inputs_share_net": "SpiSharedChipSelectInputsEvidence",
+    "bus.spi_data_outputs_share_net": "SpiSharedDataOutputsEvidence",
 }
 
 
@@ -48,6 +60,8 @@ def test_spi_same_net_source_owner_has_three_explicit_variants() -> None:
         "SpiDataRolesSameNetEvidence",
         "SpiClockDataSameNetEvidence",
         "SpiClockSelectSameNetEvidence",
+        "SpiSharedChipSelectInputsEvidence",
+        "SpiSharedDataOutputsEvidence",
         "SpiSameNetCandidate",
     }
 
@@ -75,3 +89,11 @@ def test_spi_same_net_predicates_delegate_projection_and_catalog_routes_to_owner
         rule = rules[rule_id]
         assert rule.implementation_owner == f"kicad_tooling/hwrepo/{filename}#{predicate_name}"
         assert f"kicad_tooling/hwrepo/{OWNER}#SpiSameNetCandidate" in rule.implementation_refs
+        if rule_id in SOURCE_TYPES:
+            assert (
+                f"kicad_tooling/hwrepo/{OWNER}#{SOURCE_TYPES[rule_id]}" in rule.implementation_refs
+            )
+            assert (
+                f"kicad_tooling/hwrepo/{OWNER}#project_spi_same_net_evidence"
+                in rule.implementation_refs
+            )

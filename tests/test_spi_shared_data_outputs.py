@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintIgnore, DesignLintRuleOverride
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_spi_same_net_candidate_evidence import (
+    SpiSameNetCandidate,
+    SpiSharedDataOutputsEvidence,
+    project_spi_same_net_evidence,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.spi_participants import is_spi_data_output_function
 from kicad_tooling.hwrepo.spi_shared_data_outputs import spi_data_outputs_share_net_candidates
@@ -39,6 +46,10 @@ def _findings(report):
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_multiple_fitted_spi_data_outputs_on_one_net_are_reviewed() -> None:
     netlist = spi_shared_data_output_netlist()
+    candidate = spi_data_outputs_share_net_candidates(netlist)[0]
+    assert isinstance(candidate, SpiSameNetCandidate)
+    assert isinstance(candidate.source_evidence, SpiSharedDataOutputsEvidence)
+    assert candidate.source_evidence.observed is netlist
     finding = _findings(_report(netlist))[0]
 
     assert finding.subject == "U2, U3: SPI data-output pins share SPI_MISO"
@@ -59,6 +70,26 @@ def test_multiple_fitted_spi_data_outputs_on_one_net_are_reviewed() -> None:
     )
     assert _findings(default)[0].mode == "off"
     assert _findings(default)[0].disposition == "RULE_OFF"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_source_record_and_projection_reject_detached_report_fields() -> None:
+    candidate = spi_data_outputs_share_net_candidates(spi_shared_data_output_netlist())[0]
+
+    with pytest.raises(ValueError, match="current native role assignments"):
+        replace(candidate.source_evidence, net="SPI_MISO_ALT")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("SPI_MISO_ALT",)})
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_source_projection_rejects_mutated_netlist_after_capture() -> None:
+    candidate = spi_data_outputs_share_net_candidates(spi_shared_data_output_netlist())[0]
+    source = candidate.source_evidence
+    source.observed.nets["SPI_MISO"] = ("U1.1", "U2.1")  # pyright: ignore[reportIndexIssue]
+
+    with pytest.raises(ValueError, match="stale against the source netlist"):
+        project_spi_same_net_evidence(source)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

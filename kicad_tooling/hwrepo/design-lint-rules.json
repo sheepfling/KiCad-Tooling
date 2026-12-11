@@ -7908,6 +7908,8 @@
       ],
       "fault_fixtures": [
         "tests.test_spi_shared_chip_select.test_multiple_fitted_device_select_inputs_on_one_net_are_reviewed",
+        "tests.test_spi_shared_chip_select.test_source_projection_rejects_mutated_netlist_after_capture",
+        "tests.test_design_lint_mcp_parity_spi_same_net.test_spi_shared_chip_select_review_cli_mcp_parity",
         "tests.test_spi_shared_chip_select_native_fixture_lane.test_native_spi_shared_chip_select_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
@@ -7926,6 +7928,9 @@
         "kicad_tooling/hwrepo/spi_shared_chip_select.py#spi_chip_select_inputs_share_net_candidates",
         "kicad_tooling/hwrepo/spi_participants.py#is_spi_chip_select_function",
         "kicad_tooling/hwrepo/spi_participants.py#is_spi_ic_reference",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#SpiSharedChipSelectInputsEvidence",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#SpiSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#project_spi_same_net_evidence",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
@@ -7950,6 +7955,8 @@
       ],
       "fault_fixtures": [
         "tests.test_spi_shared_data_outputs.test_multiple_fitted_spi_data_outputs_on_one_net_are_reviewed",
+        "tests.test_spi_shared_data_outputs.test_source_projection_rejects_mutated_netlist_after_capture",
+        "tests.test_design_lint_mcp_parity_spi_same_net.test_spi_shared_data_output_review_cli_mcp_parity",
         "tests.test_spi_shared_data_outputs_native_fixture_lane.test_native_spi_shared_data_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
@@ -7967,6 +7974,9 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/spi_shared_data_outputs.py#spi_data_outputs_share_net_candidates",
         "kicad_tooling/hwrepo/spi_participants.py#is_spi_data_output_function",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#SpiSharedDataOutputsEvidence",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#SpiSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_spi_same_net_candidate_evidence.py#project_spi_same_net_evidence",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
@@ -11,6 +13,11 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
     DesignLintRuleOverride,
 )
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_spi_same_net_candidate_evidence import (
+    SpiSameNetCandidate,
+    SpiSharedChipSelectInputsEvidence,
+    project_spi_same_net_evidence,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.spi_participants import (
     is_spi_chip_select_function,
@@ -48,6 +55,10 @@ def _findings(report) -> tuple[DesignLintFinding, ...]:
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_multiple_fitted_device_select_inputs_on_one_net_are_reviewed() -> None:
     netlist = spi_shared_chip_select_netlist()
+    candidate = spi_chip_select_inputs_share_net_candidates(netlist)[0]
+    assert isinstance(candidate, SpiSameNetCandidate)
+    assert isinstance(candidate.source_evidence, SpiSharedChipSelectInputsEvidence)
+    assert candidate.source_evidence.observed is netlist
     finding = _findings(_report(netlist))[0]
 
     assert finding.subject == "U2, U3: SPI chip-select inputs share SPI_CS0"
@@ -68,6 +79,26 @@ def test_multiple_fitted_device_select_inputs_on_one_net_are_reviewed() -> None:
     )
     assert _findings(default)[0].mode == "off"
     assert _findings(default)[0].disposition == "RULE_OFF"
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_source_record_and_projection_reject_detached_report_fields() -> None:
+    candidate = spi_chip_select_inputs_share_net_candidates(spi_shared_chip_select_netlist())[0]
+
+    with pytest.raises(ValueError, match="current native role assignments"):
+        replace(candidate.source_evidence, net="SPI_CS1")
+    with pytest.raises(ValueError, match="typed source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("SPI_CS1",)})
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_source_projection_rejects_mutated_netlist_after_capture() -> None:
+    candidate = spi_chip_select_inputs_share_net_candidates(spi_shared_chip_select_netlist())[0]
+    source = candidate.source_evidence
+    source.observed.nets["SPI_CS0"] = ("U2.1",)  # pyright: ignore[reportIndexIssue]
+
+    with pytest.raises(ValueError, match="stale against the source netlist"):
+        project_spi_same_net_evidence(source)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -153,6 +184,23 @@ def test_unfitted_ambiguous_unsupported_and_non_ic_endpoints_are_skipped() -> No
         assert spi_chip_select_inputs_share_net_candidates(unsupported) == ()
     assert spi_chip_select_inputs_share_net_candidates(two_selects_on_one_component) == ()
     assert spi_chip_select_inputs_share_net_candidates(connectors) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_uninventoried_pin_does_not_change_the_qualified_net_spelling() -> None:
+    source = spi_shared_chip_select_netlist()
+    extra_pin = source.model_copy(
+        update={
+            "nets": {**source.nets, "spi_cs0": ("U2.2",)},
+            "pin_functions": {**source.pin_functions, "U2.2": "NSS"},
+            "pin_electrical_types": {**source.pin_electrical_types, "U2.2": "input"},
+        }
+    )
+
+    candidate = spi_chip_select_inputs_share_net_candidates(extra_pin)[0]
+
+    assert candidate.evidence["net"] == ("SPI_CS0",)
+    assert candidate.evidence["pins"] == ("U2.1", "U3.1")
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

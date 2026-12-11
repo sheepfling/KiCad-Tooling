@@ -736,6 +736,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-379 in progress — Bind SPI shared-net evidence to its captured
+  netlist:** The active shared chip-select and shared data-output candidates
+  retain the complete normalized netlist snapshot and reject projection after
+  that mutable source object changes. Dedicated CLI/MCP parity cases now cover
+  both rules. This hardens evidence and surface consistency without changing
+  either predicate or its default-off policy.
 - **LINT-378 complete — Bind connector peer-pin candidates to their captured
   native netlist scan (2026-12-11):** The peer outlier and divergence evidence
   now carries the exact normalized `NetlistContract`, authored peer scopes, and
@@ -21089,6 +21095,39 @@ acceptance threads while new lint features proceed:
   passed 12 tests; package asset coverage passed 58; Ruff and strict Pyright
   passed. Exact native fault/control exports passed both pinned versions (2
   tests). Hosted tag acceptance passed on `v0.5.3rc1153` (run `48720489452`).
+
+#### LINT-379 — Bind SPI shared-net findings to their captured netlist
+
+- **Priority and status:** P1 source-evidence and parity hardening for the
+  active default-off `bus.spi_chip_select_inputs_share_net` and
+  `bus.spi_data_outputs_share_net` rules. Predicates and policy are unchanged.
+- **Gap:** The typed candidate retained a mutable `NetlistContract`. If its
+  assignments changed after capture, the already-projected report fields could
+  outlive the source that justified them. Neither rule had a dedicated CLI/MCP
+  parity regression.
+- **Change:** Each shared-net evidence record captures the complete normalized
+  netlist serialization during validation and checks that snapshot before
+  report projection. Dedicated CLI/MCP fault cases now compare both surfaces
+  for each rule. The existing common candidate owner remains below the 500-line
+  architecture limit.
+- **Fault and controls:** Synthetic mutation-after-capture tests require stale
+  evidence to be rejected. Existing separate-net, single-device, incomplete,
+  ambiguous, return-like, DNP, and two-native-output controls remain in their
+  focused rule suites. Digest-pinned native fixtures repeat each fault and
+  control on KiCad 10.0.0 and 10.0.5.
+- **Evidence boundary:** The snapshot binds the candidate to the normalized
+  schematic netlist object. Function aliases and electrical types do not prove
+  SPI membership, firmware mode, device behavior, board copper, or required
+  topology. Both rules remain default-off review prompts.
+- **Selection:** Separate single-rule tag gates declare
+  `Native-Fixture: KICAD_RUN_NATIVE_SPI_SHARED_CHIP_SELECT_FIXTURES` and
+  `Native-Fixture: KICAD_RUN_NATIVE_SPI_SHARED_DATA_OUTPUT_FIXTURES` for their
+  respective rules.
+- **Verification (local, 2026-12-11):** The focused SPI, source-evidence,
+  architecture, fixture-catalog, reachability, CLI/MCP parity, and marker
+  selection passed 35 tests. Digest-pinned Docker fault/control lanes passed
+  both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
+  Ruff, and module-size checks passed.
 
 #### LINT-378 — Bind connector peer-pin candidates to their captured netlist scan
 
