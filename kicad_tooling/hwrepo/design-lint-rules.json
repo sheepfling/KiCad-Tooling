@@ -8910,16 +8910,17 @@
       "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "At least two distinct populated net names contain a recognized return token, are not already included in a numbered-return group, and have no attached exported symbol pin function that identifies a return. Recognized ground names include one-letter suffixes such as GNDA, GNDD, VSSA, and VSSD; the bounded RET token is also recognized.",
+      "predicate": "At least two distinct populated net names contain a recognized return token, are not already included in a numbered-return group, and have no attached exported symbol pin function that identifies a return. Recognized ground names include AVSS, DVSS, and one-letter suffixes such as GNDA, GNDD, VSSA, and VSSD; the bounded RET token is also recognized.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "Net-label text does not establish that domains must be connected, bonded, or isolated; the finding only prompts review.",
-        "Only documented return tokens and native pin-function text are recognized; a one-letter suffix extends GND or VSS (for example GNDA, GNDD, VSSA, or VSSD). Longer labels such as GNDAUDIO or VSSAUDIO and multi-letter stems such as VSSIO are not matched by the suffix form. RET is matched as a bounded token, so RESET is not a match. Unrelated labels, missing symbol metadata, or an attached pin with a recognized return function can suppress this candidate.",
+        "Only documented return tokens and native pin-function text are recognized; AVSS and DVSS are bounded tokens, while a one-letter suffix extends GND or VSS (for example GNDA, GNDD, VSSA, or VSSD). Longer labels such as AVSSIO, GNDAUDIO, or VSSAUDIO and multi-letter stems such as VSSIO are not matched by the suffix form. Name-only VGND and bare COM labels are not return tokens. RET is matched as a bounded token, so RESET is not a match. Unrelated labels, missing symbol metadata, or an attached pin with a recognized return function can suppress this candidate.",
         "The rule does not inspect PCB copper, off-board wiring, connector datasheets, or physical continuity."
       ],
       "fault_fixtures": [
+        "tests.test_design_lint_return_label_groups.test_avss_and_dvss_labels_without_named_pin_roles_request_review",
         "tests.test_design_lint_return_label_groups.test_unindexed_return_labels_include_exact_evidence_and_review_question",
         "tests.test_return_net_lint.test_letter_suffixed_ground_nets_without_return_pin_roles_request_review",
         "tests.test_return_net_lint.test_unindexed_ret_labels_request_review_without_return_pin_roles",
@@ -8927,6 +8928,7 @@
         "tests.test_numbered_return_native_fixture_lane.test_native_ret_return_label_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_design_lint_return_label_groups.test_virtual_ground_common_and_extended_avss_dvss_names_are_controls",
         "tests.test_design_lint_return_label_groups.test_native_return_pin_roles_suppress_unroled_label_hint",
         "tests.test_return_net_lint.test_explicit_return_pin_functions_suppress_letter_suffix_prompt",
         "tests.test_return_net_lint.test_common_ret_and_reset_labels_are_valid_controls",

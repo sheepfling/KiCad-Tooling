@@ -122,6 +122,27 @@ def verify_ret_return_label_cases(ctx: ConnectorReturnFixtureContext) -> None:
     ):
         raise ValueError("Native unindexed RET labels lost their exact return-label review")
 
+    avss_dvss = ctx.reports["avss-dvss-fault", "first"]
+    avss_dvss_findings = [
+        finding
+        for finding in avss_dvss.findings
+        if finding.rule_id == "net.return_labels_without_pin_roles"
+    ]
+    avss_dvss_evidence = {
+        name: pins for finding in avss_dvss_findings for name, pins in finding.evidence.items()
+    }
+    if (
+        avss_dvss.status != "REVIEW"
+        or avss_dvss_evidence != {"AVSS": ("J1.7", "J1.9"), "DVSS": ("J2.7", "J2.9")}
+        or any(finding.rule_id == "net.numbered_returns" for finding in avss_dvss.findings)
+    ):
+        raise ValueError("Native AVSS/DVSS labels lost exact unindexed return-label review")
+
+    virtual_ground_control = ctx.reports["virtual-ground-com-control", "first"]
+    return_rules = {"net.numbered_returns", "net.return_labels_without_pin_roles"}
+    if return_rules & {finding.rule_id for finding in virtual_ground_control.findings}:
+        raise ValueError("Native VGND/COM name-only control raised return-label review")
+
     control = ctx.reports["ret-control", "first"]
     return_rules = {"net.numbered_returns", "net.return_labels_without_pin_roles"}
     expected_common_pins = {f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)}

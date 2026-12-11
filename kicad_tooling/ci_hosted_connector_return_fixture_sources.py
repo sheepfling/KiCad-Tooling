@@ -42,6 +42,9 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "four-port-db9-returns/numeric-function-neutral-control.kicad_sch",
         "ret-numbered-fault": fixture_root / "four-port-db9-returns/ret-numbered-fault.kicad_sch",
         "ret-unindexed-fault": fixture_root / "four-port-db9-returns/ret-unindexed-fault.kicad_sch",
+        "avss-dvss-fault": fixture_root / "four-port-db9-returns/avss-dvss-fault.kicad_sch",
+        "virtual-ground-com-control": fixture_root
+        / "four-port-db9-returns/virtual-ground-com-control.kicad_sch",
         "ret-control": fixture_root / "four-port-db9-returns/ret-control.kicad_sch",
         "vss-control": fixture_root / "four-port-db9-returns/vss-control.kicad_sch",
         "peer-power-fault": fixture_root / "generic-peer-power-pin/fault.kicad_sch",
@@ -301,6 +304,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "four-db9-neutral-control": "49e3bca48e79e4b46ce4eba8298026b5c730fca56b119a3ec407dfaafbcf54cd",
         "ret-numbered-fault": "6633ad46ad3084141df7e82232cb0bb38f8f374bd2262ee980b4a7866b77de92",
         "ret-unindexed-fault": "2f3dfe64f45cded7cc24f921882ce6ba472d30f7d6a49a8ebb20d4fbca7e1fc7",
+        "avss-dvss-fault": "d940d010b06c87b840c51d9df02fff953f1add2d4c2e84df2a55e8e196588c87",
+        "virtual-ground-com-control": "98ddc22303c17d336037955c9f8aeab295d1499543dc572021dd4657f9a47063",
         "ret-control": "7fb0e168dcf55270162327d4480c3dec21dac3c5c80cfc4fe9d3a7f3c3d70efa",
         "vss-control": "436eaa0d1379af45404e5633640bbc080352719c9db58246f7616f8c1f860b38",
         "peer-power-fault": "4e2382aede1643770a466a9c902b1e960f8a8ab0d1bc676a03db33dfe6e582a8",

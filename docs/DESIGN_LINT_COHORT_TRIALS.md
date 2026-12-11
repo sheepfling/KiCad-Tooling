@@ -2486,7 +2486,7 @@ for dispositions and timing; leave unmeasured values unstated.
   A source pin whose native electrical type is `power_out` provides a useful
   deterministic reason to ask a reviewer whether that label means reference
   or generated rail. It still cannot resolve electrical potential.
-- **Local response:** LINT-364 adds the configurable
+- **Local response for LINT-364:** It adds the configurable
   `power.return_like_net_has_native_power_output` REVIEW. The predicate keeps
   exact netlist pin type, assignment, and physical pin inventory evidence. It
   leaves the rail-name recognizer unchanged and does not infer a required
@@ -2501,6 +2501,16 @@ for dispositions and timing; leave unmeasured values unstated.
   the same typed report. These results establish synthetic predicate behavior
   and bounded export compatibility, not cohort precision or approved-board
   reviewer value.
+- **Additional bounded classifier gap (2026-12-11):** The same release
+  identifies `AVSS` and `DVSS` as ground-like labels, distinguishes virtual
+  `VGND`, and treats `COM` as ambiguous without a power-symbol context. The
+  local return-token recognizer previously omitted `AVSS` and `DVSS` while
+  correctly excluding name-only `VGND` and `COM`.
+- **Local response for LINT-398:** It adds only the bounded `AVSS`/`DVSS`
+  tokens to `net.return_labels_without_pin_roles`. Native synthetic
+  fault/control fixtures confirm that the split names produce exact REVIEW
+  evidence and that name-only `VGND`/`COM` remain quiet. No cohort code,
+  candidate package, or project source was copied.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 285 active rules. Each entry has a deterministic predicate, evidence

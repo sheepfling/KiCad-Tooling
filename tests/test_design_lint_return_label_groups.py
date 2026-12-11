@@ -73,6 +73,44 @@ def test_unindexed_return_labels_include_exact_evidence_and_review_question() ->
     assert "labels alone do not establish" in finding.message
 
 
+def test_avss_and_dvss_labels_without_named_pin_roles_request_review() -> None:
+    observed = NetlistContract(
+        components={},
+        nets={"AVSS": ("J1.7",), "DVSS": ("J2.7",)},
+        component_symbols={"J1": "Synthetic:AnalogPort", "J2": "Synthetic:DigitalPort"},
+        pin_functions={"J1.7": "7", "J2.7": "7"},
+    )
+
+    report = evaluate("synthetic-avss-dvss", coach(observed), DesignLintPolicy())
+    finding = _finding(report, UNINDEXED_RETURN_RULE)
+
+    assert report.status == "REVIEW"
+    assert finding.evidence == {"AVSS": ("J1.7",), "DVSS": ("J2.7",)}
+
+
+def test_virtual_ground_common_and_extended_avss_dvss_names_are_controls() -> None:
+    observed = NetlistContract(
+        components={},
+        nets={
+            "VGND": ("J1.7",),
+            "COM": ("J2.7",),
+            "AVSSIO": ("J3.7",),
+            "DVSSIO": ("J4.7",),
+        },
+        component_symbols={
+            "J1": "Synthetic:AnalogPort",
+            "J2": "Synthetic:RelayPort",
+            "J3": "Synthetic:ExtendedAnalogPort",
+            "J4": "Synthetic:ExtendedDigitalPort",
+        },
+        pin_functions={f"J{reference}.7": "7" for reference in range(1, 5)},
+    )
+
+    report = evaluate("synthetic-vgnd-com", coach(observed), DesignLintPolicy())
+
+    assert UNINDEXED_RETURN_RULE not in {item.rule_id for item in report.findings}
+
+
 def test_unindexed_return_ignore_is_exact_and_becomes_stale_after_source_change() -> None:
     source = _unindexed_returns()
     finding = _finding(

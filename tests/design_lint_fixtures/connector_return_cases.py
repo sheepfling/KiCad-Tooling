@@ -362,6 +362,28 @@ def ret_return_label_case_contracts() -> dict[str, NetlistContract]:
                 }
             }
         ),
+        "avss-dvss-fault": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "AVSS": ("J1.7", "J1.9"),
+                    "DVSS": ("J2.7", "J2.9"),
+                    "UNRELATED_C": ("J3.7", "J3.9"),
+                    "UNRELATED_D": ("J4.7", "J4.9"),
+                }
+            }
+        ),
+        "virtual-ground-com-control": neutral.model_copy(
+            update={
+                "nets": {
+                    **signal_nets,
+                    "VGND": ("J1.7", "J1.9"),
+                    "COM": ("J2.7", "J2.9"),
+                    "UNRELATED_C": ("J3.7", "J3.9"),
+                    "UNRELATED_D": ("J4.7", "J4.9"),
+                }
+            }
+        ),
         "ret-control": common.model_copy(
             update={
                 "nets": {

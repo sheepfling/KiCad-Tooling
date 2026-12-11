@@ -251,6 +251,16 @@ def test_native_ret_return_label_fault_and_control_are_focused_and_repeatable(
     assert unindexed["lint_status"] == "REVIEW"
     assert "net.return_labels_without_pin_roles" in unindexed["findings"].split(",")
     assert "net.numbered_returns" not in unindexed["findings"].split(",")
+    avss_dvss = results["connector-return-fixture/avss-dvss-fault"]
+    assert avss_dvss["status"] == "PASS"
+    assert avss_dvss["lint_status"] == "REVIEW"
+    assert "net.return_labels_without_pin_roles" in avss_dvss["findings"].split(",")
+    assert "net.numbered_returns" not in avss_dvss["findings"].split(",")
+    virtual_ground_control = results["connector-return-fixture/virtual-ground-com-control"]
+    assert virtual_ground_control["status"] == "PASS"
+    assert "net.return_labels_without_pin_roles" not in virtual_ground_control["findings"].split(
+        ","
+    )
     control = results["connector-return-fixture/ret-control"]
     vss_control = results["connector-return-fixture/vss-control"]
     assert control["status"] == "PASS"
@@ -261,7 +271,16 @@ def test_native_ret_return_label_fault_and_control_are_focused_and_repeatable(
     assert vss_control["status"] == "PASS"
     assert vss_control["lint_status"] == "PASS"
     assert vss_control["findings"] == "none"
-    for result in (compact_fault, compact_control, numbered, unindexed, control, vss_control):
+    for result in (
+        compact_fault,
+        compact_control,
+        numbered,
+        unindexed,
+        avss_dvss,
+        virtual_ground_control,
+        control,
+        vss_control,
+    ):
         assert result["kicad_version"] == version
         assert result["repeatable"] == "true"
         assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]

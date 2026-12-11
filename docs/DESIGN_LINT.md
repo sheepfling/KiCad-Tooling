@@ -1854,6 +1854,15 @@ stay outside that pattern. Synthetic tests cover valid compact and delimited
 identifiers, malformed-prefix controls, common-net controls, rule policy, and
 exact-version native export.
 
+The `net.return_labels_without_pin_roles` rule also recognizes bounded `AVSS`
+and `DVSS` labels when at least two distinct populated return-like nets lack
+attached native pin functions that name a return role. It emits a configurable
+`REVIEW` prompt with the exact net and pin membership. The separate labels do
+not establish whether the domains should be connected, bonded, or isolated.
+Name-only `VGND` and bare `COM` labels are explicit negative controls; a real
+project must use its authored connector and grounding requirements to state
+which relationship applies.
+
 The `mapped_check_runs` records distinguish an absent optional map
 (`NOT_CONFIGURED`) from a map comparison that ran and found no mismatch
 (`EVALUATED`, zero findings). The first slice covers the USB data-path, series

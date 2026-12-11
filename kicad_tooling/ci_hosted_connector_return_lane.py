@@ -139,6 +139,8 @@ def ret_return_label_fixture_lane(
             "cpu-numbered-control",
             "ret-numbered-fault",
             "ret-unindexed-fault",
+            "avss-dvss-fault",
+            "virtual-ground-com-control",
             "ret-control",
             "vss-control",
         ),

@@ -10,18 +10,20 @@ The other seven contacts are wired to matching `SIGNAL<n>` nets across all four
 connectors. This keeps the regression focused on the return contacts and avoids
 warnings caused by unrelated unassigned synthetic pins.
 
-| Fixture                          | Assignment                                                                                                      | Expected lint result                                            |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `fault.kicad_sch`                | J1–J4 pins 7/9 use `RETURN_PORT_n`                                                                              | `REVIEW` for repeated return functions and numbered return nets |
-| `control.kicad_sch`              | All J1–J4 pins 7/9 use `COMMON_RETURN`                                                                          | `PASS`                                                          |
-| `pwm-fault.kicad_sch`            | J1–J4 pins 7/9 use `0V PWM 1` through `0V PWM 4`                                                                | `REVIEW` for numbered return nets                               |
-| `pwm-control.kicad_sch`          | All J1–J4 pins 7/9 use `0V PWM`                                                                                 | `PASS`                                                          |
-| `cpu-numbered-fault.kicad_sch`   | J1–J4 pins 7/9 use `CPU1_GND` through `CPU4_GND`                                                                | `REVIEW` for a generic compact-prefix return family             |
-| `cpu-numbered-control.kicad_sch` | All J1–J4 pins 7/9 use `CPU_GND`                                                                                | `PASS`                                                          |
-| `ret-numbered-fault.kicad_sch`   | J1/J2 use `VSSA1`/`VSSA2`; J3/J4 use `PORT3_RET`/`PORT4_RET`; CAN, I2C, and SPI return labels are split by port | `REVIEW` with exact numbered-return evidence                    |
-| `ret-unindexed-fault.kicad_sch`  | J1/J2 use `RET_USB`/`RET_SERIAL`; J3/J4 use neutral labels                                                      | `REVIEW` for unindexed return-like labels                       |
-| `ret-control.kicad_sch`          | All J1–J4 pins 7/9 use one `RET` net with numeric pin functions                                                 | No numbered or unindexed RET-label finding                      |
-| `vss-control.kicad_sch`          | All J1–J4 pins 7/9 use one `VSSA` net with explicit `GND` pin roles                                             | `PASS`                                                          |
+| Fixture                                | Assignment                                                                                                      | Expected lint result                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `fault.kicad_sch`                      | J1–J4 pins 7/9 use `RETURN_PORT_n`                                                                              | `REVIEW` for repeated return functions and numbered return nets |
+| `control.kicad_sch`                    | All J1–J4 pins 7/9 use `COMMON_RETURN`                                                                          | `PASS`                                                          |
+| `pwm-fault.kicad_sch`                  | J1–J4 pins 7/9 use `0V PWM 1` through `0V PWM 4`                                                                | `REVIEW` for numbered return nets                               |
+| `pwm-control.kicad_sch`                | All J1–J4 pins 7/9 use `0V PWM`                                                                                 | `PASS`                                                          |
+| `cpu-numbered-fault.kicad_sch`         | J1–J4 pins 7/9 use `CPU1_GND` through `CPU4_GND`                                                                | `REVIEW` for a generic compact-prefix return family             |
+| `cpu-numbered-control.kicad_sch`       | All J1–J4 pins 7/9 use `CPU_GND`                                                                                | `PASS`                                                          |
+| `ret-numbered-fault.kicad_sch`         | J1/J2 use `VSSA1`/`VSSA2`; J3/J4 use `PORT3_RET`/`PORT4_RET`; CAN, I2C, and SPI return labels are split by port | `REVIEW` with exact numbered-return evidence                    |
+| `ret-unindexed-fault.kicad_sch`        | J1/J2 use `RET_USB`/`RET_SERIAL`; J3/J4 use neutral labels                                                      | `REVIEW` for unindexed return-like labels                       |
+| `avss-dvss-fault.kicad_sch`            | J1/J2 pins 7/9 use separate `AVSS`/`DVSS`; other contacts keep neutral labels                                   | `REVIEW` with exact unindexed return-label evidence             |
+| `virtual-ground-com-control.kicad_sch` | J1/J2 pins 7/9 use name-only `VGND`/`COM`; other contacts keep neutral labels                                   | No return-label finding                                         |
+| `ret-control.kicad_sch`                | All J1–J4 pins 7/9 use one `RET` net with numeric pin functions                                                 | No numbered or unindexed RET-label finding                      |
+| `vss-control.kicad_sch`                | All J1–J4 pins 7/9 use one `VSSA` net with explicit `GND` pin roles                                             | `PASS`                                                          |
 
 The PWM-named pair is a tooling-owned synthetic reproduction of the supplied
 name pattern. It checks that native KiCad export preserves the spaces and
@@ -43,7 +45,7 @@ synthetic values.
 
 ## Bounded return-label native fault and control coverage
 
-The source-hash-pinned native lane also covers six synthetic return-label
+The source-hash-pinned native lane also covers eight synthetic return-label
 cases. The compact-prefix fault exercises `CPU1_GND` through `CPU4_GND` beside
 the common `CPU_GND` control. The numbered fault exercises
 `VSSA1`/`VSSA2`, `PORT3_RET`/`PORT4_RET`,
@@ -51,7 +53,10 @@ the common `CPU_GND` control. The numbered fault exercises
 produce exact numbered-return evidence for each split family. The
 unindexed fault assigns `RET_USB` and `RET_SERIAL` to separate connector return
 pairs while leaving two neutral-label pairs as controls; it must produce the
-unindexed return-label review without a numbered-return finding. The common
+unindexed return-label review without a numbered-return finding. The AVSS/DVSS
+fault exercises those exact bounded tokens on separate return pairs. The
+VGND/COM control keeps virtual-ground and ambiguous-common labels out of the
+name-only return classifier. The common
 `RET` and `VSSA` controls each place all eight contacts on one net and must
 produce neither return-label finding. The `RET` control has numeric pin
 functions and may leave connector-role coverage open; the `VSSA` control has

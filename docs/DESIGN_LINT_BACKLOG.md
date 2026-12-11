@@ -736,6 +736,10 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-398 in progress — Recognize bounded AVSS and DVSS return labels:**
+  Extend the existing default-REVIEW return-label group heuristic based on a
+  cohort release note. Keep `VGND` and bare `COM` as explicit name-only
+  controls; validate synthetic and exact-version native exports.
 - **LINT-397 complete (2026-12-11) — Make design-lint policy states
   explicit:** Document who owns rule maturity, project overrides, evidence
   availability, finding disposition, report status, and reconciliation, then
@@ -21458,6 +21462,48 @@ acceptance threads while new lint features proceed:
   lane. Hosted acceptance passed on `v0.5.3rc1176` (run `48781273067`), including
   the focused rule gate and installed-wheel rehearsal against a separate project
   checkout.
+
+#### LINT-398 — Recognize bounded AVSS and DVSS return labels
+
+- **Priority and status:** P1 cohort-derived coverage extension to the active
+  `net.return_labels_without_pin_roles` review rule; implementation and local
+  native verification complete. Hosted acceptance is pending.
+- **Cohort input:** The [kicad-happy v3.0.2 release notes][happy-v302-release]
+  identify `AVSS` and `DVSS` as ground-like labels, distinguish virtual
+  `VGND`, and describe `COM` as ambiguous without power-symbol context. This
+  contributed a bounded vocabulary question; no cohort code or project source
+  is part of this change.
+- **Gap and change:** The existing token matcher recognized `AGND`, `DGND`,
+  `PGND`, and VSS variants but omitted bounded `AVSS` and `DVSS`. Add those two
+  explicit tokens to the existing return-label grouping predicate. Two or
+  more populated return-like nets without native pin functions that name a
+  return role produce the existing configurable default `REVIEW` finding.
+- **Controls and limits:** Synthetic and native controls keep name-only
+  `VGND` and bare `COM` outside the return classifier. This rule does not
+  equate AVSS/DVSS with 0 V, require them to share a net, decide if they are
+  bonded or isolated, infer power-symbol semantics, or prove PCB copper or
+  physical continuity. Projects state required topology in authored
+  connector and grounding contracts.
+- **Fixtures and source boundary:** Tooling-owned synthetic netlist cases and
+  separate synthetic DB9 schematics cover the AVSS/DVSS fault and VGND/COM
+  negative control. The native source files are hash-pinned and exported twice
+  with the repository's digest-pinned KiCad Docker images for exact versions
+  10.0.0 and 10.0.5.
+- **Selection:** Run the deterministic service tests in
+  `tests/test_design_lint_return_label_groups.py` with
+  `-m 'design_lint and return_path_lint'`. For native coverage, select
+  `tests/test_numbered_return_native_fixture_lane.py` with
+  `-m 'design_lint and native_kicad'` and
+  `-k native_ret_return_label_fault_and_control_are_focused_and_repeatable`,
+  after setting `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The focused return-label suite
+  passed 13 tests; catalog, fixture-reachability, and native-rule-registry
+  checks passed 19 tests. The fixture-lane orchestration selection passed 2
+  tests with 4 exact-native cases skipped as expected when its switch was
+  unset. The source-hashed Docker native lane then passed 2 tests on KiCad
+  10.0.0 and 10.0.5, including repeated normalized-netlist equality. Ruff
+  checks passed. Hosted acceptance and the installed-wheel rehearsal remain
+  pending.
 
 #### LINT-397 — Make design-lint policy states explicit
 
