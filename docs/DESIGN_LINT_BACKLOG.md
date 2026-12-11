@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-382 complete (2026-12-11) — Bind generic footprint-peer open-outlier
+  findings to their exact native scan:** The active default-REVIEW rule now
+  uses the same source-bound scan evidence as generic assignment divergence.
+  It requires exact finding membership and rejects stale projection without changing the
+  heuristic predicate.
 - **LINT-381 complete (2026-12-11) — Bind footprint-peer divergence findings to the exact
   native scan:** The generic contact-divergence candidate now retains its
   source scan, including the normalized netlist and frozen comparison scopes.
@@ -21142,6 +21147,48 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-382 — Bind generic footprint-peer open-outlier findings to their exact native scan
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  default-REVIEW `connector.footprint_peer_pin_open_outlier` heuristic. Its
+  predicate, evidence fields, and policy are unchanged. The shared source record
+  also retains divergence coverage from LINT-381.
+- **Gap:** An open-outlier candidate retained frozen pin assignments but not
+  the exact native scan that produced it. A detached finding or later mutation
+  of the normalized netlist could therefore pass through candidate projection.
+- **Change:** The typed scan evidence now accepts the exact generic divergence
+  or open-outlier record, verifies identity membership in the corresponding
+  scan results, checks the captured netlist snapshot, and projects report
+  fields from the finding. Open-outlier candidate construction requires this
+  scan evidence.
+- **Fault and controls:** Synthetic tests retain an open contact on exactly one
+  peer, reject a cloned finding and edited candidate evidence, and reject
+  projection after source mutation. Existing shared-assignment, named-pin,
+  incomplete-inventory, ambiguous, unanchored, DNP, PART_ID, and all-open
+  controls remain covered.
+- **Evidence boundary:** Similar footprint, value, pin inventory, and function
+  remain review clues. They do not prove the open contact is a power or return
+  pin or that it must connect. The finding binds to a schematic netlist scan;
+  it does not establish an approved pinout, PCB copper, off-board wiring, or
+  physical continuity.
+- **Selection:** Run the open-outlier source/scanner/parity slice with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_connector_footprint_peer_candidate_evidence.py
+  tests/test_connector_footprint_peer_open.py
+  tests/test_connector_footprint_peer_parity.py
+  -m 'design_lint_rule(rule_id="connector.footprint_peer_pin_open_outlier")'`.
+  Run the ownership and module-size guard separately with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_design_lint_architecture_connector_footprint_peer_source_evidence.py`.
+  Exact native connector fixtures use `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Verification:** The open-outlier source/scanner/CLI-MCP parity selector
+  passed 8 tests (11 deselected); the divergence selector passed 7 tests (11
+  deselected). The ownership and module-size guard passed 2 tests, catalog
+  fixture reachability passed 289, and marker/collection architecture passed
+  15. Ruff and strict package Pyright passed (0 errors, warnings, or
+  informations). The digest-pinned Docker native fault/control selector passed
+  2 tests on KiCad 10.0.0 and 10.0.5. Hosted tag acceptance is pending.
 
 #### LINT-381 — Bind footprint-peer divergence findings to their exact native scan
 

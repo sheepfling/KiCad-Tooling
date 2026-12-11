@@ -112,7 +112,7 @@ def connector_footprint_peer_pin_candidates(
         peer_assignment_groups,
     )
     divergence_candidates = tuple(
-        ConnectorFootprintPeerPinCandidate.from_divergence_scan(
+        ConnectorFootprintPeerPinCandidate.from_scan(
             scan,
             item,
             subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
@@ -173,7 +173,8 @@ def _footprint_peer_pin_open_candidates(
 ) -> tuple[Candidate, ...]:
     """Review generic pin contacts left open on a subset of footprint peers."""
     return tuple(
-        ConnectorFootprintPeerPinCandidate.from_source_evidence(
+        ConnectorFootprintPeerPinCandidate.from_scan(
+            scan,
             item,
             subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
             message=(

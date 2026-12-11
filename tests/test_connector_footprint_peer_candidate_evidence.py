@@ -20,12 +20,16 @@ from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
 )
 from kicad_tooling.hwrepo.design_lint_connector_footprint_candidate_evidence import (
     ConnectorFootprintPeerPinCandidate,
-    ConnectorFootprintPeerPinDivergenceScanEvidence,
-    project_connector_footprint_peer_pin_divergence_scan_evidence,
+    ConnectorFootprintPeerPinScanEvidence,
     project_connector_footprint_peer_pin_evidence,
+    project_connector_footprint_peer_pin_scan_evidence,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
-from tests.connector_footprint_peer_support import FOOTPRINT_PEER_RULE_ID, peer_netlist
+from tests.connector_footprint_peer_support import (
+    FOOTPRINT_OPEN_RULE_ID,
+    FOOTPRINT_PEER_RULE_ID,
+    peer_netlist,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
 
@@ -102,7 +106,7 @@ def test_divergence_candidate_retains_exact_scan_and_rejects_source_drift() -> N
     observed = peer_netlist()
     scan = scan_connector_footprint_peer_pin_assignments(observed)
     source = scan.divergences[0]
-    candidate = ConnectorFootprintPeerPinCandidate.from_divergence_scan(
+    candidate = ConnectorFootprintPeerPinCandidate.from_scan(
         scan,
         source,
         subject="Synthetic connector [Synthetic:Connector_2x1] pin 2",
@@ -128,11 +132,45 @@ def test_divergence_candidate_retains_exact_scan_and_rejects_source_drift() -> N
 
     detached = replace(source)
     with pytest.raises(ValueError, match="exact source scan"):
-        ConnectorFootprintPeerPinDivergenceScanEvidence(scan, detached)
+        ConnectorFootprintPeerPinScanEvidence(scan, detached)
 
     observed.nets["DATA_A"] = ()  # pyright: ignore[reportIndexIssue]
     with pytest.raises(ValueError, match="stale against its source netlist"):
-        project_connector_footprint_peer_pin_divergence_scan_evidence(candidate.scan_evidence)
+        project_connector_footprint_peer_pin_scan_evidence(candidate.scan_evidence)
+
+
+@pytest.mark.design_lint_rule(rule_id=FOOTPRINT_OPEN_RULE_ID)
+def test_open_outlier_candidate_retains_exact_scan_and_rejects_source_drift() -> None:
+    observed = peer_netlist(assignments=(("GND", "GND"), ("DATA_A", None)))
+    scan = scan_connector_footprint_peer_pin_assignments(observed)
+    finding = scan.open_outliers[0]
+    candidate = ConnectorFootprintPeerPinCandidate.from_scan(
+        scan,
+        finding,
+        subject="Synthetic connector [Synthetic:Connector_2x1] pin 2",
+        message="Review the approved pinout.",
+    )
+
+    assert candidate.source_evidence is finding
+    assert candidate.scan_evidence is not None
+    assert candidate.scan_evidence.scan is scan
+    assert candidate.rule_id == FOOTPRINT_OPEN_RULE_ID
+    assert candidate.evidence["open_pins"] == ("J2.2",)
+
+    with pytest.raises(ValueError, match="exact source scan"):
+        ConnectorFootprintPeerPinCandidate.from_source_evidence(
+            finding,
+            subject="Synthetic connector [Synthetic:Connector_2x1] pin 2",
+            message="Review the approved pinout.",
+        )
+
+    detached = replace(finding)
+    with pytest.raises(ValueError, match="exact source scan"):
+        ConnectorFootprintPeerPinScanEvidence(scan, detached)
+
+    observed.nets["DATA_A"] = ()  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_connector_footprint_peer_pin_scan_evidence(candidate.scan_evidence)
 
 
 @pytest.mark.parametrize(
