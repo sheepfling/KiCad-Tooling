@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
@@ -12,6 +14,11 @@ from kicad_tooling.hwrepo.design_lint_finding_models import (
 )
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from kicad_tooling.hwrepo.design_lint_usb_data_same_net_candidate_evidence import (
+    UsbDataSameNetCandidate,
+    UsbDataSameNetFindingEvidence,
+    project_usb_data_same_net_evidence,
+)
 from kicad_tooling.hwrepo.models import NetlistContract
 from kicad_tooling.hwrepo.usb_data_same_net import (
     RULE_ID,
@@ -69,6 +76,36 @@ def test_usb_data_pins_on_same_net_are_reviewed_and_separate_lines_are_control()
         "net": ("USB_SHARED",),
     }
     assert not _findings(usb_data_same_net_netlist(shared=False))
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_retains_current_source_and_rejects_projection_or_source_drift() -> None:
+    source = usb_data_same_net_netlist()
+    candidate = usb_data_same_net_candidates(source)[0]
+
+    assert isinstance(candidate, UsbDataSameNetCandidate)
+    assert candidate.source_evidence.observed is source
+    assert (
+        project_usb_data_same_net_evidence(candidate.source_evidence).evidence == candidate.evidence
+    )
+
+    with pytest.raises(ValueError, match="source projection"):
+        replace(candidate, evidence={**candidate.evidence, "net": ("USB_OTHER",)})
+
+    changed_source = source.model_copy(update={"nets": {"USB_OTHER": ("U1.1", "U1.2")}})
+    with pytest.raises(ValueError, match="source assignment spelling"):
+        UsbDataSameNetFindingEvidence(
+            observed=changed_source,
+            reference="U1",
+            port_group=None,
+            positive_pin="U1.1",
+            negative_pin="U1.2",
+            net="USB_SHARED",
+        )
+
+    source.nets["USB_SHARED"] = ("U1.1",)  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_usb_data_same_net_evidence(candidate.source_evidence)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

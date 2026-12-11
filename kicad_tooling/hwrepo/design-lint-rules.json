@@ -6310,6 +6310,7 @@
       ],
       "fault_fixtures": [
         "tests.test_usb_data_same_net.test_usb_data_pins_on_same_net_are_reviewed_and_separate_lines_are_control",
+        "tests.test_design_lint_mcp_parity_usb_data_same_net.test_usb_data_same_net_review_cli_mcp_parity",
         "tests.test_usb_data_same_net_native_fixture_lane.test_native_usb_dp_dm_same_net_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
@@ -6319,6 +6320,7 @@
         "tests.test_usb_data_same_net_native_fixture_lane.test_native_usb_dp_dm_same_net_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [
+        "tests.test_usb_data_same_net.test_candidate_retains_current_source_and_rejects_projection_or_source_drift",
         "tests.test_usb_data_same_net.test_numbered_ports_are_independent_and_function_aliases_are_bounded",
         "tests.test_usb_data_same_net.test_policy_override_and_exact_ignore_control_review",
         "tests.test_design_lint_determinism_usb_dp_dm_same_net.test_usb_dp_dm_same_net_reports_are_hashseed_deterministic"
@@ -6328,6 +6330,10 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/usb_data_same_net.py#usb_data_same_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_usb_data_same_net_candidate_evidence.py#UsbDataSameNetFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_usb_data_same_net_candidate_evidence.py#UsbDataSameNetCandidate",
+        "kicad_tooling/hwrepo/design_lint_usb_data_same_net_candidate_evidence.py#project_usb_data_same_net_evidence",
+        "kicad_tooling/hwrepo/design_lint_usb_data_same_net_candidate_evidence.py#usb_data_pin_electrical_type",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#usb_data_function_identity",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],

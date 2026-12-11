@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 from .bus_signal_pairs import usb_data_function_identity
-from .design_lint_types import Candidate
+from .design_lint_usb_data_same_net_candidate_evidence import (
+    USB_DATA_SAME_NET_RULE_ID,
+    UsbDataSameNetCandidate,
+    UsbDataSameNetFindingEvidence,
+    usb_data_pin_electrical_type,
+)
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
 from .usb_peer_endpoint_analysis import IC_REFERENCE
 
-RULE_ID = "bus.usb_dp_dm_same_net"
+RULE_ID = USB_DATA_SAME_NET_RULE_ID
 
 
-def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, ...]:
+def usb_data_same_net_candidates(
+    observed: NetlistContract,
+) -> tuple[UsbDataSameNetCandidate, ...]:
     """Find one explicit USB 2.0 D+/D- pin pair on the same exact net.
 
     Function labels are only a bounded recognition clue. The check requires
@@ -29,11 +36,6 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
         for reference, numbers in observed.component_pin_numbers.items()
     }
     nets_by_pin = netlist_pin_net_index(observed)
-    pin_types = {
-        pin.casefold(): value.strip().casefold()
-        for pin, value in observed.pin_electrical_types.items()
-    }
-
     roles_by_reference: dict[
         str, dict[tuple[str | None, str], list[tuple[str, tuple[str, ...]]]]
     ] = {}
@@ -58,7 +60,7 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             (f"{fitted[reference_key]}.{number}", assignments)
         )
 
-    findings: list[Candidate] = []
+    findings: list[UsbDataSameNetCandidate] = []
     for reference_key, roles in sorted(roles_by_reference.items()):
         if reference_key in dnp or reference_key in invalid_inventory_references:
             continue
@@ -80,33 +82,32 @@ def usb_data_same_net_candidates(observed: NetlistContract) -> tuple[Candidate, 
             if net.casefold() != negative_net.casefold() or net != negative_net:
                 continue
             if (
-                pin_types.get(positive_pin.casefold())
-                == pin_types.get(negative_pin.casefold())
+                usb_data_pin_electrical_type(observed, positive_pin)
+                == usb_data_pin_electrical_type(observed, negative_pin)
                 == "output"
             ):
                 continue
 
             reference = fitted[reference_key]
             port_label = "unindexed" if port_group is None else port_group
+            source_evidence = UsbDataSameNetFindingEvidence(
+                observed=observed,
+                reference=reference,
+                port_group=port_group,
+                positive_pin=positive_pin,
+                negative_pin=negative_pin,
+                net=net,
+            )
             findings.append(
-                Candidate(
-                    rule_id=RULE_ID,
-                    subject=(f"{reference}: USB data port {port_label} D+/D- pins share {net}"),
+                UsbDataSameNetCandidate.from_source_evidence(
+                    source_evidence,
+                    subject=f"{reference}: USB data port {port_label} D+/D- pins share {net}",
                     message=(
                         f"The explicit USB 2.0 D+ pin {positive_pin} and D- pin {negative_pin} "
                         f"on {reference} share one schematic net ({net}). Review whether this "
                         "is intentional. Function names are clues only; this check does not "
                         "prove the part implements USB or establish the intended topology."
                     ),
-                    evidence={
-                        "component": (reference,),
-                        "USB_port_group": (port_label,),
-                        "D+_pin": (positive_pin,),
-                        "D-_pin": (negative_pin,),
-                        "D+_electrical_type": (pin_types.get(positive_pin.casefold(), "unknown"),),
-                        "D-_electrical_type": (pin_types.get(negative_pin.casefold(), "unknown"),),
-                        "net": (net,),
-                    },
                 )
             )
 

@@ -736,7 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-379 in progress — Bind SPI shared-net evidence to its captured
+- **LINT-380 in progress — Bind USB D+/D- same-net findings to their captured
+  netlist:** The USB 2.0 same-net candidate now retains typed source evidence,
+  projects report fields from that evidence, and rejects projection after the
+  mutable normalized netlist changes. A focused CLI/MCP fault case compares the
+  same finding through both surfaces. The predicate and default-review policy
+  are unchanged.
+- **LINT-379 complete — Bind SPI shared-net evidence to its captured
   netlist:** The active shared chip-select and shared data-output candidates
   retain the complete normalized netlist snapshot and reject projection after
   that mutable source object changes. Dedicated CLI/MCP parity cases now cover
@@ -21127,7 +21133,51 @@ acceptance threads while new lint features proceed:
   architecture, fixture-catalog, reachability, CLI/MCP parity, and marker
   selection passed 35 tests. Digest-pinned Docker fault/control lanes passed
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
-  Ruff, and module-size checks passed.
+  Ruff, and module-size checks passed. Hosted tag acceptance passed on
+  `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-380 — Bind USB D+/D- same-net findings to their captured netlist
+
+- **Priority and status:** P1 source-evidence hardening and CLI/MCP parity for
+  the active default-REVIEW `bus.usb_dp_dm_same_net` heuristic. Its predicate,
+  finding fields, and policy are unchanged.
+- **Gap:** USB same-net candidates were assembled from current native facts
+  without retaining the normalized netlist that justified their report fields.
+  Mutation after capture could make those fields stale. This rule also lacked a
+  focused cross-surface fault regression.
+- **Change:** An interface-owned typed evidence record captures the complete
+  normalized netlist serialization, revalidates the exact fitted component,
+  native pin inventory, bounded D+/D- roles, and shared-net assignments, and
+  projects finding fields from that source. Projection rejects a stale mutable
+  source. The electrical-type normalization now has one canonical owner. SPI
+  and USB parity tests share a small synthetic CLI/MCP harness.
+- **Fault and controls:** Synthetic mutation-after-capture and edited-projection
+  cases reject stale or detached evidence. The CLI/MCP fault regression checks
+  the exact USB finding through both surfaces. Existing separate-net, DNP,
+  open, duplicate, ambiguous, incomplete, and two-output controls remain in
+  place. The exact-native fault/control exports run on both pinned versions.
+- **Evidence boundary:** The snapshot binds the candidate to the normalized
+  netlist object captured by the check. USB function names do not prove USB
+  membership or intended topology; this evidence does not establish approved
+  pinout, board copper, routed data-pair behavior, or physical continuity. The
+  rule remains REVIEW-only by default.
+- **Selection:** Run the single-rule tests with `.venv/bin/python -I -m pytest
+  tests/test_usb_data_same_net.py
+  tests/test_design_lint_mcp_parity_usb_data_same_net.py -m 'design_lint and
+  interface_lint and design_lint_rule(rule_id="bus.usb_dp_dm_same_net")'`; run
+  the owner and catalog checks with `.venv/bin/python -I -m pytest
+  tests/test_design_lint_architecture_usb_data_same_net_candidate_evidence.py
+  tests/test_design_lint_catalog_fixtures.py
+  tests/test_design_lint_fixture_reachability.py
+  tests/test_design_lint_architecture_pytest_markers.py`.
+  The exact native lane uses
+  `KICAD_RUN_NATIVE_USB_DP_DM_SAME_NET_FIXTURES=1` with the matching
+  `design_lint_rule` selector.
+- **Verification (local, 2026-12-11):** The focused USB, SPI/USB parity,
+  evidence architecture, catalog fixture, fixture reachability, and marker
+  selection passed 24 tests. Digest-pinned Docker fault/control exports passed
+  on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff passed, and strict Pyright passed
+  for the full package with 0 errors. Hosted tag acceptance is pending.
 
 #### LINT-378 — Bind connector peer-pin candidates to their captured netlist scan
 
