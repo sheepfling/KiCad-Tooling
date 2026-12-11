@@ -8180,14 +8180,14 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/rs485_unconnected_data_pins.py#rs485_unconnected_data_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
         "kicad_tooling/hwrepo/rs485_data_functions.py#is_explicit_rs485_transceiver_identity",
         "kicad_tooling/hwrepo/rs485_data_functions.py#rs485_data_pin_role",
         "kicad_tooling/hwrepo/design_lint_rs485_candidates.py#rs485_candidates"
       ],
       "theme": "interfaces",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
       "implementation_owner": "kicad_tooling/hwrepo/rs485_unconnected_data_pins.py#rs485_unconnected_data_pin_candidates"
     },
     {
@@ -8225,14 +8225,14 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/rs485_unconnected_line_pin.py#rs485_unconnected_line_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
+        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
         "kicad_tooling/hwrepo/rs485_data_functions.py#explicit_rs485_transceiver_identity",
         "kicad_tooling/hwrepo/rs485_line_functions.py#rs485_bus_line_role",
         "kicad_tooling/hwrepo/design_lint_unconnected_interface_candidates.py#unconnected_interface_candidates"
       ],
       "theme": "interfaces",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairFindingEvidence",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#Rs485UnconnectedPairCandidate",
-        "kicad_tooling/hwrepo/design_lint_rs485_unconnected_pair_candidate_evidence.py#project_rs485_unconnected_pair_evidence",
       "implementation_owner": "kicad_tooling/hwrepo/rs485_unconnected_line_pin.py#rs485_unconnected_line_pin_candidates"
     },
     {
