@@ -22266,8 +22266,11 @@ acceptance threads while new lint features proceed:
   tests). Catalog reachability, theme-suite, and lint-tag selector checks
   passed (385 tests). The existing digest-pinned native fault/control exports
   passed in Docker on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff, format, JSON,
-  and diff checks passed. Hosted tag acceptance is pending. No proprietary
-  project input was used.
+  and diff checks passed. Hosted tag acceptance passed on `v0.5.3rc1192`
+  (run `48875481626`), including the scoped rule gate and installed-wheel
+  rehearsal against the separate public project checkout. Package and preview
+  jobs were skipped under prerelease policy. No proprietary project input was
+  used.
 
 ## Completion and release gate
 
