@@ -21188,7 +21188,9 @@ acceptance threads while new lint features proceed:
   fixture reachability passed 289, and marker/collection architecture passed
   15. Ruff and strict package Pyright passed (0 errors, warnings, or
   informations). The digest-pinned Docker native fault/control selector passed
-  2 tests on KiCad 10.0.0 and 10.0.5. Hosted tag acceptance is pending.
+  2 tests on KiCad 10.0.0 and 10.0.5. Hosted tag acceptance passed on
+  `v0.5.3rc1162` (run `48744058021`), including the separate-project installed-
+  wheel rehearsal.
 
 #### LINT-381 — Bind footprint-peer divergence findings to their exact native scan
 
