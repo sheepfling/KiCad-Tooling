@@ -204,12 +204,10 @@ jobs:
         id: lint-scope
         run: python scripts/lint_gate_scope.py --tag "$GITHUB_REF_NAME"
       - name: Check scoped lint gate and installed wheel against separate project
+        # The tag resolver adds only explicitly declared native fixtures to GITHUB_ENV.
         env:
           PYTEST_MARKEXPR: ${{ steps.lint-scope.outputs.markexpr }}
           PYTEST_PATHS: ${{ steps.lint-scope.outputs.pytestpaths }}
-          KICAD_RUN_NATIVE_FABRICATION_DRILL_REVIEW: '1'
-          KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW: '1'
-          KICAD_RUN_NATIVE_FABRICATION_COPPER_ARCS: '1'
         run: |
           args=(
             --project-root build/acceptance-template

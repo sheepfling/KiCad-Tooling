@@ -265,6 +265,37 @@ def test_lint_tag_rejects_duplicate_test_module_paths() -> None:
         )
 
 
+def test_prerelease_fabrication_native_lanes_are_enabled_only_by_tag_scope(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repository = Path(__file__).resolve().parents[1]
+    workflow = (repository / ".github/workflows/tooling.yml").read_text(encoding="utf-8")
+    scoped_step = workflow.split(
+        "      - name: Check scoped lint gate and installed wheel against separate project\n",
+        1,
+    )[1].split("      - name: Keep stage logs", 1)[0]
+    known_fixtures = configured_native_fixtures(repository)
+    assert known_fixtures
+    assert not any(fixture in scoped_step for fixture in known_fixtures)
+
+    github_environment = tmp_path / "github-environment"
+    monkeypatch.setenv("GITHUB_ENV", str(github_environment))
+    default_scope = parse_tag_message(
+        "Architecture gate\n\nLint-Area: architecture\n", known_fixtures
+    )
+    write_github_scope(default_scope)
+    assert github_environment.read_text(encoding="utf-8") == ""
+
+    selected_fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW"
+    assert selected_fixture in known_fixtures
+    native_scope = parse_tag_message(
+        f"Copper review gate\n\nLint-Area: release_lint\nNative-Fixture: {selected_fixture}\n",
+        known_fixtures,
+    )
+    write_github_scope(native_scope)
+    assert github_environment.read_text(encoding="utf-8") == f"{selected_fixture}=1\n"
+
+
 def test_annotated_area_tag_rejects_a_missing_test_module(tmp_path: Path) -> None:
     repository = tmp_path / "repository"
     workflow = repository / ".github/workflows/tooling.yml"
