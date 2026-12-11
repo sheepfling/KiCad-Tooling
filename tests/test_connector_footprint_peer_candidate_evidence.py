@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import cast
 
 import pytest
@@ -14,11 +15,17 @@ from kicad_tooling.hwrepo.connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinOpenOutlier,
     ConnectorFootprintPeerPinScanSource,
 )
+from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
+    scan_connector_footprint_peer_pin_assignments,
+)
 from kicad_tooling.hwrepo.design_lint_connector_footprint_candidate_evidence import (
     ConnectorFootprintPeerPinCandidate,
+    ConnectorFootprintPeerPinDivergenceScanEvidence,
+    project_connector_footprint_peer_pin_divergence_scan_evidence,
     project_connector_footprint_peer_pin_evidence,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
+from tests.connector_footprint_peer_support import FOOTPRINT_PEER_RULE_ID, peer_netlist
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
 
@@ -90,41 +97,44 @@ def test_all_footprint_peer_scan_records_freeze_assignments() -> None:
             cast(dict[str, tuple[str, ...]], record.assignments)["J1.2"] = ("CHANGED",)
 
 
-def test_divergence_candidate_retains_frozen_source_and_existing_evidence_fields() -> None:
-    assignments = {"J1.2": ("SIGNAL_A",), "J2.2": ("SIGNAL_B",)}
-    source = ConnectorFootprintPeerPinDivergence(
-        footprint="Synthetic:Connector_2x1",
-        value="Synthetic connector",
-        pin_number="2",
-        pin_function="Pin_2",
-        assignments=assignments,
-        symbols=("Synthetic:Port", "Synthetic:PortAlias"),
-        common_anchor_pin_numbers=("1",),
-        peer_assignment_group="console-port",
-        peer_assignment_basis=("approved-interface-map",),
-    )
-    assignments["J1.2"] = ("MUTATED",)
-    candidate = ConnectorFootprintPeerPinCandidate.from_source_evidence(
+@pytest.mark.design_lint_rule(rule_id=FOOTPRINT_PEER_RULE_ID)
+def test_divergence_candidate_retains_exact_scan_and_rejects_source_drift() -> None:
+    observed = peer_netlist()
+    scan = scan_connector_footprint_peer_pin_assignments(observed)
+    source = scan.divergences[0]
+    candidate = ConnectorFootprintPeerPinCandidate.from_divergence_scan(
+        scan,
         source,
         subject="Synthetic connector [Synthetic:Connector_2x1] pin 2",
         message="Review the approved pinout.",
     )
 
     assert candidate.source_evidence is source
-    assert candidate.rule_id == "connector.footprint_peer_pin_assignment_divergence"
+    assert candidate.scan_evidence is not None
+    assert candidate.scan_evidence.scan is scan
+    assert candidate.rule_id == FOOTPRINT_PEER_RULE_ID
     assert candidate.evidence == {
-        "value": ("Synthetic connector",),
+        "value": ("Synthetic two-contact connector",),
         "footprint": ("Synthetic:Connector_2x1",),
         "pin_number": ("2",),
         "pin_function": ("Pin_2",),
-        "assignments": ("J1.2=SIGNAL_A", "J2.2=SIGNAL_B"),
-        "symbols": ("Synthetic:Port", "Synthetic:PortAlias"),
+        "assignments": ("J1.2=DATA_A", "J2.2=DATA_B"),
+        "symbols": ("Synthetic:GenericPort", "Synthetic:GenericPortAlias"),
         "common_anchor_pin_numbers": ("1",),
-        "peer_assignment_group": ("console-port",),
-        "peer_assignment_basis": ("approved-interface-map",),
     }
-    with pytest.raises(TypeError):
-        source.assignments["J1.2"] = ("MUTATED",)  # type: ignore[index]
+
+    with pytest.raises(ValueError, match="typed projection"):
+        replace(candidate, evidence={**candidate.evidence, "assignments": ("J1.2=OTHER",)})
+
+    detached = replace(source)
+    with pytest.raises(ValueError, match="exact source scan"):
+        ConnectorFootprintPeerPinDivergenceScanEvidence(scan, detached)
+
+    observed.nets["DATA_A"] = ()  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_connector_footprint_peer_pin_divergence_scan_evidence(
+            candidate.scan_evidence
+        )
 
 
 @pytest.mark.parametrize(

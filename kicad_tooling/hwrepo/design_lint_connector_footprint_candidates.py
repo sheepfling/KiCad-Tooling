@@ -112,7 +112,8 @@ def connector_footprint_peer_pin_candidates(
         peer_assignment_groups,
     )
     divergence_candidates = tuple(
-        ConnectorFootprintPeerPinCandidate.from_source_evidence(
+        ConnectorFootprintPeerPinCandidate.from_divergence_scan(
+            scan,
             item,
             subject=f"{item.value} [{item.footprint}] pin {item.pin_number}",
             message=(

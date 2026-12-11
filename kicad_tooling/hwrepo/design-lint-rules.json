@@ -425,11 +425,16 @@
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_footprint_peer_pins.test_alias_scan_is_stable_under_mapping_order",
+        "tests.test_connector_footprint_peer_candidate_evidence.test_divergence_candidate_retains_exact_scan_and_rejects_source_drift",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
         "tests.test_ci_hosted_connector_returns.test_footprint_alias_peer_assignments_are_validated_on_pinned_native_versions"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinScanSource",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintPeerPinDivergenceScanEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintPeerPinCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#project_connector_footprint_peer_pin_divergence_scan_evidence",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
         "kicad_tooling/hwrepo/design_lint_connector_candidates.py#connector_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from .connector_comparison_scope_types import ConnectorComparisonScope, ConnectorComparisonScopes
@@ -41,6 +41,7 @@ class ConnectorFootprintPeerPinScanSource:
     observed: NetlistContract
     declared_references: tuple[str, ...]
     peer_assignment_groups: ConnectorComparisonScopes | None
+    _source_netlist_json: str = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "declared_references", tuple(self.declared_references))
@@ -49,6 +50,12 @@ class ConnectorFootprintPeerPinScanSource:
             "peer_assignment_groups",
             _freeze_peer_assignment_groups(self.peer_assignment_groups),
         )
+        object.__setattr__(self, "_source_netlist_json", self.observed.model_dump_json())
+
+    def validate_current_source(self) -> None:
+        """Reject a source netlist changed after the peer scan began."""
+        if self.observed.model_dump_json() != self._source_netlist_json:
+            raise ValueError("Footprint-peer scan is stale against its source netlist")
 
 
 @dataclass(frozen=True, slots=True)

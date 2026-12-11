@@ -736,6 +736,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-381 in progress — Bind footprint-peer divergence findings to the exact
+  native scan:** The generic contact-divergence candidate now retains its
+  source scan, including the normalized netlist and frozen comparison scopes.
+  It rejects detached findings, stale source projection, and edited report
+  fields while preserving the existing REVIEW predicate.
 - **LINT-380 complete (2026-12-11) — Bind USB D+/D- same-net findings to their captured
   netlist:** The USB 2.0 same-net candidate now retains typed source evidence,
   projects report fields from that evidence, and rejects projection after the
@@ -21137,6 +21142,49 @@ acceptance threads while new lint features proceed:
   both rules on KiCad 10.0.0 and 10.0.5 (4 tests). Focused production Pyright,
   Ruff, and module-size checks passed. Hosted tag acceptance passed on
   `v0.5.3rc1157` (run `48730821730`) and `v0.5.3rc1158` (run `48730822741`).
+
+#### LINT-381 — Bind footprint-peer divergence findings to their exact native scan
+
+- **Priority and status:** P1 source-evidence hardening for the active
+  default-REVIEW `connector.footprint_peer_pin_assignment_divergence`
+  heuristic. Its predicate, report fields, and policy are unchanged.
+- **Gap:** The candidate retained a frozen pin-assignment finding but not the
+  complete native scan that produced it. The scan also retained a mutable
+  netlist without a source snapshot, so a copied finding or later source edit
+  was not rejected at the report projection boundary.
+- **Change:** The scan source captures the normalized netlist serialization
+  and freezes reviewed peer scopes. A divergence candidate now carries the
+  exact scan and finding, requires identity membership in that scan, and checks
+  the source snapshot before projecting report fields.
+- **Fault and controls:** Synthetic regressions reject a detached copy of a
+  finding, mutation of the captured netlist, and edited candidate evidence.
+  Existing common-anchor, same-assignment, named-pin, incomplete-inventory,
+  ambiguous, DNP, and PART_ID controls remain unchanged. CLI and MCP retain the
+  same exact divergence finding.
+- **Evidence boundary:** Similar footprint, value, pin inventory, symbols, and
+  metadata remain review clues; they do not prove that connectors share an
+  electrical role or that a ground or power pin must be tied. The source record
+  binds one REVIEW candidate to the normalized schematic scan and frozen
+  comparison scope. It does not establish approved pinout, PCB copper, or
+  physical continuity.
+- **Selection:** Run the source, scanner, and parity cases with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_connector_footprint_peer_candidate_evidence.py
+  tests/test_connector_footprint_peer_pins.py
+  tests/test_connector_footprint_peer_parity.py
+  -m 'design_lint_rule(rule_id="connector.footprint_peer_pin_assignment_divergence")'`.
+  Run the focused ownership and module-size guard separately with
+  `.venv/bin/python -I -m pytest -q
+  tests/test_design_lint_architecture_connector_footprint_peer_source_evidence.py`;
+  the rule-only marker would deselect this architecture suite. The exact
+  native connector fixture uses `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Verification (local, 2026-12-11):** The rule-selected source/scanner/parity
+  slice passed 7 tests (10 deselected); the source-evidence architecture suite
+  passed 2, catalog/fixture reachability passed 289, and marker/collection
+  architecture passed 15. CLI/MCP parity passed 1 test. Digest-pinned Docker
+  fault/control fixtures passed on KiCad 10.0.0 and 10.0.5 (2 tests, 248
+  seconds). Ruff passed and full-package strict Pyright reported 0 errors.
+  Hosted tag acceptance is pending.
 
 #### LINT-380 — Bind USB D+/D- same-net findings to their captured netlist
 

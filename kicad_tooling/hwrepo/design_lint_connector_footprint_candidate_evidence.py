@@ -9,6 +9,7 @@ from .connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinAllOpen,
     ConnectorFootprintPeerPinDivergence,
     ConnectorFootprintPeerPinOpenOutlier,
+    ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import pin_function_is_generic
 from .design_lint_types import Candidate, CandidateEvidenceProjection
@@ -93,6 +94,7 @@ class ConnectorFootprintPeerPinCandidate(Candidate):
     """Internal finding that retains its immutable footprint-peer scan record."""
 
     source_evidence: ConnectorFootprintPeerPinCandidateEvidence
+    scan_evidence: ConnectorFootprintPeerPinDivergenceScanEvidence | None = None
 
     @classmethod
     def from_source_evidence(
@@ -111,13 +113,73 @@ class ConnectorFootprintPeerPinCandidate(Candidate):
             source_evidence=source_evidence,
         )
 
+    @classmethod
+    def from_divergence_scan(
+        cls,
+        scan: ConnectorFootprintPeerPinScan,
+        finding: ConnectorFootprintPeerPinDivergence,
+        *,
+        subject: str,
+        message: str,
+    ) -> ConnectorFootprintPeerPinCandidate:
+        """Build a divergence candidate tied to the exact peer scan."""
+        scan_evidence = ConnectorFootprintPeerPinDivergenceScanEvidence(scan, finding)
+        projection = project_connector_footprint_peer_pin_divergence_scan_evidence(scan_evidence)
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=finding,
+            scan_evidence=scan_evidence,
+        )
+
     def __post_init__(self) -> None:
         Candidate.__post_init__(self)
         projection = project_connector_footprint_peer_pin_evidence(self.source_evidence)
+        if projection.rule_id == "connector.footprint_peer_pin_assignment_divergence":
+            if (
+                self.scan_evidence is None
+                or self.scan_evidence.finding is not self.source_evidence
+            ):
+                raise ValueError("Footprint-peer divergence requires its exact source scan")
+            projection = project_connector_footprint_peer_pin_divergence_scan_evidence(
+                self.scan_evidence
+            )
+        elif self.scan_evidence is not None:
+            raise ValueError("Only footprint-peer divergence candidates retain this scan evidence")
         if self.rule_id != projection.rule_id:
             raise ValueError("Connector footprint-peer rule must match its source evidence")
         if self.evidence != projection.evidence:
             raise ValueError("Connector footprint-peer evidence must match its typed projection")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectorFootprintPeerPinDivergenceScanEvidence:
+    """One generic divergence record bound to its exact source scan."""
+
+    scan: ConnectorFootprintPeerPinScan
+    finding: ConnectorFootprintPeerPinDivergence
+
+    def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Check source freshness and exact finding membership in the scan."""
+        self.scan.source.validate_current_source()
+        if not any(self.finding is current for current in self.scan.divergences):
+            raise ValueError("Footprint-peer divergence must belong to its exact source scan")
+
+
+def project_connector_footprint_peer_pin_divergence_scan_evidence(
+    source: ConnectorFootprintPeerPinDivergenceScanEvidence,
+) -> CandidateEvidenceProjection:
+    """Project a generic divergence only while its exact source scan is current."""
+    source.validate_current_source()
+    projection = project_connector_footprint_peer_pin_evidence(source.finding)
+    if projection.rule_id != "connector.footprint_peer_pin_assignment_divergence":
+        raise ValueError("Footprint-peer source scan requires a divergence finding")
+    return projection
 
 
 def _formatted_assignments(
