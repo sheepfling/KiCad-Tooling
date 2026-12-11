@@ -736,11 +736,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-380 in progress — Bind USB D+/D- same-net findings to their captured
+- **LINT-380 complete (2026-12-11) — Bind USB D+/D- same-net findings to their captured
   netlist:** The USB 2.0 same-net candidate now retains typed source evidence,
   projects report fields from that evidence, and rejects projection after the
   mutable normalized netlist changes. A focused CLI/MCP fault case compares the
-  same finding through both surfaces. The predicate and default-review policy
+  same finding through both surfaces. Local Docker fault/control fixtures pass
+  on both pinned KiCad versions, and hosted tag acceptance passed with the
+  installed-wheel project rehearsal. The predicate and default-review policy
   are unchanged.
 - **LINT-379 complete — Bind SPI shared-net evidence to its captured
   netlist:** The active shared chip-select and shared data-output candidates
@@ -21139,8 +21141,8 @@ acceptance threads while new lint features proceed:
 #### LINT-380 — Bind USB D+/D- same-net findings to their captured netlist
 
 - **Priority and status:** P1 source-evidence hardening and CLI/MCP parity for
-  the active default-REVIEW `bus.usb_dp_dm_same_net` heuristic. Its predicate,
-  finding fields, and policy are unchanged.
+  the active default-REVIEW `bus.usb_dp_dm_same_net` heuristic; complete
+  (2026-12-11). Its predicate, finding fields, and policy are unchanged.
 - **Gap:** USB same-net candidates were assembled from current native facts
   without retaining the normalized netlist that justified their report fields.
   Mutation after capture could make those fields stale. This rule also lacked a
@@ -21177,7 +21179,9 @@ acceptance threads while new lint features proceed:
   evidence architecture, catalog fixture, fixture reachability, and marker
   selection passed 24 tests. Digest-pinned Docker fault/control exports passed
   on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff passed, and strict Pyright passed
-  for the full package with 0 errors. Hosted tag acceptance is pending.
+  for the full package with 0 errors. Hosted tag acceptance passed on
+  `v0.5.3rc1159` (run `48734296095`), including the scoped gate and the
+  installed-wheel project rehearsal.
 
 #### LINT-378 — Bind connector peer-pin candidates to their captured netlist scan
 
