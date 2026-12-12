@@ -738,6 +738,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-441 implementation in progress (2026-12-12) — Bind missing-return
+  connector reviews to current native evidence:** The existing default-REVIEW
+  `connector.no_connected_return` candidate now retains and replays its
+  normalized netlist and source-matched connector-role coverage before report
+  projection; return-like label context is recomputed from that scan. Predicate
+  and policy are unchanged. Focused synthetic and architecture tests passed
+  (44); CLI/MCP parity passed (1). The focused Docker fault/control lane passed
+  on KiCad 10.0.0 and 10.0.5; hosted tag acceptance is pending.
 - **LINT-440 local validation passed (2026-12-12) — Bind return-name groups to
   current source evidence:** Numbered and unroled candidates now retain the
   normalized native netlist and replay the exact grouping predicate before
@@ -23762,6 +23770,62 @@ acceptance threads while new lint features proceed:
     .venv/bin/python -I -m pytest -q \
     tests/test_numbered_return_native_fixture_lane.py \
     -m 'design_lint and return_path_lint and native_kicad'
+  ```
+
+#### LINT-441 — Bind missing-return connector reviews to current native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `connector.no_connected_return` heuristic. Its predicate and
+  policy remain unchanged.
+- **Gap and change:** Candidate evidence previously retained only a derived
+  `ConnectorReturnCoverage` group and return-like net-label context. It now
+  retains the normalized native netlist, optional connector-coverage report,
+  and exact reviewed connector references, then replays the current connector
+  scan before projecting findings. Return-like labels are regenerated from
+  the replayed pin/net assignments.
+- **Fault and controls:** Synthetic evidence regressions reject a stale group,
+  reject projection after source mutation, and reject mismatched return-label
+  context. An exact current scan remains a valid projection. The pinned native
+  connector fixture exercises the same review on KiCad 10.0.0 and 10.0.5.
+- **Surface parity:** A separate public-template test compares the same
+  `connector.no_connected_return` finding through CLI and MCP. No surface or
+  output schema changed.
+- **Evidence boundary:** This binds a connector review prompt to the source
+  that produced it; it does not establish that a return pin is required, that
+  connector returns are common, or that PCB copper and off-board wiring are
+  continuous. Findings remain REVIEW prompts. Synthetic tooling-owned inputs
+  are used; no proprietary project source or fixture is stored.
+- **Local verification (2026-12-12):** Focused source-evidence, architecture, connector-return,
+  catalog, selector, and marker tests passed (44). CLI/MCP parity passed using the public KiCad-Test
+  checkout. The focused Docker lane passed on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff and targeted
+  strict Pyright passed. Hosted tag acceptance remains pending.
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_return_candidate_evidence.py \
+    tests/test_design_lint_architecture_return_candidate_evidence.py \
+    tests/test_design_lint_connector_returns.py \
+    tests/test_connector_return_role_coverage.py \
+    tests/test_design_lint_catalog_fixtures.py \
+    tests/test_design_lint_catalog_reachability.py \
+    tests/test_design_lint_architecture_catalog.py \
+    tests/test_design_lint_architecture_rule_selectors.py \
+    tests/test_design_lint_architecture_pytest_markers.py \
+    -m 'design_lint and return_path_lint and not native_kicad'
+  ```
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-KiCad-Test \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_design_lint_mcp_parity_connector_returns.py \
+    -k connector_without_return_cli_mcp_parity
+  ```
+
+  ```sh
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_connector_no_connected_return_native_fixture_lane.py \
+    -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.no_connected_return")'
   ```
 
 ## Completion and release gate

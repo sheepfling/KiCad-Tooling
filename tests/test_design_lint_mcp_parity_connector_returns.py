@@ -50,6 +50,52 @@ from tests.mcp_parity_support import (
 
 
 class _DesignLintMcpParityConnectorReturnsCases(McpParityHarness):
+    async def _case_test_connector_without_return_cli_mcp_parity(self) -> None:
+        """Compare the missing-return heuristic through both user surfaces."""
+        native = self.native_evidence()
+        netlist = native.parent / "netlist.xml"
+        observed = return_pin_positive_rail_netlist(
+            return_net="GND_SIGNAL",
+            return_function="Pin_1",
+        ).model_copy(
+            update={
+                "components": {
+                    "J1": ComponentContract(
+                        value="Synthetic serial port", footprint="Synthetic:SerialPort"
+                    )
+                }
+            }
+        )
+        netlist.write_text(contract_netlist_xml(observed), encoding="utf-8")
+        self.rehash_native_netlist(native)
+
+        async with Client(create_server(self.root), mode="legacy") as client:
+            cli = await self.cli(
+                "kicad_tooling.design_lint",
+                DesignLintReport,
+                "--project",
+                "controller",
+                "--native-summary",
+                str(native),
+                expected_exit=1,
+            )
+            mcp = await self.call(
+                client,
+                "inspect_design_lint",
+                DesignLintReport,
+                {
+                    "project_id": "controller",
+                    "native_summary": native.relative_to(self.root).as_posix(),
+                },
+            )
+
+        self.assertEqual(cli, mcp)
+        finding = next(
+            item for item in mcp.findings if item.rule_id == "connector.no_connected_return"
+        )
+        self.assertEqual(finding.subject, "J1: return pin role not identified")
+        self.assertEqual(finding.evidence["return_named_net_candidates"], ("J1.1: GND_SIGNAL",))
+
     async def _case_test_vmot_return_on_positive_rail_cli_mcp_parity(self) -> None:
         """Compare the exact VMOT return-role hint across CLI and MCP."""
         native = self.native_evidence()
@@ -421,4 +467,12 @@ def test_connector_return_distribution_map_parity() -> None:
     run_mcp_parity(
         _DesignLintMcpParityConnectorReturnsCases,
         "_case_test_connector_return_distribution_map_parity",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.no_connected_return")
+def test_connector_without_return_cli_mcp_parity() -> None:
+    run_mcp_parity(
+        _DesignLintMcpParityConnectorReturnsCases,
+        "_case_test_connector_without_return_cli_mcp_parity",
     )

@@ -14,28 +14,87 @@ from .connector_identity import (
     is_shield_function,
     pin_function_is_generic,
 )
-from .connector_return_pins import ConnectorReturnCoverage
+from .connector_return_pins import (
+    ConnectorReturnCoverage,
+    connectors_without_connected_return,
+)
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .resistor_paths import positive_power_nets
 from .return_net_models import ReturnNetGroup
-from .return_nets import return_label_groups_without_pin_roles, return_net_groups
+from .return_nets import (
+    is_return_like_net_name,
+    return_label_groups_without_pin_roles,
+    return_net_groups,
+)
+
+
+def connector_return_named_net_candidates(
+    coverage: ConnectorReturnCoverage,
+) -> tuple[str, ...]:
+    """Project return-like net labels as context for one connector scan result."""
+    return tuple(
+        f"{pin}: {net}"
+        for pin, nets in sorted(coverage.pins.items())
+        for net in nets
+        if is_return_like_net_name(net)
+    )
 
 
 @dataclass(frozen=True, slots=True)
 class ConnectorNoReturnEvidence:
-    """Connector scan coverage and any return-like labels needing role review."""
+    """A missing-return scan result replayable against its native netlist."""
 
+    observed: NetlistContract
+    connector_coverage: ConnectorCoverageReport | None
+    reviewed_connector_references: tuple[str, ...]
     coverage: ConnectorReturnCoverage
     return_named_net_candidates: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(
             self,
+            "reviewed_connector_references",
+            tuple(self.reviewed_connector_references),
+        )
+        object.__setattr__(
+            self,
             "return_named_net_candidates",
             tuple(self.return_named_net_candidates),
         )
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Recompute the connector finding and label context from captured inputs."""
+        observed: object = getattr(self, "observed", None)
+        if not isinstance(observed, NetlistContract):
+            raise TypeError("Connector return evidence requires its native netlist")
+        connector_coverage: object = getattr(self, "connector_coverage", None)
+        if connector_coverage is not None and not isinstance(
+            connector_coverage, ConnectorCoverageReport
+        ):
+            raise TypeError("Connector return evidence requires typed connector coverage")
+        coverage: object = getattr(self, "coverage", None)
+        if not isinstance(coverage, ConnectorReturnCoverage):
+            raise TypeError("Connector return evidence requires one typed scan result")
+        references: object = getattr(self, "reviewed_connector_references", None)
+        if not isinstance(references, tuple):
+            raise TypeError("Connector return evidence requires reviewed connector references")
+        reference_items = cast(tuple[object, ...], references)
+        if any(
+            not isinstance(reference, str) or not reference.strip() for reference in reference_items
+        ):
+            raise TypeError("Connector return evidence requires reviewed connector references")
+
+        reference_tuple = cast(tuple[str, ...], references)
+        reviewed_pins = source_matched_connector_pin_evidence(observed, connector_coverage)
+        current = connectors_without_connected_return(observed, reference_tuple, reviewed_pins)
+        if coverage not in current:
+            raise ValueError("Connector return evidence must match the current native netlist")
+        expected_labels = connector_return_named_net_candidates(coverage)
+        if self.return_named_net_candidates != expected_labels:
+            raise ValueError("Connector return labels must match the current native netlist")
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,6 +248,7 @@ def project_return_candidate_evidence(
 ) -> CandidateEvidenceProjection:
     """Map a return-domain source variant to its established report fields."""
     if isinstance(source, ConnectorNoReturnEvidence):
+        source.validate_current_source()
         evidence = _string_tuples(source.coverage.pins)
         if source.return_named_net_candidates:
             evidence["return_named_net_candidates"] = source.return_named_net_candidates

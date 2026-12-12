@@ -16,14 +16,11 @@ from .design_lint_return_candidate_evidence import (
     NumberedReturnEvidence,
     ReturnDomainCandidate,
     UnroledReturnLabelsEvidence,
+    connector_return_named_net_candidates,
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-from .return_nets import (
-    is_return_like_net_name,
-    return_label_groups_without_pin_roles,
-    return_net_groups,
-)
+from .return_nets import return_label_groups_without_pin_roles, return_net_groups
 
 
 def return_domain_candidates(
@@ -70,12 +67,7 @@ def return_domain_candidates(
         # A specifically named unconnected return is a more precise finding.
         if group.reference in connectors_with_unconnected_return:
             continue
-        return_named_candidates = tuple(
-            f"{pin}: {net}"
-            for pin, nets in sorted(group.pins.items())
-            for net in nets
-            if is_return_like_net_name(net)
-        )
+        return_named_candidates = connector_return_named_net_candidates(group)
         message = (
             f"This connector has {group.connected_pin_count} connected non-shield pins, but no "
             "native symbol function or a source-matched project interface role identifies a connected "
@@ -90,7 +82,13 @@ def return_domain_candidates(
             )
         found.append(
             ReturnDomainCandidate.from_source_evidence(
-                ConnectorNoReturnEvidence(group, return_named_candidates),
+                ConnectorNoReturnEvidence(
+                    observed=observed,
+                    connector_coverage=connector_coverage,
+                    reviewed_connector_references=reviewed_connector_references,
+                    coverage=group,
+                    return_named_net_candidates=return_named_candidates,
+                ),
                 subject=(
                     f"{group.reference}: return pin role not identified"
                     if return_named_candidates

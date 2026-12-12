@@ -62,6 +62,7 @@ from .ci_hosted_connector_return_power import verify_connector_power_inputs
 from .ci_hosted_connector_return_receipts import emit_connector_return_receipts
 from .ci_hosted_connector_return_returns import (
     verify_connector_return_distribution,
+    verify_no_connected_return_cases,
     verify_numbered_pwm_return_cases,
     verify_ret_return_label_cases,
 )
@@ -126,6 +127,22 @@ def numbered_pwm_return_fixture_lane(
         case_names=("four-db9-pwm-fault", "four-db9-pwm-control"),
     )
     verify_numbered_pwm_return_cases(context)
+    emit_connector_return_receipts(context, {})
+
+
+def connector_no_connected_return_fixture_lane(
+    root: Path, *, project: str, image: str, log: ConnectorReturnLog
+) -> None:
+    """Run only the native unrecognized-return fault and recognized-return control."""
+    context = prepare_connector_return_fixture_context(
+        root,
+        project=project,
+        image=image,
+        log=log,
+        case_names=("four-db9-neutral-fault", "four-db9-control"),
+        stage_prefix="connector-no-connected-return-fixture",
+    )
+    verify_no_connected_return_cases(context)
     emit_connector_return_receipts(context, {})
 
 

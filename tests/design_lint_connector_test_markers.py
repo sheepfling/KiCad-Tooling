@@ -155,6 +155,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_native_db9_return_contracts.py",
         "tests/test_connector_named_power_pin_fixture_lane.py",
         "tests/test_numbered_return_native_fixture_lane.py",
+        "tests/test_connector_no_connected_return_native_fixture_lane.py",
         "tests/test_design_lint_determinism_component_peers.py",
         "tests/test_design_lint_determinism_interfaces.py",
         "tests/test_design_lint_architecture_usb_data_polarity.py",

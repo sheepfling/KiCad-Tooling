@@ -43,6 +43,31 @@ def verify_numbered_pwm_return_cases(ctx: ConnectorReturnFixtureContext) -> None
         )
 
 
+def verify_no_connected_return_cases(ctx: ConnectorReturnFixtureContext) -> None:
+    """Verify native missing-return detection and a recognized-return control."""
+    fault = ctx.reports["four-db9-neutral-fault", "first"]
+    missing_return_findings = [
+        finding for finding in fault.findings if finding.rule_id == "connector.no_connected_return"
+    ]
+    expected_subjects = {f"J{reference}: no connected return" for reference in range(1, 5)}
+    if (
+        fault.status != "REVIEW"
+        or {item.subject for item in missing_return_findings} != expected_subjects
+    ):
+        raise ValueError("Native neutral DB9 fixture lost its four missing-return reviews")
+
+    control = ctx.reports["four-db9-control", "first"]
+    control_contract = ctx.observed_contracts["four-db9-control", "first"]
+    expected_return_pins = {f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)}
+    observed_return_pins = set(control_contract.nets.get("COMMON_RETURN", ()))
+    if (
+        "connector.no_connected_return" in {item.rule_id for item in control.findings}
+        or observed_return_pins != expected_return_pins
+        or any(control_contract.pin_functions.get(pin) != "GND" for pin in expected_return_pins)
+    ):
+        raise ValueError("Native grounded DB9 control lost its recognized return pins")
+
+
 def verify_ret_return_label_cases(ctx: ConnectorReturnFixtureContext) -> None:
     """Verify numbered and unindexed RET label reviews against native netlists."""
     cpu_fault = ctx.reports["cpu-numbered-fault", "first"]

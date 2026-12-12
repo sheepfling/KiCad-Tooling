@@ -97,3 +97,36 @@ def test_positive_rail_predicate_uses_the_return_source_projector() -> None:
         "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ReturnDomainCandidate",
         "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
     } <= set(rule.implementation_refs)
+
+
+def test_missing_connector_return_rule_owns_source_replay_evidence() -> None:
+    rule = next(
+        item for item in rule_catalog().rules if item.rule_id == "connector.no_connected_return"
+    )
+
+    assert {
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#ConnectorNoReturnEvidence",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#connector_return_named_net_candidates",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
+    } <= set(rule.implementation_refs)
+    assert (
+        "tests.test_return_candidate_evidence.test_connector_no_return_evidence_rejects_a_group_from_another_netlist"
+        in rule.fault_fixtures
+    )
+    assert (
+        "tests.test_return_candidate_evidence.test_return_projection_preserves_the_typed_source_and_report_fields"
+        in rule.valid_control_fixtures
+    )
+    assert (
+        "tests.test_design_lint_mcp_parity_connector_returns.test_connector_without_return_cli_mcp_parity"
+        in rule.fault_fixtures
+    )
+    assert {
+        "tests.test_connector_no_connected_return_native_fixture_lane.test_no_connected_return_fixture_lane_exports_only_fault_and_control",
+        "tests.test_connector_no_connected_return_native_fixture_lane.test_native_no_connected_return_fault_and_control_are_focused_and_repeatable",
+    } <= set(rule.fault_fixtures)
+    assert {
+        "tests.test_connector_no_connected_return_native_fixture_lane.test_no_connected_return_fixture_lane_exports_only_fault_and_control",
+        "tests.test_connector_no_connected_return_native_fixture_lane.test_native_no_connected_return_fault_and_control_are_focused_and_repeatable",
+    } <= set(rule.valid_control_fixtures)
+    assert "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES" in rule.required_native_fixtures

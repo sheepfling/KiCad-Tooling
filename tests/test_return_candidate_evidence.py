@@ -8,13 +8,17 @@ from typing import cast
 
 import pytest
 
-from kicad_tooling.hwrepo.connector_return_pins import ConnectorReturnCoverage
+from kicad_tooling.hwrepo.connector_return_pins import (
+    ConnectorReturnCoverage,
+    connectors_without_connected_return,
+)
 from kicad_tooling.hwrepo.design_lint_return_candidate_evidence import (
     ConnectorNoReturnEvidence,
     NumberedReturnEvidence,
     ReturnCandidateSource,
     ReturnDomainCandidate,
     UnroledReturnLabelsEvidence,
+    connector_return_named_net_candidates,
     project_return_candidate_evidence,
 )
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
@@ -49,36 +53,40 @@ def _unroled_source() -> UnroledReturnLabelsEvidence:
     return UnroledReturnLabelsEvidence(observed=observed, group=group)
 
 
+def _connector_no_return_source(*, return_net: str = "SIGNAL_RETURN") -> ConnectorNoReturnEvidence:
+    observed = NetlistContract(
+        components={},
+        nets={"SDA": ("J1.1",), "SCL": ("J1.2",), return_net: ("J1.3",)},
+        component_symbols={"J1": "Connector:MultiPin"},
+        pin_functions={"J1.1": "SDA", "J1.2": "SCL"},
+    )
+    (coverage,) = connectors_without_connected_return(observed, ("J1",))
+    return ConnectorNoReturnEvidence(
+        observed=observed,
+        connector_coverage=None,
+        reviewed_connector_references=("J1",),
+        coverage=coverage,
+        return_named_net_candidates=connector_return_named_net_candidates(coverage),
+    )
+
+
 @pytest.mark.parametrize(
     ("source", "rule_id", "evidence"),
     [
         pytest.param(
-            ConnectorNoReturnEvidence(
-                ConnectorReturnCoverage(
-                    reference="J1",
-                    symbol="Connector:MultiPin",
-                    connected_pin_count=3,
-                    pins={"J1.1": ("SDA",), "J1.2": ("SCL",)},
-                )
-            ),
+            _connector_no_return_source(return_net="SIGNAL"),
             "connector.no_connected_return",
-            {"J1.1": ("SDA",), "J1.2": ("SCL",)},
+            {"J1.1": ("SDA",), "J1.2": ("SCL",), "J1.3": ("SIGNAL",)},
             id="connector-without-return-role",
         ),
         pytest.param(
-            ConnectorNoReturnEvidence(
-                ConnectorReturnCoverage(
-                    reference="J1",
-                    symbol="Connector:MultiPin",
-                    connected_pin_count=3,
-                    pins={"J1.1": ("SDA",)},
-                ),
-                return_named_net_candidates=("J1.1: GND_SIGNAL",),
-            ),
+            _connector_no_return_source(return_net="GND_SIGNAL"),
             "connector.no_connected_return",
             {
                 "J1.1": ("SDA",),
-                "return_named_net_candidates": ("J1.1: GND_SIGNAL",),
+                "J1.2": ("SCL",),
+                "J1.3": ("GND_SIGNAL",),
+                "return_named_net_candidates": ("J1.3: GND_SIGNAL",),
             },
             id="connector-return-label-needs-role",
         ),
@@ -170,6 +178,46 @@ def test_unroled_return_projection_revalidates_the_retained_source() -> None:
 
     with pytest.raises(ValueError, match="current netlist"):
         project_return_candidate_evidence(source)
+
+
+def test_connector_no_return_evidence_rejects_a_group_from_another_netlist() -> None:
+    source = _connector_no_return_source()
+    changed_source = source.observed.model_copy(
+        update={"nets": {"SDA": ("J1.1",), "SCL": ("J1.2",)}}
+    )
+
+    with pytest.raises(ValueError, match="current native netlist"):
+        ConnectorNoReturnEvidence(
+            observed=changed_source,
+            connector_coverage=source.connector_coverage,
+            reviewed_connector_references=source.reviewed_connector_references,
+            coverage=source.coverage,
+            return_named_net_candidates=source.return_named_net_candidates,
+        )
+
+
+def test_connector_no_return_projection_revalidates_the_retained_source() -> None:
+    source = _connector_no_return_source()
+    changed_source = source.observed.model_copy(
+        update={"nets": {"SDA": ("J1.1",), "SCL": ("J1.2",)}}
+    )
+    object.__setattr__(source, "observed", changed_source)
+
+    with pytest.raises(ValueError, match="current native netlist"):
+        project_return_candidate_evidence(source)
+
+
+def test_connector_no_return_labels_must_match_the_retained_netlist() -> None:
+    source = _connector_no_return_source(return_net="GND_SIGNAL")
+
+    with pytest.raises(ValueError, match="return labels"):
+        ConnectorNoReturnEvidence(
+            observed=source.observed,
+            connector_coverage=source.connector_coverage,
+            reviewed_connector_references=source.reviewed_connector_references,
+            coverage=source.coverage,
+            return_named_net_candidates=(),
+        )
 
 
 def test_connector_return_scan_copies_and_freezes_its_pin_map() -> None:
