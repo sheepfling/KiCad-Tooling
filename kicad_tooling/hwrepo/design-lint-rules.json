@@ -78,6 +78,7 @@
         "tests.test_connector_return_role_coverage.test_reviewed_return_roles_refine_connector_net_heuristics",
         "tests.test_connector_return_role_coverage.test_split_return_across_two_usb_and_one_serial_peer_group_is_reviewed",
         "tests.test_verify_mixed_interface_return_gate.test_mixed_usb_serial_common_return_control_passes_verify_and_ci",
+        "tests.test_verify_mixed_interface_return_gate.test_project_exact_ignore_clears_only_the_reviewed_return_observation",
         "tests.test_design_lint_mcp_parity_connector_all_open_returns.test_mixed_usb_serial_return_review_matches_between_cli_and_mcp",
         "tests.test_connector_mixed_interface_return_native_lane.test_native_mixed_interface_returns_are_source_bound_and_repeatable",
         "tests.test_connector_supply_peer_coverage.test_reviewed_supply_domains_compare_generic_contacts_across_symbols",

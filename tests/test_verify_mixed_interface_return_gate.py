@@ -10,9 +10,11 @@ import pytest
 from kicad_tooling.hwrepo.connector_coverage_models import ConnectorReviewsDocument
 from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.models import (
+    DesignLintIgnore,
     DesignLintReport,
     DesignLintRuleOverride,
     ProjectManifest,
+    ProjectTestContract,
     ValidationSummary,
 )
 from tests.verify_design_lint_support import (
@@ -159,3 +161,107 @@ def test_mixed_usb_serial_common_return_control_passes_verify_and_ci(
     assert report.connector_coverage is not None
     assert report.connector_coverage.status == "COMPLETE"
     assert RULE_ID not in {item.rule_id for item in report.findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_project_exact_ignore_clears_only_the_reviewed_return_observation(
+    mixed_interface_project: Path,
+) -> None:
+    initial = verify_with_synthetic_connector_evidence(
+        mixed_interface_project,
+        scenario="two-usb-one-serial-split-return-fault",
+    )
+    assert initial.design_lint is not None
+    original_finding = next(
+        item for item in initial.design_lint.findings if item.rule_id == RULE_ID
+    )
+
+    contract_path = mixed_interface_project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    assert contract.design_lint is not None
+    ignore = DesignLintIgnore(
+        rule_id=RULE_ID,
+        fingerprint=original_finding.fingerprint,
+        reason="Synthetic project review accepts this exact mapped return assignment",
+    )
+    write_model(
+        contract_path,
+        contract.model_copy(
+            update={
+                "design_lint": contract.design_lint.model_copy(
+                    update={"ignores": (*contract.design_lint.ignores, ignore)}
+                )
+            }
+        ),
+    )
+
+    accepted = verify_with_synthetic_connector_evidence(
+        mixed_interface_project,
+        scenario="two-usb-one-serial-split-return-fault",
+    )
+    assert accepted.status == "PASS", accepted.error
+    assert accepted.design_lint is not None
+    assert accepted.design_lint.status == "PASS"
+    accepted_finding = next(
+        item for item in accepted.design_lint.findings if item.rule_id == RULE_ID
+    )
+    assert accepted_finding.mode == "review"
+    assert accepted_finding.disposition == "IGNORED"
+    assert accepted_finding.fingerprint == ignore.fingerprint
+
+    accepted_ci = check_ci_with_synthetic_connector_evidence(
+        mixed_interface_project,
+        "mixed-interface-return-exact-ignore",
+        scenario="two-usb-one-serial-split-return-fault",
+    )
+    assert accepted_ci.status == "PASS"
+    accepted_summary = read_model(
+        mixed_interface_project
+        / "build/mixed-interface-return-exact-ignore/controller/summary.json",
+        ValidationSummary,
+    )
+    assert accepted_summary.checks["design_lint"].status == "PASS"
+    accepted_report = read_model(
+        mixed_interface_project
+        / "build/mixed-interface-return-exact-ignore/controller/design-lint.json",
+        DesignLintReport,
+    )
+    ignored_report_finding = next(
+        item for item in accepted_report.findings if item.rule_id == RULE_ID
+    )
+    assert ignored_report_finding.disposition == "IGNORED"
+
+    changed = verify_with_synthetic_connector_evidence(
+        mixed_interface_project,
+        scenario="two-usb-one-serial-reassigned-split-return-fault",
+    )
+    assert changed.status == "FAIL", changed.error
+    assert changed.design_lint is not None
+    assert changed.design_lint.status == "REVIEW"
+    changed_finding = next(item for item in changed.design_lint.findings if item.rule_id == RULE_ID)
+    assert changed_finding.fingerprint != ignore.fingerprint
+    assert changed_finding.evidence["J1.3"] == ("COMMON_RETURN",)
+    assert changed_finding.evidence["J2.3"] == ("SERIAL_RETURN",)
+    assert changed_finding.evidence["J3.3"] == ("COMMON_RETURN",)
+    assert changed_finding.disposition == "OPEN"
+
+    changed_ci = check_ci_with_synthetic_connector_evidence(
+        mixed_interface_project,
+        "mixed-interface-return-stale-ignore",
+        scenario="two-usb-one-serial-reassigned-split-return-fault",
+    )
+    assert changed_ci.status == "FAIL"
+    changed_summary = read_model(
+        mixed_interface_project
+        / "build/mixed-interface-return-stale-ignore/controller/summary.json",
+        ValidationSummary,
+    )
+    assert changed_summary.checks["design_lint"].status == "FAIL"
+    changed_report = read_model(
+        mixed_interface_project
+        / "build/mixed-interface-return-stale-ignore/controller/design-lint.json",
+        DesignLintReport,
+    )
+    assert any(
+        item.rule_id == RULE_ID and item.disposition == "OPEN" for item in changed_report.findings
+    )

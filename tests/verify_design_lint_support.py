@@ -99,6 +99,7 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
             )
     elif scenario in {
         "two-usb-one-serial-split-return-fault",
+        "two-usb-one-serial-reassigned-split-return-fault",
         "two-usb-one-serial-common-return-control",
     }:
         references = ("J1", "J2", "J3")
@@ -121,6 +122,13 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                 ("COMMON_RETURN", (("J1", "3"), ("J2", "3"))),
                 *signal_members[4:],
                 ("USB2_RETURN", (("J3", "3"),)),
+            )
+        elif scenario == "two-usb-one-serial-reassigned-split-return-fault":
+            net_members = (
+                *signal_members[:4],
+                ("COMMON_RETURN", (("J1", "3"), ("J3", "3"))),
+                ("SERIAL_RETURN", (("J2", "3"),)),
+                *signal_members[4:],
             )
         else:
             net_members = (

@@ -22983,6 +22983,40 @@ acceptance threads while new lint features proceed:
   Ruff, formatting, and diff checks passed. The gate module and shared synthetic
   support module remain below the 500-line review limit.
 
+#### LINT-424 — Verify exact project ignores at mapped return gates
+
+- **Priority and status:** P1 project-policy regression for the existing
+  default-`REVIEW` `connector.repeated_pin_function` heuristic. No rule mode or
+  electrical requirement changes.
+- **Gap and change:** The mixed USB/serial gate now detects a split return with
+  complete mapped connector coverage, but did not demonstrate that a project
+  can accept one reviewed observation without muting later changes. Add a
+  disposable project-contract case using an exact finding fingerprint.
+- **Fault and controls:** An exact project ignore changes the same complete-
+  coverage split-return finding to `IGNORED` while the rule remains in review
+  mode, allowing both `verify` and CI to pass. A second synthetic assignment
+  changes the finding fingerprint; the old ignore no longer applies, so both
+  gates return to REVIEW/failure. The existing common-return control remains
+  quiet without any ignore.
+- **Evidence boundary:** The tests inject tooling-owned synthetic KiCad XML
+  netlists into a disposable separate public-template checkout. They exercise
+  project-authored ignore behavior on schematic assignment evidence and do not
+  establish copper continuity, electrical intent, or general permission to
+  isolate returns. No proprietary project source or fixture is stored.
+- **Selection:** Run the three mapped-return gate cases with:
+
+  ```sh
+  export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  .venv/bin/python -I -m pytest -q tests/test_verify_mixed_interface_return_gate.py \
+    -m 'design_lint and connector_lint and interface_lint and return_path_lint and design_lint_rule(rule_id="connector.repeated_pin_function")'
+  ```
+
+- **Verification (local, 2026-12-11):** All three verify/CI gate cases passed;
+  marker, selector, and theme architecture checks passed (12 tests); the exact
+  lint selector collected only the 3 gate cases. Ruff, formatting, Markdown
+  policy, and diff checks passed. The test and shared support modules remain
+  below 500 lines each.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
