@@ -23563,7 +23563,10 @@ acceptance threads while new lint features proceed:
   architecture slice passed 33 tests. Ruff check/format and `git diff --check`
   passed. The existing digest-pinned DB9 Docker selector passed 2 native tests
   across KiCad 10.0.0 and 10.0.5. Rumdl was unavailable locally because its
-  native binary was not installed; hosted tag acceptance is pending.
+  native binary was not installed. Hosted run `48967771377` resolved the tag
+  scope successfully, then failed Rumdl on six MD060 table-alignment findings
+  in the new fixture README. The table is aligned in this follow-up; tag
+  acceptance is pending rerun.
 
 ## Completion and release gate
 
