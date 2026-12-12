@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 286 rules are implemented with synthetic regression coverage.
+The following 287 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 286 active rules.
+The catalog currently contains 287 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -666,6 +666,7 @@ skipped under prerelease policy.
 - `schematic.unmarked_wire_crossing`
 - `schematic.unmarked_t_junction`
 - `schematic.coincident_text_anchors`
+- `schematic.duplicate_footprint_property_conflict`
 - `schematic.duplicate_value_property_conflict`
 - `schematic.free_text_overlap`
 - `schematic.free_text_over_wire`
@@ -3931,7 +3932,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 286 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 287 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -22768,6 +22769,37 @@ acceptance threads while new lint features proceed:
 - **Evidence:** Source checks use the shared bounded KiCad S-expression parser
   and project-local source-hash inventory. No user or proprietary board project
   was used.
+
+#### LINT-419 — Review conflicting duplicate schematic Footprint properties
+
+- **Priority and status:** P1 deterministic source-integrity review lint,
+  extending the source-bound duplicate-property service from LINT-418.
+- **Predicate:** On each verified project schematic sheet occurrence, inspect
+  direct `Footprint` properties on placed symbols. Emit one finding when at
+  least two decoded texts differ. Ignore embedded library-symbol definitions
+  and identical duplicate texts. Preserve source field order and show the exact
+  exported native-netlist footprint when available. Bind findings to source,
+  source-tree, hierarchy, symbol, and native-netlist digests.
+- **Policy and boundary:** Default mode is `REVIEW`. Projects may choose
+  `block`, `off`, or an exact-fingerprint ignore. Conflicting fields do not
+  establish which library footprint is intended, whether the footprint is
+  available, or whether it matches the part. A source-tree binding failure or
+  unsupported KiCad version emits an incomplete-scan review candidate instead
+  of a clean result.
+- **Fault and control:** Synthetic fixtures give U1 different duplicate
+  Footprint values and an identical-duplicate control. Rule-scoped tests cover
+  source hashing, exact hierarchy evidence, field-order stability, mode
+  overrides, and fingerprint ignores. The native fixture lane repeats the
+  fault and control exports on exact KiCad 10.0.5 and 10.0.6 images and
+  confirms the selected native-netlist value matches the final source property.
+- **Selection:** Run `tests/test_design_lint_schematic_property_integrity.py`
+  with
+  `design_lint_rule(rule_id="schematic.duplicate_footprint_property_conflict")`.
+  Run the native case through the digest-pinned
+  `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY` lane.
+- **Evidence:** This extends the bounded duplicate-property concept with a
+  native KiCad export probe. It uses only tooling-owned synthetic schematics;
+  no cohort code, proprietary board source, or project fixture was imported.
 
 ## Completion and release gate
 

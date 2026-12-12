@@ -9338,7 +9338,7 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, tied to the exact native-netlist digest used by design lint",
-      "predicate": "For each exact schematic sheet occurrence, inspect direct Value properties on placed symbols and emit a review candidate when two or more raw property texts differ. Preserve source property order and compare the final property with the exact native-netlist component value when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct Value properties on placed symbols and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component value when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
@@ -9366,12 +9366,60 @@
         "tests.test_design_lint_schematic_property_integrity.test_conflict_predicate_preserves_property_order_for_native_comparison"
       ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
         "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_value_property_conflicts",
         "kicad_tooling/hwrepo/design_lint_schematic_property_candidates.py#schematic_duplicate_value_property_candidates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
       ],
       "theme": "schematic",
-      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_value_property_conflicts",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
+      ]
+    },
+    {
+      "rule_id": "schematic.duplicate_footprint_property_conflict",
+      "title": "Placed symbol has conflicting duplicate Footprint properties",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, tied to the exact native-netlist digest used by design lint",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct Footprint properties on placed symbols and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component footprint when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
+      "supported_kicad_versions": [
+        "10.0.5",
+        "10.0.6"
+      ],
+      "limitations": [
+        "Different texts establish only that duplicate Footprint fields conflict. The native netlist footprint shows KiCad's selected value for this exact export; it cannot establish which footprint the project intended or whether the conflict is intentional.",
+        "The predicate compares decoded property text exactly and preserves field order. It does not normalize library aliases, whitespace, case, or footprint identity.",
+        "Only direct Footprint properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
+        "A stale or unreadable source tree emits an incomplete review candidate; it does not establish that the schematic is clean. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
+        "Native schematic or netlist acceptance does not establish that the selected footprint exists, matches the part, has correct pads, or is manufacturing-ready."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_conflicting_duplicate_footprint_properties_create_source_bound_review",
+        "tests.test_design_lint_schematic_property_integrity.test_stale_footprint_source_hash_emits_incomplete_review",
+        "tests.test_design_lint_schematic_property_integrity.test_unsupported_footprint_source_version_emits_incomplete_review",
+        "tests.test_design_lint_schematic_property_integrity.test_footprint_review_rule_supports_block_off_and_exact_fingerprint_ignore",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_footprint_conflict_and_control_open_in_exact_native_kicad"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_identical_duplicate_footprint_properties_are_a_valid_control",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_footprint_conflict_and_control_open_in_exact_native_kicad"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_footprint_conflict_predicate_preserves_property_order_for_native_comparison"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_footprint_property_conflicts",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidates.py#schematic_duplicate_footprint_property_candidates",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidate_evidence.py#project_schematic_property_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ],
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
       ]

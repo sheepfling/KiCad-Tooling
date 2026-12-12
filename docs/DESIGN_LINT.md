@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 286 active rules.
+The catalog currently contains 287 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -7786,3 +7786,33 @@ fault, control, source-binding, and policy regressions:
 The fixture is also checked with the digest-pinned native schematic lane for
 KiCad 10.0.5 and 10.0.6. Native acceptance does not identify the intended value
 or establish electrical approval.
+
+## Review conflicting duplicate schematic Footprint fields
+
+`schematic.duplicate_footprint_property_conflict` finds placed symbols with
+multiple direct `Footprint` properties whose decoded texts differ. It defaults
+to `REVIEW`: the source and native netlist show the conflict and KiCad's
+selected value for the exported netlist, but they do not establish which
+library footprint the project intends. Identical duplicate texts are quiet.
+Findings retain the source and source-tree hashes, exact sheet instance,
+symbol UUID, source property order, native-netlist footprint, and the digest
+used by inspection.
+
+The predicate uses the shared source-bound schematic property scan and does
+not import cohort code or project fixtures. A stale or unreadable source tree
+or an unsupported KiCad version produces an explicit incomplete-scan finding.
+Projects may set the rule to `block` or `off`, or ignore a finding by exact
+fingerprint.
+
+Use the rule-scoped synthetic fault/control and policy selection:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_design_lint_schematic_property_integrity.py \
+  -m 'design_lint and schematic_lint and evidence_lint and design_lint_rule(rule_id="schematic.duplicate_footprint_property_conflict")'
+```
+
+Digest-pinned native exports verify that KiCad 10.0.5 and 10.0.6 select the
+last duplicate Footprint property in these synthetic fixtures. That behavior
+does not establish footprint availability, part compatibility, pad mapping,
+or manufacturing readiness.
