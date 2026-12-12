@@ -23080,6 +23080,42 @@ acceptance threads while new lint features proceed:
   authored electrical-contract digest. Native KiCad compatibility remains
   covered by LINT-425's pinned 10.0.0/10.0.5 Docker lane.
 
+#### LINT-427 — Replay authored connector pin requirements in retained evidence
+
+- **Priority and status:** P1 source-bound evidence regression for explicit
+  `pin_connectivity` requirements. It changes no requirement semantics or
+  lint heuristic policy.
+- **Gap and change:** LINT-426 proved the authored common-return contract gates
+  the live `verify --depth electrical` result. Existing retained-evidence
+  coverage checked pin relationships on other synthetic endpoints, but did not
+  replay the DB9-like connector topology through the evidence verifier. Add a
+  focused retained-report regression using the same public-template copy and
+  tooling-owned netlist generator.
+- **Fault and control:** The authored eight-pin common-return contract accepts
+  a shared `0V PWM` net and its saved evidence replays. Replacing the
+  source-bound native netlist with four per-port split returns makes the
+  electrical analysis fail. Changing only the saved report status to `PASS`
+  still fails retained-evidence verification because the recomputed pin check
+  does not match a passing report.
+- **Evidence boundary:** The test verifies project-contract, netlist-digest,
+  and retained-check binding using synthetic native-summary inputs. It does
+  not establish PCB copper or physical continuity. Exact KiCad serialization
+  remains covered separately by LINT-425's digest-pinned 10.0.0 and 10.0.5
+  Docker lane. No proprietary project source or fixture is used.
+- **Selection:** Run this one source-bound evidence regression with:
+
+  ```sh
+  .venv/bin/python -I -m pytest -q tests/test_electrical_connector_pin_release_replay.py \
+    -m 'design_lint and evidence_lint and connector_lint and return_path_lint'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused retained-evidence test
+  passed (1 test). Pytest marker/theme architecture checks passed (10 tests);
+  targeted Pyright reported 0 diagnostics. Ruff check/format, Rumdl, and
+  `mdrepo check` passed. The exact KiCad export boundary is covered by
+  LINT-425's digest-pinned Docker lane; this regression intentionally tests
+  source-bound report replay with synthetic native-summary evidence.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

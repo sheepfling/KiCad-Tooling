@@ -245,6 +245,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_empty_netlist_evidence_native_fixture_lane.py",
                 "tests/test_electrical_component_evidence.py",
                 "tests/test_electrical_connector_evidence.py",
+                "tests/test_electrical_connector_pin_release_replay.py",
                 "tests/test_electrical_pcb_return_evidence.py",
                 "tests/test_electrical_test_access_evidence.py",
                 "tests/test_pcb_access_pad_aperture.py",

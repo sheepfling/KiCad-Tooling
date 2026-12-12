@@ -23,6 +23,7 @@ RETURN_PATH_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_return_role_coverage.py",
         "tests/test_verify_mixed_interface_return_gate.py",
         "tests/test_verify_authored_pin_connectivity_gate.py",
+        "tests/test_electrical_connector_pin_release_replay.py",
         "tests/test_connector_return_scope.py",
         "tests/test_connector_split_return_peers.py",
         "tests/test_connector_split_return_peers_native.py",

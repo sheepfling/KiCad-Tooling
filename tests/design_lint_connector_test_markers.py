@@ -29,6 +29,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_stateful_contacts.py",
         "tests/test_connector_stateful_contact_architecture.py",
         "tests/test_electrical_connector_evidence.py",
+        "tests/test_electrical_connector_pin_release_replay.py",
         "tests/test_electrical_connector_rating_parity.py",
         "tests/test_electrical_connector_pin_relationship_parity.py",
         "tests/test_electrical_connector_return_parity.py",
