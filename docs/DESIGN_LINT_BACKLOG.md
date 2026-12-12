@@ -744,7 +744,11 @@ standalone parity work when it closes a demonstrated feature regression.
   group and only accepts typed component-peer return evidence for duplicate
   suppression. Focused synthetic, architecture, shared-protocol, and CLI/MCP
   tests passed (78 tests); the exact tagged area selection passed 79 tests with
-  its Docker fault/control lane enabled for KiCad 10.0.0 and 10.0.5.
+  its Docker fault/control lane enabled for KiCad 10.0.0 and 10.0.5. Hosted
+  acceptance passed on `v0.5.3rc1239` (run `48973265305`), including scope
+  resolution, the scoped lint gate, and installed-wheel verification against a
+  separate public project checkout; package and preview jobs were skipped
+  under prerelease policy.
 - **LINT-428 complete (2026-12-12) — Reject retained pin evidence after requirement drift:**
   A source-bound passing electrical report for the DB9-like common-return control
   is rejected after the project's authored `pin_connectivity` net requirement
@@ -23611,6 +23615,10 @@ acceptance threads while new lint features proceed:
   79 tests. The rule-to-native-fixture selector passed. The digest-pinned
   Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5. Ruff check and
   format checks passed for the changed owner, adapter, and regression modules.
+  Hosted acceptance passed on `v0.5.3rc1239` (run `48973265305`), including
+  scope resolution, the scoped lint gate, and installed-wheel verification
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 
   ```sh
   KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
