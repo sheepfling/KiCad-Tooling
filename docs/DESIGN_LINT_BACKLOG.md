@@ -24099,9 +24099,11 @@ acceptance threads while new lint features proceed:
   reference-plane, architecture, report-model, and hosted-schedule modules
   passed **49 tests**. The exact pinned Docker fault/control lane passed
   **2 tests** on KiCad 10.0.0 and 10.0.5. Host and Windows-targeted strict
-  Pyright both reported zero diagnostics; Ruff check and format passed. No
-  private project source or fixture was read or stored. Hosted acceptance of
-  the corrected retry tag is pending.
+  Pyright both reported zero diagnostics; Ruff check and format passed.
+  Hosted acceptance passed on `v0.5.3rc1256` (run `49028289087`), including
+  tag-scope resolution, the focused unit gate, and installed-wheel verification
+  against a separate public project checkout. No private project source or
+  fixture was read or stored.
 
 ## Completion and release gate
 
