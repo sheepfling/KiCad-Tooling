@@ -23156,7 +23156,10 @@ acceptance threads while new lint features proceed:
   `mdrepo check` remains blocked by a pre-existing unrelated link finding in
   `docs/ALPHUS_QUALITY_GATES.md:97`, which was left untouched. Exact native
   compatibility remains separately covered by the digest-pinned DB9 Docker
-  lane on KiCad 10.0.0 and 10.0.5.
+  lane on KiCad 10.0.0 and 10.0.5. Hosted tag acceptance passed on
+  `v0.5.3rc1222` (run `48946673085`), including the focused lint gate and
+  installed-wheel check against the separate public template; package and
+  preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
