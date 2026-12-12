@@ -738,6 +738,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-421 complete (2026-12-11) — Carry named open-return review
+  through both project gates:** The existing default-REVIEW
+  `connector.unconnected_return_pin` lint now has a synthetic fault/control
+  regression through `verify` and `check-all`, with connector inventory still
+  `UNDECLARED` and authored connectivity expectations empty. The open return
+  remains a review prompt; the connected control clears it. The exact-version
+  native fixture lane passed on digest-pinned KiCad 10.0.0 and 10.0.5. The
+  predicate and policy are unchanged.
 - **LINT-403 complete (2026-12-11) — Keep single-rule gates out of the global
   reachability matrix:** Single-rule prerelease selection now excludes all 285
   catalog reachability cases while keeping catalogued fault/control tests and
@@ -22817,6 +22825,53 @@ acceptance threads while new lint features proceed:
   keeps this false-positive boundary in the digest-pinned schematic lane.
   The focused native case passed once on each pinned KiCad version. Fixtures
   are synthetic; no proprietary project or expectation was used.
+
+#### LINT-421 — Carry named open-return review through both project gates
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.unconnected_return_pin` heuristic. Its predicate,
+  evidence boundary, and policy are unchanged.
+- **Gap and change:** Direct lint and exact-version native fault/control tests
+  existed, but there was no focused proof that the named open-return finding
+  survives both `verify` and `check-all` when project connectivity expectations
+  are empty. Add one gate regression pair using synthetic native-netlist
+  evidence and register both cases with the active rule.
+- **Fault and control:** The fault leaves a synthetic `J1.1=GND` unassigned
+  while `J1.2=TX` is assigned; the control assigns both pins. Both reports keep
+  connector inventory `UNDECLARED`. The fault carries one open REVIEW finding
+  with `J1.1` evidence; the control has no finding from this rule. The test
+  does not add or infer project pin/net expectations.
+- **Evidence boundary:** Gate tests inject serialized synthetic netlist
+  evidence and make no KiCad-version claim. The existing source-hashed native
+  fixture lane separately exports named-return fault/control schematics with
+  digest-pinned KiCad 10.0.0 and 10.0.5. No project source or expectation was
+  copied or edited.
+- **Selection:** With `KICAD_TEMPLATE_ROOT` set to a separate public template
+  checkout, run:
+
+  ```sh
+  lint_selector='design_lint and connector_lint and return_path_lint and'
+  lint_selector="$lint_selector"' design_lint_rule(rule_id="connector.unconnected_return_pin")'
+  .venv/bin/python -I -m pytest -q tests/test_verify_connector_return_pin_lint.py \
+    -m "$lint_selector"
+  ```
+
+  For the exact native export control, run:
+
+  ```sh
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_ci_hosted_connector_returns.py \
+    -k native_unconnected_named_connector_return_pin_cases_repeat
+  ```
+
+- **Verification (local, 2026-12-11):** The new `verify`/`check-all` fault
+  control pair passed (2 tests); direct exact-rule selection passed (2 tests);
+  connector native-rule architecture and selector checks passed (8 tests);
+  test-marker architecture checks passed (9 tests).
+  The digest-pinned Docker native fault/control lane passed on KiCad 10.0.0 and
+  10.0.5 (2 tests). The catalog and shared lint service retain their existing
+  CLI/MCP mappings; no adapter or runtime behavior changed. Only synthetic
+  tooling fixtures and a separate public template checkout were used.
 
 ## Completion and release gate
 

@@ -123,6 +123,16 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                 ("+5V", (("J1", "1"),)),
                 ("UART_TX", (("J1", "2"),)),
             )
+    elif scenario in {"single-open-named-return-fault", "single-open-named-return-control"}:
+        references = ("J1",)
+        pin_functions = (("1", "GND"), ("2", "TX"))
+        if scenario == "single-open-named-return-fault":
+            net_members = (("UART_TX", (("J1", "2"),)),)
+        else:
+            net_members = (
+                ("GND", (("J1", "1"),)),
+                ("UART_TX", (("J1", "2"),)),
+            )
     else:
         raise ValueError(f"unsupported synthetic connector scenario: {scenario}")
 
