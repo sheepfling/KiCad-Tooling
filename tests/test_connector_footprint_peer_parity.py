@@ -125,6 +125,14 @@ def test_footprint_alias_review_matches_cli_and_mcp(tmp_path: Path) -> None:
             ("pcb.schematic_pcb_dnp_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_value_mismatch", "Synthetic fixture has no PCB snapshot."),
             ("pcb.schematic_pcb_pad_net_mismatch", "Synthetic fixture has no PCB snapshot."),
+            (
+                "schematic.duplicate_value_property_conflict",
+                "Synthetic parity fixture isolates connector peer review.",
+            ),
+            (
+                "schematic.duplicate_footprint_property_conflict",
+                "Synthetic parity fixture isolates connector peer review.",
+            ),
             ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
         )
     )

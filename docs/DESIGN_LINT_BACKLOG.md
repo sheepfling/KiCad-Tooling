@@ -23210,6 +23210,57 @@ acceptance threads while new lint features proceed:
   `git diff --check`, and Rumdl passed. `mdrepo check` reports the same
   pre-existing unrelated local-link issue at `docs/ALPHUS_QUALITY_GATES.md:97`;
   that file was not changed.
+  Hosted prerelease acceptance also passed on `v0.5.3rc1224` (run
+  `48949535179`), including the focused lint gate and installed-wheel check
+  against the separate public template; package and preview jobs were skipped
+  under prerelease policy.
+
+#### LINT-430 — Carry split named connector power inputs through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.footprint_named_power_input_assignment_divergence`
+  heuristic in LINT-156. The predicate and policy remain unchanged.
+- **Gap and change:** LINT-156 already covers synthetic source-netlist analysis,
+  policy overrides, CLI/MCP parity, and exact-version native fixture exports.
+  Add a fault/control test through both `verify` and `check-all` to prove this
+  populated, PART_ID-free footprint-alias candidate reaches project gates.
+  Isolate the parity fixture from duplicate schematic-property rules, which
+  require a hash-verified KiCad 10.0.5 or 10.0.6 source tree absent from that
+  netlist-only test.
+- **Fault and control:** Two synthetic connectors have a common assigned pin-1
+  anchor and complete identical pin inventories. The fault assigns their
+  explicit `BIAS_IN` power-input pins to `BIAS_A` and `BIAS_B`; the control
+  assigns both to `BIAS`. The tooling-owned project pinout and inventory are
+  complete but do not state that the two power inputs must be common.
+- **Evidence boundary:** Gate tests serialize typed synthetic netlists as
+  source-bound native-shaped evidence in a disposable public-template checkout.
+  They exercise review policy and connector coverage, not KiCad XML export or
+  PCB copper. LINT-156's separate fixture lane remains the exact-version native
+  serialization check for KiCad 10.0.0 and 10.0.5. Separate power sources,
+  switched rails, and isolated domains can be valid; only a project-authored
+  pinout/connectivity requirement can make a particular relationship blocking.
+  No project source or cohort fixture is used.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_connector_footprint_named_power_input_divergence.py \
+    -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_named_power_input_assignment_divergence")'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused verify/check-all fault and
+  control pair passed (2 tests) against the separate public template at
+  `build/acceptance-template`. The existing native fault/control lane passed
+  (2 tests) using digest-pinned Docker images for KiCad 10.0.0 and 10.0.5.
+  The rule-scoped catalog selection passed (8 tests), including CLI/MCP parity
+  and both native versions.
+  The focused catalog, marker, selector, and collection architecture checks
+  passed (56 tests). Ruff check/format, Rumdl, and `git diff --check` passed.
+  The larger scoped selector also includes `rule_gate_integrity`; its one local
+  failure is caused by the pre-existing uncommitted `mcp_workflow.py` edit at
+  503 lines (the committed file is 495 lines). That unrelated edit remains
+  unstaged.
 
 ## Completion and release gate
 

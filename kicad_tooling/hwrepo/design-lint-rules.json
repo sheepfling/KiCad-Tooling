@@ -1302,11 +1302,13 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_footprint_named_power_input_divergence.test_named_power_input_on_different_nets_is_reviewed_with_a_common_anchor",
+        "tests.test_verify_connector_footprint_named_power_input_divergence.test_split_named_power_input_reaches_verify_and_check_all",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
         "tests.test_connector_footprint_named_power_input_native_fixture_lane.test_native_named_power_input_divergence_fault_and_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_named_power_input_divergence.test_common_unanchored_or_ineligible_contacts_are_not_power_divergence_findings",
+        "tests.test_verify_connector_footprint_named_power_input_divergence.test_common_named_power_input_control_stays_quiet_in_verify_and_check_all",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
         "tests.test_connector_footprint_named_power_input_native_fixture_lane.test_native_named_power_input_divergence_fault_and_control_are_repeatable"
       ],

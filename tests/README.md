@@ -44,6 +44,10 @@ The crossed USB data-pair project-gate fault and control use an authored
 connector inventory but no endpoint wiring requirement; their boundary is
 recorded in the
 [USB crossing gate fixture README](fixtures/design_lint/usb-data-pair-crossing-gate/README.md).
+The split named power-input connector-alias project-gate fault and common-net control use
+complete authored pinout and connector-inventory records without declaring that the two
+power inputs must be common. Their boundary is recorded in the
+[connector power-input gate fixture README](fixtures/design_lint/connector-power-input-divergence-gate/README.md).
 The generic I2C connector-pair review uses separate tooling-owned synthetic
 fault and named-role control schematics, with their source boundary and pinned
 hashes recorded in the

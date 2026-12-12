@@ -1,0 +1,28 @@
+{
+  "schema_version": "1",
+  "inventory_review": {
+    "basis": "Synthetic review covers the complete connector inventory"
+  },
+  "connector_reviews": [
+    {
+      "reference": "J1",
+      "disposition": "interface",
+      "basis": "Synthetic review of the two-contact bias input connector",
+      "interface_id": "synthetic-bias-port",
+      "pin_map": {
+        "1": "1",
+        "2": "2"
+      }
+    },
+    {
+      "reference": "J2",
+      "disposition": "interface",
+      "basis": "Synthetic review of the two-contact bias input connector",
+      "interface_id": "synthetic-bias-port",
+      "pin_map": {
+        "1": "1",
+        "2": "2"
+      }
+    }
+  ]
+}
