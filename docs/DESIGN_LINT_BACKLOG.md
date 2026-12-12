@@ -22872,6 +22872,13 @@ acceptance threads while new lint features proceed:
   10.0.5 (2 tests). The catalog and shared lint service retain their existing
   CLI/MCP mappings; no adapter or runtime behavior changed. Only synthetic
   tooling fixtures and a separate public template checkout were used.
+- **Hosted acceptance follow-up (2026-12-11):** `v0.5.3rc1209` stopped at
+  Ruff formatting for three existing regression modules. The formatting-only
+  correction at `v0.5.3rc1210` passed Ruff format, Ruff, Alphus boundary and
+  duplication checks, and Rumdl; `mdrepo` then found the schematic reference
+  fixture README was unlinked. Linked it from `tests/README.md`; the local full
+  `mdrepo` check and focused Rumdl check pass. Hosted acceptance after that
+  documentation fix is pending.
 
 ## Completion and release gate
 
