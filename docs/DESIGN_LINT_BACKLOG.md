@@ -23430,7 +23430,51 @@ acceptance threads while new lint features proceed:
   fixtures on KiCad 10.0.0 and 10.0.5. Catalog, tag-selection, and theme
   architecture checks passed (135 tests). Ruff check/format, JSON parsing,
   stale-helper import search, and `git diff --check` passed. Hosted acceptance
-  will be recorded under one rule-scoped tag per affected gate.
+  passed for `v0.5.3rc1231` (power input, run `48960755646`),
+  `v0.5.3rc1232` (power output, run `48960755093`), and
+  `v0.5.3rc1233` (return pin, run `48960755671`). Each scoped lint gate and
+  installed-wheel check against the separate public project passed; package
+  and preview jobs were skipped under prerelease policy.
+
+#### LINT-435 — Carry an open named component supply pin through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.unconnected_supply_pin` heuristic. Its predicate
+  and policy remain unchanged.
+- **Gap and change:** Direct synthetic and exact-version native fault/control
+  tests existed, but the named VDD case had no focused proof that the finding
+  reaches both `verify` and `check-all`. Add that pair using the shared
+  component power-pin gate harness.
+- **Fault and control:** U1's native `VDD` pin is open while its `GND` pin is
+  assigned. The control assigns both pins. Only the open fault produces this
+  rule finding; the rule does not infer the correct rail, voltage, or current
+  capacity from the pin function.
+- **Evidence boundary:** Gate tests inject tooling-owned serialized netlist
+  evidence into a disposable copy of the public workflow template; they do
+  not claim KiCad exported that evidence or establish PCB continuity. The
+  separate exact-version native lane validates the synthetic schematic
+  fault/control on KiCad 10.0.0 and 10.0.5. No proprietary project source or
+  fixture is used.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_component_unconnected_supply_pin.py \
+    -m 'design_lint and component_lint and power_lint and design_lint_rule(rule_id="component.unconnected_supply_pin")'
+  ```
+
+- **Verification (local, 2026-12-12):** The verify/check-all fault/control
+  pair passed (2 tests). Exact-version Docker fault/control exports passed on
+  KiCad 10.0.0 and 10.0.5 (2 tests). The combined catalogued rule and
+  integrity selector passed 50 tests with 8,261 deselected, plus one local
+  architecture failure: an unrelated pre-existing working-tree edit makes
+  `kicad_tooling/hwrepo/mcp_workflow.py` 503 lines while its committed version
+  is 495, exceeding its no-growth ceiling. The marker, selector, catalog,
+  reachability, and theme architecture checks passed separately (144 tests).
+  Ruff check/format, Rumdl, catalog JSON parsing, tag-scope preflight, and
+  `git diff --check` passed. Hosted acceptance is pending for the new
+  rule-scoped tag.
 
 ## Completion and release gate
 

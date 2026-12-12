@@ -152,6 +152,7 @@ COMPONENT_POWER_OUTPUT_THEME_SUITES = (
     "test_component_unconnected_power_output.py",
     "test_verify_component_unconnected_power_output.py",
 )
+COMPONENT_POWER_SUPPLY_THEME_SUITES = ("test_verify_component_unconnected_supply_pin.py",)
 COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_component_same_voltage_power_input_domains.py",
     "test_component_same_voltage_power_input_native_fixture_lane.py",
@@ -239,6 +240,7 @@ def test_design_lint_theme_suites_stay_below_review_limit() -> None:
                     *COMPONENT_RATING_HOSTED_THEME_SUITES,
                     *COMPONENT_LED_THEME_SUITES,
                     *COMPONENT_POWER_OUTPUT_THEME_SUITES,
+                    *COMPONENT_POWER_SUPPLY_THEME_SUITES,
                     *COMPONENT_POWER_DOMAIN_THEME_SUITES,
                     *RETURN_PATH_COMPONENT_THEME_SUITES,
                     *THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES,
