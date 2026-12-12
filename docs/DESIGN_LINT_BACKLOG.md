@@ -738,6 +738,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-422 local-verified — Pin bounded return-token false-positive behavior:**
+  Keep an embedded `GND` substring in `12V_BKGND` out of
+  `net.return_labels_without_pin_roles` evidence while genuine `USB_GND` and
+  `SERIAL_RETURN` labels still produce the existing REVIEW. This is a
+  false-positive regression for the current bounded-token predicate, not a
+  new electrical inference. Use synthetic typed-netlist coverage; no native
+  exporter or project source is required for this lexical boundary.
 - **LINT-421 complete (2026-12-11) — Carry named open-return review
   through both project gates:** The existing default-REVIEW
   `connector.unconnected_return_pin` lint now has a synthetic fault/control
@@ -22881,6 +22888,36 @@ acceptance threads while new lint features proceed:
   Windows typing, wheel/sdist builds and installs, and external/adapted project
   checks all passed. The tagged selector enabled the native connector fixture
   lane. Local full `mdrepo` and focused Rumdl checks also pass.
+
+#### LINT-422 — Pin bounded return-token false-positive behavior
+
+- **Priority and status:** P1 false-positive regression for the existing
+  default-`REVIEW` `net.return_labels_without_pin_roles` rule. No predicate or
+  policy change is intended.
+- **Cohort learning:** Cohort rule review reinforced whole-label classification
+  as a useful false-positive boundary. This case applies that boundary to an
+  embedded `GND` substring in `12V_BKGND`, without importing cohort code or
+  claiming the cohort analyzer is being benchmarked here.
+- **Fault and control:** Two real return-like labels, `USB_GND` and
+  `SERIAL_RETURN`, continue to produce REVIEW with their exact pin membership.
+  An unrelated `12V_BKGND` net must not enter the finding evidence. This checks
+  false-positive exclusion alongside retained detection in one deterministic
+  typed-netlist regression.
+- **Evidence boundary:** The test exercises the normalized netlist rule
+  service directly. It makes no KiCad-version, PCB-copper, or electrical-intent
+  claim. No project source or proprietary fixture is used.
+- **Selection:** Run the exact rule selector:
+
+  ```sh
+  python -I -m pytest -q tests/test_design_lint_return_label_groups.py \
+    -m 'design_lint and return_path_lint and design_lint_rule(rule_id="net.return_labels_without_pin_roles")'
+  ```
+- **Verification (local, 2026-12-11):** Focused rule selection passed (8
+  tests), catalog/marker architecture checks passed (17 tests), and the existing
+  digest-pinned return-lane Docker selection passed (4 tests; 2 deselected)
+  on the selected KiCad 10.0.0 and 10.0.5 fixtures. The new `12V_BKGND` case
+  is normalized typed-netlist coverage and makes no native-export claim. JSON
+  parsing and `git diff --check` passed. Hosted tagged acceptance is pending.
 
 ## Completion and release gate
 

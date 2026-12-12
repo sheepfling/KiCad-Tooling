@@ -8959,6 +8959,7 @@
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_return_label_groups.test_virtual_ground_common_and_extended_avss_dvss_names_are_controls",
+        "tests.test_design_lint_return_label_groups.test_bkgnd_substring_is_excluded_from_unindexed_return_evidence",
         "tests.test_design_lint_return_label_groups.test_native_return_pin_roles_suppress_unroled_label_hint",
         "tests.test_return_net_lint.test_explicit_return_pin_functions_suppress_letter_suffix_prompt",
         "tests.test_return_net_lint.test_common_ret_and_reset_labels_are_valid_controls",

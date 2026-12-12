@@ -73,6 +73,16 @@ def test_unindexed_return_labels_include_exact_evidence_and_review_question() ->
     assert "labels alone do not establish" in finding.message
 
 
+def test_bkgnd_substring_is_excluded_from_unindexed_return_evidence() -> None:
+    source = _unindexed_returns()
+    observed = source.model_copy(update={"nets": {**source.nets, "12V_BKGND": ("J3.1",)}})
+
+    report = evaluate("synthetic-return-label-boundary", coach(observed), DesignLintPolicy())
+    finding = _finding(report, UNINDEXED_RETURN_RULE)
+
+    assert finding.evidence == {"SERIAL_RETURN": ("J2.7",), "USB_GND": ("J1.7",)}
+
+
 def test_avss_and_dvss_labels_without_named_pin_roles_request_review() -> None:
     observed = NetlistContract(
         components={},

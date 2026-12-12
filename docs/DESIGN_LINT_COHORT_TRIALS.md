@@ -2537,6 +2537,12 @@ for dispositions and timing; leave unmeasured values unstated.
   copied. The 8-test service selection and two-case native Docker lane pass,
   and the tagged LINT-400 acceptance passed on `v0.5.3rc1187` (run
   `48847102816`).
+- **Bounded return-token false-positive control:** A synthetic typed-netlist
+  regression keeps the embedded `GND` substring in `12V_BKGND` out of
+  `net.return_labels_without_pin_roles` evidence while preserving the two
+  actual return labels that trigger REVIEW. This pins a whole-token boundary;
+  it adds no detection claim and does not benchmark or import a cohort analyzer.
+  No project source or proprietary fixture is used.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
 contains 287 active rules. Each entry has a deterministic predicate, evidence
