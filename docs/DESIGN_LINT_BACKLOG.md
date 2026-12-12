@@ -22702,7 +22702,12 @@ acceptance threads while new lint features proceed:
   tests); direct-rule and CLI/MCP parity passed (6 tests); architecture,
   selector, and native-registry checks passed (18 tests); digest-pinned Docker
   fault/control fixture runs passed on KiCad 10.0.0 and 10.0.5 (2 tests).
-  Hosted tag acceptance is pending. No proprietary project input was used.
+  Hosted acceptance passed on `v0.5.3rc1204` (run `48905859000`) after the
+  initial `v0.5.3rc1203` run caught this entry's overlong command line (run
+  `48905510939`). The corrected run passed the scoped gate, unit, Pyright,
+  Windows type, wheel and source-distribution checks, and installed-wheel
+  rehearsal against a separate public project. Package and preview jobs were
+  skipped under prerelease policy. No proprietary project input was used.
 
 ## Completion and release gate
 
