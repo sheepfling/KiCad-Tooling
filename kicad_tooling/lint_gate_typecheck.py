@@ -94,7 +94,7 @@ def typecheck_paths_for_area(area: str) -> tuple[str, ...]:
     else:
         themes = _AREA_THEMES.get(area)
         if themes is None:
-            return ()
+            raise ValueError(f"lint area {area!r} has no declared Pyright scope")
         rules = tuple(rule for rule in catalog.rules if rule.theme in themes)
 
     implementations = implementation_paths_by_rule()

@@ -17,7 +17,12 @@ from kicad_tooling.lint_gate_typecheck import (
     typecheck_paths_for_rule,
 )
 from scripts import ci
-from scripts.lint_gate_scope import parse_tag_message, read_message_scope, write_github_scope
+from scripts.lint_gate_scope import (
+    LINT_AREAS,
+    parse_tag_message,
+    read_message_scope,
+    write_github_scope,
+)
 
 pytestmark = pytest.mark.ci_lint
 
@@ -31,14 +36,30 @@ def test_rule_scope_contains_catalog_owner_and_shared_gate_modules() -> None:
     assert paths == tuple(sorted(set(paths)))
 
 
-def test_theme_scope_contains_every_active_owner_in_its_theme() -> None:
-    rules = rule_catalog(theme="interfaces", status="active").rules
+@pytest.mark.parametrize(
+    ("area", "theme"),
+    (
+        ("component_lint", "components"),
+        ("connector_lint", "connectors"),
+        ("interface_lint", "interfaces"),
+        ("power_lint", "power"),
+        ("return_path_lint", "returns"),
+        ("schematic_lint", "schematic"),
+        ("schematic_text_lint", "schematic"),
+        ("schematic_connectivity_lint", "schematic"),
+        ("schematic_hierarchy_lint", "schematic"),
+        ("pcb_lint", "pcb"),
+        ("pcb_reference_lint", "pcb"),
+    ),
+)
+def test_theme_scope_contains_every_active_owner_in_its_theme(area: str, theme: str) -> None:
+    rules = rule_catalog(theme=theme, status="active").rules
     implementations = implementation_paths_by_rule()
     expected = set(RULE_GATE_TYPECHECK_PATHS)
     for rule in rules:
         expected.update(implementations[str(rule.rule_id)])
 
-    assert typecheck_paths_for_area("interface_lint") == tuple(sorted(expected))
+    assert typecheck_paths_for_area(area) == tuple(sorted(expected))
 
 
 def test_cross_cutting_and_full_acceptance_areas_keep_package_wide_typechecks() -> None:
@@ -54,6 +75,20 @@ def test_cross_cutting_and_full_acceptance_areas_keep_package_wide_typechecks() 
         "--pythonpath",
         sys.executable,
     )
+
+
+def test_every_supported_lint_area_has_an_explicit_typecheck_scope() -> None:
+    package_wide_areas = {"architecture", "evidence_lint", "parity_lint", "release_lint"}
+    actual_package_wide_areas = {area for area in LINT_AREAS if not typecheck_paths_for_area(area)}
+
+    assert actual_package_wide_areas == package_wide_areas
+    for area in LINT_AREAS - package_wide_areas:
+        paths = typecheck_paths_for_area(area)
+        assert paths
+        assert validate_typecheck_paths(paths, Path(__file__).parents[1]) == paths
+
+    with pytest.raises(ValueError, match="has no declared Pyright scope"):
+        typecheck_paths_for_area("unregistered_lint_area")
 
 
 def test_ci_lint_area_selects_and_publishes_gate_typechecks(
@@ -129,6 +164,24 @@ def test_ci_driver_passes_scoped_targets_to_linux_and_windows_pyright(
     assert commands["windows-types"] == pyright_command(
         sys.executable, target_paths=(target,), windows=True
     )
+
+
+def test_ci_driver_keeps_unscoped_acceptance_package_wide(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ci, "ROOT", tmp_path)
+    monkeypatch.setattr(ci.sys, "argv", ["scripts/ci.py"])
+    stage = Mock()
+    stage.return_value.stdout = str(tmp_path / "kicad_tooling/__init__.py")
+    monkeypatch.setattr(ci, "stage", stage)
+    monkeypatch.setattr(ci, "build_distributions", Mock(side_effect=StopIteration))
+
+    with pytest.raises(StopIteration):
+        ci.main()
+
+    commands = {call.args[0]: call.args[1] for call in stage.call_args_list}
+    assert commands["pyright"] == pyright_command(sys.executable)
+    assert commands["windows-types"] == pyright_command(sys.executable, windows=True)
 
 
 def test_ci_tag_requires_each_test_path_to_match_its_area_marker(tmp_path: Path) -> None:

@@ -24009,13 +24009,19 @@ acceptance threads while new lint features proceed:
   package-wide. Cross-cutting architecture, evidence, parity, and release areas
   also retain full-package Pyright. The scoped path is only a feedback-time
   optimization for prerelease lint tags; it cannot replace full acceptance.
-- **Local verification (2026-12-12):** The exact `ci_lint` selector passed 25
-  tests with 104 deselected in 0.85 seconds; package and workflow selector tests
+- **Local verification (2026-12-12):** The exact `ci_lint` selector passed 26
+  tests with 104 deselected in 0.77 seconds; package and workflow selector tests
   passed 86 tests. Host and Windows-targeted strict Pyright both reported zero
   diagnostics on the four scoped modules. Ruff check/format, Rumdl on the two
   changed Markdown files, and `git diff --check` passed. The annotated-message
   preflight resolved the explicit selection to four test modules and four
-  scoped typecheck modules.
+  scoped typecheck modules. A local macOS Python 3.11.18 rerun measured host
+  Pyright at 0.781 seconds and the Windows-targeted pass at 0.620 seconds, both
+  with zero diagnostics; these local timings are not a direct comparison with
+  the hosted package-wide 196.843-second baseline.
+  The full package `ci_lint` marker selection now passes 37 tests and
+  deselects 8,364 in 2.52 seconds; an 11-area matrix checks every narrow
+  theme-to-owner mapping against active catalog metadata.
 - **Hosted verification:** Pending the tagged prerelease run. No private project
   files or fixtures are part of this change.
 
