@@ -22912,12 +22912,18 @@ acceptance threads while new lint features proceed:
   python -I -m pytest -q tests/test_design_lint_return_label_groups.py \
     -m 'design_lint and return_path_lint and design_lint_rule(rule_id="net.return_labels_without_pin_roles")'
   ```
+
 - **Verification (local, 2026-12-11):** Focused rule selection passed (8
   tests), catalog/marker architecture checks passed (17 tests), and the existing
   digest-pinned return-lane Docker selection passed (4 tests; 2 deselected)
   on the selected KiCad 10.0.0 and 10.0.5 fixtures. The new `12V_BKGND` case
   is normalized typed-netlist coverage and makes no native-export claim. JSON
-  parsing and `git diff --check` passed. Hosted tagged acceptance is pending.
+  parsing and `git diff --check` passed. Local Rumdl could not run because its
+  native executable is missing from this environment.
+- **Hosted acceptance:** `v0.5.3rc1212` passed scope resolution, Ruff format,
+  Ruff, and Alphus boundary/duplication checks, then stopped on Rumdl MD031:
+  the selector code fence needed a blank line after it. No rule/test failure
+  was reached. This spacing is corrected for `v0.5.3rc1213` acceptance.
 
 ## Completion and release gate
 
