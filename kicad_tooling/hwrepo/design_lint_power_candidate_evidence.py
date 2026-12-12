@@ -20,9 +20,36 @@ from .design_lint_regulator_passive_candidate_evidence import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .net_dc_reference import ConnectorCapacitorOnlyNet
+from .netlist_contract_models import NetlistContract
 from .power_decoupling import PowerRailCapacitorGap
 from .power_pin_paths import PowerInputSourcePathGap
 from .power_rail_models import NumberedPowerRailGroup
+from .power_rails import numbered_power_rail_groups
+
+
+@dataclass(frozen=True, slots=True)
+class NumberedPowerRailEvidence:
+    """A numbered-rail review group replayable against its native netlist."""
+
+    observed: NetlistContract
+    group: NumberedPowerRailGroup
+
+    def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained group to match the current normalized netlist."""
+        observed: object = getattr(self, "observed", None)
+        group: object = getattr(self, "group", None)
+        if not isinstance(observed, NetlistContract) or not isinstance(
+            group, NumberedPowerRailGroup
+        ):
+            raise TypeError("Numbered power-rail evidence requires a netlist and rail group")
+        if group not in numbered_power_rail_groups(observed):
+            raise ValueError(
+                "Numbered power-rail evidence must match a group in the current netlist"
+            )
+
 
 PowerCandidateSource: TypeAlias = (
     SplitPowerInputDomains
@@ -30,7 +57,7 @@ PowerCandidateSource: TypeAlias = (
     | PowerInputSourcePathGap
     | ConnectorCapacitorOnlyNet
     | RepeatedComponentSupplyPins
-    | NumberedPowerRailGroup
+    | NumberedPowerRailEvidence
     | NamedPowerPinNetRoleConflictEvidence
     | NamedSupplyPinNegativeRailEvidence
     | ReturnLikeNetPowerOutputEvidence
@@ -173,9 +200,10 @@ def project_power_candidate_evidence(
             rule_id=_REGULATOR_PASSIVE_TOPOLOGY_MISMATCH,
             evidence=evidence,
         )
+    source.validate_current_source()
     return CandidateEvidenceProjection(
         rule_id=_NUMBERED_POWER_RAILS,
-        evidence=_string_tuples(source.nets),
+        evidence=_string_tuples(source.group.nets),
     )
 
 

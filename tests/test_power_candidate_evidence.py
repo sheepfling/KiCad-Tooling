@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.design_lint_ic_decoupling_candidate_evidence import (
     IcDecouplingFindingEvidence,
 )
 from kicad_tooling.hwrepo.design_lint_power_candidate_evidence import (
+    NumberedPowerRailEvidence,
     PowerCandidate,
     PowerCandidateSource,
     project_power_candidate_evidence,
@@ -31,9 +32,11 @@ from kicad_tooling.hwrepo.design_lint_regulator_passive_candidate_evidence impor
     RegulatorPassiveTopologyFindingEvidence,
 )
 from kicad_tooling.hwrepo.net_dc_reference import ConnectorCapacitorOnlyNet
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.power_decoupling import PowerRailCapacitorGap
 from kicad_tooling.hwrepo.power_pin_paths import PowerInputSourcePathGap
 from kicad_tooling.hwrepo.power_rail_models import NumberedPowerRailGroup
+from kicad_tooling.hwrepo.power_rails import numbered_power_rail_groups
 from tests.design_lint_fixtures.ic_decoupling import ic_decoupling_map, ic_decoupling_netlist
 from tests.design_lint_fixtures.power_pin_net_roles import (
     positive_supply_on_return_netlist,
@@ -41,6 +44,15 @@ from tests.design_lint_fixtures.power_pin_net_roles import (
 )
 from tests.test_regulator_feedback import regulator_netlist
 from tests.test_regulator_required_passives import topology_map
+
+
+def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
+    observed = NetlistContract(
+        components={},
+        nets={"5V_1": ("J1.1",), "5V_2": ("J2.1",)},
+    )
+    (group,) = numbered_power_rail_groups(observed)
+    return NumberedPowerRailEvidence(observed=observed, group=group)
 
 
 @pytest.mark.parametrize(
@@ -133,10 +145,7 @@ from tests.test_regulator_required_passives import topology_map
             id="repeated-supply-function",
         ),
         pytest.param(
-            NumberedPowerRailGroup(
-                stem="5V",
-                nets={"5V_1": ("J1.1",), "5V_2": ("J2.1",)},
-            ),
+            _numbered_power_rail_source(),
             "net.numbered_power_rails",
             {"5V_1": ("J1.1",), "5V_2": ("J2.1",)},
             id="numbered-rails",
@@ -241,6 +250,27 @@ def test_numbered_rail_source_copies_and_freezes_its_net_mapping() -> None:
     assert source.model_dump_json() == '{"stem":"5V","nets":{"5V_1":["J1.1"]}}'
     with pytest.raises(TypeError):
         setitem(cast(MutableMapping[str, tuple[str, ...]], source.nets), "5V_2", ("J2.1",))
+
+
+def test_numbered_power_rail_evidence_rejects_a_group_from_another_netlist() -> None:
+    source = _numbered_power_rail_source()
+    changed_source = source.observed.model_copy(
+        update={"nets": {"5V_1": ("J1.1",), "5V_2": ("J3.1",)}}
+    )
+
+    with pytest.raises(ValueError, match="current netlist"):
+        NumberedPowerRailEvidence(observed=changed_source, group=source.group)
+
+
+def test_numbered_power_rail_projection_revalidates_the_retained_source() -> None:
+    source = _numbered_power_rail_source()
+    changed_source = source.observed.model_copy(
+        update={"nets": {"5V_1": ("J1.1",), "5V_2": ("J3.1",)}}
+    )
+    object.__setattr__(source, "observed", changed_source)
+
+    with pytest.raises(ValueError, match="current netlist"):
+        project_power_candidate_evidence(source)
 
 
 def test_power_pin_role_sources_reject_stale_assignments() -> None:

@@ -42,6 +42,10 @@ def test_power_source_projections_have_a_small_typed_owner() -> None:
         isinstance(node, ast.ClassDef) and node.name == "PowerCandidate" for node in owner_tree.body
     )
     assert any(
+        isinstance(node, ast.ClassDef) and node.name == "NumberedPowerRailEvidence"
+        for node in owner_tree.body
+    )
+    assert any(
         isinstance(node, ast.ImportFrom)
         and node.module == "design_lint_types"
         and "CandidateEvidenceProjection" in {alias.name for alias in node.names}
@@ -77,6 +81,49 @@ def test_each_power_source_loop_uses_the_typed_projection_adapter() -> None:
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(loop)
         ), source_name
+
+
+def test_numbered_rail_review_retains_and_replays_the_native_netlist() -> None:
+    path = HWREPO / "design_lint_power_candidate_evidence.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    evidence = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "NumberedPowerRailEvidence"
+    )
+    methods = {node.name for node in evidence.body if isinstance(node, ast.FunctionDef)}
+
+    assert methods >= {"__post_init__", "validate_current_source"}
+    rule = rule_catalog(rule_id="net.numbered_power_rails").rules[0]
+    assert (
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#NumberedPowerRailEvidence"
+        in rule.implementation_refs
+    )
+    assert (
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence"
+        in rule.implementation_refs
+    )
+    adapter_path = HWREPO / "design_lint_power_candidates.py"
+    adapter_tree = ast.parse(adapter_path.read_text(encoding="utf-8"), filename=adapter_path.name)
+    scan = next(
+        node
+        for node in adapter_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "scan_power_candidates"
+    )
+    numbered_loop = next(
+        node
+        for node in ast.walk(scan)
+        if isinstance(node, ast.For)
+        and isinstance(node.iter, ast.Call)
+        and isinstance(node.iter.func, ast.Name)
+        and node.iter.func.id == "numbered_power_rail_groups"
+    )
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "NumberedPowerRailEvidence"
+        for node in ast.walk(numbered_loop)
+    )
 
 
 def test_power_pin_role_rules_use_bounded_source_evidence() -> None:

@@ -9065,22 +9065,28 @@
         "The rule does not inspect source capability, voltage compatibility, fitted power-path devices, PCB copper, off-board wiring, or physical continuity."
       ],
       "fault_fixtures": [
+        "tests.test_power_candidate_evidence.test_numbered_power_rail_evidence_rejects_a_group_from_another_netlist",
         "tests.test_design_lint_numbered_power_rails.test_numbered_positive_supply_rail_names_need_review",
         "tests.test_design_lint_numbered_power_rails.test_channel_prefixed_positive_supply_rail_names_need_review",
         "tests.test_design_lint_connector_power_pins.test_three_generic_power_pins_report_different_and_missing_sibling_assignments",
         "tests.test_ci_hosted_connector_returns.test_power_pin_and_reviewed_role_cases"
       ],
       "valid_control_fixtures": [
+        "tests.test_power_candidate_evidence.test_power_projection_keeps_report_fields_bound_to_typed_source",
         "tests.test_design_lint_numbered_power_rails.test_numbered_power_rail_controls_do_not_merge_distinct_or_ambiguous_rails",
         "tests.test_design_lint_numbered_power_rails.test_channel_prefixed_power_name_controls_do_not_infer_or_merge_rails",
         "tests.test_design_lint_connector_power_pins.test_three_generic_power_pins_report_different_and_missing_sibling_assignments",
         "tests.test_ci_hosted_connector_returns.test_power_pin_and_reviewed_role_cases"
       ],
       "metamorphic_fixtures": [
+        "tests.test_power_candidate_evidence.test_numbered_power_rail_projection_revalidates_the_retained_source",
         "tests.test_design_lint_numbered_power_rails.test_numbered_power_rail_order_is_stable_and_commoning_clears_the_hint"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/power_rails.py#numbered_power_rail_groups",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#NumberedPowerRailEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#PowerCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_candidate_evidence.py#project_power_candidate_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "power",

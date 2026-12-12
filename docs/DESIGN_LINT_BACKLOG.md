@@ -23831,6 +23831,54 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.no_connected_return")'
   ```
 
+#### LINT-442 — Bind numbered positive-rail reviews to current native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `net.numbered_power_rails` heuristic. Its name-based predicate
+  and policy are unchanged.
+- **Gap and change:** The typed power candidate previously retained only the
+  derived numbered-rail group. It now retains the normalized native netlist
+  with the group and replays `numbered_power_rail_groups` during construction
+  and report projection. A stale group cannot be projected after its source
+  assignments change.
+- **Fault and controls:** Synthetic tests reject a group paired with a changed
+  source netlist and reject projection after source mutation. The exact
+  source/group projection remains valid. Existing numbered-name and common-net
+  controls continue to show that the heuristic only requests review.
+- **Evidence boundary:** Similar positive-rail names do not establish a
+  required electrical connection. The rule does not choose whether the rails
+  are common, isolated, or independently powered. Native schematic evidence
+  does not establish PCB copper or physical continuity. No CLI/MCP operation
+  or report schema changed. All retained fixtures are synthetic and
+  tooling-owned; no proprietary project source or fixture is used.
+- **Selection and validation (local, 2026-12-12):** The focused power evidence,
+  rule, catalog, selector, marker, and architecture slice passed 32 tests.
+  Ruff check and formatting passed. The digest-pinned Docker native connector
+  lane passed the fault/control selection on exact KiCad 10.0.0 and 10.0.5
+  (2 tests; 257.39 seconds), using the separate public KiCAD-Test checkout.
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_power_candidate_evidence.py \
+    tests/test_design_lint_architecture_power_candidate_evidence.py \
+    tests/test_design_lint_numbered_power_rails.py \
+    tests/test_design_lint_catalog_fixtures.py \
+    tests/test_design_lint_catalog_reachability.py \
+    tests/test_design_lint_architecture_catalog.py \
+    tests/test_design_lint_architecture_rule_selectors.py \
+    tests/test_design_lint_architecture_pytest_markers.py \
+    -m 'design_lint and power_lint and not native_kicad'
+  ```
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-KiCAD-Test \
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_ci_hosted_connector_returns.py \
+    -m 'design_lint and power_lint and native_kicad' \
+    -k test_power_pin_and_reviewed_role_cases
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
