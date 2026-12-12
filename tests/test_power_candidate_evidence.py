@@ -183,6 +183,8 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
         ),
     ],
 )
+@pytest.mark.design_lint
+@pytest.mark.power_lint
 def test_power_projection_keeps_report_fields_bound_to_typed_source(
     source: PowerCandidateSource,
     rule_id: str,
@@ -252,6 +254,8 @@ def test_numbered_rail_source_copies_and_freezes_its_net_mapping() -> None:
         setitem(cast(MutableMapping[str, tuple[str, ...]], source.nets), "5V_2", ("J2.1",))
 
 
+@pytest.mark.design_lint
+@pytest.mark.power_lint
 def test_numbered_power_rail_evidence_rejects_a_group_from_another_netlist() -> None:
     source = _numbered_power_rail_source()
     changed_source = source.observed.model_copy(
@@ -262,6 +266,8 @@ def test_numbered_power_rail_evidence_rejects_a_group_from_another_netlist() -> 
         NumberedPowerRailEvidence(observed=changed_source, group=source.group)
 
 
+@pytest.mark.design_lint
+@pytest.mark.power_lint
 def test_numbered_power_rail_projection_revalidates_the_retained_source() -> None:
     source = _numbered_power_rail_source()
     changed_source = source.observed.model_copy(
