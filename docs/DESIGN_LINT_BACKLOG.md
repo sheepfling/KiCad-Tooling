@@ -23915,9 +23915,9 @@ acceptance threads while new lint features proceed:
   passed 1 test. Targeted strict Pyright reported 0 errors; Ruff, formatting,
   and `git diff --check` passed. The connector evidence owner is 447 lines,
   below the 500-line review limit.
-- **Exact-native verification (2026-12-12):** The DB9 return and mixed
-  USB/serial return source-bound fixtures passed all four parametrized runs on
-  KiCad 10.0.0 and 10.0.5 using digest-pinned Docker images.
+- **Exact-native verification (2026-12-12):** The DB9 return and mixed USB/serial return
+  source-bound fixtures passed all four parametrized runs on KiCad 10.0.0 and 10.0.5 using
+  digest-pinned Docker images.
 
   ```sh
   KICAD_TEMPLATE_ROOT=/path/to/public-KiCAD-Test \
