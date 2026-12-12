@@ -12,6 +12,7 @@ from kicad_tooling.hwrepo.design_lint_digital_peer_voltage_candidate_evidence im
     DigitalPeerVoltageScanEvidence,
     project_digital_peer_voltage_evidence,
 )
+from kicad_tooling.hwrepo.design_lint_serial_peer_candidates import serial_voltage_candidates
 from kicad_tooling.hwrepo.digital_peer_voltage_scan import scan_digital_peer_voltage_reviews
 from kicad_tooling.hwrepo.digital_peer_voltage_types import DigitalPeerVoltageLintContext
 from tests.design_lint_fixtures import serial_peer_voltage_netlist, spi_peer_voltage_netlist
@@ -103,6 +104,23 @@ def test_finding_rejects_a_peer_from_another_protocol_scan() -> None:
 
     with pytest.raises(ValueError, match="must belong to its exact source scan"):
         DigitalPeerVoltageFindingEvidence(spi.scan_evidence, serial.peer)
+
+
+def test_serial_peer_adapter_retains_its_exact_scan_source() -> None:
+    source = _source("serial")
+
+    candidates = serial_voltage_candidates(
+        source.scan_evidence.observed,
+        source.scan_evidence.scope,
+        source.scan_evidence.scan,
+    )
+
+    assert len(candidates) == 1
+    finding = candidates[0]
+    assert isinstance(finding, DigitalPeerVoltageCandidate)
+    assert finding.source_evidence.scan_evidence.observed is source.scan_evidence.observed
+    assert finding.source_evidence.scan_evidence.scan is source.scan_evidence.scan
+    assert finding.source_evidence.peer == source.peer
 
 
 @pytest.mark.parametrize("interface", ["SPI", "serial"])

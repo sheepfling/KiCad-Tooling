@@ -23978,6 +23978,10 @@ acceptance threads while new lint features proceed:
   fault/control assertions passed against the digest-pinned KiCad 10.0.0 and
   10.0.5 images. The annotated-tag scope preflight accepted the focused
   interface-lint paths.
+- **Hosted correction:** Tag `v0.5.3rc1250` passed its scoped unit stage, then
+  Pyright found a serial-only adapter still using the old evidence constructor.
+  That adapter now captures the same exact netlist and scope, with a direct
+  regression. The shared rule predicate and report fields are unchanged.
 
 ## Completion and release gate
 

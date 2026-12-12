@@ -103,3 +103,23 @@ def test_serial_candidate_builders_use_typed_projection_adapters(
         if isinstance(node, ast.ImportFrom) and node.module == owner_module
         for alias in node.names
     }
+    if function_name == "serial_voltage_candidates":
+        capture_calls = [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "capture_digital_peer_voltage_scan"
+        ]
+        finding_calls = [
+            node
+            for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "DigitalPeerVoltageFindingEvidence"
+        ]
+        assert len(capture_calls) == 1
+        assert len(capture_calls[0].args) == 3
+        assert len(finding_calls) == 1
+        assert isinstance(finding_calls[0].args[0], ast.Name)
+        assert finding_calls[0].args[0].id == "scan_evidence"

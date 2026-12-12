@@ -10510,7 +10510,8 @@
         "tests.test_design_lint_peer_voltage.test_peer_voltage_coverage_excludes_header_only_spi_and_uart_endpoints",
         "tests.test_design_lint_peer_voltage.test_gpio_to_regulator_enable_is_outside_protocol_peer_voltage_rules",
         "tests.test_digital_peer_voltage_candidate_evidence.test_digital_peer_voltage_projection_retains_current_sources_and_wire_fields",
-        "tests.test_digital_peer_voltage_candidate_evidence.test_same_voltage_source_is_a_quiet_valid_control"
+        "tests.test_digital_peer_voltage_candidate_evidence.test_same_voltage_source_is_a_quiet_valid_control",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_serial_peer_adapter_retains_its_exact_scan_source"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
