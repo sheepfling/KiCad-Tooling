@@ -738,8 +738,24 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-440 local validation passed (2026-12-12) — Bind return-name groups to current source evidence:** Numbered and unroled return-label candidates now retain their normalized native netlist and replay the exact grouping predicate before projecting report evidence. Source mutation and stale-group regressions cover both rules; the REVIEW predicates and policy are unchanged. The focused synthetic slice passed 45 tests, CLI/MCP parity passed 1 test, architecture/catalog selector checks passed 49 tests, and the Docker fault/control lane passed 4 tests across KiCad 10.0.0 and 10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53 seconds with Docker enabled. Hosted tag acceptance is pending.
-- **LINT-439 complete (2026-12-12) — Bind connector comparison-scope reviews to current source evidence:** Its hosted prerelease acceptance passed on `v0.5.3rc1240` (run `48975855671`), including scoped lint tests and installed-wheel verification against a separate public checkout; package and preview jobs were skipped under prerelease policy. The candidate retains the normalized native netlist, source-matched connector pins, and authored comparison scopes; the singleton-scope predicate remains a REVIEW prompt.
+- **LINT-440 local validation passed (2026-12-12) — Bind return-name groups to
+  current source evidence:** Numbered and unroled candidates now retain the
+  normalized native netlist and replay the exact grouping predicate before
+  projecting report evidence. Source-mutation and stale-group regressions cover
+  both rules; predicates and policy are unchanged. The focused synthetic slice
+  passed 45 tests, CLI/MCP parity passed 1, and architecture/catalog selector
+  checks passed 49. Docker fault/control passed 4 tests on KiCad 10.0.0 and
+  10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53
+  seconds. Hosted run `48979142100` passed scope resolution but stopped at
+  Rumdl `MD013` on two summary lines; the wrapped correction passes local
+  Rumdl, and corrected hosted acceptance is pending.
+- **LINT-439 complete (2026-12-12) — Bind connector comparison-scope reviews
+  to current source evidence:** Hosted acceptance passed on `v0.5.3rc1240` (run
+  `48975855671`), including scoped lint tests and installed-wheel verification
+  against a separate public checkout; package and preview jobs were skipped
+  under prerelease policy. The candidate retains the normalized native
+  netlist, source-matched connector pins, and authored comparison scopes; the
+  singleton-scope predicate remains a REVIEW prompt.
 - **LINT-438 complete (2026-12-12) — Bind Ethernet management split-reference
   reviews to typed native evidence:** The existing default-REVIEW rule keeps its
   predicate and policy, while its report now revalidates the captured netlist
@@ -23713,7 +23729,9 @@ acceptance threads while new lint features proceed:
   digest-pinned Docker fault/control lane passed 4 tests across KiCad 10.0.0 and
   10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53
   seconds with Docker enabled. Ruff check/format, catalog JSON parsing, and
-  `git diff --check` passed. Hosted tag acceptance is pending.
+  `git diff --check` passed. Hosted run `48979142100` stopped at Rumdl `MD013`
+  on two summary lines after scope resolution; both lines are wrapped and pass
+  local Rumdl. Corrected hosted tag acceptance is pending.
 
   ```sh
   .venv/bin/python -I -m pytest -q \
