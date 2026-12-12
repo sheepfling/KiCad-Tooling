@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint_power_open_drain_voltage_evidence import (
+    OpenDrainVoltageCandidate,
+)
 from kicad_tooling.hwrepo.models import (
     DesignLintIgnore,
     DesignLintPolicy,
@@ -29,6 +34,7 @@ def _findings(source: NetlistContract):
 def test_open_collector_control_pullup_to_different_supply_requests_review() -> None:
     (finding,) = _findings(open_drain_control_voltage_netlist())
 
+    assert isinstance(finding, OpenDrainVoltageCandidate)
     assert finding.subject == (
         "U1.1 -> U2.1 on RESET_SIGNAL: open-collector pull-up voltage-domain review"
     )
@@ -48,6 +54,18 @@ def test_open_collector_control_pullup_to_different_supply_requests_review() -> 
     assert "absolute maximum" in finding.message
     assert "do not establish actual voltage" in finding.message
     assert "does not require level translation" in finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_candidate_rejects_source_evidence_from_a_changed_pullup_netlist() -> None:
+    (finding,) = _findings(open_drain_control_voltage_netlist())
+    assert isinstance(finding, OpenDrainVoltageCandidate)
+    stale_netlist = finding.source_evidence.observed.model_copy(
+        update={"nets": {**finding.source_evidence.observed.nets, "RESET_SIGNAL": ("U1.1",)}}
+    )
+
+    with pytest.raises(ValueError, match="endpoint must match its current native pin"):
+        replace(finding.source_evidence, observed=stale_netlist)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -13027,13 +13027,17 @@
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_open_drain_control_voltage.test_open_drain_control_fingerprint_is_stable_under_mapping_reordering",
-        "tests.test_open_drain_control_voltage.test_rule_policy_can_block_disable_or_ignore_exact_finding"
+        "tests.test_open_drain_control_voltage.test_rule_policy_can_block_disable_or_ignore_exact_finding",
+        "tests.test_open_drain_control_voltage.test_candidate_rejects_source_evidence_from_a_changed_pullup_netlist"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_control_pullup_voltage_candidates"
+        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_control_pullup_voltage_candidates",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#OpenDrainVoltageSourceEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#OpenDrainVoltageCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#project_open_drain_voltage_evidence"
       ],
       "theme": "power",
       "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_control_pullup_voltage_candidates"
@@ -13069,13 +13073,17 @@
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_open_drain_alert_voltage.test_fingerprint_is_stable_under_source_mapping_order",
-        "tests.test_open_drain_alert_voltage.test_rule_policy_can_block_disable_or_ignore_exact_finding"
+        "tests.test_open_drain_alert_voltage.test_rule_policy_can_block_disable_or_ignore_exact_finding",
+        "tests.test_open_drain_alert_voltage.test_candidate_rejects_source_evidence_from_a_changed_alert_netlist"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES"
       ],
       "implementation_refs": [
-        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates"
+        "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#OpenDrainVoltageSourceEvidence",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#OpenDrainVoltageCandidate",
+        "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#project_open_drain_voltage_evidence"
       ],
       "theme": "power",
       "implementation_owner": "kicad_tooling/hwrepo/power_open_drain_voltage.py#open_drain_alert_input_pullup_voltage_candidates"

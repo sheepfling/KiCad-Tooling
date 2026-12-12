@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate, fingerprint
+from kicad_tooling.hwrepo.design_lint_power_open_drain_voltage_evidence import (
+    OpenDrainVoltageCandidate,
+)
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     DesignLintIgnore,
@@ -62,6 +67,7 @@ def _with_second_alert_receiver(source: NetlistContract) -> NetlistContract:
 def test_alert_pullup_voltage_difference_adds_a_distinct_review() -> None:
     (finding,) = _findings(_alert_link())
 
+    assert isinstance(finding, OpenDrainVoltageCandidate)
     assert finding.subject == (
         "U1.1 -> U2.1 on ALERT_SIGNAL: open-collector alert/interrupt pull-up voltage review"
     )
@@ -86,6 +92,18 @@ def test_alert_pullup_voltage_difference_adds_a_distinct_review() -> None:
         for item in candidates(_alert_link())
         if item.rule_id == "power.open_drain_control_input_pullup_voltage_review"
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=ALERT_RULE_ID)
+def test_candidate_rejects_source_evidence_from_a_changed_alert_netlist() -> None:
+    (finding,) = _findings(_alert_link())
+    assert isinstance(finding, OpenDrainVoltageCandidate)
+    stale_netlist = finding.source_evidence.observed.model_copy(
+        update={"nets": {**finding.source_evidence.observed.nets, "ALERT_SIGNAL": ("U1.1",)}}
+    )
+
+    with pytest.raises(ValueError, match="endpoint must match its current native pin"):
+        replace(finding.source_evidence, observed=stale_netlist)
 
 
 @pytest.mark.design_lint_rule(rule_id=ALERT_RULE_ID)

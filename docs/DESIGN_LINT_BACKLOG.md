@@ -23307,6 +23307,45 @@ acceptance threads while new lint features proceed:
   passed (344 tests). Ruff check/format, Rumdl, and `git diff --check` passed.
   Hosted acceptance is recorded after this gate is tagged.
 
+#### LINT-432 — Bind open-drain voltage reviews to current source evidence
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  `power.open_drain_control_input_pullup_voltage_review` (LINT-278) and
+  `power.open_drain_alert_input_pullup_voltage_review` (LINT-370). Their
+  predicates, policy defaults, and finding fields remain unchanged.
+- **Gap and change:** The open-drain candidates retained projected evidence
+  without the typed netlist observation that justified it. Move the exact
+  observation and review kind into `OpenDrainVoltageSourceEvidence`, validate
+  current endpoint identity, pin type/function and net assignment, fitted
+  resistor paths, positive pull-up rail, endpoint supply labels, and voltage
+  label relations, then project finding fields from that validated source.
+- **Fault and control:** Both the reset/control and exact alert/interrupt
+  candidates remain reviewable on their labeled-rail fault fixtures. Mutating
+  each source netlist to remove the receiver pin from the signal net rejects
+  stale evidence. Equal-label, ambiguous, unsupported-role, DNP, and extra
+  endpoint controls remain quiet as before.
+- **Evidence boundary:** No electrical predicate, project contract, CLI/MCP
+  surface, or policy behavior changes. Rail names remain review clues, not
+  measured voltages or device limits. The check does not prove incompatibility,
+  require level translation, or establish resistor adequacy or PCB continuity.
+  Exact-version native fixtures remain tooling-owned synthetic schematics for
+  KiCad 10.0.0 and 10.0.5.
+- **Selection:**
+
+  ```sh
+  KICAD_RUN_NATIVE_OPEN_DRAIN_CONTROL_VOLTAGE_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    -m 'design_lint and power_lint and (design_lint_rule(rule_id="power.open_drain_control_input_pullup_voltage_review") or design_lint_rule(rule_id="power.open_drain_alert_input_pullup_voltage_review"))'
+  ```
+
+- **Verification (local, 2026-12-12):** The full selector passed (56 tests,
+  8,245 deselected), including both CLI/MCP parity cases and the exact-version
+  Docker native fault/control exports on KiCad 10.0.0 and 10.0.5. The power
+  candidate-evidence architecture tests plus catalog and reachability checks
+  passed (307 tests). Ruff check/format, targeted strict Pyright (0 errors),
+  Rumdl, JSON parsing, and `git diff --check` passed. No project or cohort
+  source is used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

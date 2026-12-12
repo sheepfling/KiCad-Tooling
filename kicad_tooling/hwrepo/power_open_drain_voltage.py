@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from decimal import Decimal
 
 from .control_input_inventory import control_input_family
-from .design_lint_rule_types import DesignLintRuleId
-from .design_lint_types import Candidate
+from .design_lint_power_open_drain_voltage_evidence import (
+    ALERT_RULE_ID,
+    CONTROL_RULE_ID,
+    OpenDrainVoltageCandidate,
+    OpenDrainVoltageObservation,
+    OpenDrainVoltageReviewKind,
+    OpenDrainVoltageSourceEvidence,
+    is_open_drain_alert_input_function,
+)
 from .digital_peer_voltage_analysis import (
     IC_REFERENCE,
     nominal_voltage_from_net_name,
@@ -17,54 +22,17 @@ from .digital_peer_voltage_analysis import (
 )
 from .digital_peer_voltage_types import VoltageNamedRail
 from .netlist_contract_models import NetlistContract
-from .resistor_paths import VisibleResistorPath, positive_power_nets, visible_resistor_paths
+from .resistor_paths import positive_power_nets, visible_resistor_paths
 from .return_nets import is_return_like_net_name
 
-CONTROL_RULE_ID = "power.open_drain_control_input_pullup_voltage_review"
-ALERT_RULE_ID = "power.open_drain_alert_input_pullup_voltage_review"
 _OPEN_COLLECTOR_TYPES = frozenset({"open_collector"})
-_ALERT_INPUT_FUNCTIONS = frozenset(
-    {
-        "alert",
-        "alert#",
-        "alert_n",
-        "~{alert}",
-        "smbalert",
-        "smbalert#",
-        "smbalert_n",
-        "~{smbalert}",
-        "int",
-        "int#",
-        "int_n",
-        "~{int}",
-        "irq",
-        "irq#",
-        "irq_n",
-        "~{irq}",
-        "drdy",
-        "drdy_n",
-        "~{drdy}",
-    }
+
+__all__ = (
+    "ALERT_RULE_ID",
+    "CONTROL_RULE_ID",
+    "open_drain_alert_input_pullup_voltage_candidates",
+    "open_drain_control_pullup_voltage_candidates",
 )
-
-
-@dataclass(frozen=True, slots=True)
-class _OpenDrainVoltageObservation:
-    signal_net: str
-    driver_pin: str
-    receiver_pin: str
-    driver_reference: str
-    receiver_reference: str
-    driver_function: str
-    receiver_function: str
-    driver_symbol: str
-    receiver_symbol: str
-    pullup_paths: tuple[VisibleResistorPath, ...]
-    pullup_rail: str
-    pullup_voltage_v: Decimal
-    driver_supply: VoltageNamedRail | None
-    receiver_supply: VoltageNamedRail | None
-    relations: tuple[str, ...]
 
 
 def _pullup_voltage_observations(
@@ -72,7 +40,7 @@ def _pullup_voltage_observations(
     *,
     receiver_matches: Callable[[str], bool],
     exact_device_pair: bool = False,
-) -> tuple[_OpenDrainVoltageObservation, ...]:
+) -> tuple[OpenDrainVoltageObservation, ...]:
     """Collect exact fitted open-collector/input links with one visible rail."""
     assignments = pin_assignment_index(observed)
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -95,7 +63,7 @@ def _pullup_voltage_observations(
         for net, pins in observed.nets.items()
         if nominal_voltage_from_net_name(net) is None and not is_return_like_net_name(net)
     }
-    result: list[_OpenDrainVoltageObservation] = []
+    result: list[OpenDrainVoltageObservation] = []
 
     for net, pins in sorted(by_net.items(), key=lambda item: (item[0].casefold(), item[0])):
         paths = paths_by_net.get(net.casefold(), ())
@@ -186,7 +154,7 @@ def _pullup_voltage_observations(
                     )
 
                 result.append(
-                    _OpenDrainVoltageObservation(
+                    OpenDrainVoltageObservation(
                         signal_net=net,
                         driver_pin=driver_pin,
                         receiver_pin=receiver_pin,
@@ -218,72 +186,26 @@ def _pullup_voltage_observations(
 
 
 def _candidate(
-    observation: _OpenDrainVoltageObservation,
+    observation: OpenDrainVoltageObservation,
     *,
-    rule_id: DesignLintRuleId,
-    input_evidence_key: str,
-    subject_suffix: str,
-    signal_description: str,
-) -> Candidate:
-    assert observation.driver_supply is not None
-    assert observation.receiver_supply is not None
-    evidence = {
-        "signal_net": (observation.signal_net,),
-        "open_collector_output": (
-            (
-                f"{observation.driver_pin}: {observation.driver_function} "
-                f"({observation.driver_symbol})"
-            ),
-        ),
-        input_evidence_key: (
-            (
-                f"{observation.receiver_pin}: {observation.receiver_function} "
-                f"({observation.receiver_symbol})"
-            ),
-        ),
-        "pullup_paths": tuple(
-            f"{'+'.join(path.references)} ({path.resistance_ohms:g} Ω): "
-            f"{observation.signal_net} ↔ {path.rail_net}"
-            for path in observation.pullup_paths
-        ),
-        "pullup_rail_label": (f"{observation.pullup_rail}: {observation.pullup_voltage_v} V",),
-        "driver_supply_label": (
-            f"{observation.driver_supply.net}: {observation.driver_supply.voltage_v} V",
-        ),
-        "receiver_supply_label": (
-            f"{observation.receiver_supply.net}: {observation.receiver_supply.voltage_v} V",
-        ),
-        "pullup_label_relations": observation.relations,
-    }
-    return Candidate(
-        rule_id=rule_id,
-        subject=(
-            f"{observation.driver_pin} -> {observation.receiver_pin} on "
-            f"{observation.signal_net}: {subject_suffix}"
-        ),
-        message=(
-            f"A visible fitted resistor path pulls this open-collector {signal_description} "
-            "to a positive voltage-labeled rail that differs from at least one endpoint supply "
-            "label. Review the output pin's absolute maximum, the receiver's VIH and absolute "
-            "maximum, and power sequencing. Net labels do not establish actual voltage, device "
-            "limits, or incompatibility; this prompt does not require level translation."
-        ),
-        evidence=evidence,
+    observed: NetlistContract,
+    review_kind: OpenDrainVoltageReviewKind,
+) -> OpenDrainVoltageCandidate:
+    return OpenDrainVoltageCandidate.from_source_evidence(
+        OpenDrainVoltageSourceEvidence(
+            observed=observed,
+            observation=observation,
+            review_kind=review_kind,
+        )
     )
 
 
 def open_drain_control_pullup_voltage_candidates(
     observed: NetlistContract,
-) -> tuple[Candidate, ...]:
+) -> tuple[OpenDrainVoltageCandidate, ...]:
     """Prompt when a visible pull-up label differs from either control endpoint supply."""
     return tuple(
-        _candidate(
-            item,
-            rule_id=CONTROL_RULE_ID,
-            input_evidence_key="control_input",
-            subject_suffix="open-collector pull-up voltage-domain review",
-            signal_description="control",
-        )
+        _candidate(item, observed=observed, review_kind="control")
         for item in _pullup_voltage_observations(
             observed, receiver_matches=lambda name: control_input_family(name) is not None
         )
@@ -293,28 +215,20 @@ def open_drain_control_pullup_voltage_candidates(
 
 def open_drain_alert_input_pullup_voltage_candidates(
     observed: NetlistContract,
-) -> tuple[Candidate, ...]:
+) -> tuple[OpenDrainVoltageCandidate, ...]:
     """Review bounded alert/interrupt inputs with a differently labeled pull-up rail."""
     observations = _pullup_voltage_observations(
         observed,
-        receiver_matches=lambda name: name.strip().casefold() in _ALERT_INPUT_FUNCTIONS,
+        receiver_matches=is_open_drain_alert_input_function,
         exact_device_pair=True,
     )
-    by_net: dict[str, list[_OpenDrainVoltageObservation]] = {}
+    by_net: dict[str, list[OpenDrainVoltageObservation]] = {}
     for item in observations:
         by_net.setdefault(item.signal_net, []).append(item)
 
-    candidates: list[Candidate] = []
+    candidates: list[OpenDrainVoltageCandidate] = []
     for items in by_net.values():
         if len(items) != 1 or not items[0].relations:
             continue
-        candidates.append(
-            _candidate(
-                items[0],
-                rule_id=ALERT_RULE_ID,
-                input_evidence_key="alert_input",
-                subject_suffix="open-collector alert/interrupt pull-up voltage review",
-                signal_description="alert/interrupt",
-            )
-        )
+        candidates.append(_candidate(items[0], observed=observed, review_kind="alert"))
     return tuple(sorted(candidates, key=lambda item: (item.subject.casefold(), item.subject)))

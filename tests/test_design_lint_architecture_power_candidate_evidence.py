@@ -181,3 +181,65 @@ def test_authored_power_map_rules_use_bounded_source_evidence() -> None:
             else "kicad_tooling/hwrepo/regulator_passive_checks.py#regulator_passive_topology_issues"
         )
         assert expected_validation_owner in rule.implementation_refs
+
+
+def test_open_drain_voltage_routes_retain_typed_source_evidence() -> None:
+    evidence_owner = HWREPO / "design_lint_power_open_drain_voltage_evidence.py"
+    predicate_owner = HWREPO / "power_open_drain_voltage.py"
+    evidence_tree = ast.parse(
+        evidence_owner.read_text(encoding="utf-8"), filename=evidence_owner.name
+    )
+    predicate_tree = ast.parse(
+        predicate_owner.read_text(encoding="utf-8"), filename=predicate_owner.name
+    )
+    evidence_names = {
+        node.name
+        for node in evidence_tree.body
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+    }
+
+    assert line_count(evidence_owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(predicate_owner) < IMPLEMENTATION_MAX_LINES
+    assert {
+        "OpenDrainVoltageSourceEvidence",
+        "OpenDrainVoltageCandidate",
+        "project_open_drain_voltage_evidence",
+    } <= evidence_names
+
+    adapter = next(
+        node
+        for node in predicate_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_candidate"
+    )
+    adapter_calls = [node for node in ast.walk(adapter) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in adapter_calls
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(adapter)
+    )
+
+    for rule_id, predicate in (
+        (
+            "power.open_drain_control_input_pullup_voltage_review",
+            "open_drain_control_pullup_voltage_candidates",
+        ),
+        (
+            "power.open_drain_alert_input_pullup_voltage_review",
+            "open_drain_alert_input_pullup_voltage_candidates",
+        ),
+    ):
+        rule = rule_catalog(rule_id=rule_id).rules[0]
+        assert (
+            f"kicad_tooling/hwrepo/power_open_drain_voltage.py#{predicate}"
+            == rule.implementation_owner
+        )
+        assert (
+            "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#OpenDrainVoltageSourceEvidence"
+            in rule.implementation_refs
+        )
+        assert (
+            "kicad_tooling/hwrepo/design_lint_power_open_drain_voltage_evidence.py#project_open_drain_voltage_evidence"
+            in rule.implementation_refs
+        )
