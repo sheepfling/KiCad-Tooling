@@ -12787,7 +12787,10 @@
         "tests.test_power_pin_net_roles.test_return_pin_on_positive_rail_is_reported_and_connector_rule_owns_connector_returns",
         "tests.test_power_pin_net_roles.test_positive_supply_connector_pin_on_return_net_remains_in_scope",
         "tests.test_design_lint_mcp_parity_power_pin_roles.test_named_power_pin_net_role_review_cli_mcp_parity",
-        "tests.test_power_pin_net_role_native_fixture_lane.test_named_power_pin_fault_and_control_export_repeatably"
+        "tests.test_power_pin_net_role_native_fixture_lane.test_named_power_pin_fault_and_control_export_repeatably",
+        "tests.test_verify_power_pin_net_role_conflict.test_positive_supply_pin_on_return_net_reaches_verify_and_check_all",
+        "tests.test_verify_power_pin_net_role_conflict.test_return_pin_on_positive_rail_reaches_verify_and_check_all",
+        "tests.test_power_pin_net_role_native_fixture_lane.test_return_pin_on_positive_rail_fault_and_control_export_repeatably"
       ],
       "valid_control_fixtures": [
         "tests.test_power_pin_net_roles.test_common_negative_unrecognized_open_and_dnp_cases_are_controls",
@@ -12795,7 +12798,9 @@
         "tests.test_power_pin_net_roles.test_positive_supply_connector_pin_on_positive_rail_is_a_valid_control",
         "tests.test_power_pin_net_roles.test_project_policy_can_block_turn_off_or_exactly_ignore_the_candidate",
         "tests.test_design_lint_mcp_parity_power_pin_roles.test_named_power_pin_net_role_review_cli_mcp_parity",
-        "tests.test_power_pin_net_role_native_fixture_lane.test_named_power_pin_fault_and_control_export_repeatably"
+        "tests.test_power_pin_net_role_native_fixture_lane.test_named_power_pin_fault_and_control_export_repeatably",
+        "tests.test_verify_power_pin_net_role_conflict.test_positive_supply_and_return_assignments_are_gate_controls",
+        "tests.test_power_pin_net_role_native_fixture_lane.test_return_pin_on_positive_rail_fault_and_control_export_repeatably"
       ],
       "metamorphic_fixtures": [
         "tests.test_power_pin_net_roles.test_fingerprint_is_order_stable_and_reassignment_clears_the_candidate",

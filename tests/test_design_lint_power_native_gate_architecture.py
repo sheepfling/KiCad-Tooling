@@ -55,6 +55,26 @@ def test_negative_supply_rail_rule_tags_select_native_fault_control_case() -> No
     assert native_test in rule.valid_control_fixtures
 
 
+def test_named_power_pin_role_rule_tags_select_both_native_conflict_directions() -> None:
+    rule_id = "power.pin_function_net_role_conflict"
+    rule = next(entry for entry in rule_catalog().rules if entry.rule_id == rule_id)
+    native_fixture = "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
+    supply_fault = (
+        "tests.test_power_pin_net_role_native_fixture_lane."
+        "test_named_power_pin_fault_and_control_export_repeatably"
+    )
+    return_fault = (
+        "tests.test_power_pin_net_role_native_fixture_lane."
+        "test_return_pin_on_positive_rail_fault_and_control_export_repeatably"
+    )
+
+    assert native_fixture in rule.required_native_fixtures
+    assert supply_fault in rule.fault_fixtures
+    assert supply_fault in rule.valid_control_fixtures
+    assert return_fault in rule.fault_fixtures
+    assert return_fault in rule.valid_control_fixtures
+
+
 def test_return_like_power_output_rule_tags_select_native_fault_control_case() -> None:
     rule_id = "power.return_like_net_has_native_power_output"
     rule = next(entry for entry in rule_catalog().rules if entry.rule_id == rule_id)

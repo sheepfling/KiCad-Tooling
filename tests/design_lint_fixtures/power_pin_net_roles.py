@@ -28,6 +28,18 @@ def positive_supply_on_return_netlist() -> NetlistContract:
     )
 
 
+def return_pin_on_positive_rail_netlist() -> NetlistContract:
+    """One fitted named GND pin is assigned to a positive rail."""
+    return NetlistContract(
+        components={"U1": ComponentContract(value="Synthetic IC", footprint="Synthetic:IC")},
+        nets={"+3V3": ("U1.1", "U1.2")},
+        component_symbols={"U1": "Synthetic:Logic"},
+        component_pin_numbers={"U1": ("1", "2")},
+        pin_functions={"U1.1": "VDD", "U1.2": "GND"},
+        pin_electrical_types={"U1.1": "passive", "U1.2": "passive"},
+    )
+
+
 def supply_pin_on_rail_netlist(
     rail: str,
     *,

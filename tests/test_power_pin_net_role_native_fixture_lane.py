@@ -87,6 +87,59 @@ def test_named_power_pin_fault_and_control_export_repeatably(
         assert receipt.is_file()
 
 
+@pytest.mark.design_lint_rule(rule_id="power.pin_function_net_role_conflict")
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES") != "1",
+    reason="native power pin-role fixtures run in the digest-pinned package acceptance lane",
+)
+@pytest.mark.parametrize(
+    ("project", "version"),
+    (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),
+)
+def test_return_pin_on_positive_rail_fault_and_control_export_repeatably(
+    hosted_reference_root: Path,
+    project: str,
+    version: str,
+) -> None:
+    from kicad_tooling.ci_hosted import HostedLog, power_pin_net_role_fixture_lane
+
+    root = hosted_reference_root
+    expected_image = _selected_image(root, project, version)
+    log = HostedLog(root, f"native-return-pin-positive-rail-{project}")
+    power_pin_net_role_fixture_lane(
+        root,
+        project=project,
+        image=expected_image,
+        log=log,
+        cases=("return-positive-fault", "control"),
+    )
+    events = tuple(json.loads(line) for line in log.events.read_text().splitlines())
+    passed = {
+        item["stage"]: item
+        for item in events
+        if item.get("stage", "").startswith("power-pin-net-role/") and item.get("status") == "PASS"
+    }
+
+    assert set(passed) == {
+        "power-pin-net-role/native-export",
+        "power-pin-net-role/return-positive-fault",
+        "power-pin-net-role/control",
+    }
+    fault = passed["power-pin-net-role/return-positive-fault"]
+    control = passed["power-pin-net-role/control"]
+    assert fault["lint_status"] == "REVIEW"
+    assert fault["findings"] == "U1.2: GND pin assigned to +3V3"
+    assert fault["finding_rules"] == "power.pin_function_net_role_conflict"
+    assert control["lint_status"] == "PASS"
+    assert control["findings"] == "none"
+    for result in (fault, control):
+        assert result["kicad_version"] == version
+        assert result["image"] == expected_image
+        assert result["repeatable"] == "true"
+        assert result["normalized_netlist_sha256"] == result["repeat_normalized_netlist_sha256"]
+        assert (root / result["command_receipt"]).is_file()
+
+
 @pytest.mark.design_lint_rule(rule_id="power.named_supply_pin_on_negative_rail")
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES") != "1",

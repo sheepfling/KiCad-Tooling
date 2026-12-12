@@ -23476,6 +23476,49 @@ acceptance threads while new lint features proceed:
   `git diff --check` passed. Hosted acceptance is pending for the new
   rule-scoped tag.
 
+#### LINT-436 — Cover both named power-pin role conflict directions in gates
+
+- **Priority and status:** P1 evidence-completeness improvement for the
+  existing default-`REVIEW` `power.pin_function_net_role_conflict` heuristic.
+  The candidate predicate and policy remain unchanged.
+- **Gap and change:** The rule already had unit, CLI/MCP parity, and one native
+  `VDD`-on-`GND` fault. Add source-bound exact-version native coverage for the
+  reverse direction: a named `GND` pin assigned to a positive rail. Carry both
+  fault directions and a valid assignment control through `verify` and
+  `check-all` using the shared gate adapter.
+- **Fault and control:** The two synthetic fault cases assign a named `VDD`
+  pin to `GND`, and a named `GND` pin to `+3V3`. The control assigns `VDD` to
+  `+3V3` and `GND` to `GND`. All three cases remain REVIEW heuristics or clean
+  controls; they do not infer voltage, required common-ground relationships,
+  isolation intent, or physical continuity from names.
+- **Evidence boundary:** Gate tests inject tooling-owned typed netlist evidence
+  into a disposable copy of the public workflow template. The digest-pinned
+  native lane independently exports the synthetic schematics with exact KiCad
+  10.0.0 and 10.0.5 images, checks the expected functions and net assignments,
+  repeats exports, and compares normalized reports. This does not establish
+  project intent, electrical potential, PCB copper connectivity, or
+  manufacturing readiness. No proprietary project source or fixture is used.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_power_pin_net_role_conflict.py \
+    -m 'design_lint and component_lint and power_lint and design_lint_rule(rule_id="power.pin_function_net_role_conflict")'
+  ```
+
+- **Verification (local, 2026-12-12):** The verify/check-all fault/control
+  cases passed (3 tests). The exact-version Docker selector passed 4 native
+  tests across KiCad 10.0.0 and 10.0.5, including repeat exports for both
+  conflict directions. The full rule selector passed 24 tests (8,296
+  deselected). The tag-style selector including `rule_gate_integrity` passed
+  67 tests and reported one unrelated local architecture failure: the
+  unstaged `kicad_tooling/hwrepo/mcp_workflow.py` edit is 503 lines while the
+  committed baseline is 495, exceeding its no-growth ceiling. This edit is
+  excluded from the lint-gate commit. Ruff check/format, Rumdl, catalog JSON
+  parsing, tag-message scope preflight, fixture SHA-256, and `git diff --check`
+  passed. Hosted tag acceptance is pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
