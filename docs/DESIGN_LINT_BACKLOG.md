@@ -738,14 +738,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-441 implementation in progress (2026-12-12) — Bind missing-return
+- **LINT-441 hosted acceptance passed (2026-12-12) — Bind missing-return
   connector reviews to current native evidence:** The existing default-REVIEW
   `connector.no_connected_return` candidate now retains and replays its
   normalized netlist and source-matched connector-role coverage before report
   projection; return-like label context is recomputed from that scan. Predicate
   and policy are unchanged. Focused synthetic and architecture tests passed
   (44); CLI/MCP parity passed (1). The focused Docker fault/control lane passed
-  on KiCad 10.0.0 and 10.0.5; hosted tag acceptance is pending.
+  on KiCad 10.0.0 and 10.0.5. Tagged acceptance passed on `v0.5.3rc1244` (run
+  `48985316653`), including its scoped unit gate, type checks, wheel/sdist, and
+  installed-wheel verification against an external project checkout.
 - **LINT-440 local validation passed (2026-12-12) — Bind return-name groups to
   current source evidence:** Numbered and unroled candidates now retain the
   normalized native netlist and replay the exact grouping predicate before
@@ -23774,9 +23776,9 @@ acceptance threads while new lint features proceed:
 
 #### LINT-441 — Bind missing-return connector reviews to current native evidence
 
-- **Priority and status:** P1 source-evidence hardening for the existing
-  default-REVIEW `connector.no_connected_return` heuristic. Its predicate and
-  policy remain unchanged.
+- **Priority and status:** P1 source-evidence hardening; tagged acceptance
+  passed. The existing default-REVIEW `connector.no_connected_return` heuristic
+  keeps its predicate and policy.
 - **Gap and change:** Candidate evidence previously retained only a derived
   `ConnectorReturnCoverage` group and return-like net-label context. It now
   retains the normalized native netlist, optional connector-coverage report,
@@ -23798,7 +23800,8 @@ acceptance threads while new lint features proceed:
 - **Local verification (2026-12-12):** Focused source-evidence, architecture, connector-return,
   catalog, selector, and marker tests passed (44). CLI/MCP parity passed using the public KiCad-Test
   checkout. The focused Docker lane passed on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff and targeted
-  strict Pyright passed. Hosted tag acceptance remains pending.
+  strict Pyright passed. Tagged hosted acceptance passed on `v0.5.3rc1244` (run `48985316653`),
+  including the installed-wheel check against the separate external project checkout.
 
   ```sh
   .venv/bin/python -I -m pytest -q \
