@@ -3968,6 +3968,13 @@ recommended USB limits.
     "pcb_differential_pair_rule_map": {
       "schema_version": "1",
       "basis": "Reviewed interface and stack-up requirement",
+When a switching-loop map has no `route_edges`,
+`pcb.switching_loop_route_map_missing` emits a separate coverage review even
+if the pad-center area and return-plane checks pass. It asks whether routed
+topology review is in scope; it does not infer converter topology or invent
+edge roles. Set this rule to `off`, or use an exact reasoned ignore, when the
+reviewed project intentionally accepts the pad-center proxy alone. It can also
+be set to `block` in a release profile that requires edge-role coverage.
       "requirements": [
         {
           "id": "synthetic-usb-data",

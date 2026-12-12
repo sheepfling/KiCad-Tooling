@@ -129,10 +129,18 @@ def test_missing_threshold_emits_review_and_policy_is_configurable() -> None:
 
     assert reviewed.status == "REVIEW"
     assert blocking.status == "FAIL"
-    assert disabled.status == "PASS"
+    assert disabled.status == "REVIEW"
     assert disabled.pcb_switching_loop.status == "DISABLED"
-    assert ignored.status == "PASS"
-    assert ignored.findings[0].disposition == "IGNORED"
+    assert any(
+        item.rule_id == "pcb.switching_loop_route_map_missing" and item.disposition == "OPEN"
+        for item in disabled.findings
+    )
+    assert ignored.status == "REVIEW"
+    assert any(item.rule_id == RULE and item.disposition == "IGNORED" for item in ignored.findings)
+    assert any(
+        item.rule_id == "pcb.switching_loop_route_map_missing" and item.disposition == "OPEN"
+        for item in ignored.findings
+    )
     assert "polygon through authored pad centers" in finding.message
     assert finding.evidence["return_plane_status"] == ("CONNECTED",)
 

@@ -322,6 +322,7 @@ def prepare_evaluation(
         track_width=coverage.pcb_track_width,
         reference_plane=coverage.pcb_reference_plane,
         switching_loop=coverage.pcb_switching_loop,
+        switching_loop_map=policy.pcb_switching_loop_map,
         differential_pair=coverage.pcb_differential_pair,
         signal_path=coverage.pcb_signal_path,
         keepout=coverage.pcb_keepout,

@@ -12,7 +12,10 @@ from .pcb_keepout_models import PcbKeepoutCoverageReport
 from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
-from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from .pcb_switching_loop_models import (
+    PcbSwitchingLoopCoverageReport,
+    PcbSwitchingLoopMap,
+)
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .stm32_pin_map_models import Stm32PinMapCoverageReport
@@ -34,6 +37,7 @@ class PcbCandidateInputs:
     rf_antenna: PcbRfModuleAntennaCoverageReport | None
     touch_pad_clearance: PcbTouchPadClearanceCoverageReport | None
     stm32_pin_map: Stm32PinMapCoverageReport | None
+    switching_loop_map: PcbSwitchingLoopMap | None = None
     dru_rule_candidates: tuple[Candidate, ...] = ()
     native_drc_candidates: tuple[Candidate, ...] = ()
     geometry_candidates: tuple[Candidate, ...] = ()

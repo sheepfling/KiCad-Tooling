@@ -23,6 +23,9 @@ from .design_lint_pcb_switching_loop_candidate_evidence import (
     PcbSwitchingLoopCandidate,
     PcbSwitchingLoopFindingEvidence,
 )
+from .design_lint_pcb_switching_loop_topology_candidates import (
+    switching_loop_route_map_candidates,
+)
 from .design_lint_pcb_touch_pad_clearance_candidate_evidence import (
     touch_pad_clearance_violations,
 )
@@ -35,15 +38,14 @@ from .pcb_keepout_models import (
     PcbKeepoutCoverageReport,
 )
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
-from .pcb_switching_loop_models import (
-    PcbSwitchingLoopCoverageReport,
-)
+from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 
 def scan_pcb_requirement_candidates(inputs: PcbCandidateInputs) -> tuple[Candidate, ...]:
     """Route the PCB group's resolved requirement coverage to its translators."""
     return pcb_requirement_coverage_candidates(
+        pcb_switching_loop_map=inputs.switching_loop_map,
         pcb_switching_loop_coverage=inputs.switching_loop,
         pcb_differential_pair_coverage=inputs.differential_pair,
         pcb_signal_path_coverage=inputs.signal_path,
@@ -55,6 +57,7 @@ def scan_pcb_requirement_candidates(inputs: PcbCandidateInputs) -> tuple[Candida
 
 def pcb_requirement_coverage_candidates(
     *,
+    pcb_switching_loop_map: PcbSwitchingLoopMap | None = None,
     pcb_switching_loop_coverage: PcbSwitchingLoopCoverageReport | None = None,
     pcb_differential_pair_coverage: PcbDifferentialPairRuleCoverageReport | None = None,
     pcb_signal_path_coverage: PcbSignalPathRuleCoverageReport | None = None,
@@ -63,7 +66,7 @@ def pcb_requirement_coverage_candidates(
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport | None = None,
 ) -> tuple[Candidate, ...]:
     """Translate authored PCB requirement coverage gaps into review candidates."""
-    found: list[Candidate] = []
+    found: list[Candidate] = list(switching_loop_route_map_candidates(pcb_switching_loop_map))
     if pcb_switching_loop_coverage is not None:
         for entry in pcb_switching_loop_coverage.entries:
             if entry.status == "COMPLETE" and entry.maximum_area_um2 is not None:

@@ -247,6 +247,7 @@ DesignLintRuleId = Literal[
     "pcb.reference_plane_coverage",
     "pcb.switching_loop_geometry",
     "pcb.differential_pair_rule_coverage",
+    "pcb.switching_loop_route_map_missing",
     "pcb.mechanical_edge_clearance_rule_coverage",
     "pcb.signal_path_rule_coverage",
     "pcb.keepout_intent_coverage",

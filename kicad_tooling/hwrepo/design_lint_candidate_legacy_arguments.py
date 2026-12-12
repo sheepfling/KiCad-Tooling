@@ -34,7 +34,7 @@ from .pcb_keepout_models import PcbKeepoutCoverageReport
 from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
-from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .power_path_models import PowerPathMap
@@ -69,6 +69,7 @@ class LegacyCandidateArguments(TypedDict, total=False):
     pcb_protection_path_coverage: PcbProtectionPathCoverageReport | None
     pcb_track_width_coverage: PcbTrackWidthCoverageReport | None
     pcb_switching_loop_coverage: PcbSwitchingLoopCoverageReport | None
+    pcb_switching_loop_map: PcbSwitchingLoopMap | None
     pcb_differential_pair_coverage: PcbDifferentialPairRuleCoverageReport | None
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None
     pcb_via_under_body_candidates: tuple[Candidate, ...]

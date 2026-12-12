@@ -1213,7 +1213,9 @@ have been connected.
   declared copper layer. Hosted KiCad 10.0.0 and 10.0.5 lanes exercise a
   connected F.Cu plane, a connected In1.Cu plane, a split In1.Cu plane, and an
   exact-area boundary; this is analyzer evidence, not a design threshold
-  recommendation.
+  recommendation. `pcb.switching_loop_route_map_missing` separately reviews
+  each authored loop with no explicit trace/component/plane edge map. This is a
+  coverage prompt only; it does not infer the converter topology.
 - `connector.return_distribution` runs only when a project supplies
   `design_lint.connector_return_distribution_map`. It counts contacts explicitly
   classified in the interface catalog and checks a project-authored minimum

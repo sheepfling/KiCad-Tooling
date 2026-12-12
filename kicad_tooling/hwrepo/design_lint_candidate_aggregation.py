@@ -167,6 +167,7 @@ def candidates(
                 track_width=legacy.get("pcb_track_width_coverage"),
                 reference_plane=legacy.get("pcb_reference_plane_coverage"),
                 switching_loop=legacy.get("pcb_switching_loop_coverage"),
+                switching_loop_map=legacy.get("pcb_switching_loop_map"),
                 differential_pair=legacy.get("pcb_differential_pair_coverage"),
                 signal_path=legacy.get("pcb_signal_path_coverage"),
                 keepout=legacy.get("pcb_keepout_coverage"),

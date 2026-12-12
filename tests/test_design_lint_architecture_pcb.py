@@ -25,6 +25,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.archite
 
 PCB_SWITCHING_LOOP_MODULES = (
     "pcb_switching_loop_geometry.py",
+    "design_lint_pcb_switching_loop_topology_candidates.py",
     "pcb_switching_loop_return_plane.py",
     "pcb_switching_loop_route_topology.py",
     "pcb_switching_loop_route_coverage.py",

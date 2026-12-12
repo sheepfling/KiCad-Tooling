@@ -684,6 +684,7 @@ skipped under prerelease policy.
 - `pcb.minimum_track_width`
 - `pcb.reference_plane_coverage`
 - `pcb.switching_loop_geometry`
+- `pcb.switching_loop_route_map_missing`
 - `pcb.differential_pair_rule_coverage`
 - `pcb.signal_path_rule_coverage`
 - `pcb.custom_drc_rule_ignored`
@@ -15866,9 +15867,11 @@ control are documented in the
   lower authored limit flags the same measured geometry.
 - **Next:** Do not treat the ordered pad list as a routed path. Before adding a
   comparison, require an explicit per-edge interpretation and prove that the
-  native geometry resolves it uniquely. LINT-039 tracks this work. A project
-  must select and review any resulting measurements; the existing pad-center
-  proxy remains a separately named approximation.
+  native geometry resolves it uniquely. LINT-039 tracks this measurement work.
+  LINT-446 adds a configurable prompt when a mapped loop omits its edge-role
+  map; it does not derive converter topology. A project must select and review
+  any resulting measurements; the pad-center proxy remains a separately named
+  approximation.
 
 #### LINT-024 — Schematic near-miss and drawing-quality diagnostics
 
@@ -19022,7 +19025,7 @@ engineering advice applies to every design.
 | Adjacent reference-plane coverage                      | pcb-inspector `HEUR-GND-001`; kicad-happy `GP-001`                                                 | LINT-058 maps exact signal nets/layers and measures centerline fraction over adjacent same-net filled copper. The 5 mm/0.9 cohort example is not a default. A pinned kicad-happy `GP-001` run sampled only the endpoints of a 2 mm route and missed a 0.2 mm midpoint void; a pinned pcb-inspector `HEUR-GND-001` run detects the same fault and clears the control at a fixture-only 0.65 threshold, but reports the full segment affected and adds no unique detection. LINT-058's exact native geometry distinguishes the synthetic fault from its continuous control and reports endpoint-via clearance context while keeping those intervals uncovered; merged-hole ownership remains unknown. The hosted split-suite repeat passed. This review rule does not prove return-current continuity.                                                                               |
 | Differential-pair constraints                          | pcb-inspector and ThomsonLint `HS_DIFF_001`                                                        | LINT-022 comparison on synthetic boards showed KiCad 10.0.0/10.0.5 DRC catches configured width, gap, skew, and uncoupled-length faults; no pair finding appears without an authored rule. The tooling now audits project-authored limits against the exact source-bound active native rules. Independent geometry checking is deferred; no cohort implementation or board was imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Missing differential-pair review coverage              | pcb-inspector `HEUR-DIFF-001`                                                                      | LINT-031 measured a unique 0.50 mm skew warning without native pair rules, but its default 0.15 mm limit is not universal and it misses equal-length gap/uncoupled faults. LINT-041 adopts only a deterministic name-pattern prompt for an explicit project pair requirement; native geometry limits remain project-authored under LINT-022.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Switching-loop geometry                                | pcb-inspector and ThomsonLint buck hot-loop guidance                                               | LINT-023 reports a project-authored pad-center polygon proxy and same-island return-plane check. Native F.Cu, connected In1.Cu, and split In1.Cu synthetic fixtures pass on KiCad 10.0.0/10.0.5. LINT-039 captures why routed comparison needs explicit edge roles and unique route resolution; converter-topology coverage remains open.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Switching-loop geometry                                | pcb-inspector and ThomsonLint buck hot-loop guidance                                               | LINT-023 reports a project-authored pad-center polygon proxy and same-island return-plane check. Native F.Cu, connected In1.Cu, and split In1.Cu synthetic fixtures pass on KiCad 10.0.0/10.0.5. LINT-039 resolves authored edge roles against native geometry. LINT-446 prompts when a mapped loop has no edge-role map; converter topology still requires independent project authorship and review.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Schematic near-miss localization                       | kicad-sch-lint and KiDiff                                                                          | LINT-024 has eleven opt-in review rules. kicad-sch-lint text-overlap, text-over-wire, text-over-body, and wire-through-body trials each distinguish the synthetic graphical fault from its control while native ERC/netlist signatures remain unchanged. First-party text checks use bounded font envelopes; body checks use supported embedded symbol graphics and axis-aligned envelopes. LINT-044 scopes unsupported coverage to enabled rules. Public-template review found one unique J1 wire/body layout repeated in two examples; KiCad 10.0.6 ERC was clean, but neither project records intent, so the result is unresolved rather than a false-positive measurement. All rules remain default-off review hints; intentional overlaps, crossings, and T-shaped contacts remain possible, and no geometry auto-fix is allowed. Remaining fixture classes are listed there. |
 | Analyzer execution and skipped-check coverage          | kicad-happy v2.2.1 `checks_run`, `connectivity_graph_error`, and skipped conditional DRC reporting | LINT-076 adds source-bound execution receipts for the three mapped checks that lacked dedicated coverage. Its audit found no other current service gap that justifies a global per-rule ledger; reopen when a new check can skip without observable status. No cohort code or report format is imported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Clock termination and driver topology                  | ThomsonLint `HS_CLK_001`; kicad_skills `analog.clock_no_series_resistor`                           | LINT-031 records the pinned no-CLI trial in LINT-075. It shows a useful direct-load hint but also an over-prompt on an authored direct-drive alternative and misses DNP/wrong-value components. Do not adopt a universal series-resistor rule. A source-bound path map remains conditional on reviewed part requirements and native evidence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -24012,6 +24015,46 @@ acceptance threads while new lint features proceed:
   scoped typecheck modules.
 - **Hosted verification:** Pending the tagged prerelease run. No private project
   files or fixtures are part of this change.
+
+#### LINT-446 — Prompt for missing switching-loop edge-role coverage
+
+- **Priority and status:** P1 project-coverage visibility; implemented as the
+  default-REVIEW `pcb.switching_loop_route_map_missing` rule. The existing
+  native switching-loop geometry predicate and thresholds are unchanged.
+- **Observed gap:** A project map could include a maximum pad-center area and
+  have a connected mapped return plane, yielding complete geometry coverage
+  while `route_status` remained `NOT_REQUESTED`. No candidate asked whether
+  routed topology was intentionally outside the review.
+- **Change:** The typed candidate scanner now reads the project's
+  `PcbSwitchingLoopMap` and emits one candidate per requirement with no
+  `route_edges`. This is contract coverage analysis, so it also works when the
+  native geometry rule is disabled and needs no board export. Exact authored
+  route-edge roles suppress this prompt; native route-resolution issues remain
+  under `pcb.switching_loop_geometry`.
+- **Configuration and evidence:** The normal per-project `review`, `block`,
+  `off`, and exact-ignore policy applies. Evidence binds the exact requirement
+  digest, ordered pad references, return-plane pads, and zero mapped edges. The
+  message asks for explicit edge roles if routed topology is in scope and says
+  converter topology is not inferred.
+- **Boundary:** The rule cannot decide that every loop needs route geometry,
+  infer converter pins or component transitions, or prove that an authored
+  map captures the real circuit. A reviewed project may intentionally accept
+  the pad-center proxy and turn off or exactly ignore the prompt.
+- **Fixtures:** Synthetic fault for a geometry-complete loop with no route
+  edges; controls for a populated edge-role map and no map; policy lifecycle;
+  and a metamorphic check that adding an unrelated loop does not change the
+  candidate's exact requirement fingerprint. No private project source or
+  fixture is used. Native Docker is not required because this rule reads only
+  the typed project contract.
+- **Local verification (2026-12-12):** The focused switching-loop,
+  candidate-scanner, CLI/MCP parity, catalog-fixture, selector, marker, and
+  architecture selection passed **104 tests in 30.24 seconds**. A separate
+  digest-pinned Docker lane passed both exact-native switching-loop fixture
+  cases on KiCad 10.0.0 and 10.0.5 (2 passed in 14.54 seconds), using only
+  tooling-owned fixtures and the public template checkout at `ed89536`.
+  Ruff check/format, host and Windows-targeted Pyright (0 diagnostics each),
+  Markdown checks, and scoped `git diff --check` passed. No private project
+  source or fixture was read or stored.
 
 ## Completion and release gate
 

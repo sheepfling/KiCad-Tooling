@@ -11469,6 +11469,42 @@
         "kicad_tooling/hwrepo/pcb_drc_rule_parser.py#native_clearance_limit_issue",
         "kicad_tooling/hwrepo/pcb_drc_rule_coverage.py#compare_native_rules",
         "kicad_tooling/hwrepo/design_lint.py#inspect_summary"
+    {
+      "rule_id": "pcb.switching_loop_route_map_missing",
+      "title": "Mapped switching loop lacks routed topology coverage",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/design_lint_pcb_switching_loop_topology_candidates.py#switching_loop_route_map_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Exact project-authored switching-loop requirement map; this coverage prompt does not require or derive native PCB geometry",
+      "predicate": "For each project-mapped switching loop whose route_edges list is empty, emit one review candidate stating that trace, component, and plane edge roles are not mapped. A populated edge-role map suppresses this missing-map prompt; route-resolution faults are handled by pcb.switching_loop_geometry.",
+      "supported_kicad_versions": [
+        "Version-independent project-map inspection; no KiCad executable or native snapshot is used"
+      ],
+      "limitations": [
+        "The rule cannot infer converter topology, required path edges, or whether a pad-center proxy is sufficient for a specific design.",
+        "A complete authored route map can still contain incorrect engineering intent; the existing source-bound geometry review only checks its declared roles and supported native measurements."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_switching_loop_topology_coverage.test_complete_pad_proxy_without_route_edges_emits_topology_coverage_review",
+        "tests.test_design_lint_mcp_parity_pcb_switching_loop_topology.test_missing_switching_loop_route_map_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_switching_loop_topology_coverage.test_authored_edge_roles_and_absent_map_are_valid_controls",
+        "tests.test_design_lint_mcp_parity_pcb_switching_loop_topology.test_missing_switching_loop_route_map_matches_cli_and_mcp"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_pcb_switching_loop_topology_coverage.test_unrelated_loop_map_addition_does_not_change_missing_scope_fingerprint"
+      ],
+      "required_native_fixtures": [],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/design_lint_pcb_switching_loop_topology_candidates.py#switching_loop_route_map_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_switching_loop_topology_candidates.py#project_switching_loop_route_map_evidence",
+        "tests/test_pcb_switching_loop_topology_coverage.py"
+      ]
+    },
       ],
       "theme": "pcb",
       "implementation_owner": "kicad_tooling/hwrepo/pcb_drc_rule_coverage.py#compare_native_rules"
