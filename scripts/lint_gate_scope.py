@@ -10,7 +10,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from kicad_tooling.ci_typecheck import validate_typecheck_paths
 from kicad_tooling.git import run_git_text
+from kicad_tooling.lint_gate_typecheck import (
+    typecheck_paths_for_area,
+    typecheck_paths_for_rule,
+)
 from kicad_tooling.pytest_scope import (
     pytest_collection_patterns,
     pytest_name_matches,
@@ -21,6 +26,7 @@ from kicad_tooling.pytest_scope import (
 LINT_AREAS = frozenset(
     {
         "design_lint",
+        "ci_lint",
         "release_lint",
         "catalog_lint",
         "architecture",
@@ -50,6 +56,7 @@ class LintGateScope:
     rule_id: str | None
     native_fixtures: tuple[str, ...]
     test_paths: tuple[str, ...] = ()
+    typecheck_paths: tuple[str, ...] = ()
 
     @property
     def pytest_markexpr(self) -> str:
@@ -60,7 +67,7 @@ class LintGateScope:
             )
         if self.area is None:
             raise ValueError("lint gate scope has no selector")
-        if self.area in {"design_lint", "architecture", "release_lint"}:
+        if self.area in {"design_lint", "architecture", "release_lint", "ci_lint"}:
             return self.area
         return f"design_lint and {self.area}"
 
@@ -141,7 +148,12 @@ def parse_tag_message(
         raise ValueError(
             "Test-Path cannot narrow a Lint-Rule selection; use its catalogued fixtures"
         )
-    return LintGateScope(area, rule_id, tuple(fixtures), test_paths)
+    typecheck_paths = (
+        typecheck_paths_for_rule(rule_id)
+        if rule_id is not None
+        else typecheck_paths_for_area(area or "")
+    )
+    return LintGateScope(area, rule_id, tuple(fixtures), test_paths, typecheck_paths)
 
 
 def read_tag_scope(tag_name: str, repository: Path) -> LintGateScope:
@@ -173,8 +185,32 @@ def read_message_scope(message: str, repository: Path) -> LintGateScope:
         native_fixtures_by_rule,
     )
     validate_test_module_files(scope.test_paths, repository)
+    _validate_test_path_area_markers(scope, repository)
+    validate_typecheck_paths(scope.typecheck_paths, Path(__file__).resolve().parents[1])
     _validate_native_fixture_test_paths(scope, repository)
     return scope
+
+
+def _validate_test_path_area_markers(scope: LintGateScope, repository: Path) -> None:
+    """Require each explicit test module to contain tests selected by its area."""
+    if not scope.test_paths or scope.area is None:
+        return
+    required = frozenset(scope.pytest_markexpr.split(" and "))
+    _, class_patterns, function_patterns = pytest_collection_patterns(repository)
+    for relative in scope.test_paths:
+        tree = ast.parse((repository / relative).read_text(encoding="utf-8"))
+        module_markers = tuple(_pytestmark_values(tree.body))
+        tests = _collected_test_markers(
+            tree.body, module_markers, class_patterns, function_patterns
+        )
+        if not any(
+            required.issubset({_pytest_marker_name(marker) for marker in markers})
+            for markers in tests
+        ):
+            raise ValueError(
+                f"Test-Path {relative!r} has no collected test guarded by all area markers "
+                f"{sorted(required)}"
+            )
 
 
 def _validate_native_fixture_test_paths(scope: LintGateScope, repository: Path) -> None:
@@ -333,10 +369,14 @@ def write_github_scope(scope: LintGateScope, *, write_github_files: bool = True)
             stream.write(f"markexpr={scope.pytest_markexpr}\n")
             if scope.test_paths:
                 stream.write(f"pytestpaths={','.join(scope.test_paths)}\n")
+            if scope.typecheck_paths:
+                stream.write(f"typecheckpaths={','.join(scope.typecheck_paths)}\n")
     else:
         print(f"markexpr={scope.pytest_markexpr}")
         if scope.test_paths:
             print(f"pytestpaths={','.join(scope.test_paths)}")
+        if scope.typecheck_paths:
+            print(f"typecheckpaths={','.join(scope.typecheck_paths)}")
 
     environment = os.environ.get("GITHUB_ENV")
     if write_github_files and environment:

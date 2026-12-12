@@ -32,7 +32,9 @@ python3.11 scripts/ci.py --project-root /path/to/populated-project-checkout
 The Python CI driver records each stage's output and timing under ignored
 `build/ci/`. Its pytest stage reports the ten slowest selected test cases along
 with pass, skip, and deselection counts. It runs unit tests, Ruff, strict
-Pyright, markdown checks, and packaging.
+Pyright, markdown checks, and packaging. An optional `--typecheck-paths` narrows
+both host and Windows-targeted Pyright to validated repository-relative Python
+modules. Empty targets retain the full package scope used by normal acceptance.
 It builds a wheel and source distribution, rebuilds the wheel from that source
 distribution outside any Git tree, compares metadata and package contents, then
 installs the rebuilt wheel in a fresh environment. The installed command must
@@ -95,11 +97,21 @@ Native-Fixture: KICAD_RUN_NATIVE_CAN_PEER_REFERENCE_FIXTURES
 ```
 
 An area tag may instead list explicit test modules with repeated `Test-Path` lines.
-Those paths replace the area marker expression for pytest collection, so use them
-only when the listed modules contain the complete fault/control lane being gated.
-Each path must name an existing `tests/test_*.py` file in this repository. A
+Pytest collects only those modules and still applies the area's marker expression;
+each listed module must contain at least one test selected by all area markers.
+This prevents a path list from silently dropping the lint and area guards. Each
+path must name an existing `tests/test_*.py` file in this repository. A
 `Lint-Rule` tag cannot use `Test-Path`; rule tags keep their complete catalog-derived
 fixture selection.
+
+Prerelease rule tags and supported theme-area tags derive focused Pyright targets
+from active catalog implementation references. The rule owner and referenced
+implementation modules are checked along with the shared scope/CI modules. The
+`ci_lint` area checks the CI selector modules. Cross-cutting areas such as
+`architecture`, `evidence_lint`, `parity_lint`, and `release_lint`, as well as
+normal full acceptance, keep package-wide Pyright so a local scope cannot hide
+integration failures. The tag resolver validates the derived paths against the
+tooling checkout before exporting them to the workflow.
 
 ```text
 Lint-Area: pcb_lint

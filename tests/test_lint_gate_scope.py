@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from kicad_tooling.lint_gate_typecheck import typecheck_paths_for_rule
 from scripts.lint_gate_scope import (
     configured_native_fixtures,
     main,
@@ -47,12 +48,15 @@ def _native_fixture_message(repository: Path) -> str:
     )
 
 
+@pytest.mark.ci_lint
 def test_explicit_test_paths_must_select_a_native_test_guarded_by_each_fixture(
     tmp_path: Path,
 ) -> None:
     repository = tmp_path / "repository"
     message = _native_fixture_message(repository)
     (repository / "tests/test_native_probe.py").write_text(
+        "import pytest\n"
+        "pytestmark = pytest.mark.architecture\n"
         "import os\n"
         "import pytest\n"
         "@pytest.mark.native_kicad\n"
@@ -71,6 +75,7 @@ def test_explicit_test_paths_must_select_a_native_test_guarded_by_each_fixture(
     assert scope.test_paths == ("tests/test_native_probe.py",)
 
 
+@pytest.mark.ci_lint
 @pytest.mark.parametrize(
     "source",
     (
@@ -108,13 +113,17 @@ def test_explicit_test_paths_accept_module_and_class_level_native_fixture_marker
 ) -> None:
     repository = tmp_path / "repository"
     message = _native_fixture_message(repository)
-    (repository / "tests/test_native_probe.py").write_text(source, encoding="utf-8")
+    (repository / "tests/test_native_probe.py").write_text(
+        "import pytest\npytestmark = pytest.mark.architecture\n" + source,
+        encoding="utf-8",
+    )
 
     scope = read_message_scope(message, repository)
 
     assert scope.native_fixtures == (_PROBE_FIXTURE,)
 
 
+@pytest.mark.ci_lint
 @pytest.mark.parametrize(
     "source",
     (
@@ -143,12 +152,16 @@ def test_explicit_test_paths_reject_missing_or_mismatched_native_fixture_guards(
 ) -> None:
     repository = tmp_path / "repository"
     message = _native_fixture_message(repository)
-    (repository / "tests/test_native_probe.py").write_text(source, encoding="utf-8")
+    (repository / "tests/test_native_probe.py").write_text(
+        "import pytest\npytestmark = pytest.mark.architecture\n" + source,
+        encoding="utf-8",
+    )
 
     with pytest.raises(ValueError, match="no native_kicad test guarded"):
         read_message_scope(message, repository)
 
 
+@pytest.mark.ci_lint
 def test_annotated_area_tag_resolves_existing_test_paths_and_writes_action_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -160,7 +173,12 @@ def test_annotated_area_tag_resolves_existing_test_paths_and_writes_action_outpu
     for path in paths:
         target = repository / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text("# synthetic test module\n", encoding="utf-8")
+        target.write_text(
+            "import pytest\n"
+            "pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]\n"
+            "\ndef test_probe():\n    pass\n",
+            encoding="utf-8",
+        )
     _git(repository, "init", "-q")
     _git(repository, "config", "user.email", "lint-test@example.invalid")
     _git(repository, "config", "user.name", "Lint Test")
@@ -189,10 +207,11 @@ def test_annotated_area_tag_resolves_existing_test_paths_and_writes_action_outpu
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.delenv("GITHUB_ENV", raising=False)
     write_github_scope(scope)
-    assert output.read_text(encoding="utf-8") == (
-        "markexpr=design_lint and pcb_lint\n"
-        "pytestpaths=tests/test_probe.py,tests/nested/test_peer.py\n"
-    )
+    assert output.read_text(encoding="utf-8").splitlines() == [
+        "markexpr=design_lint and pcb_lint",
+        "pytestpaths=tests/test_probe.py,tests/nested/test_peer.py",
+        f"typecheckpaths={','.join(scope.typecheck_paths)}",
+    ]
 
 
 def test_release_area_tag_uses_release_marker_without_design_lint() -> None:
@@ -323,6 +342,7 @@ def test_annotated_area_tag_rejects_a_missing_test_module(tmp_path: Path) -> Non
         read_tag_scope("v0.9.0rc2", repository)
 
 
+@pytest.mark.ci_lint
 def test_message_file_preflight_validates_rule_scope_without_writing_github_outputs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -338,8 +358,10 @@ def test_message_file_preflight_validates_rule_scope_without_writing_github_outp
 
     assert main(["--message-file", str(message)]) == 0
 
-    assert capsys.readouterr().out.splitlines() == [
+    output_lines = capsys.readouterr().out.splitlines()
+    assert output_lines == [
         'markexpr=design_lint and (design_lint_rule(rule_id="bus.rs485_data_direction_label_mismatch") or rule_gate_integrity)',
+        f"typecheckpaths={','.join(typecheck_paths_for_rule('bus.rs485_data_direction_label_mismatch'))}",
         f"{_RS485_FIXTURE}=1",
     ]
     assert not github_output.exists()

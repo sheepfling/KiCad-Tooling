@@ -23983,6 +23983,36 @@ acceptance threads while new lint features proceed:
   That adapter now captures the same exact netlist and scope, with a direct
   regression. The shared rule predicate and report fields are unchanged.
 
+#### LINT-445 — Derive focused prerelease type-check targets from lint scope
+
+- **Priority and status:** P2 CI feedback-time improvement. This does not add or
+  change an electrical predicate, project requirement, or blocking policy.
+- **Observed cost:** The hosted `v0.5.3rc1251` acceptance run passed, but its
+  package-wide Pyright stage took 196.843 seconds for a change scoped to one
+  serial review adapter. This provides a concrete baseline for subsequent
+  focused-run measurements.
+- **Change:** Annotated rule tags now derive Pyright targets from the active
+  rule's catalogued implementation references and owner. Supported theme tags
+  collect active implementations owned by that theme. Shared CI/scope modules
+  are included in either case; `ci_lint` checks those modules directly.
+  Explicit `Test-Path` selections now retain the area's pytest marker, and the
+  resolver rejects a listed module unless it contains at least one test
+  selected by every required area marker.
+- **Safety boundary:** The resolver accepts only existing normalized Python
+  paths under `kicad_tooling/` or `scripts/`. Full acceptance remains
+  package-wide. Cross-cutting architecture, evidence, parity, and release areas
+  also retain full-package Pyright. The scoped path is only a feedback-time
+  optimization for prerelease lint tags; it cannot replace full acceptance.
+- **Local verification (2026-12-12):** The exact `ci_lint` selector passed 25
+  tests with 104 deselected in 0.85 seconds; package and workflow selector tests
+  passed 86 tests. Host and Windows-targeted strict Pyright both reported zero
+  diagnostics on the four scoped modules. Ruff check/format, Rumdl on the two
+  changed Markdown files, and `git diff --check` passed. The annotated-message
+  preflight resolved the explicit selection to four test modules and four
+  scoped typecheck modules.
+- **Hosted verification:** Pending the tagged prerelease run. No private project
+  files or fixtures are part of this change.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

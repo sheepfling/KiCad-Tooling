@@ -235,6 +235,7 @@ def test_catalog_lint_tag_selects_only_catalog_regressions() -> None:
     assert scope.pytest_markexpr == "design_lint and catalog_lint"
 
 
+@pytest.mark.ci_lint
 def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -277,7 +278,10 @@ def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_file
     monkeypatch.setenv("GITHUB_ENV", str(environment))
     write_github_scope(scope)
 
-    assert output.read_text(encoding="utf-8") == "markexpr=design_lint and interface_lint\n"
+    assert output.read_text(encoding="utf-8").splitlines() == [
+        "markexpr=design_lint and interface_lint",
+        f"typecheckpaths={','.join(scope.typecheck_paths)}",
+    ]
     assert environment.read_text(encoding="utf-8") == (
         "KICAD_RUN_NATIVE_CAN_PEER_REFERENCE_FIXTURES=1\n"
     )
@@ -309,7 +313,10 @@ def test_annotated_area_and_rule_tags_resolve_scope_and_write_github_action_file
     output.write_text("", encoding="utf-8")
     environment.write_text("", encoding="utf-8")
     write_github_scope(rule_scope)
-    assert output.read_text(encoding="utf-8") == (f"markexpr={expected_rule_markexpr}\n")
+    assert output.read_text(encoding="utf-8").splitlines() == [
+        f"markexpr={expected_rule_markexpr}",
+        f"typecheckpaths={','.join(rule_scope.typecheck_paths)}",
+    ]
     assert environment.read_text(encoding="utf-8") == (
         "KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES=1\n"
     )
