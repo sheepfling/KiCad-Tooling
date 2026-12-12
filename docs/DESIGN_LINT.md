@@ -7877,6 +7877,9 @@ imported. They do not validate Datasheet URLs or content, determine intended
 Description text, or establish electrical correctness. Each project may set
 either rule to `block` or `off`, or ignore an exact fingerprint.
 
+The tooling-owned synthetic fault and control sources are described in the
+[fixture README](../tests/fixtures/design_lint/duplicate-metadata-property/README.md).
+
 Run the focused fault, valid-control, source-binding, and policy regressions:
 
 ```sh
