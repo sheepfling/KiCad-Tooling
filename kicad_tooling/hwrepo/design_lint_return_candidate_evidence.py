@@ -50,8 +50,8 @@ class NumberedReturnEvidence:
 
     def validate_current_source(self) -> None:
         """Require the retained group to match the current native netlist."""
-        observed = cast(NetlistContract, getattr(self, "observed", None))
-        group = cast(ReturnNetGroup, getattr(self, "group", None))
+        observed: object = getattr(self, "observed", None)
+        group: object = getattr(self, "group", None)
         if not isinstance(observed, NetlistContract) or not isinstance(group, ReturnNetGroup):
             raise TypeError("Numbered return evidence requires a native netlist and return group")
         if group not in return_net_groups(observed):
@@ -70,8 +70,8 @@ class UnroledReturnLabelsEvidence:
 
     def validate_current_source(self) -> None:
         """Require the retained group to match the current native netlist."""
-        observed = cast(NetlistContract, getattr(self, "observed", None))
-        group = cast(ReturnNetGroup, getattr(self, "group", None))
+        observed: object = getattr(self, "observed", None)
+        group: object = getattr(self, "group", None)
         if not isinstance(observed, NetlistContract) or not isinstance(group, ReturnNetGroup):
             raise TypeError("Unroled return evidence requires a native netlist and return group")
         if group not in return_label_groups_without_pin_roles(observed):
@@ -211,8 +211,7 @@ def project_return_candidate_evidence(
             rule_id=_NUMBERED_RETURNS,
             evidence=_string_tuples(_return_group_nets(source)),
         )
-    if isinstance(source, UnroledReturnLabelsEvidence):
-        source.validate_current_source()
+    source.validate_current_source()
     return CandidateEvidenceProjection(
         rule_id=_UNROLED_RETURN_LABELS,
         evidence=_string_tuples(_return_group_nets(source)),
@@ -251,12 +250,9 @@ class ReturnDomainCandidate(Candidate):
             | ConnectorPositiveRailEvidence
         ) = self.source_evidence
         projection = project_return_candidate_evidence(source)
-        if isinstance(source, ConnectorPositiveRailEvidence):
-            subject_matches = self.subject == source.subject
-        elif isinstance(source, (NumberedReturnEvidence, UnroledReturnLabelsEvidence)):
-            subject_matches = self.subject == source.group.stem
-        else:
-            subject_matches = True
+        subject_matches = (
+            not isinstance(source, ConnectorPositiveRailEvidence) or self.subject == source.subject
+        )
         if (
             self.rule_id != projection.rule_id
             or self.evidence != projection.evidence

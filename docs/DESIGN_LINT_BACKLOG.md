@@ -748,7 +748,10 @@ standalone parity work when it closes a demonstrated feature regression.
   10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53
   seconds. Hosted run `48979142100` passed scope resolution but stopped at
   Rumdl `MD013` on two summary lines; the wrapped correction passes local
-  Rumdl, and corrected hosted acceptance is pending.
+  Rumdl. Retry run `48979412578` passed Rumdl and its unit stage, then Pyright
+  rejected five unnecessary type-narrowing checks. Runtime validation remains
+  intact with object-typed guard inputs; focused Pyright passes. A corrected
+  hosted retry is pending.
 - **LINT-439 complete (2026-12-12) — Bind connector comparison-scope reviews
   to current source evidence:** Hosted acceptance passed on `v0.5.3rc1240` (run
   `48975855671`), including scoped lint tests and installed-wheel verification
@@ -23731,7 +23734,12 @@ acceptance threads while new lint features proceed:
   seconds with Docker enabled. Ruff check/format, catalog JSON parsing, and
   `git diff --check` passed. Hosted run `48979142100` stopped at Rumdl `MD013`
   on two summary lines after scope resolution; both lines are wrapped and pass
-  local Rumdl. Corrected hosted tag acceptance is pending.
+  local Rumdl. Retry run `48979412578` passed Rumdl and the unit stage
+  (161.446 seconds), then failed Pyright on five unnecessary type-narrowing
+  checks in the evidence owner. The runtime guards remain; their values are now
+  explicitly typed as `object`; focused Pyright and the refreshed evidence and
+  return-path slice passed. The slice passed 45 tests, and CLI/MCP parity passed
+  1. Corrected hosted tag acceptance is pending.
 
   ```sh
   .venv/bin/python -I -m pytest -q \
