@@ -6,7 +6,7 @@ import json
 import os
 import sys
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import TypedDict
@@ -36,8 +36,13 @@ KICAD_GEOMETRY_IMAGES = (
 )
 
 
-def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -> None:
-    """Run the schematic-geometry suite against every explicitly supported KiCad image."""
+def run(
+    root: Path,
+    output: Path,
+    stage: Callable[..., CompletedProcess[str]],
+    test_paths: Sequence[str] = (),
+) -> None:
+    """Run all or selected schematic-geometry tests on each pinned KiCad image."""
     if sys.platform == "win32":
         raise ValueError("The native KiCad geometry lane requires a Unix Docker runner")
     root = root.resolve()
@@ -50,7 +55,12 @@ def run(root: Path, output: Path, stage: Callable[..., CompletedProcess[str]]) -
     temporary_base = fixture_area / "tmp"
     temporary_base.mkdir(parents=True, exist_ok=True)
     receipts: list[NativeGeometryReceipt] = []
-    test_files = tuple(sorted(root.glob("tests/test_schematic_geometry_*.py")))
+    selected_paths = frozenset(test_paths)
+    test_files = tuple(
+        path
+        for path in sorted(root.glob("tests/test_schematic_geometry_*.py"))
+        if not selected_paths or path.relative_to(root).as_posix() in selected_paths
+    )
     if not test_files:
         raise FileNotFoundError("No focused schematic-geometry pytest suites were found")
     test_paths = tuple(path.relative_to(root).as_posix() for path in test_files)

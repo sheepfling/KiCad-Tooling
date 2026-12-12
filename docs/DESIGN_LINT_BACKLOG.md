@@ -24129,6 +24129,8 @@ acceptance threads while new lint features proceed:
 - **Focused tests:** Two per-rule pytest selectors passed 2 tests each.
 - **Regression tests:** Owner, catalog, reachability, and marker slice passed
   20 tests with 13 deselected.
+- **Scoped native execution:** Explicit tag test paths also constrain the native
+  geometry lane, keeping unrelated schematic suites out of this gate.
 - **Static checks:** Ruff and strict Pyright passed for the changed files.
 
   ```sh
