@@ -22577,6 +22577,43 @@ acceptance threads while new lint features proceed:
   project checkout. Package and preview jobs were skipped under prerelease
   policy. No proprietary project input was used.
 
+#### LINT-414 — Carry footprint-alias all-open signal coverage through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.footprint_named_signal_all_open` heuristic. Its
+  predicate, policy, and native fixture sources are unchanged.
+- **Gap and change:** The rule already had synthetic, CLI/MCP, and exact-version
+  native fault/control evidence, but no verify/CI regression proving the report
+  survives project-gate generation. A focused synthetic fixture now exercises
+  the named signal fault and common-net control through both `verify` and
+  `check_all`.
+- **Fault and control:** Two synthetic connector aliases with no `PART_ID`
+  share a common assigned anchor and matching value, footprint, complete pin
+  inventory, and explicit `UART_TX` / `output` metadata. The fault leaves both
+  signal contacts open and produces one REVIEW finding. Assigning both contacts
+  to one synthetic net is quiet. The shared anchor and matching metadata are
+  review cues only; an unused or isolated signal may be intentional.
+- **Evidence boundary:** Verify/CI tests inject deterministic synthetic native
+  netlist evidence and make no KiCad-version claim. The existing digest-pinned
+  native fixture lane covers KiCad 10.0.0 and 10.0.5. Neither lane establishes
+  PCB copper continuity, off-board wiring, or connector population. No
+  proprietary project source or fixture is included.
+- **Selection:** `.venv/bin/python -I -B -m pytest -q
+  tests/test_verify_connector_footprint_named_signal_all_open_lint.py -m
+  'design_lint and connector_lint and interface_lint and
+  design_lint_rule(rule_id="connector.footprint_named_signal_all_open")'`.
+  Run exact Docker fixtures with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and
+  `tests/test_connector_footprint_named_signal_all_open_native_fixture_lane.py`.
+- **Verification (local, 2026-12-11):** The verify/CI fault-control pair
+  passed (2 tests); direct rule and CLI/MCP parity selection passed (11 tests).
+  Catalog reachability, marker, selector, and theme-suite architecture checks
+  passed (20 tests). Digest-pinned Docker fixtures passed for KiCad 10.0.0 and
+  10.0.5 (2 tests). Ruff, format, catalog JSON parsing, and diff checks passed.
+  Hosted acceptance passed on `v0.5.3rc1201` (run `48901505960`), including
+  the scoped gate and installed-wheel rehearsal against a separate public
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy. No proprietary project input was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
