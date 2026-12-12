@@ -84,10 +84,7 @@ def test_fixture_reachability_owners_stay_under_the_architecture_limit() -> None
         Path(__file__),
         REPO_ROOT / "tests" / "design_lint_fixture_reachability.py",
         REPO_ROOT / "tests" / "design_lint_fixtures" / "catalog_active_rule_reachability.py",
-        REPO_ROOT
-        / "tests"
-        / "design_lint_fixtures"
-        / "catalog_reachability_schematic_property.py",
+        REPO_ROOT / "tests" / "design_lint_fixtures" / "catalog_reachability_schematic_property.py",
     )
     sizes = {path.name: line_count(path) for path in paths}
     oversized = {name: size for name, size in sizes.items() if size >= 500}

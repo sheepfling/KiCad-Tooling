@@ -94,9 +94,7 @@ def test_native_svg_renders_instance_reference_over_stale_source_property(
             check=False,
         )
         assert svg_result.returncode == 0, svg_result.stderr or svg_result.stdout
-        rendered_labels[name] = _visible_reference_labels(
-            svg_output / f"{schematic.stem}.svg"
-        )
+        rendered_labels[name] = _visible_reference_labels(svg_output / f"{schematic.stem}.svg")
 
     assert "U1" in rendered_labels["source-mismatch"]
     assert "U2" not in rendered_labels["source-mismatch"]

@@ -50,8 +50,7 @@ def test_rule_uses_a_bounded_schematic_theme_owner_and_hash_bound_adapter() -> N
     aggregation_tree = ast.parse(aggregation.read_text(encoding="utf-8"))
 
     assert any(
-        isinstance(node, ast.FunctionDef)
-        and node.name == "schematic_duplicate_property_conflicts"
+        isinstance(node, ast.FunctionDef) and node.name == "schematic_duplicate_property_conflicts"
         for node in predicate_tree.body
     )
     assert any(
@@ -134,8 +133,7 @@ def test_footprint_rule_uses_the_shared_typed_property_scan() -> None:
     adapter_tree = ast.parse(adapter.read_text(encoding="utf-8"))
     evidence_tree = ast.parse(evidence.read_text(encoding="utf-8"))
     assert any(
-        isinstance(node, ast.FunctionDef)
-        and node.name == "schematic_duplicate_property_conflicts"
+        isinstance(node, ast.FunctionDef) and node.name == "schematic_duplicate_property_conflicts"
         for node in predicate_tree.body
     )
     assert any(
