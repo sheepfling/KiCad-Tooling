@@ -58,6 +58,16 @@ def test_generic_power_output_review_cli_mcp_parity(tmp_path: Path) -> None:
                 mode="off",
                 reason="Synthetic parity fixture has no native PCB value snapshot",
             ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_value_property_conflict",
+                mode="off",
+                reason="Synthetic parity fixture isolates the component power-output heuristic",
+            ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_footprint_property_conflict",
+                mode="off",
+                reason="Synthetic parity fixture isolates the component power-output heuristic",
+            ),
         )
     )
     root, native = synthetic_design_lint_project(tmp_path, policy)

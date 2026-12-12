@@ -23355,6 +23355,44 @@ acceptance threads while new lint features proceed:
   rule run `48955566442` and alert-input rule run `48955566354`.
   Package and preview jobs were skipped under prerelease policy.
 
+#### LINT-433 — Carry an open generic component power output through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.unconnected_power_output` heuristic. Its
+  predicate and policy remain unchanged.
+- **Gap and change:** Direct synthetic and exact-version native fault/control
+  tests existed, but the generic power-output case had no focused proof that
+  the finding reaches both `verify` and `check-all`. Add that pair using
+  digest-bound tooling-owned netlist evidence and an otherwise empty pin/net
+  contract.
+- **Fault and control:** A fitted non-connector U1 has complete two-pin
+  inventory and one unassigned generic pin 1 with native `power_out` type.
+  The control assigns pin 1 to one net. Only the fault produces this rule's
+  finding; the control stays quiet for this rule.
+- **Evidence boundary:** The gate injects serialized tooling-owned netlist
+  evidence into a disposable public-template checkout; it does not claim KiCad
+  exported the evidence or establish PCB connectivity. Exact-version native
+  fixture tests separately validate the synthetic schematic export on KiCad
+  10.0.0 and 10.0.5. Generic `power_out` metadata does not identify the
+  output's role or require connection. Intentional opens still need an exact
+  project disposition or ignore; the finding remains REVIEW.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_component_unconnected_power_output.py \
+    -m 'design_lint and component_lint and power_lint and design_lint_rule(rule_id="component.unconnected_power_output")'
+  ```
+
+- **Verification (local, 2026-12-12):** The verify/check-all fault/control pair
+  passed (2 tests). The full rule-scoped selector passed (14 tests, 8,291
+  deselected), including the exact-version Docker lane on KiCad 10.0.0 and
+  10.0.5. Catalog, tag-selection, and theme architecture checks passed (135
+  tests). Ruff check/format, Rumdl, JSON parsing, tag-scope preflight, and
+  `git diff --check` passed. Hosted acceptance will be recorded after the
+  single-rule tag passes.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

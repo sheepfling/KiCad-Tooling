@@ -4521,11 +4521,13 @@
         "tests.test_component_unconnected_power_output.test_unconnected_generic_power_output_is_an_evidence_backed_review",
         "tests.test_component_unconnected_power_output.test_generic_pin_placeholder_is_reviewed",
         "tests.test_component_unconnected_power_output.test_generic_power_output_fault_and_control_on_pinned_native_versions",
+        "tests.test_verify_component_unconnected_power_output.test_open_generic_component_power_output_reaches_verify_and_check_all",
         "tests.test_design_lint_mcp_parity_unconnected_power_output.test_generic_power_output_review_cli_mcp_parity"
       ],
       "valid_control_fixtures": [
         "tests.test_component_unconnected_power_output.test_valid_pin_controls_do_not_emit_the_generic_power_output_rule",
         "tests.test_component_unconnected_power_output.test_generic_power_output_fault_and_control_on_pinned_native_versions",
+        "tests.test_verify_component_unconnected_power_output.test_assigned_generic_component_power_output_is_a_gate_control",
         "tests.test_design_lint_mcp_parity_unconnected_power_output.test_generic_power_output_review_cli_mcp_parity"
       ],
       "metamorphic_fixtures": [

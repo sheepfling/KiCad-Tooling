@@ -148,7 +148,10 @@ COMPONENT_LED_THEME_SUITES = (
     "test_design_lint_mcp_parity_led_current.py",
     "test_design_lint_architecture_led_current_range.py",
 )
-COMPONENT_POWER_OUTPUT_THEME_SUITES = ("test_component_unconnected_power_output.py",)
+COMPONENT_POWER_OUTPUT_THEME_SUITES = (
+    "test_component_unconnected_power_output.py",
+    "test_verify_component_unconnected_power_output.py",
+)
 COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_component_same_voltage_power_input_domains.py",
     "test_component_same_voltage_power_input_native_fixture_lane.py",

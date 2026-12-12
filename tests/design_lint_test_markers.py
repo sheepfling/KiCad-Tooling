@@ -119,6 +119,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_connector_named_power_output_native_fixture_lane.py",
                 "tests/test_design_lint_mcp_parity_connector_power_output.py",
                 "tests/test_component_unconnected_power_output.py",
+                "tests/test_verify_component_unconnected_power_output.py",
                 "tests/test_component_power_input_native_fixture_lane.py",
                 "tests/test_design_lint_mcp_parity_unconnected_power_output.py",
                 "tests/test_component_power_ratings.py",
