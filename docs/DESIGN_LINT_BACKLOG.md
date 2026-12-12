@@ -738,6 +738,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-428 complete (2026-12-12) — Reject retained pin evidence after requirement drift:**
+  A source-bound passing electrical report for the DB9-like common-return control
+  is rejected after the project's authored `pin_connectivity` net requirement
+  changes. This guards the contract input binding independently of the netlist
+  replay result. It adds no electrical inference and invokes no native tool;
+  exact KiCad export compatibility remains covered by the separately pinned
+  DB9/connector Docker lanes.
 - **LINT-426 complete (2026-12-12) — Carry authored connector-pin
   relationships through project verification:** A synthetic four-port DB9-like
   export now runs through `verify --depth electrical`. An authored common-net
@@ -23115,6 +23122,41 @@ acceptance threads while new lint features proceed:
   `mdrepo check` passed. The exact KiCad export boundary is covered by
   LINT-425's digest-pinned Docker lane; this regression intentionally tests
   source-bound report replay with synthetic native-summary evidence.
+
+#### LINT-428 — Reject retained pin evidence after requirement drift
+
+- **Priority and status:** P1 source-bound evidence regression for authored
+  `pin_connectivity` requirements. It changes no electrical predicate or lint
+  policy.
+- **Gap and change:** LINT-427 verifies that retained evidence recomputes pin
+  relationships from its source-bound netlist, but did not pin a specific
+  regression where the same native evidence and saved PASS are replayed after
+  the project changes the required common-net name. Add a focused case that
+  changes only the authored requirement and requires the prior evidence to be
+  rejected by the electrical input binding.
+- **Fault and control:** The shared-return synthetic control produces a PASS
+  report and replays successfully under its authored `0V PWM` requirement.
+  Changing that requirement to `COMMON_RETURN` while retaining the old report
+  fails replay because the reviewed evidence inputs no longer match.
+- **Evidence boundary:** This checks requirement-digest invalidation for
+  synthetic native-summary evidence. It does not run KiCad, infer the intended
+  return topology, or establish PCB copper or physical continuity. Native
+  serialization remains covered independently by the pinned KiCad 10.0.0 and
+  10.0.5 connector Docker lanes. No project or proprietary source is used.
+- **Selection:** Run the two connector evidence regressions with:
+
+  ```sh
+  .venv/bin/python -I -m pytest -q tests/test_electrical_connector_pin_release_replay.py \
+    -m 'design_lint and evidence_lint and connector_lint and return_path_lint'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused selector passed (2 tests);
+  marker/theme architecture passed (10 tests); targeted Pyright reported 0
+  diagnostics; Ruff check/format and Rumdl passed. The repository-wide
+  `mdrepo check` remains blocked by a pre-existing unrelated link finding in
+  `docs/ALPHUS_QUALITY_GATES.md:97`, which was left untouched. Exact native
+  compatibility remains separately covered by the digest-pinned DB9 Docker
+  lane on KiCad 10.0.0 and 10.0.5.
 
 ## Completion and release gate
 
