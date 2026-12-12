@@ -345,6 +345,41 @@ def pcb_rule_ids() -> set[str]:
     )
     result.update(item.rule_id for item in reference_result.findings)
 
+    transition_map = _pcb_reference_plane_fixtures.mapping(
+        _pcb_reference_plane_fixtures.requirement(
+            minimum_fraction=0.0,
+            transition_minimum_aggregate_coverage_um=2,
+        )
+    )
+    transition_result = evaluate(
+        "synthetic-reference-plane-transition",
+        empty_coach.model_copy(update={"project_id": "synthetic-reference-plane-transition"}),
+        DesignLintPolicy(pcb_reference_plane_map=transition_map),
+        pcb_reference_plane_coverage=_pcb_reference_plane_fixtures.report(
+            transition_map,
+            _pcb_reference_plane_fixtures.snapshot(
+                _pcb_reference_plane_fixtures.track(),
+                zones=(
+                    _pcb_reference_plane_fixtures.zone(
+                        _pcb_reference_plane_fixtures.ZONE_GND,
+                        outline=((0, 0), (5_000_000, 0), (5_000_000, 10_000_000), (0, 10_000_000)),
+                    ),
+                    _pcb_reference_plane_fixtures.zone(
+                        _pcb_reference_plane_fixtures.ZONE_OTHER,
+                        net="+3V3",
+                        outline=(
+                            (5_000_000, 0),
+                            (10_000_000, 0),
+                            (10_000_000, 10_000_000),
+                            (5_000_000, 10_000_000),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    )
+    result.update(item.rule_id for item in transition_result.findings)
+
     switching_loop_map = _pcb_switching_loop_fixtures.mapping()
     switching_loop_result = evaluate(
         "synthetic-switching-loop",

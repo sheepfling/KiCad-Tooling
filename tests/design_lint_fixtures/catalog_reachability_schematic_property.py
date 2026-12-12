@@ -13,6 +13,7 @@ from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, Netl
 _PROPERTY_FIXTURE_DIRECTORIES = (
     (Path("tests/fixtures/design_lint/duplicate-value-property"), "fault"),
     (Path("tests/fixtures/design_lint/duplicate-footprint-property"), "footprint-fault"),
+    (Path("tests/fixtures/design_lint/duplicate-metadata-property"), "fault"),
 )
 _NETLIST_SHA256 = "b" * 64
 

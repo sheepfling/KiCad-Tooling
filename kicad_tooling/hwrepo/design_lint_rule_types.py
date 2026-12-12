@@ -288,6 +288,8 @@ DesignLintRuleId = Literal[
     "schematic.unmarked_wire_crossing",
     "schematic.unmarked_t_junction",
     "schematic.coincident_text_anchors",
+    "schematic.duplicate_datasheet_property_conflict",
+    "schematic.duplicate_description_property_conflict",
     "schematic.duplicate_footprint_property_conflict",
     "schematic.duplicate_value_property_conflict",
     "schematic.free_text_overlap",

@@ -56,6 +56,8 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_schematic_geometry_native_wire_topology.py",
                 "tests/test_design_lint_schematic_property_integrity.py",
                 "tests/test_schematic_property_casefold.py",
+                "tests/test_schematic_metadata_property_integrity.py",
+                "tests/test_design_lint_mcp_parity_schematic_metadata_properties.py",
                 "tests/test_schematic_geometry_native_duplicate_value_property.py",
                 "tests/test_schematic_geometry_native_reference_display.py",
                 "tests/test_schematic_property_architecture.py",

@@ -9507,6 +9507,92 @@
       ]
     },
     {
+      "rule_id": "schematic.duplicate_datasheet_property_conflict",
+      "title": "Placed symbol has conflicting duplicate Datasheet properties",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, bound to the exact native-netlist digest; Datasheet and Description values are read from the source because the normalized netlist retains only Value and Footprint",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct placed-symbol properties whose decoded name equals Datasheet after case folding and emit a REVIEW candidate when two or more decoded property texts differ. Preserve source property order and bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests. The native-netlist normalizer does not retain this metadata property, so the check reports the source conflict without claiming which text KiCad selects.",
+      "supported_kicad_versions": [
+        "10.0.5",
+        "10.0.6"
+      ],
+      "limitations": [
+        "Different texts establish only that duplicate Datasheet fields conflict. They do not establish which value was intended, whether the Datasheet target is reachable or applicable, or whether the Description is accurate.",
+        "Property names are matched case-insensitively; property text compares exactly and source order is preserved. The check does not validate URLs, resolve datasheet content, or interpret metadata semantics.",
+        "Only direct Datasheet properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
+        "A stale or unreadable source tree emits an incomplete review candidate instead of a clean result. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
+        "The native export is used only to bind the finding to the selected source run; it does not expose this property in the normalized netlist contract, so the finding does not assert the exporter-selected text."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_conflicting_metadata_property_is_source_bound_review",
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_identical_metadata_property_duplicates_are_quiet"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_footprint_property_conflicts",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidate_evidence.py#project_schematic_property_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidates.py#schematic_duplicate_datasheet_property_candidates"
+      ],
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
+      ]
+    },
+    {
+      "rule_id": "schematic.duplicate_description_property_conflict",
+      "title": "Placed symbol has conflicting duplicate Description properties",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, bound to the exact native-netlist digest; Datasheet and Description values are read from the source because the normalized netlist retains only Value and Footprint",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct placed-symbol properties whose decoded name equals Description after case folding and emit a REVIEW candidate when two or more decoded property texts differ. Preserve source property order and bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests. The native-netlist normalizer does not retain this metadata property, so the check reports the source conflict without claiming which text KiCad selects.",
+      "supported_kicad_versions": [
+        "10.0.5",
+        "10.0.6"
+      ],
+      "limitations": [
+        "Different texts establish only that duplicate Description fields conflict. They do not establish which value was intended, whether the Datasheet target is reachable or applicable, or whether the Description is accurate.",
+        "Property names are matched case-insensitively; property text compares exactly and source order is preserved. The check does not validate URLs, resolve datasheet content, or interpret metadata semantics.",
+        "Only direct Description properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
+        "A stale or unreadable source tree emits an incomplete review candidate instead of a clean result. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
+        "The native export is used only to bind the finding to the selected source run; it does not expose this property in the normalized netlist contract, so the finding does not assert the exporter-selected text."
+      ],
+      "fault_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_conflicting_metadata_property_is_source_bound_review",
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_identical_metadata_property_duplicates_are_quiet"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_footprint_property_conflicts",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidate_evidence.py#project_schematic_property_candidate_evidence",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidates.py#schematic_duplicate_description_property_candidates"
+      ],
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
+      ]
+    },
+    {
       "rule_id": "schematic.free_text_overlap",
       "title": "Distinct free-text envelopes overlap",
       "status": "active",

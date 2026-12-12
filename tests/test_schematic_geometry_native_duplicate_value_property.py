@@ -16,6 +16,7 @@ from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.design_lint_schematic_property_candidates import (
     schematic_duplicate_footprint_property_candidates,
     schematic_duplicate_value_property_candidates,
+    schematic_property_integrity_candidates,
 )
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
@@ -35,6 +36,9 @@ pytestmark = [
 _FIXTURES = Path(__file__).parents[1] / "tests/fixtures/design_lint/duplicate-value-property"
 _FOOTPRINT_FIXTURES = (
     Path(__file__).parents[1] / "tests/fixtures/design_lint/duplicate-footprint-property"
+)
+_METADATA_FIXTURES = (
+    Path(__file__).parents[1] / "tests/fixtures/design_lint/duplicate-metadata-property"
 )
 
 
@@ -295,3 +299,95 @@ def test_case_variant_property_name_is_bound_to_repeated_native_export(
     assert candidates[0].evidence[property_text_key] == (original_text, alternate_text)
     assert candidates[0].evidence[native_property_key] == (alternate_text,)
     assert candidates[0].evidence[native_matches_key] == ("true",)
+
+
+@pytest.mark.parametrize(
+    ("rule_id", "property_name", "property_text_key", "alternate_text"),
+    (
+        pytest.param(
+            "schematic.duplicate_datasheet_property_conflict",
+            "Datasheet",
+            "datasheet_property_texts",
+            "https://example.invalid/alternate.pdf",
+            marks=pytest.mark.design_lint_rule(
+                rule_id="schematic.duplicate_datasheet_property_conflict"
+            ),
+            id="datasheet",
+        ),
+        pytest.param(
+            "schematic.duplicate_description_property_conflict",
+            "Description",
+            "description_property_texts",
+            "Conflicting alternate description",
+            marks=pytest.mark.design_lint_rule(
+                rule_id="schematic.duplicate_description_property_conflict"
+            ),
+            id="description",
+        ),
+    ),
+)
+def test_metadata_property_conflicts_and_controls_export_repeatedly(
+    native_schematic_geometry_toolchain: tuple[Path, str],
+    tmp_path: Path,
+    rule_id: DesignLintRuleId,
+    property_name: str,
+    property_text_key: str,
+    alternate_text: str,
+) -> None:
+    cli, version = native_schematic_geometry_toolchain
+    assert version in {"10.0.5", "10.0.6"}
+
+    for fixture_name in ("fault", "control"):
+        fixture = _METADATA_FIXTURES / f"{fixture_name}.kicad_sch"
+        schematic = tmp_path / f"{fixture_name}.kicad_sch"
+        shutil.copyfile(fixture, schematic)
+        relative_source = schematic.relative_to(tmp_path).as_posix()
+        netlists = (tmp_path / f"{fixture_name}-first.xml", tmp_path / f"{fixture_name}-second.xml")
+        reports: list[NetlistContract] = []
+        for netlist in netlists:
+            result = subprocess.run(
+                (
+                    str(cli),
+                    "sch",
+                    "export",
+                    "netlist",
+                    "--format",
+                    "kicadxml",
+                    "--output",
+                    str(netlist),
+                    str(schematic),
+                ),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert result.returncode == 0, result.stderr or result.stdout
+            reports.append(read_netlist(netlist))
+        assert reports[0] == reports[1]
+
+        source_sha256 = hashlib.sha256(schematic.read_bytes()).hexdigest()
+        candidates = schematic_property_integrity_candidates(
+            tmp_path,
+            relative_source,
+            ".",
+            fixture_name,
+            {relative_source: source_sha256},
+            hashlib.sha256(netlists[0].read_bytes()).hexdigest(),
+            version,
+            (),
+            reports[0],
+        )
+        selected = tuple(item for item in candidates if item.rule_id == rule_id)
+        if fixture_name == "fault":
+            assert len(selected) == 1
+            first_text = (
+                "https://example.invalid/primary.pdf"
+                if property_name == "Datasheet"
+                else "Synthetic metadata probe"
+            )
+            assert selected[0].evidence[property_text_key] == (first_text, alternate_text)
+            assert selected[0].evidence[f"native_netlist_{property_name.lower()}"] == (
+                "<unavailable>",
+            )
+        else:
+            assert selected == ()

@@ -8,7 +8,7 @@ from typing import Literal
 from .kicad_sexpr import sexpr_atoms
 from .schematic_geometry_source import schematic_nodes, schematic_root, schematic_scalar
 
-SchematicPropertyName = Literal["Value", "Footprint"]
+SchematicPropertyName = Literal["Value", "Footprint", "Datasheet", "Description"]
 
 
 @dataclass(frozen=True, slots=True)

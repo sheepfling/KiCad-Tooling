@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 287 active rules.
+The catalog currently contains 291 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -7859,3 +7859,35 @@ Digest-pinned native exports verify that KiCad 10.0.5 and 10.0.6 select the
 last duplicate Footprint property in these synthetic fixtures. That behavior
 does not establish footprint availability, part compatibility, pad mapping,
 or manufacturing readiness.
+
+## Review conflicting duplicate schematic Datasheet and Description fields
+
+`schematic.duplicate_datasheet_property_conflict` and
+`schematic.duplicate_description_property_conflict` report differing direct
+properties on placed symbols, matching property names case-insensitively. They
+default to `REVIEW`; identical duplicate text is quiet. Findings retain the
+source, source-tree, hierarchy occurrence, and native-netlist digest. The
+normalized netlist stores only `Value` and `Footprint`, so these findings do
+not claim which metadata text KiCad selected.
+
+These checks extend the property behavior documented by
+[kicad-happy v3.0.2](https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2)
+with a source-bound local predicate; no cohort code or project fixture is
+imported. They do not validate Datasheet URLs or content, determine intended
+Description text, or establish electrical correctness. Each project may set
+either rule to `block` or `off`, or ignore an exact fingerprint.
+
+Run the focused fault, valid-control, source-binding, and policy regressions:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_schematic_metadata_property_integrity.py \
+  -m 'design_lint and schematic_lint and evidence_lint and design_lint_rule(rule_id="schematic.duplicate_datasheet_property_conflict")'
+.venv/bin/python -I -m pytest -q \
+  tests/test_schematic_metadata_property_integrity.py \
+  -m 'design_lint and schematic_lint and evidence_lint and design_lint_rule(rule_id="schematic.duplicate_description_property_conflict")'
+```
+
+The exact KiCad 10.0.5 and 10.0.6 Docker lane checks that both synthetic
+schematics export repeatedly. It does not establish which metadata value is
+selected or whether the metadata is correct.

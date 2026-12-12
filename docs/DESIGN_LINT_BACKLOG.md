@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 287 rules are implemented with synthetic regression coverage.
+The following 291 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 287 active rules.
+The catalog currently contains 291 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -666,6 +666,8 @@ skipped under prerelease policy.
 - `schematic.unmarked_wire_crossing`
 - `schematic.unmarked_t_junction`
 - `schematic.coincident_text_anchors`
+- `schematic.duplicate_datasheet_property_conflict`
+- `schematic.duplicate_description_property_conflict`
 - `schematic.duplicate_footprint_property_conflict`
 - `schematic.duplicate_value_property_conflict`
 - `schematic.free_text_overlap`
@@ -683,6 +685,7 @@ skipped under prerelease policy.
 - `pcb.protection_entry_path`
 - `pcb.minimum_track_width`
 - `pcb.reference_plane_coverage`
+- `pcb.reference_plane_net_transition`
 - `pcb.switching_loop_geometry`
 - `pcb.switching_loop_route_map_missing`
 - `pcb.differential_pair_rule_coverage`
@@ -4025,7 +4028,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 287 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 291 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -24144,6 +24147,43 @@ acceptance threads while new lint features proceed:
   which duplicate text was intended, normalize property values, or prove that
   the selected footprint or component value is correct. Native export confirms
   deterministic selection for these synthetic cases only.
+
+#### LINT-449 — Review conflicting duplicate schematic Datasheet and Description fields
+
+- **Priority and status:** P2 source-integrity REVIEW lint, extending the shared
+  duplicate-property scanner with two active rule IDs. Each rule supports the
+  normal project `review`, `block`, `off`, and exact-fingerprint ignore policy.
+- **Cohort input:** The public kicad-happy v3.0.2 release notes state that
+  `Datasheet` and `Description`, like `Value` and `Footprint`, are standard
+  properties whose names are read case-insensitively and whose later duplicate
+  takes precedence. This adds only the source-conflict check; no cohort code,
+  project schematic, or fixture is copied.
+- **Predicate and evidence:** For each verified schematic sheet occurrence,
+  report differing direct placed-symbol `Datasheet` or `Description` property
+  texts, including case variants. Bind each finding to the exact source, sheet
+  occurrence, source tree, native-netlist digest, and supported KiCad version.
+  The normalized netlist currently retains only `Value` and `Footprint`, so
+  these rules do not claim which metadata text KiCad selected.
+- **Boundary:** This finds conflicting saved metadata only. It does not
+  validate a Datasheet URL or its contents, determine intended Description
+  text, inspect embedded library defaults, or make an electrical claim.
+  Stale or unreadable source produces an incomplete REVIEW finding.
+- **Fault and control:** Tooling-owned synthetic sources have conflicting
+  case-variant `Datasheet` and `Description` fields and an identical-text
+  control. Tests cover source binding, unsupported-version behavior, policy
+  overrides, exact ignores, and CLI/MCP parity. The exact native lane exports
+  each source repeatedly on digest-pinned KiCad 10.0.5 and 10.0.6 images.
+- **Selection:** Run `tests/test_schematic_metadata_property_integrity.py`
+  with either rule ID in the `design_lint_rule` selector. Run the native
+  exports through `tests/test_schematic_geometry_native_duplicate_value_property.py`
+  with `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1`.
+- **Verification (2026-12-12):** The feature, architecture, and CLI/MCP parity
+  slice passed 16 tests. Each rule-specific selector passed 5 tests, with its
+  native test skipped in the portable lane. Catalog, marker, and selector
+  checks passed 32 tests; catalog-wide synthetic reachability passed all 291
+  active rules. The digest-pinned Docker lane passed all six selected tests on
+  KiCad 10.0.5 and all six on KiCad 10.0.6. No proprietary or customer project
+  source or fixture was read or stored.
 
 ## Completion and release gate
 

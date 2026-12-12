@@ -2545,10 +2545,10 @@ for dispositions and timing; leave unmeasured values unstated.
   No project source or proprietary fixture is used.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 287 active rules. Each entry has a deterministic predicate, evidence
+contains 291 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 287 active rules, 231 default to `review`, 55 to `off`, and
+Of the 291 active rules, 235 default to `review`, 55 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and
@@ -2597,6 +2597,13 @@ it does not claim field validation or effectiveness against private boards.
   establish deterministic handling for these two properties only; they do not
   establish intended values, inspect other standard fields, or establish
   broader reviewer value.
+- **Follow-on LINT-449:** The same release notes name `Datasheet` and
+  `Description` as case-insensitive standard properties. Two new source-bound
+  REVIEW rules flag differing duplicate texts for those fields. The native
+  netlist normalizer does not retain either property, so the finding is limited
+  to a saved-source conflict and does not claim the value selected by KiCad.
+  Tooling-owned synthetic fault/control cases and repeated exact-version Docker
+  exports validate the local check; no cohort code or project source is copied.
 
 ## Source links
 

@@ -26,6 +26,8 @@ from .source_state_models import SourceHashInventory
 _PROPERTY_RULES: tuple[tuple[DesignLintRuleId, SchematicPropertyName], ...] = (
     ("schematic.duplicate_value_property_conflict", "Value"),
     ("schematic.duplicate_footprint_property_conflict", "Footprint"),
+    ("schematic.duplicate_datasheet_property_conflict", "Datasheet"),
+    ("schematic.duplicate_description_property_conflict", "Description"),
 )
 
 
@@ -66,7 +68,9 @@ def _native_property(
         return None
     if property_name == "Value":
         return component.value
-    return component.footprint
+    if property_name == "Footprint":
+        return component.footprint
+    return None
 
 
 def _schematic_duplicate_property_candidates(
@@ -225,6 +229,60 @@ def schematic_duplicate_footprint_property_candidates(
         supported_kicad_versions,
         "schematic.duplicate_footprint_property_conflict",
         "Footprint",
+        observed,
+    )
+
+
+def schematic_duplicate_datasheet_property_candidates(
+    root: Path,
+    root_path: str,
+    project_directory: str,
+    project_name: str,
+    source_hashes: SourceHashInventory,
+    netlist_sha256: str | None,
+    kicad_version: str,
+    supported_kicad_versions: tuple[str, ...],
+    observed: NetlistContract | None = None,
+) -> tuple[Candidate, ...]:
+    """Bind conflicting duplicate Datasheet properties to the verified sheet tree."""
+    return _schematic_duplicate_property_candidates(
+        root,
+        root_path,
+        project_directory,
+        project_name,
+        source_hashes,
+        netlist_sha256,
+        kicad_version,
+        supported_kicad_versions,
+        "schematic.duplicate_datasheet_property_conflict",
+        "Datasheet",
+        observed,
+    )
+
+
+def schematic_duplicate_description_property_candidates(
+    root: Path,
+    root_path: str,
+    project_directory: str,
+    project_name: str,
+    source_hashes: SourceHashInventory,
+    netlist_sha256: str | None,
+    kicad_version: str,
+    supported_kicad_versions: tuple[str, ...],
+    observed: NetlistContract | None = None,
+) -> tuple[Candidate, ...]:
+    """Bind conflicting duplicate Description properties to the verified sheet tree."""
+    return _schematic_duplicate_property_candidates(
+        root,
+        root_path,
+        project_directory,
+        project_name,
+        source_hashes,
+        netlist_sha256,
+        kicad_version,
+        supported_kicad_versions,
+        "schematic.duplicate_description_property_conflict",
+        "Description",
         observed,
     )
 

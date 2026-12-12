@@ -7,6 +7,9 @@ import ast
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
+    schematic_property_rule_ids,
+)
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -18,6 +21,16 @@ pytestmark = [
 
 _RULE_ID = "schematic.duplicate_value_property_conflict"
 _FOOTPRINT_RULE_ID = "schematic.duplicate_footprint_property_conflict"
+_METADATA_RULES = (
+    (
+        "schematic.duplicate_datasheet_property_conflict",
+        "schematic_duplicate_datasheet_property_candidates",
+    ),
+    (
+        "schematic.duplicate_description_property_conflict",
+        "schematic_duplicate_description_property_candidates",
+    ),
+)
 _OWNER = "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_property_conflicts"
 _FOOTPRINT_OWNER = _OWNER
 
@@ -156,3 +169,43 @@ def test_footprint_rule_uses_the_shared_typed_property_scan() -> None:
         and node.name == "project_schematic_property_candidate_evidence"
         for node in evidence_tree.body
     )
+
+
+@pytest.mark.parametrize(("rule_id", "wrapper"), _METADATA_RULES)
+def test_metadata_property_rules_share_the_bounded_source_owner(rule_id: str, wrapper: str) -> None:
+    rule = next(item for item in rule_catalog().rules if item.rule_id == rule_id)
+    predicate = HWREPO / "schematic_property_checks.py"
+    adapter = HWREPO / "design_lint_schematic_property_candidates.py"
+    evidence = HWREPO / "design_lint_schematic_property_candidate_evidence.py"
+    tests_root = HWREPO.parents[1] / "tests"
+    paths = (
+        predicate,
+        adapter,
+        evidence,
+        tests_root / "test_schematic_metadata_property_integrity.py",
+        tests_root / "test_schematic_geometry_native_duplicate_value_property.py",
+        tests_root / "test_design_lint_mcp_parity_schematic_metadata_properties.py",
+        tests_root / "test_schematic_property_architecture.py",
+    )
+
+    assert rule.theme == "schematic"
+    assert rule.default_mode == "review"
+    assert rule.supported_kicad_versions == ("10.0.5", "10.0.6")
+    assert rule.implementation_owner == _OWNER
+    assert rule.implementation_owner in rule.implementation_refs
+    assert all(line_count(path) < IMPLEMENTATION_MAX_LINES for path in paths)
+    adapter_tree = ast.parse(adapter.read_text(encoding="utf-8"))
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == wrapper for node in adapter_tree.body
+    )
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == "schematic_duplicate_property_conflicts"
+        for node in ast.parse(predicate.read_text(encoding="utf-8")).body
+    )
+
+
+def test_metadata_property_rules_are_in_catalog_reachability_inputs() -> None:
+    assert {
+        "schematic.duplicate_datasheet_property_conflict",
+        "schematic.duplicate_description_property_conflict",
+    } <= schematic_property_rule_ids()
