@@ -210,14 +210,122 @@ def test_ethernet_management_peer_reference_rule_has_a_focused_theme_owner() -> 
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments"
         in rule.implementation_refs
     )
+    scan_ref = (
+        "kicad_tooling/hwrepo/ethernet_management_peer_reference_scan.py#"
+        "ethernet_management_peer_reference_groups"
+    )
+    evidence_owner = (
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_peer_reference_candidate_evidence.py"
+    )
+    assert scan_ref in rule.implementation_refs
+    for symbol in (
+        "EthernetManagementPeerReferenceSourceEvidence",
+        "EthernetManagementPeerReferenceCandidate",
+        "project_ethernet_management_peer_reference_evidence",
+    ):
+        assert f"{evidence_owner}#{symbol}" in rule.implementation_refs
+
     source = (HWREPO / "ethernet_management_peer_reference.py").read_text(encoding="utf-8")
     module = ast.parse(source, filename="ethernet_management_peer_reference.py")
+    predicate = next(
+        node
+        for node in module.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "ethernet_management_peer_reference_candidates"
+    )
+    assert predicate is not None
+    calls = [node for node in ast.walk(predicate) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in calls
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(predicate)
+    )
     assert any(
         isinstance(node, ast.FunctionDef)
         and node.name == "ethernet_management_peer_reference_candidates"
         for node in module.body
     )
     assert line_count(HWREPO / "ethernet_management_peer_reference.py") < IMPLEMENTATION_MAX_LINES
+    assert (
+        line_count(HWREPO / "ethernet_management_peer_reference_scan.py") < IMPLEMENTATION_MAX_LINES
+    )
+    assert (
+        line_count(HWREPO / "design_lint_ethernet_management_peer_reference_candidate_evidence.py")
+        < IMPLEMENTATION_MAX_LINES
+    )
+
+
+def test_peer_reference_suppression_uses_typed_component_return_evidence() -> None:
+    from kicad_tooling.hwrepo.design_lint import rule_catalog
+
+    suppression_path = HWREPO / "peer_reference_candidate_suppression.py"
+    suppression_tree = ast.parse(
+        suppression_path.read_text(encoding="utf-8"), filename=suppression_path.name
+    )
+    definitions = {
+        node.name: node for node in suppression_tree.body if isinstance(node, ast.FunctionDef)
+    }
+    assert "component_peer_return_reference_evidence" in definitions
+    covers = definitions["component_peer_review_covers_references"]
+    assert not any(
+        isinstance(node, ast.Attribute) and node.attr == "evidence" for node in ast.walk(covers)
+    )
+    assert any(
+        isinstance(node, ast.Attribute) and node.attr == "divergence" for node in ast.walk(covers)
+    )
+    assert line_count(suppression_path) < IMPLEMENTATION_MAX_LINES
+
+    refs = {
+        "typed": (
+            "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#"
+            "PeerPowerPinDivergenceEvidence"
+        ),
+        "adapter": (
+            "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#"
+            "component_peer_return_reference_evidence"
+        ),
+        "shared": (
+            "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#"
+            "component_peer_review_covers_references"
+        ),
+    }
+    rule_ids = (
+        "bus.i2c_peer_reference_review",
+        "bus.i3c_peer_reference_review",
+        "bus.spi_peer_reference_review",
+        "bus.ethernet_management_peer_reference_review",
+        "bus.can_peer_reference_review",
+        "bus.rs485_peer_reference_review",
+    )
+    rules = {rule.rule_id: rule for rule in rule_catalog().rules if rule.rule_id in rule_ids}
+    assert set(rules) == set(rule_ids)
+    for rule_id, rule in rules.items():
+        assert refs["typed"] in rule.implementation_refs
+        assert refs["adapter"] in rule.implementation_refs
+        if rule_id in {
+            "bus.i2c_peer_reference_review",
+            "bus.i3c_peer_reference_review",
+            "bus.ethernet_management_peer_reference_review",
+        }:
+            assert refs["shared"] in rule.implementation_refs
+
+    for filename, function_name in (
+        ("design_lint_can_candidates.py", "can_peer_reference_candidates"),
+        ("design_lint_rs485_candidates.py", "rs485_peer_reference_candidates"),
+    ):
+        path = HWREPO / filename
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=filename)
+        function = next(
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == function_name
+        )
+        assert not any(
+            isinstance(node, ast.Attribute) and node.attr == "evidence"
+            for node in ast.walk(function)
+        ), f"{function_name} must consume typed peer return evidence"
 
 
 def test_ethernet_label_adapters_retain_the_native_source_and_project_typed_evidence() -> None:

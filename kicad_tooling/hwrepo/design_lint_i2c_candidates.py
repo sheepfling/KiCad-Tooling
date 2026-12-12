@@ -26,7 +26,10 @@ from .i2c_peer_reference_scan import I2cPeerReferenceScan, scan_i2c_peer_referen
 from .i2c_pullup_inputs import I2cPullupSnifferInput
 from .i2c_pullup_models import I2cPullupHeuristicCoverage
 from .netlist_contract_models import NetlistContract
-from .peer_reference_candidate_suppression import component_peer_review_covers_references
+from .peer_reference_candidate_suppression import (
+    component_peer_return_reference_evidence,
+    component_peer_review_covers_references,
+)
 
 
 def i2c_pullup_candidates(
@@ -173,9 +176,12 @@ def i2c_peer_reference_candidates(
     """Build split-reference prompts not already covered by component-peer review."""
     found: list[Candidate] = []
     reference_scan = scan or scan_i2c_peer_references(observed)
+    component_peer_return_evidence = component_peer_return_reference_evidence(
+        component_peer_findings
+    )
     for bus in reference_scan.reviews:
         endpoints = tuple((item.reference, item.reference_pins) for item in bus.endpoints)
-        if component_peer_review_covers_references(endpoints, component_peer_findings):
+        if component_peer_review_covers_references(endpoints, component_peer_return_evidence):
             continue
 
         references = tuple(item.reference for item in bus.endpoints)

@@ -20,6 +20,7 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.interface_lint,
     pytest.mark.return_path_lint,
+    pytest.mark.evidence_lint,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
 ]
 

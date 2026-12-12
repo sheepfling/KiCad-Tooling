@@ -738,6 +738,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-438 complete (2026-12-12) — Bind Ethernet management split-reference
+  reviews to typed native evidence:** The existing default-REVIEW rule keeps its
+  predicate and policy, while its report now revalidates the captured netlist
+  group and only accepts typed component-peer return evidence for duplicate
+  suppression. Focused synthetic, architecture, shared-protocol, and CLI/MCP
+  tests passed (78 tests); the exact tagged area selection passed 79 tests with
+  its Docker fault/control lane enabled for KiCad 10.0.0 and 10.0.5.
 - **LINT-428 complete (2026-12-12) — Reject retained pin evidence after requirement drift:**
   A source-bound passing electrical report for the DB9-like common-return control
   is rejected after the project's authored `pin_connectivity` net requirement
@@ -23573,6 +23580,58 @@ acceptance threads while new lint features proceed:
   `mdrepo`, the selected unit lane, host and Windows typing, wheel/sdist builds,
   and installed-wheel verification against a separate public project checkout
   all passed. Package and preview jobs were skipped under prerelease policy.
+
+#### LINT-438 — Bind Ethernet management split-reference reviews to typed native evidence
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `bus.ethernet_management_peer_reference_review`. The
+  candidate predicate and policy are unchanged.
+- **Gap and change:** The prior finding was assembled from local netlist values,
+  and duplicate suppression trusted projected `Candidate.evidence`. The
+  candidate now retains the normalized native `NetlistContract`, exact shared
+  MDC/MDIO group, reviewed connector scope, and typed component-peer return
+  evidence. Construction replays the group and suppression evidence against
+  the captured source. An untyped candidate with copied report fields cannot
+  suppress the prompt. I2C, I3C, SPI, CAN, and RS-485 peer-reference adapters
+  now use the same typed suppression boundary.
+- **Fault and controls:** The split-return Ethernet management fault still
+  produces one REVIEW finding. Common references and distinct management
+  buses remain quiet. Tests reject stale netlist evidence, stale typed
+  suppression evidence, and an untyped candidate pretending to cover a split;
+  valid component-peer coverage suppresses the duplicate prompt only when it
+  covers the required source assignments.
+- **Evidence boundary:** This adds provenance and duplicate-suppression
+  integrity, not a new finding class. It does not claim that return domains
+  must be common, infer a bond, or prove PCB continuity, off-board wiring, or
+  physical return continuity. All checked inputs are synthetic and tooling
+  owned; no proprietary project source or fixture is used.
+- **Selection and validation (local, 2026-12-12):** The focused synthetic,
+  architecture, CLI/MCP, and shared I2C/I3C/CAN/RS-485/SPI slice passed 78
+  tests. The exact tagged area selection, with the native lane enabled, passed
+  79 tests. The rule-to-native-fixture selector passed. The digest-pinned
+  Docker fault/control lane passed on KiCad 10.0.0 and 10.0.5. Ruff check and
+  format checks passed for the changed owner, adapter, and regression modules.
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_ethernet_management_peer_reference.py \
+    tests/test_design_lint_architecture_ethernet.py \
+    tests/test_design_lint_mcp_parity_ethernet_management_peer_reference.py \
+    tests/test_i2c_peer_reference_review.py \
+    tests/test_i3c_peer_reference_review.py \
+    tests/test_can_peer_reference_review.py \
+    tests/test_rs485_peer_reference_review.py \
+    tests/test_spi_peer_reference_review.py \
+    -m 'design_lint and (interface_lint or evidence_lint or parity_lint)'
+  ```
+
+  ```sh
+  KICAD_RUN_NATIVE_ETHERNET_MANAGEMENT_PEER_REFERENCE_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_ethernet_management_peer_reference_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and return_path_lint and native_kicad'
+  ```
 
 ## Completion and release gate
 

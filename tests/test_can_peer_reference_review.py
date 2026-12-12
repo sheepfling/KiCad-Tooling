@@ -7,7 +7,6 @@ import pytest
 from kicad_tooling.hwrepo.can_peer_reference_scan import scan_can_peer_references
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_can_candidates import can_peer_reference_candidates
-from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -16,10 +15,14 @@ from kicad_tooling.hwrepo.models import (
     DesignLintRuleOverride,
 )
 from tests.can_peer_reference_support import can_peer_reference_netlist
+from tests.component_peer_power_assignment_support import (
+    peer_return_divergence_candidate,
+    untyped_peer_return_candidate,
+)
 from tests.design_lint_fixtures import coach
 from tests.reference_pin_role_support import with_unspecified_reference_pins
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 RULE_ID = "bus.can_peer_reference_review"
 
@@ -132,31 +135,25 @@ def test_known_split_survives_an_incomplete_peer_and_keeps_coverage_visible() ->
 
 
 def test_component_peer_duplicate_suppression_requires_every_reference_assignment() -> None:
-    source = can_peer_reference_netlist()
+    source = can_peer_reference_netlist(
+        reference_nets={"U1": "GND_A", "U2": "GND_B", "U3": "GND_C"}
+    )
     scan = scan_can_peer_references(source)
     assignments = tuple(
         (pin.pin, pin.net)
         for endpoint in scan.reviews[0].endpoints
         for pin in endpoint.reference_pins
     )
-    complete_finding = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="synthetic component-peer return review",
-        message="synthetic duplicate coverage",
-        evidence={"peer_role": ("ground/return",), **{pin: (net,) for pin, net in assignments}},
+    assignment_map = {pin: (net,) for pin, net in assignments}
+    complete_finding = peer_return_divergence_candidate(assignment_map)
+    partial_finding = peer_return_divergence_candidate(
+        {pin: (net,) for pin, net in assignments[:2]}
     )
-    partial_finding = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="synthetic partial component-peer return review",
-        message="synthetic partial coverage",
-        evidence={
-            "peer_role": ("ground/return",),
-            assignments[0][0]: (assignments[0][1],),
-        },
-    )
+    untyped_finding = untyped_peer_return_candidate(assignment_map)
 
     assert not can_peer_reference_candidates(source, scan, (complete_finding,))
     assert len(can_peer_reference_candidates(source, scan, (partial_finding,))) == 1
+    assert len(can_peer_reference_candidates(source, scan, (untyped_finding,))) == 1
 
 
 def test_rule_policy_ignore_and_mapping_order_are_deterministic() -> None:

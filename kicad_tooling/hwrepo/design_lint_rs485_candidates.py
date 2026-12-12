@@ -13,6 +13,7 @@ from .design_lint_rs485_peer_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .peer_reference_candidate_suppression import component_peer_return_reference_evidence
 from .rs485_ab_same_net import rs485_ab_same_net_candidates
 from .rs485_data_label_mismatch import rs485_data_direction_label_candidates
 from .rs485_line_label_mismatch import rs485_line_label_mismatch_candidates
@@ -81,12 +82,8 @@ def rs485_peer_reference_candidates(
     """Prompt on explicit reference-net splits among mapped fitted RS-485 peers."""
     component_assignments = {
         (pin.casefold(), nets[0].casefold())
-        for finding in component_peer_findings
-        if (
-            finding.rule_id == "component.peer_power_pin_assignment_divergence"
-            and finding.evidence.get("peer_role") == ("ground/return",)
-        )
-        for pin, nets in finding.evidence.items()
+        for finding in component_peer_return_reference_evidence(component_peer_findings)
+        for pin, nets in finding.divergence.assignments.items()
         if "." in pin and len(nets) == 1
     }
     found: list[Candidate] = []

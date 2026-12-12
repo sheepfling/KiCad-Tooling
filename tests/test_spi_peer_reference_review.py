@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import pytest
 
+from kicad_tooling.hwrepo.component_peer_pin_scan import PeerPowerPinAssignmentDivergence
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_candidate_aggregation import candidates
+from kicad_tooling.hwrepo.design_lint_component_peer_candidate_evidence import (
+    PeerPowerPinDivergenceCandidate,
+    PeerPowerPinDivergenceEvidence,
+)
 from kicad_tooling.hwrepo.design_lint_spi_candidates import spi_peer_reference_candidates
-from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
     ContractCoachReport,
     DesignLintIgnore,
@@ -18,13 +22,33 @@ from kicad_tooling.hwrepo.spi_peer_reference_scan import scan_spi_peer_reference
 from tests.reference_pin_role_support import with_unspecified_reference_pins
 from tests.spi_peer_reference_support import spi_peer_netlist
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 RULE_ID = "bus.spi_peer_reference_review"
 
 
 def _rule_candidates(netlist):
     return tuple(item for item in candidates(netlist) if item.rule_id == RULE_ID)
+
+
+def _component_return_review(
+    pin_number: str,
+    assignments: dict[str, tuple[str, ...]],
+) -> PeerPowerPinDivergenceCandidate:
+    """Build the typed component-peer return record used by SPI suppression."""
+    return PeerPowerPinDivergenceCandidate.from_source_evidence(
+        PeerPowerPinDivergenceEvidence(
+            PeerPowerPinAssignmentDivergence(
+                symbol="Synthetic:RepeatedPeer",
+                pin_number=pin_number,
+                function="GND",
+                role="ground/return",
+                assignments=assignments,
+            )
+        ),
+        subject=f"Repeated peer pin {pin_number}",
+        message="Synthetic typed component-peer return review",
+    )
 
 
 def test_shared_sck_with_split_references_emits_review_and_exact_evidence() -> None:
@@ -155,12 +179,9 @@ def test_component_peer_review_must_cover_every_reference_pin_to_suppress() -> N
             "nets": nets,
         }
     )
-    partial_component_review = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="U1.3, U2.3",
-        message="Synthetic partial component review",
-        evidence={
-            "peer_role": ("ground/return",),
+    partial_component_review = _component_return_review(
+        "3",
+        {
             "U1.3": ("GND_A",),
             "U2.3": ("GND_B",),
         },
@@ -172,20 +193,16 @@ def test_component_peer_review_must_cover_every_reference_pin_to_suppress() -> N
 
     assert len(findings) == 1
     assert findings[0].rule_id == RULE_ID
-    complete_component_review = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="U1.3, U1.5, U2.3, U2.5",
-        message="Synthetic complete component review",
-        evidence={
-            "peer_role": ("ground/return",),
-            "U1.3": ("GND_A",),
+    complete_component_review = _component_return_review(
+        "5",
+        {
             "U1.5": ("GND_A",),
-            "U2.3": ("GND_B",),
             "U2.5": ("GND_B",),
         },
     )
     assert not spi_peer_reference_candidates(
-        source, component_peer_findings=(complete_component_review,)
+        source,
+        component_peer_findings=(partial_component_review, complete_component_review),
     )
 
 

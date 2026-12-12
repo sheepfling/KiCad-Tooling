@@ -17,6 +17,7 @@ from tests.design_lint_fixtures.ethernet_management_peers import ethernet_manage
 RULE_ID = "bus.ethernet_management_peer_reference_review"
 pytestmark = [
     pytest.mark.design_lint,
+    pytest.mark.evidence_lint,
     pytest.mark.interface_lint,
     pytest.mark.return_path_lint,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
@@ -50,6 +51,18 @@ def test_shared_management_pair_with_split_explicit_references_requests_review()
     source = ethernet_management_peer_netlist(reference_nets=("GND_A", "GND_B"))
 
     (finding,) = _findings(source)
+    from kicad_tooling.hwrepo.design_lint_ethernet_management_peer_reference_candidate_evidence import (
+        EthernetManagementPeerReferenceCandidate,
+        project_ethernet_management_peer_reference_evidence,
+    )
+
+    assert isinstance(finding, EthernetManagementPeerReferenceCandidate)
+    assert finding.source_evidence.observed is source
+    assert finding.source_evidence.component_peer_return_evidence == ()
+    assert (
+        finding.evidence
+        == project_ethernet_management_peer_reference_evidence(finding.source_evidence).evidence
+    )
     report = _report(source)
     (resolved,) = tuple(item for item in report.findings if item.rule_id == RULE_ID)
 
@@ -154,11 +167,102 @@ def test_component_peer_review_suppresses_the_same_split_reference_evidence() ->
     )
 
     assert component_findings
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.design_lint_ethernet_management_peer_reference_candidate_evidence import (
+        EthernetManagementPeerReferenceSourceEvidence,
+    )
+    from kicad_tooling.hwrepo.ethernet_management_peer_reference_scan import (
+        ethernet_management_peer_reference_groups,
+    )
+    from kicad_tooling.hwrepo.peer_reference_candidate_suppression import (
+        component_peer_return_reference_evidence,
+    )
+
+    (group,) = ethernet_management_peer_reference_groups(source)
+    peer_return_evidence = component_peer_return_reference_evidence(component_findings)
+    assert peer_return_evidence
+    with pytest.raises(ValueError, match="already cover"):
+        EthernetManagementPeerReferenceSourceEvidence(
+            observed=source,
+            group=group,
+            component_peer_return_evidence=peer_return_evidence,
+        )
+
+    (candidate,) = _findings(ethernet_management_peer_netlist(reference_nets=("GND_A", "GND_B")))
+    changed_source = candidate.source_evidence.observed.model_copy(
+        update={"nets": {**candidate.source_evidence.observed.nets, "ETH_MDC": ("U1.1",)}}
+    )
+    with pytest.raises(ValueError, match="current native netlist"):
+        replace(candidate.source_evidence, observed=changed_source)
+
     from kicad_tooling.hwrepo.ethernet_management_peer_reference import (
         ethernet_management_peer_reference_candidates,
     )
 
     assert not ethernet_management_peer_reference_candidates(source, component_findings)
+
+
+def test_ethernet_source_revalidates_typed_component_peer_return_evidence() -> None:
+    from dataclasses import replace
+
+    from kicad_tooling.hwrepo.design_lint_ethernet_management_peer_reference_candidate_evidence import (
+        EthernetManagementPeerReferenceCandidate,
+    )
+
+    source = ethernet_management_peer_netlist(
+        references=("U1", "U2", "U3", "U4"),
+        reference_nets=("GND_A", "GND_B", "GND_C", "GND_D"),
+        symbols={
+            "U1": "Synthetic:EthernetMac",
+            "U2": "Synthetic:EthernetPhy",
+            "U3": "Synthetic:SharedReturnPeer",
+            "U4": "Synthetic:SharedReturnPeer",
+        },
+    )
+
+    (candidate,) = _findings(source)
+    assert isinstance(candidate, EthernetManagementPeerReferenceCandidate)
+    assert len(candidate.source_evidence.component_peer_return_evidence) == 1
+
+    changed_symbols = {
+        **source.component_symbols,
+        "U3": "Synthetic:ReturnPeerA",
+        "U4": "Synthetic:ReturnPeerB",
+    }
+    stale_source = source.model_copy(update={"component_symbols": changed_symbols})
+    with pytest.raises(ValueError, match="must match the current native netlist"):
+        replace(candidate.source_evidence, observed=stale_source)
+
+
+def test_untyped_component_candidate_map_cannot_suppress_ethernet_review() -> None:
+    from kicad_tooling.hwrepo.design_lint_types import Candidate
+    from kicad_tooling.hwrepo.ethernet_management_peer_reference import (
+        ethernet_management_peer_reference_candidates,
+    )
+
+    source = ethernet_management_peer_netlist(
+        reference_nets=("GND_A", "GND_B"),
+        symbols={"U1": "Synthetic:EthernetPeer", "U2": "Synthetic:EthernetPeer"},
+    )
+    untyped_peer_review = Candidate(
+        rule_id="component.peer_power_pin_assignment_divergence",
+        subject="U1.3 / U2.3",
+        message="Synthetic untyped component-peer review",
+        evidence={
+            "peer_role": ("ground/return",),
+            "U1.3": ("GND_A",),
+            "U2.3": ("GND_B",),
+        },
+    )
+
+    findings = ethernet_management_peer_reference_candidates(
+        source,
+        component_peer_findings=(untyped_peer_review,),
+    )
+
+    assert len(findings) == 1
+    assert findings[0].rule_id == RULE_ID
 
 
 def test_project_policy_and_exact_ignore_apply() -> None:
@@ -210,7 +314,12 @@ def test_mapping_order_and_neutral_net_rename_are_deterministic() -> None:
     (second,) = _findings(reordered)
     (renamed_finding,) = _findings(renamed)
 
-    assert first == second
+    assert (first.rule_id, first.subject, first.message, first.evidence) == (
+        second.rule_id,
+        second.subject,
+        second.message,
+        second.evidence,
+    )
     assert first.evidence["participants"] == renamed_finding.evidence["participants"]
     assert (
         first.evidence["reference_assignments"] != renamed_finding.evidence["reference_assignments"]

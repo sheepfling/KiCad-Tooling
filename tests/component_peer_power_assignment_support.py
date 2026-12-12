@@ -7,7 +7,13 @@ import xml.etree.ElementTree as ET
 from collections.abc import Mapping
 from typing import TypedDict
 
+from kicad_tooling.hwrepo.component_peer_pin_scan import PeerPowerPinAssignmentDivergence
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.design_lint_component_peer_candidate_evidence import (
+    PeerPowerPinDivergenceCandidate,
+    PeerPowerPinDivergenceEvidence,
+)
+from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
     ContractCoachReport,
@@ -17,6 +23,40 @@ from kicad_tooling.hwrepo.models import (
 )
 
 RULE_ID = "component.peer_power_pin_assignment_divergence"
+
+
+def peer_return_divergence_candidate(
+    assignments: Mapping[str, tuple[str, ...]],
+) -> PeerPowerPinDivergenceCandidate:
+    """Build a typed synthetic peer-return finding for duplicate suppression tests."""
+    pin_numbers = {pin.rsplit(".", maxsplit=1)[-1] for pin in assignments}
+    if len(pin_numbers) != 1:
+        raise ValueError("Synthetic peer-return assignments must share one pin number")
+    (pin_number,) = pin_numbers
+    source = PeerPowerPinDivergenceEvidence(
+        PeerPowerPinAssignmentDivergence(
+            symbol="Synthetic:RepeatedPeer",
+            pin_number=pin_number,
+            function="GND",
+            role="ground/return",
+            assignments=assignments,
+        )
+    )
+    return PeerPowerPinDivergenceCandidate.from_source_evidence(
+        source,
+        subject=f"Repeated peer return pin {pin_number}",
+        message="Synthetic typed component-peer return review",
+    )
+
+
+def untyped_peer_return_candidate(evidence: Mapping[str, tuple[str, ...]]) -> Candidate:
+    """Build a legacy-shaped candidate to prove map-only evidence is ignored."""
+    return Candidate(
+        rule_id=RULE_ID,
+        subject="Synthetic untyped peer-return finding",
+        message="Synthetic generic map evidence",
+        evidence={"peer_role": ("ground/return",), **evidence},
+    )
 
 
 class PeerPowerNetlistOverrides(TypedDict, total=False):

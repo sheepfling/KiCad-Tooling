@@ -9,7 +9,6 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_rs485_candidates import rs485_peer_reference_candidates
-from kicad_tooling.hwrepo.design_lint_types import Candidate
 from kicad_tooling.hwrepo.models import (
     DesignLintFinding,
     DesignLintIgnore,
@@ -21,10 +20,14 @@ from kicad_tooling.hwrepo.rs485_heuristics import rs485_checks
 from kicad_tooling.hwrepo.rs485_models import Rs485Analysis
 from kicad_tooling.hwrepo.rs485_peer_reference_scan import scan_rs485_peer_references
 from kicad_tooling.hwrepo.rs485_peer_reference_types import Rs485PeerReferenceContext
+from tests.component_peer_power_assignment_support import (
+    peer_return_divergence_candidate,
+    untyped_peer_return_candidate,
+)
 from tests.design_lint_fixtures import coach
 from tests.rs485_peer_reference_support import rs485_peer_reference_fixture
 
-pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint]
+pytestmark = [pytest.mark.design_lint, pytest.mark.interface_lint, pytest.mark.evidence_lint]
 
 RULE_ID = "bus.rs485_peer_reference_review"
 NATIVE_FIXTURES = Path(__file__).parent / "fixtures/design_lint/rs485-peer-reference-native"
@@ -212,21 +215,9 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
         for pin in endpoint.reference_pins
         if pin.net is not None
     }
-    covering = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="synthetic component peer coverage",
-        message="synthetic complete coverage",
-        evidence={"peer_role": ("ground/return",), **exact_assignments},
-    )
-    partial = Candidate(
-        rule_id="component.peer_power_pin_assignment_divergence",
-        subject="synthetic partial coverage",
-        message="synthetic partial coverage",
-        evidence={
-            "peer_role": ("ground/return",),
-            next(iter(exact_assignments)): next(iter(exact_assignments.values())),
-        },
-    )
+    covering = peer_return_divergence_candidate(exact_assignments)
+    partial = peer_return_divergence_candidate(dict(tuple(exact_assignments.items())[:2]))
+    untyped = untyped_peer_return_candidate(exact_assignments)
     baseline = evaluate(
         "synthetic-rs485-reference",
         coach(source),
@@ -279,6 +270,7 @@ def test_exact_component_peer_duplicate_suppression_and_review_policy() -> None:
 
     assert not rs485_peer_reference_candidates(scan, (covering,))
     assert len(rs485_peer_reference_candidates(scan, (partial,))) == 1
+    assert len(rs485_peer_reference_candidates(scan, (untyped,))) == 1
     assert blocked.status == "FAIL"
     assert _findings(blocked)[0].mode == "block"
     assert disabled.rs485_peer_reference_coverage.mode == "off"

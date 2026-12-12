@@ -9,7 +9,10 @@ from .design_lint_i3c_peer_candidate_evidence import (
 from .design_lint_types import Candidate
 from .i3c_peer_reference_scan import I3cPeerReferenceScan, scan_i3c_peer_references
 from .netlist_contract_models import NetlistContract
-from .peer_reference_candidate_suppression import component_peer_review_covers_references
+from .peer_reference_candidate_suppression import (
+    component_peer_return_reference_evidence,
+    component_peer_review_covers_references,
+)
 
 
 def i3c_peer_reference_candidates(
@@ -19,10 +22,13 @@ def i3c_peer_reference_candidates(
 ) -> tuple[Candidate, ...]:
     """Review split explicit references on exact shared I3C signal-net pairs."""
     reference_scan = scan or scan_i3c_peer_references(observed)
+    component_peer_return_evidence = component_peer_return_reference_evidence(
+        component_peer_findings
+    )
     found: list[Candidate] = []
     for bus in reference_scan.reviews:
         endpoints = tuple((item.reference, item.reference_pins) for item in bus.endpoints)
-        if component_peer_review_covers_references(endpoints, component_peer_findings):
+        if component_peer_review_covers_references(endpoints, component_peer_return_evidence):
             continue
         references = tuple(item.reference for item in bus.endpoints)
         found.append(

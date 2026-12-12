@@ -5760,6 +5760,9 @@
         "kicad_tooling/hwrepo/i2c_peer_reference_scan.py#scan_i2c_peer_reference_reviews",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
         "kicad_tooling/hwrepo/design_lint_i2c_candidates.py#i2c_peer_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_review_covers_references",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
       "theme": "interfaces",
@@ -5805,6 +5808,8 @@
         "kicad_tooling/hwrepo/i3c_peer_reference_scan.py#scan_i3c_peer_reference_reviews",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
         "kicad_tooling/hwrepo/design_lint_i3c_peer_candidates.py#i3c_peer_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
         "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_review_covers_references",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
@@ -5855,6 +5860,8 @@
         "kicad_tooling/hwrepo/spi_peer_reference_scan.py#scan_spi_peer_references",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
         "kicad_tooling/hwrepo/design_lint_spi_candidates.py#spi_peer_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
         "kicad_tooling/hwrepo/spi_peer_reference_coverage.py#spi_peer_reference_coverage"
       ],
       "theme": "interfaces",
@@ -7013,6 +7020,8 @@
         "kicad_tooling/hwrepo/can_peer_reference_scan.py#scan_can_peer_references",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
         "kicad_tooling/hwrepo/design_lint_can_candidates.py#can_peer_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
         "kicad_tooling/hwrepo/can_peer_reference_coverage.py#can_peer_reference_coverage"
       ],
       "theme": "interfaces",
@@ -7236,8 +7245,14 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/ethernet_management_peer_reference.py#ethernet_management_peer_reference_candidates",
+        "kicad_tooling/hwrepo/ethernet_management_peer_reference_scan.py#ethernet_management_peer_reference_groups",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_peer_reference_candidate_evidence.py#EthernetManagementPeerReferenceSourceEvidence",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_peer_reference_candidate_evidence.py#EthernetManagementPeerReferenceCandidate",
+        "kicad_tooling/hwrepo/design_lint_ethernet_management_peer_reference_candidate_evidence.py#project_ethernet_management_peer_reference_evidence",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
         "kicad_tooling/hwrepo/bus_signal_pairs.py#ethernet_management_function_role",
         "kicad_tooling/hwrepo/peer_reference_assignments.py#peer_reference_assignments",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
         "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_review_covers_references",
         "kicad_tooling/hwrepo/design_lint_bus_candidates.py#bus_candidates"
       ],
@@ -8336,6 +8351,8 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/rs485_peer_reference_scan.py#scan_rs485_peer_references",
         "kicad_tooling/hwrepo/design_lint_rs485_candidates.py#rs485_peer_reference_candidates",
+        "kicad_tooling/hwrepo/design_lint_component_peer_candidate_evidence.py#PeerPowerPinDivergenceEvidence",
+        "kicad_tooling/hwrepo/peer_reference_candidate_suppression.py#component_peer_return_reference_evidence",
         "kicad_tooling/hwrepo/rs485_peer_reference_coverage.py#rs485_peer_reference_coverage"
       ],
       "theme": "interfaces",

@@ -29,6 +29,7 @@ from .design_lint_can_peer_reference_candidate_evidence import (
 from .design_lint_can_termination_candidate_evidence import CanTerminationCandidate
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
+from .peer_reference_candidate_suppression import component_peer_return_reference_evidence
 
 
 def can_candidates(
@@ -113,12 +114,8 @@ def can_peer_reference_candidates(
     reference_scan = scan or scan_can_peer_references(observed)
     component_reference_assignments = {
         (pin.casefold(), nets[0].casefold())
-        for finding in component_peer_findings
-        if (
-            finding.rule_id == "component.peer_power_pin_assignment_divergence"
-            and finding.evidence.get("peer_role") == ("ground/return",)
-        )
-        for pin, nets in finding.evidence.items()
+        for finding in component_peer_return_reference_evidence(component_peer_findings)
+        for pin, nets in finding.divergence.assignments.items()
         if "." in pin and len(nets) == 1
     }
 
