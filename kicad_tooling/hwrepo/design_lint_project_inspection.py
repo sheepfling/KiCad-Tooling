@@ -8,6 +8,7 @@ from typing import Literal
 
 from .contract_coach import inspect_summary as inspect_contract_summary
 from .contracts import read_model, repo_path
+from .design_lint_catalog import rule_catalog
 from .design_lint_component_coverage import ComponentMapCoverageInputs
 from .design_lint_connectivity_snapshot import capture_connectivity_snapshot
 from .design_lint_connector_coverage import (
@@ -35,6 +36,9 @@ from .design_lint_project_contexts import (
 )
 from .design_lint_report_models import DesignLintReport
 from .design_lint_schematic_coverage import scan_schematic_geometry
+from .design_lint_schematic_property_candidates import (
+    schematic_duplicate_value_property_candidates,
+)
 from .design_lint_stm32_coverage import scan_stm32_pin_maps
 from .discovery import load_config
 from .evidence import digest
@@ -178,6 +182,37 @@ def inspect_design_lint_request(
         digital_peer_voltage_context = build_digital_peer_voltage_context(root, config)
         usb_c_port_roster = usb_c_port_roster_context(root, config)
         geometry_scan, geometry_coverage = scan_schematic_geometry(root, config, coach, policy)
+        duplicate_value_override = next(
+            (
+                item
+                for item in policy.rules
+                if item.rule_id == "schematic.duplicate_value_property_conflict"
+            ),
+            None,
+        )
+        duplicate_value_metadata = rule_catalog(
+            rule_id="schematic.duplicate_value_property_conflict"
+        ).rules
+        duplicate_value_mode = (
+            duplicate_value_override.mode
+            if duplicate_value_override is not None
+            else duplicate_value_metadata[0].default_mode
+        )
+        schematic_property_candidates = (
+            schematic_duplicate_value_property_candidates(
+                root,
+                Path(config.project).with_suffix(".kicad_sch").as_posix(),
+                Path(config.project).parent.as_posix() or ".",
+                Path(config.project).stem,
+                coach.source_hashes,
+                coach.netlist_sha256,
+                config.kicad_version,
+                duplicate_value_metadata[0].supported_kicad_versions,
+                coach.observed,
+            )
+            if duplicate_value_mode != "off"
+            else ()
+        )
         (
             pcb_decoupling_coverage,
             pcb_protection_path_coverage,
@@ -297,6 +332,7 @@ def inspect_design_lint_request(
                 pcb_dru_rule_candidates=pcb_dru_rule_candidates,
                 pcb_native_drc_candidates=pcb_native_drc_candidates,
                 pcb_via_under_body_candidates=pcb_via_under_body_candidates,
+                schematic_property_candidates=schematic_property_candidates,
             )
         )
         connectivity_snapshot = capture_connectivity_snapshot(

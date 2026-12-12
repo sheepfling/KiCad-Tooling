@@ -417,6 +417,7 @@ def prepare_evaluation(
         ),
         pcb=pcb_candidate_inputs,
         usb_data_path=UsbDataPathCandidateInputs(authored_map=policy.usb_data_path_map),
+        schematic_property_candidates=request.schematic_property_candidates,
     )
     prepared = DesignLintEvaluationPreparation(
         request=request,

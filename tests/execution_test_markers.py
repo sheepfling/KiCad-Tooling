@@ -75,6 +75,7 @@ _NATIVE_KICAD_MODULES = frozenset(
         "tests/test_schematic_geometry_native_text.py",
         "tests/test_schematic_geometry_native_wire_body.py",
         "tests/test_schematic_geometry_native_wire_topology.py",
+        "tests/test_schematic_geometry_native_duplicate_value_property.py",
     }
 )
 
@@ -110,6 +111,7 @@ _SLOW_MODULES = frozenset(
         "tests/test_electrical_i2c_parity.py",
         "tests/test_electrical_usb_c_parity.py",
         "tests/test_package_ci.py",
+        "tests/test_schematic_geometry_native_duplicate_value_property.py",
         "tests/test_design_lint_mcp_parity_usb_generic_connector_pair.py",
         "tests/test_design_lint_mcp_parity_ethernet_management_same_net.py",
         "tests/test_design_lint_mcp_parity_can_generic_connector_pair.py",

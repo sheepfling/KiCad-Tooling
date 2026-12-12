@@ -231,6 +231,7 @@ def scan_candidate_result(
     found.extend(pcb_component_inventory_candidates(pcb_component_inventory_coverage))
     found.extend(pcb_board_only_footprint_candidates(pcb_component_inventory_coverage))
     found.extend(pcb_required_fitted_reference_candidates(pcb_component_inventory_coverage))
+    found.extend(inputs.schematic_property_candidates)
     found.extend(pcb_pad_net_candidates(pcb_component_inventory_coverage))
     control_result = scan_control_candidates(inputs.control)
     found.extend(control_result.candidates)

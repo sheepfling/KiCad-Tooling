@@ -787,7 +787,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 285 active rules.
+The catalog currently contains 286 active rules.
 
 ### Review power outputs on return-like labels
 
@@ -7755,3 +7755,34 @@ partial population remains reviewable. See the
 [LINT-270 backlog record](DESIGN_LINT_BACKLOG.md#lint-270--review-mapped-regulator-required-passive-topology-mismatches)
 and the
 [synthetic native fixtures](../tests/fixtures/design_lint/regulator-required-passive-native/README.md).
+
+## Review conflicting duplicate schematic Value fields
+
+`schematic.duplicate_value_property_conflict` finds placed schematic symbols
+with multiple direct `Value` properties whose decoded texts differ. It defaults
+to `REVIEW`, since the source alone cannot establish which value KiCad should
+display or which value the project intends. Identical duplicate texts are
+quiet. Each finding includes the source and source-tree hashes, exact sheet
+instance, symbol UUID, exact source field order, the native-netlist component
+value, and the digest used by the inspection. This makes the exported value
+visible to the reviewer without claiming that it matches project intent.
+
+The rule follows a review signal described in
+[kicad-happy's v3.0.2 release notes](https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2).
+The implementation here is a deterministic source check; it does not import
+cohort code or treat a duplicate as an electrical defect. A stale or unreadable
+schematic tree produces an explicit incomplete-scan review finding.
+
+Projects may set this rule to `block` or `off`, or ignore a finding by its exact
+fingerprint in the design-lint policy. Use the narrow selector for its synthetic
+fault, control, source-binding, and policy regressions:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_design_lint_schematic_property_integrity.py \
+  -m 'design_lint and schematic_lint and design_lint_rule(rule_id="schematic.duplicate_value_property_conflict")'
+```
+
+The fixture is also checked with the digest-pinned native schematic lane for
+KiCad 10.0.5 and 10.0.6. Native acceptance does not identify the intended value
+or establish electrical approval.

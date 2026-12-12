@@ -9332,6 +9332,51 @@
       ]
     },
     {
+      "rule_id": "schematic.duplicate_value_property_conflict",
+      "title": "Placed symbol has conflicting duplicate Value properties",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, tied to the exact native-netlist digest used by design lint",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct Value properties on placed symbols and emit a review candidate when two or more raw property texts differ. Preserve source property order and compare the final property with the exact native-netlist component value when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
+      "supported_kicad_versions": [
+        "10.0.5",
+        "10.0.6"
+      ],
+      "limitations": [
+        "Different texts establish only that duplicate Value fields conflict. The native netlist value shows KiCad's selected value for this exact export; it cannot establish which value the project intended or whether the conflict is intentional.",
+        "The predicate compares decoded property text exactly and preserves field order. It does not normalize units, whitespace, aliases, or part identity.",
+        "Only direct Value properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
+        "A stale or unreadable source tree emits an incomplete review candidate; it does not establish that the schematic is clean. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
+        "Native schematic or netlist acceptance does not establish electrical correctness, fabrication readiness, or the intended component value."
+      ],
+      "fault_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_conflicting_duplicate_value_properties_create_source_bound_review",
+        "tests.test_design_lint_schematic_property_integrity.test_stale_source_hash_emits_incomplete_review_instead_of_a_clean_scan",
+        "tests.test_design_lint_schematic_property_integrity.test_unsupported_exact_kicad_version_emits_incomplete_review",
+        "tests.test_design_lint_schematic_property_integrity.test_review_rule_supports_block_off_and_exact_fingerprint_ignore",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_conflict_and_control_open_in_exact_native_kicad"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_duplicate_value_properties_with_identical_text_are_a_valid_control",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_conflict_and_control_open_in_exact_native_kicad"
+      ],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": [
+        "tests.test_design_lint_schematic_property_integrity.test_conflict_predicate_preserves_property_order_for_native_comparison"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_value_property_conflicts",
+        "kicad_tooling/hwrepo/design_lint_schematic_property_candidates.py#schematic_duplicate_value_property_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ],
+      "theme": "schematic",
+      "implementation_owner": "kicad_tooling/hwrepo/schematic_property_checks.py#schematic_duplicate_value_property_conflicts",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
+      ]
+    },
+    {
       "rule_id": "schematic.free_text_overlap",
       "title": "Distinct free-text envelopes overlap",
       "status": "active",

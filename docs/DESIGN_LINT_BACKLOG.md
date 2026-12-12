@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 285 rules are implemented with synthetic regression coverage.
+The following 286 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 285 active rules.
+The catalog currently contains 286 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -666,6 +666,7 @@ skipped under prerelease policy.
 - `schematic.unmarked_wire_crossing`
 - `schematic.unmarked_t_junction`
 - `schematic.coincident_text_anchors`
+- `schematic.duplicate_value_property_conflict`
 - `schematic.free_text_overlap`
 - `schematic.free_text_over_wire`
 - `schematic.free_text_over_symbol_body`
@@ -3930,7 +3931,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 285 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 286 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -22733,6 +22734,40 @@ acceptance threads while new lint features proceed:
   `tests/test_pcb_component_inventory_mcp_parity.py`. Run
   `tests/test_pcb_component_inventory_native_fixture_lane.py` with
   `KICAD_RUN_NATIVE_PCB_FIXTURES=1` for digest-pinned KiCad 10.0.0 and 10.0.5.
+
+#### LINT-418 — Review conflicting duplicate schematic Value properties
+
+- **Priority and status:** P1 deterministic source-integrity review lint,
+  informed by a cohort signal and synthetic fault/control validation.
+- **Cohort signal:** [kicad-happy v3.0.2][happy-v302-release] documents
+  surfacing duplicate `Value` properties with differing text. This gate uses
+  that as a bounded review question. It does not import cohort implementation
+  code, fixtures, or project sources.
+- **Predicate:** On each verified project schematic sheet occurrence, inspect
+  direct `Value` properties on placed symbols. Emit one finding when at least
+  two decoded texts differ. Ignore embedded library-symbol definitions and
+  identical duplicate texts. Preserve source field order and show the exact
+  exported native-netlist value when available. Bind findings to source,
+  source-tree, hierarchy, symbol, and native-netlist digests.
+- **Policy and boundary:** Default mode is `REVIEW`. Projects may choose
+  `block`, `off`, or an exact-fingerprint ignore. Conflicting fields do not
+  establish which value should display or which component value is intended.
+  A source-tree binding failure emits an incomplete-scan review candidate
+  instead of a clean result. The lint does not make an electrical or
+  manufacturing claim.
+- **Fault and control:** Synthetic fixtures give U1 conflicting values and an
+  identical-duplicate control. Rule-scoped tests cover source hashing, exact
+  hierarchy evidence, property-order stability, mode overrides, and fingerprint
+  ignores. The native fixture lane confirms both sources export under exact
+  KiCad 10.0.5 and 10.0.6.
+- **Selection:** Run the fault/control and policy suite with
+  `tests/test_design_lint_schematic_property_integrity.py` and
+  `design_lint_rule(rule_id="schematic.duplicate_value_property_conflict")`.
+  Run the native case through the digest-pinned
+  `KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY` lane.
+- **Evidence:** Source checks use the shared bounded KiCad S-expression parser
+  and project-local source-hash inventory. No user or proprietary board project
+  was used.
 
 ## Completion and release gate
 
