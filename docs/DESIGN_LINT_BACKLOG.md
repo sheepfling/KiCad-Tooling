@@ -22686,8 +22686,11 @@ acceptance threads while new lint features proceed:
 
   ```sh
   export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  lint_selector='design_lint and connector_lint and power_lint and'
+  lint_rule='connector.peer_power_output_named_assignment_divergence'
+  lint_selector="${lint_selector} design_lint_rule(rule_id=\"${lint_rule}\")"
   .venv/bin/python -I -m pytest -q \
-    tests/test_verify_connector_named_power_output_lint.py -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.peer_power_output_named_assignment_divergence")'
+    tests/test_verify_connector_named_power_output_lint.py -m "$lint_selector"
   KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
     tests/test_connector_named_power_output_native_fixture_lane.py \
     -m 'design_lint and connector_lint and power_lint and native_kicad'
