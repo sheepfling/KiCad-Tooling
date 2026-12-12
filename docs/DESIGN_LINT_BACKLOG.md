@@ -750,8 +750,11 @@ standalone parity work when it closes a demonstrated feature regression.
   Rumdl `MD013` on two summary lines; the wrapped correction passes local
   Rumdl. Retry run `48979412578` passed Rumdl and its unit stage, then Pyright
   rejected five unnecessary type-narrowing checks. Runtime validation remains
-  intact with object-typed guard inputs; focused Pyright passes. A corrected
-  hosted retry is pending.
+  intact with object-typed guard inputs; focused Pyright passes. Corrected
+  hosted acceptance passed on `v0.5.3rc1243` (run `48980530845`), including
+  the scoped lint gate and installed-wheel verification against a separate
+  public project checkout. Package and preview jobs were skipped under
+  prerelease policy.
 - **LINT-439 complete (2026-12-12) — Bind connector comparison-scope reviews
   to current source evidence:** Hosted acceptance passed on `v0.5.3rc1240` (run
   `48975855671`), including scoped lint tests and installed-wheel verification
@@ -23715,7 +23718,6 @@ acceptance threads while new lint features proceed:
   `ReturnNetGroup`; its report could not replay that grouping against the
   normalized netlist that produced it. Both typed evidence variants now retain
   the source netlist and reject stale groups at construction and projection.
-  Candidate subjects are also checked against the source-derived group stem.
 - **Fault and controls:** Synthetic regressions mutate the source net assignment
   after candidate construction and attempt to pair a current source with a stale
   group. Numbered and unroled evidence reject both cases. Exact current groups
@@ -23739,7 +23741,10 @@ acceptance threads while new lint features proceed:
   checks in the evidence owner. The runtime guards remain; their values are now
   explicitly typed as `object`; focused Pyright and the refreshed evidence and
   return-path slice passed. The slice passed 45 tests, and CLI/MCP parity passed
-  1. Corrected hosted tag acceptance is pending.
+  1. Corrected hosted acceptance passed on `v0.5.3rc1243` (run
+  `48980530845`), including the scoped lint gate and installed-wheel check
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 
   ```sh
   .venv/bin/python -I -m pytest -q \
