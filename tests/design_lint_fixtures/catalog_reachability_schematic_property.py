@@ -1,0 +1,56 @@
+"""Reachability inputs for source-bound duplicate schematic properties."""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from kicad_tooling.hwrepo.design_lint_schematic_property_candidates import (
+    schematic_property_integrity_candidates,
+)
+from kicad_tooling.hwrepo.netlist_contract_models import ComponentContract, NetlistContract
+
+_PROPERTY_FIXTURE_DIRECTORIES = (
+    (Path("tests/fixtures/design_lint/duplicate-value-property"), "fault"),
+    (Path("tests/fixtures/design_lint/duplicate-footprint-property"), "footprint-fault"),
+)
+_NETLIST_SHA256 = "b" * 64
+
+
+def schematic_property_rule_ids() -> set[str]:
+    """Reach duplicate Value and Footprint rules with synthetic mismatches."""
+    root = Path(__file__).resolve().parents[2]
+    reached: set[str] = set()
+    for fixture_directory, project_name in _PROPERTY_FIXTURE_DIRECTORIES:
+        source_path = (fixture_directory / "fault.kicad_sch").as_posix()
+        source_hash = hashlib.sha256((root / source_path).read_bytes()).hexdigest()
+        observed = NetlistContract(
+            components={
+                "U1": ComponentContract(
+                    value=(
+                        "Conflicting alternate value"
+                        if fixture_directory.name == "duplicate-value-property"
+                        else "Synthetic identity probe"
+                    ),
+                    footprint=(
+                        "Synthetic:Alternate_Module"
+                        if fixture_directory.name == "duplicate-footprint-property"
+                        else "Synthetic:Probe_Module"
+                    ),
+                )
+            },
+            nets={},
+        )
+        candidates = schematic_property_integrity_candidates(
+            root,
+            source_path,
+            fixture_directory.as_posix(),
+            project_name,
+            {source_path: source_hash},
+            _NETLIST_SHA256,
+            "10.0.5",
+            (),
+            observed,
+        )
+        reached.update(candidate.rule_id for candidate in candidates)
+    return reached

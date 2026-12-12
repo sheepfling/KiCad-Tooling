@@ -74,6 +74,9 @@ from tests.design_lint_fixtures.catalog_reachability import (
     usb_c_vbus_and_connector_return_review_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
+from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
+    schematic_property_rule_ids,
+)
 from tests.design_lint_fixtures.component_catalog_reachability import (
     reachable_component_rule_ids,
 )
@@ -189,6 +192,7 @@ def reachable_active_rule_ids() -> set[str]:
         _usb_peer_reference_support.usb_peer_netlist(),
     )
     emitted = {item.rule_id for source in cases for item in candidates(source)}
+    emitted.update(schematic_property_rule_ids())
     mapped_supply_source = _mapped_supply_return_net.mapped_supply_return_net_netlist()
     mapped_supply_report, _ = _mapped_supply_return_net.mapped_supply_return_net_report(
         mapped_supply_source

@@ -19,6 +19,7 @@ def test_lane_runs_every_split_suite_through_pytest(tmp_path: Path, monkeypatch)
     expected_files = (
         "test_schematic_geometry_hierarchy.py",
         "test_schematic_geometry_native_pin_connectivity.py",
+        "test_schematic_geometry_native_reference_display.py",
         "test_schematic_geometry_native_symbol_body.py",
         "test_schematic_geometry_native_text.py",
         "test_schematic_geometry_native_wire_body.py",

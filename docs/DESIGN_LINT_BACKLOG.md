@@ -22801,6 +22801,23 @@ acceptance threads while new lint features proceed:
   native KiCad export probe. It uses only tooling-owned synthetic schematics;
   no cohort code, proprietary board source, or project fixture was imported.
 
+#### LINT-420 — Rejected: source Reference mismatch is not a visible mismatch
+
+- **Proposal:** Compare a placed symbol's stored `Reference` property with
+  its project/sheet instance reference and report a review when they differ.
+- **Native probe:** A tooling-owned schematic has source property `U2` and
+  instance reference `U1`. Digest-pinned KiCad 10.0.5 and 10.0.6 exports
+  produce native netlist reference `U1`; their SVG renders `U1` and does not
+  render `U2`. Matching and hidden-property controls are included.
+- **Disposition:** Do not add this as an active lint. The proposed predicate
+  would report a stored-source discrepancy that KiCad's native visible output
+  resolves to the instance reference. That is not evidence of a reviewer-visible
+  design defect, so the candidate has no demonstrated incremental value.
+- **Regression:** `tests/test_schematic_geometry_native_reference_display.py`
+  keeps this false-positive boundary in the digest-pinned schematic lane.
+  The focused native case passed once on each pinned KiCad version. Fixtures
+  are synthetic; no proprietary project or expectation was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
