@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "interfaces": [
+    {
+      "id": "synthetic-db9-return-port",
+      "revision": "synthetic-fixture-1",
+      "pins": [
+        {
+          "number": "7",
+          "signal": "RETURN_7",
+          "role": "return",
+          "direction": "passive",
+          "voltage_domain": "synthetic-return",
+          "mating": "RETURN_7",
+          "orientation": "straight",
+          "mechanical_clearance": "synthetic-only"
+        },
+        {
+          "number": "9",
+          "signal": "RETURN_9",
+          "role": "return",
+          "direction": "passive",
+          "voltage_domain": "synthetic-return",
+          "mating": "RETURN_9",
+          "orientation": "straight",
+          "mechanical_clearance": "synthetic-only"
+        }
+      ]
+    }
+  ]
+}

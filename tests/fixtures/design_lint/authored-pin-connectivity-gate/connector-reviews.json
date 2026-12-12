@@ -1,0 +1,36 @@
+{
+  "schema_version": "1",
+  "inventory_review": {
+    "basis": "Synthetic fixture accounts for all four connector references."
+  },
+  "connector_reviews": [
+    {
+      "reference": "J1",
+      "disposition": "interface",
+      "basis": "Synthetic tooling fixture maps DB9-like connector J1.",
+      "interface_id": "synthetic-db9-return-port",
+      "pin_map": {"7": "7", "9": "9"}
+    },
+    {
+      "reference": "J2",
+      "disposition": "interface",
+      "basis": "Synthetic tooling fixture maps DB9-like connector J2.",
+      "interface_id": "synthetic-db9-return-port",
+      "pin_map": {"7": "7", "9": "9"}
+    },
+    {
+      "reference": "J3",
+      "disposition": "interface",
+      "basis": "Synthetic tooling fixture maps DB9-like connector J3.",
+      "interface_id": "synthetic-db9-return-port",
+      "pin_map": {"7": "7", "9": "9"}
+    },
+    {
+      "reference": "J4",
+      "disposition": "interface",
+      "basis": "Synthetic tooling fixture maps DB9-like connector J4.",
+      "interface_id": "synthetic-db9-return-port",
+      "pin_map": {"7": "7", "9": "9"}
+    }
+  ]
+}

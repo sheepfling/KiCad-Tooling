@@ -738,6 +738,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-426 complete (2026-12-12) — Carry authored connector-pin
+  relationships through project verification:** A synthetic four-port DB9-like
+  export now runs through `verify --depth electrical`. An authored common-net
+  contract rejects four isolated returns and accepts the shared-return control;
+  an authored per-port common plus cross-port isolation contract accepts the
+  split topology and rejects the all-common control. The disposable project
+  maps every connector pin and disables unrelated heuristics, so the results
+  measure only the selected electrical requirement. The report binds the
+  electrical contract digest. This proves contract behavior in the project
+  gate; it does not infer intent or establish PCB copper continuity.
 - **LINT-425 complete (2026-12-12) — Validate authored common and
   intentionally split return contracts on the same mixed-interface source:**
   The pinned USB/serial native fixture lane evaluates two independently
@@ -749,7 +759,10 @@ standalone parity work when it closes a demonstrated feature regression.
   10.0.5; rule-selection and architecture checks passed (130 tests), and Ruff
   and diff checks passed. This verifies explicit project intent against
   source-bound schematic assignments; it adds no heuristic, infers no
-  required bond, and does not prove PCB copper continuity.
+  required bond, and does not prove PCB copper continuity. Hosted acceptance
+  passed on corrected tag `v0.5.3rc1219` (run `48939777758`), including the
+  scoped lint gate and installed-wheel external-checkout stage; package and
+  preview jobs were skipped under prerelease policy.
 - **LINT-422 complete (2026-12-11) — Pin bounded return-token false-positive behavior:**
   Keep an embedded `GND` substring in `12V_BKGND` out of
   `net.return_labels_without_pin_roles` evidence while genuine `USB_GND` and
@@ -23028,6 +23041,44 @@ acceptance threads while new lint features proceed:
   lint selector collected only the 3 gate cases. Ruff, formatting, Markdown
   policy, and diff checks passed. The test and shared support modules remain
   below 500 lines each.
+
+#### LINT-426 — Carry authored pin relationships through electrical verification
+
+- **Priority and status:** P1 project-authored contract gate. The connector
+  heuristic remains advisory; this item verifies that explicit, reviewed intent
+  reaches `verify --depth electrical`.
+- **Gap and change:** Exact-version native fixtures had checked
+  `pin_connectivity` directly against KiCad exports, but no project-level gate
+  regression proved the same requirement fails and passes through verification.
+  Add a disposable public-template project with a synthetic four-port DB9-like
+  netlist and a project-owned electrical contract.
+- **Fault and controls:** A common-return contract fails when each connector's
+  pins 7 and 9 share only their local net, then passes when all eight pins share
+  `0V PWM`. A second authored contract requires pins 7 and 9 to share locally
+  while the four port returns stay distinct; it passes the split-return case
+  and fails the all-common case. These opposite outcomes show that the authored
+  requirement selects the topology; the heuristic does not.
+- **Evidence boundary:** The test runs through `verify --depth electrical`
+  with synthetic native netlist evidence and checks the retained electrical
+  contract digest. Exact KiCad serialization is covered independently by the
+  pinned connector native lanes. This verifies schematic assignments, not
+  copper continuity, net ties, off-board bonds, or an approved real pinout.
+  The invented connector inventory is documented in the
+  [fixture record](../tests/fixtures/design_lint/authored-pin-connectivity-gate/README.md).
+  No project source or proprietary fixture is stored.
+- **Selection:** Run only these two gate cases with:
+
+  ```sh
+  export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  .venv/bin/python -I -m pytest -q tests/test_verify_authored_pin_connectivity_gate.py \
+    -m 'design_lint and connector_lint and return_path_lint'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused selector passed (2 tests)
+  against the separate public template at
+  `ed89536f0dbbcb013145af2994fef41b2250143e`. Each report retained the exact
+  authored electrical-contract digest. Native KiCad compatibility remains
+  covered by LINT-425's pinned 10.0.0/10.0.5 Docker lane.
 
 ## Completion and release gate
 

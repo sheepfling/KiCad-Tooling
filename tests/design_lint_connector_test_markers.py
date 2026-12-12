@@ -139,6 +139,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_return_distribution.py",
         "tests/test_verify_design_lint.py",
         "tests/test_verify_mixed_interface_return_gate.py",
+        "tests/test_verify_authored_pin_connectivity_gate.py",
         "tests/test_verify_connector_power_peer_lint.py",
         "tests/test_verify_connector_named_power_input_lint.py",
         "tests/test_verify_connector_named_power_output_lint.py",
