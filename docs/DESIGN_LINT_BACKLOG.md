@@ -23856,6 +23856,12 @@ acceptance threads while new lint features proceed:
   Ruff check and formatting passed. The digest-pinned Docker native connector
   lane passed the fault/control selection on exact KiCad 10.0.0 and 10.0.5
   (2 tests; 257.39 seconds), using the separate public KiCAD-Test checkout.
+- **Hosted acceptance (2026-12-12):** The first tagged runs exposed that the
+  architecture gate requires fixture markers at module scope. The test module
+  now declares `design_lint` and `power_lint`; tagged run `48990662661` for
+  `v0.5.3rc1247` passed the focused unit stage, Pyright and Windows type pass,
+  wheel and sdist builds, and installed-wheel inventory, surface, verify, and
+  playtest checks against the separate public project checkout.
 
   ```sh
   .venv/bin/python -I -m pytest -q \
@@ -23877,6 +23883,63 @@ acceptance threads while new lint features proceed:
     tests/test_ci_hosted_connector_returns.py \
     -m 'design_lint and power_lint and native_kicad' \
     -k test_power_pin_and_reviewed_role_cases
+  ```
+
+#### LINT-443 — Revalidate repeated connector-pin findings against one captured scan
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `connector.repeated_pin_function` heuristic. The grouping
+  predicate, finding text, and policy do not change.
+- **Gap and change:** Repeated-pin evidence previously retained a derived group
+  and netlist, but projection checked only a copied group-pin mapping. It now
+  captures the normalized netlist, reviewed role pins, declared references,
+  comparison scopes, and complete group tuple in one typed scan. Findings must
+  belong to that scan; each projection checks the retained source fingerprint
+  and group snapshots. The candidate loop shares one scan instead of rerunning
+  the group detector for every finding.
+- **Fault and controls:** Synthetic regressions reject a finding constructed
+  from a group produced by another netlist and reject projection after the
+  captured native-source model changes. A current source-matched mapped-supply
+  group and compound-supply group remain valid controls.
+- **Evidence boundary:** Similar connector functions or reviewed roles still
+  do not require common nets. This change only prevents stale derived evidence
+  from being reported as current. It changes no CLI/MCP operation or report
+  schema. The existing exact KiCad 10 native connector fixture gate remains the
+  source-export boundary; all new regressions use synthetic tooling-owned
+  inputs.
+- **Local verification (2026-12-12):** The source-evidence suite passed 6
+  tests; the architecture owner check passed 1; the rule-scoped synthetic and
+  verify selection passed 82 (8,279 deselected) with the separate public
+  KiCAD-Test checkout configured. Catalog fixtures, reachability, selectors,
+  and marker architecture passed 340 tests. CLI/MCP connector-identity parity
+  passed 1 test. Targeted strict Pyright reported 0 errors; Ruff, formatting,
+  and `git diff --check` passed. The connector evidence owner is 447 lines,
+  below the 500-line review limit.
+- **Exact-native verification (2026-12-12):** The DB9 return and mixed
+  USB/serial return source-bound fixtures passed all four parametrized runs on
+  KiCad 10.0.0 and 10.0.5 using digest-pinned Docker images.
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-KiCAD-Test \
+  .venv/bin/python -I -m pytest -q \
+    -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.repeated_pin_function") and not native_kicad and not parity_lint'
+  ```
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-KiCAD-Test \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_design_lint_mcp_parity_connector_identity.py \
+    -m 'parity_lint and design_lint'
+  ```
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-KiCAD-Test \
+  KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES=1 \
+  KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES=1 \
+  .venv/bin/python -I -m pytest -q \
+    tests/test_native_db9_return_contracts.py::test_native_db9_return_contracts_are_source_bound_and_repeatable \
+    tests/test_connector_mixed_interface_return_native_lane.py::test_native_mixed_interface_returns_are_source_bound_and_repeatable \
+    -m 'design_lint and native_kicad'
   ```
 
 ## Completion and release gate

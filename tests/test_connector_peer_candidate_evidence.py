@@ -7,15 +7,16 @@ from dataclasses import replace
 import pytest
 
 from kicad_tooling.hwrepo.connector_comparison_scope_types import ConnectorComparisonScope
+from kicad_tooling.hwrepo.connector_coverage_models import ConnectorMappedPinEvidence
 from kicad_tooling.hwrepo.connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentCandidate,
     ConnectorPeerPinAssignmentFindingEvidence,
     ConnectorPeerPinAssignmentScanEvidence,
     RepeatedConnectorPinCandidate,
     RepeatedConnectorPinFindingEvidence,
+    RepeatedConnectorPinScanEvidence,
     project_repeated_connector_pin_evidence,
 )
-from kicad_tooling.hwrepo.connector_peer_pin_models import SimilarConnectorPinGroup
 from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from tests.design_lint_fixtures.connector_peer_pin_all_open import (
     generic_open_part_id_peer_netlist,
@@ -24,26 +25,50 @@ from tests.design_lint_fixtures.connector_peer_pin_all_open import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.evidence_lint]
 
 
-def test_repeated_pin_candidate_retains_scan_and_reviewed_role_context() -> None:
-    group = SimilarConnectorPinGroup(
-        symbol="Synthetic:TwoPort",
-        function="VDD",
-        pins={"J1.1": ("+5V",), "J2.1": ("VDD_AUX",)},
-        reviewed_role="supply",
-        reviewed_voltage_domain="SYSTEM",
-        supply_comparison_group="main_rails",
-        supply_comparison_basis=("Project-reviewed supply comparison",),
-    )
+def _mapped_supply_source() -> RepeatedConnectorPinFindingEvidence:
+    references = ("J1", "J2")
+    nets = {"+5V": ("J1.1",), "VDD_AUX": ("J2.1",)}
     observed = NetlistContract(
         components={},
-        nets={},
-        pin_functions={"J1.1": "VDD", "J2.1": "VDD"},
+        nets=nets,
+        component_symbols={reference: "Synthetic:TwoPort" for reference in references},
+        component_pin_numbers={reference: ("1",) for reference in references},
+        pin_functions={"J1.1": "Pin_1", "J2.1": "Pin_1"},
     )
-    source = RepeatedConnectorPinFindingEvidence(
-        group=group,
+    reviewed_pins = {
+        pin: ConnectorMappedPinEvidence(
+            interface_pin_number="1",
+            interface_signal="VDD",
+            component_pin=pin,
+            role="supply",
+            voltage_domain="SYSTEM",
+            symbol_function="Pin_1",
+            nets=(net,),
+        )
+        for pin, net in (("J1.1", "+5V"), ("J2.1", "VDD_AUX"))
+    }
+    supply_groups = {
+        reference: ConnectorComparisonScope(
+            group="main_rails",
+            basis="Project-reviewed supply comparison",
+        )
+        for reference in references
+    }
+    scan = RepeatedConnectorPinScanEvidence(
         observed=observed,
-        reviewed_connector_pins={},
+        reviewed_connector_pins=reviewed_pins,
+        declared_references=references,
+        supply_comparison_groups=supply_groups,
     )
+    return RepeatedConnectorPinFindingEvidence(
+        scan=scan,
+        group=scan.groups[0],
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+def test_repeated_pin_candidate_retains_scan_and_reviewed_role_context() -> None:
+    source = _mapped_supply_source()
 
     candidate = RepeatedConnectorPinCandidate.from_source_evidence(
         source,
@@ -57,15 +82,18 @@ def test_repeated_pin_candidate_retains_scan_and_reviewed_role_context() -> None
         "J1.1": ("+5V",),
         "J2.1": ("VDD_AUX",),
         "supply_comparison_group": ("main_rails",),
-        "supply_comparison_basis": ("Project-reviewed supply comparison",),
+        "supply_comparison_basis": (
+            "J1: main_rails; Project-reviewed supply comparison",
+            "J2: main_rails; Project-reviewed supply comparison",
+        ),
         "role_classification_sources": (
             (
                 "J1.1: project interface catalog role=supply; voltage_domain=SYSTEM; "
-                "native symbol function=VDD"
+                "native symbol function=Pin_1"
             ),
             (
                 "J2.1: project interface catalog role=supply; voltage_domain=SYSTEM; "
-                "native symbol function=VDD"
+                "native symbol function=Pin_1"
             ),
         ),
         "reviewed_voltage_domain": ("SYSTEM",),
@@ -75,21 +103,53 @@ def test_repeated_pin_candidate_retains_scan_and_reviewed_role_context() -> None
     assert project_repeated_connector_pin_evidence(source).evidence == candidate.evidence
 
 
-def test_repeated_pin_candidate_explains_compound_supply_category_match() -> None:
-    group = SimilarConnectorPinGroup(
-        symbol="multiple connector symbols",
-        function="USB_VBUS",
-        pins={"J1.1": ("USB_SUPPLY",), "J2.1": ("SERIAL_SUPPLY",)},
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+def test_repeated_pin_evidence_rejects_a_group_from_another_netlist() -> None:
+    source = _mapped_supply_source()
+    changed = source.scan.observed.model_copy(
+        update={"nets": {"+3V3": ("J1.1",), "VDD_AUX": ("J2.1",)}}
     )
+    changed_scan = RepeatedConnectorPinScanEvidence(
+        observed=changed,
+        reviewed_connector_pins=source.scan.reviewed_connector_pins,
+        declared_references=source.scan.declared_references,
+        supply_comparison_groups=source.scan.supply_comparison_groups,
+    )
+
+    with pytest.raises(ValueError, match="exact source scan"):
+        replace(source, scan=changed_scan)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+def test_repeated_pin_projection_revalidates_the_retained_scan_source() -> None:
+    source = _mapped_supply_source()
+    changed = source.scan.observed.model_copy(
+        update={"nets": {"+3V3": ("J1.1",), "VDD_AUX": ("J2.1",)}}
+    )
+    object.__setattr__(source.scan, "observed", changed)
+
+    with pytest.raises(ValueError, match="stale against the source netlist"):
+        project_repeated_connector_pin_evidence(source)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+def test_repeated_pin_candidate_explains_compound_supply_category_match() -> None:
+    references = ("J1", "J2")
     observed = NetlistContract(
         components={},
         nets={"USB_SUPPLY": ("J1.1",), "SERIAL_SUPPLY": ("J2.1",)},
+        component_symbols={reference: "Synthetic:TwoPort" for reference in references},
+        component_pin_numbers={reference: ("1",) for reference in references},
         pin_functions={"J1.1": "USB_VBUS", "J2.1": "SERIAL_VBUS"},
     )
-    source = RepeatedConnectorPinFindingEvidence(
-        group=group,
+    scan = RepeatedConnectorPinScanEvidence(
         observed=observed,
         reviewed_connector_pins={},
+        declared_references=references,
+    )
+    source = RepeatedConnectorPinFindingEvidence(
+        scan=scan,
+        group=scan.groups[0],
     )
 
     candidate = RepeatedConnectorPinCandidate.from_source_evidence(

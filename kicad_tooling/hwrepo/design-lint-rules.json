@@ -57,7 +57,8 @@
         "tests.test_native_db9_return_contracts.test_native_db9_return_contracts_are_source_bound_and_repeatable",
         "tests.test_native_db9_return_contracts.test_db9_return_lane_exports_only_fault_and_control",
         "tests.test_connector_supply_scope.test_split_supply_in_one_reviewed_group_prompts_and_separate_group_is_scoped",
-        "tests.test_connector_supply_scope.test_missing_or_stale_scope_restores_broad_supply_comparison"
+        "tests.test_connector_supply_scope.test_missing_or_stale_scope_restores_broad_supply_comparison",
+        "tests.test_connector_peer_candidate_evidence.test_repeated_pin_evidence_rejects_a_group_from_another_netlist"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_connector_returns.test_common_return_across_symbols_keeps_shield_separate",
@@ -91,7 +92,8 @@
         "tests.test_native_db9_return_contracts.test_db9_return_lane_exports_only_fault_and_control",
         "tests.test_connector_supply_scope.test_distinct_supply_groups_and_common_supply_are_quiet",
         "tests.test_connector_supply_scope.test_supply_scope_without_mapped_voltage_domain_role_makes_coverage_incomplete",
-        "tests.test_connector_supply_scope.test_supply_scope_group_requires_a_review_basis"
+        "tests.test_connector_supply_scope.test_supply_scope_group_requires_a_review_basis",
+        "tests.test_connector_peer_candidate_evidence.test_repeated_pin_candidate_retains_scan_and_reviewed_role_context"
       ],
       "metamorphic_fixtures": [
         "tests.test_design_lint_connector_returns.test_cross_connector_return_order_preserves_finding_and_commoning_clears_it",
@@ -108,7 +110,8 @@
         "tests.test_design_lint_determinism_connector_peers.test_connector_peer_reports_remain_deterministic",
         "tests.test_design_lint_determinism_returns.test_return_and_ground_reports_remain_deterministic",
         "tests.test_connector_supply_scope.test_supply_group_fingerprint_is_order_stable_and_repair_clears_the_candidate",
-        "tests.test_design_lint_connector_compound_supply.test_compound_supply_finding_is_stable_under_mapping_order"
+        "tests.test_design_lint_connector_compound_supply.test_compound_supply_finding_is_stable_under_mapping_order",
+        "tests.test_connector_peer_candidate_evidence.test_repeated_pin_projection_revalidates_the_retained_scan_source"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES",
@@ -118,6 +121,8 @@
         "kicad_tooling/hwrepo/connector_identity.py#similar_connector_pin_groups",
         "kicad_tooling/hwrepo/connector_identity.py#connector_power_function_key",
         "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#connector_group_message",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#RepeatedConnectorPinScanEvidence",
+        "kicad_tooling/hwrepo/connector_peer_candidate_evidence.py#project_repeated_connector_pin_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates",
         "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_supply_comparison_groups",
         "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates"

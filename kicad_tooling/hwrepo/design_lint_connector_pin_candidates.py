@@ -9,7 +9,6 @@ from .connector_coverage import (
     source_matched_connector_supply_comparison_groups,
 )
 from .connector_coverage_models import ConnectorCoverageReport
-from .connector_identity import similar_connector_pin_groups
 from .connector_mapped_interface_pins import (
     mapped_other_contacts_on_named_rails,
     mapped_shield_contacts_on_return_nets,
@@ -33,6 +32,7 @@ from .connector_peer_candidate_evidence import (
     ConnectorPeerPinAssignmentScanEvidence,
     RepeatedConnectorPinCandidate,
     RepeatedConnectorPinFindingEvidence,
+    RepeatedConnectorPinScanEvidence,
     connector_group_message,
 )
 from .connector_peer_pin_all_open import all_open_generic_connector_peer_pin_candidates
@@ -143,14 +143,15 @@ def connector_pin_candidates(
             )
         )
 
-    repeated_connector_pin_groups = similar_connector_pin_groups(
-        observed,
-        reviewed_connector_references,
-        reviewed_connector_pins,
-        reviewed_connector_peer_assignment_groups,
+    repeated_connector_pin_scan = RepeatedConnectorPinScanEvidence(
+        observed=observed,
+        reviewed_connector_pins=reviewed_connector_pins,
+        declared_references=reviewed_connector_references,
+        peer_assignment_groups=reviewed_connector_peer_assignment_groups,
         return_comparison_groups=reviewed_connector_return_comparison_groups,
         supply_comparison_groups=reviewed_connector_supply_comparison_groups,
     )
+    repeated_connector_pin_groups = repeated_connector_pin_scan.groups
 
     repeated_pin_evidence: set[str] = set()
     for group in repeated_connector_pin_groups:
@@ -168,9 +169,8 @@ def connector_pin_candidates(
         found.append(
             RepeatedConnectorPinCandidate.from_source_evidence(
                 RepeatedConnectorPinFindingEvidence(
+                    scan=repeated_connector_pin_scan,
                     group=group,
-                    observed=observed,
-                    reviewed_connector_pins=reviewed_connector_pins,
                 ),
                 subject=f"{group.symbol}: {group.function}",
                 message=connector_group_message(group),

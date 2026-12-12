@@ -12,7 +12,11 @@ from .connector_comparison_scope_types import (
     connector_comparison_scopes_by_reference,
 )
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
-from .connector_identity import connector_power_function_key, power_function_key
+from .connector_identity import (
+    connector_power_function_key,
+    power_function_key,
+    similar_connector_pin_groups,
+)
 from .connector_peer_pin_findings import (
     connector_peer_pin_assignment_divergences,
     connector_peer_pin_assignment_outliers,
@@ -173,36 +177,103 @@ def _normalized_supply_category_source_evidence(
 
 
 @dataclass(frozen=True, slots=True)
-class RepeatedConnectorPinFindingEvidence:
-    """A repeated-function scan record with its native and reviewed role context."""
+class RepeatedConnectorPinScanEvidence:
+    """One repeated-function scan bound to its normalized source and review context."""
 
-    group: SimilarConnectorPinGroup
     observed: NetlistContract
     reviewed_connector_pins: ConnectorMappedPinEvidenceByComponentPin
+    declared_references: tuple[str, ...]
+    peer_assignment_groups: ConnectorComparisonScopes
+    return_comparison_groups: ConnectorComparisonScopes
+    supply_comparison_groups: ConnectorComparisonScopes
+    groups: tuple[SimilarConnectorPinGroup, ...]
+    source_netlist: str = field(repr=False, compare=False)
+    source_groups: tuple[str, ...] = field(repr=False, compare=False)
+
+    def __init__(
+        self,
+        observed: NetlistContract,
+        reviewed_connector_pins: ConnectorMappedPinEvidenceByComponentPin,
+        declared_references: tuple[str, ...] = (),
+        peer_assignment_groups: ConnectorComparisonScopes | None = None,
+        return_comparison_groups: ConnectorComparisonScopes | None = None,
+        supply_comparison_groups: ConnectorComparisonScopes | None = None,
+    ) -> None:
+        frozen_references = tuple(declared_references)
+        frozen_pins = MappingProxyType(dict(reviewed_connector_pins))
+        frozen_peer_groups = connector_comparison_scopes_by_reference(peer_assignment_groups)
+        frozen_return_groups = connector_comparison_scopes_by_reference(return_comparison_groups)
+        frozen_supply_groups = connector_comparison_scopes_by_reference(supply_comparison_groups)
+        source_netlist = observed.model_dump_json()
+        groups = similar_connector_pin_groups(
+            observed,
+            frozen_references,
+            frozen_pins,
+            frozen_peer_groups,
+            return_comparison_groups=frozen_return_groups,
+            supply_comparison_groups=frozen_supply_groups,
+        )
+        if observed.model_dump_json() != source_netlist:
+            raise ValueError("Repeated connector pin source changed during scan capture")
+        source_groups = tuple(group.model_dump_json() for group in groups)
+        object.__setattr__(self, "observed", observed)
+        object.__setattr__(self, "reviewed_connector_pins", frozen_pins)
+        object.__setattr__(self, "declared_references", frozen_references)
+        object.__setattr__(self, "peer_assignment_groups", frozen_peer_groups)
+        object.__setattr__(self, "return_comparison_groups", frozen_return_groups)
+        object.__setattr__(self, "supply_comparison_groups", frozen_supply_groups)
+        object.__setattr__(self, "groups", groups)
+        object.__setattr__(self, "source_netlist", source_netlist)
+        object.__setattr__(self, "source_groups", source_groups)
+        self.validate_source()
+
+    def validate_source(self) -> None:
+        """Reject a changed netlist or mutated group after the scan was captured."""
+        if self.observed.model_dump_json() != self.source_netlist:
+            raise ValueError("Repeated connector pin scan is stale against the source netlist")
+        if tuple(group.model_dump_json() for group in self.groups) != self.source_groups:
+            raise ValueError("Repeated connector pin scan groups changed after source capture")
+
+
+@dataclass(frozen=True, slots=True)
+class RepeatedConnectorPinFindingEvidence:
+    """A repeated-function finding retained with its complete native scan."""
+
+    scan: RepeatedConnectorPinScanEvidence
+    group: SimilarConnectorPinGroup
     pin_assignments: Mapping[str, tuple[str, ...]] = field(init=False)
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "reviewed_connector_pins",
-            MappingProxyType(dict(self.reviewed_connector_pins)),
-        )
+        self.scan.validate_source()
+        if self.group not in self.scan.groups:
+            raise ValueError("Repeated connector pin finding must belong to its exact source scan")
         object.__setattr__(
             self,
             "pin_assignments",
             MappingProxyType({pin: tuple(nets) for pin, nets in self.group.pins.items()}),
         )
 
+    def validate_source(self) -> None:
+        """Require the retained finding to remain part of the unchanged source scan."""
+        self.scan.validate_source()
+        if dict(self.group.pins) != dict(self.pin_assignments):
+            raise ValueError("Repeated connector pin assignments changed after source capture")
+        if self.group not in self.scan.groups:
+            raise ValueError("Repeated connector pin finding is stale against its source scan")
+
 
 def project_repeated_connector_pin_evidence(
     source: RepeatedConnectorPinFindingEvidence,
 ) -> CandidateEvidenceProjection:
     """Project a repeated-function record and its role context to stable wire fields."""
-    if dict(source.group.pins) != dict(source.pin_assignments):
-        raise ValueError("Repeated connector pin assignments changed after source capture")
+    source.validate_source()
     evidence = dict(source.pin_assignments)
     evidence.update(
-        connector_group_evidence(source.group, source.observed, source.reviewed_connector_pins)
+        connector_group_evidence(
+            source.group,
+            source.scan.observed,
+            source.scan.reviewed_connector_pins,
+        )
     )
     return CandidateEvidenceProjection(
         rule_id="connector.repeated_pin_function",
