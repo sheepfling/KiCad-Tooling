@@ -24,11 +24,13 @@ from .hwrepo.contract_coach_models import ContractCoachReport
 from .hwrepo.contracts import read_kicad_erc_report, read_model, write_model
 from .hwrepo.design_lint import evaluate
 from .hwrepo.design_lint_report_models import DesignLintReport
+from .hwrepo.electrical import pin_relationship_checks
 from .hwrepo.evidence import digest
 from .hwrepo.interface_catalog_models import InterfacesCatalog
 from .hwrepo.models import DesignLintPolicy
 from .hwrepo.native_report_parsing import read_netlist
 from .hwrepo.netlist_contract_models import NetlistContract
+from .hwrepo.pin_connectivity_models import PinConnectivityAnalysis, PinRelationshipRule
 
 MIXED_INTERFACE_RETURN_TOOLCHAINS = KICAD_10_NATIVE_TOOLCHAINS
 _RULE_ID = "connector.repeated_pin_function"
@@ -44,6 +46,44 @@ _SOURCE_HASHES = MappingProxyType(
 _INTERFACE_SHA256 = "e1216ee351d3fcdddd720f2bc6f0e2068bbc9d85e777aa4914c4af8102cb8b99"
 _CONNECTOR_REVIEWS_SHA256 = "a1ec6317ef6207572c89605a5c0ef1448fe7e5a62b2ec5383edea598dda2d0bc"
 _SEPARATE_RETURN_REVIEWS_SHA256 = "fcbebe5c7c83a15d82daf1ae43c25f461bcd3809b4e9c02f4eaca1a0c8ae3329"
+
+
+def _common_return_requirement() -> PinConnectivityAnalysis:
+    """Model a project-authored requirement that all three interface returns share one net."""
+    return PinConnectivityAnalysis(
+        basis="Synthetic project requirement for a common USB and serial reference",
+        rules=(
+            PinRelationshipRule(
+                id="all-external-returns-common",
+                basis="The approved port pinout connects all three returns to one board net",
+                topology="common_net",
+                pins=("J1.3", "J2.3", "J3.3"),
+                net="COMMON_RETURN",
+            ),
+        ),
+    )
+
+
+def _split_return_requirement() -> PinConnectivityAnalysis:
+    """Model a project-authored requirement that keeps the second USB return distinct."""
+    return PinConnectivityAnalysis(
+        basis="Synthetic project requirement for one shared and one isolated interface return",
+        rules=(
+            PinRelationshipRule(
+                id="usb1-and-serial-common",
+                basis="USB1 and serial returns share the reviewed common reference",
+                topology="common_net",
+                pins=("J1.3", "J2.3"),
+                net="COMMON_RETURN",
+            ),
+            PinRelationshipRule(
+                id="usb2-separate-reference",
+                basis="USB2 return remains on a distinct authored reference net",
+                topology="separate_nets",
+                pins=("J1.3", "J3.3"),
+            ),
+        ),
+    )
 
 
 def _connector_reviews(
@@ -206,8 +246,11 @@ def mixed_interface_return_fixture_lane(
     normalized_hashes: dict[tuple[str, str], str] = {}
     erc_hashes: dict[tuple[str, str], str] = {}
     reports: dict[tuple[str, str], DesignLintReport] = {}
+    connectivity_statuses: dict[tuple[str, str], dict[str, str]] = {}
     coverage_statuses: dict[str, str] = {}
     observations: dict[str, NetlistContract] = {}
+    common_requirement = _common_return_requirement()
+    split_requirement = _split_return_requirement()
     for case in sources:
         for run in ("first", "repeat"):
             netlist_path = output / f"{case}.{run}.netlist.xml"
@@ -236,6 +279,15 @@ def mixed_interface_return_fixture_lane(
                 for pin in ("J1.3", "J2.3", "J3.3")
             ):
                 raise ValueError("All-open native return fixture assigned a return contact")
+            connectivity_statuses[case, run] = {
+                "common": pin_relationship_checks(common_requirement, observed)[0].status,
+                "intentional_split": "PASS"
+                if all(
+                    check.status == "PASS"
+                    for check in pin_relationship_checks(split_requirement, observed)
+                )
+                else "FAIL",
+            }
             normalized_hashes[case, run] = _normalized_sha256(observed)
             erc = read_kicad_erc_report(erc_path)
             if erc.kicad_version != version or any(
@@ -276,6 +328,19 @@ def mixed_interface_return_fixture_lane(
             raise ValueError(f"Native mixed-interface {case} netlist export is not repeatable")
         if erc_hashes[case, "first"] != erc_hashes[case, "repeat"]:
             raise ValueError(f"Native mixed-interface {case} ERC export is not repeatable")
+        if connectivity_statuses[case, "first"] != connectivity_statuses[case, "repeat"]:
+            raise ValueError(f"Native mixed-interface {case} contract results are not repeatable")
+        expected_connectivity = {
+            "fault": {"common": "FAIL", "intentional_split": "PASS"},
+            "control": {"common": "PASS", "intentional_split": "FAIL"},
+            "all-open": {"common": "FAIL", "intentional_split": "FAIL"},
+        }[case]
+        if connectivity_statuses[case, "first"] != expected_connectivity:
+            raise ValueError(
+                f"Native mixed-interface {case} contract result changed: "
+                f"expected={expected_connectivity!r}, "
+                f"actual={connectivity_statuses[case, 'first']!r}"
+            )
         target_findings = tuple(
             item for item in reports[case, "first"].findings if item.rule_id == _RULE_ID
         )
@@ -334,6 +399,8 @@ def mixed_interface_return_fixture_lane(
             normalized_erc_sha256=erc_hashes[case, "first"],
             repeat_normalized_erc_sha256=erc_hashes[case, "repeat"],
             connector_coverage=coverage_statuses[case],
+            common_return_contract=connectivity_statuses[case, "first"]["common"],
+            intentional_split_contract=connectivity_statuses[case, "first"]["intentional_split"],
             findings=";".join(item.subject for item in target_findings) or "none",
             erc_errors="none",
             repeatable="true",

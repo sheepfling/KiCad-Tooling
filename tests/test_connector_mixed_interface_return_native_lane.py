@@ -62,18 +62,24 @@ def test_native_mixed_interface_returns_are_source_bound_and_repeatable(
     fault = results[f"{prefix}fault"]
     assert fault["kicad_version"] == version
     assert fault["connector_coverage"] == "COMPLETE"
+    assert fault["common_return_contract"] == "FAIL"
+    assert fault["intentional_split_contract"] == "PASS"
     assert fault["findings"] != "none"
     assert fault["erc_errors"] == "none"
     assert fault["repeatable"] == "true"
     control = results[f"{prefix}control"]
     assert control["kicad_version"] == version
     assert control["connector_coverage"] == "COMPLETE"
+    assert control["common_return_contract"] == "PASS"
+    assert control["intentional_split_contract"] == "FAIL"
     assert control["findings"] == "none"
     assert control["erc_errors"] == "none"
     assert control["repeatable"] == "true"
     all_open = results[f"{prefix}all-open"]
     assert all_open["kicad_version"] == version
     assert all_open["connector_coverage"] == "COMPLETE"
+    assert all_open["common_return_contract"] == "FAIL"
+    assert all_open["intentional_split_contract"] == "FAIL"
     assert all_open["findings"] != "none"
     assert all_open["erc_errors"] == "none"
     assert all_open["repeatable"] == "true"

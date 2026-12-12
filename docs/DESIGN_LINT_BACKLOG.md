@@ -738,6 +738,18 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-425 complete (2026-12-12) — Validate authored common and
+  intentionally split return contracts on the same mixed-interface source:**
+  The pinned USB/serial native fixture lane evaluates two independently
+  authored `pin_connectivity` requirements against repeated KiCad netlist
+  exports. The split-return fault fails a requirement that J1/J2/J3 share
+  `COMMON_RETURN`, while a separate topology requiring J1/J2 common and J3
+  distinct passes. The common-return control reverses those outcomes, and the
+  all-open case fails both. The focused Docker lane passed on KiCad 10.0.0 and
+  10.0.5; rule-selection and architecture checks passed (130 tests), and Ruff
+  and diff checks passed. This verifies explicit project intent against
+  source-bound schematic assignments; it adds no heuristic, infers no
+  required bond, and does not prove PCB copper continuity.
 - **LINT-422 complete (2026-12-11) — Pin bounded return-token false-positive behavior:**
   Keep an embedded `GND` substring in `12V_BKGND` out of
   `net.return_labels_without_pin_roles` evidence while genuine `USB_GND` and
