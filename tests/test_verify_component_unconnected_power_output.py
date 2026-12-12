@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.contracts import read_model
-from kicad_tooling.hwrepo.models import DesignLintReport, ValidationSummary
-from tests.verify_component_power_output_support import (
-    check_all_component_power_output_evidence,
-    create_component_power_output_lint_project,
-    verify_component_power_output_evidence,
+from kicad_tooling.hwrepo.models import DesignLintReport, NetlistContract, ValidationSummary
+from tests.design_lint_fixtures.power import generic_component_power_output_netlist
+from tests.verify_component_power_pin_gate_support import (
+    check_all_component_power_pin_evidence,
+    create_component_power_pin_lint_project,
+    verify_component_power_pin_evidence,
 )
 
 pytestmark = [
@@ -26,7 +27,15 @@ RULE_ID = "component.unconnected_power_output"
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
-    return create_component_power_output_lint_project(tmp_path / "repository")
+    return create_component_power_pin_lint_project(tmp_path / "repository")
+
+
+def _power_output_netlist(*, connected: bool) -> NetlistContract:
+    return generic_component_power_output_netlist(
+        connected=connected,
+        function="1",
+        electrical_type="power_out",
+    )
 
 
 def _assert_open_power_output(report: DesignLintReport) -> None:
@@ -43,17 +52,20 @@ def _assert_open_power_output(report: DesignLintReport) -> None:
 def test_open_generic_component_power_output_reaches_verify_and_check_all(
     synthetic_project: Path,
 ) -> None:
-    result = verify_component_power_output_evidence(synthetic_project, connected=False)
+    result = verify_component_power_pin_evidence(
+        synthetic_project,
+        _power_output_netlist(connected=False),
+    )
 
     assert result.status == "FAIL", result.error
     assert result.design_lint is not None
     _assert_open_power_output(result.design_lint)
 
     output_name = "generic-component-power-output-fault"
-    ci = check_all_component_power_output_evidence(
+    ci = check_all_component_power_pin_evidence(
         synthetic_project,
         output_name,
-        connected=False,
+        _power_output_netlist(connected=False),
     )
     assert ci.status == "FAIL"
     output = synthetic_project / "build" / output_name / "controller"
@@ -67,16 +79,19 @@ def test_open_generic_component_power_output_reaches_verify_and_check_all(
 def test_assigned_generic_component_power_output_is_a_gate_control(
     synthetic_project: Path,
 ) -> None:
-    result = verify_component_power_output_evidence(synthetic_project, connected=True)
+    result = verify_component_power_pin_evidence(
+        synthetic_project,
+        _power_output_netlist(connected=True),
+    )
 
     assert result.design_lint is not None
     assert not any(item.rule_id == RULE_ID for item in result.design_lint.findings)
 
     output_name = "generic-component-power-output-control"
-    ci = check_all_component_power_output_evidence(
+    ci = check_all_component_power_pin_evidence(
         synthetic_project,
         output_name,
-        connected=True,
+        _power_output_netlist(connected=True),
     )
     assert ci.status == "FAIL"
     output = synthetic_project / "build" / output_name / "controller"

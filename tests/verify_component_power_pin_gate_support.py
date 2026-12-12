@@ -1,4 +1,4 @@
-"""Source-bound synthetic evidence for component power-input gates."""
+"""Shared synthetic native-evidence adapter for component power-pin gate tests."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from kicad_tooling.hwrepo.native_project_validation_models import NativeProjectV
 from kicad_tooling.hwrepo.project_verification_report_models import ProjectVerificationReport
 from kicad_tooling.verify import verify
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
-from tests.design_lint_fixtures.power import generic_component_power_input_netlist
 from tests.verify_design_lint_support import (
     clear_connectivity_expectations,
     connector_lint_policy,
@@ -26,45 +25,35 @@ from tests.verify_design_lint_support import (
 from tests.verify_support import runner_environment
 
 
-def _component_power_input_netlist(*, connected: bool) -> NetlistContract:
-    return generic_component_power_input_netlist(
-        connected=connected,
-        function="1",
-        electrical_type="power_in",
-    )
-
-
 def _write_synthetic_native_evidence(
     root: Path,
     output: Path,
     cli: str,
     projects: tuple[str, ...],
-    *,
-    connected: bool,
+    observed: NetlistContract,
 ) -> CheckAllSummary:
     return synthetic_native_netlist(
         root,
         output,
         cli,
         projects,
-        peer_pin_netlist_xml(_component_power_input_netlist(connected=connected)).encode("utf-8"),
+        peer_pin_netlist_xml(observed).encode("utf-8"),
     )
 
 
-def verify_component_power_input_evidence(
+def verify_component_power_pin_evidence(
     root: Path,
-    *,
-    connected: bool,
+    observed: NetlistContract,
 ) -> ProjectVerificationReport:
-    """Run native-depth verify with a synthetic power-input netlist."""
+    """Run native-depth verify using tooling-owned synthetic typed evidence."""
 
-    def run_native(project_root: Path, request: NativeProjectCheckRequest):
+    def run_native(project_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
         return _write_synthetic_native_evidence(
             project_root,
             request.output,
             request.cli,
             request.project_ids or (),
-            connected=connected,
+            observed,
         )
 
     with (
@@ -77,35 +66,33 @@ def verify_component_power_input_evidence(
         return verify(root, "controller", depth="native", runner="local")
 
 
-def _synthetic_component_power_input_validation(
+def _synthetic_component_power_pin_validation(
     root: Path,
     request: NativeProjectValidationRequest,
-    *,
-    connected: bool,
+    observed: NetlistContract,
 ) -> ValidationSummary:
     _write_synthetic_native_evidence(
         root,
         request.output.parent,
         request.cli,
         ("controller",),
-        connected=connected,
+        observed,
     )
     return read_model(request.output / "summary.json", ValidationSummary)
 
 
-def check_all_component_power_input_evidence(
+def check_all_component_power_pin_evidence(
     root: Path,
     output_name: str,
-    *,
-    connected: bool,
+    observed: NetlistContract,
 ) -> CheckAllSummary:
-    """Run check-all with the same deterministic synthetic netlist evidence."""
+    """Run check-all with the same deterministic synthetic native evidence."""
     with patch(
         "kicad_tooling.hwrepo.native_project_check.validate_project",
-        side_effect=lambda project_root, request: _synthetic_component_power_input_validation(
+        side_effect=lambda project_root, request: _synthetic_component_power_pin_validation(
             project_root,
             request,
-            connected=connected,
+            observed,
         ),
     ):
         return check_all(
@@ -116,15 +103,15 @@ def check_all_component_power_input_evidence(
         )
 
 
-def create_component_power_input_lint_project(path: Path) -> Path:
-    """Create an isolated public-template checkout with no pin/net contract."""
+def create_component_power_pin_lint_project(path: Path) -> Path:
+    """Create a public-template checkout with component pin contracts cleared."""
     root = create_connector_lint_project(path)
     clear_connectivity_expectations(root, design_lint=connector_lint_policy())
     return root
 
 
 __all__ = [
-    "check_all_component_power_input_evidence",
-    "create_component_power_input_lint_project",
-    "verify_component_power_input_evidence",
+    "check_all_component_power_pin_evidence",
+    "create_component_power_pin_lint_project",
+    "verify_component_power_pin_evidence",
 ]

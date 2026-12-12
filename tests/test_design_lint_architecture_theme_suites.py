@@ -158,6 +158,7 @@ COMPONENT_POWER_DOMAIN_THEME_SUITES = (
     "test_design_lint_mcp_parity_same_voltage_power_input.py",
     "test_design_lint_architecture_same_voltage_power_inputs.py",
 )
+RETURN_PATH_COMPONENT_THEME_SUITES = ("test_verify_component_unconnected_return_pin.py",)
 THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES = (
     "test_design_lint_architecture_control_input_models.py",
     "test_design_lint_architecture_power_candidate_inputs.py",
@@ -239,6 +240,7 @@ def test_design_lint_theme_suites_stay_below_review_limit() -> None:
                     *COMPONENT_LED_THEME_SUITES,
                     *COMPONENT_POWER_OUTPUT_THEME_SUITES,
                     *COMPONENT_POWER_DOMAIN_THEME_SUITES,
+                    *RETURN_PATH_COMPONENT_THEME_SUITES,
                     *THEME_CANDIDATE_INPUT_ARCHITECTURE_SUITES,
                     *TWO_PIN_NATIVE_THEME_SUITES,
                     *COMPLEMENTARY_PAIR_THEME_SUITES,

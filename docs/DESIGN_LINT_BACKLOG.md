@@ -23396,6 +23396,42 @@ acceptance threads while new lint features proceed:
   public project (run `48958100388`). Package and preview jobs were skipped
   under prerelease policy.
 
+#### LINT-434 — Carry an open named component return pin through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.unconnected_return_pin` heuristic. Its predicate
+  and policy remain unchanged.
+- **Gap and change:** Direct synthetic and exact-version native fault/control
+  tests existed, but this named component-return case had no focused proof that
+  the finding reaches both `verify` and `check-all`. Add the project-gate pair
+  and consolidate the shared synthetic component-pin gate harness used by the
+  input, output, and return checks.
+- **Fault and control:** U1's VDD pin is assigned while its native GND pin is
+  open. The control assigns both pins to named nets. Only the fault produces
+  the return-pin finding; no shared-ground domain is inferred.
+- **Evidence boundary:** The gate injects tooling-owned serialized netlist
+  evidence into a disposable public-template checkout; it does not claim KiCad
+  exported the evidence or establish PCB connectivity. The separate exact-
+  version native lane validates the synthetic schematic fault and control on
+  KiCad 10.0.0 and 10.0.5. A return pin may be intentionally isolated or unused;
+  project owners still need an exact disposition or ignore for that case.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_component_unconnected_return_pin.py \
+    -m 'design_lint and return_path_lint and design_lint_rule(rule_id="component.unconnected_return_pin")'
+  ```
+
+- **Verification (local, 2026-12-12):** The verify/check-all fault/control
+  pair passed (2 tests). The combined input, output, and return rule scopes
+  passed (36 tests, 8,274 deselected), including their exact-version Docker
+  fixtures on KiCad 10.0.0 and 10.0.5. Catalog, tag-selection, and theme
+  architecture checks passed (135 tests). Ruff check/format, JSON parsing,
+  stale-helper import search, and `git diff --check` passed. Hosted acceptance
+  will be recorded under one rule-scoped tag per affected gate.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
