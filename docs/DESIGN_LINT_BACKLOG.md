@@ -23473,8 +23473,10 @@ acceptance threads while new lint features proceed:
   is 495, exceeding its no-growth ceiling. The marker, selector, catalog,
   reachability, and theme architecture checks passed separately (144 tests).
   Ruff check/format, Rumdl, catalog JSON parsing, tag-scope preflight, and
-  `git diff --check` passed. Hosted acceptance is pending for the new
-  rule-scoped tag.
+  `git diff --check` passed. Hosted acceptance passed on `v0.5.3rc1234` (run
+  `48962399650`), including its rule-scoped gate and installed-wheel check
+  against the separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 
 #### LINT-436 — Cover both named power-pin role conflict directions in gates
 
@@ -23517,7 +23519,10 @@ acceptance threads while new lint features proceed:
   committed baseline is 495, exceeding its no-growth ceiling. This edit is
   excluded from the lint-gate commit. Ruff check/format, Rumdl, catalog JSON
   parsing, tag-message scope preflight, fixture SHA-256, and `git diff --check`
-  passed. Hosted tag acceptance is pending.
+  passed. Hosted tag acceptance passed on `v0.5.3rc1235` (run `48964064324`),
+  including the catalog-derived rule/integrity selector and installed-wheel
+  check against the separate public project checkout. Package and preview
+  jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
