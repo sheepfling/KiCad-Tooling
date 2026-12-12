@@ -738,7 +738,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-422 local-verified — Pin bounded return-token false-positive behavior:**
+- **LINT-422 complete (2026-12-11) — Pin bounded return-token false-positive behavior:**
   Keep an embedded `GND` substring in `12V_BKGND` out of
   `net.return_labels_without_pin_roles` evidence while genuine `USB_GND` and
   `SERIAL_RETURN` labels still produce the existing REVIEW. This is a
@@ -22923,7 +22923,13 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance:** `v0.5.3rc1212` passed scope resolution, Ruff format,
   Ruff, and Alphus boundary/duplication checks, then stopped on Rumdl MD031:
   the selector code fence needed a blank line after it. No rule/test failure
-  was reached. This spacing is corrected for `v0.5.3rc1213` acceptance.
+  was reached. The spacing fix in `0bab0e9c` was tagged as `v0.5.3rc1213`;
+  hosted run `48930726238` passed scope resolution, Ruff format/check, Alphus
+  boundary/duplication checks, Rumdl, mdrepo, the focused unit stage, Pyright,
+  Windows type checks, wheel/sdist builds and installs, and external/adapted
+  project checks. `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES` was enabled for the
+  rule selection. Package and preview jobs were skipped under prerelease
+  policy.
 
 ## Completion and release gate
 
