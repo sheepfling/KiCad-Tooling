@@ -20,6 +20,7 @@ from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 from .resistor_paths import positive_power_nets
 from .return_net_models import ReturnNetGroup
+from .return_nets import return_label_groups_without_pin_roles, return_net_groups
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,16 +40,42 @@ class ConnectorNoReturnEvidence:
 
 @dataclass(frozen=True, slots=True)
 class NumberedReturnEvidence:
-    """A numbered return group retained for the common-domain review prompt."""
+    """A numbered return group replayable against its normalized native netlist."""
 
+    observed: NetlistContract
     group: ReturnNetGroup
+
+    def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained group to match the current native netlist."""
+        observed = cast(NetlistContract, getattr(self, "observed", None))
+        group = cast(ReturnNetGroup, getattr(self, "group", None))
+        if not isinstance(observed, NetlistContract) or not isinstance(group, ReturnNetGroup):
+            raise TypeError("Numbered return evidence requires a native netlist and return group")
+        if group not in return_net_groups(observed):
+            raise ValueError("Numbered return evidence must match a group in the current netlist")
 
 
 @dataclass(frozen=True, slots=True)
 class UnroledReturnLabelsEvidence:
-    """A group of return-like labels whose pins have no native return role."""
+    """An unroled return-label group replayable against its native netlist."""
 
+    observed: NetlistContract
     group: ReturnNetGroup
+
+    def __post_init__(self) -> None:
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the retained group to match the current native netlist."""
+        observed = cast(NetlistContract, getattr(self, "observed", None))
+        group = cast(ReturnNetGroup, getattr(self, "group", None))
+        if not isinstance(observed, NetlistContract) or not isinstance(group, ReturnNetGroup):
+            raise TypeError("Unroled return evidence requires a native netlist and return group")
+        if group not in return_label_groups_without_pin_roles(observed):
+            raise ValueError("Unroled return evidence must match a group in the current netlist")
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,10 +206,13 @@ def project_return_candidate_evidence(
             },
         )
     if isinstance(source, NumberedReturnEvidence):
+        source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_NUMBERED_RETURNS,
             evidence=_string_tuples(_return_group_nets(source)),
         )
+    if isinstance(source, UnroledReturnLabelsEvidence):
+        source.validate_current_source()
     return CandidateEvidenceProjection(
         rule_id=_UNROLED_RETURN_LABELS,
         evidence=_string_tuples(_return_group_nets(source)),
@@ -221,9 +251,12 @@ class ReturnDomainCandidate(Candidate):
             | ConnectorPositiveRailEvidence
         ) = self.source_evidence
         projection = project_return_candidate_evidence(source)
-        subject_matches = (
-            not isinstance(source, ConnectorPositiveRailEvidence) or self.subject == source.subject
-        )
+        if isinstance(source, ConnectorPositiveRailEvidence):
+            subject_matches = self.subject == source.subject
+        elif isinstance(source, (NumberedReturnEvidence, UnroledReturnLabelsEvidence)):
+            subject_matches = self.subject == source.group.stem
+        else:
+            subject_matches = True
         if (
             self.rule_id != projection.rule_id
             or self.evidence != projection.evidence

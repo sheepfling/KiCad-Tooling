@@ -17,7 +17,36 @@ from kicad_tooling.hwrepo.design_lint_return_candidate_evidence import (
     UnroledReturnLabelsEvidence,
     project_return_candidate_evidence,
 )
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 from kicad_tooling.hwrepo.return_net_models import ReturnNetGroup
+from kicad_tooling.hwrepo.return_nets import (
+    return_label_groups_without_pin_roles,
+    return_net_groups,
+)
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.return_path_lint,
+    pytest.mark.evidence_lint,
+]
+
+
+def _numbered_source() -> NumberedReturnEvidence:
+    observed = NetlistContract(
+        components={},
+        nets={"GNDA1": ("J1.1",), "GNDA2": ("J2.1",)},
+    )
+    (group,) = return_net_groups(observed)
+    return NumberedReturnEvidence(observed=observed, group=group)
+
+
+def _unroled_source() -> UnroledReturnLabelsEvidence:
+    observed = NetlistContract(
+        components={},
+        nets={"GNDA": ("J1.1",), "GNDD": ("J2.1",)},
+    )
+    (group,) = return_label_groups_without_pin_roles(observed)
+    return UnroledReturnLabelsEvidence(observed=observed, group=group)
 
 
 @pytest.mark.parametrize(
@@ -54,23 +83,13 @@ from kicad_tooling.hwrepo.return_net_models import ReturnNetGroup
             id="connector-return-label-needs-role",
         ),
         pytest.param(
-            NumberedReturnEvidence(
-                ReturnNetGroup(
-                    stem="GNDA",
-                    nets={"GNDA1": ("J1.1",), "GNDA2": ("J2.1",)},
-                )
-            ),
+            _numbered_source(),
             "net.numbered_returns",
             {"GNDA1": ("J1.1",), "GNDA2": ("J2.1",)},
             id="numbered-returns",
         ),
         pytest.param(
-            UnroledReturnLabelsEvidence(
-                ReturnNetGroup(
-                    stem="return-like net labels without explicit pin roles",
-                    nets={"GNDA": ("J1.1",), "GNDD": ("J2.1",)},
-                )
-            ),
+            _unroled_source(),
             "net.return_labels_without_pin_roles",
             {"GNDA": ("J1.1",), "GNDD": ("J2.1",)},
             id="unroled-return-labels",
@@ -85,7 +104,11 @@ def test_return_projection_preserves_the_typed_source_and_report_fields(
     projection = project_return_candidate_evidence(source)
     candidate = ReturnDomainCandidate.from_source_evidence(
         source,
-        subject="review return domain",
+        subject=(
+            source.group.stem
+            if isinstance(source, (NumberedReturnEvidence, UnroledReturnLabelsEvidence))
+            else "review return domain"
+        ),
         message="inspect the interface",
     )
 
@@ -97,9 +120,7 @@ def test_return_projection_preserves_the_typed_source_and_report_fields(
 
 
 def test_return_candidate_rejects_a_report_projection_mismatch() -> None:
-    source = NumberedReturnEvidence(
-        ReturnNetGroup(stem="GNDA", nets={"GNDA1": ("J1.1",), "GNDA2": ("J2.1",)})
-    )
+    source = _numbered_source()
 
     with pytest.raises(ValueError, match="typed source projection"):
         ReturnDomainCandidate(
@@ -109,6 +130,46 @@ def test_return_candidate_rejects_a_report_projection_mismatch() -> None:
             evidence={"GNDA1": ("OTHER",)},
             source_evidence=source,
         )
+
+
+def test_numbered_return_evidence_rejects_a_group_from_another_netlist() -> None:
+    source = _numbered_source()
+    stale_group = source.group
+    changed_source = source.observed.model_copy(
+        update={"nets": {"GNDA1": ("J1.1",), "GNDA2": ("J3.1",)}}
+    )
+
+    with pytest.raises(ValueError, match="current netlist"):
+        NumberedReturnEvidence(observed=changed_source, group=stale_group)
+
+
+def test_numbered_return_projection_revalidates_the_retained_source() -> None:
+    source = _numbered_source()
+    changed_source = source.observed.model_copy(
+        update={"nets": {"GNDA1": ("J1.1",), "GNDA2": ("J3.1",)}}
+    )
+    object.__setattr__(source, "observed", changed_source)
+
+    with pytest.raises(ValueError, match="current netlist"):
+        project_return_candidate_evidence(source)
+
+
+def test_unroled_return_evidence_rejects_a_group_from_another_netlist() -> None:
+    source = _unroled_source()
+    stale_group = source.group
+    changed_source = source.observed.model_copy(update={"nets": {"GNDA": ("J1.1",)}})
+
+    with pytest.raises(ValueError, match="current netlist"):
+        UnroledReturnLabelsEvidence(observed=changed_source, group=stale_group)
+
+
+def test_unroled_return_projection_revalidates_the_retained_source() -> None:
+    source = _unroled_source()
+    changed_source = source.observed.model_copy(update={"nets": {"GNDA": ("J1.1",)}})
+    object.__setattr__(source, "observed", changed_source)
+
+    with pytest.raises(ValueError, match="current netlist"):
+        project_return_candidate_evidence(source)
 
 
 def test_connector_return_scan_copies_and_freezes_its_pin_map() -> None:

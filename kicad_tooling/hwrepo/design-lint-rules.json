@@ -8925,6 +8925,8 @@
         "tests.test_design_lint_component_power_pins.test_open_findings_include_missing_power_and_separate_returns",
         "tests.test_design_lint_numbered_returns.test_four_db9_separately_named_return_domains_are_reviewed",
         "tests.test_design_lint_numbered_returns.test_four_db9_numbered_pwm_return_names_are_reviewed",
+        "tests.test_return_candidate_evidence.test_numbered_return_evidence_rejects_a_group_from_another_netlist",
+        "tests.test_return_candidate_evidence.test_numbered_return_projection_revalidates_the_retained_source",
         "tests.test_verify_design_lint.test_four_port_db9_pwm_split_returns_reach_verify_and_ci_with_empty_contract",
         "tests.test_protocol_return_name_groups.test_generic_numbered_identifier_prefixes_are_reviewed",
         "tests.test_protocol_return_name_groups.test_delimited_ascii_identifier_prefixes_are_reviewed",
@@ -8938,6 +8940,7 @@
         "tests.test_numbered_return_native_fixture_lane.test_native_ret_return_label_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_return_candidate_evidence.test_return_projection_preserves_the_typed_source_and_report_fields",
         "tests.test_design_lint_connector_returns.test_common_return_across_symbols_keeps_shield_separate",
         "tests.test_design_lint_numbered_returns.test_four_db9_common_return_control_clears_review_findings",
         "tests.test_design_lint_numbered_returns.test_four_db9_common_pwm_return_name_is_a_valid_control",
@@ -8964,6 +8967,8 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/return_nets.py#return_net_groups",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#NumberedReturnEvidence",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "returns",
@@ -8987,6 +8992,8 @@
         "The rule does not inspect PCB copper, off-board wiring, connector datasheets, or physical continuity."
       ],
       "fault_fixtures": [
+        "tests.test_return_candidate_evidence.test_unroled_return_evidence_rejects_a_group_from_another_netlist",
+        "tests.test_return_candidate_evidence.test_unroled_return_projection_revalidates_the_retained_source",
         "tests.test_design_lint_return_label_groups.test_avss_and_dvss_labels_without_named_pin_roles_request_review",
         "tests.test_design_lint_return_label_groups.test_unindexed_return_labels_include_exact_evidence_and_review_question",
         "tests.test_return_net_lint.test_letter_suffixed_ground_nets_without_return_pin_roles_request_review",
@@ -8995,6 +9002,7 @@
         "tests.test_numbered_return_native_fixture_lane.test_native_ret_return_label_fault_and_control_are_focused_and_repeatable"
       ],
       "valid_control_fixtures": [
+        "tests.test_return_candidate_evidence.test_return_projection_preserves_the_typed_source_and_report_fields",
         "tests.test_design_lint_return_label_groups.test_virtual_ground_common_and_extended_avss_dvss_names_are_controls",
         "tests.test_design_lint_return_label_groups.test_bkgnd_substring_is_excluded_from_unindexed_return_evidence",
         "tests.test_design_lint_return_label_groups.test_native_return_pin_roles_suppress_unroled_label_hint",
@@ -9014,6 +9022,8 @@
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/return_nets.py#return_label_groups_without_pin_roles",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#UnroledReturnLabelsEvidence",
+        "kicad_tooling/hwrepo/design_lint_return_candidate_evidence.py#project_return_candidate_evidence",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "required_native_fixtures": [

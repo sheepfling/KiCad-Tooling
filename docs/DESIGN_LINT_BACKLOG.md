@@ -738,6 +738,8 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-440 local validation passed (2026-12-12) — Bind return-name groups to current source evidence:** Numbered and unroled return-label candidates now retain their normalized native netlist and replay the exact grouping predicate before projecting report evidence. Source mutation and stale-group regressions cover both rules; the REVIEW predicates and policy are unchanged. The focused synthetic slice passed 45 tests, CLI/MCP parity passed 1 test, architecture/catalog selector checks passed 49 tests, and the Docker fault/control lane passed 4 tests across KiCad 10.0.0 and 10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53 seconds with Docker enabled. Hosted tag acceptance is pending.
+- **LINT-439 complete (2026-12-12) — Bind connector comparison-scope reviews to current source evidence:** Its hosted prerelease acceptance passed on `v0.5.3rc1240` (run `48975855671`), including scoped lint tests and installed-wheel verification against a separate public checkout; package and preview jobs were skipped under prerelease policy. The candidate retains the normalized native netlist, source-matched connector pins, and authored comparison scopes; the singleton-scope predicate remains a REVIEW prompt.
 - **LINT-438 complete (2026-12-12) — Bind Ethernet management split-reference
   reviews to typed native evidence:** The existing default-REVIEW rule keeps its
   predicate and policy, while its report now revalidates the captured netlist
@@ -23683,6 +23685,52 @@ acceptance threads while new lint features proceed:
     .venv/bin/python -I -m pytest -q \
     tests/test_connector_mixed_interface_return_native_lane.py \
     -m 'design_lint and connector_lint and native_kicad'
+  ```
+
+#### LINT-440 — Bind return-name groups to current native netlist evidence
+
+- **Priority and status:** P1 provenance integrity for the existing default-REVIEW
+  `net.numbered_returns` and `net.return_labels_without_pin_roles` heuristics.
+  Their predicates and project policy remain unchanged.
+- **Gap and change:** Candidate evidence previously retained only a derived
+  `ReturnNetGroup`; its report could not replay that grouping against the
+  normalized netlist that produced it. Both typed evidence variants now retain
+  the source netlist and reject stale groups at construction and projection.
+  Candidate subjects are also checked against the source-derived group stem.
+- **Fault and controls:** Synthetic regressions mutate the source net assignment
+  after candidate construction and attempt to pair a current source with a stale
+  group. Numbered and unroled evidence reject both cases. Exact current groups
+  remain valid typed projections; existing split-return fault and common-net
+  controls remain unchanged.
+- **Evidence boundary:** This checks provenance and report integrity; it does
+  not decide whether numbered returns should be joined, bonded, or isolated.
+  The findings remain REVIEW prompts. Native schematic connectivity does not
+  prove PCB copper continuity or off-board wiring. All test inputs are synthetic
+  and tooling-owned.
+- **Selection and validation (local, 2026-12-12):** The focused synthetic and
+  return-path slice passed 45 tests; CLI/MCP return-label parity passed 1
+  test; catalog, selector, and marker architecture checks passed 49 tests. The
+  digest-pinned Docker fault/control lane passed 4 tests across KiCad 10.0.0 and
+  10.0.5. The exact scoped prerelease selection passed 389 tests in 47.53
+  seconds with Docker enabled. Ruff check/format, catalog JSON parsing, and
+  `git diff --check` passed. Hosted tag acceptance is pending.
+
+  ```sh
+  .venv/bin/python -I -m pytest -q \
+    tests/test_return_candidate_evidence.py \
+    tests/test_design_lint_architecture_return_candidate_evidence.py \
+    tests/test_design_lint_numbered_returns.py \
+    tests/test_design_lint_return_label_groups.py \
+    tests/test_design_lint_catalog_fixtures.py \
+    tests/test_design_lint_catalog_reachability.py \
+    -m 'design_lint and return_path_lint and not native_kicad'
+  ```
+
+  ```sh
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_numbered_return_native_fixture_lane.py \
+    -m 'design_lint and return_path_lint and native_kicad'
   ```
 
 ## Completion and release gate

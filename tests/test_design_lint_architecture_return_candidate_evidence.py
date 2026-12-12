@@ -27,10 +27,12 @@ _SOURCE_LOOPS = {
 def test_return_domain_projector_has_a_small_theme_owner() -> None:
     owner = HWREPO / "design_lint_return_candidate_evidence.py"
     adapter = HWREPO / "design_lint_return_domain_candidates.py"
+    regression = HWREPO.parent.parent / "tests" / "test_return_candidate_evidence.py"
     owner_tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
 
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
     assert line_count(adapter) < IMPLEMENTATION_MAX_LINES
+    assert line_count(regression) < IMPLEMENTATION_MAX_LINES
     assert any(
         isinstance(node, ast.FunctionDef) and node.name == "project_return_candidate_evidence"
         for node in owner_tree.body

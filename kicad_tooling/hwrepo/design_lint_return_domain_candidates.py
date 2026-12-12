@@ -103,7 +103,7 @@ def return_domain_candidates(
     for group in return_net_groups(observed):
         found.append(
             ReturnDomainCandidate.from_source_evidence(
-                NumberedReturnEvidence(group),
+                NumberedReturnEvidence(observed=observed, group=group),
                 subject=group.stem,
                 message=(
                     "Separately numbered return nets may be intended as one return domain. "
@@ -115,7 +115,7 @@ def return_domain_candidates(
     for group in return_label_groups_without_pin_roles(observed):
         found.append(
             ReturnDomainCandidate.from_source_evidence(
-                UnroledReturnLabelsEvidence(group),
+                UnroledReturnLabelsEvidence(observed=observed, group=group),
                 subject=group.stem,
                 message=(
                     "Multiple return-like net labels are assigned to pins whose exported symbol "
