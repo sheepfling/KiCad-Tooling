@@ -24184,6 +24184,13 @@ acceptance threads while new lint features proceed:
   active rules. The digest-pinned Docker lane passed all six selected tests on
   KiCad 10.0.5 and all six on KiCad 10.0.6. No proprietary or customer project
   source or fixture was read or stored.
+- **Hosted acceptance (2026-12-12):** The first scoped run stopped at Rumdl
+  (`MD013`) on the fixture README; the next stopped at mdrepo (`MDR101`) because
+  it was not linked from a graph root. Wrapped the note and linked it from the
+  lint guide. Tag `v0.5.3rc1261` passed hosted acceptance (run `49039044412`),
+  including focused unit tests, KiCad 10.0.5 and 10.0.6 Docker lanes, Pyright,
+  Windows-targeted types, wheel/sdist builds, and installed-wheel verification
+  against a separate public project checkout.
 
 ## Completion and release gate
 
