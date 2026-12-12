@@ -15,6 +15,7 @@ from .pcb_drc_models import (
 from .pcb_drc_source_evidence import drc_coverage_matches_sources
 from .pcb_protection_path_models import PcbProtectionPathCoverageReport, PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
+from .pcb_reference_plane_transitions import pcb_reference_plane_transition_enabled
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
 from .source_state_models import SourceHashInventory
 
@@ -208,12 +209,8 @@ def normalize_pcb_mapped_coverage_policy(
         if reference_plane_transition_override is None
         else reference_plane_transition_override.mode
     )
-    reference_plane_transition_configured = reference_plane_transition_mode != "off" and (
-        reference_plane_map is not None
-        and any(
-            item.transition_minimum_aggregate_coverage_um is not None
-            for item in reference_plane_map.requirements
-        )
+    reference_plane_transition_configured = pcb_reference_plane_transition_enabled(
+        reference_plane_map, reference_plane_transition_mode
     )
 
     reference_plane_map_sha256 = (

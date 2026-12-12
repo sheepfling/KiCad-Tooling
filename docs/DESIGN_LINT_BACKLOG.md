@@ -24092,15 +24092,16 @@ acceptance threads while new lint features proceed:
   controls; unsupported-arc coverage case; tooling-owned native mixed-net
   board and quiet control. The exact native pair is checked twice on pinned
   KiCad 10.0.0 and 10.0.5 images. No private or customer project source is used.
-- **Local verification:** Focused catalog, selector, architecture, model, and
-  reference-plane regressions passed **61 tests**, plus **7 report-model
-  architecture tests**. The exact `pcb.reference_plane_net_transition`
-  selector passed **7 tests** as a narrower slice. The separate digest-pinned
-  Docker lane passed
-  **2 parametrized cases**, exercising repeat captures on KiCad 10.0.0 and
-  10.0.5. Ruff, Pyright (zero diagnostics), Rumdl, catalog JSON parsing, and
-  scoped `git diff --check` passed. No private project source or fixture was
-  read or stored.
+- **Local verification:** The hosted `v0.5.3rc1255` run passed scope
+  resolution and exposed a 500-line architecture ceiling in the shared PCB
+  scan coordinator. Moved reference-plane scan-mode resolution into this
+  rule's owner; the coordinator is now 498 lines. After extraction, the focused
+  reference-plane, architecture, report-model, and hosted-schedule modules
+  passed **49 tests**. The exact pinned Docker fault/control lane passed
+  **2 tests** on KiCad 10.0.0 and 10.0.5. Host and Windows-targeted strict
+  Pyright both reported zero diagnostics; Ruff check and format passed. No
+  private project source or fixture was read or stored. Hosted acceptance of
+  the corrected retry tag is pending.
 
 ## Completion and release gate
 

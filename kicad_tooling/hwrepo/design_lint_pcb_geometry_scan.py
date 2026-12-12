@@ -41,6 +41,7 @@ from .pcb_protection_path_models import (
     PcbProtectionPathMap,
 )
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
+from .pcb_reference_plane_transitions import pcb_reference_plane_scan_policy
 from .pcb_rf_antenna_models import (
     PcbRfModuleAntennaCoverageReport,
     PcbRfModuleAntennaMap,
@@ -152,30 +153,12 @@ def scan_pcb_geometry(
     touch_pad_clearance_mode = (
         "review" if touch_pad_clearance_override is None else touch_pad_clearance_override.mode
     )
-    reference_plane_override = overrides.get("pcb.reference_plane_coverage")
-    reference_plane_mode = (
-        "review" if reference_plane_override is None else reference_plane_override.mode
-    )
-    reference_plane_transition_override = overrides.get("pcb.reference_plane_net_transition")
-    reference_plane_transition_mode = (
-        "review"
-        if reference_plane_transition_override is None
-        else reference_plane_transition_override.mode
+    reference_plane_mode, reference_plane_transition_mode, reference_plane_disabled = (
+        pcb_reference_plane_scan_policy(reference_plane_map, overrides)
     )
     decoupling_disabled = decoupling_map is None or decoupling_mode == "off"
     protection_path_disabled = protection_path_map is None or protection_path_mode == "off"
     track_width_disabled = track_width_map is None or track_width_mode == "off"
-    reference_plane_transition_configured = (
-        reference_plane_map is not None
-        and any(
-            item.transition_minimum_aggregate_coverage_um is not None
-            for item in reference_plane_map.requirements
-        )
-        and reference_plane_transition_mode != "off"
-    )
-    reference_plane_disabled = reference_plane_map is None or (
-        reference_plane_mode == "off" and not reference_plane_transition_configured
-    )
     switching_loop_disabled = switching_loop_map is None or switching_loop_mode == "off"
     signal_path_disabled = signal_path_map is None or signal_path_mode == "off"
     keepout_disabled = keepout_map is None or keepout_mode == "off"

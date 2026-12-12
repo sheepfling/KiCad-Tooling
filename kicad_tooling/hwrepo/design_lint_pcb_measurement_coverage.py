@@ -23,6 +23,7 @@ from .pcb_protection_path_models import (
     PcbProtectionPathMap,
 )
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
+from .pcb_reference_plane_transitions import pcb_reference_plane_transition_enabled
 from .pcb_reference_planes import pcb_reference_plane_entries
 from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
@@ -106,11 +107,8 @@ def measurement_coverage_reports(
             pcb_reference_plane_entries,
             evidence,
             netlist_sha256,
-            scan_when_off=reference_plane_map is not None
-            and modes.get("pcb.reference_plane_net_transition", "off") != "off"
-            and any(
-                item.transition_minimum_aggregate_coverage_um is not None
-                for item in reference_plane_map.requirements
+            scan_when_off=pcb_reference_plane_transition_enabled(
+                reference_plane_map, modes.get("pcb.reference_plane_net_transition", "off")
             ),
         ),
         _coverage(

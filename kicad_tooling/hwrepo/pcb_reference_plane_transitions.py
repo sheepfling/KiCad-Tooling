@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
+from .design_lint_finding_models import DesignLintRuleOverride
+from .design_lint_pcb_coverage_common import PcbRuleMode
 from .pcb_reference_plane_models import (
     PcbReferencePlaneCoverageEntry,
+    PcbReferencePlaneMap,
     PcbReferencePlaneTransitionTrack,
 )
 
@@ -24,6 +27,37 @@ class PcbReferencePlaneTransitionCase:
     alternate_coverage_nm: Fraction
     minimum_aggregate_coverage_um: int
     issues: tuple[str, ...] = ()
+
+
+def pcb_reference_plane_transition_enabled(
+    reference_plane_map: PcbReferencePlaneMap | None,
+    mode: PcbRuleMode,
+) -> bool:
+    """Return whether a mapped project requirement opts into transition review."""
+    return (
+        reference_plane_map is not None
+        and mode != "off"
+        and any(
+            item.transition_minimum_aggregate_coverage_um is not None
+            for item in reference_plane_map.requirements
+        )
+    )
+
+
+def pcb_reference_plane_scan_policy(
+    reference_plane_map: PcbReferencePlaneMap | None,
+    overrides: Mapping[str, DesignLintRuleOverride],
+) -> tuple[PcbRuleMode, PcbRuleMode, bool]:
+    """Resolve reference-plane modes and whether the native scan can be skipped."""
+    reference_override = overrides.get("pcb.reference_plane_coverage")
+    reference_mode = "review" if reference_override is None else reference_override.mode
+    transition_override = overrides.get("pcb.reference_plane_net_transition")
+    transition_mode = "review" if transition_override is None else transition_override.mode
+    disabled = reference_plane_map is None or (
+        reference_mode == "off"
+        and not pcb_reference_plane_transition_enabled(reference_plane_map, transition_mode)
+    )
+    return reference_mode, transition_mode, disabled
 
 
 def _connected_components(
