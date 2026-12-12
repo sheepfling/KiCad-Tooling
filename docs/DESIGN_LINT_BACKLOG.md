@@ -23565,8 +23565,10 @@ acceptance threads while new lint features proceed:
   across KiCad 10.0.0 and 10.0.5. Rumdl was unavailable locally because its
   native binary was not installed. Hosted run `48967771377` resolved the tag
   scope successfully, then failed Rumdl on six MD060 table-alignment findings
-  in the new fixture README. The table is aligned in this follow-up; tag
-  acceptance is pending rerun.
+  in the new fixture README. The aligned follow-up tag `v0.5.3rc1237` passed
+  Rumdl but failed `mdrepo` because the fixture README was unreachable from
+  configured documentation roots (run `48968155414`). `tests/README.md` now
+  links the fixture record; tag acceptance is pending a new run.
 
 ## Completion and release gate
 

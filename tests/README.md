@@ -48,6 +48,10 @@ The split named power-input connector-alias project-gate fault and common-net co
 complete authored pinout and connector-inventory records without declaring that the two
 power inputs must be common. Their boundary is recorded in the
 [connector power-input gate fixture README](fixtures/design_lint/connector-power-input-divergence-gate/README.md).
+The connector return-distribution project-gate fault and boundary control use
+project-authored role and connector-review inputs with the synthetic three-port USB
+schematics; their boundary and source hashes are recorded in the
+[connector return-distribution gate fixture README](fixtures/design_lint/connector-return-distribution-gate/README.md).
 The generic I2C connector-pair review uses separate tooling-owned synthetic
 fault and named-role control schematics, with their source boundary and pinned
 hashes recorded in the
