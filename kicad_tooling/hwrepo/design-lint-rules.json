@@ -11069,15 +11069,19 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_return_distribution.test_ratio_adds_a_distinct_finding_with_explicit_pin_evidence",
-        "tests.test_connector_return_distribution.test_missing_role_or_incomplete_pin_mapping_keeps_coverage_at_review"
+        "tests.test_connector_return_distribution.test_missing_role_or_incomplete_pin_mapping_keeps_coverage_at_review",
+        "tests.test_verify_connector_return_distribution.test_authored_ratio_fault_is_review_in_both_project_gates",
+        "tests.test_verify_connector_return_distribution.test_project_can_block_out_of_range_ratio"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_return_distribution.test_exact_boundary_passes_and_net_grouping_does_not_change_the_ratio",
         "tests.test_connector_return_distribution.test_below_scope_power_connector_does_not_trigger_the_signal_ratio",
-        "tests.test_connector_return_distribution.test_no_threshold_is_not_requested"
+        "tests.test_connector_return_distribution.test_no_threshold_is_not_requested",
+        "tests.test_verify_connector_return_distribution.test_boundary_and_unconfigured_controls_are_quiet"
       ],
       "metamorphic_fixtures": [
-        "tests.test_connector_return_distribution.test_mapping_order_preserves_findings_and_ratio_threshold_is_causal"
+        "tests.test_connector_return_distribution.test_mapping_order_preserves_findings_and_ratio_threshold_is_causal",
+        "tests.test_verify_connector_return_distribution.test_authored_ratio_fault_is_review_in_both_project_gates"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_return_distribution.py#scan_connector_return_distribution_map",

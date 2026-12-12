@@ -1,0 +1,29 @@
+{
+  "schema_version": "1",
+  "connector_reviews": [
+    {
+      "reference": "J1",
+      "disposition": "interface",
+      "basis": "Synthetic reviewed three-port USB test interface",
+      "interface_id": "synthetic-usb-port",
+      "pin_map": {"1": "1", "2": "2", "4": "4"}
+    },
+    {
+      "reference": "J2",
+      "disposition": "interface",
+      "basis": "Synthetic reviewed three-port USB test interface",
+      "interface_id": "synthetic-usb-port",
+      "pin_map": {"1": "1", "2": "2", "4": "4"}
+    },
+    {
+      "reference": "J3",
+      "disposition": "interface",
+      "basis": "Synthetic reviewed three-port USB test interface",
+      "interface_id": "synthetic-usb-port",
+      "pin_map": {"1": "1", "2": "2", "4": "4"}
+    }
+  ],
+  "inventory_review": {
+    "basis": "Synthetic review covered all connector symbols in the fixture"
+  }
+}

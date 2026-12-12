@@ -39,6 +39,7 @@ CONNECTOR_COVERAGE_THEME_SUITES = (
     "test_connector_inventory_coverage.py",
     "test_connector_supply_peer_coverage.py",
     "test_connector_return_role_coverage.py",
+    "test_verify_connector_return_distribution.py",
     "test_connector_footprint_named_power_input_all_open.py",
     "test_ci_hosted_connector_returns.py",
     "test_ci_hosted_connector_inventory_native.py",

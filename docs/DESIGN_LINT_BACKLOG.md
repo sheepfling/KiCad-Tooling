@@ -23524,6 +23524,47 @@ acceptance threads while new lint features proceed:
   check against the separate public project checkout. Package and preview
   jobs were skipped under prerelease policy.
 
+#### LINT-437 — Carry connector return-distribution heuristics through project gates
+
+- **Priority and status:** P1 quality-gate coverage for the existing opt-in
+  `connector.return_distribution` review heuristic. Its predicate and default
+  `REVIEW` policy remain unchanged.
+- **Gap and change:** The authored signal-to-return ratio had direct typed
+  coverage but no `verify` or `check-all` regression. Both gates now exercise
+  an out-of-range allocation, an exact-boundary control, an unconfigured
+  control, and a project override that promotes the review to `block`. The
+  same ratio is also checked with split and shared return nets to keep net
+  grouping out of this rule's decision.
+- **Fault and control:** A tooling-owned three-port USB fixture authors two
+  signal contacts and one return contact per connector. An authored 1:1
+  maximum yields three REVIEW findings; an authored 2:1 boundary is quiet.
+  Missing threshold is NOT_REQUESTED. The user-selected block override fails
+  both gates.
+- **Evidence boundary:** The gate adapters use deterministic tooling-owned
+  netlist XML bound to the disposable public template's source inventory. The
+  existing DB9 peer-return regression separately passed actual Docker exports
+  under digest-pinned KiCad 10.0.0 and 10.0.5. Connector return distribution
+  uses only project-authored interface roles and threshold; it does not
+  establish net equality, common ground, current capacity, PCB continuity,
+  or physical bonding. No proprietary project source or fixture is used.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_connector_return_distribution.py \
+    tests/test_verify_connector_return_distribution.py \
+    -m 'design_lint and connector_lint and return_path_lint' --durations=10
+  ```
+
+- **Verification (local, 2026-12-12):** The focused direct and gate selector
+  passed 18 tests. The catalog-derived rule selector passed 16 tests (8,317
+  deselected). The rule-reference, marker, theme-size, catalog, and backlog
+  architecture slice passed 33 tests. Ruff check/format and `git diff --check`
+  passed. The existing digest-pinned DB9 Docker selector passed 2 native tests
+  across KiCad 10.0.0 and 10.0.5. Rumdl was unavailable locally because its
+  native binary was not installed; hosted tag acceptance is pending.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

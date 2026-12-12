@@ -1,0 +1,95 @@
+"""Run connector return-distribution requirements through project gates."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.verify_connector_return_distribution_support import (
+    check_all_project,
+    create_project,
+    verify_project,
+)
+
+pytestmark = [
+    pytest.mark.template_checkout,
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.return_path_lint,
+]
+
+
+def _gate_report(gate: str, root, name: str):
+    if gate == "verify":
+        report = verify_project(root)
+        assert report.design_lint is not None
+        return report.design_lint
+    summary, report = check_all_project(root, name)
+    assert summary.status in {"PASS", "FAIL"}
+    return report
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize(
+    "split_return", (True, False), ids=("separate-return-net", "shared-return-net")
+)
+def test_authored_ratio_fault_is_review_in_both_project_gates(
+    tmp_path, gate: str, split_return: bool
+) -> None:
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=1.0,
+        split_return=split_return,
+    )
+
+    report = _gate_report(gate, root, f"check-all-{split_return}")
+
+    findings = tuple(
+        item for item in report.findings if item.rule_id == "connector.return_distribution"
+    )
+    assert report.status == "REVIEW"
+    assert report.connector_return_distribution.status == "COMPLETE"
+    assert {item.subject.split(":", maxsplit=1)[0] for item in findings} == {"J1", "J2", "J3"}
+    assert all(item.evidence["signal_contact_count"] == ("2",) for item in findings)
+    assert all(item.evidence["return_contact_count"] == ("1",) for item in findings)
+    assert all(item.evidence["maximum_signal_to_return_ratio"] == ("1",) for item in findings)
+    assert report.connector_return_distribution.netlist_sha256 is not None
+    assert report.connector_return_distribution.interface_catalog_sha256 is not None
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_project_can_block_out_of_range_ratio(tmp_path, gate: str) -> None:
+    root = create_project(tmp_path / "repository", maximum_ratio=1.0, mode="block")
+
+    report = _gate_report(gate, root, "check-all-block")
+
+    findings = tuple(
+        item for item in report.findings if item.rule_id == "connector.return_distribution"
+    )
+    assert report.status == "FAIL"
+    assert len(findings) == 3
+    assert all(item.mode == "block" for item in findings)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_distribution")
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize(
+    ("maximum_ratio", "configured"),
+    ((2.0, True), (None, False)),
+    ids=("exact-boundary", "no-threshold"),
+)
+def test_boundary_and_unconfigured_controls_are_quiet(
+    tmp_path, gate: str, maximum_ratio: float | None, configured: bool
+) -> None:
+    root = create_project(
+        tmp_path / "repository",
+        maximum_ratio=maximum_ratio,
+        split_return=False,
+    )
+
+    report = _gate_report(gate, root, f"check-all-{configured}")
+
+    assert not any(item.rule_id == "connector.return_distribution" for item in report.findings)
+    expected_coverage = "COMPLETE" if configured else "NOT_REQUESTED"
+    assert report.connector_return_distribution.status == expected_coverage
