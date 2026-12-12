@@ -23390,8 +23390,11 @@ acceptance threads while new lint features proceed:
   deselected), including the exact-version Docker lane on KiCad 10.0.0 and
   10.0.5. Catalog, tag-selection, and theme architecture checks passed (135
   tests). Ruff check/format, Rumdl, JSON parsing, tag-scope preflight, and
-  `git diff --check` passed. Hosted acceptance will be recorded after the
-  single-rule tag passes.
+  `git diff --check` passed.
+- **Tagged hosted acceptance:** `v0.5.3rc1230` passed scope resolution, the
+  focused lint gate, and installed-wheel validation against the separate
+  public project (run `48958100388`). Package and preview jobs were skipped
+  under prerelease policy.
 
 ## Completion and release gate
 
