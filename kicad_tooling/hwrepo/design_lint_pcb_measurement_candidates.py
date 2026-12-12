@@ -16,6 +16,10 @@ from .design_lint_pcb_reference_plane_candidate_evidence import (
     PcbReferencePlaneFindingEvidence,
     reference_plane_below_threshold_track_uuids,
 )
+from .design_lint_pcb_reference_plane_transition_candidate_evidence import (
+    PcbReferencePlaneTransitionCandidate,
+    PcbReferencePlaneTransitionFindingEvidence,
+)
 from .design_lint_pcb_track_width_candidate_evidence import (
     PcbTrackWidthCandidate,
     PcbTrackWidthFindingEvidence,
@@ -24,6 +28,7 @@ from .design_lint_types import Candidate
 from .pcb_decoupling_models import PcbDecouplingCoverageReport
 from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
+from .pcb_reference_plane_transitions import pcb_reference_plane_transition_cases
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 
 
@@ -111,40 +116,69 @@ def pcb_measurement_coverage_candidates(
             )
     if pcb_reference_plane_coverage is not None:
         for entry in pcb_reference_plane_coverage.entries:
-            if entry.status == "COMPLETE" and not reference_plane_below_threshold_track_uuids(
-                entry
-            ):
-                continue
-            source_evidence = PcbReferencePlaneFindingEvidence(
-                report=pcb_reference_plane_coverage,
-                entry=entry,
-            )
-            message = (
-                "Review the mapped signal-track centerline coverage over immediately "
-                "adjacent filled reference copper. This geometric screen can highlight "
-                "possible plane interruptions, but it does not establish a continuous "
-                "return-current path or assess the electrical effect."
-            )
-            if source_evidence.endpoint_via_hole_candidates:
-                message += (
-                    " The native contours place mapped endpoint signal-via centers inside "
-                    "reference-zone holes, but do not identify which clearance created a hole "
-                    "when clearances merge. Those intervals remain uncovered; inspect the "
-                    "geometry before interpreting them as a return-path interruption."
+            if entry.status != "COMPLETE" or reference_plane_below_threshold_track_uuids(entry):
+                source_evidence = PcbReferencePlaneFindingEvidence(
+                    report=pcb_reference_plane_coverage,
+                    entry=entry,
                 )
-            if entry.review_excluded_short_tracks and entry.excluded_short_track_uuids:
-                message += (
-                    " Short segments below the configured minimum were excluded and are included "
-                    "in this review because the project requested coverage review."
+                message = (
+                    "Review the mapped signal-track centerline coverage over immediately "
+                    "adjacent filled reference copper. This geometric screen can highlight "
+                    "possible plane interruptions, but it does not establish a continuous "
+                    "return-current path or assess the electrical effect."
                 )
-            found.append(
-                PcbReferencePlaneCandidate.from_source_evidence(
-                    source_evidence,
-                    subject=(
-                        f"{entry.id}: {entry.signal_net} over "
-                        f"{', '.join(entry.signal_layers)} / {entry.reference_net}"
-                    ),
-                    message=message,
+                if source_evidence.endpoint_via_hole_candidates:
+                    message += (
+                        " The native contours place mapped endpoint signal-via centers inside "
+                        "reference-zone holes, but do not identify which clearance created a hole "
+                        "when clearances merge. Those intervals remain uncovered; inspect the "
+                        "geometry before interpreting them as a return-path interruption."
+                    )
+                if entry.review_excluded_short_tracks and entry.excluded_short_track_uuids:
+                    message += (
+                        " Short segments below the configured minimum were excluded and are included "
+                        "in this review because the project requested coverage review."
+                    )
+                found.append(
+                    PcbReferencePlaneCandidate.from_source_evidence(
+                        source_evidence,
+                        subject=(
+                            f"{entry.id}: {entry.signal_net} over "
+                            f"{', '.join(entry.signal_layers)} / {entry.reference_net}"
+                        ),
+                        message=message,
+                    )
                 )
-            )
+            for case in pcb_reference_plane_transition_cases(entry):
+                source_evidence = PcbReferencePlaneTransitionFindingEvidence(
+                    report=pcb_reference_plane_coverage,
+                    entry=entry,
+                    case=case,
+                )
+                if case.alternate_reference_net is None:
+                    subject = f"{entry.id}: reference-net transition coverage incomplete"
+                    message = (
+                        "Review the mapped signal route because native track geometry or contact "
+                        "evidence could not fully evaluate the configured adjacent reference-net "
+                        "screen. This coverage gap is not evidence of an electrical defect."
+                    )
+                else:
+                    subject = (
+                        f"{entry.id}: {case.signal_layer}/{case.reference_layer} "
+                        f"{entry.reference_net} and {case.alternate_reference_net}"
+                    )
+                    message = (
+                        "Review the mapped route: its connected native track component has the "
+                        "project-configured aggregate amount of filled adjacent copper from both "
+                        "the expected reference net and another net. A branched component can "
+                        "combine separate branches; this screen does not prove a local plane "
+                        "transition, return-path interruption, or electrical fault."
+                    )
+                found.append(
+                    PcbReferencePlaneTransitionCandidate.from_source_evidence(
+                        source_evidence,
+                        subject=subject,
+                        message=message,
+                    )
+                )
     return tuple(found)

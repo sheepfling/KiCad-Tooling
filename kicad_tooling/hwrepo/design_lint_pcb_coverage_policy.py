@@ -199,6 +199,22 @@ def normalize_pcb_mapped_coverage_policy(
     reference_plane_mode: Literal["review", "block", "off"] = (
         "review" if reference_plane_override is None else reference_plane_override.mode
     )
+    reference_plane_transition_override = next(
+        (item for item in policy.rules if item.rule_id == "pcb.reference_plane_net_transition"),
+        None,
+    )
+    reference_plane_transition_mode: Literal["review", "block", "off"] = (
+        "review"
+        if reference_plane_transition_override is None
+        else reference_plane_transition_override.mode
+    )
+    reference_plane_transition_configured = reference_plane_transition_mode != "off" and (
+        reference_plane_map is not None
+        and any(
+            item.transition_minimum_aggregate_coverage_um is not None
+            for item in reference_plane_map.requirements
+        )
+    )
 
     reference_plane_map_sha256 = (
         hashlib.sha256(reference_plane_map.model_dump_json().encode("utf-8")).hexdigest()
@@ -206,7 +222,7 @@ def normalize_pcb_mapped_coverage_policy(
         else None
     )
 
-    if reference_plane_mode == "off":
+    if reference_plane_mode == "off" and not reference_plane_transition_configured:
         pcb_reference_plane_coverage = PcbReferencePlaneCoverageReport(
             status="DISABLED", mode="off", map_sha256=reference_plane_map_sha256
         )

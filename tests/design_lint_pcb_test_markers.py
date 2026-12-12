@@ -59,6 +59,7 @@ PCB_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_protection.py",
         "tests/test_design_lint_mcp_parity_usb_data.py",
         "tests/test_pcb_reference_plane_lint.py",
+        "tests/test_pcb_reference_plane_transition_lint.py",
         "tests/test_ci_hosted_pcb_fixture_schedule.py",
         "tests/test_pcb_reference_plane_native_fixture_lane.py",
         "tests/test_pcb_switching_loop_native_fixture_lane.py",

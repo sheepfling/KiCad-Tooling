@@ -84,6 +84,7 @@ RETURN_PATH_LINT_TEST_MODULES = frozenset(
         "tests/test_pcb_reference_plane_geometry.py",
         "tests/test_pcb_reference_plane_layers.py",
         "tests/test_pcb_reference_plane_lint.py",
+        "tests/test_pcb_reference_plane_transition_lint.py",
         "tests/test_pcb_reference_plane_native_fixture_lane.py",
         "tests/test_pcb_return_path_native_fixture_lane.py",
         "tests/test_pcb_return_path_zones.py",

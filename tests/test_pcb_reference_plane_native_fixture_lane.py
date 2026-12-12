@@ -11,6 +11,7 @@ import pytest
 from kicad_tooling.ci_hosted import (
     HostedLog,
     pcb_reference_plane_narrow_void_fixture_lane,
+    pcb_reference_plane_transition_fixture_lane,
     pcb_reference_plane_via_fixture_lane,
 )
 from kicad_tooling.hwrepo.electrical import selected_config
@@ -82,3 +83,26 @@ def test_native_narrow_void_fault_control_repeats(
     assert result["repeatable"] == "true"
     assert (root / result["control_receipt"]).exists()
     assert (root / result["fault_receipt"]).exists()
+
+
+@pytest.mark.parametrize("project,version", NATIVE_KICAD_PROJECTS, ids=lambda value: value)
+def test_native_reference_net_transition_fault_control_repeats(
+    tmp_path: Path, project: str, version: str
+) -> None:
+    root = copy_reference_checkout(tmp_path / "repository")
+    config = selected_config(root, project)
+    assert config.kicad_version == version
+    log = HostedLog(root, f"native-pcb-reference-transition-{project}")
+
+    pcb_reference_plane_transition_fixture_lane(root, project=project, image=config.image, log=log)
+
+    result = lane_event(log, "pcb-reference-plane-fixture/net-transition")
+    assert result["status"] == "PASS"
+    assert result["kicad_version"] == version
+    assert result["minimum_aggregate_coverage_um"] == 250
+    assert result["control_transition_cases"] == 0
+    assert result["fault_transition_cases"] == 1
+    assert result["alternate_net"] == "+3V3"
+    assert result["expected_net_coverage_nm"] >= 250_000
+    assert result["alternate_net_coverage_nm"] >= 250_000
+    assert result["repeatable"] == "true"

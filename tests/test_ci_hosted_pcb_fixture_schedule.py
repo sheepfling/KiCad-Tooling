@@ -11,6 +11,9 @@ from kicad_tooling import (
     ci_hosted_pcb_access as access_lane,
 )
 from kicad_tooling import (
+    ci_hosted_pcb_reference_plane_transition as reference_transition_lane,
+)
+from kicad_tooling import (
     ci_hosted_pcb_reference_planes as reference_plane_lane,
 )
 from kicad_tooling import (
@@ -23,6 +26,7 @@ from kicad_tooling.ci_hosted import (
     HostedLog,
     pcb_access_fixture_lane,
     pcb_reference_plane_narrow_void_fixture_lane,
+    pcb_reference_plane_transition_fixture_lane,
     pcb_reference_plane_via_fixture_lane,
     pcb_return_fixture_lane,
     pcb_switching_loop_fixture_lane,
@@ -47,7 +51,13 @@ def _assert_unsupported_version_stops_before_capture(
 ) -> None:
     config = electrical.selected_config(root, "controller")
     unsupported = config.model_copy(update={"kicad_version": "10.0.6"})
-    for owner in (access_lane, return_lane, switching_loop_lane, reference_plane_lane):
+    for owner in (
+        access_lane,
+        return_lane,
+        switching_loop_lane,
+        reference_plane_lane,
+        reference_transition_lane,
+    ):
         monkeypatch.setattr(owner, "selected_config", lambda *_args: unsupported)
 
     with pytest.raises(ValueError, match="do not cover KiCad 10.0.6"):
@@ -100,6 +110,7 @@ def test_pcb_switching_loop_fixture_rejects_an_untested_kicad_minor(
     [
         pytest.param(pcb_reference_plane_via_fixture_lane, id="via-antipad"),
         pytest.param(pcb_reference_plane_narrow_void_fixture_lane, id="narrow-void"),
+        pytest.param(pcb_reference_plane_transition_fixture_lane, id="net-transition"),
     ],
 )
 def test_reference_plane_fixture_rejects_an_untested_kicad_minor(

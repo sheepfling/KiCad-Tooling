@@ -43,10 +43,12 @@ def _coverage(
     entry_scanner: Callable[[MapT, PcbConnectivitySnapshot], tuple[CoverageEntry, ...]],
     evidence: PcbGeometrySourceEvidence,
     netlist_sha256: Digest,
+    *,
+    scan_when_off: bool = False,
 ) -> ReportT:
     if requirements is None:
         return report_type()
-    if mode == "off":
+    if mode == "off" and not scan_when_off:
         return report_type(status="DISABLED", mode=mode)
     entries = entry_scanner(requirements, evidence.snapshot)
     return geometry_coverage_report(
@@ -104,6 +106,12 @@ def measurement_coverage_reports(
             pcb_reference_plane_entries,
             evidence,
             netlist_sha256,
+            scan_when_off=reference_plane_map is not None
+            and modes.get("pcb.reference_plane_net_transition", "off") != "off"
+            and any(
+                item.transition_minimum_aggregate_coverage_um is not None
+                for item in reference_plane_map.requirements
+            ),
         ),
         _coverage(
             PcbSwitchingLoopCoverageReport,

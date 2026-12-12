@@ -24056,6 +24056,52 @@ acceptance threads while new lint features proceed:
   Markdown checks, and scoped `git diff --check` passed. No private project
   source or fixture was read or stored.
 
+#### LINT-447 — Review mapped routes spanning adjacent reference nets
+
+- **Priority and status:** P1 reviewer-value heuristic; implemented as an
+  opt-in, default-REVIEW rule. It reuses the existing project-authored
+  reference-plane map and native connectivity snapshot.
+- **Observed gap:** LINT-058 measures coverage from the one expected reference
+  net. A route can retain enough expected-net coverage to pass that threshold
+  while adjacent copper from another net also spans the route. The report did
+  not identify that second net as a review prompt.
+- **Cohort input:** kicad-happy's v3.0.1 `GP-001` release note describes review
+  evidence for high-speed or clock traces crossing between plane nets. The
+  pcb-inspector guide also documents configurable ground-reference coverage.
+  This rule independently uses explicit project mapping and exact native
+  contours; no cohort implementation or project source is stored here:
+  [kicad-happy GP-001](https://github.com/aklofas/kicad-happy/blob/v3.0.1/CHANGELOG.md),
+  [pcb-inspector](https://github.com/takzen/pcb-inspector).
+- **Predicate and configuration:** Setting
+  `transition_minimum_aggregate_coverage_um` on a mapped requirement enables
+  the rule. Native endpoint-contact observations group mapped tracks into
+  connected components. The checker sums each immediately adjacent zone net's
+  exact straight-track centerline coverage and requests review when both the
+  expected net and another net reach the authored aggregate length. Rule mode
+  and exact-fingerprint ignore decisions are independent of the base
+  `pcb.reference_plane_coverage` mode.
+- **Boundary:** A branched connected component can combine coverage from
+  separate branches, so the prompt does not prove that one local route crosses
+  a plane boundary or that the topology is electrically harmful. The rule does
+  not infer reference intent from net names, assess bonds or bypass capacitors,
+  model trace width, or establish return-current performance. Unsupported arc
+  geometry and missing route evidence produce an incomplete review prompt.
+- **Fixtures:** Synthetic mixed-net fault with base coverage still above its
+  threshold; single-reference and disconnected-component controls; segmented
+  route and input-order metamorphic checks; separate rule-off and base-rule-off
+  controls; unsupported-arc coverage case; tooling-owned native mixed-net
+  board and quiet control. The exact native pair is checked twice on pinned
+  KiCad 10.0.0 and 10.0.5 images. No private or customer project source is used.
+- **Local verification:** Focused catalog, selector, architecture, model, and
+  reference-plane regressions passed **61 tests**, plus **7 report-model
+  architecture tests**. The exact `pcb.reference_plane_net_transition`
+  selector passed **7 tests** as a narrower slice. The separate digest-pinned
+  Docker lane passed
+  **2 parametrized cases**, exercising repeat captures on KiCad 10.0.0 and
+  10.0.5. Ruff, Pyright (zero diagnostics), Rumdl, catalog JSON parsing, and
+  scoped `git diff --check` passed. No private project source or fixture was
+  read or stored.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

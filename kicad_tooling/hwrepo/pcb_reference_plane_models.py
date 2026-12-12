@@ -31,6 +31,7 @@ class PcbReferencePlaneRequirement(StrictModel):
     minimum_track_length_um: PositiveCount
     minimum_referenced_fraction: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
     review_excluded_short_tracks: bool = False
+    transition_minimum_aggregate_coverage_um: PositiveCount | None = None
 
     @model_validator(mode="after")
     def exact_reference_scope(self) -> PcbReferencePlaneRequirement:
@@ -106,6 +107,58 @@ class PcbReferencePlaneTrackMeasurement(StrictModel):
         return self
 
 
+class PcbReferencePlaneNetCoverage(StrictModel):
+    """Exact centerline coverage from one net's filled zones on one layer."""
+
+    net: NetName
+    zone_uuids: tuple[NativePcbUuid, ...]
+    covered_fraction_numerator: NonNegativeCount
+    covered_fraction_denominator: PositiveCount
+
+    @model_validator(mode="after")
+    def canonical_net_coverage(self) -> PcbReferencePlaneNetCoverage:
+        fraction = Fraction(self.covered_fraction_numerator, self.covered_fraction_denominator)
+        if fraction.numerator != self.covered_fraction_numerator or fraction.denominator != (
+            self.covered_fraction_denominator
+        ):
+            raise ValueError("PCB reference-plane net coverage fraction must be reduced")
+        if fraction > 1:
+            raise ValueError("PCB reference-plane net coverage fraction cannot exceed one")
+        if not self.zone_uuids:
+            raise ValueError("PCB reference-plane net coverage needs source zone identities")
+        if len({item.casefold() for item in self.zone_uuids}) != len(self.zone_uuids):
+            raise ValueError("PCB reference-plane net coverage repeats a zone identity")
+        return self
+
+
+class PcbReferencePlaneTransitionTrack(StrictModel):
+    """One mapped track's filled-zone evidence for the optional net-transition screen."""
+
+    track_uuid: NativePcbUuid
+    signal_layer: NonEmptyText
+    reference_layer: NonEmptyText
+    segment_length_nm: PositiveCount
+    connected_track_uuids: tuple[NativePcbUuid, ...] = ()
+    net_coverages: tuple[PcbReferencePlaneNetCoverage, ...] = ()
+    issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def unique_transition_evidence(self) -> PcbReferencePlaneTransitionTrack:
+        if len({item.casefold() for item in self.connected_track_uuids}) != len(
+            self.connected_track_uuids
+        ):
+            raise ValueError("PCB reference-plane transition evidence repeats a track contact")
+        if self.track_uuid.casefold() in {item.casefold() for item in self.connected_track_uuids}:
+            raise ValueError("PCB reference-plane transition track cannot contact itself")
+        if len({item.net.casefold() for item in self.net_coverages}) != len(self.net_coverages):
+            raise ValueError("PCB reference-plane transition evidence repeats a net")
+        if self.issue is not None and self.net_coverages:
+            raise ValueError(
+                "Unsupported reference-plane transition geometry cannot carry coverage"
+            )
+        return self
+
+
 class PcbReferencePlaneCoverageEntry(StrictModel):
     id: Identifier
     status: Literal["COMPLETE", "INCOMPLETE"]
@@ -116,7 +169,10 @@ class PcbReferencePlaneCoverageEntry(StrictModel):
     minimum_track_length_um: PositiveCount
     minimum_referenced_fraction: Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
     review_excluded_short_tracks: bool = False
+    transition_minimum_aggregate_coverage_um: PositiveCount | None = None
     tracks: tuple[PcbReferencePlaneTrackMeasurement, ...]
+    transition_tracks: tuple[PcbReferencePlaneTransitionTrack, ...] = ()
+    transition_issues: tuple[NonEmptyText, ...] = ()
     excluded_short_track_uuids: tuple[NativePcbUuid, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
 
@@ -138,6 +194,16 @@ class PcbReferencePlaneCoverageEntry(StrictModel):
             raise ValueError("A reference-plane track cannot be measured and excluded")
         if self.review_excluded_short_tracks and excluded_ids and self.status != "INCOMPLETE":
             raise ValueError("Reviewed short reference-plane tracks must leave coverage incomplete")
+        transition_ids = {
+            (item.track_uuid.casefold(), item.reference_layer.casefold())
+            for item in self.transition_tracks
+        }
+        if len(transition_ids) != len(self.transition_tracks):
+            raise ValueError("Reference-plane transition evidence repeats a track and layer")
+        if self.transition_minimum_aggregate_coverage_um is None and (
+            self.transition_tracks or self.transition_issues
+        ):
+            raise ValueError("Reference-plane transition evidence needs an authored threshold")
         minimum = Fraction(str(self.minimum_referenced_fraction))
         for item in self.tracks:
             if item.segment_length_nm < self.minimum_track_length_um * 1000:

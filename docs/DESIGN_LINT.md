@@ -3864,6 +3864,42 @@ samples used by a cohort analyzer; the first-party exact centerline geometry
 must review the fault while keeping the intact control quiet. This fixture
 tests geometric coverage only and does not imply a universal threshold.
 
+### Review a mapped route with more than one adjacent reference net
+
+Set `transition_minimum_aggregate_coverage_um` on a requirement to enable the
+separate `pcb.reference_plane_net_transition` REVIEW prompt. The checker groups
+mapped native tracks using KiCad's endpoint-contact evidence and sums each
+adjacent zone net's exact centerline coverage over a connected track component.
+Endpoint contacts form an undirected relation; a reported peer without mapped
+coverage evidence leaves the route incomplete instead of silently disconnecting
+the component.
+It prompts when the expected reference net and another net each reach the
+project-selected aggregate length. This also sees transitions across a route
+split into multiple native track items. A branched component can combine
+coverage from separate branches, so review the route and planes before deciding
+whether the finding matters. It does not require the nets to be joined and does
+not establish that their separation is harmful. Unsupported arcs or missing
+route evidence produce an incomplete coverage prompt. The separate rule
+supports `review`, `block`, `off`, and exact-fingerprint ignores.
+The added transition fields advance the enclosing design-lint report to schema
+11; schema versions 1 through 10 remain readable, with absent transition fields
+defaulting to no opt-in transition review.
+
+```json
+{
+  "transition_minimum_aggregate_coverage_um": 2500
+}
+```
+
+The value above is only an example. Choose it from the project's reviewed
+interface or layout criteria; it is not a KiCad or industry-wide limit. Select
+the regression slice with:
+
+```sh
+python -I -m pytest tests/test_pcb_reference_plane_transition_lint.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.reference_plane_net_transition")'
+```
+
 ## Review switching-current loop geometry
 
 Use `design_lint.pcb_switching_loop_map` only when the project has an
@@ -3932,6 +3968,13 @@ reasoned ignore.
 `route_edges` is optional and follows the ordered loop-pad cycle exactly. A
 trace edge names its expected net and allowed copper layers; a component edge
 names the shared footprint reference; a plane edge names its net and layer.
+When a switching-loop map has no `route_edges`,
+`pcb.switching_loop_route_map_missing` emits a separate coverage review even
+if the pad-center area and return-plane checks pass. It asks whether routed
+topology review is in scope; it does not infer converter topology or invent
+edge roles. Set this rule to `off`, or use an exact reasoned ignore, when the
+reviewed project intentionally accepts the pad-center proxy alone. It can also
+be set to `block` in a release profile that requires edge-role coverage.
 The analyzer resolves and reports each unique trace chain. Plane edges identify
 the unique common native zone island and report its integer-nanometer contour
 area from the retained outline and hole rings. The finding reports twice the
@@ -3968,13 +4011,6 @@ recommended USB limits.
     "pcb_differential_pair_rule_map": {
       "schema_version": "1",
       "basis": "Reviewed interface and stack-up requirement",
-When a switching-loop map has no `route_edges`,
-`pcb.switching_loop_route_map_missing` emits a separate coverage review even
-if the pad-center area and return-plane checks pass. It asks whether routed
-topology review is in scope; it does not infer converter topology or invent
-edge roles. Set this rule to `off`, or use an exact reasoned ignore, when the
-reviewed project intentionally accepts the pad-center proxy alone. It can also
-be set to `block` in a release profile that requires edge-role coverage.
       "requirements": [
         {
           "id": "synthetic-usb-data",

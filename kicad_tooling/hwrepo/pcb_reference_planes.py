@@ -9,12 +9,15 @@ from math import isqrt
 from .pcb_connectivity_observations import (
     PcbViaObservation,
     PcbZoneFilledIslandObservation,
+    PcbZoneObservation,
 )
 from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
 from .pcb_reference_plane_models import (
     PcbReferencePlaneCoverageEntry,
     PcbReferencePlaneMap,
+    PcbReferencePlaneNetCoverage,
     PcbReferencePlaneTrackMeasurement,
+    PcbReferencePlaneTransitionTrack,
 )
 
 Point = tuple[int, int]
@@ -120,6 +123,76 @@ def _covered_fraction(
     return covered
 
 
+def _net_covered_fractions(
+    start: Point,
+    end: Point,
+    zones: tuple[PcbZoneObservation, ...],
+) -> tuple[PcbReferencePlaneNetCoverage, ...]:
+    """Measure exact centerline coverage independently for each observed zone net."""
+    route = (end[0] - start[0], end[1] - start[1])
+    if route == (0, 0):
+        return ()
+    zones_by_net: dict[str, tuple[str, list[PcbZoneFilledIslandObservation]]] = {}
+    for zone in zones:
+        if zone.net is None:
+            continue
+        key = zone.net.casefold()
+        if key not in zones_by_net:
+            zones_by_net[key] = (zone.net, [])
+        zones_by_net[key][1].extend(zone.filled_islands)
+    rings = tuple(
+        ring
+        for _name, islands in zones_by_net.values()
+        for island in islands
+        for ring in (island.outline_nm, *island.holes_nm)
+    )
+    boundaries = {Fraction(0), Fraction(1)}
+    for ring in rings:
+        for index, first in enumerate(ring):
+            boundaries.update(
+                _segment_edge_parameters(start, end, first, ring[(index + 1) % len(ring)])
+            )
+    ordered = sorted(boundaries)
+    ranges_by_net: dict[str, list[tuple[Fraction, Fraction]]] = {key: [] for key in zones_by_net}
+    for low, high in pairwise(ordered):
+        if low == high:
+            continue
+        midpoint = (low + high) / 2
+        point = (
+            Fraction(start[0]) + midpoint * route[0],
+            Fraction(start[1]) + midpoint * route[1],
+        )
+        for key, (_name, islands) in zones_by_net.items():
+            if not any(_island_contains(point, island) for island in islands):
+                continue
+            ranges = ranges_by_net[key]
+            if ranges and ranges[-1][1] == low:
+                ranges[-1] = (ranges[-1][0], high)
+            else:
+                ranges.append((low, high))
+
+    result: list[PcbReferencePlaneNetCoverage] = []
+    for key, (name, _islands) in zones_by_net.items():
+        ranges = ranges_by_net[key]
+        fraction = sum((high - low for low, high in ranges), Fraction())
+        if fraction == 0:
+            continue
+        result.append(
+            PcbReferencePlaneNetCoverage(
+                net=name,
+                zone_uuids=tuple(
+                    sorted(
+                        (zone.uuid for zone in zones if zone.net and zone.net.casefold() == key),
+                        key=str.casefold,
+                    )
+                ),
+                covered_fraction_numerator=fraction.numerator,
+                covered_fraction_denominator=fraction.denominator,
+            )
+        )
+    return tuple(sorted(result, key=lambda item: item.net.casefold()))
+
+
 def _adjacent_layers(copper_layers: tuple[str, ...], signal_layer: str) -> tuple[str, ...]:
     index = next(
         (i for i, layer in enumerate(copper_layers) if layer.casefold() == signal_layer.casefold()),
@@ -159,6 +232,8 @@ def pcb_reference_plane_entries(
     for requirement in specification.requirements:
         issues: list[str] = []
         measurements: list[PcbReferencePlaneTrackMeasurement] = []
+        transition_tracks: list[PcbReferencePlaneTransitionTrack] = []
+        transition_issues: list[str] = []
         excluded_short: list[str] = []
         selected_tracks = tuple(
             item
@@ -170,19 +245,81 @@ def pcb_reference_plane_entries(
             )
         )
         if not selected_tracks:
-            issues.append(
-                f"No native track items were observed on {requirement.signal_net} in the mapped layers"
+            message = (
+                f"No native track items were observed on {requirement.signal_net} "
+                "in the mapped layers"
             )
+            issues.append(message)
+            if requirement.transition_minimum_aggregate_coverage_um is not None:
+                transition_issues.append(message)
 
         for layer in requirement.signal_layers:
             if not any(item.casefold() == layer.casefold() for item in stack):
                 issues.append(f"Mapped signal layer {layer} is absent from the native copper stack")
+                if requirement.transition_minimum_aggregate_coverage_um is not None:
+                    transition_issues.append(
+                        f"Mapped signal layer {layer} is absent from the native copper stack"
+                    )
 
         minimum_length_nm = requirement.minimum_track_length_um * 1000
         for track in sorted(selected_tracks, key=lambda item: item.uuid.casefold()):
             dx = track.end_nm[0] - track.start_nm[0]
             dy = track.end_nm[1] - track.start_nm[1]
             length_nm = isqrt(dx * dx + dy * dy)
+            if requirement.transition_minimum_aggregate_coverage_um is not None:
+                if track.geometry_kind != "segment":
+                    issue = (
+                        f"Track {track.uuid} uses unsupported {track.geometry_kind or 'unknown'} "
+                        "geometry for reference-net transition analysis"
+                    )
+                    transition_issues.append(issue)
+                    for reference_layer in _adjacent_layers(stack, track.layer):
+                        transition_tracks.append(
+                            PcbReferencePlaneTransitionTrack(
+                                track_uuid=track.uuid,
+                                signal_layer=track.layer,
+                                reference_layer=reference_layer,
+                                segment_length_nm=max(length_nm, 1),
+                                connected_track_uuids=tuple(
+                                    sorted(
+                                        {*track.start_tracks, *track.end_tracks},
+                                        key=str.casefold,
+                                    )
+                                ),
+                                issue=issue,
+                            )
+                        )
+                else:
+                    neighbors = _adjacent_layers(stack, track.layer)
+                    if not neighbors:
+                        transition_issues.append(
+                            f"Track {track.uuid} has no observed adjacent copper layer"
+                        )
+                    for reference_layer in neighbors:
+                        adjacent_zones = tuple(
+                            zone
+                            for zone in snapshot.zones
+                            if zone.layer.casefold() == reference_layer.casefold()
+                        )
+                        transition_tracks.append(
+                            PcbReferencePlaneTransitionTrack(
+                                track_uuid=track.uuid,
+                                signal_layer=track.layer,
+                                reference_layer=reference_layer,
+                                segment_length_nm=max(length_nm, 1),
+                                connected_track_uuids=tuple(
+                                    sorted(
+                                        {*track.start_tracks, *track.end_tracks},
+                                        key=str.casefold,
+                                    )
+                                ),
+                                net_coverages=_net_covered_fractions(
+                                    track.start_nm,
+                                    track.end_nm,
+                                    adjacent_zones,
+                                ),
+                            )
+                        )
             if length_nm < minimum_length_nm:
                 excluded_short.append(track.uuid)
                 continue
@@ -265,7 +402,12 @@ def pcb_reference_plane_entries(
                 minimum_track_length_um=requirement.minimum_track_length_um,
                 minimum_referenced_fraction=requirement.minimum_referenced_fraction,
                 review_excluded_short_tracks=requirement.review_excluded_short_tracks,
+                transition_minimum_aggregate_coverage_um=(
+                    requirement.transition_minimum_aggregate_coverage_um
+                ),
                 tracks=tuple(measurements),
+                transition_tracks=tuple(transition_tracks),
+                transition_issues=tuple(sorted(set(transition_issues), key=str.casefold)),
                 excluded_short_track_uuids=tuple(sorted(excluded_short, key=str.casefold)),
                 issues=tuple(issues),
             )

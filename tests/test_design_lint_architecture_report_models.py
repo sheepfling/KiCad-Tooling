@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 from pathlib import Path
 from typing import get_args
 
@@ -14,12 +15,45 @@ from kicad_tooling.hwrepo import (
     design_lint_report_models,
     models,
 )
+from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
+from tests.design_lint_fixtures.pcb_reference_planes import (
+    mapping,
+    report,
+    requirement,
+    snapshot,
+    track,
+)
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 TOOLING = REPOSITORY / "kicad_tooling"
 OWNER = TOOLING / "hwrepo" / "design_lint_report_models.py"
+
+
+def test_transition_evidence_advances_report_schema_and_reads_schema_ten() -> None:
+    source = report(mapping(requirement()), snapshot(track()))
+    current = DesignLintReport(
+        status="REVIEW",
+        project_id="schema-migration",
+        netlist_sha256=source.netlist_sha256,
+        pcb_reference_plane=source,
+    )
+
+    assert current.schema_version == "11"
+    payload = current.model_dump(mode="json")
+    payload["schema_version"] = "10"
+    entry = payload["pcb_reference_plane"]["entries"][0]
+    entry.pop("transition_minimum_aggregate_coverage_um")
+    entry.pop("transition_tracks")
+    entry.pop("transition_issues")
+
+    legacy = DesignLintReport.model_validate_json(json.dumps(payload))
+
+    assert legacy.schema_version == "10"
+    assert legacy.pcb_reference_plane.entries[0].transition_minimum_aggregate_coverage_um is None
+    assert legacy.pcb_reference_plane.entries[0].transition_tracks == ()
+    assert legacy.pcb_reference_plane.entries[0].transition_issues == ()
 
 
 def test_design_lint_report_owner_stays_below_review_limit() -> None:

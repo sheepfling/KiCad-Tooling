@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 
 import pytest
 
@@ -24,8 +25,8 @@ from tests.lint_architecture_support import (
 pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint, pytest.mark.architecture]
 
 PCB_SWITCHING_LOOP_MODULES = (
-    "pcb_switching_loop_geometry.py",
     "design_lint_pcb_switching_loop_topology_candidates.py",
+    "pcb_switching_loop_geometry.py",
     "pcb_switching_loop_return_plane.py",
     "pcb_switching_loop_route_topology.py",
     "pcb_switching_loop_route_coverage.py",
@@ -102,6 +103,25 @@ def test_pcb_drc_rule_refs_point_to_the_owning_modules() -> None:
     assert "kicad_tooling/hwrepo/pcb_drc_coverage.py#" not in text
     assert "kicad_tooling/hwrepo/pcb_drc_rule_coverage.py#compare_native_rules" in text
     assert "kicad_tooling/hwrepo/pcb_drc_rule_coverage.py#compare_native_signal_path_rules" in text
+
+
+def test_reference_plane_transition_rule_has_a_focused_predicate_owner() -> None:
+    catalog = json.loads((HWREPO / "design-lint-rules.json").read_text(encoding="utf-8"))
+    rule = next(
+        item for item in catalog["rules"] if item["rule_id"] == "pcb.reference_plane_net_transition"
+    )
+    owner = (
+        "kicad_tooling/hwrepo/pcb_reference_plane_transitions.py#"
+        "pcb_reference_plane_transition_cases"
+    )
+    modules = (
+        HWREPO / "pcb_reference_plane_transitions.py",
+        HWREPO / "design_lint_pcb_reference_plane_transition_candidate_evidence.py",
+    )
+
+    assert rule["implementation_owner"] == owner
+    assert owner in rule["implementation_refs"]
+    assert all(path.is_file() and _line_count(path) < IMPLEMENTATION_MAX_LINES for path in modules)
 
 
 def test_pcb_return_paths_stay_split_between_checks_and_native_capture() -> None:
