@@ -40,6 +40,10 @@ fixtures; their source boundary and pinned hashes are recorded in the
 The generic USB data-pair connector review fault and control are tooling-owned synthetic
 fixtures, with their source boundary and pinned hashes recorded in the
 [USB connector-pair fixture README](fixtures/design_lint/usb-generic-connector-native/README.md).
+The crossed USB data-pair project-gate fault and control use an authored
+connector inventory but no endpoint wiring requirement; their boundary is
+recorded in the
+[USB crossing gate fixture README](fixtures/design_lint/usb-data-pair-crossing-gate/README.md).
 The generic I2C connector-pair review uses separate tooling-owned synthetic
 fault and named-role control schematics, with their source boundary and pinned
 hashes recorded in the

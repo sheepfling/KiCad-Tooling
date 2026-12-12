@@ -6328,14 +6328,16 @@
       "fault_fixtures": [
         "tests.test_usb_peer_data_pair_crossing.test_neutral_usb_data_nets_with_crossed_endpoint_functions_are_reviewed",
         "tests.test_usb_peer_data_pair_crossing.test_bounded_tvs_shunt_is_allowed_but_unrelated_route_branch_is_not",
-        "tests.test_usb_data_polarity_native_fixture_lane.test_native_usb_data_polarity_fault_and_control_repeat"
+        "tests.test_usb_data_polarity_native_fixture_lane.test_native_usb_data_polarity_fault_and_control_repeat",
+        "tests.test_verify_usb_data_pair_crossing.test_crossed_usb_pair_reaches_verify_and_ci_with_empty_connectivity_contract"
       ],
       "valid_control_fixtures": [
         "tests.test_usb_peer_data_pair_crossing.test_correct_data_pair_and_explicit_polarity_labels_are_left_to_other_checks",
         "tests.test_usb_peer_data_pair_crossing.test_case_variant_net_names_do_not_form_shared_crossing_paths",
         "tests.test_usb_peer_data_pair_crossing.test_incomplete_or_ambiguous_usb_endpoint_evidence_is_not_classified",
         "tests.test_usb_peer_data_pair_crossing.test_bounded_tvs_shunt_is_allowed_but_unrelated_route_branch_is_not",
-        "tests.test_usb_data_polarity_native_fixture_lane.test_native_usb_data_polarity_fault_and_control_repeat"
+        "tests.test_usb_data_polarity_native_fixture_lane.test_native_usb_data_polarity_fault_and_control_repeat",
+        "tests.test_verify_usb_data_pair_crossing.test_correct_usb_pair_passes_verify_and_ci"
       ],
       "metamorphic_fixtures": [
         "tests.test_usb_peer_data_pair_crossing.test_policy_override_ignore_ordering_and_repair_are_deterministic"

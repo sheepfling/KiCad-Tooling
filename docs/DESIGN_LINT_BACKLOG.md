@@ -23160,6 +23160,56 @@ acceptance threads while new lint features proceed:
   `v0.5.3rc1222` (run `48946673085`), including the focused lint gate and
   installed-wheel check against the separate public template; package and
   preview jobs were skipped under prerelease policy.
+  The follow-up documentation tag `v0.5.3rc1223` also passed hosted acceptance
+  (run `48947560810`), including the focused lint and external-template wheel
+  check; package and preview jobs were skipped under prerelease policy.
+
+#### LINT-429 — Carry crossed USB data-pair review through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `bus.usb_peer_data_pair_crossed` heuristic. The predicate and
+  policy remain unchanged.
+- **Gap and change:** LINT-207 already has direct synthetic fault/control tests
+  and digest-pinned native KiCad exports, but lacked a focused project-gate
+  regression proving a neutral-name D+/D− crossing reaches both `verify` and
+  `check-all` when connectivity expectations are empty. Add a source-hashed
+  synthetic netlist pair and a separate authored connector inventory review.
+- **Fault and control:** The fault connects J1 D+ to U1 D− and J1 D− to U1 D+
+  on neutral `DATA_A` and `DATA_B` nets. Both gates report the same open REVIEW
+  with endpoint evidence. The control connects matching data functions and is
+  quiet through both gates. The authored connector inventory provides complete
+  pin coverage without declaring a USB endpoint path, so it does not suppress
+  the heuristic or turn it into a required wiring rule.
+- **Evidence boundary:** Gate evidence is a synthetic KiCad XML netlist in a
+  disposable public-template checkout. It exercises endpoint polarity
+  comparison and project policy only; it does not prove the authoritative PHY
+  pinout, component mode, physical routing, or electrical defect. LINT-207's
+  exact-version native lane remains the separate KiCad 10.0.0/10.0.5
+  serialization check. No cohort implementation or project source was copied.
+- **Selection:** Run only the two gate cases with:
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q tests/test_verify_usb_data_pair_crossing.py \
+    -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.usb_peer_data_pair_crossed")'
+  ```
+
+  The exact native export remains selectable with:
+
+  ```sh
+  KICAD_RUN_NATIVE_USB_DATA_POLARITY_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q tests/test_usb_data_polarity_native_fixture_lane.py \
+    -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.usb_peer_data_pair_crossed")'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused `verify`/CI fault-control
+  pair passed (2 tests) against the separate public template at
+  `build/acceptance-template`. Marker, theme, selector, and catalog reachability
+  architecture passed (320 tests). The USB native fixture lane passed (2 tests)
+  against the digest-pinned KiCad 10.0.0 and 10.0.5 images. Ruff, formatting,
+  `git diff --check`, and Rumdl passed. `mdrepo check` reports the same
+  pre-existing unrelated local-link issue at `docs/ALPHUS_QUALITY_GATES.md:97`;
+  that file was not changed.
 
 ## Completion and release gate
 

@@ -1,0 +1,19 @@
+{
+  "schema_version": "1",
+  "inventory_review": {
+    "basis": "Synthetic review covers the complete connector inventory"
+  },
+  "connector_reviews": [
+    {
+      "reference": "J1",
+      "disposition": "interface",
+      "basis": "Synthetic USB port pinout review",
+      "interface_id": "usb-interface",
+      "pin_map": {
+        "1": "1",
+        "2": "2",
+        "3": "3"
+      }
+    }
+  ]
+}

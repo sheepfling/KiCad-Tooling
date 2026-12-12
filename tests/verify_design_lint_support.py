@@ -37,6 +37,8 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
     pin_types: dict[str, str] = {}
     part_definitions: dict[str, tuple[tuple[str, str], ...]] = {}
     part_by_reference: dict[str, str] = {}
+    part_libraries: dict[str, str] = {}
+    component_footprints: dict[str, str] = {}
 
     if scenario == "two-port-split-ground":
         references = ("J1", "J2")
@@ -136,6 +138,27 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                 ("COMMON_RETURN", (("J1", "3"), ("J2", "3"), ("J3", "3"))),
                 *signal_members[4:],
             )
+    elif scenario in {"usb-data-pair-crossed-fault", "usb-data-pair-crossed-control"}:
+        references = ("J1", "U1")
+        part_definitions = {
+            "USB_A": (("1", "D+"), ("2", "D-"), ("3", "GND")),
+            "USB_PHY": (("1", "UD+"), ("2", "UD-"), ("3", "VSS")),
+        }
+        part_by_reference = {"J1": "USB_A", "U1": "USB_PHY"}
+        part_libraries = {"USB_A": "Connector", "USB_PHY": "Synthetic"}
+        component_footprints = {"J1": "Synthetic:USB-A", "U1": "Synthetic:QFN"}
+        if scenario == "usb-data-pair-crossed-fault":
+            net_members = (
+                ("DATA_A", (("J1", "1"), ("U1", "2"))),
+                ("DATA_B", (("J1", "2"), ("U1", "1"))),
+                ("BOARD_GND", (("J1", "3"), ("U1", "3"))),
+            )
+        else:
+            net_members = (
+                ("DATA_A", (("J1", "1"), ("U1", "1"))),
+                ("DATA_B", (("J1", "2"), ("U1", "2"))),
+                ("BOARD_GND", (("J1", "3"), ("U1", "3"))),
+            )
     elif scenario in {"three-port-peer-power-fault", "three-port-peer-power-control"}:
         references = ("J1", "J2", "J3")
         pin_functions = (("1", "VBUS"), ("2", "SIGNAL"))
@@ -179,7 +202,8 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
         part_definitions = {"Port": tuple(pin_functions)}
         part_by_reference = {reference: "Port" for reference in references}
     for part, part_pins in part_definitions.items():
-        libpart = ET.SubElement(libparts, "libpart", lib="Synthetic", part=part)
+        library = part_libraries.get(part, "Synthetic")
+        libpart = ET.SubElement(libparts, "libpart", lib=library, part=part)
         pins = ET.SubElement(libpart, "pins")
         for number, name in part_pins:
             ET.SubElement(
@@ -192,11 +216,13 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
 
     for reference in references:
         component = ET.SubElement(components, "comp", ref=reference)
+        if reference in component_footprints:
+            component.set("footprint", component_footprints[reference])
         ET.SubElement(component, "value").text = "Synthetic port"
         ET.SubElement(
             component,
             "libsource",
-            lib="Synthetic",
+            lib=part_libraries.get(part_by_reference[reference], "Synthetic"),
             part=part_by_reference[reference],
         )
 
