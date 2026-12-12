@@ -23305,7 +23305,8 @@ acceptance threads while new lint features proceed:
   the synthetic schematic fault/control cases on KiCad 10.0.0 and 10.0.5
   (2 tests). Catalog, marker, architecture, and direct component-power tests
   passed (344 tests). Ruff check/format, Rumdl, and `git diff --check` passed.
-  Hosted acceptance is recorded after this gate is tagged.
+  Hosted acceptance passed for `v0.5.3rc1226` (run `48954049673`).
+  Package and preview jobs were skipped under prerelease policy.
 
 #### LINT-432 — Bind open-drain voltage reviews to current source evidence
 
@@ -23345,6 +23346,14 @@ acceptance threads while new lint features proceed:
   passed (307 tests). Ruff check/format, targeted strict Pyright (0 errors),
   Rumdl, JSON parsing, and `git diff --check` passed. No project or cohort
   source is used.
+- **Tagged hosted acceptance:** The initial `v0.5.3rc1227` scope preflight
+  failed because the tag declared two `Lint-Rule` selectors; no scoped test
+  step ran. The source commit was left unchanged. Corrected tags
+  `v0.5.3rc1228` and `v0.5.3rc1229`, each selecting one rule and the same
+  declared native fixture, both passed the scoped acceptance step and
+  installed-wheel check against the separate public project: control-input
+  rule run `48955566442` and alert-input rule run `48955566354`.
+  Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
