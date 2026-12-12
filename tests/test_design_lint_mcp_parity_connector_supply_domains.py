@@ -249,3 +249,81 @@ def test_mapped_supply_domain_finding_transition_matches_between_cli_and_mcp(
     assert transition.current.mode == "review"
     assert transition.current.disposition == "OPEN"
     assert transition.current.evidence["native_shared_net"] == ("SHARED_SUPPLY",)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.return_supply_scope_singleton")
+def test_singleton_supply_scope_finding_matches_between_cli_and_mcp(tmp_path: Path) -> None:
+    """Keep project-authored singleton scope review consistent on both surfaces."""
+    root, native = synthetic_design_lint_project(
+        tmp_path,
+        parity_design_lint_policy(DesignLintPolicy()),
+    )
+    _install_connector_reviews(root, serial_voltage_domain="external-5v")
+    manifest_path = root / "projects/controller/project.json"
+    manifest = read_model(manifest_path, ProjectManifest)
+
+    async def inspect_mcp() -> DesignLintReport:
+        async with Client(create_server(root), mode="legacy") as client:
+            result = await client.call_tool(
+                "inspect_design_lint",
+                {
+                    "project_id": "controller",
+                    "native_summary": native.relative_to(root).as_posix(),
+                },
+            )
+            assert not result.is_error, result.content
+            assert result.structured_content is not None
+            return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
+
+    observed = _observed_netlist(common_supply=True)
+    install_synthetic_netlist(native, contract_netlist_xml(observed))
+    reports: dict[str, DesignLintReport] = {}
+    for case, groups in (
+        ("singleton", {"J1": "usb-supply", "J2": "serial-supply"}),
+        ("shared-control", {"J1": "external-supply", "J2": "external-supply"}),
+    ):
+        reviews = tuple(
+            review.model_copy(
+                update={
+                    "supply_comparison_group": groups[review.reference],
+                    "supply_comparison_basis": f"Reviewed {review.reference} in {groups[review.reference]}",
+                }
+            )
+            for review in manifest.connector_reviews
+        )
+        write_model(manifest_path, manifest.model_copy(update={"connector_reviews": reviews}))
+
+        process = run_design_lint_cli(tmp_path, root, native)
+        assert process.returncode in {0, 1}, process.stderr + process.stdout
+        cli_report = DesignLintReport.model_validate_json(process.stdout)
+        mcp_report = asyncio.run(inspect_mcp())
+        assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
+        findings = tuple(
+            item
+            for item in cli_report.findings
+            if item.rule_id == "connector.return_supply_scope_singleton"
+        )
+        if case == "shared-control":
+            assert findings == ()
+        else:
+            (finding,) = findings
+            assert finding.mode == "review"
+            assert finding.disposition == "OPEN"
+            assert finding.evidence["comparable_references"] == ("J1", "J2")
+            assert finding.evidence["isolated_references"] == ("J1", "J2")
+            assert finding.evidence["mapped_pin_assignments"] == (
+                "J1.2=SHARED_SUPPLY; supply_comparison_group=usb-supply",
+                "J2.5=SHARED_SUPPLY; supply_comparison_group=serial-supply",
+            )
+        reports[case] = cli_report
+
+    assert reports["singleton"].rule_catalog is not None
+    rule = next(
+        item
+        for item in reports["singleton"].rule_catalog.rules
+        if item.rule_id == "connector.return_supply_scope_singleton"
+    )
+    assert rule.implementation_owner == (
+        "kicad_tooling/hwrepo/connector_scope_coverage_candidates.py#"
+        "connector_scope_singleton_candidates"
+    )

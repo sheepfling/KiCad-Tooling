@@ -23641,6 +23641,47 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and interface_lint and return_path_lint and native_kicad'
   ```
 
+#### LINT-439 — Bind connector comparison-scope reviews to current source evidence
+
+- **Priority and status:** P1 evidence integrity for the existing
+  `connector.return_supply_scope_singleton` REVIEW. Its predicate and default
+  policy remain unchanged.
+- **Gap and change:** The rule previously assembled candidate evidence as an
+  untyped map. It now retains the normalized native netlist, current
+  source-matched connector pin group, and project-authored return or supply
+  comparison scopes in a typed candidate. Candidate construction replays the
+  mapped group and complete scope coverage against that source; stale pin
+  evidence is rejected. The finding report remains a projection of that
+  typed evidence.
+- **Fault and controls:** Synthetic regressions cover a return comparison
+  group with a singleton serial peer, common returns with one shared scope,
+  supply peers with singleton scopes, common-scope supply controls, incomplete
+  or stale scopes, multiple peer groups, and configured block/off/ignore
+  policy. A source-mutation regression rejects a changed native pin function.
+  CLI/MCP parity checks a shared supply with separate project-authored scopes
+  against a quiet single-scope control on both surfaces.
+- **Evidence boundary:** A singleton scope is a coverage REVIEW prompt. It
+  does not require a shared net, infer electrical isolation, or decide whether
+  supplies or returns should be bonded. Native schematic connectivity does
+  not establish PCB copper, off-board wiring, or physical continuity. All
+  fixtures are synthetic and tooling-owned; no proprietary project source or
+  fixture is used.
+- **Selection and validation (local, 2026-12-12):** The focused candidate,
+  source-mutation, architecture, and CLI/MCP parity slice passed 15 tests.
+  Catalog fixture reachability, pytest-marker ownership, and catalog validation
+  passed 27 tests. The digest-pinned Docker fault/control selector passed on
+  KiCad 10.0.0 and 10.0.5. The exact scoped prerelease selection passed 21
+  tests with 34 deselected. Ruff check and format, rule-selector collection,
+  tag-scope preflight, and `git diff --check` passed. Hosted acceptance is
+  pending.
+
+  ```sh
+  KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES=1 \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_connector_mixed_interface_return_native_lane.py \
+    -m 'design_lint and connector_lint and native_kicad'
+  ```
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

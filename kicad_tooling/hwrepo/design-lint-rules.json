@@ -191,14 +191,16 @@
         "tests.test_connector_peer_comparison_scope_singleton.test_scoped_return_peer_without_comparison_partner_is_reviewed",
         "tests.test_connector_peer_comparison_scope_singleton.test_singleton_supply_scopes_are_reviewed_with_common_scope_control",
         "tests.test_connector_peer_comparison_scope_singleton.test_project_policy_can_block_disable_or_ignore_scope_review",
-        "tests.test_connector_mixed_interface_return_native_lane.test_native_mixed_interface_returns_are_source_bound_and_repeatable"
+        "tests.test_connector_mixed_interface_return_native_lane.test_native_mixed_interface_returns_are_source_bound_and_repeatable",
+        "tests.test_design_lint_mcp_parity_connector_supply_domains.test_singleton_supply_scope_finding_matches_between_cli_and_mcp"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_peer_comparison_scope_singleton.test_one_shared_scope_keeps_common_return_control_quiet",
         "tests.test_connector_peer_comparison_scope_singleton.test_singleton_supply_scopes_are_reviewed_with_common_scope_control",
         "tests.test_connector_peer_comparison_scope_singleton.test_distinct_scopes_with_multiple_peers_each_are_quiet",
         "tests.test_connector_peer_comparison_scope_singleton.test_missing_or_stale_scopes_do_not_create_a_coverage_candidate",
-        "tests.test_connector_peer_comparison_scope_singleton.test_project_policy_can_block_disable_or_ignore_scope_review"
+        "tests.test_connector_peer_comparison_scope_singleton.test_project_policy_can_block_disable_or_ignore_scope_review",
+        "tests.test_design_lint_mcp_parity_connector_supply_domains.test_singleton_supply_scope_finding_matches_between_cli_and_mcp"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_peer_comparison_scope_singleton.test_scope_candidate_is_stable_under_netlist_ordering",
@@ -208,6 +210,9 @@
         "kicad_tooling/hwrepo/connector_scope_coverage_candidates.py#connector_scope_singleton_candidates",
         "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_pin_evidence",
         "kicad_tooling/hwrepo/connector_identity.py#similar_connector_pin_groups",
+        "kicad_tooling/hwrepo/design_lint_connector_scope_singleton_candidate_evidence.py#ConnectorScopeSingletonSourceEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_scope_singleton_candidate_evidence.py#ConnectorScopeSingletonCandidate",
+        "kicad_tooling/hwrepo/design_lint_connector_scope_singleton_candidate_evidence.py#project_connector_scope_singleton_evidence",
         "kicad_tooling/hwrepo/design_lint_connector_candidates.py#connector_candidates"
       ],
       "theme": "connectors",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 import pytest
 
@@ -11,7 +12,13 @@ from kicad_tooling.hwrepo.connector_coverage_models import (
     ConnectorCoverageReport,
     ConnectorInterfaceReview,
 )
+from kicad_tooling.hwrepo.connector_scope_coverage_candidates import (
+    connector_scope_singleton_candidates,
+)
 from kicad_tooling.hwrepo.design_lint import evaluate as evaluate_design_lint
+from kicad_tooling.hwrepo.design_lint_connector_scope_singleton_candidate_evidence import (
+    ConnectorScopeSingletonCandidate,
+)
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.models import (
@@ -37,6 +44,7 @@ pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
     pytest.mark.return_path_lint,
+    pytest.mark.evidence_lint,
     pytest.mark.design_lint_rule(rule_id=RULE_ID),
 ]
 
@@ -88,6 +96,27 @@ def test_scoped_return_peer_without_comparison_partner_is_reviewed() -> None:
     assert finding.evidence["J3.3"] == ("COMMON_RETURN",)
     assert finding.evidence["interface_catalog_sha256"] == ("9" * 64,)
     assert "does not require a shared net" in finding.message
+
+
+def test_scope_candidate_rejects_changed_native_pin_source() -> None:
+    netlist, coverage = two_usb_one_serial_return_case(
+        common_return=True,
+        return_comparison_groups={
+            "J1": "usb-returns",
+            "J2": "serial-return",
+            "J3": "usb-returns",
+        },
+    )
+    (candidate,) = connector_scope_singleton_candidates(netlist, coverage)
+
+    assert isinstance(candidate, ConnectorScopeSingletonCandidate)
+    assert candidate.source_evidence.observed is netlist
+    assert candidate.source_evidence.coverage is coverage
+    changed_functions = {**netlist.pin_functions, "J1.3": "DATA"}
+    changed_netlist = netlist.model_copy(update={"pin_functions": changed_functions})
+
+    with pytest.raises(ValueError, match="current source-matched group"):
+        replace(candidate.source_evidence, observed=changed_netlist)
 
 
 def test_one_shared_scope_keeps_common_return_control_quiet() -> None:

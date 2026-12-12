@@ -11,12 +11,14 @@ from kicad_tooling.hwrepo.connector_comparison_scope_types import (
     ConnectorComparisonScope,
     connector_comparison_scopes_by_reference,
 )
+from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
     pytest.mark.architecture,
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
+    pytest.mark.evidence_lint,
 ]
 
 
@@ -123,3 +125,56 @@ def test_internal_connector_services_import_the_theme_owner_directly() -> None:
         }
         assert not any(module.endswith("connector_pins") for _, module in imports if module)
         assert any(module.endswith("connector_identity") for _, module in imports if module)
+
+
+def test_connector_scope_singleton_route_projects_typed_source_evidence() -> None:
+    evidence_owner = HWREPO / "design_lint_connector_scope_singleton_candidate_evidence.py"
+    route = HWREPO / "connector_scope_coverage_candidates.py"
+    evidence_tree = ast.parse(
+        evidence_owner.read_text(encoding="utf-8"), filename=evidence_owner.name
+    )
+    route_tree = ast.parse(route.read_text(encoding="utf-8"), filename=route.name)
+    classes = {node.name for node in evidence_tree.body if isinstance(node, ast.ClassDef)}
+
+    assert line_count(evidence_owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(route) < IMPLEMENTATION_MAX_LINES
+    assert {
+        "ConnectorScopeSingletonSourceEvidence",
+        "ConnectorScopeSingletonCandidate",
+        "ConnectorScopeSingletonAssignment",
+    } <= classes
+    projector = next(
+        node
+        for node in evidence_tree.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "project_connector_scope_singleton_evidence"
+    )
+    assert "CandidateEvidenceProjection" in ast.unparse(projector.returns)
+
+    scan = next(
+        node
+        for node in route_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "connector_scope_singleton_candidates"
+    )
+    calls = [node for node in ast.walk(scan) if isinstance(node, ast.Call)]
+    assert any(
+        isinstance(node.func, ast.Attribute) and node.func.attr == "from_source_evidence"
+        for node in calls
+    )
+    assert not any(
+        isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(scan)
+    )
+
+    rule = rule_catalog(rule_id="connector.return_supply_scope_singleton").rules[0]
+    assert (
+        "kicad_tooling/hwrepo/connector_scope_coverage_candidates.py#"
+        "connector_scope_singleton_candidates"
+    ) == rule.implementation_owner
+    assert (
+        "kicad_tooling/hwrepo/design_lint_connector_scope_singleton_candidate_evidence.py#"
+        "ConnectorScopeSingletonSourceEvidence"
+    ) in rule.implementation_refs
+    assert (
+        "kicad_tooling/hwrepo/design_lint_connector_scope_singleton_candidate_evidence.py#"
+        "project_connector_scope_singleton_evidence"
+    ) in rule.implementation_refs
