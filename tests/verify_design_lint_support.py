@@ -34,9 +34,9 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
     export = ET.Element("export")
     components = ET.SubElement(export, "components")
     libparts = ET.SubElement(export, "libparts")
-    libpart = ET.SubElement(libparts, "libpart", lib="Synthetic", part="Port")
-    pins = ET.SubElement(libpart, "pins")
     pin_types: dict[str, str] = {}
+    part_definitions: dict[str, tuple[tuple[str, str], ...]] = {}
+    part_by_reference: dict[str, str] = {}
 
     if scenario == "two-port-split-ground":
         references = ("J1", "J2")
@@ -97,6 +97,37 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                     tuple((reference, pin) for reference in references for pin in ("7", "9")),
                 ),
             )
+    elif scenario in {
+        "two-usb-one-serial-split-return-fault",
+        "two-usb-one-serial-common-return-control",
+    }:
+        references = ("J1", "J2", "J3")
+        part_definitions = {
+            "USB_Port": (("1", "D+"), ("2", "D-"), ("3", "GND")),
+            "Serial_Port": (("1", "TX"), ("2", "RX"), ("3", "Pin_3")),
+        }
+        part_by_reference = {"J1": "USB_Port", "J2": "Serial_Port", "J3": "USB_Port"}
+        signal_members = (
+            ("USB1_D+", (("J1", "1"),)),
+            ("USB1_D-", (("J1", "2"),)),
+            ("SERIAL_TX", (("J2", "1"),)),
+            ("SERIAL_RX", (("J2", "2"),)),
+            ("USB2_D+", (("J3", "1"),)),
+            ("USB2_D-", (("J3", "2"),)),
+        )
+        if scenario == "two-usb-one-serial-split-return-fault":
+            net_members = (
+                *signal_members[:4],
+                ("COMMON_RETURN", (("J1", "3"), ("J2", "3"))),
+                *signal_members[4:],
+                ("USB2_RETURN", (("J3", "3"),)),
+            )
+        else:
+            net_members = (
+                *signal_members[:4],
+                ("COMMON_RETURN", (("J1", "3"), ("J2", "3"), ("J3", "3"))),
+                *signal_members[4:],
+            )
     elif scenario in {"three-port-peer-power-fault", "three-port-peer-power-control"}:
         references = ("J1", "J2", "J3")
         pin_functions = (("1", "VBUS"), ("2", "SIGNAL"))
@@ -136,12 +167,30 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
     else:
         raise ValueError(f"unsupported synthetic connector scenario: {scenario}")
 
+    if not part_definitions:
+        part_definitions = {"Port": tuple(pin_functions)}
+        part_by_reference = {reference: "Port" for reference in references}
+    for part, part_pins in part_definitions.items():
+        libpart = ET.SubElement(libparts, "libpart", lib="Synthetic", part=part)
+        pins = ET.SubElement(libpart, "pins")
+        for number, name in part_pins:
+            ET.SubElement(
+                pins,
+                "pin",
+                num=number,
+                name=name,
+                type=pin_types.get(number, "passive"),
+            )
+
     for reference in references:
         component = ET.SubElement(components, "comp", ref=reference)
         ET.SubElement(component, "value").text = "Synthetic port"
-        ET.SubElement(component, "libsource", lib="Synthetic", part="Port")
-    for number, name in pin_functions:
-        ET.SubElement(pins, "pin", num=number, name=name, type=pin_types.get(number, "passive"))
+        ET.SubElement(
+            component,
+            "libsource",
+            lib="Synthetic",
+            part=part_by_reference[reference],
+        )
 
     nets = ET.SubElement(export, "nets")
     for code, (name, members) in enumerate(net_members, start=1):

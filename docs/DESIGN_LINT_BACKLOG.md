@@ -22943,6 +22943,46 @@ acceptance threads while new lint features proceed:
   rule selection. Package and preview jobs were skipped under prerelease
   policy.
 
+#### LINT-423 — Carry mapped USB/serial return review through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.repeated_pin_function` heuristic. No predicate or
+  release policy change is intended.
+- **Gap and change:** Existing mixed USB/serial tests exercised the typed rule,
+  CLI/MCP parity, and exact native KiCad exports, but did not show that a
+  source-reviewed return comparison reaches the full `verify` and CI gates.
+  Add synthetic native-netlist gate cases using the tooling-owned mapped
+  interfaces and connector reviews.
+- **Fault and control:** The fault maps two USB ports and one serial port with
+  a shared return comparison group, then assigns the second USB return to a
+  separate net. The heuristic reaches both gates as an open REVIEW while
+  connector coverage is `COMPLETE`. The control puts all three returns on one
+  net and passes both gates. Synthetic policy disables unrelated protocol,
+  protection, schematic, and PCB prompts so the regression measures only its
+  declared return-review question.
+- **Evidence boundary:** Gate tests inject a small synthetic KiCad XML netlist
+  into a disposable checkout of the separate public template. The fixture
+  exercises schematic net assignments and source-matched project maps; it
+  does not establish board-copper continuity or electrical intent. The exact
+  Docker lane separately checks source-bound exports and ERC on pinned KiCad
+  10.0.0 and 10.0.5 images. No proprietary project source or fixture is
+  stored.
+- **Selection:** Select only this rule's gate pair with:
+
+  ```sh
+  export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  .venv/bin/python -I -m pytest -q tests/test_verify_mixed_interface_return_gate.py \
+    -m 'design_lint and connector_lint and interface_lint and return_path_lint and design_lint_rule(rule_id="connector.repeated_pin_function")'
+  ```
+
+- **Verification (local, 2026-12-11):** The focused verify/CI fault-control
+  pair passed (2 tests); marker, selector, and theme architecture checks passed
+  (11 tests); the exact lint selector collected only the 2 gate cases; and the
+  required DB9 and mixed-interface Docker lanes passed on both pinned KiCad
+  versions (4 tests; 2 deselected).
+  Ruff, formatting, and diff checks passed. The gate module and shared synthetic
+  support module remain below the 500-line review limit.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

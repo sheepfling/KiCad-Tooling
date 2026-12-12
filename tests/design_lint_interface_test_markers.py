@@ -4,6 +4,7 @@ from __future__ import annotations
 
 INTERFACE_LINT_TEST_MODULES = frozenset(
     {
+        "tests/test_verify_mixed_interface_return_gate.py",
         "tests/test_connector_stateful_contacts.py",
         "tests/test_connector_stateful_contact_architecture.py",
         "tests/test_connector_mapped_interface_other_unassigned.py",
