@@ -8,6 +8,8 @@ from pydantic import Field, model_validator
 
 from .model_primitives import Digest, Identifier, NonEmptyText, NonNegativeCount, StrictModel
 
+PcbSide = Literal["F.Cu", "B.Cu"]
+
 
 class PcbRequiredFittedReference(StrictModel):
     """One independently reviewed component reference required in an assembly."""
@@ -17,6 +19,7 @@ class PcbRequiredFittedReference(StrictModel):
     basis: NonEmptyText
     symbol: NonEmptyText | None = None
     part_id: Identifier | None = None
+    expected_side: PcbSide | None = None
 
 
 class PcbRequiredFittedReferenceVariant(StrictModel):
@@ -65,6 +68,7 @@ PcbRequiredFittedReferenceViolation = Literal[
     "board_footprint_missing",
     "board_footprint_dnp",
     "board_footprint_mismatch",
+    "board_side_mismatch",
 ]
 
 
@@ -81,6 +85,8 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     observed_part_id: Identifier | None = None
     schematic_footprint: str | None = None
     board_footprint: NonEmptyText | None = None
+    expected_side: PcbSide | None = None
+    observed_side: PcbSide | None = None
     schematic_dnp: bool | None = None
     board_dnp: bool | None = None
     violations: Annotated[tuple[PcbRequiredFittedReferenceViolation, ...], Field(min_length=1)]
@@ -89,6 +95,14 @@ class PcbRequiredFittedReferenceMismatch(StrictModel):
     def unique_violations(self) -> PcbRequiredFittedReferenceMismatch:
         if len(set(self.violations)) != len(self.violations):
             raise ValueError("Required fitted PCB violations must be unique")
+        if "board_side_mismatch" in self.violations and (
+            self.expected_side is None
+            or self.observed_side is None
+            or self.expected_side == self.observed_side
+        ):
+            raise ValueError(
+                "PCB side mismatch evidence needs distinct expected and observed sides"
+            )
         return self
 
 

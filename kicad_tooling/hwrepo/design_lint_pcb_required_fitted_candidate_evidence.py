@@ -61,6 +61,9 @@ def project_pcb_required_fitted_reference_evidence(
         "image": (receipt.image or "unavailable",),
         "probe_sha256": (receipt.probe_sha256 or "unavailable",),
     }
+    if item.expected_side is not None:
+        evidence["expected_side"] = (item.expected_side,)
+        evidence["observed_side"] = () if item.observed_side is None else (item.observed_side,)
     if item.variant is not None:
         evidence["variant"] = (item.variant,)
         evidence["variant_evidence"] = _variant_evidence(

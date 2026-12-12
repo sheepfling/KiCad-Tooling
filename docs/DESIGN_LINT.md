@@ -4591,7 +4591,8 @@ match project-declared KiCad variant names (case-insensitive).
         {
           "reference": "U1",
           "footprint": "Package_QFP:TQFP-48",
-          "basis": "Required interface controller"
+          "basis": "Required interface controller",
+          "expected_side": "F.Cu"
         }
       ],
       "variants": [
@@ -4619,6 +4620,14 @@ schematic-to-PCB DNP consistency check correctly sees no disagreement. Variant
 entries use the same-name source-bound schematic netlist and native all/fitted
 board exports; the source-bound PCB snapshot supplies footprint identity.
 Missing or incomplete exports for a required variant block coverage.
+
+An entry may include `expected_side` as exactly `F.Cu` or `B.Cu`. The check
+compares it with the native footprint placement side and reports a mismatch
+alongside the other exact identity differences. This can preserve a project's
+reviewed placement for fiducials or other fitted parts. It does not infer how
+many fiducials a board needs: projects author the references and sides they
+require. Named-variant side checks use the captured base-board placement because
+these assembly variants describe population on the same physical board.
 
 A configured map activates the rule in `block` mode by default. A project can
 select `review` or `off` with the normal rule override; an explicitly enabled

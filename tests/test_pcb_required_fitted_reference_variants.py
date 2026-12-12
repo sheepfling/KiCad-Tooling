@@ -152,6 +152,50 @@ def test_named_variant_requirement_catches_matching_schematic_and_board_dnp() ->
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE)
+def test_named_variant_requirement_checks_authored_side_against_base_board_placement() -> None:
+    base = netlist(components={"FID1": "Synthetic:Fiducial"})
+    board = snapshot(
+        "FID1",
+        footprint_by_reference={"FID1": "Synthetic:Fiducial"},
+    )
+    requirements = PcbRequiredFittedReferenceMap(
+        basis="synthetic named-assembly fiducial placement",
+        variants=(
+            PcbRequiredFittedReferenceVariant(
+                variant=VARIANT,
+                requirements=(
+                    PcbRequiredFittedReference(
+                        reference="FID1",
+                        footprint="Synthetic:Fiducial",
+                        basis="required on the back copper side in this assembly",
+                        expected_side="B.Cu",
+                    ),
+                ),
+            ),
+        ),
+    )
+    variant = PcbVariantPopulationSource(
+        variant=VARIANT,
+        netlist=netlist(components={"FID1": "Synthetic:Fiducial"}),
+        board_references=("FID1",),
+        fitted_board_references=("FID1",),
+    )
+    coverage = required_fitted_reference_coverage(
+        base,
+        board,
+        requirements,
+        variant_population=_variant_capture(variant),
+    )
+
+    (mismatch,) = coverage.required_fitted_reference_coverage.mismatches
+    (candidate,) = pcb_required_fitted_reference_candidates(coverage)
+    assert mismatch.violations == ("board_side_mismatch",)
+    assert (mismatch.expected_side, mismatch.observed_side) == ("B.Cu", "F.Cu")
+    assert candidate.evidence["expected_side"] == ("B.Cu",)
+    assert candidate.evidence["observed_side"] == ("F.Cu",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
 def test_named_variant_fitted_requirement_is_quiet_and_missing_exports_block() -> None:
     base = netlist(components={"U1": FOOTPRINT})
     board = snapshot("U1", footprint_by_reference={"U1": FOOTPRINT})

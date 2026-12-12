@@ -146,6 +146,58 @@ def test_matching_fitted_reference_is_a_quiet_control() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE)
+def test_project_required_board_side_mismatch_is_reported_for_exact_placement() -> None:
+    observed = netlist(components={"FID1": "Synthetic:Fiducial"})
+    board = snapshot(
+        "FID1",
+        footprint_by_reference={"FID1": "Synthetic:Fiducial"},
+    )
+    requirement = PcbRequiredFittedReference(
+        reference="FID1",
+        footprint="Synthetic:Fiducial",
+        basis="synthetic fiducial required on the back copper side",
+        expected_side="B.Cu",
+    )
+    requirements = PcbRequiredFittedReferenceMap(
+        basis="synthetic fiducial placement requirement",
+        requirements=(requirement,),
+    )
+
+    (mismatch,) = compare_required_fitted_references(requirements, observed, board)
+    (candidate,) = pcb_required_fitted_reference_candidates(
+        _coverage(observed, board, requirements)
+    )
+
+    assert mismatch.violations == ("board_side_mismatch",)
+    assert (mismatch.expected_side, mismatch.observed_side) == ("B.Cu", "F.Cu")
+    assert candidate.evidence["expected_side"] == ("B.Cu",)
+    assert candidate.evidence["observed_side"] == ("F.Cu",)
+    assert candidate.evidence["violations"] == ("board_side_mismatch",)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
+def test_project_required_board_side_match_is_a_quiet_control() -> None:
+    observed = netlist(components={"FID1": "Synthetic:Fiducial"})
+    board = snapshot(
+        "FID1",
+        footprint_by_reference={"FID1": "Synthetic:Fiducial"},
+    )
+    requirement = PcbRequiredFittedReference(
+        reference="FID1",
+        footprint="Synthetic:Fiducial",
+        basis="synthetic fiducial required on the front copper side",
+        expected_side="F.Cu",
+    )
+    requirements = PcbRequiredFittedReferenceMap(
+        basis="synthetic fiducial placement requirement",
+        requirements=(requirement,),
+    )
+
+    assert compare_required_fitted_references(requirements, observed, board) == ()
+    assert pcb_required_fitted_reference_candidates(_coverage(observed, board, requirements)) == ()
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE)
 @pytest.mark.parametrize(
     ("observed", "board", "expected"),
     (
@@ -223,7 +275,11 @@ def test_map_order_and_observation_order_do_not_change_results() -> None:
         "schema_version": requirements.schema_version,
         "basis": requirements.basis,
         "requirements": [
-            item.model_dump(mode="json")
+            {
+                key: value
+                for key, value in item.model_dump(mode="json").items()
+                if key != "expected_side"
+            }
             for item in sorted(
                 requirements.requirements, key=lambda item: item.reference.casefold()
             )
@@ -233,6 +289,20 @@ def test_map_order_and_observation_order_do_not_change_results() -> None:
         json.dumps(legacy_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
     assert required_fitted_reference_map_sha256(requirements) == expected_legacy_hash
+    side_map = PcbRequiredFittedReferenceMap(
+        basis="synthetic approved base assembly list",
+        requirements=(
+            PcbRequiredFittedReference(
+                reference="U1",
+                footprint=FOOTPRINT,
+                basis="must be fitted in the base assembly",
+                expected_side="B.Cu",
+            ),
+        ),
+    )
+    assert required_fitted_reference_map_sha256(side_map) != required_fitted_reference_map_sha256(
+        _requirement_map("U1")
+    )
     assert compare_required_fitted_references(requirements, observed, board) == (
         compare_required_fitted_references(reversed_requirements, observed, board)
     )

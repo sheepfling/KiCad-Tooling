@@ -154,6 +154,11 @@ def _compare_requirements(
                 violations.append("board_footprint_dnp")
             if footprint.footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if (
+                requirement.expected_side is not None
+                and footprint.side != requirement.expected_side
+            ):
+                violations.append("board_side_mismatch")
 
         if violations:
             mismatches.append(
@@ -167,6 +172,12 @@ def _compare_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=None if footprint is None else footprint.footprint,
+                    expected_side=requirement.expected_side,
+                    observed_side=(
+                        None
+                        if footprint is None or requirement.expected_side is None
+                        else footprint.side
+                    ),
                     schematic_dnp=None if component is None else key in schematic_dnp,
                     board_dnp=None if footprint is None else footprint.dnp,
                     violations=tuple(violations),
@@ -217,6 +228,11 @@ def _compare_variant_requirements(
             board_footprint = base_footprint.footprint
             if board_footprint.strip() != requirement.footprint:
                 violations.append("board_footprint_mismatch")
+            if (
+                requirement.expected_side is not None
+                and base_footprint.side != requirement.expected_side
+            ):
+                violations.append("board_side_mismatch")
             if key not in fitted_board_references:
                 violations.append("board_footprint_dnp")
         if violations:
@@ -232,6 +248,12 @@ def _compare_variant_requirements(
                     observed_part_id=None if component is None else component.part_id,
                     schematic_footprint=None if component is None else component.footprint,
                     board_footprint=board_footprint,
+                    expected_side=requirement.expected_side,
+                    observed_side=(
+                        None
+                        if base_footprint is None or requirement.expected_side is None
+                        else base_footprint.side
+                    ),
                     schematic_dnp=None if component is None else key in schematic_dnp,
                     board_dnp=(
                         None if key not in board_references else key not in fitted_board_references
@@ -267,7 +289,7 @@ def required_fitted_reference_map_sha256(requirements: PcbRequiredFittedReferenc
         "schema_version": requirements.schema_version,
         "basis": requirements.basis,
         "requirements": [
-            item.model_dump(mode="json")
+            _required_reference_payload(item)
             for item in sorted(
                 requirements.requirements, key=lambda item: item.reference.casefold()
             )
@@ -278,7 +300,7 @@ def required_fitted_reference_map_sha256(requirements: PcbRequiredFittedReferenc
             {
                 "variant": variant.variant,
                 "requirements": [
-                    item.model_dump(mode="json")
+                    _required_reference_payload(item)
                     for item in sorted(
                         variant.requirements,
                         key=lambda item: item.reference.casefold(),
@@ -289,6 +311,13 @@ def required_fitted_reference_map_sha256(requirements: PcbRequiredFittedReferenc
         ]
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
+
+
+def _required_reference_payload(requirement: PcbRequiredFittedReference) -> dict[str, object]:
+    payload = requirement.model_dump(mode="json")
+    if requirement.expected_side is None:
+        payload.pop("expected_side", None)
+    return payload
 
 
 def _unique_casefolded(items: Mapping[str, ValueT], *, error: str) -> dict[str, ValueT]:

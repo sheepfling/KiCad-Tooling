@@ -80,6 +80,7 @@ def test_component_inventory_findings_match_cli_and_mcp(
                 reference="U1",
                 footprint="Package_QFP:TQFP-48",
                 basis="required for synthetic parity check",
+                expected_side="B.Cu",
             ),
         ),
         variants=(
@@ -132,6 +133,7 @@ def test_component_inventory_findings_match_cli_and_mcp(
             PcbKeepoutCoverageReport(),
             PcbRfModuleAntennaCoverageReport(),
             PcbTouchPadClearanceCoverageReport(),
+            (),
             PcbComponentInventoryCoverageReport(
                 status="COMPLETE",
                 mode="review",
@@ -238,9 +240,11 @@ def test_component_inventory_findings_match_cli_and_mcp(
                             expected_footprint="Package_QFP:TQFP-48",
                             schematic_footprint="Package_QFP:TQFP-48",
                             board_footprint="Package_QFP:TQFP-48",
+                            expected_side="B.Cu",
+                            observed_side="F.Cu",
                             schematic_dnp=False,
                             board_dnp=True,
-                            violations=("board_footprint_dnp",),
+                            violations=("board_footprint_dnp", "board_side_mismatch"),
                         ),
                         PcbRequiredFittedReferenceMismatch(
                             reference="U6",
@@ -343,7 +347,12 @@ def test_component_inventory_findings_match_cli_and_mcp(
         if item.rule_id == REQUIRED_FITTED_RULE and not item.evidence.get("variant")
     )
     assert required_finding.subject == "U1: required fitted component does not match source"
-    assert required_finding.evidence["violations"] == ("board_footprint_dnp",)
+    assert required_finding.evidence["violations"] == (
+        "board_footprint_dnp",
+        "board_side_mismatch",
+    )
+    assert required_finding.evidence["expected_side"] == ("B.Cu",)
+    assert required_finding.evidence["observed_side"] == ("F.Cu",)
     (variant_required_finding,) = tuple(
         item
         for item in mcp_report.findings

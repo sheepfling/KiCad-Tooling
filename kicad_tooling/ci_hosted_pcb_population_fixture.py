@@ -61,6 +61,8 @@ def pcb_population_mismatch_fixture_lane(
     observed_outcomes: dict[str, tuple[str, ...]] = {}
     required_outcomes: dict[str, tuple[str, ...]] = {}
     required_violations: dict[str, tuple[str, ...]] = {}
+    side_fault_violations: tuple[str, ...] = ()
+    side_fault_observed_side: str | None = None
     source_hashes: dict[str, str] = {}
     repeats_stable = True
 
@@ -175,6 +177,7 @@ def pcb_population_mismatch_fixture_lane(
                     reference="U1",
                     footprint="Synthetic:Probe_Module",
                     basis="U1 must be fitted for this native fixture",
+                    expected_side="F.Cu",
                 ),
             ),
         )
@@ -209,6 +212,51 @@ def pcb_population_mismatch_fixture_lane(
             required_violations[case] = required_findings[0].evidence["violations"]
         else:
             required_violations[case] = ()
+
+        if case == "both-fitted":
+            wrong_side_requirement = required_map.requirements[0].model_copy(
+                update={"expected_side": "B.Cu"}
+            )
+            wrong_side_map = required_map.model_copy(
+                update={"requirements": (wrong_side_requirement,)}
+            )
+            wrong_side_coverage = evaluate_native_component_inventory_coverage(
+                retained_netlist,
+                retained_snapshot,
+                mode="off",
+                netlist_sha256=retained_netlist_hash,
+                board_path=board.relative_to(context.root).as_posix(),
+                board_sha256=board_hash,
+                snapshot_path=retained_snapshot_path.relative_to(context.root).as_posix(),
+                snapshot_sha256=digest(retained_snapshot_path),
+                probe_sha256=retained_snapshot.probe_sha256,
+                required_fitted_reference_map=wrong_side_map,
+                required_fitted_reference_mode="block",
+            )
+            wrong_side_report = evaluate(
+                coach.project_id,
+                coach,
+                DesignLintPolicy(pcb_required_fitted_reference_map=wrong_side_map),
+                pcb_component_inventory_coverage=wrong_side_coverage,
+            )
+            wrong_side_findings = tuple(
+                item
+                for item in wrong_side_report.findings
+                if item.rule_id == "pcb.required_fitted_reference"
+            )
+            if len(wrong_side_findings) != 1:
+                raise ValueError(
+                    "Native wrong-side requirement did not produce exactly one finding"
+                )
+            side_fault_violations = wrong_side_findings[0].evidence["violations"]
+            side_fault_observed_side = wrong_side_findings[0].evidence["observed_side"][0]
+            if (
+                side_fault_violations != ("board_side_mismatch",)
+                or side_fault_observed_side != "F.Cu"
+            ):
+                raise ValueError(
+                    "Native PCB side requirement did not report the exact B.Cu/F.Cu mismatch"
+                )
 
     expected_required_outcomes = {
         "board-only-dnp": ("U1",),
@@ -246,6 +294,10 @@ def pcb_population_mismatch_fixture_lane(
         both_dnp_violations=",".join(required_violations["both-dnp"]),
         both_fitted_violations=",".join(required_violations["both-fitted"]),
         consistency_rule_both_dnp_mismatches=",".join(observed_outcomes["both-dnp"]),
+        side_fault_violations=",".join(side_fault_violations),
+        side_control_violations=",".join(required_violations["both-fitted"]),
+        side_fault_expected_side="B.Cu",
+        side_fault_observed_side=side_fault_observed_side or "unavailable",
         native_evidence_repeated=str(repeats_stable).lower(),
         source_hashes=json.dumps(source_hashes, sort_keys=True),
     )

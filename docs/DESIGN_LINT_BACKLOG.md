@@ -22709,6 +22709,31 @@ acceptance threads while new lint features proceed:
   rehearsal against a separate public project. Package and preview jobs were
   skipped under prerelease policy. No proprietary project input was used.
 
+#### LINT-417 — Compare project-required PCB side placement
+
+- **Status:** Implemented as an extension to `pcb.required_fitted_reference`.
+  Project-authored reference entries may now require exact `F.Cu` or `B.Cu`
+  placement, checked against the source-bound native footprint snapshot.
+- **Cohort signal:** kicad-happy FD-001 asks for at least three fiducials on
+  each SMD-populated side. That threshold is useful as a review question, not a
+  universal requirement. This extension preserves the independently approved
+  references and sides a project actually requires and does not infer a count.
+- **Fault and control:** A synthetic FID1 requirement for `B.Cu` against an
+  exact native `F.Cu` placement reports `board_side_mismatch`; a matching
+  `F.Cu` requirement stays quiet. A named-variant case uses the captured base
+  board placement, since KiCad assembly variants describe population on the
+  same physical board. CLI/MCP parity carries both expected and observed side.
+- **Boundary:** The requirement remains project-authored and is source-bound to
+  the same map, schematic, native PCB snapshot, exact KiCad version, image, and
+  probe receipts as the existing rule. It does not infer fiducial identity,
+  required quantity, board assembly process, or manufacturing acceptance.
+- **Verification:** Run the `pcb.required_fitted_reference` selector in
+  `tests/test_pcb_required_fitted_reference.py`,
+  `tests/test_pcb_required_fitted_reference_variants.py`, and
+  `tests/test_pcb_component_inventory_mcp_parity.py`. Run
+  `tests/test_pcb_component_inventory_native_fixture_lane.py` with
+  `KICAD_RUN_NATIVE_PCB_FIXTURES=1` for digest-pinned KiCad 10.0.0 and 10.0.5.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

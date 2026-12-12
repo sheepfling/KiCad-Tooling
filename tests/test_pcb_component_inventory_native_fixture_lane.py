@@ -101,6 +101,10 @@ def test_native_component_inventory_fault_and_control_are_source_bound(
     assert required["both_dnp_violations"] == "schematic_component_dnp,board_footprint_dnp"
     assert required["both_fitted_violations"] == ""
     assert required["consistency_rule_both_dnp_mismatches"] == ""
+    assert required["side_fault_violations"] == "board_side_mismatch"
+    assert required["side_control_violations"] == ""
+    assert required["side_fault_expected_side"] == "B.Cu"
+    assert required["side_fault_observed_side"] == "F.Cu"
     assert required["native_evidence_repeated"] == "true"
     required_hashes = json.loads(required["source_hashes"])
     assert set(required_hashes) == set(source_hashes)

@@ -2554,6 +2554,25 @@ reachable from a synthetic fault case, and every named fixture still exists and
 runs. `synthetic_validated` means regression-tested against authored fixtures;
 it does not claim field validation or effectiveness against private boards.
 
+### Source review: kicad-happy fiducial presence (2026-12-11)
+
+- **Source:** The current kicad-happy [assembly and DFM checks][happy-assembly-checks]
+  describe FD-001 as at least three fiducials per SMD-populated side. This was
+  documentation review only; the analyzer was not installed or run.
+- **Local comparison:** Existing `pcb.required_fitted_reference` can require
+  exact fitted identities but did not compare native footprint side. Its
+  project-authored map now accepts optional `expected_side` (`F.Cu` or
+  `B.Cu`) and reports a source-bound mismatch when the native placement differs.
+- **Disposition:** Reuse the cohort idea as explicit placement evidence, not
+  as a fixed count. The requirement owner decides which exact fiducials are
+  required on which sides. No cohort code, report, board, source project, or
+  project expectation was copied. Synthetic fault/control, CLI/MCP parity,
+  and exact-version Docker cases cover the local extension.
+- **Limit:** This does not estimate how many fiducials a fabricator or
+  assembly line needs, whether a board side uses SMD, fiducial geometry, panel
+  placement, or manufacturing acceptance. Reviewer effort and field precision
+  remain unmeasured.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
@@ -2576,6 +2595,7 @@ it does not claim field validation or effectiveness against private boards.
 [happy-v232-commit]: https://github.com/aklofas/kicad-happy/commit/2fd9aa0fe2d620f36627d9221e8b1393987ae38e
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
 [happy-v302-release]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
+[happy-assembly-checks]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/SKILL.md#pcb-rich-format-and-assembly-checks
 [usb2-hub-license]: <https://github.com/brainsmoke/usb2_hub/blob/a6288e2ffc4866b52eb5f64b998376bd619a7674/LICENSE>
 [usb2-hub-revision]: https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674
 [stickhub-license]: https://github.com/rbtsco/StickHub/blob/5f369a785bedc4b1d3b99222c841ac684e04f016/LICENSE.md
