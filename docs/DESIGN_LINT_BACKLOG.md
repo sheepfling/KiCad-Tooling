@@ -23261,6 +23261,11 @@ acceptance threads while new lint features proceed:
   failure is caused by the pre-existing uncommitted `mcp_workflow.py` edit at
   503 lines (the committed file is 495 lines). That unrelated edit remains
   unstaged.
+  Hosted prerelease acceptance passed on tag `v0.5.3rc1225` (run
+  `48951463153`, commit `e4e79ee169d42cbd1a6b51d46c58035214708d07`), including
+  the scoped lint gate and installed-wheel check against the separate public
+  template checkout. Package and preview jobs were skipped under prerelease
+  policy.
 
 ## Completion and release gate
 
