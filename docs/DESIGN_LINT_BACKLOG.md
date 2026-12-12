@@ -23942,6 +23942,43 @@ acceptance threads while new lint features proceed:
     -m 'design_lint and native_kicad'
   ```
 
+#### LINT-444 — Bind SPI and serial voltage reviews to one exact scan
+
+- **Priority and status:** P1 source-evidence hardening for the existing
+  default-REVIEW `bus.spi_peer_voltage_review` and
+  `bus.serial_peer_voltage_review` heuristics. Detection, policy, and report
+  fields do not change.
+- **Gap and change:** A finding retained its derived peer review and voltage-map
+  context without retaining the normalized netlist scan that produced it. The
+  typed evidence now captures the exact netlist, authored-map scope, and scan;
+  it checks the scan against those current inputs once, then requires every
+  projected peer to belong to that captured scan. Mutation after capture and a
+  scan supplied with different source inputs are rejected.
+- **Fault and controls:** Tooling-owned synthetic tests reject a scan paired
+  with another source, a peer borrowed from the other protocol, and projection
+  after the source netlist changes. Current SPI and serial findings retain the
+  existing output fields. Same-voltage controls stay quiet, and reversing net
+  mapping order preserves scan and projection results.
+- **Evidence boundary:** This does not interpret voltage labels as electrical
+  limits or change REVIEW policy. The rule's exact KiCad 10 export and parser
+  boundary remains in the existing digest-pinned synthetic fault/control lane.
+  No project source or external example was added.
+- **Focused selection:** Source and owner regressions run with
+  `python -I -m pytest -q tests/test_digital_peer_voltage_candidate_evidence.py
+  tests/test_design_lint_architecture_digital_peer_voltage_candidate_evidence.py
+  -m 'design_lint and interface_lint and evidence_lint'`. The SPI and serial
+  end-to-end suites remain separately selectable by file and marker.
+- **Local verification (2026-12-12):** The focused source, architecture,
+  SPI/serial integration, catalog-fixture, reachability, selector, and marker
+  suites passed 84 tests. CLI/MCP SPI and serial parity passed 4 tests. Strict
+  Pyright reported 0 errors; Ruff format, Ruff check, rumdl, and
+  `git diff --check` passed. The source-evidence owner is 153 lines; its
+  candidate adapter is 62 lines.
+- **Exact-native verification (2026-12-12):** Four SPI and serial voltage
+  fault/control assertions passed against the digest-pinned KiCad 10.0.0 and
+  10.0.5 images. The annotated-tag scope preflight accepted the focused
+  interface-lint paths.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

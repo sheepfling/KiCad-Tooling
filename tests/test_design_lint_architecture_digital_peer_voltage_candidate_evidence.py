@@ -34,6 +34,14 @@ def test_digital_peer_voltage_evidence_has_a_shared_small_owner() -> None:
         isinstance(node, ast.ClassDef) and node.name == "DigitalPeerVoltageCandidate"
         for node in owner_tree.body
     )
+    assert any(
+        isinstance(node, ast.ClassDef) and node.name == "DigitalPeerVoltageScanEvidence"
+        for node in owner_tree.body
+    )
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == "capture_digital_peer_voltage_scan"
+        for node in owner_tree.body
+    )
 
 
 @pytest.mark.parametrize(
@@ -79,4 +87,38 @@ def test_peer_voltage_adapters_route_each_review_through_typed_evidence(
     )
     assert not any(
         isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(adapter)
+    )
+
+
+def test_peer_voltage_adapter_binds_one_scan_to_observed_netlist_and_scope() -> None:
+    path = HWREPO / "design_lint_digital_peer_voltage_candidates.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=path.name)
+    adapter = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "digital_peer_voltage_candidates"
+    )
+    capture_calls = [
+        node
+        for node in ast.walk(adapter)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "capture_digital_peer_voltage_scan"
+    ]
+
+    assert len(capture_calls) == 1
+    assert len(capture_calls[0].args) == 3
+    finding_calls = [
+        node
+        for node in ast.walk(adapter)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "DigitalPeerVoltageFindingEvidence"
+    ]
+    assert len(finding_calls) == 2
+    assert all(
+        len(call.args) == 2
+        and isinstance(call.args[0], ast.Name)
+        and call.args[0].id == "scan_evidence"
+        for call in finding_calls
     )

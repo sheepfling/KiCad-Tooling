@@ -10455,7 +10455,8 @@
       ],
       "fault_fixtures": [
         "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_requires_unambiguous_native_evidence",
-        "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links"
+        "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_scan_capture_rejects_a_scan_from_different_native_inputs"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_suppresses_ineligible_controls",
@@ -10463,16 +10464,21 @@
         "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_suppresses_translator_separated_paths",
         "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links",
         "tests.test_design_lint_peer_voltage.test_peer_voltage_coverage_excludes_header_only_spi_and_uart_endpoints",
-        "tests.test_design_lint_peer_voltage.test_gpio_to_regulator_enable_is_outside_protocol_peer_voltage_rules"
+        "tests.test_design_lint_peer_voltage.test_gpio_to_regulator_enable_is_outside_protocol_peer_voltage_rules",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_digital_peer_voltage_projection_retains_current_sources_and_wire_fields",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_same_voltage_source_is_a_quiet_valid_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_peer_voltage.test_spi_peer_voltage_prompt_is_stable_and_project_configurable",
-        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic"
+        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_source_scan_is_stable_under_net_mapping_order",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_projection_rejects_netlist_mutated_after_scan_capture"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/digital_peer_voltage_scan.py#unmapped_spi_peer_voltage_reviews",
-        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates",
+        "kicad_tooling/hwrepo/design_lint_digital_peer_voltage_candidate_evidence.py#capture_digital_peer_voltage_scan"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/digital_peer_voltage_scan.py#unmapped_spi_peer_voltage_reviews"
@@ -10495,22 +10501,28 @@
       ],
       "fault_fixtures": [
         "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_requires_matching_role_and_unambiguous_native_evidence",
-        "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links"
+        "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_scan_capture_rejects_a_scan_from_different_native_inputs"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_suppresses_ineligible_controls",
         "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_suppresses_only_exact_fully_mapped_links",
         "tests.test_design_lint_peer_voltage.test_peer_voltage_coverage_excludes_header_only_spi_and_uart_endpoints",
-        "tests.test_design_lint_peer_voltage.test_gpio_to_regulator_enable_is_outside_protocol_peer_voltage_rules"
+        "tests.test_design_lint_peer_voltage.test_gpio_to_regulator_enable_is_outside_protocol_peer_voltage_rules",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_digital_peer_voltage_projection_retains_current_sources_and_wire_fields",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_same_voltage_source_is_a_quiet_valid_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_serial_peer_voltage.test_serial_peer_voltage_prompt_is_stable_and_project_configurable",
-        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic"
+        "tests.test_design_lint_determinism_interfaces.test_interface_reports_remain_deterministic",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_source_scan_is_stable_under_net_mapping_order",
+        "tests.test_digital_peer_voltage_candidate_evidence.test_projection_rejects_netlist_mutated_after_scan_capture"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/digital_peer_voltage_scan.py#unmapped_serial_peer_voltage_reviews",
-        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates",
+        "kicad_tooling/hwrepo/design_lint_digital_peer_voltage_candidate_evidence.py#capture_digital_peer_voltage_scan"
       ],
       "theme": "interfaces",
       "implementation_owner": "kicad_tooling/hwrepo/digital_peer_voltage_scan.py#unmapped_serial_peer_voltage_reviews"

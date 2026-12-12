@@ -89,7 +89,7 @@ def scan_peer_candidates(inputs: PeerCandidateScanInputs) -> tuple[Candidate, ..
             reviewed_connector_references,
         ),
         *spi_participant_candidates(observed, spi_scope),
-        *digital_peer_voltage_candidates(peer_voltage_scope, peer_voltage_scan),
+        *digital_peer_voltage_candidates(observed, peer_voltage_scope, peer_voltage_scan),
         *gpio_to_control_input_voltage_candidates(
             observed,
             peer_voltage_scope.analysis,
