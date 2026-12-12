@@ -23267,6 +23267,46 @@ acceptance threads while new lint features proceed:
   template checkout. Package and preview jobs were skipped under prerelease
   policy.
 
+#### LINT-431 — Carry an open generic component power input through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `component.unconnected_power_input` heuristic. Its predicate
+  and policy remain unchanged.
+- **Gap and change:** Direct synthetic and exact-version native fault/control
+  tests existed, but this single-pin case had no focused proof that the finding
+  reaches both `verify` and `check-all`. Add a gate pair using digest-bound,
+  synthetic native-netlist-shaped evidence and an otherwise empty connectivity
+  contract.
+- **Fault and control:** A fitted non-connector U1 has a complete two-pin
+  inventory and an unassigned generic pin 1 with native `power_in` type. The
+  control assigns pin 1 to one net. Only the fault produces the rule finding;
+  the control stays quiet for this rule.
+- **Evidence boundary:** The gate injects a serialized tooling-owned netlist
+  into a disposable public-template checkout; it does not claim that KiCad
+  exported the evidence or that ERC/PCB copper is correct. The separate exact
+  native fixture lane validates the synthetic schematic exports on KiCad
+  10.0.0 and 10.0.5. Generic `power_in` metadata does not identify positive
+  supply versus reference or prove the pin must be connected. The finding
+  remains REVIEW, and an intentional open still needs an exact project
+  disposition or ignore.
+- **Selection:**
+
+  ```sh
+  KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout \
+    .venv/bin/python -I -m pytest -q \
+    tests/test_verify_component_unconnected_power_input.py \
+    -m 'design_lint and component_lint and power_lint and design_lint_rule(rule_id="component.unconnected_power_input")'
+  ```
+
+- **Verification (local, 2026-12-12):** The focused verify/check-all fault and
+  control pair passed (2 tests) against the separate public template at
+  `build/acceptance-template`. The full rule-scoped selector passed (15 tests,
+  8,283 deselected), including the exact-version Docker lane. That lane passed
+  the synthetic schematic fault/control cases on KiCad 10.0.0 and 10.0.5
+  (2 tests). Catalog, marker, architecture, and direct component-power tests
+  passed (344 tests). Ruff check/format, Rumdl, and `git diff --check` passed.
+  Hosted acceptance is recorded after this gate is tagged.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
