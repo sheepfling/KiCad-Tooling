@@ -239,7 +239,7 @@ def synthetic_connector_validation(
 
 
 def connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> DesignLintPolicy:
-    """Disable unrelated PCB evidence while retaining connector lint coverage."""
+    """Disable unrelated lint evidence while retaining connector lint coverage."""
     return DesignLintPolicy(
         ignores=ignores,
         rules=(
@@ -263,12 +263,22 @@ def connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> Desi
                 mode="off",
                 reason="Synthetic connector-verification tests have no native PCB snapshot",
             ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_value_property_conflict",
+                mode="off",
+                reason="Synthetic connector-verification tests isolate connector findings",
+            ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_footprint_property_conflict",
+                mode="off",
+                reason="Synthetic connector-verification tests isolate connector findings",
+            ),
         ),
     )
 
 
 def create_connector_lint_project(path: Path) -> Path:
-    """Create a public-template test checkout with unrelated PCB rules isolated."""
+    """Create a public-template test checkout with unrelated lint rules isolated."""
     root = create_reference_project(path)
     contract_path = root / "examples/projects/controller/tests/contract.json"
     contract = read_model(contract_path, ProjectTestContract)

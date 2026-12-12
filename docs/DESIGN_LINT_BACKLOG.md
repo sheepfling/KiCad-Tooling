@@ -22646,7 +22646,9 @@ acceptance threads while new lint features proceed:
   The control assigns all eight pins to one common synthetic net and leaves the
   two rule findings quiet. Both verify/CI reports still show connector coverage
   as `UNDECLARED` under the intentionally empty contract; the review cues do
-  not declare that separate grounds must be joined.
+  not declare that separate grounds must be joined. The synthetic connector
+  policy also turns off unrelated schematic duplicate-property checks from the
+  copied public template so this gate stays focused on its two selected rules.
 - **Evidence boundary:** These project-gate regressions inject synthetic native
   netlist evidence and make no KiCad-version claim. The existing DB9 and mixed
   USB/serial return fixture lanes remain source-bound and digest-pinned. No
@@ -22676,6 +22678,16 @@ acceptance threads while new lint features proceed:
   installed-wheel rehearsal against a separate public project checkout.
   Package and preview jobs were skipped under prerelease policy. No
   proprietary project input was used.
+- **Revalidation after catalog growth (2026-12-11):** The digest-pinned Docker
+  DB9 split/common-return pair and mixed USB/serial return lane passed on both
+  supported KiCad versions (4 tests). The verify/CI DB9 fault/control selector
+  passed (2 tests), the focused split-return and selector checks passed (5
+  tests), and the complete connector verify module passed (8 tests). This
+  rerun exposed and then isolated unrelated schematic duplicate-property
+  prompts produced by the public template fixture. Ruff check and formatting
+  passed for the shared connector test support. The Docker results use only
+  tooling-owned synthetic schematics; the verify fixtures copy the separate
+  public template into disposable temporary checkouts.
 
 #### LINT-416 — Carry named connector power-output divergence through verify and CI
 
