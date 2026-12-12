@@ -23673,7 +23673,10 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.0 and 10.0.5. The exact scoped prerelease selection passed 21
   tests with 34 deselected. Ruff check and format, rule-selector collection,
   tag-scope preflight, and `git diff --check` passed. Hosted acceptance is
-  pending.
+  passed on `v0.5.3rc1240` (run `48975855671`), including scoped test
+  selection and installed-wheel verification against a separate public
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy.
 
   ```sh
   KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES=1 \
