@@ -23,11 +23,43 @@ pytestmark = [
 
 NAMED_POWER_OUTPUT_OPEN_RULE_ID = "connector.peer_power_output_open_assignment"
 NAMED_POWER_OUTPUT_ALL_OPEN_RULE_ID = "connector.peer_power_output_named_all_open"
+NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID = "connector.peer_power_output_named_assignment_divergence"
 
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
     return create_peer_power_pin_lint_project(tmp_path / "repository")
+
+
+def _assert_named_power_output_divergence_report(
+    report: DesignLintReport,
+    *,
+    fault: bool,
+) -> None:
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    findings = tuple(
+        item for item in report.findings if item.rule_id == NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID
+    )
+    if not fault:
+        assert findings == ()
+        return
+
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
+    assert finding.subject == (
+        "PART_ID SYNTHETIC-POWER-OUTPUT-PEER pin 1 (BIAS_OUT): "
+        "named connector power-output peer assignments diverge"
+    )
+    assert finding.evidence["J1.1"] == ("SYNTHETIC_RAIL_A",)
+    assert finding.evidence["J2.1"] == ("SYNTHETIC_RAIL_B",)
+    assert finding.evidence["distinct_net_assignments"] == (
+        "J1.1=SYNTHETIC_RAIL_A",
+        "J2.1=SYNTHETIC_RAIL_B",
+    )
+    assert "do not establish that the nets should be joined" in finding.message
 
 
 def _assert_named_power_output_alias_open_report(
@@ -114,6 +146,65 @@ def test_named_power_output_open_alias_reaches_verify_and_ci(synthetic_project: 
     report = read_model(output / "design-lint.json", DesignLintReport)
     assert report.status == "REVIEW"
     _assert_named_power_output_alias_open_report(report, fault=True)
+
+
+@pytest.mark.design_lint_rule(rule_id=NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID)
+def test_named_power_output_alias_divergence_reaches_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    result = verify_peer_power_pin_evidence(
+        synthetic_project,
+        scenario="connector-named-output-divergence",
+        fault=True,
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    assert result.design_lint.status == "REVIEW"
+    _assert_named_power_output_divergence_report(result.design_lint, fault=True)
+
+    ci = check_ci_with_peer_power_pin_evidence(
+        synthetic_project,
+        "connector-named-power-output-divergence-fault",
+        scenario="connector-named-output-divergence",
+        fault=True,
+    )
+    assert ci.status == "FAIL"
+    output = synthetic_project / "build/connector-named-power-output-divergence-fault/controller"
+    summary = read_model(output / "summary.json", ValidationSummary)
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(output / "design-lint.json", DesignLintReport)
+    assert report.status == "REVIEW"
+    _assert_named_power_output_divergence_report(report, fault=True)
+
+
+@pytest.mark.design_lint_rule(rule_id=NAMED_POWER_OUTPUT_DIVERGENCE_RULE_ID)
+def test_common_named_power_output_alias_assignment_control_stays_quiet_in_verify_and_ci(
+    synthetic_project: Path,
+) -> None:
+    result = verify_peer_power_pin_evidence(
+        synthetic_project,
+        scenario="connector-named-output-divergence",
+        fault=False,
+    )
+
+    assert result.status == "FAIL", result.error
+    assert result.design_lint is not None
+    _assert_named_power_output_divergence_report(result.design_lint, fault=False)
+
+    ci = check_ci_with_peer_power_pin_evidence(
+        synthetic_project,
+        "connector-named-power-output-divergence-control",
+        scenario="connector-named-output-divergence",
+        fault=False,
+    )
+    assert ci.status == "FAIL"
+    output = synthetic_project / "build/connector-named-power-output-divergence-control/controller"
+    summary = read_model(output / "summary.json", ValidationSummary)
+    assert summary.checks["design_lint"].status == "FAIL"
+    report = read_model(output / "design-lint.json", DesignLintReport)
+    assert report.status == "REVIEW"
+    _assert_named_power_output_divergence_report(report, fault=False)
 
 
 @pytest.mark.design_lint_rule(rule_id=NAMED_POWER_OUTPUT_ALL_OPEN_RULE_ID)

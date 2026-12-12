@@ -22660,6 +22660,47 @@ acceptance threads while new lint features proceed:
   Package and preview jobs were skipped under prerelease policy. No
   proprietary project input was used.
 
+#### LINT-416 — Carry named connector power-output divergence through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  default-`REVIEW` `connector.peer_power_output_named_assignment_divergence`
+  heuristic. Its predicate and policy are unchanged.
+- **Gap and change:** The rule had direct synthetic, CLI/MCP parity, and native
+  fault/control coverage, but no project-gate regression proving its finding
+  survives `verify` and `check_all`. Add a deterministic synthetic peer-power
+  scenario and exercise both gates.
+- **Fault and control:** Two synthetic connector aliases share a nonempty
+  `PART_ID`, matching value and footprint, complete identical pin inventories,
+  and explicit matching `BIAS_OUT` / `power_out` metadata. The fault assigns
+  their target pins to separate synthetic nets and produces one REVIEW
+  finding. The control assigns both to one net and leaves this rule quiet.
+  Alias metadata and distinct assignments prompt review; they do not prove the
+  nets should be joined.
+- **Evidence boundary:** Verify/CI tests inject deterministic synthetic
+  netlist evidence and make no KiCad-version claim. The existing digest-pinned
+  native fixture lane checks the fault/control and related open cases on
+  KiCad 10.0.0 and 10.0.5. Neither lane establishes PCB copper continuity or
+  connector population. No proprietary project source or fixture is included.
+- **Selection:** Point `KICAD_TEMPLATE_ROOT` at a separate public template
+  checkout and run the gate pair and native lane:
+
+  ```sh
+  export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  .venv/bin/python -I -m pytest -q \
+    tests/test_verify_connector_named_power_output_lint.py -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.peer_power_output_named_assignment_divergence")'
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+    tests/test_connector_named_power_output_native_fixture_lane.py \
+    -m 'design_lint and connector_lint and power_lint and native_kicad'
+  ```
+
+  A tag declaring this lint rule also enables its required
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES` lane.
+- **Verification (local, 2026-12-12):** Verify/CI fault-control passed (2
+  tests); direct-rule and CLI/MCP parity passed (6 tests); architecture,
+  selector, and native-registry checks passed (18 tests); digest-pinned Docker
+  fault/control fixture runs passed on KiCad 10.0.0 and 10.0.5 (2 tests).
+  Hosted tag acceptance is pending. No proprietary project input was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
