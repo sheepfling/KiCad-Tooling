@@ -24105,6 +24105,44 @@ acceptance threads while new lint features proceed:
   against a separate public project checkout. No private project source or
   fixture was read or stored.
 
+#### LINT-448 — Match duplicate standard property names case-insensitively
+
+- **Priority and status:** P2 extension to the active Value and Footprint
+  duplicate-property REVIEW rules. No new rule IDs or default policy are
+  introduced.
+- **Cohort input:** The public
+  [kicad-happy v3.0.2 changelog][happy-v302-release] states that KiCad treats
+  standard property names case-insensitively and later duplicates override
+  earlier ones. We checked the local source-only rules against that behavior;
+  the extension is limited to the existing Value and Footprint checks.
+- **Change:** The source predicate case-folds standard property names while
+  keeping property text comparison exact and source order intact. Conflicting
+  duplicates still produce REVIEW, with exact native-netlist evidence showing
+  the value KiCad selected for that export. Per-project mode and exact-fingerprint
+  ignore behavior remain unchanged.
+- **Fixtures and native evidence:** Synthetic lowercase-name fault and
+  identical-text control cases cover both properties. The exact-version native
+  fixture mutates tooling-owned schematics, exports each twice, and checks that
+  the candidate retains the selected Value or Footprint. Digest-pinned Docker
+  runs passed 4 tests on KiCad 10.0.5 and 4 on KiCad 10.0.6. No cohort code,
+  external project, or proprietary source is copied.
+- **Focused tests:** Two per-rule pytest selectors passed 2 tests each.
+- **Regression tests:** Owner, catalog, reachability, and marker slice passed
+  20 tests with 13 deselected.
+- **Static checks:** Ruff and strict Pyright passed for the changed files.
+
+  ```sh
+  python -I -m pytest -q tests/test_schematic_property_casefold.py \
+    -m 'design_lint and schematic_lint and design_lint_rule(rule_id="schematic.duplicate_value_property_conflict")'
+  python -I -m pytest -q tests/test_schematic_property_casefold.py \
+    -m 'design_lint and schematic_lint and design_lint_rule(rule_id="schematic.duplicate_footprint_property_conflict")'
+  ```
+
+- **Boundary:** This does not inspect other standard properties, determine
+  which duplicate text was intended, normalize property values, or prove that
+  the selected footprint or component value is correct. Native export confirms
+  deterministic selection for these synthetic cases only.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

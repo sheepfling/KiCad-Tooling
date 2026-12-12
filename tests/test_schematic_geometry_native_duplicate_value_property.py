@@ -1,8 +1,9 @@
-"""Exact-version native acceptance for duplicate Value-property fixtures."""
+"""Exact-version native acceptance for duplicate standard-property fixtures."""
 
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
@@ -11,11 +12,13 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId
 from kicad_tooling.hwrepo.design_lint_schematic_property_candidates import (
     schematic_duplicate_footprint_property_candidates,
     schematic_duplicate_value_property_candidates,
 )
 from kicad_tooling.hwrepo.native_report_parsing import read_netlist
+from kicad_tooling.hwrepo.netlist_contract_models import NetlistContract
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -23,7 +26,10 @@ pytestmark = [
     pytest.mark.evidence_lint,
     pytest.mark.native_kicad,
     pytest.mark.slow,
-    pytest.mark.usefixtures("native_schematic_geometry_lane_enabled"),
+    pytest.mark.skipif(
+        os.environ.get("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY") != "1",
+        reason="set KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY=1 for native geometry tests",
+    ),
 ]
 
 _FIXTURES = Path(__file__).parents[1] / "tests/fixtures/design_lint/duplicate-value-property"
@@ -106,7 +112,7 @@ def test_footprint_conflict_and_control_open_in_exact_native_kicad(
     for name in ("fault", "control"):
         schematic = tmp_path / f"footprint-{name}.kicad_sch"
         shutil.copyfile(_FOOTPRINT_FIXTURES / f"{name}.kicad_sch", schematic)
-        reports = []
+        reports: list[NetlistContract] = []
         for repetition in range(2):
             netlist = tmp_path / f"footprint-{name}-{repetition}.xml"
             result = subprocess.run(
@@ -166,3 +172,126 @@ def test_footprint_conflict_and_control_open_in_exact_native_kicad(
         "fault": "Synthetic:Alternate_Module",
         "control": "Synthetic:Probe_Module",
     }
+
+
+@pytest.mark.parametrize(
+    (
+        "property_name",
+        "fixture_directory",
+        "alternate_text",
+        "rule_id",
+        "property_text_key",
+        "native_property_key",
+        "native_matches_key",
+    ),
+    (
+        pytest.param(
+            "Value",
+            _FIXTURES,
+            "Conflicting alternate value",
+            "schematic.duplicate_value_property_conflict",
+            "value_property_texts",
+            "native_netlist_value",
+            "native_value_matches_last_property",
+            id="value",
+        ),
+        pytest.param(
+            "Footprint",
+            _FOOTPRINT_FIXTURES,
+            "Synthetic:Alternate_Module",
+            "schematic.duplicate_footprint_property_conflict",
+            "footprint_property_texts",
+            "native_netlist_footprint",
+            "native_footprint_matches_last_property",
+            id="footprint",
+        ),
+    ),
+)
+def test_case_variant_property_name_is_bound_to_repeated_native_export(
+    native_schematic_geometry_toolchain: tuple[Path, str],
+    tmp_path: Path,
+    property_name: str,
+    fixture_directory: Path,
+    alternate_text: str,
+    rule_id: DesignLintRuleId,
+    property_text_key: str,
+    native_property_key: str,
+    native_matches_key: str,
+) -> None:
+    cli, version = native_schematic_geometry_toolchain
+    assert version in {"10.0.5", "10.0.6"}
+    fixture = fixture_directory / "fault.kicad_sch"
+    original = fixture.read_bytes()
+    exact = f'(property "{property_name}" "{alternate_text}"'.encode()
+    variant = f'(property "{property_name.lower()}" "{alternate_text}"'.encode()
+    assert original.count(exact) == 1
+    source = original.replace(exact, variant, 1)
+
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    schematic = source_root / "fault.kicad_sch"
+    schematic.write_bytes(source)
+    relative_source = schematic.relative_to(tmp_path).as_posix()
+    source_sha256 = hashlib.sha256(source).hexdigest()
+    netlist_paths = (tmp_path / "first.xml", tmp_path / "second.xml")
+    reports: list[NetlistContract] = []
+    exported_properties: list[str] = []
+    for netlist in netlist_paths:
+        result = subprocess.run(
+            (
+                str(cli),
+                "sch",
+                "export",
+                "netlist",
+                "--format",
+                "kicadxml",
+                "--output",
+                str(netlist),
+                str(schematic),
+            ),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr or result.stdout
+        reports.append(read_netlist(netlist))
+        component = ET.parse(netlist).getroot().find("./components/comp")
+        assert component is not None
+        tag = "value" if property_name == "Value" else "footprint"
+        exported_properties.append(component.findtext(tag, default=""))
+
+    assert reports[0] == reports[1]
+    assert exported_properties == [alternate_text, alternate_text]
+    rule = rule_catalog(rule_id=rule_id).rules[0]
+    project_name = "fault" if property_name == "Value" else "footprint-fault"
+    if property_name == "Value":
+        candidates = schematic_duplicate_value_property_candidates(
+            tmp_path,
+            relative_source,
+            "source",
+            project_name,
+            {relative_source: source_sha256},
+            hashlib.sha256(netlist_paths[0].read_bytes()).hexdigest(),
+            version,
+            rule.supported_kicad_versions,
+            reports[0],
+        )
+        original_text = "Synthetic identity probe"
+    else:
+        candidates = schematic_duplicate_footprint_property_candidates(
+            tmp_path,
+            relative_source,
+            "source",
+            project_name,
+            {relative_source: source_sha256},
+            hashlib.sha256(netlist_paths[0].read_bytes()).hexdigest(),
+            version,
+            rule.supported_kicad_versions,
+            reports[0],
+        )
+        original_text = "Synthetic:Probe_Module"
+
+    assert len(candidates) == 1
+    assert candidates[0].evidence[property_text_key] == (original_text, alternate_text)
+    assert candidates[0].evidence[native_property_key] == (alternate_text,)
+    assert candidates[0].evidence[native_matches_key] == ("true",)

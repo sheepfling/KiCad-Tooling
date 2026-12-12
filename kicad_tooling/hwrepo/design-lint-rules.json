@@ -9414,26 +9414,29 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, tied to the exact native-netlist digest used by design lint",
-      "predicate": "For each exact schematic sheet occurrence, inspect direct Value properties on placed symbols and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component value when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct placed-symbol properties whose decoded name equals Value after case folding and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component value when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
       ],
       "limitations": [
         "Different texts establish only that duplicate Value fields conflict. The native netlist value shows KiCad's selected value for this exact export; it cannot establish which value the project intended or whether the conflict is intentional.",
-        "The predicate compares decoded property text exactly and preserves field order. It does not normalize units, whitespace, aliases, or part identity.",
+        "Property names are matched case-insensitively; conflicting property texts compare exactly and preserve field order. It does not normalize units, whitespace, aliases, or part identity.",
         "Only direct Value properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
         "A stale or unreadable source tree emits an incomplete review candidate; it does not establish that the schematic is clean. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
         "Native schematic or netlist acceptance does not establish electrical correctness, fabrication readiness, or the intended component value."
       ],
       "fault_fixtures": [
+        "tests.test_schematic_property_casefold.test_lowercase_value_property_name_keeps_conflicting_duplicate_visible",
         "tests.test_design_lint_schematic_property_integrity.test_conflicting_duplicate_value_properties_create_source_bound_review",
         "tests.test_design_lint_schematic_property_integrity.test_stale_source_hash_emits_incomplete_review_instead_of_a_clean_scan",
         "tests.test_design_lint_schematic_property_integrity.test_unsupported_exact_kicad_version_emits_incomplete_review",
         "tests.test_design_lint_schematic_property_integrity.test_review_rule_supports_block_off_and_exact_fingerprint_ignore",
-        "tests.test_schematic_geometry_native_duplicate_value_property.test_conflict_and_control_open_in_exact_native_kicad"
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_conflict_and_control_open_in_exact_native_kicad",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_case_variant_property_name_is_bound_to_repeated_native_export"
       ],
       "valid_control_fixtures": [
+        "tests.test_schematic_property_casefold.test_lowercase_identical_value_duplicate_is_a_valid_control",
         "tests.test_design_lint_schematic_property_integrity.test_duplicate_value_properties_with_identical_text_are_a_valid_control",
         "tests.test_schematic_geometry_native_duplicate_value_property.test_conflict_and_control_open_in_exact_native_kicad"
       ],
@@ -9460,26 +9463,29 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "Hash-verified KiCad 10.0.5 or 10.0.6 schematic source tree, tied to the exact native-netlist digest used by design lint",
-      "predicate": "For each exact schematic sheet occurrence, inspect direct Footprint properties on placed symbols and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component footprint when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
+      "predicate": "For each exact schematic sheet occurrence, inspect direct placed-symbol properties whose decoded name equals Footprint after case folding and emit a review candidate when two or more decoded property texts differ. Preserve source property order and compare the final property with the exact native-netlist component footprint when available. Exclude embedded library-symbol definitions. Bind the candidate to the source, source-tree, hierarchy occurrence, and native-netlist digests.",
       "supported_kicad_versions": [
         "10.0.5",
         "10.0.6"
       ],
       "limitations": [
         "Different texts establish only that duplicate Footprint fields conflict. The native netlist footprint shows KiCad's selected value for this exact export; it cannot establish which footprint the project intended or whether the conflict is intentional.",
-        "The predicate compares decoded property text exactly and preserves field order. It does not normalize library aliases, whitespace, case, or footprint identity.",
+        "Property names are matched case-insensitively; conflicting property texts compare exactly and preserve field order. It does not normalize library aliases, whitespace, case, or footprint identity.",
         "Only direct Footprint properties on placed schematic symbols are considered. Embedded library symbols, symbol-table defaults, project libraries, and values introduced outside the saved schematic are not inspected.",
         "A stale or unreadable source tree emits an incomplete review candidate; it does not establish that the schematic is clean. The rule defaults to REVIEW and supports per-project block, off, and exact-fingerprint ignore policy.",
         "Native schematic or netlist acceptance does not establish that the selected footprint exists, matches the part, has correct pads, or is manufacturing-ready."
       ],
       "fault_fixtures": [
+        "tests.test_schematic_property_casefold.test_lowercase_footprint_property_name_keeps_conflicting_duplicate_visible",
         "tests.test_design_lint_schematic_property_integrity.test_conflicting_duplicate_footprint_properties_create_source_bound_review",
         "tests.test_design_lint_schematic_property_integrity.test_stale_footprint_source_hash_emits_incomplete_review",
         "tests.test_design_lint_schematic_property_integrity.test_unsupported_footprint_source_version_emits_incomplete_review",
         "tests.test_design_lint_schematic_property_integrity.test_footprint_review_rule_supports_block_off_and_exact_fingerprint_ignore",
-        "tests.test_schematic_geometry_native_duplicate_value_property.test_footprint_conflict_and_control_open_in_exact_native_kicad"
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_footprint_conflict_and_control_open_in_exact_native_kicad",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_case_variant_property_name_is_bound_to_repeated_native_export"
       ],
       "valid_control_fixtures": [
+        "tests.test_schematic_property_casefold.test_lowercase_identical_footprint_duplicate_is_a_valid_control",
         "tests.test_design_lint_schematic_property_integrity.test_identical_duplicate_footprint_properties_are_a_valid_control",
         "tests.test_schematic_geometry_native_duplicate_value_property.test_footprint_conflict_and_control_open_in_exact_native_kicad"
       ],

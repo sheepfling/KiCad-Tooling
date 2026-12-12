@@ -24,7 +24,7 @@ def schematic_duplicate_property_conflicts(
     source: bytes,
     property_name: SchematicPropertyName,
 ) -> tuple[SchematicDuplicatePropertyConflict, ...]:
-    """Find placed symbols with conflicting duplicate values for one exact property."""
+    """Find placed symbols with conflicting duplicate values for one standard property."""
     document = schematic_root(source)
     conflicts: list[SchematicDuplicatePropertyConflict] = []
     for symbol in schematic_nodes(document.text, document.root, "symbol"):
@@ -34,7 +34,7 @@ def schematic_duplicate_property_conflicts(
             atoms = sexpr_atoms(document.text, prop)
             if len(atoms) != 3:
                 raise ValueError("Malformed placed-symbol property in KiCad schematic")
-            if atoms[1] == property_name:
+            if atoms[1].casefold() == property_name.casefold():
                 property_texts.append(atoms[2])
         if len(property_texts) > 1 and len(set(property_texts)) > 1:
             conflicts.append(

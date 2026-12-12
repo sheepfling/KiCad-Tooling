@@ -2579,6 +2579,25 @@ it does not claim field validation or effectiveness against private boards.
   placement, or manufacturing acceptance. Reviewer effort and field precision
   remain unmeasured.
 
+### Source review: case-insensitive standard property names (2026-12-12)
+
+- **Source:** The public [kicad-happy v3.0.2 changelog][happy-v302-release]
+  records that KiCad treats standard property names case-insensitively and
+  selects the later duplicate. The candidate was not installed; no cohort code
+  or project schematic was copied.
+- **Local comparison:** The existing duplicate Value and Footprint rules
+  compared property names exactly, so a lowercase duplicate could be missed
+  even though native KiCad selected its later value.
+- **Disposition:** LINT-448 extends both existing source predicates with
+  case-insensitive name matching. Property text comparison remains exact,
+  ordering is preserved, and reports remain REVIEW by default with the same
+  per-project mode and ignore controls.
+- **Evidence and limit:** Synthetic fault/control source fixtures and repeated
+  native exports passed on digest-pinned KiCad 10.0.5 and 10.0.6. The checks
+  establish deterministic handling for these two properties only; they do not
+  establish intended values, inspect other standard fields, or establish
+  broader reviewer value.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>

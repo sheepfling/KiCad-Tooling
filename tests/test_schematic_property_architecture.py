@@ -31,6 +31,7 @@ def test_rule_uses_a_bounded_schematic_theme_owner_and_hash_bound_adapter() -> N
     preparation = HWREPO / "design_lint_evaluation_preparation.py"
     aggregation = HWREPO / "design_lint_candidate_aggregation.py"
     suite = HWREPO.parents[1] / "tests/test_design_lint_schematic_property_integrity.py"
+    casefold_suite = HWREPO.parents[1] / "tests/test_schematic_property_casefold.py"
 
     assert rule.theme == "schematic"
     assert rule.default_mode == "review"
@@ -39,7 +40,7 @@ def test_rule_uses_a_bounded_schematic_theme_owner_and_hash_bound_adapter() -> N
     assert rule.implementation_owner in rule.implementation_refs
     assert all(
         line_count(path) < IMPLEMENTATION_MAX_LINES
-        for path in (predicate, adapter, evidence, suite)
+        for path in (predicate, adapter, evidence, suite, casefold_suite)
     )
 
     predicate_tree = ast.parse(predicate.read_text(encoding="utf-8"))
@@ -118,6 +119,7 @@ def test_footprint_rule_uses_the_shared_typed_property_scan() -> None:
     adapter = HWREPO / "design_lint_schematic_property_candidates.py"
     evidence = HWREPO / "design_lint_schematic_property_candidate_evidence.py"
     suite = HWREPO.parents[1] / "tests/test_design_lint_schematic_property_integrity.py"
+    casefold_suite = HWREPO.parents[1] / "tests/test_schematic_property_casefold.py"
 
     assert rule.theme == "schematic"
     assert rule.default_mode == "review"
@@ -126,7 +128,7 @@ def test_footprint_rule_uses_the_shared_typed_property_scan() -> None:
     assert rule.implementation_owner in rule.implementation_refs
     assert all(
         line_count(path) < IMPLEMENTATION_MAX_LINES
-        for path in (predicate, adapter, evidence, suite)
+        for path in (predicate, adapter, evidence, suite, casefold_suite)
     )
 
     predicate_tree = ast.parse(predicate.read_text(encoding="utf-8"))
