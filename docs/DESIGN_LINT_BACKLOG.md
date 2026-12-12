@@ -22614,6 +22614,52 @@ acceptance threads while new lint features proceed:
   project checkout. Package and preview jobs were skipped under prerelease
   policy. No proprietary project input was used.
 
+#### LINT-415 — Make the synthetic DB9 return regression selectable by lint rule
+
+- **Priority and status:** P1 test-selection quality for the existing DB9 PWM
+  return fault/control regression. No lint predicate or project fixture changed.
+- **Gap and change:** The exact four-connector synthetic fault and common-return
+  control were already registered in the catalog for
+  `connector.repeated_pin_function` and `net.numbered_returns`, but lacked
+  `design_lint_rule` markers. Add both markers to each test so either exact
+  rule selector runs this regression.
+- **Fault and control:** Four synthetic DB9-like connectors expose pins 7 and
+  9 with native `GND` functions. The fault assigns each connector's two pins to
+  its own `0V PWM 1` through `0V PWM 4` net; both rules emit review findings.
+  The control assigns all eight pins to one common synthetic net and leaves the
+  two rule findings quiet. Both verify/CI reports still show connector coverage
+  as `UNDECLARED` under the intentionally empty contract; the review cues do
+  not declare that separate grounds must be joined.
+- **Evidence boundary:** These project-gate regressions inject synthetic native
+  netlist evidence and make no KiCad-version claim. The existing DB9 and mixed
+  USB/serial return fixture lanes remain source-bound and digest-pinned. No
+  proprietary project source or fixture is included.
+- **Selection:** Run the pair for repeated returns with
+  this command:
+
+  ```sh
+  export KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout
+  lint_selector='design_lint and connector_lint and return_path_lint and'
+  lint_selector="$lint_selector"' design_lint_rule(rule_id="connector.repeated_pin_function")'
+  .venv/bin/python -I -m pytest -q tests/test_verify_design_lint.py \
+    -k 'four_port_db9_pwm' -m "$lint_selector"
+  ```
+
+  Use `net.numbered_returns` in the selector suffix to select the same pair
+  from that rule's catalog. The prerelease tag for repeated pin functions also enables its required
+  `KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES` and
+  `KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES` lanes.
+- **Verification (local, 2026-12-12):** Each exact rule selector ran the DB9
+  fault/control pair (2 passed, 6 deselected). Marker and selector architecture
+  checks passed (23 tests); native tag-selection declarations passed (2 tests,
+  97 deselected). Exact Docker DB9 and mixed-interface lanes passed (4 tests,
+  2 deselected). The rule-scoped tag collects 128 of 8,229 tests, deselecting
+  8,101. Ruff and format checks passed. Hosted acceptance passed on
+  `v0.5.3rc1202` (run `48902329446`), including the scoped gate and
+  installed-wheel rehearsal against a separate public project checkout.
+  Package and preview jobs were skipped under prerelease policy. No
+  proprietary project input was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
