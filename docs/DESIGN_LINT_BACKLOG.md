@@ -23568,7 +23568,11 @@ acceptance threads while new lint features proceed:
   in the new fixture README. The aligned follow-up tag `v0.5.3rc1237` passed
   Rumdl but failed `mdrepo` because the fixture README was unreachable from
   configured documentation roots (run `48968155414`). `tests/README.md` now
-  links the fixture record; tag acceptance is pending a new run.
+  links the fixture record. Tag `v0.5.3rc1238` passed hosted run
+  `48968843592`: scope resolution, Ruff, Alphus module/utility checks, Rumdl,
+  `mdrepo`, the selected unit lane, host and Windows typing, wheel/sdist builds,
+  and installed-wheel verification against a separate public project checkout
+  all passed. Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
