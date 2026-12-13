@@ -197,7 +197,7 @@ class NativeSchematicGeometrySymbolBodyTests(NativeSchematicGeometryHelpers):
                 )
                 for finding in enclosed.wires_through_symbol_bodies
             }
-        ) == (("J1", ("1",)), ("J2", ("1",)))
+        ) == {("J1", ("1",)), ("J2", ("1",))}
         assert (clear.status) == ("COMPLETE")
         assert (clear.wires_through_symbol_bodies) == (())
         assert (_netlist_components_without_sheetfile(enclosed_netlist)) == (
