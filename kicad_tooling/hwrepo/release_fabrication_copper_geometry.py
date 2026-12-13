@@ -250,6 +250,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     clockwise=interpolation_mode == "clockwise",
                     path=path,
                     line=line_number,
+                    arc_edges=region_arc_edges,
                 )
                 region_boundary_error2 = max(region_boundary_error2, arc_error2)
                 current = point
