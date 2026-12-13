@@ -1119,6 +1119,8 @@ pinout or project-authored connectivity requirement remains authoritative.
 The tooling-owned synthetic fault/control and their source digests are recorded
 in the
 [fixture README](../tests/fixtures/design_lint/connector-footprint-named-power-input-unanchored-divergence-native/README.md).
+The exact-native lane covers both two-peer and three-peer split faults with
+shared-net controls for each peer count.
 Select its predicate, CLI/MCP parity, and exact-version Docker cases with:
 
 ```sh

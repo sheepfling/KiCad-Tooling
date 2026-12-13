@@ -756,6 +756,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-468 local acceptance passed (2026-12-13) — Extend named power-input
+  split fault/control coverage to three connector peers:** LINT-467's exact
+  native fixture set retains its two-peer case and adds a three-peer
+  fault/control pair. The fault presents three exact non-voltage source-domain
+  assignments with no common pin anchor; the control shares the input net
+  across all peers. The predicate and policy are unchanged. Digest-pinned
+  Docker exports and reports passed for all four fixtures on KiCad 10.0.0 and
+  10.0.5. The exact tag-scoped selector passed (57; 8,621 deselected), the
+  complete tag-scope Pyright targets passed, and package/static gates plus the
+  installed-wheel external-checkout rehearsal passed. Annotated tag preflight
+  passed; tagged hosted acceptance is pending.
 - **LINT-441 hosted acceptance passed (2026-12-12) — Bind missing-return
   connector reviews to current native evidence:** The existing default-REVIEW
   `connector.no_connected_return` candidate now retains and replays its
@@ -25204,6 +25215,41 @@ acceptance threads while new lint features proceed:
   against the external project and relocated catalogs, and the external
   playtest. The package and preview jobs were skipped under prerelease policy;
   this tag did not publish to PyPI.
+
+#### LINT-468 — Extend unanchored named power-input native cases to three peers
+
+- **Priority and status:** P1 native-gate coverage extension for
+  `connector.footprint_named_power_input_assignment_divergence_unanchored`.
+  Its predicate and policy are unchanged; the two-peer fault/control remains
+  in the exact-version lane.
+- **Coverage gap:** The source-bound rule covered pairwise connector peers,
+  while its named power-input native fixture only exercised two peers. A
+  three-port population should remain one comparison group when the native
+  identity evidence satisfies the catalogued predicate.
+- **Fault and control:** Three tooling-owned connector symbols share exact
+  value, footprint, and complete matching pin inventory while using distinct
+  native symbols. The fault assigns `BIAS_IN` to three unclassified source
+  domain nets and assigns the other pin separately on each peer, so no common
+  anchor exists. The control shares `BIAS_IN` across all peers while keeping
+  the other pin unanchored. The fault yields one finding with all three exact
+  assignments; the control is quiet for this rule.
+- **Boundary:** This adds regression breadth, not a new electrical inference
+  or field-validity claim. The check still asks for pinout/domain review and
+  cannot establish that independent sources or isolated domains should be
+  joined, or prove copper continuity and off-board wiring.
+- **Focused selection:** The source, parity, catalog, and exact-native suites
+  use `design_lint_rule` with this rule ID:
+
+  ```text
+  connector.footprint_named_power_input_assignment_divergence_unanchored
+  ```
+
+  The native gate uses `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local native verification (2026-12-13):** The exact-version fault/control
+  suite passed **4 cases** across digest-pinned KiCad 10.0.0 and 10.0.5.
+  Exports and source hashes matched; two- and three-peer controls were quiet,
+  and both split faults were source-localized. No product-board sources were
+  used.
 
 ## Completion and release gate
 
