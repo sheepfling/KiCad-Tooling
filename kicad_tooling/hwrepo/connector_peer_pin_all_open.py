@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_coverage_models import ConnectorMappedPinEvidenceByComponentPin
 from .connector_identity import (
@@ -15,6 +13,10 @@ from .connector_peer_pin_scan import (
     ConnectorPartIdPeerPinGroup,
     scan_connector_part_id_peer_pins,
 )
+from .connector_peer_pin_types import (
+    GENERIC_CONNECTOR_PEER_PIN_TYPES,
+    generic_connector_peer_pin_type,
+)
 from .design_lint_connector_all_open_candidate_evidence import (
     ConnectorAllOpenPeerPinCandidate,
     ConnectorAllOpenPeerPinEvidence,
@@ -23,29 +25,6 @@ from .design_lint_connector_all_open_candidate_evidence import (
 )
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
-
-_GENERIC_PEER_PIN_TYPES = frozenset(
-    {
-        "passive",
-        "input",
-        "output",
-        "bidirectional",
-        "tri_state",
-        "open_collector",
-        "open_emitter",
-    }
-)
-
-
-def _generic_peer_pin_type(
-    pin_keys: tuple[str, ...], electrical_types: Mapping[str, str]
-) -> str | None:
-    """Return one supported, matching native pin type for a generic peer group."""
-    types = {electrical_types.get(pin) for pin in pin_keys}
-    if len(types) != 1:
-        return None
-    pin_type = next(iter(types))
-    return pin_type if pin_type in _GENERIC_PEER_PIN_TYPES else None
 
 
 def _contact_description(pin_type: str) -> str:
@@ -201,8 +180,8 @@ def all_open_generic_connector_peer_pin_candidates(
             pin_keys = tuple(pin.casefold() for pin in assignments)
             if not all(pin_function_is_generic(functions.get(pin)) for pin in pin_keys):
                 continue
-            pin_type = _generic_peer_pin_type(pin_keys, electrical_types)
-            if pin_type is None:
+            pin_type = generic_connector_peer_pin_type(pin_keys, electrical_types)
+            if pin_type not in GENERIC_CONNECTOR_PEER_PIN_TYPES:
                 continue
             if any(
                 (reviewed := reviewed_pins.get(pin)) is not None
@@ -323,7 +302,7 @@ def all_open_generic_connector_peer_pin_candidates(
             if not pin_function_is_generic(group.pin_function):
                 continue
             pin_type = group.pin_electrical_type.strip().casefold()
-            if pin_type not in _GENERIC_PEER_PIN_TYPES:
+            if pin_type not in GENERIC_CONNECTOR_PEER_PIN_TYPES:
                 continue
             pin_keys = tuple(pin.casefold() for pin in group.assignments)
             if any(

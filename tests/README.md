@@ -62,6 +62,10 @@ hashes recorded in the
 The all-open named peer power-input fault and control are separate synthetic tooling fixtures;
 their source boundary and pinned hashes are recorded in the
 [all-open peer power-input fixture README](fixtures/design_lint/named-peer-power-input-all-open/README.md).
+The generic connector peer contact that is open everywhere without a shared
+anchor has a separate synthetic native fault/control pair; its source boundary
+and pinned hashes are recorded in the
+[unanchored all-open peer-pin fixture README](fixtures/design_lint/generic-peer-pin-all-open-unanchored-native/README.md).
 The schematic wire/body pin-endpoint review candidate and clear control are recorded in the
 [body pin-endpoint fixture README](fixtures/design_lint/schematic-body-pin-endpoints/README.md).
 Native rendering of placed references against stale source properties is covered by the

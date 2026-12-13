@@ -32,10 +32,6 @@ def validate_connector_peer_pin_coverage(
                 item.peer_pin_divergence_finding_count,
             ),
             (
-                "connector.generic_peer_pin_all_open",
-                item.generic_peer_pin_all_open_finding_count,
-            ),
-            (
                 "connector.footprint_named_signal_assignment_divergence",
                 item.footprint_alias_coverage.named_signal_divergence_finding_count,
             ),
@@ -48,6 +44,18 @@ def validate_connector_peer_pin_coverage(
             actual_count = sum(finding.rule_id == rule_id for finding in findings)
             if actual_count != expected_count:
                 raise ValueError(f"Connector peer-pin coverage count must match {rule_id} findings")
+        generic_all_open_count = sum(
+            finding.rule_id
+            in {
+                "connector.generic_peer_pin_all_open",
+                "connector.generic_peer_pin_all_open_unanchored",
+            }
+            for finding in findings
+        )
+        if generic_all_open_count != item.generic_peer_pin_all_open_finding_count:
+            raise ValueError(
+                "Connector peer-pin coverage count must match generic all-open findings"
+            )
         footprint_findings = sum(
             finding.rule_id == "connector.footprint_peer_pin_assignment_divergence"
             for finding in findings

@@ -41,6 +41,9 @@ from .ci_hosted_connector_return_lane import (
     connector_return_vmot_fixture_lane,
 )
 from .ci_hosted_connector_return_signal_net import connector_return_signal_net_fixture_lane
+from .ci_hosted_connector_unanchored_all_open import (
+    connector_unanchored_all_open_fixture_lane,
+)
 from .ci_hosted_control_inputs import native_control_input_demo_lane
 from .ci_hosted_digital_peer_lane import digital_peer_fixture_lane as _digital_peer_fixture_lane
 from .ci_hosted_electrical_lane import electrical_lane, project_simulator
@@ -153,6 +156,7 @@ __all__ = (
     "connector_return_lint_fixture_lane",
     "connector_return_signal_net_fixture_lane",
     "connector_return_vmot_fixture_lane",
+    "connector_unanchored_all_open_fixture_lane",
     "connector_unconnected_power_output_fixture_lane",
     "digital_peer_fixture_lane",
     "electrical_lane",

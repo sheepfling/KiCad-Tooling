@@ -58,7 +58,10 @@ class ConnectorPeerPinFindingCounts:
             repeated_function_finding_count=counts["connector.repeated_pin_function"],
             peer_pin_outlier_finding_count=counts["connector.peer_pin_assignment_outlier"],
             peer_pin_divergence_finding_count=counts["connector.peer_pin_assignment_divergence"],
-            generic_peer_pin_all_open_finding_count=counts["connector.generic_peer_pin_all_open"],
+            generic_peer_pin_all_open_finding_count=(
+                counts["connector.generic_peer_pin_all_open"]
+                + counts["connector.generic_peer_pin_all_open_unanchored"]
+            ),
             part_id_peer_pin_outlier_finding_count=sum(
                 item.rule_id == "connector.peer_pin_assignment_outlier"
                 and item.evidence.get("peer_identity_basis") == ("part_id",)

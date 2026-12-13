@@ -2132,6 +2132,60 @@
       ]
     },
     {
+      "rule_id": "connector.generic_peer_pin_all_open_unanchored",
+      "title": "Generic peer connector contact is open everywhere without a shared anchor",
+      "theme": "connectors",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among at least two fitted connectors that share the exact same native symbol, require complete identical pin inventories and matching generic target pin functions and native passive or signal electrical types. The target contact has no net assignment on any peer, and no other pin in the comparison group is assigned to one exact common net across every peer. Current source-matched peer_assignment_group evidence partitions the comparison; absent, stale, or incomplete group evidence retains the unscoped comparison. Emit a default-off REVIEW candidate.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned native fixture lanes"
+      ],
+      "limitations": [
+        "The rule defaults to off because generic contacts may be intentionally open on every similar connector; peer similarity does not prove a required connection.",
+        "Only exact native-symbol peers with complete matching inventories and identical generic target-pin metadata participate. Cross-symbol PART_ID aliases, DNP instances, incomplete inventory, mismatched functions or electrical types, native power/free/unspecified pins, and source-mapped role contacts are excluded.",
+        "The absence of a common-net anchor is itself part of the review context; the check does not infer that the separate signal assignments should be joined or that the open contact is power, return, or signal.",
+        "Native netlist evidence does not distinguish an intentional no-connect marker from a forgotten connection, so either may produce a review.",
+        "This checks schematic net assignments only and does not establish PCB copper continuity, external wiring, isolation, or electrical suitability."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_peer_pin_all_open_unanchored.test_unanchored_all_open_generic_peer_is_an_opt_in_review",
+        "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
+        "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
+        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_peer_pin_all_open_unanchored.test_shared_anchor_is_left_to_the_existing_all_open_rule",
+        "tests.test_connector_peer_pin_all_open_unanchored.test_assigned_target_pin_is_a_valid_control",
+        "tests.test_connector_peer_pin_all_open_unanchored.test_distinct_reviewed_peer_groups_are_not_compared",
+        "tests.test_connector_peer_pin_all_open_unanchored.test_population_and_metadata_controls_stay_quiet",
+        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_peer_pin_all_open_unanchored.test_candidate_order_and_fingerprint_ignore_input_mapping_order",
+        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_peer_pin_all_open_unanchored.py#unanchored_all_open_generic_connector_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_types.py#generic_connector_peer_pin_type",
+        "kicad_tooling/hwrepo/design_lint_connector_unanchored_all_open_candidate_evidence.py#project_unanchored_all_open_peer_pin_evidence",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_all_open.py#all_open_generic_connector_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_candidate_results.py#ConnectorPeerPinFindingCounts.from_candidates",
+        "kicad_tooling/hwrepo/design_lint_report_connector_coverage_validation.py#validate_connector_peer_pin_coverage",
+        "kicad_tooling/hwrepo/design_lint_rule_types.py#DesignLintRuleId",
+        "kicad_tooling/ci_hosted_connector_unanchored_all_open.py#connector_unanchored_all_open_fixture_lane",
+        "kicad_tooling/ci_hosted.py#connector_unanchored_all_open_fixture_lane"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/connector_peer_pin_all_open_unanchored.py#unanchored_all_open_generic_connector_peer_pin_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "component.repeated_supply_pin_function",
       "title": "Repeated component supply pins use different nets",
       "status": "active",

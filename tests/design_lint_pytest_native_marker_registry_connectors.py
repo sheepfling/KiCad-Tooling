@@ -12,6 +12,13 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         ),
         "test_pin_connectivity_acceptance.py": frozenset({"connector_lint"}),
         "test_connector_peer_pin_all_open.py": frozenset({"connector_lint"}),
+        "test_connector_peer_pin_all_open_unanchored.py": frozenset({"connector_lint"}),
+        "test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py": frozenset(
+            {"connector_lint", "interface_lint", "native_kicad", "slow"}
+        ),
+        "test_design_lint_architecture_connector_unanchored_all_open_candidate_evidence.py": frozenset(
+            {"connector_lint", "evidence_lint"}
+        ),
         "test_design_lint_architecture_connector_all_open_candidate_evidence.py": frozenset(
             {"connector_lint", "evidence_lint"}
         ),

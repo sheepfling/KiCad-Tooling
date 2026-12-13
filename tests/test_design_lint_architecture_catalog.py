@@ -199,6 +199,18 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
     ("module_name", "expected_markers"),
     (
         ("test_connector_peer_pin_coverage.py", {"design_lint", "connector_lint"}),
+        (
+            "test_connector_peer_pin_all_open_unanchored.py",
+            {"design_lint", "connector_lint"},
+        ),
+        (
+            "test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py",
+            {"design_lint", "connector_lint", "interface_lint", "native_kicad", "slow"},
+        ),
+        (
+            "test_design_lint_architecture_connector_unanchored_all_open_candidate_evidence.py",
+            {"design_lint", "connector_lint", "architecture", "evidence_lint"},
+        ),
         ("test_connector_footprint_peer_pins.py", {"design_lint", "connector_lint"}),
         ("test_connector_footprint_peer_open.py", {"design_lint", "connector_lint"}),
         (

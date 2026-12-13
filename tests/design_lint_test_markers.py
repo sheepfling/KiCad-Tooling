@@ -362,6 +362,7 @@ _LINT_AREA_MODULES = MappingProxyType(
         "return_path_lint": RETURN_PATH_LINT_TEST_MODULES,
         "parity_lint": frozenset(
             {
+                "tests/test_design_lint_mcp_parity_connector_all_open.py",
                 "tests/test_design_lint_mcp_parity_connector_named_power_peers.py",
                 "tests/test_design_lint_mcp_parity_mapped_contact_sharing.py",
                 "tests/test_design_lint_mcp_parity_peer_pin_assignment_outlier.py",

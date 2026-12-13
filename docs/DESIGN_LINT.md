@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 293 active rules.
+The catalog currently contains 294 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -842,6 +842,60 @@ Native schematic assignments do not establish PCB copper continuity.
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_peer_unanchored_assignments.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")'
+```
+
+### Review generic peer contacts open without an anchor
+
+`connector.generic_peer_pin_all_open_unanchored` prompts when at least two
+fitted connectors use the exact same native symbol, have complete identical
+pin inventories, and expose the same generic pin function and supported
+passive or signal electrical type, while that pin is open on every peer and
+no other pin is assigned to one exact common net across the comparison group.
+Current source-matched peer-assignment groups partition the comparison;
+without them, the check compares the fitted exact-symbol peers together.
+
+This low-confidence heuristic defaults to `off`. Similar connector symbols do
+not prove that their ports have the same purpose or that an open pin needs a
+connection. The finding does not label the pin as power, ground, or signal,
+does not require separate assigned signals to be joined, and does not prove
+PCB copper continuity. A project can opt into `review`, promote it to `block`
+after validating its use, keep it `off`, or ignore an exact source-bound
+finding. A reviewed connector pinout or grounding contract remains the source
+of required connectivity. The native netlist does not tell this heuristic
+whether an open contact has an intentional no-connect marker, so either a
+marked or unmarked open can produce a prompt.
+
+Add an explicit project override to `tests/contract.json` (or the project's
+equivalent contract):
+
+```json
+{
+  "design_lint": {
+    "rules": [
+      {
+        "rule_id": "connector.generic_peer_pin_all_open_unanchored",
+        "mode": "review",
+        "reason": "Review generic contacts across this connector family"
+      }
+    ]
+  }
+}
+```
+
+The synthetic fault/control schematics and their exact source hashes are
+recorded in the
+[fixture README](../tests/fixtures/design_lint/generic-peer-pin-all-open-unanchored-native/README.md).
+Select the fast, parity, and pinned-native checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_peer_pin_all_open_unanchored.py \
+  tests/test_design_lint_mcp_parity_connector_all_open.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")'
+
+KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")'
 ```
 
 ### Review unassigned component shield pins

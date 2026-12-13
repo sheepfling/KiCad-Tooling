@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 293 rules are implemented with synthetic regression coverage.
+The following 294 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 293 active rules.
+The catalog currently contains 294 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -463,6 +463,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_signal_all_open`
 - `connector.footprint_peer_pin_all_open`
 - `connector.generic_peer_pin_all_open`
+- `connector.generic_peer_pin_all_open_unanchored`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
 - `connector.peer_power_output_open_assignment`
@@ -4049,7 +4050,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 292 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 294 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -24476,6 +24477,58 @@ acceptance threads while new lint features proceed:
   scope (zero diagnostics), Rumdl for the changed design-lint docs and fixture
   README, catalog JSON parsing, and `git diff --check` passed.
 
+#### LINT-456 — Review generic peer contacts open without an anchor
+
+- **Priority and status:** P2, active default-off `REVIEW` heuristic. Project
+  policy can choose `review`, `block`, or `off`, and source-bound exact
+  fingerprints can be ignored.
+- **Gap:** Existing all-open connector heuristics need a common assigned pin to
+  anchor the peer comparison. A separate peer check can still be useful when
+  otherwise comparable connectors expose the same generic pin but leave it
+  open everywhere, even when every other assigned contact differs.
+- **Predicate:** Compare at least two fitted connector instances with the
+  exact same native symbol, complete identical pin inventories, and matching
+  generic function and supported passive/signal electrical metadata on the
+  candidate pin. The candidate pin is unassigned on all peers, and no other
+  pin has one exact common net across the comparison group. Current
+  source-matched peer-assignment groups partition the comparison; when that
+  evidence is absent, the fitted exact-symbol peers form the comparison.
+- **Disposition and overlap:** Similarity alone is not a connection
+  requirement, so the rule defaults to `off`. It does not infer connector
+  purpose, required grounds or supplies, or that different signals should be
+  joined. A reviewed pinout or grounding contract remains authoritative. The
+  rule sees schematic net assignments and cannot prove PCB copper continuity.
+- **Fault and controls:** Tooling-owned synthetic native fault/control
+  schematics exercise unrelated peer assignments and a shared-anchor control.
+  The fault uses no-connect markers to keep native ERC clear; the heuristic
+  still reviews the open contacts because native netlist evidence does not
+  distinguish an intentional mark from a forgotten connection.
+  Unit controls cover existing-anchor handling, assigned target pins, distinct
+  reviewed groups, DNP parts, incomplete inventories, mismatched functions or
+  electrical types, policy modes, exact ignores, stale source evidence, and
+  deterministic mapping order. CLI/MCP parity and catalog fixture reachability
+  are declared.
+- **Exact native boundary:** The native lane exports both digest-pinned
+  schematics twice with the repository's KiCad 10.0.0 and 10.0.5 container
+  images, verifies expected net assignments and ERC, then checks the heuristic
+  finding and control. This does not establish PCB continuity.
+- **Selection:** Fast, parity, architecture, and native regressions carry the
+  `design_lint` and `connector_lint` markers and the exact rule selector. The
+  native lane additionally carries `native_kicad` and requires
+  `KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-456-rule-guide].
+- **Verification:** The 12-module focused selection passed **225 tests**, with
+  two environment-gated native cases skipped in that run. Catalog fixture
+  reachability, focused-marker/selector, policy, and CLI/MCP parity checks
+  passed. The exact Docker fault/control lane passed **2 cases** on KiCad
+  10.0.0 and 10.0.5. Host and Windows-targeted strict Pyright reported zero
+  diagnostics across the changed runtime modules; Ruff check/format, Rumdl,
+  catalog JSON parsing, and `git diff --check` passed.
+  The exact annotated-tag selector then passed **58 tests**, with 8,421
+  unrelated tests deselected, including the rule's architecture and catalog
+  integrity checks. That selector run also confirms the test-support modules
+  remain below their 500-line architecture limit.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -24510,6 +24563,7 @@ quality, or first-article continuity.
 [happy-pcb-methodology]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/scripts/methodology_pcb.md
 [happy-cross-verify]: https://github.com/aklofas/kicad-happy/blob/main/release-notes.md
 [kicad-skills-pcb]: <https://github.com/sabas0ba/kicad_skills/blob/main/docs/guides/kicad-pcb-review.md>
+[lint-456-rule-guide]: DESIGN_LINT.md#review-generic-peer-contacts-open-without-an-anchor
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

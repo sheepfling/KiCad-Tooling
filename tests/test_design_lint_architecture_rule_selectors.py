@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from tests.design_lint_rule_selector_connector_unanchored_cases import (
+    CONNECTOR_UNANCHORED_RULE_NODE_CASES,
+)
 from tests.design_lint_rule_selector_support import collect_rule_nodes
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
@@ -130,6 +133,7 @@ RULE_NODE_CASES = (
         "connector.generic_peer_pin_all_open",
         "tests/test_connector_signal_peer_pin_all_open.py::test_all_open_generic_signal_peer_pin_is_opt_in_review",
     ),
+    *CONNECTOR_UNANCHORED_RULE_NODE_CASES,
     (
         "bus.i2c_missing_pullup",
         "tests/test_design_lint_i2c_missing_pullups.py::test_connecting_one_line_leaves_only_the_other_pullup_missing",
