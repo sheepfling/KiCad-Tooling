@@ -30,8 +30,7 @@ absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular pad flashes
 with `SMDPad`, `ComponentPad`, or `ViaPad` attributes, straight and circular
 conductor strokes with circular apertures, and bounded linear or curved copper
-regions. Curved region contours use deterministic chords and have no cut-in
-holes; the report names this narrower scope explicitly.
+regions.
 Circular strokes require explicit G75 multi-quadrant mode and G02/G03 direction;
 their I/J center offsets must describe radii agreeing within 2 nm. The checker
 uses deterministic chords with a 10 nm maximum chord error and a 12 nm contact
@@ -44,10 +43,13 @@ may be one explicitly closed, simple contour with at most 512 vertices, or one
 simple contour containing multiple horizontal or vertical cut-in holes. Hole
 contours must be strictly inside the outer contour and pairwise disjoint. Their
 duplicated cut edges must touch each contour only at an endpoint and form a
-tree connecting the outer and every hole contour. The review compares these
-shapes with IPC-D-356 `317` and `327` conductive terminal records. A curved
-region's 12 nm contour uncertainty is carried into contact checks; contacts
-near that band remain `REVIEW`.
+tree connecting the outer and every hole contour. Curved contours use
+deterministic chords. Each curved chord must remain more than 24 nm from every
+nonadjacent contour edge and cut-in seam; arcs that touch a seam or approach an
+unrelated boundary within that margin remain `REVIEW`. The review compares
+these shapes with IPC-D-356 `317` and `327` conductive terminal records. A
+curved region's 12 nm contour uncertainty is carried into contact checks;
+contacts near that band remain `REVIEW`.
 
 Within this profile, it reports a terminal without its X2 pad flash, disconnected
 same-net copper components, copper assigned to a net absent from the D356 list,
@@ -55,11 +57,11 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Curved region contours with cut-in holes, multiple contours, touching, nested
-or ambiguously joined holes, open contours, self-intersection, clear polarity,
-non-circular apertures, missing X2 attributes, assembly variants, non-absolute
-origins, incomplete layer stacks, and uncertain blind or buried via spans
-return `REVIEW`. A plated
+Multiple contours, touching, nested or ambiguously joined holes, curved edges
+within the topology uncertainty margin, open contours, self-intersection, clear
+polarity, non-circular apertures, missing X2 attributes, assembly variants,
+non-absolute origins, incomplete layer stacks, and uncertain blind or buried
+via spans return `REVIEW`. A plated
 terminal is bridged across layers only when a supported pad flash is present
 on every selected copper layer. Polygonal thermal-relief copper is supported
 when its exported region meets the same bounded contour and cut-in profile;
@@ -88,7 +90,8 @@ The exact-version native regression uses the tooling-owned
 on digest-pinned KiCad 10.0.0 and 10.0.5 images, then tests a missing pad flash,
 a disconnected same-net route, an output-only bridge between separate nets,
 a partial plated-via layer span, a removed solid zone, a wrong-net zone, filled
-one- and two-hole zones, and an output-only removed thermal-relief region. A
+one- and two-hole zones, a curved hole boundary, and an output-only
+removed thermal-relief region. A
 separate tooling-owned `pcb-fabrication-gerber-arc.kicad_pcb` exports a circular
 copper stroke on both supported KiCad versions; its intact control must match,
 while removing only the native arc draw command from a copied Gerber must report

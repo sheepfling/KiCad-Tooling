@@ -16,6 +16,7 @@ from .release_fabrication_copper_arcs import (
     arc_stroke_region_contact,
 )
 from .release_fabrication_copper_region_arcs import append_region_arc
+from .release_fabrication_copper_region_capture import capture_copper_region
 from .release_fabrication_copper_regions import (
     CopperRegion,
     GerberInputError,
@@ -24,8 +25,6 @@ from .release_fabrication_copper_regions import (
     primitive_touches_region,
     regions_touch,
     segments_within,
-    validate_region_contours,
-    validate_region_vertices,
 )
 from .release_ipcd356 import IPCD356Record
 
@@ -126,6 +125,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
     primitives: list[CopperPrimitive] = []
     regions: list[CopperRegion] = []
     region_vertices: list[Point2] | None = None
+    region_arc_edges: list[tuple[Point2, Point2]] = []
     region_net: str | None = None
     region_boundary_error2 = 0
     ended = False
@@ -160,6 +160,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     f"{path.name}:{line_number} region lacks Conductor function or net attribution"
                 )
             region_vertices = []
+            region_arc_edges = []
             region_net = str(active_net)
             region_boundary_error2 = 0
             current = None
@@ -167,22 +168,20 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
         if line == "G37*":
             if region_vertices is None or region_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} closes no copper region")
-            if region_boundary_error2:
-                vertices = validate_region_vertices(region_vertices, path, line_number)
-                holes: tuple[tuple[Point2, ...], ...] = ()
-            else:
-                vertices, holes = validate_region_contours(region_vertices, path, line_number)
             regions.append(
-                CopperRegion(
+                capture_copper_region(
                     identity.layer,
                     identity.layer_index,
                     region_net,
-                    vertices,
-                    holes,
+                    region_vertices,
+                    region_arc_edges,
                     region_boundary_error2,
+                    path,
+                    line_number,
                 )
             )
             region_vertices = None
+            region_arc_edges = []
             region_net = None
             region_boundary_error2 = 0
             current = None

@@ -126,7 +126,7 @@ def test_bounded_arc_inside_a_region_is_reviewed_against_terminal_connectivity(
     assert report.scope == "positive_x2_circular_primitives_and_bounded_arc_regions"
 
 
-def test_curved_region_contour_rejects_cut_in_holes(tmp_path: Path) -> None:
+def test_curved_outer_contour_preserves_a_linear_cut_in_hole(tmp_path: Path) -> None:
     source = (_FIXTURES / "zone-hole/board-F_Cu.gbr").read_text(encoding="ascii")
     lines = "G01*\nX19988614Y-73658D01*\nX20000000Y-126000D01*\n"
     arc = "G75*\nG02*\nX20000000Y-126000I-68121J-105998D01*\nG01*\n"
@@ -134,7 +134,57 @@ def test_curved_region_contour_rejects_cut_in_holes(tmp_path: Path) -> None:
     assert lines in source
     path.write_text(source.replace(lines, arc, 1), encoding="ascii")
 
-    with pytest.raises(GerberInputError, match="repeats a vertex"):
+    parsed = parse_copper_gerber(path)
+    report = review_fabrication_copper_connectivity(
+        (path, _FIXTURES / "zone-hole/board-B_Cu.gbr"),
+        _FIXTURES / "zone-hole/board.d356",
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+        expected_copper_layer_count=2,
+    )
+
+    assert len(parsed.regions[0].holes2) == 1
+    assert parsed.regions[0].boundary_error2 == 24
+    assert report.status == "MATCHED"
+
+
+def test_curved_cut_in_hole_matches_the_bounded_native_geometry(tmp_path: Path) -> None:
+    source = (_FIXTURES / "zone-hole/board-F_Cu.gbr").read_text(encoding="ascii")
+    lines = (
+        "X10446542Y-5544114D01*\nX10544114Y-5446542D01*\n"
+        "X10620775Y-5331811D01*\nX10673580Y-5204328D01*\n"
+    )
+    arc = "G75*\nG03*\nX10673580Y-5204328I-331811J620775D01*\nG01*\n"
+    path = tmp_path / "zone-with-curved-hole.gbr"
+    assert source.count(lines) == 1
+    path.write_text(source.replace(lines, arc, 1), encoding="ascii")
+
+    parsed = parse_copper_gerber(path)
+    report = review_fabrication_copper_connectivity(
+        (path, _FIXTURES / "zone-hole/board-B_Cu.gbr"),
+        _FIXTURES / "zone-hole/board.d356",
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+        expected_copper_layer_count=2,
+    )
+
+    assert len(parsed.regions[0].holes2) == 1
+    assert parsed.regions[0].boundary_error2 == 24
+    assert report.status == "MATCHED"
+
+
+def test_curved_hole_attached_to_cut_in_seam_remains_unsupported(tmp_path: Path) -> None:
+    source = (_FIXTURES / "zone-hole/board-F_Cu.gbr").read_text(encoding="ascii")
+    lines = (
+        "X9326420Y-5204328D01*\nX9379225Y-5331811D01*\n"
+        "X9430447Y-5408471D01*\nX9455885Y-5446541D01*\n"
+    )
+    arc = "G75*\nG03*\nX9455885Y-5446541I700500J68993D01*\nG01*\n"
+    path = tmp_path / "zone-with-ambiguous-curved-hole.gbr"
+    assert source.count(lines) == 1
+    path.write_text(source.replace(lines, arc, 1), encoding="ascii")
+
+    with pytest.raises(GerberInputError, match="another region boundary"):
         parse_copper_gerber(path)
 
 

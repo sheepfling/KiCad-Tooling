@@ -1,4 +1,4 @@
-"""Validate simple linear Gerber regions with bounded cut-in holes."""
+"""Validate bounded linear and curved Gerber regions with cut-in holes."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+from .release_fabrication_copper_region_uncertainty import validate_arc_chord_separation
 
 Point2 = tuple[int, int]
 MAX_REGION_VERTICES = 512
@@ -85,9 +87,14 @@ def validate_region_vertices(
 
 
 def validate_region_contours(
-    coordinates: Sequence[Point2], path: Path, line_number: int
+    coordinates: Sequence[Point2],
+    path: Path,
+    line_number: int,
+    *,
+    arc_edges: Sequence[tuple[Point2, Point2]] = (),
+    boundary_error2: int = 0,
 ) -> tuple[tuple[Point2, ...], tuple[tuple[Point2, ...], ...]]:
-    """Validate a simple linear region with bounded axis-aligned cut-in holes."""
+    """Validate bounded region contours with axis-aligned cut-in holes."""
     if len(coordinates) < 4 or coordinates[0] != coordinates[-1]:
         return validate_region_vertices(coordinates, path, line_number), ()
     vertices = tuple(coordinates[:-1])
@@ -98,7 +105,9 @@ def validate_region_contours(
     vertex_counts = Counter(vertices)
     repeated = {point for point, count in vertex_counts.items() if count > 1}
     if not repeated:
-        return validate_region_vertices(coordinates, path, line_number), ()
+        outer = validate_region_vertices(coordinates, path, line_number)
+        _validate_arc_topology((outer,), arc_edges, (), boundary_error2, path, line_number)
+        return outer, ()
     if any(vertex_counts[point] != 2 for point in repeated):
         raise GerberInputError(
             f"{path.name}:{line_number} region has unsupported repeated contour vertices"
@@ -146,7 +155,41 @@ def validate_region_contours(
         raise GerberInputError(
             f"{path.name}:{line_number} region cut-ins are outside the supported linear profile"
         )
+    _validate_arc_topology(
+        (outer, *holes),
+        arc_edges,
+        tuple(edges[first] for first, _second in reverse_pairs),
+        boundary_error2,
+        path,
+        line_number,
+    )
     return outer, tuple(sorted(holes, key=lambda ring: ring[0]))
+
+
+def _validate_arc_topology(
+    contours: Sequence[Sequence[Point2]],
+    arc_edges: Sequence[tuple[Point2, Point2]],
+    cut_edges: Sequence[tuple[Point2, Point2]],
+    boundary_error2: int,
+    path: Path,
+    line_number: int,
+) -> None:
+    if not arc_edges:
+        if boundary_error2:
+            raise GerberInputError(
+                f"{path.name}:{line_number} region has arc error without curved edges"
+            )
+        return
+    try:
+        validate_arc_chord_separation(
+            contours,
+            arc_edges,
+            cut_edges,
+            boundary_error2,
+            segment_within=segments_within,
+        )
+    except ValueError as error:
+        raise GerberInputError(f"{path.name}:{line_number} {error}") from error
 
 
 def _reverse_edge_pairs(

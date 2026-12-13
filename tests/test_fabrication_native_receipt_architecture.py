@@ -127,7 +127,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     )
 
     assert isinstance(copper.control, FabricationCopperReview)
-    assert copper.schema_version == "6"
+    assert copper.schema_version == "7"
     assert set(copper.mutated_gerber_sha256) == {
         "missing_pad",
         "open",
@@ -136,6 +136,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
         "zone_open",
         "zone_short",
         "curved_zone_contour",
+        "curved_zone_hole_contour",
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",

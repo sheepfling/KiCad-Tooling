@@ -46,7 +46,7 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     receipt = NativeFabricationCopperReceipt.model_validate_json(receipt_path.read_bytes())
     result = receipt.model_dump(mode="json")
 
-    assert result["schema_version"] == "6"
+    assert result["schema_version"] == "7"
     assert result["status"] == "PASS"
     assert result["fixture"] == "pcb-return-isolation-bridged.kicad_pcb"
     assert result["via_fixture"] == "pcb-return-alternate-layer-via.kicad_pcb"
@@ -67,6 +67,7 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
         "zone_open",
         "zone_short",
         "curved_zone_contour",
+        "curved_zone_hole_contour",
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",
@@ -92,6 +93,9 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     assert result["zone_hole_control"]["terminal_count"] == 3
     assert result["zone_hole_control"]["primitive_count"] == 3
     assert result["zone_hole_control"]["region_count"] == 1
+    assert result["curved_zone_hole_control"]["status"] == "MATCHED"
+    assert result["curved_zone_hole_control"]["terminal_count"] == 3
+    assert result["curved_zone_hole_control"]["region_count"] == 1
     assert result["multiple_zone_holes_control"]["status"] == "MATCHED"
     assert result["multiple_zone_holes_control"]["terminal_count"] == 4
     assert result["multiple_zone_holes_control"]["primitive_count"] == 4

@@ -1085,6 +1085,16 @@ standalone parity work when it closes a demonstrated feature regression.
   keep contact in the contour uncertainty band at `REVIEW`; the review scope
   names the curved-region profile explicitly. This is still non-blocking output
   evidence and does not establish fabrication readiness.
+- **LINT-368 extension verified — Bound curved contours with cut-in holes
+  (2026-12-13):** Curved arcs are now retained in both outer boundaries and
+  hole contours when every chord stays more than twice the maximum chord error
+  from nonadjacent contour edges and cut-in seams. Curved edges that touch a
+  seam or enter that uncertainty margin fail closed to `REVIEW`. Synthetic
+  tests cover a curved outer contour with a hole, a curved hole, and the seam
+  boundary. The exact KiCad 10.0.0/10.0.5 Docker lane mutates only copied native
+  Gerbers and requires the curved-hole control to match the unchanged D356. The
+  typed copper receipt moved to schema 7 and hashes that mutation. This remains
+  non-blocking output evidence, not fabrication approval.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -20902,8 +20912,10 @@ acceptance threads while new lint features proceed:
   straight circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at
   most 512 vertices, including multiple bounded horizontal or vertical cut-in
-  holes joined by an unambiguous contour tree. A simple bounded arc-contoured
-  region is accepted without cut-in holes. It
+  holes joined by an unambiguous contour tree. Bounded arcs are accepted on the
+  outer boundary and hole contours only when their sampled chords remain more
+  than twice the maximum chord error from nonadjacent boundaries and cut-in
+  seams. It
   reports missing D356 pad flashes, disconnected same-net
   components, cross-net copper contact, and unlisted copper nets. Circular
   G02/G03 conductor strokes outside regions are also accepted when G75 is
@@ -20917,13 +20929,15 @@ acceptance threads while new lint features proceed:
   that same profile; the result does not assess thermal performance or spoke
   adequacy.
   A plated transition connects layers only when the D356 terminal has matching
-  pad flashes on every selected copper layer. Arc interpolation commands inside
-  G36/G37 regions remain `REVIEW`. Arc strokes outside regions compare the swept
-  path with zone boundaries; an unresolved chord-error band or exceeded
-  geometry-operation budget remains `REVIEW`. Regions with touching,
-  nested, or ambiguously joined holes, multiple contours, or self-intersection,
-  clear polarity, non-circular apertures, incomplete stacks, assembly variants,
-  and partial plated-via spans remain `REVIEW`. See
+  pad flashes on every selected copper layer. Curved G36/G37 contours use the
+  same bounded chord approximation; an arc within twice its chord-error bound
+  of a nonadjacent contour edge or cut-in seam remains `REVIEW`. Arc strokes
+  outside regions compare the swept path with zone boundaries; an unresolved
+  chord-error band or exceeded geometry-operation budget remains `REVIEW`.
+  Regions with touching, nested, or ambiguously joined holes, multiple
+  contours, or self-intersection, clear polarity, non-circular apertures,
+  incomplete stacks, assembly variants, and partial plated-via spans remain
+  `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
   review-only and does not authorize fabrication.
 - **Circular copper-stroke extension (2026-12-10):** The synthetic
@@ -20955,7 +20969,8 @@ acceptance threads while new lint features proceed:
   open fault; circular-stroke native control and output-only arc removal;
   arc/region clear-sweep, definite-contact, and uncertain-contact controls;
   a bounded curved-region control and output-only contour mutation;
-  curved cut-in holes requiring unsupported review;
+  curved outer and hole contours with stable seam clearance; an arc that
+  touches a cut-in seam remaining unsupported;
   unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
@@ -21050,14 +21065,14 @@ acceptance threads while new lint features proceed:
   image and step-and-repeat support. The first-party analyzer does not adopt
   that runtime; its current support boundary is exact circular-flash and
   straight-stroke geometry, circular arc strokes outside regions, and closed
-  linear regions with bounded, disjoint cut-in holes, plus simple bounded
-  arc-contoured regions without holes. Polygonal thermal relief is accepted
+  linear or curved regions with bounded, disjoint cut-in holes and stable chord
+  separation. Polygonal thermal relief is accepted
   when it meets that same profile; neither case establishes thermal adequacy.
-  Curved contours with cut-in holes, touching or nested holes, ambiguous cut-in
-  trees, and other unsupported commands remain `REVIEW`. Do not promote results
-  to a blocking gate until broad plane-fill formats, curved region contours
-  with holes, non-circular apertures, negative image behavior, and real-board
-  false-result limits have independent controls. Defer broader
+  Curved contours inside the uncertainty margin, touching or nested holes,
+  ambiguous cut-in trees, and other unsupported commands remain `REVIEW`. Do
+  not promote results to a blocking gate until broad plane-fill formats,
+  non-circular apertures, negative image behavior, and real-board false-result
+  limits have independent controls. Defer broader
   support if source-bound release generation and hashes already rule out the
   artifact mutation class in the intended workflow or if added geometry
   introduces material false results.

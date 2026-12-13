@@ -313,7 +313,7 @@ def fabrication_copper_review_fixture_lane(
     _require_finding(zone_short_fault, "CROSS_NET_COPPER_CONTACT")
 
     report = NativeFabricationCopperReceipt(
-        schema_version="6",
+        schema_version="7",
         status="PASS",
         fixture=_FIXTURE_NAME,
         fixture_sha256=digest(inputs / "board.kicad_pcb"),
@@ -350,6 +350,7 @@ def fabrication_copper_review_fixture_lane(
             "zone_open": digest(zone_open_path),
             "zone_short": digest(zone_short_path),
             "curved_zone_contour": digest(curved_zone_path),
+            "curved_zone_hole_contour": digest(zone_hole_evidence.curved_single_gerber),
             "thermal_zone_region_removed": digest(thermal_zone_evidence.removed_gerber),
             "zone_hole_filled": digest(zone_hole_evidence.single_mutated_gerber),
             "multiple_zone_holes_filled": digest(zone_hole_evidence.multiple_mutated_gerber),
@@ -378,6 +379,7 @@ def fabrication_copper_review_fixture_lane(
         thermal_zone_control=thermal_zone_evidence.control,
         thermal_zone_region_removed_fault=thermal_zone_evidence.removed_fault,
         zone_hole_control=zone_hole_evidence.single_control,
+        curved_zone_hole_control=zone_hole_evidence.curved_single_control,
         multiple_zone_holes_control=zone_hole_evidence.multiple_control,
         missing_pad_fault=missing_pad,
         open_fault=open_fault,

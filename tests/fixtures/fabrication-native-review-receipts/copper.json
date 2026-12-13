@@ -158,6 +158,7 @@
   "mutated_gerber_sha256": {
     "bridge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "curved_zone_contour": "abababababababababababababababababababababababababababababababab",
+    "curved_zone_hole_contour": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
     "missing_pad": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "multiple_signal_b_cutout_removed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "multiple_signal_cutout_removed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
@@ -231,7 +232,7 @@
   },
   "reference_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "repeatable": true,
-  "schema_version": "6",
+  "schema_version": "7",
   "source_gerber_sha256": {
     "B_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -315,6 +316,19 @@
     "primitive_count": 3,
     "region_count": 1,
     "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "status": "MATCHED",
+    "terminal_count": 3
+  },
+  "curved_zone_hole_control": {
+    "coordinate_origin": "absolute",
+    "findings": [],
+    "kicad_version": "10.0.0",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "primitive_count": 3,
+    "region_count": 1,
+    "scope": "positive_x2_circular_primitives_and_bounded_arc_regions",
     "status": "MATCHED",
     "terminal_count": 3
   },

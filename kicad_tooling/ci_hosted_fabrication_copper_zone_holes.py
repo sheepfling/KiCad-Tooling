@@ -17,6 +17,7 @@ from .ci_hosted_fabrication_copper_support import (
 from .ci_hosted_fabrication_copper_support import (
     review_copper_outputs as _review,
 )
+from .hwrepo.model_primitives import ArtifactDigestInventory
 from .hwrepo.release_fabrication_copper_models import FabricationCopperReview
 
 
@@ -25,16 +26,18 @@ class NativeCopperZoneHoleEvidence:
     """Retained controls and faults for one and multiple zone holes."""
 
     single_control: FabricationCopperReview
+    curved_single_control: FabricationCopperReview
     multiple_control: FabricationCopperReview
     single_fault: FabricationCopperReview
     multiple_fault: FabricationCopperReview
     multiple_signal_cutout_removed_fault: FabricationCopperReview
     multiple_signal_b_cutout_removed_fault: FabricationCopperReview
-    single_artifact_hashes: dict[str, str]
-    multiple_artifact_hashes: dict[str, str]
+    single_artifact_hashes: ArtifactDigestInventory
+    multiple_artifact_hashes: ArtifactDigestInventory
     single_d356: Path
     multiple_d356: Path
     single_mutated_gerber: Path
+    curved_single_gerber: Path
     multiple_mutated_gerber: Path
     multiple_signal_cutout_removed_gerber: Path
     multiple_signal_b_cutout_removed_gerber: Path
@@ -55,6 +58,13 @@ def review_zone_hole_exports(
 
     single_control = _review(single_gerbers, single_d356, kicad_version)
     _require_control(single_control, terminal_count=3)
+    curved_single_path = _curve_single_hole(single_gerbers, fault_directory)
+    curved_single_control = _review(
+        _replace_gerber(single_gerbers, _front_copper(single_gerbers), curved_single_path),
+        single_d356,
+        kicad_version,
+    )
+    _require_control(curved_single_control, terminal_count=3)
     multiple_control = _review(multiple_gerbers, multiple_d356, kicad_version)
     _require_control(multiple_control, terminal_count=4)
 
@@ -112,6 +122,7 @@ def review_zone_hole_exports(
 
     return NativeCopperZoneHoleEvidence(
         single_control=single_control,
+        curved_single_control=curved_single_control,
         multiple_control=multiple_control,
         single_fault=single_fault,
         multiple_fault=multiple_fault,
@@ -122,10 +133,28 @@ def review_zone_hole_exports(
         single_d356=single_d356,
         multiple_d356=multiple_d356,
         single_mutated_gerber=single_fault_path,
+        curved_single_gerber=curved_single_path,
         multiple_mutated_gerber=multiple_fault_path,
         multiple_signal_cutout_removed_gerber=signal_cutout_path,
         multiple_signal_b_cutout_removed_gerber=signal_b_cutout_path,
     )
+
+
+def _curve_single_hole(gerbers: tuple[Path, ...], fault_directory: Path) -> Path:
+    """Arc one clearance boundary in the copied native Gerber output."""
+    front_copper = _front_copper(gerbers)
+    original = front_copper.read_text(encoding="ascii")
+    straight = (
+        "X10446542Y-5544114D01*\nX10544114Y-5446542D01*\n"
+        "X10620775Y-5331811D01*\nX10673580Y-5204328D01*\n"
+    )
+    curved = "G75*\nG03*\nX10673580Y-5204328I-331811J620775D01*\nG01*\n"
+    mutated = original.replace(straight, curved, 1)
+    if mutated == original:
+        raise ValueError("Native zone-hole output lacks its reviewed circular clearance chords")
+    path = fault_directory / f"curved-hole-{front_copper.name}"
+    path.write_text(mutated, encoding="ascii")
+    return path
 
 
 def _require_only_cross_net_contact(

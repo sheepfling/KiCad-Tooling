@@ -48,6 +48,12 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_region_arcs_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_region_arcs.py"
     )
+    copper_region_capture_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_region_capture.py"
+    )
+    copper_region_uncertainty_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_region_uncertainty.py"
+    )
     copper_regions_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_regions.py"
     )
@@ -72,6 +78,8 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     for path in (
         copper_geometry_path,
         copper_region_arcs_path,
+        copper_region_capture_path,
+        copper_region_uncertainty_path,
         copper_regions_path,
         copper_models_path,
         copper_review_path,
@@ -123,21 +131,30 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "release_fabrication_copper_regions",
         "release_fabrication_copper_arcs",
         "release_fabrication_copper_region_arcs",
+        "release_fabrication_copper_region_capture",
         "release_ipcd356",
     }
     assert _owner_imports(copper_region_arcs_path) == {
         "collections.abc",
+        "itertools",
         "pathlib",
         "typing",
         "release_fabrication_copper_arcs",
         "release_fabrication_copper_regions",
     }
+    assert _owner_imports(copper_region_capture_path) == {
+        "collections.abc",
+        "pathlib",
+        "release_fabrication_copper_regions",
+    }
+    assert _owner_imports(copper_region_uncertainty_path) == {"collections.abc"}
     assert _owner_imports(copper_regions_path) == {
         "collections",
         "collections.abc",
         "dataclasses",
         "pathlib",
         "typing",
+        "release_fabrication_copper_region_uncertainty",
     }
     assert _owner_imports(copper_review_path) == {
         "collections",

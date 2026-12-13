@@ -19,6 +19,7 @@ CopperGerberMutation = Literal[
     "zone_open",
     "zone_short",
     "curved_zone_contour",
+    "curved_zone_hole_contour",
     "thermal_zone_region_removed",
     "zone_hole_filled",
     "multiple_zone_holes_filled",
@@ -31,7 +32,7 @@ ArtifactDigests = Mapping[RepositoryPath, Digest]
 class NativeFabricationCopperReceipt(StrictModel):
     """Serialized native controls, fault cases, and source identity for copper review."""
 
-    schema_version: Literal["6"]
+    schema_version: Literal["7"]
     status: Literal["PASS"]
     fixture: NonEmptyText
     fixture_sha256: Digest
@@ -93,6 +94,7 @@ class NativeFabricationCopperReceipt(StrictModel):
             "zone_open",
             "zone_short",
             "curved_zone_contour",
+            "curved_zone_hole_contour",
             "thermal_zone_region_removed",
             "zone_hole_filled",
             "multiple_zone_holes_filled",
@@ -113,9 +115,9 @@ class NativeFabricationCopperArcReceipt(StrictModel):
     fixture_sha256: Digest
     kicad_version: NonEmptyText
     image: NonEmptyText
-    native_artifacts_sha256: ArtifactDigests
+    native_artifacts_sha256: ArtifactDigestInventory
     reference_d356_sha256: Digest
-    source_gerber_sha256: ArtifactDigests
+    source_gerber_sha256: ArtifactDigestInventory
     mutated_gerber_sha256: Digest
     source_unchanged: Literal[True]
     repeatable: Literal[True]
