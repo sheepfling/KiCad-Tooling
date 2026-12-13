@@ -72,9 +72,49 @@ def _findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
     return tuple(finding for finding in report.findings if finding.rule_id == RULE_ID)
 
 
-def test_scoped_return_peer_without_comparison_partner_is_reviewed() -> None:
+@pytest.mark.parametrize(
+    ("common_return", "all_returns_open", "expected_assignments"),
+    (
+        pytest.param(
+            True,
+            False,
+            {
+                "J1.3": ("COMMON_RETURN",),
+                "J2.3": ("COMMON_RETURN",),
+                "J3.3": ("COMMON_RETURN",),
+            },
+            id="common-returns",
+        ),
+        pytest.param(
+            False,
+            False,
+            {
+                "J1.3": ("COMMON_RETURN",),
+                "J2.3": ("COMMON_RETURN",),
+                "J3.3": ("USB2_RETURN",),
+            },
+            id="split-returns",
+        ),
+        pytest.param(
+            False,
+            True,
+            {
+                "J1.3": ("<unassigned>",),
+                "J2.3": ("<unassigned>",),
+                "J3.3": ("<unassigned>",),
+            },
+            id="open-returns",
+        ),
+    ),
+)
+def test_scoped_return_peer_without_comparison_partner_is_reviewed(
+    common_return: bool,
+    all_returns_open: bool,
+    expected_assignments: dict[str, tuple[str, ...]],
+) -> None:
     netlist, coverage = two_usb_one_serial_return_case(
-        common_return=True,
+        common_return=common_return,
+        all_returns_open=all_returns_open,
         return_comparison_groups={
             "J1": "usb-returns",
             "J2": "serial-return",
@@ -91,9 +131,7 @@ def test_scoped_return_peer_without_comparison_partner_is_reviewed() -> None:
     )
     assert finding.evidence["comparable_references"] == ("J1", "J2", "J3")
     assert finding.evidence["isolated_references"] == ("J2",)
-    assert finding.evidence["J1.3"] == ("COMMON_RETURN",)
-    assert finding.evidence["J2.3"] == ("COMMON_RETURN",)
-    assert finding.evidence["J3.3"] == ("COMMON_RETURN",)
+    assert {pin: finding.evidence[pin] for pin in expected_assignments} == expected_assignments
     assert finding.evidence["interface_catalog_sha256"] == ("9" * 64,)
     assert "does not require a shared net" in finding.message
 
