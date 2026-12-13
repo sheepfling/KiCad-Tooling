@@ -317,6 +317,9 @@ def connector_peer_pin_heuristic_coverage(
         named_signal_divergence_finding_count=(
             finding_counts.footprint_named_signal_divergence_finding_count
         ),
+        unanchored_named_signal_divergence_finding_count=(
+            finding_counts.footprint_named_signal_unanchored_divergence_finding_count
+        ),
         named_power_input_divergence=named_power_input_divergence,
         named_power_input_divergence_finding_count=(
             finding_counts.footprint_named_power_input_divergence_finding_count

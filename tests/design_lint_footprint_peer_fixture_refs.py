@@ -41,6 +41,25 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_signal_assignment_divergence_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_splits_are_opt_in_review_candidates",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence.test_explicit_native_signal_types_are_supported",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_candidates_obey_policy_and_exact_ignore",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence_parity.test_unanchored_named_signal_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_signal_fault_control_are_repeatable",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence.test_anchored_common_or_ineligible_signal_assignments_are_controls",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence_parity.test_unanchored_named_signal_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_signal_fault_control_are_repeatable",
+                ),
+                "metamorphic_fixtures": (
+                    "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_candidate_is_stable_under_mapping_order",
+                ),
+            }
+        ),
         "connector.footprint_named_power_input_all_open": MappingProxyType(
             {
                 "fault_fixtures": (

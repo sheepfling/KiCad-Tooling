@@ -36,6 +36,10 @@ def validate_connector_peer_pin_coverage(
                 item.footprint_alias_coverage.named_signal_divergence_finding_count,
             ),
             (
+                "connector.footprint_named_signal_assignment_divergence_unanchored",
+                item.footprint_alias_coverage.unanchored_named_signal_divergence_finding_count,
+            ),
+            (
                 "connector.footprint_named_passive_assignment_divergence",
                 item.footprint_alias_coverage.named_passive_divergence_finding_count,
             ),

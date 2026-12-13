@@ -7,6 +7,7 @@ from typing import Literal
 
 from .connector_footprint_peer_pin_types import (
     SIGNAL_ELECTRICAL_TYPES,
+    ConnectorFootprintPeerPinNamedDivergence,
     ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import (
@@ -37,17 +38,7 @@ def evaluate_footprint_named_signal_assignment_divergence(
     scan: ConnectorFootprintPeerPinScan,
 ) -> NamedSignalDivergenceEvaluation:
     """Review exact named signal contacts split across comparable connector aliases."""
-    eligible = tuple(
-        item
-        for item in scan.named_divergences
-        if item.pin_electrical_type.strip().casefold() in SIGNAL_ELECTRICAL_TYPES
-        and not pin_function_is_generic(item.pin_function)
-        and not is_named_supply_function(item.pin_function)
-        and not is_return_function(item.pin_function)
-        and len(item.assignments) >= 2
-        and all(len(nets) == 1 for nets in item.assignments.values())
-        and len({nets for nets in item.assignments.values()}) >= 2
-    )
+    eligible = named_signal_divergence_records(scan)
     anchored = tuple(item for item in eligible if item.common_anchor_pin_numbers)
     candidates = tuple(
         connector_footprint_named_divergence_candidate(
@@ -74,3 +65,21 @@ def evaluate_footprint_named_signal_assignment_divergence(
         candidate_count=len(eligible),
         unanchored_count=len(eligible) - len(anchored),
     )
+
+
+def named_signal_divergence_records(
+    scan: ConnectorFootprintPeerPinScan,
+) -> tuple[ConnectorFootprintPeerPinNamedDivergence, ...]:
+    """Return exact, named signal splits eligible for anchored or unanchored review."""
+    eligible = tuple(
+        item
+        for item in scan.named_divergences
+        if item.pin_electrical_type.strip().casefold() in SIGNAL_ELECTRICAL_TYPES
+        and not pin_function_is_generic(item.pin_function)
+        and not is_named_supply_function(item.pin_function)
+        and not is_return_function(item.pin_function)
+        and len(item.assignments) >= 2
+        and all(len(nets) == 1 for nets in item.assignments.values())
+        and len({nets for nets in item.assignments.values()}) >= 2
+    )
+    return eligible

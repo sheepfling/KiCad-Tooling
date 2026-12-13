@@ -46,6 +46,14 @@ def named_signal_divergence_netlist(*, function: str) -> NetlistContract:
     )
 
 
+def named_signal_unanchored_divergence_netlist(*, function: str) -> NetlistContract:
+    return peer_netlist(
+        assignments=(("TX_A", "TX_B"), ("RET_A", "RET_B")),
+        functions=(function, "GND"),
+        electrical_types=("output", "passive"),
+    )
+
+
 def named_passive_unanchored_divergence_netlist(*, function: str) -> NetlistContract:
     return named_passive_contact_divergence_netlist(
         anchor_assignments=(None, None),
@@ -80,6 +88,12 @@ _RULE_CASES: tuple[
         "connector.footprint_named_signal_assignment_divergence",
         "output",
         named_signal_divergence_netlist,
+        "UART_TX",
+    ),
+    (
+        "connector.footprint_named_signal_assignment_divergence_unanchored",
+        "output",
+        named_signal_unanchored_divergence_netlist,
         "UART_TX",
     ),
     (
@@ -124,6 +138,7 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
         divergence = matching[0]
         if rule_id in {
             "connector.footprint_named_passive_assignment_divergence_unanchored",
+            "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
         }:
             assert divergence.common_anchor_pin_numbers == ()
@@ -203,6 +218,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         (
             "connector_footprint_named_signal_divergence.py",
             "evaluate_footprint_named_signal_assignment_divergence",
+        ),
+        (
+            "connector_footprint_named_signal_unanchored_divergence.py",
+            "evaluate_unanchored_named_signal_assignment_divergence",
         ),
         (
             "connector_footprint_named_passive_divergence.py",

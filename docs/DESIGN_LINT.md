@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 298 active rules.
+The catalog currently contains 299 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -983,6 +983,43 @@ Select the fast, parity, and exact-version checks with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_passive_assignment_divergence_unanchored")'
+```
+
+### Review named signal splits without a common anchor
+
+`connector.footprint_named_signal_assignment_divergence_unanchored` adds an
+opt-in review prompt when fitted connector aliases have exact matching value,
+footprint, complete pin inventory, and native per-pin metadata, while an
+explicitly named signal pin is assigned to different exact nets on the peers
+and no assigned pin provides a common-net anchor. Supported native signal
+types are input, output, bidirectional, tri-state, open-collector, and
+open-emitter. Generic names, supply and return roles, open or ambiguous target
+assignments, incomplete metadata, DNP parts, and `PART_ID`-bearing parts are
+excluded.
+
+Without an anchor, matching connector identity is weaker evidence that these
+contacts serve the same interface. Two USB or serial connectors can be
+independent ports with intentionally separate signal nets, so the rule defaults
+to `off`. Projects may choose `review`, `block`, or `off`, and may ignore an
+exact source-bound candidate. The rule asks for an interface pinout review; it
+does not prove the nets should be joined or establish PCB copper continuity.
+An approved connector pinout or project connectivity requirement remains the
+authority for required connections.
+
+The tooling-owned fault and common-net control, with source digests, are
+recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-named-signal-unanchored-divergence-native/README.md).
+Select the synthetic, CLI/MCP, and exact-version Docker checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_unanchored_divergence.py \
+  tests/test_connector_footprint_named_signal_unanchored_divergence_parity.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_named_signal_assignment_divergence_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_signal_assignment_divergence_unanchored")'
 ```
 
 ### Review unanchored connector power inputs with different voltage labels

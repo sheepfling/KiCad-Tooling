@@ -1238,6 +1238,59 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_named_signal_assignment_divergence_unanchored",
+      "title": "Named signal pin assignments differ across connector peers without an anchor",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. An explicit, non-generic function outside recognized supply and return roles with native input, output, bidirectional, tri_state, open_collector, or open_emitter type is a REVIEW candidate when each peer has exactly one assigned net, assignments include at least two exact nets, and no pin in the peer scope has one exact common-net assignment.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Matching symbol metadata, value, footprint, pin inventory, and exact assignments are similarity clues only; they do not prove that peers have the same interface role or that either net assignment is wrong.",
+        "The rule requires complete identical pin inventories and matching nonempty native pin functions and electrical types. Missing or inconsistent evidence produces a coverage gap, not a finding.",
+        "Only explicit native input, output, bidirectional, tri_state, open_collector, and open_emitter contacts with non-generic functions outside recognized supply and return roles are considered. Generic functions, power_in, power_out, passive, free, unspecified, and other electrical types remain outside this predicate.",
+        "Every peer must have one exact net assignment and the group must contain at least two distinct exact net names. Common assignments, open or ambiguous assignments, and any peer scope with a common-net anchor remain outside this predicate.",
+        "DNP and PART_ID-bearing components are excluded. Automatic connector discovery is bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references. Different USB, serial, or other port domains can be intentional; the finding does not instruct users to join nets and does not establish PCB copper continuity or off-board wiring."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_splits_are_opt_in_review_candidates",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence.test_explicit_native_signal_types_are_supported",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_candidates_obey_policy_and_exact_ignore",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence_parity.test_unanchored_named_signal_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_signal_fault_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_named_signal_unanchored_divergence.test_anchored_common_or_ineligible_signal_assignments_are_controls",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence_parity.test_unanchored_named_signal_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_signal_fault_control_are_repeatable"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_named_signal_unanchored_divergence.test_unanchored_named_signal_candidate_is_stable_under_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinNamedDivergence",
+        "kicad_tooling/hwrepo/connector_footprint_named_signal_divergence.py#named_signal_divergence_records",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinScanSource",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#project_connector_footprint_named_divergence",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/connector_footprint_peer_assignments.py#connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_named_signal_unanchored_divergence.py#evaluate_unanchored_named_signal_assignment_divergence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_named_signal_unanchored_divergence.py#evaluate_unanchored_named_signal_assignment_divergence",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_named_passive_assignment_divergence",
       "title": "Named passive pin is assigned to different nets on a footprint-similar connector peer",
       "status": "active",

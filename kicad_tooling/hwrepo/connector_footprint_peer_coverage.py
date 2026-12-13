@@ -29,6 +29,7 @@ def build_connector_footprint_peer_pin_coverage(
     unanchored_all_open_finding_count: int,
     named_signal_divergence: _NamedCoverageEvaluation,
     named_signal_divergence_finding_count: int,
+    unanchored_named_signal_divergence_finding_count: int,
     named_power_input_divergence: _NamedCoverageEvaluation,
     named_power_input_divergence_finding_count: int,
     named_power_input_all_open: _NamedCoverageEvaluation,
@@ -68,6 +69,7 @@ def build_connector_footprint_peer_pin_coverage(
         if (
             scan.common_anchor_group_count == 0
             and reviewed_unanchored_divergence_finding_count == 0
+            and unanchored_named_signal_divergence_finding_count == 0
             and unanchored_named_passive_divergence_finding_count == 0
         )
         else "PARTIALLY_EVALUATED"
@@ -129,6 +131,9 @@ def build_connector_footprint_peer_pin_coverage(
             named_signal_divergence.unanchored_count
         ),
         named_signal_divergence_finding_count=named_signal_divergence_finding_count,
+        unanchored_named_signal_divergence_finding_count=(
+            unanchored_named_signal_divergence_finding_count
+        ),
         named_power_input_different_assignment_pin_group_count=(
             named_power_input_divergence.candidate_count
         ),

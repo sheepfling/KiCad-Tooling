@@ -33,6 +33,7 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_input_assignment_divergence",
     "connector.footprint_named_power_output_assignment_divergence",
     "connector.footprint_named_signal_assignment_divergence",
+    "connector.footprint_named_signal_assignment_divergence_unanchored",
     "connector.footprint_named_passive_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence_unanchored",
     "connector.footprint_distinct_voltage_power_input_unanchored",
@@ -42,6 +43,7 @@ _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[
     "connector.footprint_named_power_input_assignment_divergence": frozenset({"power_in"}),
     "connector.footprint_named_power_output_assignment_divergence": frozenset({"power_out"}),
     "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
+    "connector.footprint_named_signal_assignment_divergence_unanchored": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
     "connector.footprint_named_passive_assignment_divergence_unanchored": frozenset({"passive"}),
     "connector.footprint_distinct_voltage_power_input_unanchored": frozenset({"power_in"}),
@@ -275,6 +277,7 @@ class ConnectorFootprintNamedDivergenceEvidence:
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
         require_common_anchor = self.rule_id not in {
+            "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
         }

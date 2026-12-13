@@ -136,9 +136,10 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             f"{footprint_coverage.eligible_peer_group_count}"
         )
         lines.append(
-            "  Named signal divergence groups/findings/unanchored: "
+            "  Named signal divergence groups/anchored findings/unanchored findings/unanchored groups: "
             f"{footprint_coverage.named_signal_different_assignment_pin_group_count}/"
             f"{footprint_coverage.named_signal_divergence_finding_count}/"
+            f"{footprint_coverage.unanchored_named_signal_divergence_finding_count}/"
             f"{footprint_coverage.unanchored_named_signal_divergence_pin_group_count}"
         )
         lines.append(

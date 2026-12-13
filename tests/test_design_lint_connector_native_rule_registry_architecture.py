@@ -116,6 +116,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_signal_assignment_divergence": {
             "tests.test_ci_hosted_connector_returns.test_footprint_alias_named_signal_divergence_is_validated_on_pinned_native_versions",
         },
+        "connector.footprint_named_signal_assignment_divergence_unanchored": {
+            "tests.test_connector_footprint_named_signal_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_signal_fault_control_are_repeatable",
+        },
         "connector.footprint_named_signal_input_open_outlier": {
             "tests.test_ci_hosted_connector_returns.test_footprint_alias_peer_assignments_are_validated_on_pinned_native_versions",
         },
