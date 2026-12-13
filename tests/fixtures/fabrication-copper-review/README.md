@@ -41,7 +41,14 @@ versions. Two further output-only faults retain just one of the two holes;
 each must report contact to the signal pad whose clearance was removed while
 the remaining hole stays clear.
 
+The `rectangular-pad/` outputs come from the synthetic
+`pcb-fabrication-gerber-rect-pad.kicad_pcb` board. KiCad 10.0.5 exports its
+axis-aligned rectangular SMD flashes as X2 `R` apertures with `SMDPad`
+attributes. These minimal Gerber and D356 snapshots exercise the supported
+shape parser; exact native lanes regenerate the board on both pinned versions
+and remove one copied Gerber flash while retaining the source and D356.
+
 The fixtures exercise the first-party parser only. The opt-in Docker lane
-regenerates the exports from the source board on the exact KiCad 10.0.0 and
+regenerates the exports from the source boards on the exact KiCad 10.0.0 and
 10.0.5 images before applying output-only faults. No customer or private board
 source is included.

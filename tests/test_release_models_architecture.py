@@ -45,6 +45,12 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_geometry_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_geometry.py"
     )
+    copper_apertures_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_apertures.py"
+    )
+    copper_identity_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_identity.py"
+    )
     copper_region_arcs_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_region_arcs.py"
     )
@@ -77,6 +83,8 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     assert len(review_path.read_text(encoding="utf-8").splitlines()) < 500
     for path in (
         copper_geometry_path,
+        copper_apertures_path,
+        copper_identity_path,
         copper_region_arcs_path,
         copper_region_capture_path,
         copper_region_uncertainty_path,
@@ -125,14 +133,27 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     }
     assert _owner_imports(copper_geometry_path) == {
         "dataclasses",
-        "decimal",
         "pathlib",
         "typing",
         "release_fabrication_copper_regions",
         "release_fabrication_copper_arcs",
+        "release_fabrication_copper_apertures",
+        "release_fabrication_copper_identity",
         "release_fabrication_copper_region_arcs",
         "release_fabrication_copper_region_capture",
         "release_ipcd356",
+    }
+    assert _owner_imports(copper_apertures_path) == {
+        "dataclasses",
+        "decimal",
+        "pathlib",
+        "typing",
+        "release_fabrication_copper_regions",
+    }
+    assert _owner_imports(copper_identity_path) == {
+        "dataclasses",
+        "pathlib",
+        "release_fabrication_copper_regions",
     }
     assert _owner_imports(copper_region_arcs_path) == {
         "collections.abc",
@@ -163,6 +184,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "pathlib",
         "typing",
         "release_fabrication_copper_geometry",
+        "release_fabrication_copper_identity",
         "release_fabrication_copper_models",
         "release_ipcd356",
     }

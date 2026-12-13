@@ -4,10 +4,16 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, cast
 
+from .release_fabrication_copper_apertures import (
+    PAD_APERTURE_FUNCTIONS,
+    GerberAperture,
+    parse_aperture_definition,
+    point_within_rectangular_pad_flash,
+    rectangular_pad_flash_region,
+)
 from .release_fabrication_copper_arcs import (
     GerberArc,
     arc_bounds,
@@ -15,6 +21,7 @@ from .release_fabrication_copper_arcs import (
     arc_stroke_contact,
     arc_stroke_region_contact,
 )
+from .release_fabrication_copper_identity import decode_gerber_ascii, gerber_identity
 from .release_fabrication_copper_region_arcs import append_region_arc
 from .release_fabrication_copper_region_capture import capture_copper_region
 from .release_fabrication_copper_regions import (
@@ -28,16 +35,13 @@ from .release_fabrication_copper_regions import (
 )
 from .release_ipcd356 import IPCD356Record
 
-_FILE_FUNCTION = re.compile(r"^%TF\.FileFunction,([^*]+)\*%$")
 _COORDINATE = re.compile(r"^X([+-]?\d+)Y([+-]?\d+)D0?([123])\*?$")
 _ARC_COORDINATE = re.compile(
     r"^X(?P<x>[+-]?\d+)Y(?P<y>[+-]?\d+)I(?P<i>[+-]?\d+)J(?P<j>[+-]?\d+)D0?1\*?$"
 )
-_CIRCLE_APERTURE = re.compile(r"^%ADD(?P<code>\d+)C,(?P<diameter>\d+(?:\.\d+)?)\*%$")
 _APERTURE_SELECT = re.compile(r"^D(?P<code>\d+)\*?$")
 _NET_ATTRIBUTE = re.compile(r"^%TO\.N,(?P<net>[^*]+)\*%$")
 _APERTURE_ATTRIBUTE = re.compile(r"^%TA\.AperFunction,(?P<function>[^,*]+)(?:,[^*]*)?\*%$")
-_PAD_FUNCTIONS = frozenset({"SMDPad", "ComponentPad", "ViaPad"})
 
 
 @dataclass(frozen=True)
@@ -56,7 +60,7 @@ class CopperPrimitive:
 
     @property
     def is_pad_flash(self) -> bool:
-        return self.is_flash and self.aperture_function in _PAD_FUNCTIONS
+        return self.is_flash and self.aperture_function in PAD_APERTURE_FUNCTIONS
 
 
 CopperShape = CopperPrimitive | CopperRegion
@@ -70,41 +74,10 @@ class CopperGerber:
     regions: tuple[CopperRegion, ...] = ()
 
 
-@dataclass(frozen=True)
-class GerberIdentity:
-    is_copper: bool
-    layer: str | None = None
-    layer_index: int | None = None
-
-
-def gerber_identity(path: Path, *, content: bytes | None = None) -> GerberIdentity:
-    """Read the X2 file function; non-copper artwork is outside this analysis."""
-    lines = _decode_ascii(path.read_bytes() if content is None else content, path.name)
-    declarations = tuple(match for line in lines if (match := _FILE_FUNCTION.fullmatch(line)))
-    if len(declarations) != 1:
-        raise GerberInputError(f"{path.name} needs exactly one X2 file-function declaration")
-    fields = tuple(field.strip() for field in declarations[0].group(1).split(","))
-    if fields[0] != "Copper":
-        return GerberIdentity(is_copper=False)
-    if len(fields) != 3 or not re.fullmatch(r"L[1-9]\d*", fields[1]):
-        raise GerberInputError(f"{path.name} has an unsupported copper file function")
-    index = int(fields[1][1:])
-    suffix = fields[2]
-    if suffix == "Top" and index == 1:
-        layer = "F.Cu"
-    elif suffix == "Bot":
-        layer = "B.Cu"
-    elif suffix in {"Inr", "Inner"}:
-        layer = f"In{index - 1}.Cu"
-    else:
-        raise GerberInputError(f"{path.name} has an unsupported copper layer position")
-    return GerberIdentity(is_copper=True, layer=layer, layer_index=index)
-
-
 def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGerber:
-    """Parse positive X2 circular primitives and bounded copper regions."""
+    """Parse positive X2 circular geometry, rectangular pad flashes, and regions."""
     content = path.read_bytes() if content is None else content
-    lines = _decode_ascii(content, path.name)
+    lines = decode_gerber_ascii(content, path.name)
     identity = gerber_identity(path, content=content)
     if not identity.is_copper or identity.layer is None or identity.layer_index is None:
         raise GerberInputError(f"{path.name} is not an X2 copper Gerber")
@@ -117,7 +90,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
     if not required.issubset(lines):
         raise GerberInputError(f"{path.name} is outside the supported absolute metric X2 format")
 
-    apertures: dict[int, tuple[int, str]] = {}
+    apertures: dict[int, GerberAperture] = {}
     pending_function: str | None = None
     active_aperture: int | None = None
     active_net: str | None = None
@@ -155,13 +128,13 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
         if line == "G36*":
             if region_vertices is not None:
                 raise GerberInputError(f"{path.name}:{line_number} nests a copper region")
-            if active_net is None or pending_function != "Conductor":
+            if not isinstance(active_net, str) or pending_function != "Conductor":
                 raise GerberInputError(
                     f"{path.name}:{line_number} region lacks Conductor function or net attribution"
                 )
             region_vertices = []
             region_arc_edges = []
-            region_net = str(active_net)
+            region_net = active_net
             region_boundary_error2 = 0
             current = None
             continue
@@ -194,21 +167,20 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
             continue
         function_match = _APERTURE_ATTRIBUTE.fullmatch(line)
         if function_match is not None:
-            pending_function = str(function_match.group("function"))
+            pending_function = cast(str, function_match.group("function"))
             continue
-        aperture_match = _CIRCLE_APERTURE.fullmatch(line)
+        aperture_match = parse_aperture_definition(
+            line,
+            function=pending_function,
+            path=path,
+            line_number=line_number,
+        )
         if aperture_match is not None:
-            if pending_function is None:
+            if aperture_match.code in apertures:
                 raise GerberInputError(
-                    f"{path.name}:{line_number} defines an aperture without an X2 function"
+                    f"{path.name}:{line_number} repeats aperture D{aperture_match.code}"
                 )
-            diameter_nm = _millimeters_to_nm(aperture_match.group("diameter"), path, line_number)
-            if diameter_nm <= 0:
-                raise GerberInputError(f"{path.name}:{line_number} has a zero-sized aperture")
-            code = int(aperture_match.group("code"))
-            if code in apertures:
-                raise GerberInputError(f"{path.name}:{line_number} repeats aperture D{code}")
-            apertures[code] = (diameter_nm, pending_function)
+            apertures[aperture_match.code] = aperture_match
             pending_function = None
             continue
         net_match = _NET_ATTRIBUTE.fullmatch(line)
@@ -255,19 +227,23 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 region_boundary_error2 = max(region_boundary_error2, arc_error2)
                 current = point
                 continue
-            if active_aperture is None or active_aperture not in apertures:
+            if active_aperture is None:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} draws without a supported aperture"
+                )
+            aperture = apertures.get(active_aperture)
+            if aperture is None:
                 raise GerberInputError(
                     f"{path.name}:{line_number} draws without a supported aperture"
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = cast(tuple[int, str], apertures[active_aperture])
-            diameter_nm = int(aperture[0])
-            aperture_function = str(aperture[1])
-            if aperture_function != "Conductor" or current is None:
+            aperture_function = aperture.function
+            if aperture.shape != "circle" or aperture_function != "Conductor" or current is None:
                 raise GerberInputError(
                     f"{path.name}:{line_number} is not a supported circular conductor stroke"
                 )
+            diameter_nm = aperture.width_nm
             point = (int(arc_match.group("x")) * 2, int(arc_match.group("y")) * 2)
             arc = GerberArc(
                 (
@@ -281,7 +257,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 CopperPrimitive(
                     identity.layer,
                     identity.layer_index,
-                    str(active_net),
+                    cast(str, active_net),
                     aperture_function,
                     current,
                     point,
@@ -325,17 +301,25 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 region_vertices.append(point)
                 current = point
                 continue
-            if active_aperture is None or active_aperture not in apertures:
+            if active_aperture is None:
+                raise GerberInputError(
+                    f"{path.name}:{line_number} draws without a supported aperture"
+                )
+            aperture = apertures.get(active_aperture)
+            if aperture is None:
                 raise GerberInputError(
                     f"{path.name}:{line_number} draws without a supported aperture"
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = cast(tuple[int, str], apertures[active_aperture])
-            diameter_nm = int(aperture[0])
-            aperture_function = str(aperture[1])
+            aperture_function = aperture.function
+            diameter_nm = aperture.width_nm
             if operation == 1:
-                if current is None or aperture_function != "Conductor":
+                if (
+                    current is None
+                    or aperture.shape != "circle"
+                    or aperture_function != "Conductor"
+                ):
                     raise GerberInputError(
                         f"{path.name}:{line_number} is not a supported conductor stroke"
                     )
@@ -343,7 +327,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        str(active_net),
+                        cast(str, active_net),
                         aperture_function,
                         current,
                         point,
@@ -352,7 +336,24 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     )
                 )
             else:
-                if aperture_function not in _PAD_FUNCTIONS | {"Conductor"}:
+                if aperture.shape == "rectangle":
+                    if aperture_function not in PAD_APERTURE_FUNCTIONS:
+                        raise GerberInputError(
+                            f"{path.name}:{line_number} uses unsupported rectangular flash "
+                            f"function {aperture_function!r}"
+                        )
+                    regions.append(
+                        rectangular_pad_flash_region(
+                            aperture,
+                            layer=identity.layer,
+                            layer_index=identity.layer_index,
+                            net=cast(str, active_net),
+                            center2=point,
+                        )
+                    )
+                    current = point
+                    continue
+                if aperture_function not in PAD_APERTURE_FUNCTIONS | {"Conductor"}:
                     raise GerberInputError(
                         f"{path.name}:{line_number} uses unsupported flash function "
                         f"{aperture_function!r}"
@@ -361,7 +362,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        str(active_net),
+                        cast(str, active_net),
                         aperture_function,
                         point,
                         point,
@@ -394,23 +395,6 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
     if not ended:
         raise GerberInputError(f"{path.name} has no M02 end marker")
     return CopperGerber(identity.layer, identity.layer_index, tuple(primitives), tuple(regions))
-
-
-def _decode_ascii(content: bytes, source_name: str) -> tuple[str, ...]:
-    try:
-        return tuple(content.decode("ascii").splitlines())
-    except UnicodeError as exc:
-        raise GerberInputError(f"{source_name} is not ASCII Gerber text") from exc
-
-
-def _millimeters_to_nm(value: str, path: Path, line_number: int) -> int:
-    try:
-        nm = Decimal(value) * 1_000_000
-    except InvalidOperation as exc:
-        raise GerberInputError(f"{path.name}:{line_number} has an invalid aperture size") from exc
-    if nm != nm.to_integral_value():
-        raise GerberInputError(f"{path.name}:{line_number} aperture is finer than 1 nm")
-    return int(nm)
 
 
 def copper_shape_bounds(shape: CopperPrimitive | CopperRegion) -> tuple[int, int, int, int]:
@@ -472,6 +456,14 @@ def copper_shapes_touch(
 
 def point_within_primitive(point2: Point2, primitive: CopperPrimitive, radius2: int) -> bool:
     return point_segment_within(point2, primitive.start2, primitive.end2, radius2)
+
+
+def point_within_pad_flash(point2: Point2, shape: CopperShape, tolerance2: int) -> bool:
+    if isinstance(shape, CopperPrimitive):
+        return shape.is_pad_flash and point_within_primitive(
+            point2, shape, shape.radius2 + tolerance2
+        )
+    return point_within_rectangular_pad_flash(point2, shape, tolerance2)
 
 
 def validate_plated_terminals(records: tuple[IPCD356Record, ...]) -> tuple[IPCD356Record, ...]:

@@ -249,6 +249,40 @@ def test_release_copper_arc_tag_selects_its_synthetic_and_native_tests() -> None
     assert scope.test_paths == paths
 
 
+@pytest.mark.release_lint
+def test_release_rectangular_copper_tag_selects_bounded_native_coverage() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    paths = (
+        "tests/test_release_fabrication_copper_rectangular_pads.py",
+        "tests/test_release_fabrication_copper_rectangular_pad_native.py",
+        "tests/test_release_fabrication_copper_review.py",
+        "tests/test_release_fabrication_copper_regions.py",
+        "tests/test_release_fabrication_copper_arcs.py",
+        "tests/test_release_fabrication_copper_arc_native.py",
+        "tests/test_release_models_architecture.py",
+        "tests/test_fabrication_native_receipt_architecture.py",
+        "tests/test_lint_gate_scope.py",
+    )
+    copper_fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW"
+    arc_fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_ARCS"
+    message = "\n".join(
+        (
+            "Rectangular Gerber pad flash review gate",
+            "",
+            "Lint-Area: release_lint",
+            f"Native-Fixture: {copper_fixture}",
+            f"Native-Fixture: {arc_fixture}",
+            *(f"Test-Path: {path}" for path in paths),
+        )
+    )
+
+    scope = parse_tag_message(message, configured_native_fixtures(repository))
+
+    assert scope.pytest_markexpr == "release_lint"
+    assert scope.native_fixtures == (copper_fixture, arc_fixture)
+    assert scope.test_paths == paths
+
+
 @pytest.mark.parametrize(
     "path",
     (

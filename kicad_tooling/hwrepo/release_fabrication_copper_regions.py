@@ -28,10 +28,7 @@ class CopperRegion:
     vertices2: tuple[Point2, ...]
     holes2: tuple[tuple[Point2, ...], ...] = ()
     boundary_error2: int = 0
-
-    @property
-    def is_pad_flash(self) -> bool:
-        return False
+    is_pad_flash: bool = False
 
 
 class CircularCopperPath(Protocol):

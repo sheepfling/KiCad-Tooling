@@ -3,23 +3,19 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
-import sys
 import tempfile
 from pathlib import Path
 
 from .ci_hosted_fabrication_copper_support import (
+    export_native_copper_fixture,
     replace_gerber,
     require_finding,
-    review_artifact_hashes,
     review_copper_outputs,
 )
 from .ci_hosted_fabrication_receipt_models import NativeFabricationCopperArcReceipt
 from .ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 from .ci_hosted_support import HostedLog, tooling_checkout_root
-from .hwrepo.contract_coach import pinned_image
 from .hwrepo.evidence import digest
 
 _FIXTURE_NAME = "pcb-fabrication-gerber-arc.kicad_pcb"
@@ -40,70 +36,20 @@ def fabrication_copper_arc_fixture_lane(
         raise ValueError("Synthetic copper-arc board changed from its reviewed digest")
 
     scratch = Path(tempfile.mkdtemp(prefix="fabrication-copper-arcs-", dir=log.directory))
-    inputs, output = scratch / "input", scratch / "output"
-    inputs.mkdir()
-    output.mkdir()
-    source = inputs / "board.kicad_pcb"
-    shutil.copyfile(fixture, source)
-    source_sha256 = digest(source)
-
-    user: tuple[str, ...] = ()
-    if sys.platform != "win32":
-        user = ("--user", f"{os.getuid()}:{os.getgid()}")
-    script = (
-        'actual="$(kicad-cli version)"\n'
-        f'test "$actual" = "{kicad_version}"\n'
-        "for run in first repeat; do\n"
-        '  mkdir -p "/output/${run}"\n'
-        "  kicad-cli pcb export gerbers --layers F.Cu,B.Cu --no-protel-ext "
-        '--check-zones --output "/output/${run}" "/fixtures/board.kicad_pcb"\n'
-        '  kicad-cli pcb export ipcd356 --output "/output/${run}/board.d356" '
-        '"/fixtures/board.kicad_pcb"\n'
-        "done\n"
-    )
-    pinned = pinned_image(image)
-    argv = (
-        "docker",
-        "run",
-        "--rm",
-        "--platform",
-        "linux/amd64",
-        "--network",
-        "none",
-        "--read-only",
-        "--tmpfs",
-        "/tmp:rw,nosuid,nodev,size=64m",
-        *user,
-        "-e",
-        "HOME=/tmp/kicad-fabrication-copper-arcs",
-        "-v",
-        f"{inputs}:/fixtures:ro",
-        "-v",
-        f"{output}:/output:rw",
-        "-w",
-        "/fixtures",
-        "--entrypoint",
-        "/bin/sh",
-        pinned,
-        "-ec",
-        script,
-    )
-    log.event(
-        "fabrication-copper-arcs/native-export",
-        "START",
+    native_export = export_native_copper_fixture(
+        root,
+        fixture,
+        scratch,
         kicad_version=kicad_version,
-        image=pinned,
-        fixture_sha256=source_sha256,
+        image=image,
+        log=log,
+        lane="fabrication-copper-arcs",
     )
-    log.run("native-export", argv, cwd=root)
-
-    first, repeated = output / "first", output / "repeat"
-    first_hashes = review_artifact_hashes(first)
-    if first_hashes != review_artifact_hashes(repeated):
-        raise ValueError("Native Gerber and IPC-D-356 outputs were not repeatable")
-
-    d356 = first / "board.d356"
-    gerbers = tuple(sorted(first.glob("*.gbr")))
+    source_sha256 = native_export.source_sha256
+    first_hashes = native_export.artifact_hashes
+    d356 = native_export.d356
+    gerbers = native_export.gerbers
+    source = native_export.source
     control = review_copper_outputs(gerbers, d356, kicad_version)
     if control.status != "MATCHED":
         raise ValueError(f"Native intact copper-arc control did not match: {control.findings}")
@@ -136,7 +82,7 @@ def fabrication_copper_arc_fixture_lane(
         fixture=_FIXTURE_NAME,
         fixture_sha256=source_sha256,
         kicad_version=kicad_version,
-        image=pinned,
+        image=native_export.image,
         native_artifacts_sha256=first_hashes,
         reference_d356_sha256=digest(d356),
         source_gerber_sha256={path.name: digest(path) for path in gerbers},

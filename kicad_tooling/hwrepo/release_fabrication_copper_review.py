@@ -20,11 +20,11 @@ from .release_fabrication_copper_geometry import (
     Point2,
     copper_shape_bounds,
     copper_shapes_touch,
-    gerber_identity,
     parse_copper_gerber,
-    point_within_primitive,
+    point_within_pad_flash,
     validate_plated_terminals,
 )
+from .release_fabrication_copper_identity import gerber_identity
 from .release_fabrication_copper_models import (
     FabricationCopperFinding,
     FabricationCopperReview,
@@ -49,10 +49,10 @@ def review_fabrication_copper_connectivity(
 ) -> FabricationCopperReview:
     """Review supported X2 copper geometry against netlist terminals.
 
-    The profile supports circular pad/stroke primitives, bounded linear
-    regions, and simple arc-contoured regions. Unsupported geometry, clear
-    polarity, non-circular apertures, and unsupported layer transitions return
-    REVIEW.
+    The profile supports circular pad/stroke primitives, axis-aligned
+    rectangular pad flashes, bounded linear regions, and simple arc-contoured
+    regions. Unsupported geometry, clear polarity, and unsupported layer
+    transitions return REVIEW.
     """
     if kicad_version not in SUPPORTED_KICAD_VERSIONS:
         return _unsupported(kicad_version, coordinate_origin, "unvalidated KiCad parser profile")
@@ -225,15 +225,23 @@ def review_fabrication_copper_connectivity(
 
     findings = _unique_findings(findings)
     captured.assert_unchanged()
+    has_rectangular_pad_flashes = any(region.is_pad_flash for region in regions)
+    has_bounded_regions = any(not region.is_pad_flash for region in regions)
+    if has_rectangular_pad_flashes:
+        scope = (
+            "positive_x2_circular_primitives_and_rectangular_pad_flashes_and_bounded_regions"
+            if has_bounded_regions
+            else "positive_x2_circular_primitives_and_rectangular_pad_flashes"
+        )
+    elif any(region.boundary_error2 for region in regions):
+        scope = "positive_x2_circular_primitives_and_bounded_arc_regions"
+    else:
+        scope = "positive_x2_circular_primitives_and_single_contour_linear_regions"
     return FabricationCopperReview(
         status="REVIEW" if findings else "MATCHED",
         kicad_version=kicad_version,
         coordinate_origin=coordinate_origin,
-        scope=(
-            "positive_x2_circular_primitives_and_bounded_arc_regions"
-            if any(region.boundary_error2 for region in regions)
-            else "positive_x2_circular_primitives_and_single_contour_linear_regions"
-        ),
+        scope=scope,
         layer_names=layer_names,
         terminal_count=len(terminals),
         primitive_count=len(primitives),
@@ -291,11 +299,10 @@ def _matching_pad_ids(
     for primitive_id in index.candidates_at_point(center2, tolerance2):
         primitive = primitives[primitive_id]
         if (
-            isinstance(primitive, CopperPrimitive)
-            and primitive.is_pad_flash
+            primitive.is_pad_flash
             and primitive.net == terminal.net
             and (layer_index is None or primitive.layer_index == layer_index)
-            and point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
+            and point_within_pad_flash(center2, primitive, tolerance2)
         ):
             matched.append(primitive_id)
     return tuple(matched)
@@ -315,9 +322,8 @@ def _nearby_pad_nets(
             {
                 primitive.net
                 for primitive_id in index.candidates_at_point(center2, tolerance2)
-                if isinstance((primitive := primitives[primitive_id]), CopperPrimitive)
-                and primitive.is_pad_flash
-                and point_within_primitive(center2, primitive, primitive.radius2 + tolerance2)
+                if (primitive := primitives[primitive_id]).is_pad_flash
+                and point_within_pad_flash(center2, primitive, tolerance2)
             }
         )
     )

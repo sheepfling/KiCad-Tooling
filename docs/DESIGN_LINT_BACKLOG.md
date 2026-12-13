@@ -1107,6 +1107,17 @@ standalone parity work when it closes a demonstrated feature regression.
   Gerbers and requires the curved-hole control to match the unchanged D356. The
   typed copper receipt moved to schema 7 and hashes that mutation. This remains
   non-blocking output evidence, not fabrication approval.
+- **LINT-368 extension verified — Support axis-aligned rectangular pad
+  flashes (2026-12-13):** Exact KiCad X2 output uses rectangular `R` apertures
+  for SMD pads, which the previous parser classified as unsupported. The
+  extension accepts unrotated rectangular `SMDPad`, `ComponentPad`, and
+  `ViaPad` flashes only; rotated rectangles, rectangular conductor strokes or
+  flashes, and other unsupported apertures remain `REVIEW`. Retained synthetic
+  10.0.5 outputs exercise six rectangular pads and an output-only missing-pad
+  mutation; the exact 10.0.0/10.0.5 Docker lanes regenerate, repeat-hash, and
+  verify both intact and faulted exports. The focused tagged slice passed 69
+  tests, including both versions of the rectangle and shared arc lanes.
+  No proprietary project source or evidence is used.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -20921,8 +20932,9 @@ acceptance threads while new lint features proceed:
   `release_exports.fabrication_copper_review` captures a typed comparison from
   retained Gerbers and D356, rechecks the same hashed outputs during source
   verification, and exposes the same candidate through CLI and MCP. The exact
-  geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
-  straight circular conductor strokes, absolute coordinates, a contiguous
+  geometry subset is positive-polarity X2 metric 4.6, circular pad flashes and
+  unrotated rectangular pad flashes with supported X2 pad functions, straight
+  circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at
   most 512 vertices, including multiple bounded horizontal or vertical cut-in
   holes joined by an unambiguous contour tree. Bounded arcs are accepted on the
@@ -20948,7 +20960,8 @@ acceptance threads while new lint features proceed:
   outside regions compare the swept path with zone boundaries; an unresolved
   chord-error band or exceeded geometry-operation budget remains `REVIEW`.
   Regions with touching, nested, or ambiguously joined holes, multiple
-  contours, or self-intersection, clear polarity, non-circular apertures,
+  contours, or self-intersection, clear polarity, rotated rectangles,
+  rectangular conductor strokes or flashes, and other unsupported apertures,
   incomplete stacks, assembly variants, and partial plated-via spans remain
   `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
@@ -20982,7 +20995,9 @@ acceptance threads while new lint features proceed:
   open fault; circular-stroke native control and output-only arc removal;
   arc/region clear-sweep, definite-contact, and uncertain-contact controls;
   a bounded curved-region control and output-only contour mutation;
-  curved outer and hole contours with stable seam clearance; an arc that
+  curved outer and hole contours with stable seam clearance; a rectangular-pad
+  native control and output-only removed-pad fault; rotated and non-pad
+  rectangular aperture `REVIEW` controls; an arc that
   touches a cut-in seam remaining unsupported;
   unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;

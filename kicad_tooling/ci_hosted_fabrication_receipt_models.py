@@ -126,6 +126,25 @@ class NativeFabricationCopperArcReceipt(StrictModel):
     arc_removed_fault: FabricationCopperReview
 
 
+class NativeFabricationCopperRectPadReceipt(StrictModel):
+    """Serialized exact-native control and output-only rectangular-pad fault."""
+
+    schema_version: Literal["1"]
+    status: Literal["PASS"]
+    fixture: NonEmptyText
+    fixture_sha256: Digest
+    kicad_version: NonEmptyText
+    image: NonEmptyText
+    native_artifacts_sha256: ArtifactDigests
+    reference_d356_sha256: Digest
+    source_gerber_sha256: ArtifactDigests
+    mutated_gerber_sha256: Digest
+    source_unchanged: Literal[True]
+    repeatable: Literal[True]
+    control: FabricationCopperReview
+    missing_pad_fault: FabricationCopperReview
+
+
 class NativeFabricationDrillReceipt(StrictModel):
     """Serialized native controls and fault cases for plated and NPTH drill review."""
 

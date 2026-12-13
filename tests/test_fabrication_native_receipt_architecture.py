@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from kicad_tooling.ci_hosted_fabrication_receipt_models import (
     NativeFabricationCopperArcReceipt,
     NativeFabricationCopperReceipt,
+    NativeFabricationCopperRectPadReceipt,
     NativeFabricationDrillReceipt,
 )
 from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
@@ -27,6 +28,7 @@ _COPPER_ZONE_HOLES_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_zo
 _COPPER_THERMAL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_thermal.py"
 _DRILL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_drill_review.py"
 _COPPER_ARC_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_arcs.py"
+_COPPER_RECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_rectangular.py"
 
 
 def _imports(path: Path) -> set[str]:
@@ -60,6 +62,7 @@ def test_receipt_model_has_a_closed_domain_dependency_boundary() -> None:
     (
         (_COPPER_PATH, "NativeFabricationCopperReceipt"),
         (_COPPER_ARC_PATH, "NativeFabricationCopperArcReceipt"),
+        (_COPPER_RECT_PATH, "NativeFabricationCopperRectPadReceipt"),
         (_DRILL_PATH, "NativeFabricationDrillReceipt"),
     ),
 )
@@ -91,16 +94,34 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
         for path in (
             _COPPER_PATH,
             _COPPER_SUPPORT_PATH,
+            _COPPER_RECT_PATH,
             _COPPER_ZONE_HOLES_PATH,
             _COPPER_THERMAL_PATH,
         )
     )
     assert _imports(_COPPER_SUPPORT_PATH) == {
+        "dataclasses",
         "pathlib",
+        "ci_hosted_kicad10_images",
+        "ci_hosted_support",
+        "hwrepo.contract_coach",
+        "hwrepo.evidence",
         "ci_hosted_fabrication_support",
         "hwrepo.release_fabrication_copper_models",
         "hwrepo.release_fabrication_copper_review",
     }
+    assert _imports(_COPPER_RECT_PATH) == {
+        "pathlib",
+        "ci_hosted_fabrication_copper_support",
+        "ci_hosted_fabrication_receipt_models",
+        "ci_hosted_kicad10_images",
+        "ci_hosted_support",
+        "hwrepo.evidence",
+    }
+    assert (
+        NativeFabricationCopperRectPadReceipt.model_fields["missing_pad_fault"].annotation
+        is FabricationCopperReview
+    )
     assert _imports(_COPPER_ZONE_HOLES_PATH) == {
         "dataclasses",
         "pathlib",
