@@ -24789,7 +24789,11 @@ acceptance threads while new lint features proceed:
   Windows Pyright targets, both Alphus architecture/duplication profiles, and
   Markdown checks on the updated guidance passed. The fixture README records
   the source hashes. No project or cohort design source was used. Hosted
-  prerelease verification is pending.
+  prerelease verification passed in GitHub Actions run `49123978626`: the tag
+  scope resolved; scoped tests, host and Windows type checks, wheel and sdist
+  builds, wheel installation, public-template inventory/surface/verification,
+  adapted-copy verification, and external-template playtest all passed. The
+  package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
