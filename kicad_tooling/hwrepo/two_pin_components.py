@@ -182,10 +182,10 @@ def two_pin_components_on_same_net(
     component. Supported identities are the listed ``Device`` families and
     ``Switch:SW_SPST``, ``Motor:Motor_DC``, ``Device:Solar_Cell``, and the
     three exact two-terminal ``Device:Thermocouple`` symbols. Custom
-    capacitors, LEDs, batteries, and motors are eligible only when an exact project-authored
-    role binding matches their PART_ID, symbol, footprint, and complete pin
-    inventory. Other project-specific symbols and incomplete inventories are
-    skipped.
+    capacitors, LEDs, batteries, motors, and fuses are eligible only when an
+    exact project-authored role binding matches their PART_ID, symbol,
+    footprint, and complete pin inventory. Other project-specific symbols
+    and incomplete inventories are skipped.
     """
     role_bindings = resolve_component_role_map(observed, component_role_map).by_reference
     dnp = {reference.casefold() for reference in observed.dnp_components}
@@ -208,6 +208,7 @@ def two_pin_components_on_same_net(
                 "led",
                 "battery",
                 "motor",
+                "fuse",
             }:
                 continue
             kind = role_binding.role

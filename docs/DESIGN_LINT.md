@@ -7921,3 +7921,33 @@ Run the focused fault, valid-control, source-binding, and policy regressions:
 The exact KiCad 10.0.5 and 10.0.6 Docker lane checks that both synthetic
 schematics export repeatedly. It does not establish which metadata value is
 selected or whether the metadata is correct.
+
+## Review custom two-pin fuses bypassed by one net
+
+`component.two_pin_fuse_same_net` reports a fitted native `Device:Fuse` or
+`Device:Polyfuse` whose two pins share one schematic net. A custom two-pin fuse
+is eligible only when the project supplies an exact `fuse` role binding for
+its `PART_ID`, symbol, footprint, and both passive native pins including pin
+number, function, and electrical type. Missing, stale, incomplete, or
+non-passive maps do not classify custom symbols. DNP parts are skipped.
+
+The finding defaults to `REVIEW`: a same-net assignment may be intentional.
+This schematic check does not prove the fuse is populated, its footprint maps
+the contacts correctly, or PCB copper and physical continuity exist. The
+[synthetic fault and control fixtures](../tests/fixtures/design_lint/two-pin-fuses/README.md)
+include a mapped custom fuse as well as native fuse and polyfuse symbols.
+
+Run only this rule's focused regression and native acceptance lane with:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_two_pin_fuses.py tests/test_design_lint_mcp_parity_custom_fuse.py \
+  -m 'design_lint and component_lint and design_lint_rule(rule_id="component.two_pin_fuse_same_net")'
+KICAD_RUN_NATIVE_TWO_PIN_COMPONENT_FIXTURES=1 \
+.venv/bin/python -I -m pytest -q tests/test_two_pin_component_native_fixture_lane.py \
+  -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.two_pin_fuse_same_net")'
+```
+
+The native lane repeats both fault and distinct-net control exports on the
+digest-pinned KiCad 10.0.0 and 10.0.5 toolchains. It remains a schematic check,
+not a continuity or electrical-approval test.

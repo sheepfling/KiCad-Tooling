@@ -233,6 +233,16 @@ TWO_PIN_COMPONENT_FIXTURE_CASES: Mapping[str, tuple[str, str, frozenset[str]]] =
             "component.two_pin_fuse_same_net",
             frozenset(),
         ),
+        "same-net-mapped-fuse": (
+            "two-pin-fuses/custom-mapped-same-net-fuse.kicad_sch",
+            "component.two_pin_fuse_same_net",
+            frozenset({"F1 (1A fuse) has both pins on one net"}),
+        ),
+        "distinct-nets-mapped-fuse": (
+            "two-pin-fuses/custom-mapped-distinct-nets-fuse.kicad_sch",
+            "component.two_pin_fuse_same_net",
+            frozenset(),
+        ),
         "same-net-ferrite": (
             "two-pin-ferrites/same-net-ferrite.kicad_sch",
             "component.two_pin_ferrite_same_net",

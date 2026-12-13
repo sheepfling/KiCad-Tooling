@@ -7,7 +7,13 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
+from kicad_tooling.hwrepo.component_role_models import (
+    ComponentRoleBinding,
+    ComponentRoleMap,
+    ComponentRolePin,
+)
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.models import (
     ComponentContract,
@@ -83,6 +89,59 @@ def lint_report(
     return evaluate(coach.project_id, coach, policy or DesignLintPolicy())
 
 
+def custom_fuse_role_map(*, function_1: str = "P1") -> ComponentRoleMap:
+    """Map an exact synthetic custom fuse with its complete passive pin inventory."""
+    return ComponentRoleMap(
+        entries=(
+            ComponentRoleBinding(
+                part_id="training-fuse",
+                symbol="Training:Fuse_2pin",
+                footprint="Training:Fuse_1206",
+                role="fuse",
+                pins=(
+                    ComponentRolePin(number="1", function=function_1, electrical_type="passive"),
+                    ComponentRolePin(number="2", function="P2", electrical_type="passive"),
+                ),
+                basis="Synthetic project-approved custom fuse identity",
+            ),
+        )
+    )
+
+
+def custom_fuse_netlist(*, same_net: bool = True, dnp: bool = False) -> NetlistContract:
+    """Build a custom fuse source whose identity must be supplied by the role map."""
+    nets = {"BYPASSED": ("F1.1", "F1.2")} if same_net else {"INPUT": ("F1.1",), "OUTPUT": ("F1.2",)}
+    return NetlistContract(
+        components={
+            "F1": ComponentContract(
+                value="1A", footprint="Training:Fuse_1206", part_id="training-fuse"
+            )
+        },
+        nets=nets,
+        dnp_components=("F1",) if dnp else (),
+        component_symbols={"F1": "Training:Fuse_2pin"},
+        component_pin_numbers={"F1": ("1", "2")},
+        pin_functions={"F1.1": "P1", "F1.2": "P2"},
+        pin_electrical_types={"F1.1": "passive", "F1.2": "passive"},
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="component.two_pin_fuse_same_net")
+def test_custom_fuse_role_requires_passive_native_pins() -> None:
+    with pytest.raises(ValidationError, match="fuse role requires two native passive pins"):
+        ComponentRoleBinding(
+            part_id="training-fuse",
+            symbol="Training:Fuse_2pin",
+            footprint="Training:Fuse_1206",
+            role="fuse",
+            pins=(
+                ComponentRolePin(number="1", function="P1", electrical_type="passive"),
+                ComponentRolePin(number="2", function="P2", electrical_type="input"),
+            ),
+            basis="Synthetic custom fuse must declare passive contacts",
+        )
+
+
 def test_native_schematic_sources_match_reviewed_hashes() -> None:
     fixture_root = Path(__file__).parents[1] / "tests/fixtures/design_lint/two-pin-fuses"
     expected = {
@@ -90,6 +149,8 @@ def test_native_schematic_sources_match_reviewed_hashes() -> None:
         "distinct-nets-fuse.kicad_sch": "c9c6afa14db03137c1bbc78b82875d159f79b5ebabbb7ea21c6eac1e33fc6edb",
         "same-net-polyfuse.kicad_sch": "1537a762c427dbc77e3afb35fd2faecb494e69674b8ca3f7e04e7497fd96e3ad",
         "distinct-nets-polyfuse.kicad_sch": "f4d7ba7f0d27d295c725f2286dace93fa4163b3dbb04130d0c913f05660fc037",
+        "custom-mapped-same-net-fuse.kicad_sch": "b57540f040e6c904478e45845889a162f91fa86215c0ffef754fc01b17b8fcca",
+        "custom-mapped-distinct-nets-fuse.kicad_sch": "a1fb8fff75fd94a4b5522e77c813b77e256b1cc41e1d8f40062e7a5ea117c2b7",
     }
     actual = {
         name: hashlib.sha256((fixture_root / name).read_bytes()).hexdigest() for name in expected
@@ -121,6 +182,62 @@ def test_detects_exact_fuse_and_polyfuse_families_on_one_net() -> None:
         "F1.2 -> BYPASSED_F1",
     )
     assert "does not establish that the topology is wrong" in fuse_finding.message
+
+
+@pytest.mark.design_lint_rule(rule_id="component.two_pin_fuse_same_net")
+def test_exact_project_role_map_reviews_custom_fuse_bypassed_by_one_net() -> None:
+    observed = custom_fuse_netlist()
+    role_map = custom_fuse_role_map()
+    candidates = two_pin_fuses_on_same_net(observed, role_map)
+
+    assert [(item.reference, item.kind, item.role_binding) for item in candidates] == [
+        ("F1", "fuse", role_map.entries[0])
+    ]
+    report = lint_report(observed, DesignLintPolicy(component_role_map=role_map))
+    finding = next(
+        item for item in report.findings if item.rule_id == "component.two_pin_fuse_same_net"
+    )
+    assert report.status == "REVIEW"
+    assert finding.evidence["symbol"] == ("Training:Fuse_2pin",)
+    assert finding.evidence["classified_role"] == ("fuse",)
+    assert finding.evidence["role_part_id"] == ("training-fuse",)
+    assert finding.evidence["pin_assignments"] == (
+        "F1.1 -> BYPASSED",
+        "F1.2 -> BYPASSED",
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="component.two_pin_fuse_same_net")
+@pytest.mark.parametrize(
+    "observed, role_map, expected_status",
+    (
+        pytest.param(
+            custom_fuse_netlist(same_net=False),
+            custom_fuse_role_map(),
+            "PASS",
+            id="separate-nets",
+        ),
+        pytest.param(custom_fuse_netlist(dnp=True), custom_fuse_role_map(), "PASS", id="dnp"),
+        pytest.param(
+            custom_fuse_netlist(),
+            custom_fuse_role_map(function_1="WRONG"),
+            "BLOCKED",
+            id="stale-pin-map",
+        ),
+        pytest.param(custom_fuse_netlist(), None, "PASS", id="unmapped-custom-symbol"),
+    ),
+)
+def test_custom_fuse_controls_require_current_exact_role_map(
+    observed: NetlistContract,
+    role_map: ComponentRoleMap | None,
+    expected_status: str,
+) -> None:
+    candidates = two_pin_fuses_on_same_net(observed, role_map)
+    report = lint_report(observed, DesignLintPolicy(component_role_map=role_map))
+
+    assert candidates == ()
+    assert report.status == expected_status
+    assert "component.two_pin_fuse_same_net" not in {item.rule_id for item in report.findings}
 
 
 def test_exact_fuse_symbol_is_not_limited_to_f_reference_prefix() -> None:

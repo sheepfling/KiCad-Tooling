@@ -27,7 +27,7 @@ def test_native_fixture_sources_are_hash_pinned_under_the_fixture_root() -> None
     fixture_root = Path(__file__).resolve().parents[1] / "tests/fixtures/design_lint"
     case_sources = {filename for filename, _, _ in TWO_PIN_COMPONENT_FIXTURE_CASES.values()}
     assert case_sources == set(_EXPECTED_SOURCE_HASHES)
-    assert len(TWO_PIN_COMPONENT_FIXTURE_CASES) == 48
+    assert len(TWO_PIN_COMPONENT_FIXTURE_CASES) == 50
     for filename, expected_digest in _EXPECTED_SOURCE_HASHES.items():
         source = (fixture_root / filename).resolve()
         assert source.is_relative_to(fixture_root.resolve())
@@ -87,6 +87,8 @@ def test_fuse_native_fixture_scope_contains_only_fuse_faults_and_controls() -> N
         "distinct-nets-fuse",
         "same-net-polyfuse",
         "distinct-nets-polyfuse",
+        "same-net-mapped-fuse",
+        "distinct-nets-mapped-fuse",
     }
     assert {rule_id for _, rule_id, _ in selected.values()} == {"component.two_pin_fuse_same_net"}
     assert any(subjects for _, _, subjects in selected.values())
@@ -235,6 +237,7 @@ def test_native_two_pin_passive_same_net_fault_and_control(
     reason="native two-pin component fixtures run in the digest-pinned package acceptance lane",
 )
 @pytest.mark.parametrize("kicad_version", ("10.0.0", "10.0.5"))
+@pytest.mark.design_lint_rule(rule_id="component.two_pin_fuse_same_net")
 def test_native_two_pin_fuse_same_net_fault_and_control(tmp_path: Path, kicad_version: str) -> None:
     run_native_two_pin_rule_fixture(
         tmp_path,

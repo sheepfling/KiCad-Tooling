@@ -3452,24 +3452,28 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For a fitted exact Device:Fuse or Device:Polyfuse symbol-family member with exactly two native pin numbers, report when each pin has one unambiguous schematic net assignment and both pins use the same net.",
+      "predicate": "For a fitted exact Device:Fuse or Device:Polyfuse symbol-family member with exactly two native pin numbers, or an exact project-authored fuse role binding matching PART_ID, symbol, footprint, and the complete passive pin inventory, report when each pin has one unambiguous schematic net assignment and both pins use the same net.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "A same-net fuse may be an intentional bypass; the finding is a review prompt and does not establish that the topology is wrong.",
-        "Only exact Device:Fuse and Device:Polyfuse family symbols with a complete two-pin inventory are recognized; custom, multi-pin, and incomplete symbols are outside the predicate.",
+        "Custom symbols are recognized only through an exact project-authored fuse role binding matching PART_ID, symbol, footprint, and both passive native pins including number, function, and electrical type; missing, stale, non-passive, multi-pin, or incomplete identities are outside the predicate.",
         "The schematic netlist does not prove copper connectivity, fuse behavior, footprint pin mapping, or physical population. DNP parts are excluded."
       ],
       "fault_fixtures": [
         "tests.test_two_pin_fuses.test_detects_exact_fuse_and_polyfuse_families_on_one_net",
         "tests.test_two_pin_fuses.test_exact_fuse_symbol_is_not_limited_to_f_reference_prefix",
+        "tests.test_two_pin_fuses.test_exact_project_role_map_reviews_custom_fuse_bypassed_by_one_net",
+        "tests.test_design_lint_mcp_parity_custom_fuse.test_mapped_custom_fuse_same_net_lint_cli_mcp_parity",
         "tests.test_two_pin_component_native_fixture_lane.test_fuse_native_fixture_scope_contains_only_fuse_faults_and_controls",
         "tests.test_two_pin_component_native_fixture_lane.test_native_two_pin_fuse_same_net_fault_and_control"
       ],
       "valid_control_fixtures": [
         "tests.test_two_pin_fuses.test_distinct_pin_nets_are_the_no_finding_control",
         "tests.test_two_pin_fuses.test_skips_dnp_incomplete_ambiguous_and_unsupported_symbols",
+        "tests.test_two_pin_fuses.test_custom_fuse_controls_require_current_exact_role_map",
+        "tests.test_design_lint_mcp_parity_custom_fuse.test_mapped_custom_fuse_same_net_lint_cli_mcp_parity",
         "tests.test_two_pin_fuses.test_rule_policy_and_exact_ignore_are_project_configurable",
         "tests.test_two_pin_component_native_fixture_lane.test_fuse_native_fixture_scope_contains_only_fuse_faults_and_controls",
         "tests.test_two_pin_component_native_fixture_lane.test_native_two_pin_fuse_same_net_fault_and_control"

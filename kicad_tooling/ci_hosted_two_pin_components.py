@@ -197,6 +197,21 @@ def two_pin_component_fixture_lane(
             ),
         )
     )
+    custom_fuse_role_map = ComponentRoleMap(
+        entries=(
+            ComponentRoleBinding(
+                part_id="training-fuse",
+                symbol="Training:Fuse_2pin",
+                footprint="Training:Fuse_1206",
+                role="fuse",
+                pins=(
+                    ComponentRolePin(number="1", function="P1", electrical_type="passive"),
+                    ComponentRolePin(number="2", function="P2", electrical_type="passive"),
+                ),
+                basis="Synthetic native fixture reviews this exact custom fuse identity",
+            ),
+        )
+    )
     role_maps_by_case = {
         "same-net-mapped-capacitor": custom_capacitor_role_map,
         "distinct-nets-mapped-capacitor": custom_capacitor_role_map,
@@ -206,6 +221,8 @@ def two_pin_component_fixture_lane(
         "distinct-nets-mapped-battery": custom_battery_role_map,
         "same-net-mapped-motor": custom_motor_role_map,
         "distinct-nets-mapped-motor": custom_motor_role_map,
+        "same-net-mapped-fuse": custom_fuse_role_map,
+        "distinct-nets-mapped-fuse": custom_fuse_role_map,
     }
     for case, (_, rule_id, case_expected_subjects) in cases.items():
         role_map = role_maps_by_case.get(case)

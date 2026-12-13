@@ -24346,6 +24346,43 @@ acceptance threads while new lint features proceed:
   diagnostics; Ruff check/format and `git diff --check` passed. Rumdl was
   unavailable because the native binary is not installed.
 
+#### LINT-453 — Extend same-net fuse review to exact mapped custom fuses
+
+- **Priority and status:** P2 detection extension to the existing default-
+  `REVIEW` `component.two_pin_fuse_same_net` rule; no new generic two-pin
+  warning or new rule ID.
+- **Gap:** Native `Device:Fuse` and `Device:Polyfuse` identities were covered,
+  but a project-specific two-pin fuse symbol was skipped even when the project
+  had already recorded its exact part identity and complete pin roles.
+- **Predicate:** Review the custom component only when a project-authored
+  `fuse` role binding exactly matches `PART_ID`, symbol, footprint, two passive
+  native pin numbers, functions, and electrical types, and the current fitted
+  netlist assigns both pins unambiguously to one net. Missing, stale,
+  incomplete, non-passive, DNP, and distinct-net cases do not produce the
+  finding; a stale contract remains visibly blocked by the existing role-map
+  validation.
+- **Fault and controls:** Tooling-owned synthetic schematics include a mapped
+  custom fuse with both contacts on one net and a separate-net control. Unit
+  and CLI/MCP parity tests also cover DNP, unmapped identity, changed pin map,
+  and the passive-pin model constraint. Native exports verify the source-bound
+  fixture pair without importing project sources.
+- **Evidence boundary:** This is a bounded review heuristic, not a universal
+  fuse requirement. It does not prove fuse behavior, footprint pin mapping,
+  board copper, physical population, or continuity. Projects may set the rule
+  to `block` or `off`, or ignore a finding by exact fingerprint.
+- **Selection and exact native boundary:** The unit and parity slice uses
+  `design_lint`, `component_lint`, and the exact rule marker. The digest-pinned
+  Docker fixture lane repeats exports on KiCad 10.0.0 and 10.0.5.
+- **Verification:** The complete fuse regression and CLI/MCP parity modules
+  passed **14 tests**; the exact rule-selected slice passed **13 tests** with
+  one unrelated unmarked test deselected. Catalog fixture reachability,
+  component-role ownership, marker registry, and native fixture-scope checks
+  passed (**18 passed, 24 conditional-native skips** in the combined slice;
+  **4 passed** in the component marker/owner/catalog slice). The exact
+  digest-pinned Docker fault/control lane passed **2 tests** on KiCad 10.0.0
+  and 10.0.5. Ruff check/format, host and Windows-targeted strict Pyright
+  (**0 diagnostics** each), and `git diff --check` passed.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

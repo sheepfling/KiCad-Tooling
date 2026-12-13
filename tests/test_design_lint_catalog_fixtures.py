@@ -123,6 +123,18 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 ),
             }
         ),
+        "component.two_pin_fuse_same_net": MappingProxyType(
+            {
+                "fault_fixtures": _refs(
+                    "tests.test_design_lint_mcp_parity_custom_fuse",
+                    "test_mapped_custom_fuse_same_net_lint_cli_mcp_parity",
+                ),
+                "valid_control_fixtures": _refs(
+                    "tests.test_design_lint_mcp_parity_custom_fuse",
+                    "test_mapped_custom_fuse_same_net_lint_cli_mcp_parity",
+                ),
+            }
+        ),
         "component.unconnected_power_output": MappingProxyType(
             {
                 "fault_fixtures": _refs(
