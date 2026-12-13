@@ -24259,8 +24259,8 @@ acceptance threads while new lint features proceed:
   and exact ignore controls to record their reviewed decision.
 - **Evidence:** Tooling-owned native fault/control schematics and small
   synthetic netlist cases; CLI/MCP parity; repeatable KiCad 10.0.0 and 10.0.5
-  exports. Fixture hashes and observed results are recorded in
-  `tests/fixtures/design_lint/power-reference-input-native/README.md`.
+  exports. Fixture hashes and observed results are recorded in the
+  [fixture note](../tests/fixtures/design_lint/power-reference-input-native/README.md).
 - **Focused verification:** 187 power/catalog/parity/marker regression tests
   passed; Ruff passed on changed Python files. The native fixture test passed on
   both pinned KiCad versions and confirmed equal normalized netlists across
