@@ -26,7 +26,7 @@ Stm32SymbolPin = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+$")]
 
 Reference = Annotated[
     str,
-    StringConstraints(pattern=r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$", min_length=1),
+    StringConstraints(pattern=r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_$-]+)*$", min_length=1),
 ]
 
 Digest = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]

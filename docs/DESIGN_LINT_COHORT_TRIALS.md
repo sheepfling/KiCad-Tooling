@@ -2605,6 +2605,61 @@ it does not claim field validation or effectiveness against private boards.
   Tooling-owned synthetic fault/control cases and repeated exact-version Docker
   exports validate the local check; no cohort code or project source is copied.
 
+### Recorded public screen: AllSerial modular USB/serial design (2026-12-12)
+
+- **Source and license:** The public [AllSerial repository at commit
+  `c1f2f4fd425533afa4bd752ce2393f0d2cb2821c`][allserial-revision] declares
+  MIT in its [license file][allserial-license].
+  The checked schematic was `Mainboards/USB FTDI/Board/FTDI master.kicad_sch`
+  (SHA-256 `59b5eeed7220b271e31e305fa65a8ff7b48d0e8b7f76c35e60750c02b5d92325`);
+  the license file hash was
+  `4e6cd56b4a32566739012a69351dcce4c32d3d754a59ad2c67a4b587d64abd92`.
+  Source and exports stayed under `/private/tmp`; nothing was copied into
+  Tooling.
+- **Native execution:** Repeated exports ran read-only with networking
+  disabled. Both CLI versions matched their image pins.
+- **KiCad 10.0.0 image:**
+  (`ghcr.io/kicad/kicad:10.0.0@sha256:9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3`)
+- **KiCad 10.0.5 image:**
+  (`ghcr.io/kicad/kicad:10.0.5@sha256:fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c`).
+- **Output evidence:**
+  Each version reported its pinned CLI version; repeated XML exports had
+  identical hashes (`aa4b830d77321ff93c38fa1684cd1601e94b1bf177d4b3e16826c847a46702c2`
+  for 10.0.0 and
+  `ebbca73f2cf1c5ace8037e79747161b3abcdd86a8f3f309849c5ee8f47434e10` for
+  10.0.5). Both parsed to the same typed native netlist: 60 components and 49
+  connected nets.
+- **Second public sample:** The same commit's
+  `Slaveboards/RS485_422/Board/AllSerial_RS485_RS422.kicad_sch` (SHA-256
+  `fbbb95e2ce6b5660a63441e835293d7689b903863b8b542d591cb060b0ae2bfc`)
+  also exported twice on each image. Each version's repeated export hashes
+  matched (`2dd031eab84cd6262bbab98a59acada7e348309c0500df14f9a5ee1184c8e1d8`
+  on 10.0.0 and
+  `0be68bcdde5d1d0195357efb04cf514cb04f0bc74165f89cc91b044042c3bad5` on
+  10.0.5). Both normalized to 19 components and 27 connected nets.
+- **RS-485 limit:** The public checkout contains no project-authored RS-485
+  endpoint map. None was invented from the schematic, so this sample provides
+  no RS-485 peer-reference result or ground-domain control.
+- **Parser gap and change:** The KiCad 10 documentation says pin numbers are
+  strings and may contain symbols
+  ([symbol pin documentation](https://docs.kicad.org/10.0/en/eeschema/eeschema.html)).
+  This design uses `P$1` through `P$4`; the previous typed pin-reference
+  constraint rejected the exact native records before lint analysis. LINT-450
+  adds `$` support without rewriting the pin number. A tooling-owned synthetic
+  parser test covers `P$1` and `P$2`; the existing numeric-pin test remains the
+  control.
+- **LINT-086 applicability:** The scan recognizes USB connector J1 and PHY IC10,
+  but also finds an incomplete generic USB-looking connector X4. The J1-to-IC10
+  data route crosses the unmapped six-pin USBLC6-2SC6 D1, so coverage records
+  one unsupported multi-pin topology, zero supported paths, and zero findings.
+  This is not evidence that the separate references are common, split, or
+  correct; the screen does not count as a clean LINT-086 control.
+- **Disposition:** Adopt the native parser compatibility fix only. Keep this
+  public example as an unsupported-topology screen until an exact project map
+  can cover the D1 path. No cohort code, project fixture, schematic, or board
+  data was added. See [LINT-450][lint-450-symbolic-pin-backlog] for the local
+  implementation and focused verification.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
@@ -2632,3 +2687,6 @@ it does not claim field validation or effectiveness against private boards.
 [usb2-hub-revision]: https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674
 [stickhub-license]: https://github.com/rbtsco/StickHub/blob/5f369a785bedc4b1d3b99222c841ac684e04f016/LICENSE.md
 [stickhub-schematic]: https://github.com/rbtsco/StickHub/blob/5f369a785bedc4b1d3b99222c841ac684e04f016/StickHub.kicad_sch
+[allserial-revision]: https://github.com/Phunkafizer/AllSerial/tree/c1f2f4fd425533afa4bd752ce2393f0d2cb2821c
+[allserial-license]: https://github.com/Phunkafizer/AllSerial/blob/c1f2f4fd425533afa4bd752ce2393f0d2cb2821c/LICENSE
+[lint-450-symbolic-pin-backlog]: DESIGN_LINT_BACKLOG.md#lint-450--retain-symbolic-kicad-pin-numbers-in-native-netlists

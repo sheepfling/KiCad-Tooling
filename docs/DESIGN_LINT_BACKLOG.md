@@ -24198,6 +24198,46 @@ acceptance threads while new lint features proceed:
   Windows-targeted types, wheel/sdist builds, and installed-wheel verification
   against a separate public project checkout.
 
+#### LINT-450 — Retain symbolic KiCad pin numbers in native netlists
+
+- **Status:** Implemented parser compatibility correction for source-bound lint
+  inputs. This adds no electrical predicate, finding, or suppression policy.
+- **Trigger:** The public MIT-licensed AllSerial USB/serial schematic exports
+  valid native component pins `X2.P$1` through `X2.P$4` on KiCad 10.0.0 and
+  10.0.5. The existing typed `Reference` constraint rejected `$`, so the shared
+  netlist parser stopped before design-lint evaluation.
+- **Change and regression:** The pin-reference constraint now preserves `$` in
+  exact component-pin identities. A small synthetic native XML test checks two
+  symbolic pins, their functions and electrical types; the existing numbered-pin
+  test remains the valid control. The symbol characters are not normalized.
+- **Public source screen:** Repeated native exports on the exact digest-pinned
+  KiCad 10.0.0 and 10.0.5 images produced identical XML per version and the same
+  normalized typed model across versions. The source commit, hashes, container
+  digests, and LINT-086 screen are recorded in the
+  [cohort trial register](DESIGN_LINT_COHORT_TRIALS.md#recorded-public-screen-allserial-modular-usbserial-design-2026-12-12).
+- **Focused verification:** The parser and USB peer-reference regression slice
+  passed 35 tests. Ruff passed on the changed Python files; strict Pyright
+  reported zero errors for the shared model module. The digest-pinned native
+  screen parsed 60 components and 49 connected nets. Its USB path remains
+  outside LINT-086's supported topology because it crosses an unmapped six-pin
+  protection part; this result is not a quiet pass or confirmed defect.
+- **Selection:** The focused suites and markers are:
+
+  ```sh
+  python -I -m pytest -q \
+    tests/test_validate_netlist.py \
+    tests/test_usb_peer_reference_coverage.py \
+    tests/test_usb_peer_reference_paths.py \
+    tests/test_usb_data_path_protection_shunts.py \
+    tests/test_usb_isolator_peer_reference.py \
+    -m 'design_lint and (interface_lint or evidence_lint)' --durations=10
+  ```
+
+- **Boundary:** This accepts the evidenced `$` pin-number character while
+  preserving exact pin text. Other special characters remain subject to typed
+  validation and need their own regression evidence. Parsing a source netlist
+  does not establish electrical intent, grounding approval, or PCB continuity.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
