@@ -103,6 +103,7 @@ def test_native_usb_data_path_fixture_lane_is_repeatable(
         "usb-data-path-fixture/protection-shunt-split-reference",
         "usb-data-path-fixture/protection-shunt-unmapped-topology",
         "usb-data-path-fixture/protection-shunt-common-reference",
+        "usb-data-path-fixture/protection-shunt-common-reference-unmapped-topology",
         "usb-data-path-fixture/protection-shunt-pin-fault",
         "usb-data-path-fixture/external-protection-contract",
         "usb-data-path-fixture/inline-protection-shunt-control",
@@ -207,6 +208,21 @@ def test_native_usb_data_path_fixture_lane_is_repeatable(
     assert unmapped_shunt["unsupported_component_references"] == "U6"
     assert unmapped_shunt["usb_unmapped_topology_findings"] == (
         "J1 / U1: unmapped USB multi-pin data attachment port 1 (U6)"
+    )
+    assert unmapped_shunt["connector_reference_pin_assignments"] == (
+        "J1.4: GND (passive) on USB_GND"
+    )
+    assert unmapped_shunt["phy_reference_pin_assignments"] == ("U1.3: AGND (power_in) on BOARD_GND")
+    common_unmapped_shunt = results[
+        "usb-data-path-fixture/protection-shunt-common-reference-unmapped-topology"
+    ]
+    assert common_unmapped_shunt["status"] == "PASS"
+    assert common_unmapped_shunt["lint_status"] == "REVIEW"
+    assert common_unmapped_shunt["connector_reference_pin_assignments"] == (
+        "J1.4: GND (passive) on BOARD_GND"
+    )
+    assert common_unmapped_shunt["phy_reference_pin_assignments"] == (
+        "U1.3: AGND (power_in) on BOARD_GND"
     )
     shunt_common = results["usb-data-path-fixture/protection-shunt-common-reference"]
     assert shunt_common["status"] == "PASS"

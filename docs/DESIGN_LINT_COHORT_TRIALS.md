@@ -2652,18 +2652,28 @@ it does not claim field validation or effectiveness against private boards.
   but also finds an incomplete generic USB-looking connector X4. The J1-to-IC10
   data route crosses the unmapped six-pin USBLC6-2SC6 D1, so coverage records
   one unsupported multi-pin topology, zero supported paths, and zero findings.
-  This is not evidence that the separate references are common, split, or
-  correct; the screen does not count as a clean LINT-086 control.
+  Native schematic assignments put J1's A1/A12/B1/B12 returns and IC10's
+  pins 7/18/21/25 on `GND`. This does not establish PCB copper continuity or
+  make the screen a clean LINT-086 data-path control.
 - **Complementary LINT-276 screen:** Running the normal default design-lint
   evaluation over each exact native export, without an authored USB path map,
   emits one `bus.usb_unmapped_multi_pin_topology` REVIEW for J1 / IC10 and D1
   on both KiCad versions. It retains the exact split D+ and D- endpoint nets
-  and the six-pin component identity. This is an actionable prompt to review
-  D1's pin map and author the intended topology; it does not establish that D1
-  passes USB data, that the route is defective, or that the separate reference
-  nets should be joined. The same result across both exports confirms this
-  existing heuristic's bounded applicability on the sample, not reviewer value
-  or field precision.
+  and the six-pin component identity, plus the exact reference-pin assignments
+  for both endpoints. Each export shows all eight assignments on `GND`. This
+  is an actionable prompt to review D1's pin map and author the intended
+  topology; it does not establish that D1 passes USB data, that the route is
+  defective, that schematic nets have a continuous PCB return path, or that
+  the separate reference nets should be joined. The same result across both
+  exports confirms this existing heuristic's bounded applicability on the
+  sample, not reviewer value or field precision.
+- **Reference-context improvement:** LINT-276 now carries the recognized
+  connector and PHY return-pin numbers, functions, electrical types, and native
+  net names into its source-projected evidence. Synthetic and exact-native
+  fault/control cases confirm that split endpoint assignments remain visible
+  beside the existing default REVIEW, while common assignments remain visible
+  without asserting that commoning is required. The predicate, default mode,
+  and configuration behavior are unchanged.
 - **Disposition:** Adopt the native parser compatibility fix only. Keep this
   public example as an unsupported-topology screen until an exact project map
   can establish the D1 path. LINT-276 supplies the review prompt while LINT-086

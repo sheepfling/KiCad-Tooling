@@ -209,6 +209,8 @@ class UsbPeerUnsupportedMultiPinPath:
 
     connector_reference: str
     phy_reference: str
+    connector_reference_pins: tuple[UsbReferencePinAssignment, ...]
+    phy_reference_pins: tuple[UsbReferencePinAssignment, ...]
     component_reference: str
     component_symbol: str
     component_footprint: str

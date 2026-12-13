@@ -40,9 +40,42 @@ def test_unmapped_inline_usb_topology_requests_a_project_map_without_claiming_a_
     assert finding.evidence["USB_D+_PHY_side"] == ("USB_DP_PHY: U2.2",)
     assert finding.evidence["USB_D-_connector_side"] == ("USB_DM_PORT: U2.3",)
     assert finding.evidence["USB_D-_PHY_side"] == ("USB_DM_PHY: U2.4",)
+    assert finding.evidence["connector_reference_pin_assignments"] == (
+        "J1.4: GND (passive) on GND",
+    )
+    assert finding.evidence["PHY_reference_pin_assignments"] == ("U1.3: AGND (power_in) on GND",)
     assert "do not establish a data path" in finding.message
     assert "does not assert component conduction" in finding.message
     assert not any(item.rule_id == "bus.usb_peer_reference_review" for item in report.findings)
+
+
+def test_unmapped_usb_topology_preserves_split_endpoint_return_assignments_as_context() -> None:
+    observed = usb_inline_component_netlist()
+    nets = dict(observed.nets)
+    nets["GND"] = ("J1.4", "U2.5")
+    nets["PHY_GND"] = ("U1.3",)
+
+    report = lint_report(observed.model_copy(update={"nets": nets}), None)
+    finding = _finding(report)
+
+    assert finding.mode == "review"
+    assert finding.evidence["connector_reference_pin_assignments"] == (
+        "J1.4: GND (passive) on GND",
+    )
+    assert finding.evidence["PHY_reference_pin_assignments"] == (
+        "U1.3: AGND (power_in) on PHY_GND",
+    )
+    assert not any(item.rule_id == "bus.usb_peer_reference_review" for item in report.findings)
+    assert "required common reference" in finding.message
+
+
+def test_common_endpoint_returns_remain_visible_without_a_bond_requirement() -> None:
+    finding = _finding(lint_report(usb_inline_component_netlist(), None))
+
+    assert finding.evidence["connector_reference_pin_assignments"] == (
+        "J1.4: GND (passive) on GND",
+    )
+    assert finding.evidence["PHY_reference_pin_assignments"] == ("U1.3: AGND (power_in) on GND",)
 
 
 def test_unmapped_multi_pin_attachment_to_shared_usb_data_nets_requests_review() -> None:

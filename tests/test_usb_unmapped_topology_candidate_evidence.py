@@ -9,7 +9,10 @@ from kicad_tooling.hwrepo.design_lint_usb_unmapped_topology_candidate_evidence i
     UsbUnmappedMultiPinTopologyCandidate,
     UsbUnmappedMultiPinTopologyFindingEvidence,
 )
-from kicad_tooling.hwrepo.usb_peer_reference_types import UsbPeerUnsupportedMultiPinPath
+from kicad_tooling.hwrepo.usb_peer_reference_types import (
+    UsbPeerUnsupportedMultiPinPath,
+    UsbReferencePinAssignment,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -24,6 +27,8 @@ def test_typed_candidate_retains_unsupported_path_and_derived_report_fields() ->
     path = UsbPeerUnsupportedMultiPinPath(
         connector_reference="J1",
         phy_reference="U1",
+        connector_reference_pins=(UsbReferencePinAssignment("J1.3", "GND", "passive", "USB_GND"),),
+        phy_reference_pins=(UsbReferencePinAssignment("U1.3", "AGND", "power_in", "PHY_GND"),),
         component_reference="U2",
         component_symbol="Synthetic:Protection",
         component_footprint="Synthetic:QFN",
@@ -54,6 +59,12 @@ def test_typed_candidate_retains_unsupported_path_and_derived_report_fields() ->
     assert candidate.rule_id == RULE_ID
     assert candidate.evidence["USB_D+_connector_side"] == ("USB_DP_PORT: U2.1",)
     assert candidate.evidence["USB_D+_PHY_side"] == ("USB_DP_PHY: U2.2",)
+    assert candidate.evidence["connector_reference_pin_assignments"] == (
+        "J1.3: GND (passive) on USB_GND",
+    )
+    assert candidate.evidence["PHY_reference_pin_assignments"] == (
+        "U1.3: AGND (power_in) on PHY_GND",
+    )
     assert candidate.evidence["USB_data_map_state"] == (
         "no map matches this connector/PHY port group",
     )

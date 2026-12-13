@@ -32,6 +32,8 @@ def validate_usb_unmapped_topology_fixtures(
             "U2",
             "split_endpoint_nets",
             "J1 / U1: unmapped USB multi-pin topology port 1 (U2)",
+            "J1.4: GND (passive) on GND",
+            "U1.3: AGND (power_in) on GND",
         ),
         (
             "protection-shunt-split-reference",
@@ -39,9 +41,28 @@ def validate_usb_unmapped_topology_fixtures(
             "U6",
             "shared_data_net_attachment",
             "J1 / U1: unmapped USB multi-pin data attachment port 1 (U6)",
+            "J1.4: GND (passive) on USB_GND",
+            "U1.3: AGND (power_in) on BOARD_GND",
+        ),
+        (
+            "protection-shunt-common-reference",
+            "protection-shunt-common-reference-unmapped-topology",
+            "U6",
+            "shared_data_net_attachment",
+            "J1 / U1: unmapped USB multi-pin data attachment port 1 (U6)",
+            "J1.4: GND (passive) on BOARD_GND",
+            "U1.3: AGND (power_in) on BOARD_GND",
         ),
     )
-    for case, stage, component, topology, expected_subject in cases:
+    for (
+        case,
+        stage,
+        component,
+        topology,
+        expected_subject,
+        expected_connector_reference,
+        expected_phy_reference,
+    ) in cases:
         observed = observed_contracts[(case, "first")]
         report = evaluate(
             f"synthetic-usb-unmapped-{component.casefold()}",
@@ -68,6 +89,9 @@ def validate_usb_unmapped_topology_fixtures(
             or unsupported[0].component_reference != component
             or len(findings) != 1
             or findings[0].subject != expected_subject
+            or findings[0].evidence["connector_reference_pin_assignments"]
+            != (expected_connector_reference,)
+            or findings[0].evidence["PHY_reference_pin_assignments"] != (expected_phy_reference,)
             or any(
                 item.rule_id in {"bus.usb_peer_reference_review", "bus.usb_data_path_mismatch"}
                 for item in report.findings
@@ -110,4 +134,10 @@ def validate_usb_unmapped_topology_fixtures(
             unsupported_component_references=component,
             usb_reference_findings="none",
             usb_unmapped_topology_findings=findings[0].subject,
+            connector_reference_pin_assignments=";".join(
+                findings[0].evidence["connector_reference_pin_assignments"]
+            ),
+            phy_reference_pin_assignments=";".join(
+                findings[0].evidence["PHY_reference_pin_assignments"]
+            ),
         )

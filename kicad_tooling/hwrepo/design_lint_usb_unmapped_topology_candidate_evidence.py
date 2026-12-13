@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .design_lint_usb_data_path_inputs import UsbDataPathCandidateInputs
-from .usb_peer_reference_types import UsbPeerUnsupportedMultiPinPath
+from .usb_peer_reference_types import UsbPeerUnsupportedMultiPinPath, UsbReferencePinAssignment
 
 USB_UNMAPPED_TOPOLOGY_RULE_ID: DesignLintRuleId = "bus.usb_unmapped_multi_pin_topology"
 
@@ -24,6 +24,15 @@ def _pin_members(values: tuple[str, ...]) -> str:
     return ", ".join(sorted(values, key=lambda value: (value.casefold(), value)))
 
 
+def _reference_pin_assignments(
+    values: tuple[UsbReferencePinAssignment, ...],
+) -> tuple[str, ...]:
+    return tuple(
+        f"{item.pin}: {item.function} ({item.electrical_type}) on {item.net}"
+        for item in sorted(values, key=lambda value: (value.pin.casefold(), value.pin))
+    )
+
+
 def project_usb_unmapped_multi_pin_topology_evidence(
     source: UsbUnmappedMultiPinTopologyFindingEvidence,
 ) -> CandidateEvidenceProjection:
@@ -32,6 +41,10 @@ def project_usb_unmapped_multi_pin_topology_evidence(
     evidence = {
         "connector": (path.connector_reference,),
         "PHY": (path.phy_reference,),
+        "connector_reference_pin_assignments": _reference_pin_assignments(
+            path.connector_reference_pins
+        ),
+        "PHY_reference_pin_assignments": _reference_pin_assignments(path.phy_reference_pins),
         "multi_pin_component": (
             (
                 f"{path.component_reference}: {path.component_symbol}; "
