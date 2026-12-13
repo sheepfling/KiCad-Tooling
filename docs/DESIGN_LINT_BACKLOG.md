@@ -24997,6 +24997,11 @@ acceptance threads while new lint features proceed:
   playtest passed. Local `mdrepo` was skipped; the hosted tag workflow runs it.
   `git diff --check` passed. All new electrical inputs and native schematics are
   synthetic tooling-owned fixtures; no product project sources were used.
+- **Hosted verification:** Tagged acceptance for `v0.5.3rc1303` passed in
+  GitHub Actions run `49140692199`, including tag-scope resolution, the scoped
+  package gate with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`, and installed-wheel
+  acceptance against the separate public project checkout. Prerelease package
+  and preview jobs were skipped by policy.
 
 ## Completion and release gate
 
