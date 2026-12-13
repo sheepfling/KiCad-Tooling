@@ -261,7 +261,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = cast(tuple[int, str], apertures[cast(int, active_aperture)])
+            aperture = cast(tuple[int, str], apertures[active_aperture])
             diameter_nm = int(aperture[0])
             aperture_function = str(aperture[1])
             if aperture_function != "Conductor" or current is None:
@@ -331,7 +331,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = cast(tuple[int, str], apertures[cast(int, active_aperture)])
+            aperture = cast(tuple[int, str], apertures[active_aperture])
             diameter_nm = int(aperture[0])
             aperture_function = str(aperture[1])
             if operation == 1:
