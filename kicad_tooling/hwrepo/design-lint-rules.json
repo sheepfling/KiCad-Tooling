@@ -9538,7 +9538,8 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_metadata_property_integrity.test_conflicting_metadata_property_is_source_bound_review",
-        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_metadata_property_conflicts_and_controls_export_repeatedly"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_metadata_property_integrity.test_identical_metadata_property_duplicates_are_quiet"
@@ -9581,7 +9582,8 @@
       ],
       "fault_fixtures": [
         "tests.test_schematic_metadata_property_integrity.test_conflicting_metadata_property_is_source_bound_review",
-        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible"
+        "tests.test_schematic_metadata_property_integrity.test_casefolded_metadata_property_name_keeps_conflict_visible",
+        "tests.test_schematic_geometry_native_duplicate_value_property.test_metadata_property_conflicts_and_controls_export_repeatedly"
       ],
       "valid_control_fixtures": [
         "tests.test_schematic_metadata_property_integrity.test_identical_metadata_property_duplicates_are_quiet"
