@@ -27,15 +27,18 @@ be reported as `MATCHED`.
 
 The parser profile is deliberately small. It accepts KiCad 10.0.0 and 10.0.5,
 absolute coordinates, a contiguous selected copper stack from F.Cu through
-B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular and unrotated
-axis-aligned rectangular or obround pad flashes and `RoundRect` macro pad
-flashes with `SMDPad`, `ComponentPad`, or `ViaPad` attributes, straight and
+B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular, rectangular
+(including KiCad's exact rotated `RotRect` macro), and unrotated obround pad
+flashes and `RoundRect` macro pad flashes with `SMDPad`, `ComponentPad`, or
+`ViaPad` attributes, straight and
 circular conductor strokes with circular apertures, and bounded linear or
 curved copper regions. The `RoundRect` macro must match the exact KiCad recipe
 with a four-corner polygon, four circle primitives, and four connecting
 rectangle primitives. Its corner centers must describe a bounded rectangle;
-the macro parameter angle must be zero. Rotated rectangular and obround
-apertures remain unsupported.
+the macro parameter angle must be zero. Rotated rectangles are accepted only
+when KiCad's `RotRect` macro exactly declares one centered rectangle primitive;
+non-pad apertures and angles outside -360 to +360 degrees remain unsupported.
+Rotated obround apertures remain unsupported.
 Obround caps and rounded-rectangle corners use deterministic chords bounded to
 250 nm maximum error (252 nm including coordinate rounding) and the same
 512-vertex region limit. This looser bound than the conductor-arc profile keeps
@@ -107,7 +110,10 @@ one- and two-hole zones, a curved hole boundary, and an output-only removal of
 the thermal-relief region. The tooling-owned
 `pcb-fabrication-gerber-rect-pad.kicad_pcb` fixture exports rectangular SMD pad
 flashes on both supported KiCad versions. Its intact control matches; removing
-only its J1 flash from a copied Gerber reports a localized missing terminal. A
+only its J1 flash from a copied Gerber reports a localized missing terminal.
+The companion `pcb-fabrication-gerber-rotated-rect-pad.kicad_pcb` fixture
+rotates J1 by 45 degrees and exercises the `RotRect` macro on both versions
+with the same control, repeatability, and output-only fault requirements. A
 separate `pcb-fabrication-gerber-arc.kicad_pcb` fixture exports a circular
 copper stroke on both versions; removing only its native arc draw command from
 a copied Gerber reports an open net. The tooling-owned

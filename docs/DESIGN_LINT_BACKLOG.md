@@ -1218,6 +1218,20 @@ standalone parity work when it closes a demonstrated feature regression.
   unrelated tests deselected. Hosted prerelease acceptance passed in GitHub
   Actions run `49160764347`, including the installed wheel against the separate
   public project checkout; the package and preview jobs were skipped by policy.
+- **LINT-368 extension verified — Support exact KiCad `RotRect` pad macros
+  (2026-12-13):** A tooling-owned synthetic probe confirmed KiCad 10.0.0 and
+  10.0.5 export a rotated rectangular SMD pad through a `RotRect` aperture
+  macro containing one centered rectangle primitive and an angle parameter.
+  The parser accepts only that exact macro recipe and the `SMDPad`,
+  `ComponentPad`, or `ViaPad` functions, bounds its four transformed corners,
+  and includes a one-doubled-nanometer rounding margin. Unsupported macro
+  recipes, non-pad functions, and angles outside -360 to +360 degrees remain
+  `REVIEW`. The retained synthetic 45-degree control matches six unchanged
+  D356 terminals; output-only removal of J1 copper localizes
+  `MISSING_TERMINAL_COPPER`. Five angle controls, fail-closed mutations, and
+  the exact digest-pinned native fault/control lane pass on both KiCad versions.
+  This review remains non-blocking and does not establish copper adequacy or
+  fabrication approval.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -21032,8 +21046,9 @@ acceptance threads while new lint features proceed:
   `release_exports.fabrication_copper_review` captures a typed comparison from
   retained Gerbers and D356, rechecks the same hashed outputs during source
   verification, and exposes the same candidate through CLI and MCP. The exact
-  geometry subset is positive-polarity X2 metric 4.6, circular pad flashes and
-  unrotated rectangular or obround pad flashes with supported X2 pad functions, straight
+  geometry subset is positive-polarity X2 metric 4.6, circular, rectangular
+  (including the exact KiCad `RotRect` macro), and unrotated obround pad flashes
+  with supported X2 pad functions, straight
   circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at
   most 512 vertices, including multiple bounded horizontal or vertical cut-in
@@ -21060,8 +21075,8 @@ acceptance threads while new lint features proceed:
   outside regions compare the swept path with zone boundaries; an unresolved
   chord-error band or exceeded geometry-operation budget remains `REVIEW`.
   Regions with touching, nested, or ambiguously joined holes, multiple
-  contours, or self-intersection, clear polarity, rotated rectangular or
-  obround apertures, rectangular or obround conductor flashes, and other unsupported apertures,
+  contours, or self-intersection, clear polarity, rotated obround apertures,
+  rectangular or obround conductor flashes, and other unsupported apertures,
   incomplete stacks, assembly variants, and partial plated-via spans remain
   `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains

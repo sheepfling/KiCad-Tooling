@@ -20,6 +20,7 @@ _ROUNDRECT_COMMANDS = (
     "20,1,$1+$1,$6,$7,$8,$9,0*",
     "20,1,$1+$1,$8,$9,$2,$3,0*",
 )
+_ROTATED_RECTANGLE_COMMANDS = ("21,1,$1,$2,0,0,$3*",)
 
 
 def collect_aperture_macro_definitions(
@@ -55,7 +56,10 @@ def collect_aperture_macro_definitions(
         )
         if commands and commands[-1].endswith("*%"):
             commands = (*commands[:-1], commands[-1][:-1])
-        definitions[name] = name == "RoundRect" and commands == _ROUNDRECT_COMMANDS
+        definitions[name] = (
+            (name == "RoundRect" and commands == _ROUNDRECT_COMMANDS)
+            or (name == "RotRect" and commands == _ROTATED_RECTANGLE_COMMANDS)
+        )
         for consumed_index in range(line_index, end_index + 1):
             retained[consumed_index] = ""
         line_index = end_index + 1

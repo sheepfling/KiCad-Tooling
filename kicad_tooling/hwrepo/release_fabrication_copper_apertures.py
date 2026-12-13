@@ -38,6 +38,10 @@ _GERBER_NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)"
 _ROUNDRECT_APERTURE = re.compile(
     rf"^%ADD(?P<code>\d+)RoundRect,(?P<parameters>{_GERBER_NUMBER}(?:X{_GERBER_NUMBER})*)\*%$"
 )
+_ROTATED_RECTANGLE_APERTURE = re.compile(
+    rf"^%ADD(?P<code>\d+)RotRect,(?P<width>{_GERBER_NUMBER})X"
+    rf"(?P<height>{_GERBER_NUMBER})X(?P<rotation>{_GERBER_NUMBER})\*%$"
+)
 _PAD_CURVE_MAX_CHORD_ERROR2 = 500
 
 
@@ -52,6 +56,7 @@ class GerberAperture:
     function: str
     roundrect_radius_nm: int | None = None
     roundrect_corner_centers_nm: tuple[Point2, ...] = ()
+    rotation_degrees: Decimal | None = None
 
 
 def parse_aperture_definition(
@@ -67,7 +72,14 @@ def parse_aperture_definition(
     rectangle = _RECTANGLE_APERTURE.fullmatch(line)
     obround = _OBROUND_APERTURE.fullmatch(line)
     roundrect = _ROUNDRECT_APERTURE.fullmatch(line)
-    if circle is None and rectangle is None and obround is None and roundrect is None:
+    rotated_rectangle = _ROTATED_RECTANGLE_APERTURE.fullmatch(line)
+    if (
+        circle is None
+        and rectangle is None
+        and obround is None
+        and roundrect is None
+        and rotated_rectangle is None
+    ):
         return None
     if function is None:
         raise GerberInputError(
@@ -75,6 +87,7 @@ def parse_aperture_definition(
         )
     roundrect_radius_nm: int | None = None
     roundrect_corner_centers_nm: tuple[Point2, ...] = ()
+    rotation_degrees: Decimal | None = None
     if circle is not None:
         diameter = _millimeters_to_nm(circle.group("diameter"), path, line_number)
         width_nm = height_nm = diameter
@@ -92,6 +105,27 @@ def parse_aperture_definition(
         height_nm = _millimeters_to_nm(match.group("height"), path, line_number)
         code = int(match.group("code"))
         shape = "circle" if width_nm == height_nm else "obround"
+    elif rotated_rectangle is not None:
+        if not (macro_definitions or {}).get("RotRect", False):
+            return None
+        if function not in PAD_APERTURE_FUNCTIONS:
+            raise GerberInputError(
+                f"{path.name}:{line_number} uses an unsupported rotated-rectangle aperture function"
+            )
+        width_nm = _millimeters_to_nm(rotated_rectangle.group("width"), path, line_number)
+        height_nm = _millimeters_to_nm(rotated_rectangle.group("height"), path, line_number)
+        try:
+            rotation_degrees = Decimal(rotated_rectangle.group("rotation"))
+        except InvalidOperation as exc:
+            raise GerberInputError(
+                f"{path.name}:{line_number} has an invalid rotated-rectangle angle"
+            ) from exc
+        if not rotation_degrees.is_finite() or abs(rotation_degrees) > 360:
+            raise GerberInputError(
+                f"{path.name}:{line_number} has an unsupported rotated-rectangle angle"
+            )
+        code = int(rotated_rectangle.group("code"))
+        shape = "rectangle"
     else:
         if roundrect is None or not (macro_definitions or {}).get("RoundRect", False):
             return None
@@ -148,6 +182,7 @@ def parse_aperture_definition(
         function,
         roundrect_radius_nm,
         roundrect_corner_centers_nm,
+        rotation_degrees,
     )
 
 
@@ -175,6 +210,48 @@ def rectangular_pad_flash_region(
             (x2 + half_width2, y2 + half_height2),
             (x2 - half_width2, y2 + half_height2),
         ),
+        is_pad_flash=True,
+        pad_flash_shape="rectangle",
+    )
+
+
+def rotated_rectangle_pad_flash_region(
+    aperture: GerberAperture,
+    *,
+    layer: str,
+    layer_index: int,
+    net: str,
+    center2: Point2,
+    path: Path,
+    line_number: int,
+) -> CopperRegion:
+    """Bound a recognized KiCad RotRect macro at its declared pad orientation."""
+    angle = aperture.rotation_degrees
+    if aperture.shape != "rectangle" or angle is None:
+        raise GerberInputError("A rotated rectangle pad flash needs a declared angle")
+    radians = math.radians(float(angle % Decimal(360)))
+    cosine, sine = math.cos(radians), math.sin(radians)
+    half_width2, half_height2 = aperture.width_nm, aperture.height_nm
+    x2, y2 = center2
+    vertices2 = tuple(
+        (
+            x2 + round(local_x * cosine - local_y * sine),
+            y2 + round(local_x * sine + local_y * cosine),
+        )
+        for local_x, local_y in (
+            (-half_width2, -half_height2),
+            (half_width2, -half_height2),
+            (half_width2, half_height2),
+            (-half_width2, half_height2),
+        )
+    )
+    vertices = validate_region_vertices((*vertices2, vertices2[0]), path, line_number)
+    return CopperRegion(
+        layer,
+        layer_index,
+        net,
+        vertices,
+        boundary_error2=1,
         is_pad_flash=True,
         pad_flash_shape="rectangle",
     )
@@ -258,6 +335,16 @@ def pad_flash_region(
 ) -> CopperRegion:
     """Build one exact rectangular, bounded obround, or rounded pad-flash region."""
     if aperture.shape == "rectangle":
+        if aperture.rotation_degrees is not None:
+            return rotated_rectangle_pad_flash_region(
+                aperture,
+                layer=layer,
+                layer_index=layer_index,
+                net=net,
+                center2=center2,
+                path=path,
+                line_number=line_number,
+            )
         return rectangular_pad_flash_region(
             aperture,
             layer=layer,
@@ -299,7 +386,6 @@ def point_within_rectangular_pad_flash(
         not region.is_pad_flash
         or region.pad_flash_shape != "rectangle"
         or region.holes2
-        or region.boundary_error2
         or len(region.vertices2) != 4
     ):
         return False
@@ -311,7 +397,7 @@ def point_within_rectangular_pad_flash(
             point2,
             vertices[index],
             vertices[(index + 1) % len(vertices)],
-            tolerance2,
+            tolerance2 + region.boundary_error2,
         )
         for index in range(len(vertices))
     )

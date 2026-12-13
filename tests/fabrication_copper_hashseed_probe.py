@@ -27,6 +27,11 @@ def test_emit_fabrication_copper_zone_hole_reports(tmp_path: Path) -> None:
     roundrect = _FIXTURES / "roundrect-pad"
     roundrect_gerbers = tuple(sorted(roundrect.glob("*.gbr")))
     roundrect_control = review_copper_outputs(roundrect_gerbers, roundrect / "board.d356", "10.0.5")
+    rotated_rect = _FIXTURES / "rotated-rect-pad"
+    rotated_rect_gerbers = tuple(sorted(rotated_rect.glob("*.gbr")))
+    rotated_rect_control = review_copper_outputs(
+        rotated_rect_gerbers, rotated_rect / "board.d356", "10.0.5"
+    )
     payload = {
         "hash_marker": hash("kicad-tooling-hash-seed-probe"),
         "hash_randomization": 1,
@@ -42,11 +47,16 @@ def test_emit_fabrication_copper_zone_hole_reports(tmp_path: Path) -> None:
                 mode="json"
             ),
             "roundrect_control": roundrect_control.model_dump(mode="json"),
+            "rotated_rect_control": rotated_rect_control.model_dump(mode="json"),
         },
         "single_artifact_hashes": evidence.single_artifact_hashes,
         "multiple_artifact_hashes": evidence.multiple_artifact_hashes,
         "roundrect_artifact_hashes": {
             path.name: digest(path) for path in (*roundrect_gerbers, roundrect / "board.d356")
+        },
+        "rotated_rect_artifact_hashes": {
+            path.name: digest(path)
+            for path in (*rotated_rect_gerbers, rotated_rect / "board.d356")
         },
     }
     print(_OUTPUT_PREFIX + json.dumps(payload, ensure_ascii=False, separators=(",", ":")))

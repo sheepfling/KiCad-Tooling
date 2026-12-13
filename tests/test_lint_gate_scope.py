@@ -254,11 +254,13 @@ def test_release_rectangular_copper_tag_selects_bounded_native_coverage() -> Non
     repository = Path(__file__).resolve().parents[1]
     paths = (
         "tests/test_release_fabrication_copper_rectangular_pads.py",
+        "tests/test_release_fabrication_copper_rotated_rectangles.py",
         "tests/test_release_fabrication_copper_rectangular_pad_native.py",
         "tests/test_release_fabrication_copper_review.py",
         "tests/test_release_fabrication_copper_regions.py",
         "tests/test_release_fabrication_copper_arcs.py",
         "tests/test_release_fabrication_copper_arc_native.py",
+        "tests/test_release_fabrication_copper_determinism.py",
         "tests/test_release_models_architecture.py",
         "tests/test_fabrication_native_receipt_architecture.py",
         "tests/test_lint_gate_scope.py",

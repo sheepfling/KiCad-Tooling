@@ -48,6 +48,15 @@ attributes. These minimal Gerber and D356 snapshots exercise the supported
 shape parser; exact native lanes regenerate the board on both pinned versions
 and remove one copied Gerber flash while retaining the source and D356.
 
+The `rotated-rect-pad/` outputs come from the tooling-owned
+`pcb-fabrication-gerber-rotated-rect-pad.kicad_pcb` board. KiCad 10.0.5
+encodes its 45-degree rectangular SMD pad with the `RotRect` aperture macro:
+one centered rectangle primitive with the angle in the aperture parameters.
+The parser accepts this exact macro recipe for pad X2 functions, bounds the
+four rotated corners, and carries a one-doubled-nanometer rounding margin.
+Exact native lanes regenerate the output on both pinned versions, repeat the
+export, and remove one copied flash while retaining the source and D356.
+
 The `obround-pad/` outputs come from the synthetic
 `pcb-fabrication-gerber-obround-pad.kicad_pcb` board. KiCad 10.0.5 exports its
 unrotated oval SMD flashes as X2 `O` apertures with `SMDPad` attributes. The

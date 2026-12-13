@@ -32,6 +32,11 @@ def test_zone_hole_reviews_are_stable_across_hash_seeds() -> None:
         "positive_x2_circular_primitives_and_roundrect_pad_flashes"
     )
     assert report["roundrect_control"]["terminal_count"] == 6
+    assert report["rotated_rect_control"]["status"] == "MATCHED"
+    assert report["rotated_rect_control"]["scope"] == (
+        "positive_x2_circular_primitives_and_rectangular_pad_flashes"
+    )
+    assert report["rotated_rect_control"]["terminal_count"] == 6
     assert report["single_filled"]["status"] == "REVIEW"
     assert report["multiple_filled"]["status"] == "REVIEW"
 
@@ -64,3 +69,4 @@ def test_zone_hole_reviews_are_stable_across_hash_seeds() -> None:
     assert payloads[0]["single_artifact_hashes"] == payloads[1]["single_artifact_hashes"]
     assert payloads[0]["multiple_artifact_hashes"] == payloads[1]["multiple_artifact_hashes"]
     assert payloads[0]["roundrect_artifact_hashes"] == payloads[1]["roundrect_artifact_hashes"]
+    assert payloads[0]["rotated_rect_artifact_hashes"] == payloads[1]["rotated_rect_artifact_hashes"]
