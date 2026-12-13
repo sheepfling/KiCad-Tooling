@@ -324,6 +324,9 @@ def connector_peer_pin_heuristic_coverage(
         named_power_input_divergence_finding_count=(
             finding_counts.footprint_named_power_input_divergence_finding_count
         ),
+        unanchored_named_power_input_open_finding_count=(
+            finding_counts.footprint_named_power_input_unanchored_open_finding_count
+        ),
         named_power_input_all_open=named_power_input_all_open,
         named_power_input_all_open_finding_count=(
             finding_counts.footprint_named_power_input_all_open_finding_count

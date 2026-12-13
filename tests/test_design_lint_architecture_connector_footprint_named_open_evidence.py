@@ -18,6 +18,7 @@ pytestmark = [
 
 RULE_IDS = (
     "connector.footprint_named_power_input_open_outlier",
+    "connector.footprint_named_power_input_open_outlier_unanchored",
     "connector.footprint_named_power_output_open_outlier",
     "connector.footprint_named_signal_input_open_outlier",
     "connector.footprint_named_signal_output_open_outlier",
@@ -57,6 +58,7 @@ def test_named_open_roles_use_the_typed_scan_and_coverage_owner() -> None:
         f"{owner}#ConnectorNamedOpenEvidence",
         f"{owner}#ConnectorNamedOpenCandidate",
         f"{owner}#project_connector_named_open_evidence",
+        f"{owner}#_validate_current_named_open_evidence",
         "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_peer_assignment_groups",
         "kicad_tooling/hwrepo/connector_comparison_scope_types.py#connector_comparison_scopes_by_reference",
         "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",

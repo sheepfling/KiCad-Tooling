@@ -6,6 +6,7 @@ from .connector_footprint_peer_pin_types import (
     ConnectorFootprintPeerPinOpenOutlier,
     ConnectorFootprintPeerPinScan,
 )
+from .connector_identity import pin_function_is_generic
 from .design_lint_connector_footprint_candidate_evidence import (
     ConnectorFootprintPeerPinCandidate,
 )
@@ -36,6 +37,7 @@ def unanchored_footprint_peer_pin_open_outlier_candidates(
             ),
         )
         for item in scan.unanchored_open_outliers
+        if pin_function_is_generic(item.pin_function)
         if _is_single_net_partial_open(item)
     )
 

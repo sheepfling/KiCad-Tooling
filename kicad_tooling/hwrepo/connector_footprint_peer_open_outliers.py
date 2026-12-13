@@ -4,7 +4,32 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinOpenOutlier
+from .connector_footprint_peer_pin_types import (
+    SIGNAL_ELECTRICAL_TYPES,
+    ConnectorFootprintPeerPinOpenOutlier,
+)
+from .connector_identity import (
+    is_named_supply_function,
+    is_return_function,
+    pin_function_is_generic,
+)
+
+GENERIC_ALL_OPEN_PIN_TYPES = frozenset(
+    {"passive", "input", "output", "bidirectional", "tri_state", "open_collector", "open_emitter"}
+)
+_NAMED_OPEN_PIN_TYPES = frozenset({"passive", "power_in", "power_out"}) | SIGNAL_ELECTRICAL_TYPES
+
+
+def is_eligible_unanchored_peer_open(function: str, electrical_type: str) -> bool:
+    """Recognize generic and explicit named contacts eligible for unanchored evidence."""
+    pin_type = electrical_type.strip().casefold()
+    if pin_function_is_generic(function):
+        return pin_type in GENERIC_ALL_OPEN_PIN_TYPES
+    return (
+        pin_type in _NAMED_OPEN_PIN_TYPES
+        and not is_named_supply_function(function)
+        and not is_return_function(function)
+    )
 
 
 def connector_footprint_peer_open_outlier(

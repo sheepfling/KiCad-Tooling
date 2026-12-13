@@ -60,6 +60,23 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_power_input_open_outlier_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_open.test_unanchored_named_power_input_open_is_opt_in_review_candidate",
+                    "tests.test_connector_footprint_named_power_input_unanchored_open_parity.test_unanchored_named_power_input_open_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.test_native_unanchored_named_power_input_open_fault_control_repeatably",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_open.test_anchored_or_ineligible_power_input_opens_are_controls",
+                    "tests.test_connector_footprint_named_power_input_unanchored_open_parity.test_unanchored_named_power_input_open_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.test_native_unanchored_named_power_input_open_fault_control_repeatably",
+                ),
+                "metamorphic_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_open.test_unanchored_named_power_input_open_is_stable_under_mapping_order",
+                ),
+            }
+        ),
         "connector.footprint_named_power_input_all_open": MappingProxyType(
             {
                 "fault_fixtures": (

@@ -8,7 +8,13 @@ from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
 )
-from .connector_footprint_peer_open_outliers import connector_footprint_peer_open_outlier
+from .connector_footprint_peer_open_outliers import (
+    GENERIC_ALL_OPEN_PIN_TYPES as _GENERIC_ALL_OPEN_PIN_TYPES,
+)
+from .connector_footprint_peer_open_outliers import (
+    connector_footprint_peer_open_outlier,
+    is_eligible_unanchored_peer_open,
+)
 from .connector_footprint_peer_pin_types import (
     SIGNAL_ELECTRICAL_TYPES,
     ConnectorFootprintPeerPinAllOpen,
@@ -28,18 +34,6 @@ from .connector_identity import (
 )
 from .netlist_contract_models import NetlistContract
 from .netlist_pin_assignments import netlist_pin_net_index
-
-_GENERIC_ALL_OPEN_PIN_TYPES = frozenset(
-    {
-        "passive",
-        "input",
-        "output",
-        "bidirectional",
-        "tri_state",
-        "open_collector",
-        "open_emitter",
-    }
-)
 
 
 def scan_connector_footprint_peer_pin_assignments(
@@ -346,10 +340,12 @@ def scan_connector_footprint_peer_pin_assignments(
                 for pin_number, assignments in (
                     *generic_open_assignments,
                     *generic_open_divergent_assignments,
+                    *named_open_assignments,
                 ):
                     pin_key = f"{scope_references[0]}.{pin_number}".casefold()
                     pin_type = electrical_types[pin_key].strip().casefold()
-                    if pin_type not in _GENERIC_ALL_OPEN_PIN_TYPES:
+                    function = functions[pin_key]
+                    if not is_eligible_unanchored_peer_open(function, pin_type):
                         continue
                     unanchored_open_outliers.append(
                         connector_footprint_peer_open_outlier(

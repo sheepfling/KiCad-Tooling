@@ -24,6 +24,7 @@ from .design_lint_types import Candidate, CandidateEvidenceProjection
 
 ConnectorNamedOpenRuleId = Literal[
     "connector.footprint_named_power_input_open_outlier",
+    "connector.footprint_named_power_input_open_outlier_unanchored",
     "connector.footprint_named_power_output_open_outlier",
     "connector.footprint_named_signal_input_open_outlier",
     "connector.footprint_named_signal_output_open_outlier",
@@ -34,6 +35,7 @@ ConnectorNamedOpenRuleId = Literal[
 MODE_DEPENDENT_SIGNAL_TYPES = SIGNAL_ELECTRICAL_TYPES - frozenset({"input", "output"})
 _RULE_ELECTRICAL_TYPES: Mapping[ConnectorNamedOpenRuleId, frozenset[str]] = {
     "connector.footprint_named_power_input_open_outlier": frozenset({"power_in"}),
+    "connector.footprint_named_power_input_open_outlier_unanchored": frozenset({"power_in"}),
     "connector.footprint_named_power_output_open_outlier": frozenset({"power_out"}),
     "connector.footprint_named_signal_input_open_outlier": frozenset({"input"}),
     "connector.footprint_named_signal_output_open_outlier": frozenset({"output"}),
@@ -42,6 +44,7 @@ _RULE_ELECTRICAL_TYPES: Mapping[ConnectorNamedOpenRuleId, frozenset[str]] = {
 }
 _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
     "connector.footprint_named_power_input_open_outlier": "power-input",
+    "connector.footprint_named_power_input_open_outlier_unanchored": "power-input",
     "connector.footprint_named_power_output_open_outlier": "power-output",
     "connector.footprint_named_signal_input_open_outlier": "signal-input",
     "connector.footprint_named_signal_output_open_outlier": "signal-output",
@@ -93,7 +96,14 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
         scan.source.declared_references,
         current_peer_groups,
     )
-    if item not in scan.open_outliers or item not in current_scan.open_outliers:
+    unanchored_rule = (
+        source.rule_id == "connector.footprint_named_power_input_open_outlier_unanchored"
+    )
+    observed_open_outliers = (
+        current_scan.unanchored_open_outliers if unanchored_rule else current_scan.open_outliers
+    )
+    scanned_open_outliers = scan.unanchored_open_outliers if unanchored_rule else scan.open_outliers
+    if item not in scanned_open_outliers or item not in observed_open_outliers:
         raise ValueError("Named connector open evidence must belong to the current peer scan")
     expected_types = _RULE_ELECTRICAL_TYPES[source.rule_id]
     if (
@@ -101,7 +111,11 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
         or pin_function_is_generic(item.pin_function)
         or is_named_supply_function(item.pin_function)
         or is_return_function(item.pin_function)
-        or not item.common_anchor_pin_numbers
+        or (
+            bool(item.common_anchor_pin_numbers)
+            if unanchored_rule
+            else not item.common_anchor_pin_numbers
+        )
         or item.open_pins != tuple(pin for pin, nets in item.assignments.items() if not nets)
         or not item.open_pins
         or not any(item.assignments.values())
@@ -150,13 +164,19 @@ class ConnectorNamedOpenCandidate(Candidate):
         projection = project_connector_named_open_evidence(source_evidence)
         item = source_evidence.item
         role_label = _RULE_ROLE_LABELS[source_evidence.rule_id]
+        anchor_context = (
+            "and the compared peer group has no common-net anchor"
+            if source_evidence.rule_id
+            == "connector.footprint_named_power_input_open_outlier_unanchored"
+            else "while another pin provides a common-net anchor"
+        )
         message = (
             "Fitted connector instances with distinct native symbols share the same "
             "value, footprint, complete pin inventory, and matching native pin "
             "metadata. This explicit native "
             f"{role_label} contact is assigned to one net on some peers and left open on others, "
-            "while another pin provides a common-net anchor. Review the approved pinout for an "
-            "intentionally unused contact or a missing connection; these similarity clues do not "
+            f"{anchor_context}. Review the approved pinout for an intentionally unused contact "
+            "or a missing connection; these similarity clues do not "
             "establish that the contact must connect."
             + (
                 " The comparison is scoped to a source-reviewed peer-assignment group."
