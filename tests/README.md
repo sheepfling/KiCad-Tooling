@@ -34,6 +34,9 @@ Additional synthetic native fixtures record the
 The non-connector named supply/return-pin faults and assigned control have a separate
 [component pin fixture README](fixtures/design_lint/unconnected-named-component-pins/README.md) and
 a focused native lane per rule.
+The component shield-pin fault and assigned control are also tooling-owned
+synthetic schematics, with their native source boundary documented in the
+[component shield-pin fixture README](fixtures/design_lint/component-shield-pin-native/README.md).
 The named peer power-input assignment-divergence fault and control are synthetic tooling
 fixtures; their source boundary and pinned hashes are recorded in the
 [peer power-input fixture README](fixtures/design_lint/named-peer-power-input-divergence/README.md).
