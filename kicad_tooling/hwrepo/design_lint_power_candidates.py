@@ -136,31 +136,55 @@ def scan_power_candidates(
         covered_input_pins=mapped_power_input_pins,
         declared_connector_references=reviewed_connector_references,
     ):
-        if gap.source_nets:
-            source_path_message = (
-                "A fitted power-input pin shares a net with a fitted capacitor to a return, "
-                "but no supported path was found to any recognized positive rail or fitted "
-                "power_out pin. Review the intended source and any switching, isolation, or "
-                "external supply path."
+        if gap.review_basis == "exact_vref_supply_label":
+            if gap.source_nets:
+                source_path_message = (
+                    "An internal fitted native power-input pin is assigned to the exact net "
+                    "label VREF, but no bounded path was found to a recognized positive rail "
+                    "or fitted power_out pin. Review whether this is an intended reference or "
+                    "supply, whether its source is external or otherwise represented, and "
+                    "whether the pin or net is labeled correctly."
+                )
+            else:
+                source_path_message = (
+                    "An internal fitted native power-input pin is assigned to the exact net "
+                    "label VREF, but no recognized positive-rail net or fitted power_out pin "
+                    "provides a source anchor. Review whether this is an intended reference or "
+                    "supply, whether its source is external or otherwise represented, and "
+                    "whether the pin or net is labeled correctly."
+                )
+            message = (
+                source_path_message
+                + " The exact label and native power_in type are review clues only; they do "
+                "not establish that the net must be powered or connected."
             )
         else:
-            source_path_message = (
-                "A fitted power-input pin shares a net with a fitted capacitor to a return, "
-                "but no recognized positive-rail net or fitted power_out pin was found to "
-                "establish a source anchor. Review custom rail names, external connector "
-                "supplies, or an intentionally isolated domain; a project-authored power-path "
-                "map can record the required relationship."
+            if gap.source_nets:
+                source_path_message = (
+                    "A fitted power-input pin shares a net with a fitted capacitor to a return, "
+                    "but no supported path was found to any recognized positive rail or fitted "
+                    "power_out pin. Review the intended source and any switching, isolation, or "
+                    "external supply path."
+                )
+            else:
+                source_path_message = (
+                    "A fitted power-input pin shares a net with a fitted capacitor to a return, "
+                    "but no recognized positive-rail net or fitted power_out pin was found to "
+                    "establish a source anchor. Review custom rail names, external connector "
+                    "supplies, or an intentionally isolated domain; a project-authored power-path "
+                    "map can record the required relationship."
+                )
+            message = (
+                source_path_message
+                + " This heuristic recognizes only native-inventoried two-pin low-resistance "
+                "resistors, inductors, ferrite beads, fuses, and polyfuses; it does not prove "
+                "that a connection is required or that a path conducts."
             )
         found.append(
             PowerCandidate.from_source_evidence(
                 gap,
                 subject=f"{gap.net}: power-input source-path review",
-                message=(
-                    source_path_message
-                    + " This heuristic recognizes only native-inventoried two-pin "
-                    "low-resistance resistors, inductors, ferrite beads, fuses, and polyfuses; "
-                    "it does not prove that a connection is required or that a path conducts."
-                ),
+                message=message,
             )
         )
 

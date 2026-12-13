@@ -17,6 +17,10 @@ from scripts.lint_gate_scope import (
 @pytest.mark.parametrize(
     ("rule_id", "native_fixture"),
     (
+        (
+            "power.input_without_supported_source_path",
+            "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES",
+        ),
         ("power.mapped_sequence_dependency_mismatch", "KICAD_RUN_NATIVE_POWER_SEQUENCE_FIXTURES"),
         (
             "power.open_drain_control_input_pullup_voltage_review",

@@ -2682,6 +2682,21 @@ it does not claim field validation or effectiveness against private boards.
   [LINT-450][lint-450-symbolic-pin-backlog] for the local implementation and
   focused verification.
 
+## Cohort application: exact VREF source cue
+
+The kicad-happy [v3.0.2 release notes][happy-v302-release] describe treating
+the exact `VREF` label as a supply candidate when an IC pin is classified as a
+supply input, while avoiding signal-only name matches. This is a narrow
+candidate-generation idea, not proof of electrical intent. KiCad Team Tooling
+implements it as REVIEW under the existing `power.input_without_supported_source_path`
+rule, with source/path suppression, authored-coverage suppression, exact-name
+controls, project mode/ignore behavior, and native KiCad 10.0.0/10.0.5
+fixtures. The synthetic fault/control export passed on both versions, with
+equal normalized netlists on repeat. The focused unit/catalog/parity selection
+passed 187 tests and Ruff passed for changed Python files. This is tooling
+coverage evidence only; no reviewer-value measurement has been made. No cohort
+code or project source was imported.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>

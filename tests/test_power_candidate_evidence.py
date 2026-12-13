@@ -91,6 +91,7 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
                 input_pins=("U1.1",),
                 capacitor_references=("C1",),
                 source_nets=("VIN",),
+                review_basis="decoupled_input",
             ),
             "power.input_without_supported_source_path",
             {
@@ -108,6 +109,7 @@ def _numbered_power_rail_source() -> NumberedPowerRailEvidence:
                 input_pins=("U1.1",),
                 capacitor_references=("C1",),
                 source_nets=(),
+                review_basis="decoupled_input",
             ),
             "power.input_without_supported_source_path",
             {

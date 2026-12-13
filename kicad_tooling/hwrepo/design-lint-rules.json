@@ -13510,12 +13510,12 @@
     },
     {
       "rule_id": "power.input_without_supported_source_path",
-      "title": "Decoupled power input has no recognized source anchor or path",
+      "title": "Power input lacks a recognized source path or has exact VREF label",
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "For each fitted internal native power_in pin on a net with a fitted, exactly inventoried two-terminal capacitor to a recognized return, emit a review candidate when no recognized positive-rail net or fitted power_out pin provides a source anchor, or when a source anchor exists but no supported passive path reaches one. Supported paths use fitted, exactly inventoried two-pin Device:R variants parsed at <= 1 ohm, Device:L variants, Device:FerriteBead, Device:Fuse, Device:Polyfuse, the exact Jumper:SolderJumper_2_Bridged symbol with native pins 1/2 mapped to A/B, the exact Jumper:SolderJumper_3_Bridged12 symbol with complete pins 1/2/3 mapped to A/C/B and only pins 1/2 bridged, the exact Jumper:SolderJumper_3_Bridged123 symbol with the same complete mapping and all three pins bridged, and exact Device:D or Device:D_Schottky symbols whose native pin functions uniquely identify A and K. Recognized jumper pins each require one assigned net. Bridged solder jumpers are bidirectional; diodes are traversed in their source-to-load conducting direction. A project-authored power-path map suppresses this candidate for its explicitly mapped load endpoints so the precise mismatch report is not duplicated.",
+      "predicate": "For each fitted internal native power_in pin on a net with either a fitted, exactly inventoried two-terminal capacitor to a recognized return or the exact case-insensitive net label VREF, emit a review candidate when no recognized positive-rail net or fitted power_out pin provides a source anchor, or when a source anchor exists but no supported path reaches one. The exact VREF cue requires native power_in metadata, does not generalize to label prefixes or signal-only pins, and does not establish that power is intended. Supported paths use fitted, exactly inventoried two-pin Device:R variants parsed at <= 1 ohm, Device:L variants, Device:FerriteBead, Device:Fuse, Device:Polyfuse, the exact Jumper:SolderJumper_2_Bridged symbol with native pins 1/2 mapped to A/B, the exact Jumper:SolderJumper_3_Bridged12 symbol with complete pins 1/2/3 mapped to A/C/B and only pins 1/2 bridged, the exact Jumper:SolderJumper_3_Bridged123 symbol with the same complete mapping and all three pins bridged, and exact Device:D or Device:D_Schottky symbols whose native pin functions uniquely identify A and K. Recognized jumper pins each require one assigned net. Bridged solder jumpers are bidirectional; diodes are traversed in their source-to-load conducting direction. A project-authored power-path map suppresses this candidate for its explicitly mapped load endpoints so the precise mismatch report is not duplicated.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
@@ -13524,7 +13524,8 @@
         "The predicate runs only for internal power_in pins with a fitted capacitor to a recognized return. Capacitor symbols are limited to common C, CP, and capacitor-named library symbols. Connector exclusions use numeric J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references; custom unreviewed symbols can still be treated as internal loads.",
         "An opaque custom capacitor symbol name is not counted as capacitor evidence. When the supply net is otherwise recognized by the existing IC decoupling rule, that separate rule may independently report missing recognizable capacitor evidence.",
         "Only fitted, exactly inventoried two-terminal low-resistance resistors, inductors, ferrite beads, fuses, polyfuses, the exact Jumper:SolderJumper_2_Bridged identity with native pins 1/2 mapped to A/B, and the exact Jumper:SolderJumper_3_Bridged12 or Jumper:SolderJumper_3_Bridged123 identities with complete native pins 1/2/3 mapped to A/C/B count as bidirectional paths. Bridged12 joins only pins 1 and 2; Bridged123 joins all three. Open, DNP, other, or ambiguously mapped solder jumpers remain unsupported and may produce extra review prompts. Exact Device:D and Device:D_Schottky identities count only with one native A pin and one native K pin on distinct nets, and only in the source-to-load direction. Zener, TVS, custom diode, switch, regulator, semiconductor, and ambiguous-pin paths remain unsupported and may produce extra review prompts.",
-        "A fitted power_out pin counts as a source anchor even when a regulator, switch, or other device is not operational. The finding does not prove that a connection is required, that a component conducts, or that current direction, electrical ratings, PCB copper, off-board wiring, assembly state, or manufacturing are valid."
+        "A fitted power_out pin counts as a source anchor even when a regulator, switch, or other device is not operational. The finding does not prove that a connection is required, that a component conducts, or that current direction, electrical ratings, PCB copper, off-board wiring, assembly state, or manufacturing are valid.",
+        "In addition to the decoupling-based case, the exact case-insensitive VREF net label prompts review only when an internal fitted native power_in pin is assigned to it. VREF signal pins, VREF_OUT and other prefixed labels do not trigger this cue. The name and native electrical type do not prove that a source, common ground, or connection is required."
       ],
       "fault_fixtures": [
         "tests.test_power_input_source_paths.test_wrong_rail_with_fitted_decoupling_is_reviewed_without_authored_map",
@@ -13539,7 +13540,10 @@
         "tests.test_power_input_source_paths.test_reverse_dnp_unsupported_and_unmapped_diodes_do_not_count_as_source_paths",
         "tests.test_power_input_source_anchors.test_recognized_custom_capacitor_name_counts_but_arbitrary_symbol_does_not",
         "tests.test_power_path_fixture_lane.test_synthetic_lane_checks_read_only_export_fault_control_and_repeatability",
-        "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault"
+        "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault",
+        "tests.test_power_reference_inputs.test_exact_vref_native_power_input_without_capacitor_is_reviewed",
+        "tests.test_design_lint_mcp_parity_power_reference_input.test_exact_vref_input_review_parity",
+        "tests.test_power_reference_input_native_fixture_lane.test_exact_vref_power_input_fault_and_source_control_export_repeatably"
       ],
       "valid_control_fixtures": [
         "tests.test_power_input_source_paths.test_bootstrap_pin_capacitor_to_switch_node_is_a_valid_control",
@@ -13555,11 +13559,18 @@
         "tests.test_power_input_source_anchors.test_connector_power_inputs_are_outside_this_review",
         "tests.test_power_input_source_anchors.test_project_map_covers_its_endpoint_without_duplicate_heuristic",
         "tests.test_power_input_source_anchors.test_standard_connector_identity_under_nonstandard_reference_is_excluded",
-        "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault"
+        "tests.test_power_path_native_fixture_lane.test_mapped_ferrite_path_control_and_wrong_rail_fault",
+        "tests.test_power_reference_inputs.test_exact_vref_heuristic_controls_remain_quiet",
+        "tests.test_power_reference_inputs.test_authored_input_coverage_suppresses_exact_vref_review",
+        "tests.test_power_reference_inputs.test_supported_path_from_exact_vref_to_recognized_rail_is_a_control",
+        "tests.test_design_lint_mcp_parity_power_reference_input.test_exact_vref_input_review_parity",
+        "tests.test_power_reference_input_native_fixture_lane.test_exact_vref_power_input_fault_and_source_control_export_repeatably",
+        "tests.test_power_reference_inputs.test_exact_vref_finding_supports_project_rule_override_and_exact_ignore"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
-        "tests.test_power_input_policy.test_finding_is_order_stable_and_valid_path_clears_it"
+        "tests.test_power_input_policy.test_finding_is_order_stable_and_valid_path_clears_it",
+        "tests.test_power_reference_inputs.test_exact_vref_review_is_order_stable"
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES"

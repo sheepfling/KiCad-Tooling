@@ -41,6 +41,22 @@ def test_power_path_rule_tags_select_native_fault_control_case(rule_id: str) -> 
     assert native_test in rule.valid_control_fixtures
 
 
+def test_exact_vref_source_path_rule_tags_select_native_fault_and_control() -> None:
+    rule = next(
+        entry
+        for entry in rule_catalog().rules
+        if entry.rule_id == "power.input_without_supported_source_path"
+    )
+    native_test = (
+        "tests.test_power_reference_input_native_fixture_lane."
+        "test_exact_vref_power_input_fault_and_source_control_export_repeatably"
+    )
+
+    assert "KICAD_RUN_NATIVE_POWER_PATH_FIXTURES" in rule.required_native_fixtures
+    assert native_test in rule.fault_fixtures
+    assert native_test in rule.valid_control_fixtures
+
+
 def test_negative_supply_rail_rule_tags_select_native_fault_control_case() -> None:
     rule_id = "power.named_supply_pin_on_negative_rail"
     rule = next(entry for entry in rule_catalog().rules if entry.rule_id == rule_id)

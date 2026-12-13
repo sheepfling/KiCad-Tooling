@@ -110,6 +110,8 @@ def project_power_candidate_evidence(
             "recognized_source_nets": source.source_nets,
             "source_anchor_state": (anchor_state,),
         }
+        if source.review_basis == "exact_vref_supply_label":
+            evidence["review_basis"] = (source.review_basis,)
         return CandidateEvidenceProjection(rule_id=_POWER_INPUT_SOURCE_PATH_GAP, evidence=evidence)
     if isinstance(source, ConnectorCapacitorOnlyNet):
         evidence = {

@@ -24238,6 +24238,39 @@ acceptance threads while new lint features proceed:
   validation and need their own regression evidence. Parsing a source netlist
   does not establish electrical intent, grounding approval, or PCB continuity.
 
+#### LINT-451 — Review exact VREF power-input nets without a visible source
+
+- **Status:** Implemented as a bounded REVIEW extension to the existing power
+  source-path rule. The rule ID, default mode, project overrides, and exact
+  finding-ignore behavior remain the same.
+- **Trigger:** The kicad-happy v3.0.2 release notes identify a useful boundary:
+  an exact `VREF` net can be supply-like when native IC pin metadata says
+  `power_in`, while a signal-only `VREF` should not be generalized as a rail.
+  This is cohort-derived review guidance, not borrowed executable code.
+- **Predicate:** A fitted internal native `power_in` pin on exact
+  case-insensitive `VREF` is reviewed when no recognized positive rail or
+  fitted `power_out` pin anchors it, or no supported bounded path reaches an
+  anchor. Existing decoupled-input checks remain unchanged. `VREF_OUT`, signal
+  pins, connector inputs, DNP loads, source anchors, supported paths, and
+  project-mapped input coverage are controls.
+- **Disposition:** REVIEW only. Exact name and native electrical type do not
+  establish that the net must be powered, connected to common ground, or
+  connected at all. Projects can use the existing power-path map, rule mode,
+  and exact ignore controls to record their reviewed decision.
+- **Evidence:** Tooling-owned native fault/control schematics and small
+  synthetic netlist cases; CLI/MCP parity; repeatable KiCad 10.0.0 and 10.0.5
+  exports. Fixture hashes and observed results are recorded in
+  `tests/fixtures/design_lint/power-reference-input-native/README.md`.
+- **Focused verification:** 187 power/catalog/parity/marker regression tests
+  passed; Ruff passed on changed Python files. The native fixture test passed on
+  both pinned KiCad versions and confirmed equal normalized netlists across
+  repeated exports. Raw export bytes varied, so acceptance compares the
+  canonical typed netlist evidence rather than claiming byte-for-byte output
+  stability.
+- **Boundary:** Native schematic net assignments do not prove external source
+  presence, actual reference function, PCB copper, return continuity, or
+  manufacturing correctness.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

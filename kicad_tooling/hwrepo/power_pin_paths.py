@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from .capacitor_symbols import is_capacitor_symbol
 from .connector_identity import connector_candidate_references, power_function_key
@@ -51,12 +51,13 @@ _Value = TypeVar("_Value")
 
 @dataclass(frozen=True, slots=True)
 class PowerInputSourcePathGap:
-    """A decoupled power input without a recognized source anchor or bounded path."""
+    """A power input lacking a recognized source anchor or bounded path."""
 
     net: str
     input_pins: tuple[str, ...]
     capacitor_references: tuple[str, ...]
     source_nets: tuple[str, ...]
+    review_basis: Literal["decoupled_input", "exact_vref_supply_label"]
 
 
 def _casefold_lookup(mapping: Mapping[str, _Value], key: str) -> _Value | None:
@@ -234,9 +235,10 @@ def power_inputs_without_supported_source_paths(
     """Find bounded source-path review candidates from native netlist evidence.
 
     A candidate must be a fitted internal ``power_in`` pin on a net with a
-    fitted two-terminal capacitor to a recognized return. It is reported when
-    no recognized positive-rail or fitted ``power_out`` source anchor exists,
-    or when an anchor exists but no bounded path reaches it. Paths count only
+    fitted two-terminal capacitor to a recognized return, or on the exact
+    case-insensitive net label ``VREF``. It is reported when no recognized
+    positive-rail or fitted ``power_out`` source anchor exists, or when an
+    anchor exists but no bounded path reaches it. Paths count only
     through fitted, exactly inventoried two-pin resistors at or below 1 ohm,
     inductors, ferrite beads, fuses, polyfuses, or exact bridged solder-jumper
     identities with their native pin roles. Three-terminal jumpers are limited
@@ -267,8 +269,6 @@ def power_inputs_without_supported_source_paths(
         ):
             source_nets.add(net)
     capacitors_by_supply_net = _fitted_capacitors_to_return(observed, nets_by_pin)
-    if not capacitors_by_supply_net:
-        return ()
     adjacent = _supported_path_edges(observed, nets_by_pin)
     covered = {pin.casefold() for pin in covered_input_pins}
     pins_by_net: dict[str, set[str]] = {}
@@ -282,7 +282,9 @@ def power_inputs_without_supported_source_paths(
         if len(assigned_nets) != 1:
             continue
         net = next(iter(assigned_nets))
-        if _is_return_net(observed, net) or net not in capacitors_by_supply_net:
+        if _is_return_net(observed, net):
+            continue
+        if net not in capacitors_by_supply_net and net.casefold() != "vref":
             continue
         if net in source_nets or _reaches_any_source(net, source_nets, adjacent):
             continue
@@ -292,8 +294,13 @@ def power_inputs_without_supported_source_paths(
         PowerInputSourcePathGap(
             net=net,
             input_pins=tuple(sorted(pins)),
-            capacitor_references=tuple(sorted(capacitors_by_supply_net[net])),
+            capacitor_references=tuple(sorted(capacitors_by_supply_net.get(net, ()))),
             source_nets=tuple(sorted(source_nets)),
+            review_basis=(
+                "decoupled_input"
+                if net in capacitors_by_supply_net
+                else "exact_vref_supply_label"
+            ),
         )
         for net, pins in sorted(pins_by_net.items())
     )
