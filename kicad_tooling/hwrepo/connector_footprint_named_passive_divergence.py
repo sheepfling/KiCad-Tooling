@@ -5,7 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScan
+from .connector_footprint_peer_pin_types import (
+    ConnectorFootprintPeerPinNamedDivergence,
+    ConnectorFootprintPeerPinScan,
+)
 from .connector_identity import (
     is_named_supply_function,
     is_return_function,
@@ -34,17 +37,7 @@ def evaluate_footprint_named_passive_assignment_divergence(
     scan: ConnectorFootprintPeerPinScan,
 ) -> NamedPassiveDivergenceEvaluation:
     """Review named passive contacts assigned to different nets across peers."""
-    eligible = tuple(
-        item
-        for item in scan.named_divergences
-        if item.pin_electrical_type.strip().casefold() == "passive"
-        and not pin_function_is_generic(item.pin_function)
-        and not is_named_supply_function(item.pin_function)
-        and not is_return_function(item.pin_function)
-        and len(item.assignments) >= 2
-        and all(len(nets) == 1 for nets in item.assignments.values())
-        and len({nets for nets in item.assignments.values()}) >= 2
-    )
+    eligible = named_passive_divergence_records(scan)
     anchored = tuple(item for item in eligible if item.common_anchor_pin_numbers)
     candidates = tuple(
         connector_footprint_named_divergence_candidate(
@@ -70,4 +63,21 @@ def evaluate_footprint_named_passive_assignment_divergence(
         candidates=candidates,
         candidate_count=len(eligible),
         unanchored_count=len(eligible) - len(anchored),
+    )
+
+
+def named_passive_divergence_records(
+    scan: ConnectorFootprintPeerPinScan,
+) -> tuple[ConnectorFootprintPeerPinNamedDivergence, ...]:
+    """Return explicit passive contact splits with complete exact assignments."""
+    return tuple(
+        item
+        for item in scan.named_divergences
+        if item.pin_electrical_type.strip().casefold() == "passive"
+        and not pin_function_is_generic(item.pin_function)
+        and not is_named_supply_function(item.pin_function)
+        and not is_return_function(item.pin_function)
+        and len(item.assignments) >= 2
+        and all(len(nets) == 1 for nets in item.assignments.values())
+        and len({nets for nets in item.assignments.values()}) >= 2
     )

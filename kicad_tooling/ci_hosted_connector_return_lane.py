@@ -26,6 +26,9 @@ from .ci_hosted_connector_return_named_passive_divergence import (
 from .ci_hosted_connector_return_named_passive_open import (
     verify_footprint_alias_named_passive_open,
 )
+from .ci_hosted_connector_return_named_passive_unanchored_divergence import (
+    verify_unanchored_named_passive_divergence,
+)
 from .ci_hosted_connector_return_named_power_input_all_open import (
     verify_footprint_alias_named_power_input_all_open,
 )
@@ -105,6 +108,7 @@ def connector_return_lint_fixture_lane(
     )
     peer_pin_coverage_receipts.update(verify_footprint_alias_named_passive_open(context))
     peer_pin_coverage_receipts.update(verify_footprint_alias_named_passive_divergence(context))
+    peer_pin_coverage_receipts.update(verify_unanchored_named_passive_divergence(context))
     peer_pin_coverage_receipts.update(verify_footprint_alias_peer_metadata_divergence(context))
     peer_pin_coverage_receipts.update(
         verify_footprint_alias_peer_missing_metadata_open_outlier(context)

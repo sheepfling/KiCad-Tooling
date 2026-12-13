@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 295 rules are implemented with synthetic regression coverage.
+The following 297 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 295 active rules.
+The catalog currently contains 297 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -458,10 +458,13 @@ skipped under prerelease policy.
 - `connector.footprint_same_voltage_power_input_unanchored`
 - `connector.footprint_named_power_output_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence`
+- `connector.footprint_named_passive_assignment_divergence_unanchored`
 - `connector.footprint_named_power_input_all_open`
 - `connector.footprint_named_power_output_all_open`
 - `connector.footprint_named_signal_all_open`
+- `connector.footprint_named_signal_all_open_unanchored`
 - `connector.footprint_peer_pin_all_open`
+- `connector.footprint_peer_pin_all_open_unanchored`
 - `connector.generic_peer_pin_all_open`
 - `connector.generic_peer_pin_all_open_unanchored`
 - `connector.peer_power_input_named_all_open`
@@ -4050,7 +4053,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 294 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 297 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -24632,6 +24635,52 @@ acceptance threads while new lint features proceed:
   tag-scope resolution and the scoped package driver, including the installed
   wheel rehearsal against the pinned public template checkout.
 
+#### LINT-459 — Review unanchored named passive connector peer splits
+
+- **Priority and status:** P2, active default-off `REVIEW` heuristic. Project
+  policy can select `review`, `block`, or `off`, and exact-fingerprint ignores.
+- **Gap:** The anchored named-passive divergence rule counted exact split
+  assignments without a common pin, but emitted no prompt. The new rule makes
+  these lower-context cases reviewable while preserving the anchored rule's
+  narrower predicate.
+- **Predicate:** Reuse the current source-bound footprint-alias scan. Require
+  fitted peers with distinct native symbols, no `PART_ID`, exact nonempty value
+  and footprint, complete identical pin inventories, matching nonempty native
+  pin functions and electrical types, and current source-matched peer scope
+  when one applies. An explicit, non-generic passive contact outside
+  recognized supply and return roles must have one exact assignment per peer,
+  at least two distinct net names, and no common exact assigned pin anywhere
+  in that scope.
+- **Boundary:** Connector similarity does not prove electrical-role identity
+  or a required connection. Generic, supply, return, non-passive, open,
+  ambiguous, incomplete, metadata-mismatched, DNP, and `PART_ID` peers remain
+  outside the predicate. The rule defaults to `off`; it does not tell users to
+  join nets or establish copper continuity. Reviewed pinout and connectivity
+  requirements remain authoritative.
+- **Fault and controls:** Tooling-owned typed-netlist cases cover an exact
+  unanchored split, a common assignment, an anchored split, open and ambiguous
+  assignments, role/type exclusions, incomplete evidence, DNP/PART_ID, policy
+  modes, exact ignores, ordering stability, and CLI/MCP parity. Digest-pinned
+  synthetic native fault/control schematics verify exact net names, peer
+  metadata, and repeated normalized netlists with KiCad 10.0.0 and 10.0.5. No
+  product source or cohort fixture is used.
+- **Selection:** The fast and parity tests use `design_lint`, `connector_lint`,
+  and the exact rule selector. The native test additionally uses
+  `native_kicad` and `slow`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-459-rule-guide].
+- **Local verification (2026-12-13):** Annotated-tag preflight selected the
+  exact rule, `rule_gate_integrity`, and the declared native-fixture switch.
+  The scoped package driver passed **56 tests**, with 8,474 unrelated tests
+  deselected. Ruff format/check, Alphus module-role and shared-utility checks,
+  Rumdl, mdrepo, host and Windows-targeted strict Pyright, wheel and source
+  builds, source-rebuilt wheel comparison, and isolated wheel import-origin
+  and version smoke checks passed. The two native fault/control cases passed
+  on digest-pinned KiCad 10.0.0 and 10.0.5. No separate external project
+  checkout was configured for this local run. No product source or fixture
+  was used.
+- **Hosted verification:** Pending push.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -24668,6 +24717,7 @@ quality, or first-article continuity.
 [kicad-skills-pcb]: <https://github.com/sabas0ba/kicad_skills/blob/main/docs/guides/kicad-pcb-review.md>
 [lint-456-rule-guide]: DESIGN_LINT.md#review-generic-peer-contacts-open-without-an-anchor
 [lint-458-rule-guide]: DESIGN_LINT.md#review-named-signal-contacts-open-without-an-anchor
+[lint-459-rule-guide]: DESIGN_LINT.md#review-named-passive-contact-splits-without-an-anchor
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

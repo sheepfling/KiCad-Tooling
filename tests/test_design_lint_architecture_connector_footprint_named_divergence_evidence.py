@@ -46,6 +46,13 @@ def named_signal_divergence_netlist(*, function: str) -> NetlistContract:
     )
 
 
+def named_passive_unanchored_divergence_netlist(*, function: str) -> NetlistContract:
+    return named_passive_contact_divergence_netlist(
+        anchor_assignments=(None, None),
+        function=function,
+    )
+
+
 _RULE_CASES: tuple[
     tuple[ConnectorFootprintNamedDivergenceRuleId, str, Callable[..., NetlistContract], str], ...
 ] = (
@@ -73,6 +80,12 @@ _RULE_CASES: tuple[
         named_passive_contact_divergence_netlist,
         "AUX_DETECT",
     ),
+    (
+        "connector.footprint_named_passive_assignment_divergence_unanchored",
+        "passive",
+        named_passive_unanchored_divergence_netlist,
+        "AUX_DETECT",
+    ),
 )
 
 
@@ -95,6 +108,8 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
         )
         assert len(matching) == 1
         divergence = matching[0]
+        if rule_id == "connector.footprint_named_passive_assignment_divergence_unanchored":
+            assert divergence.common_anchor_pin_numbers == ()
         candidate = connector_footprint_named_divergence_candidate(
             divergence,
             rule_id,
@@ -175,6 +190,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         (
             "connector_footprint_named_passive_divergence.py",
             "evaluate_footprint_named_passive_assignment_divergence",
+        ),
+        (
+            "connector_footprint_named_passive_unanchored_divergence.py",
+            "evaluate_unanchored_named_passive_assignment_divergence",
         ),
     ):
         route = HWREPO / filename

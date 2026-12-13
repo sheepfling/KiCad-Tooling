@@ -245,6 +245,7 @@ def catalog_reachability_rule_ids() -> set[str]:
         named_signal_mode_dependent_open_netlist(),
         named_passive_contact_open_netlist(),
         named_passive_contact_divergence_netlist(),
+        named_passive_contact_divergence_netlist(anchor_assignments=(None, None)),
     ):
         result.update(item.rule_id for item in candidates(source))
     result.update(item.rule_id for item in candidates(peer_metadata_divergence_netlist()))

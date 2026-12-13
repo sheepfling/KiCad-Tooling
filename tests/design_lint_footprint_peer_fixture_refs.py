@@ -24,6 +24,23 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_passive_assignment_divergence_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence.test_unanchored_passive_peer_split_is_default_off_and_reviewable",
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence_parity.test_unanchored_named_passive_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.test_native_unanchored_passive_fault_control_are_repeatable",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence.test_anchored_common_open_and_ineligible_passives_are_controls",
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence_parity.test_unanchored_named_passive_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.test_native_unanchored_passive_fault_control_are_repeatable",
+                ),
+                "metamorphic_fixtures": (
+                    "tests.test_connector_footprint_named_passive_unanchored_divergence.test_unanchored_passive_candidate_is_stable_under_mapping_order",
+                ),
+            }
+        ),
         "connector.footprint_named_power_input_all_open": MappingProxyType(
             {
                 "fault_fixtures": (

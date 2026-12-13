@@ -39,6 +39,10 @@ def validate_connector_peer_pin_coverage(
                 "connector.footprint_named_passive_assignment_divergence",
                 item.footprint_alias_coverage.named_passive_divergence_finding_count,
             ),
+            (
+                "connector.footprint_named_passive_assignment_divergence_unanchored",
+                item.footprint_alias_coverage.unanchored_named_passive_divergence_finding_count,
+            ),
         )
         for rule_id, expected_count in expected_counts:
             actual_count = sum(finding.rule_id == rule_id for finding in findings)

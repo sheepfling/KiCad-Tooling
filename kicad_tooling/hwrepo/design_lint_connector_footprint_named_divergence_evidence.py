@@ -33,6 +33,7 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_output_assignment_divergence",
     "connector.footprint_named_signal_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence",
+    "connector.footprint_named_passive_assignment_divergence_unanchored",
 ]
 
 _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = {
@@ -40,6 +41,7 @@ _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[
     "connector.footprint_named_power_output_assignment_divergence": frozenset({"power_out"}),
     "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
+    "connector.footprint_named_passive_assignment_divergence_unanchored": frozenset({"passive"}),
 }
 
 
@@ -92,6 +94,8 @@ def _group_and_inventory(
 def _validate_current_divergence(
     source: ConnectorFootprintPeerPinScanSource,
     divergence: ConnectorFootprintPeerPinNamedDivergence,
+    *,
+    require_common_anchor: bool,
 ) -> None:
     peer_group, references, inventory = _group_and_inventory(source, divergence)
     observed = source.observed
@@ -242,7 +246,11 @@ def _validate_current_divergence(
             )
         )
     )
-    if current_anchors != divergence.common_anchor_pin_numbers or not current_anchors:
+    if (
+        current_anchors != divergence.common_anchor_pin_numbers
+        or (require_common_anchor and not current_anchors)
+        or (not require_common_anchor and current_anchors)
+    ):
         raise ValueError("Connector named divergence anchors must match the current native nets")
 
 
@@ -263,7 +271,14 @@ class ConnectorFootprintNamedDivergenceEvidence:
             or is_return_function(self.divergence.pin_function)
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
-        _validate_current_divergence(self.divergence.source, self.divergence)
+        require_common_anchor = (
+            self.rule_id != "connector.footprint_named_passive_assignment_divergence_unanchored"
+        )
+        _validate_current_divergence(
+            self.divergence.source,
+            self.divergence,
+            require_common_anchor=require_common_anchor,
+        )
 
 
 def project_connector_footprint_named_divergence(

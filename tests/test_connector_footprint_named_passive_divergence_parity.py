@@ -48,6 +48,22 @@ def test_named_passive_divergence_matches_cli_and_mcp(tmp_path: Path) -> None:
         ("pcb.schematic_pcb_value_mismatch", "Synthetic input has no PCB snapshot."),
         ("pcb.schematic_pcb_pad_net_mismatch", "Synthetic input has no PCB snapshot."),
         ("protection.unreviewed_interface_pin", "Synthetic fixture isolates peer review."),
+        (
+            "schematic.duplicate_datasheet_property_conflict",
+            "Synthetic fixture does not review datasheet properties.",
+        ),
+        (
+            "schematic.duplicate_footprint_property_conflict",
+            "Synthetic fixture does not review footprint properties.",
+        ),
+        (
+            "schematic.duplicate_value_property_conflict",
+            "Synthetic fixture does not review value properties.",
+        ),
+        (
+            "schematic.duplicate_description_property_conflict",
+            "Synthetic fixture does not review description properties.",
+        ),
     )
     policy = DesignLintPolicy(
         rules=(

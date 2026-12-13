@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 296 active rules.
+The catalog currently contains 297 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -948,6 +948,41 @@ The fast, parity, and exact-version checks are:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_signal_all_open_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_signal_all_open_unanchored")'
+```
+
+### Review named passive contact splits without an anchor
+
+`connector.footprint_named_passive_assignment_divergence_unanchored` creates
+a default-off review prompt when fitted connectors with matching native value,
+footprint, complete pin inventory, and per-pin metadata assign an explicitly
+named passive contact to different exact nets, while every assigned pin in
+the same peer scope differs. The source-bound scan must show one exact net per
+peer, at least two distinct assignments, and no common-net anchor. It excludes
+generic, supply, and return names; non-passive electrical types; open or
+ambiguous assignments; incomplete or mismatched metadata; DNP parts; and
+`PART_ID`-bearing parts.
+
+Connector similarity cannot determine whether the contact roles are the same
+or whether the different nets are intentional. Projects may opt into `review`
+or `block`, leave the rule `off`, or ignore an exact source-bound finding. The
+prompt does not recommend joining nets and does not establish PCB copper
+continuity. A reviewed connector pinout or connectivity requirement remains
+the source of required connectivity.
+
+The tooling-owned fault and control sources, source digests, and limitations
+are recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-named-passive-unanchored-divergence-native/README.md).
+Select the fast, parity, and exact-version checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_passive_unanchored_divergence.py \
+  tests/test_connector_footprint_named_passive_unanchored_divergence_parity.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_named_passive_assignment_divergence_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_passive_assignment_divergence_unanchored")'
 ```
 
 ### Review unassigned component shield pins

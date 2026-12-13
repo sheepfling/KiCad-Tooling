@@ -344,6 +344,9 @@ def connector_peer_pin_heuristic_coverage(
         named_passive_divergence_finding_count=(
             finding_counts.footprint_named_passive_divergence_finding_count
         ),
+        unanchored_named_passive_divergence_finding_count=(
+            finding_counts.footprint_named_passive_unanchored_divergence_finding_count
+        ),
     )
 
     if not candidate_references:

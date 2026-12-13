@@ -10,6 +10,9 @@ from .connector_footprint_named_passive_divergence import (
 from .connector_footprint_named_passive_open import (
     footprint_named_passive_open_outlier_candidates,
 )
+from .connector_footprint_named_passive_unanchored_divergence import (
+    evaluate_unanchored_named_passive_assignment_divergence,
+)
 from .connector_footprint_named_power_input_all_open import (
     evaluate_footprint_named_power_input_all_open,
 )
@@ -149,6 +152,9 @@ def connector_footprint_peer_pin_candidates(
         scan
     )
     named_passive_divergence = evaluate_footprint_named_passive_assignment_divergence(scan)
+    unanchored_named_passive_divergence = evaluate_unanchored_named_passive_assignment_divergence(
+        scan
+    )
     return (
         *metadata_divergences,
         *missing_metadata_divergences,
@@ -167,6 +173,7 @@ def connector_footprint_peer_pin_candidates(
         *unanchored_named_signal_all_open_candidates(scan),
         *named_power_output_divergence.candidates,
         *named_passive_divergence.candidates,
+        *unanchored_named_passive_divergence,
         *_footprint_peer_pin_open_candidates(scan),
         *unanchored_footprint_peer_pin_open_outlier_candidates(scan),
         *footprint_named_power_input_open_outlier_candidates(scan, connector_coverage),
