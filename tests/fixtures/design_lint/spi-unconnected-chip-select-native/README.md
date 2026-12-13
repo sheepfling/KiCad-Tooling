@@ -5,7 +5,7 @@ These tooling-owned schematics test `bus.spi_unconnected_chip_select`.
 (`MOSI`) is assigned. `control.kicad_sch` assigns both pins. Both files carry a
 `NOT FOR MANUFACTURE` title-block comment and contain no external project data.
 
-| Source              | SHA-256                                                                  |
+| Source              | SHA-256                                                            |
 | ------------------- | ------------------------------------------------------------------ |
 | `control.kicad_sch` | `8263c0a0fe3c82bd40cb0dd4def3027f00d4cd58655826a736f8698e8c3ceddb` |
 | `fault.kicad_sch`   | `bcde539461f1e70b57ad104d9aef1b5e852d133989ca7da01a35ef7dab5d4268` |
