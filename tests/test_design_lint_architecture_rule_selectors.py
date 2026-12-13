@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from tests.design_lint_rule_selector_connector_unanchored_all_open_cases import (
+    CONNECTOR_UNANCHORED_ALL_OPEN_RULE_NODE_CASES,
+)
 from tests.design_lint_rule_selector_connector_unanchored_cases import (
     CONNECTOR_UNANCHORED_RULE_NODE_CASES,
 )
@@ -13,6 +16,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 
 
 RULE_NODE_CASES = (
+    *CONNECTOR_UNANCHORED_ALL_OPEN_RULE_NODE_CASES,
     (
         "pcb.custom_drc_text_variable_review",
         "tests/test_pcb_dru_text_variable_review.py::test_variable_severity_is_reviewed_without_an_authored_map",

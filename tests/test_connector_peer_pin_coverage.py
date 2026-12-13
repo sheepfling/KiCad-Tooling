@@ -129,6 +129,7 @@ def test_report_rejects_peer_coverage_without_top_level_netlist_hash() -> None:
         "usb_peer_reference_coverage",
         "serial_peer_reference_coverage",
         "i2c_peer_reference_coverage",
+        "i3c_peer_reference_coverage",
         "spi_peer_reference_coverage",
         "can_peer_reference_coverage",
         "rs485_peer_reference_coverage",

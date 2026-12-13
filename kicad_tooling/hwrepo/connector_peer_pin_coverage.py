@@ -310,6 +310,9 @@ def connector_peer_pin_heuristic_coverage(
         ),
         open_outlier_finding_count=(finding_counts.footprint_peer_pin_open_outlier_finding_count),
         all_open_finding_count=finding_counts.footprint_peer_pin_all_open_finding_count,
+        unanchored_all_open_finding_count=(
+            finding_counts.footprint_peer_pin_unanchored_all_open_finding_count
+        ),
         named_signal_divergence=named_signal_divergence,
         named_signal_divergence_finding_count=(
             finding_counts.footprint_named_signal_divergence_finding_count
@@ -408,5 +411,8 @@ def connector_peer_pin_heuristic_coverage(
         peer_pin_divergence_finding_count=finding_counts.peer_pin_divergence_finding_count,
         generic_peer_pin_all_open_finding_count=(
             finding_counts.generic_peer_pin_all_open_finding_count
+        ),
+        footprint_peer_pin_unanchored_all_open_finding_count=(
+            finding_counts.footprint_peer_pin_unanchored_all_open_finding_count
         ),
     )

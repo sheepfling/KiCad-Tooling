@@ -11,6 +11,36 @@ def _refs(owner: str, *tests: str) -> tuple[str, ...]:
 
 CONNECTOR_UNANCHORED_PARITY_FIXTURES = MappingProxyType(
     {
+        "connector.footprint_peer_pin_all_open_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    (
+                        "tests.test_connector_footprint_peer_unanchored_all_open."
+                        "test_unanchored_all_open_alias_is_opt_in_review"
+                    ),
+                    (
+                        "tests.test_design_lint_mcp_parity_connector_unanchored_all_open."
+                        "test_unanchored_all_open_alias_review_matches_cli_and_mcp"
+                    ),
+                ),
+                "valid_control_fixtures": (
+                    (
+                        "tests.test_connector_footprint_peer_unanchored_all_open."
+                        "test_unanchored_all_open_alias_skips_assigned_and_ineligible_controls"
+                    ),
+                    (
+                        "tests.test_design_lint_mcp_parity_connector_unanchored_all_open."
+                        "test_unanchored_all_open_alias_review_matches_cli_and_mcp"
+                    ),
+                ),
+                "metamorphic_fixtures": (
+                    (
+                        "tests.test_connector_footprint_peer_unanchored_all_open."
+                        "test_unanchored_all_open_alias_is_stable_under_mapping_order"
+                    ),
+                ),
+            }
+        ),
         "connector.generic_peer_pin_all_open_unanchored": MappingProxyType(
             {
                 "fault_fixtures": _refs(

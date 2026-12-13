@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 294 rules are implemented with synthetic regression coverage.
+The following 295 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 294 active rules.
+The catalog currently contains 295 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -24528,6 +24528,54 @@ acceptance threads while new lint features proceed:
   unrelated tests deselected, including the rule's architecture and catalog
   integrity checks. That selector run also confirms the test-support modules
   remain below their 500-line architecture limit.
+
+#### LINT-457 — Review generic contacts open across unanchored connector aliases
+
+- **Priority and status:** P2, active default-off `REVIEW` heuristic. Project
+  policy can choose `review`, `block`, or `off`, and exact-fingerprint ignores.
+- **Gap:** The anchored footprint-alias all-open rule does not prompt when
+  similar connector aliases have no shared assigned pin. The exact-symbol
+  all-open rule covers only identical native symbols, so equivalent evidence
+  across distinct symbols was not independently reviewable.
+- **Predicate:** Compare fitted, distinct connector symbols without `PART_ID`
+  when value and footprint are exact nonempty matches, the complete pin
+  inventories are identical, and every compared pin has matching nonempty
+  native function and electrical-type metadata. Review a generic `Pin_N` or
+  numeric-only contact only when it is unassigned on every peer and no other
+  pin has one exact common-net assignment. Use source-matched peer-assignment
+  groups when all peers have them; otherwise compare the eligible aliases.
+- **Boundary:** Similarity and open state are review clues. They do not prove
+  that connectors share electrical roles, whether the contact is required, or
+  whether grounds should be joined or isolated. The rule is off by default and
+  cannot prove PCB copper continuity or off-board wiring. An approved pinout
+  or connectivity contract remains authoritative. Incomplete or ambiguous
+  metadata, DNP peers, and `PART_ID`-bearing peers are skipped.
+- **Fault and controls:** Tooling-owned typed-netlist and native schematic
+  fixtures exercise distinct anchor nets with the target generic pin open on
+  every alias, plus a common-anchor all-open control. Unit cases cover assigned
+  targets, meaningful functions, unsupported power types, DNP, `PART_ID`,
+  incomplete inventory and metadata, stable mapping order, scan-bound source
+  evidence, policy overrides, and exact ignores. CLI and MCP compare the same
+  fault/control pair.
+- **Exact native boundary:** Digest-pinned Docker fixtures export the synthetic
+  fault and anchored control twice with KiCad 10.0.0 and 10.0.5. They verify
+  expected net assignments, ERC status, deterministic normalized netlists,
+  and the rule finding. They contain no cohort or project source.
+- **Selection:** The focused unit and CLI/MCP parity modules use
+  `design_lint`, `connector_lint`, and the exact rule selector. The separate
+  native module also uses `interface_lint`, `native_kicad`, and `slow`, with
+  `KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES=1`.
+- **Verification:** The exact rule-tag selector passed **56 tests**, with 8,437
+  unrelated tests deselected, including catalog fixture reachability, native
+  rule registration, marker/selector integrity, and both exact-version native
+  cases. The native fault/control lane passed on digest-pinned KiCad 10.0.0 and
+  10.0.5. The focused connector regression selection passed **50 tests** with
+  169 unrelated tests deselected. Ruff check/format, host and Windows-targeted
+  strict Pyright, Rumdl, mdrepo, catalog JSON parsing, tag-scope preflight, and
+  `git diff --check` passed. The local `.[dev]` install could not fetch the
+  development-only Alphus Git dependency because this environment had no
+  network access; the existing test environment was editable-installed without
+  dependency resolution. The hosted tag workflow runs the normal install.
 
 ## Completion and release gate
 

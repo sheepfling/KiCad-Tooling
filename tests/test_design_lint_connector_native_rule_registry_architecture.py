@@ -59,6 +59,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_peer_pin_all_open": {
             "tests.test_ci_hosted_connector_returns.test_footprint_alias_all_open_peer_is_validated_on_pinned_native_versions",
         },
+        "connector.footprint_peer_pin_all_open_unanchored": {
+            "tests.test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.test_native_alias_fault_and_anchored_control_repeat",
+        },
         "connector.footprint_peer_pin_assignment_divergence": {
             "tests.test_ci_hosted_connector_returns.test_footprint_alias_peer_assignments_are_validated_on_pinned_native_versions",
         },
@@ -285,6 +288,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
     )
     native_fixture_by_rule["power.named_supply_pin_on_negative_rail"] = (
         "KICAD_RUN_NATIVE_POWER_PIN_NET_ROLE_FIXTURES"
+    )
+    native_fixture_by_rule["connector.footprint_peer_pin_all_open_unanchored"] = (
+        "KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES"
     )
     for rule_id, expected_cases in expected_cases_by_rule.items():
         rule = rules[rule_id]

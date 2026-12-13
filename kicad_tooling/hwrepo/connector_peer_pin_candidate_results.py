@@ -45,6 +45,7 @@ class ConnectorPeerPinFindingCounts:
     footprint_named_passive_divergence_finding_count: int = 0
     footprint_peer_pin_open_outlier_finding_count: int = 0
     footprint_peer_pin_all_open_finding_count: int = 0
+    footprint_peer_pin_unanchored_all_open_finding_count: int = 0
 
     @classmethod
     def from_candidates(
@@ -110,6 +111,9 @@ class ConnectorPeerPinFindingCounts:
             ),
             footprint_peer_pin_all_open_finding_count=counts[
                 "connector.footprint_peer_pin_all_open"
+            ],
+            footprint_peer_pin_unanchored_all_open_finding_count=counts[
+                "connector.footprint_peer_pin_all_open_unanchored"
             ],
         )
 

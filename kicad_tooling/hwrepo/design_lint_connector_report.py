@@ -125,8 +125,9 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             f"{footprint_coverage.open_peer_pin_group_count}; unanchored/findings: "
             f"{footprint_coverage.unanchored_open_peer_pin_group_count}/"
             f"{footprint_coverage.open_outlier_finding_count}; all-open generic peer pins: "
-            f"{footprint_coverage.all_open_finding_count} "
-            f"({footprint_coverage.unanchored_all_open_peer_pin_group_count} unanchored)"
+            f"{footprint_coverage.all_open_finding_count} anchored candidates; "
+            f"{footprint_coverage.unanchored_all_open_finding_count} unanchored candidates across "
+            f"{footprint_coverage.unanchored_all_open_peer_pin_group_count} unanchored groups"
         )
         lines.append(
             "  Footprint-alias pin metadata groups: incomplete "
@@ -167,7 +168,8 @@ def connector_peer_report_lines(report: DesignLintReport) -> list[str]:
             f"named passive divergences {footprint_coverage.named_passive_divergence_finding_count}; "
             f"footprint-alias "
             f"open outliers {footprint_coverage.open_outlier_finding_count}; all-open "
-            f"{footprint_coverage.all_open_finding_count}"
+            f"anchored {footprint_coverage.all_open_finding_count}, unanchored "
+            f"{footprint_coverage.unanchored_all_open_finding_count}"
         )
         lines.append(f"  Scope: {peer_coverage.scope}")
         for reference in peer_coverage.incomplete_pin_inventory_references:

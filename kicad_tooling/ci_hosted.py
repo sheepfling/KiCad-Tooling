@@ -34,6 +34,9 @@ from .ci_hosted_component_rating_lane import component_rating_fixtures_lane
 from .ci_hosted_component_unconnected_power_output import (
     component_unconnected_power_output_fixture_lane,
 )
+from .ci_hosted_connector_footprint_unanchored_all_open import (
+    connector_footprint_unanchored_all_open_fixture_lane,
+)
 from .ci_hosted_connector_inventory import connector_inventory_fixture_lane
 from .ci_hosted_connector_power_output import connector_unconnected_power_output_fixture_lane
 from .ci_hosted_connector_return_lane import (
@@ -152,6 +155,7 @@ __all__ = (
     "component_peer_signal_output_fixture_lane",
     "component_rating_fixtures_lane",
     "component_unconnected_power_output_fixture_lane",
+    "connector_footprint_unanchored_all_open_fixture_lane",
     "connector_inventory_fixture_lane",
     "connector_return_lint_fixture_lane",
     "connector_return_signal_net_fixture_lane",

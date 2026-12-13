@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .connector_comparison_scope_types import ConnectorComparisonScopes
+from .connector_footprint_peer_all_open_records import generic_all_open_peer_records
 from .connector_footprint_peer_groups import (
     complete_connector_footprint_peer_pin_inventory,
     connector_footprint_peer_candidate_groups,
@@ -96,6 +97,7 @@ def scan_connector_footprint_peer_pin_assignments(
     named_divergences: list[ConnectorFootprintPeerPinNamedDivergence] = []
     open_outliers: list[ConnectorFootprintPeerPinOpenOutlier] = []
     all_open: list[ConnectorFootprintPeerPinAllOpen] = []
+    unanchored_all_open: list[ConnectorFootprintPeerPinAllOpen] = []
     named_all_open: list[ConnectorFootprintPeerPinNamedAllOpen] = []
 
     for group in candidate_groups:
@@ -269,6 +271,17 @@ def scan_connector_footprint_peer_pin_assignments(
                         peer_assignment_basis=basis,
                     )
                 )
+            all_open_records = generic_all_open_peer_records(
+                generic_all_open_assignments,
+                footprint=footprint_display,
+                value=value_display,
+                pin_functions=functions,
+                owner_reference=scope_references[0],
+                symbols=peer_symbols,
+                common_anchor_pin_numbers=tuple(sorted(anchors)),
+                peer_assignment_group=peer_group,
+                peer_assignment_basis=basis,
+            )
             if anchors:
                 common_anchor_group_count += 1
                 for pin_number, assignments in generic_differences:
@@ -303,22 +316,7 @@ def scan_connector_footprint_peer_pin_assignments(
                             peer_assignment_basis=basis,
                         )
                     )
-                for pin_number, assignments in generic_all_open_assignments:
-                    all_open.append(
-                        ConnectorFootprintPeerPinAllOpen(
-                            footprint=footprint_display,
-                            value=value_display,
-                            pin_number=pin_number,
-                            pin_function=functions[
-                                f"{scope_references[0]}.{pin_number}".casefold()
-                            ],
-                            assignments=dict(sorted(assignments.items())),
-                            symbols=peer_symbols,
-                            common_anchor_pin_numbers=tuple(sorted(anchors)),
-                            peer_assignment_group=peer_group,
-                            peer_assignment_basis=basis,
-                        )
-                    )
+                all_open.extend(all_open_records)
             else:
                 unanchored_different_assignment_pin_group_count += len(generic_differences)
                 open_peer_pin_group_count += len(generic_open_divergent_assignments)
@@ -328,6 +326,7 @@ def scan_connector_footprint_peer_pin_assignments(
                     + len(named_open_assignments)
                 )
                 unanchored_all_open_peer_pin_group_count += len(generic_all_open_assignments)
+                unanchored_all_open.extend(all_open_records)
                 for pin_number, assignments in generic_differences:
                     unanchored_divergences.append(
                         ConnectorFootprintPeerPinDivergence(
@@ -446,6 +445,15 @@ def scan_connector_footprint_peer_pin_assignments(
             tuple(pin.casefold() for pin in item.assignments),
         )
     )
+    unanchored_all_open.sort(
+        key=lambda item: (
+            item.footprint.casefold(),
+            item.value.casefold(),
+            item.pin_number.casefold(),
+            (item.peer_assignment_group or "").casefold(),
+            tuple(pin.casefold() for pin in item.assignments),
+        )
+    )
     return ConnectorFootprintPeerPinScan(
         source=scan_source,
         candidate_group_count=len(candidate_groups),
@@ -482,4 +490,5 @@ def scan_connector_footprint_peer_pin_assignments(
         open_outliers=tuple(open_outliers),
         all_open=tuple(all_open),
         named_all_open=tuple(named_all_open),
+        unanchored_all_open=tuple(unanchored_all_open),
     )

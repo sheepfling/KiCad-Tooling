@@ -208,6 +208,24 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
             {"design_lint", "connector_lint", "interface_lint", "native_kicad", "slow"},
         ),
         (
+            "test_connector_footprint_peer_unanchored_all_open.py",
+            {"design_lint", "connector_lint"},
+        ),
+        (
+            "test_design_lint_mcp_parity_connector_unanchored_all_open.py",
+            {
+                "design_lint",
+                "connector_lint",
+                "interface_lint",
+                "parity_lint",
+                "slow",
+            },
+        ),
+        (
+            "test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.py",
+            {"design_lint", "connector_lint", "interface_lint", "native_kicad", "slow"},
+        ),
+        (
             "test_design_lint_architecture_connector_unanchored_all_open_candidate_evidence.py",
             {"design_lint", "connector_lint", "architecture", "evidence_lint"},
         ),

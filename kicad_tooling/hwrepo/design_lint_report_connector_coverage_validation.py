@@ -138,6 +138,17 @@ def validate_connector_peer_pin_coverage(
             raise ValueError(
                 "Connector footprint-alias all-open coverage count must match findings"
             )
+        unanchored_all_open_findings = sum(
+            finding.rule_id == "connector.footprint_peer_pin_all_open_unanchored"
+            for finding in findings
+        )
+        if (
+            unanchored_all_open_findings
+            != item.footprint_alias_coverage.unanchored_all_open_finding_count
+        ):
+            raise ValueError(
+                "Connector unanchored footprint all-open coverage count must match findings"
+            )
         part_id_expected_counts = (
             (
                 "connector.peer_pin_assignment_outlier",

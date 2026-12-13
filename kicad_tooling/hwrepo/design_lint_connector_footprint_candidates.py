@@ -47,6 +47,9 @@ from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScan
 from .connector_footprint_peer_pins import (
     scan_connector_footprint_peer_pin_assignments,
 )
+from .connector_footprint_peer_unanchored_all_open import (
+    unanchored_footprint_peer_pin_all_open_candidates,
+)
 from .connector_footprint_peer_unanchored_coverage_review import (
     uncovered_unanchored_connector_alias_scope,
 )
@@ -169,6 +172,7 @@ def connector_footprint_peer_pin_candidates(
         *footprint_named_signal_mode_dependent_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_passive_open_outlier_candidates(scan, connector_coverage),
         *_footprint_peer_pin_all_open_candidates(scan),
+        *unanchored_footprint_peer_pin_all_open_candidates(scan),
     )
 
 

@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 294 active rules.
+The catalog currently contains 295 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -833,6 +833,26 @@ also appear when the project's connector map is incomplete. Keep the two
 decisions separate: this is a heuristic review cue, while an approved
 connector pinout or grounding contract states the required connectivity.
 Native schematic assignments do not establish PCB copper continuity.
+
+`connector.footprint_peer_pin_all_open_unanchored` reviews a generic contact
+that is open across at least two metadata-matched connector aliases when no
+other pin has one common assigned net. It complements the anchored all-open
+rule while keeping the lower-confidence case separate. Equal symbol metadata,
+value, footprint, and pin inventory do not establish equal electrical roles,
+a required connection, or intentional isolation. The heuristic defaults to
+`off` and supports project `review`, `block`, and exact-fingerprint ignores.
+An approved pinout or project connectivity contract remains the authority for
+known requirements.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_connector_footprint_peer_unanchored_all_open.py \
+  tests/test_design_lint_mcp_parity_connector_unanchored_all_open.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_all_open_unanchored")'
+
+KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_all_open_unanchored")'
+```
 
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_footprint_peer_unanchored_open.py \

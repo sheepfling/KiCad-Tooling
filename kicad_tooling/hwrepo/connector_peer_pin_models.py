@@ -95,6 +95,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     all_open_peer_pin_group_count: NonNegativeCount = 0
     unanchored_all_open_peer_pin_group_count: NonNegativeCount = 0
     all_open_finding_count: NonNegativeCount = 0
+    unanchored_all_open_finding_count: NonNegativeCount = 0
     named_signal_different_assignment_pin_group_count: NonNegativeCount = 0
     unanchored_named_signal_divergence_pin_group_count: NonNegativeCount = 0
     named_signal_divergence_finding_count: NonNegativeCount = 0
@@ -260,6 +261,8 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             raise ValueError("All-open footprint alias peers must be unassigned pin groups")
         if self.unanchored_all_open_peer_pin_group_count > self.all_open_peer_pin_group_count:
             raise ValueError("Unanchored all-open peers cannot exceed all-open peer pin groups")
+        if self.unanchored_all_open_finding_count > (self.unanchored_all_open_peer_pin_group_count):
+            raise ValueError("Unanchored all-open findings cannot exceed unanchored peer groups")
         if (
             self.all_open_finding_count + self.unanchored_all_open_peer_pin_group_count
             != self.all_open_peer_pin_group_count
@@ -342,6 +345,7 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
     peer_pin_outlier_finding_count: NonNegativeCount
     peer_pin_divergence_finding_count: NonNegativeCount
     generic_peer_pin_all_open_finding_count: NonNegativeCount = 0
+    footprint_peer_pin_unanchored_all_open_finding_count: NonNegativeCount = 0
 
     @model_validator(mode="after")
     def consistent_connector_peer_coverage(self) -> ConnectorPeerPinHeuristicCoverage:
@@ -403,6 +407,7 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             + self.footprint_alias_coverage.named_power_output_divergence_finding_count
             + self.footprint_alias_coverage.named_passive_divergence_finding_count
             + self.footprint_alias_coverage.all_open_finding_count
+            + self.footprint_alias_coverage.unanchored_all_open_finding_count
             > self.exact_symbol_pin_group_count
             + self.part_id_alias_coverage.compared_pin_group_count
             + self.footprint_alias_coverage.compared_pin_group_count
@@ -418,6 +423,10 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             raise ValueError(
                 "All-open generic findings cannot exceed all-unassigned exact-symbol and PART_ID groups"
             )
+        if self.footprint_peer_pin_unanchored_all_open_finding_count != (
+            self.footprint_alias_coverage.unanchored_all_open_finding_count
+        ):
+            raise ValueError("Unanchored footprint all-open counts must reconcile")
         if self.status == "NO_CONNECTOR_CANDIDATES" and self.connector_candidate_count:
             raise ValueError("No-connector coverage cannot contain connector candidates")
         if self.status == "NO_FITTED_CONNECTORS" and (

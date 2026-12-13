@@ -23,7 +23,9 @@ ConnectorFootprintPeerPinCandidateEvidence: TypeAlias = (
     | ConnectorFootprintPeerPinAllOpen
 )
 ConnectorFootprintPeerPinScannedFinding: TypeAlias = (
-    ConnectorFootprintPeerPinDivergence | ConnectorFootprintPeerPinOpenOutlier
+    ConnectorFootprintPeerPinDivergence
+    | ConnectorFootprintPeerPinOpenOutlier
+    | ConnectorFootprintPeerPinAllOpen
 )
 
 
@@ -42,6 +44,7 @@ _SCAN_BOUND_RULE_IDS = frozenset(
         "connector.footprint_peer_pin_assignment_divergence",
         "connector.footprint_peer_pin_open_outlier",
         "connector.footprint_peer_pin_unanchored_open_outlier",
+        "connector.footprint_peer_pin_all_open_unanchored",
     }
 )
 
@@ -105,12 +108,12 @@ def project_connector_footprint_peer_pin_evidence(
     else:
         if not pin_function_is_generic(source.pin_function):
             raise ValueError("Generic footprint-peer all-open evidence requires a generic pin")
-        if (
-            not source.common_anchor_pin_numbers
-            or not source.assignments
-            or any(source.assignments.values())
-        ):
-            raise ValueError("Footprint-peer all-open evidence requires open peers and an anchor")
+        if len(source.assignments) < 2 or any(source.assignments.values()):
+            raise ValueError("Footprint-peer all-open evidence requires at least two open peers")
+        if source.common_anchor_pin_numbers:
+            rule_id = "connector.footprint_peer_pin_all_open"
+        else:
+            rule_id = "connector.footprint_peer_pin_all_open_unanchored"
         evidence.update(
             {
                 "open_pins": tuple(source.assignments),
@@ -118,7 +121,6 @@ def project_connector_footprint_peer_pin_evidence(
                 "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
             }
         )
-        rule_id = "connector.footprint_peer_pin_all_open"
 
     evidence.update(_peer_assignment_scope(source))
     return CandidateEvidenceProjection(rule_id=rule_id, evidence=evidence)
@@ -157,7 +159,7 @@ class ConnectorFootprintPeerPinCandidate(Candidate):
         subject: str,
         message: str,
     ) -> ConnectorFootprintPeerPinCandidate:
-        """Build a divergence or open-outlier candidate from its exact peer scan."""
+        """Build a scan-bound connector candidate from its exact peer scan."""
         scan_evidence = ConnectorFootprintPeerPinScanEvidence(scan, finding)
         projection = project_connector_footprint_peer_pin_scan_evidence(scan_evidence)
         return cls(
@@ -199,6 +201,12 @@ class ConnectorFootprintPeerPinScanEvidence:
         self.scan.source.validate_current_source()
         if isinstance(self.finding, ConnectorFootprintPeerPinDivergence):
             findings = self.scan.divergences
+        elif isinstance(self.finding, ConnectorFootprintPeerPinAllOpen):
+            findings = (
+                self.scan.all_open
+                if self.finding.common_anchor_pin_numbers
+                else self.scan.unanchored_all_open
+            )
         elif self.finding.common_anchor_pin_numbers:
             findings = self.scan.open_outliers
         else:

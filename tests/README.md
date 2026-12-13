@@ -66,6 +66,10 @@ The generic connector peer contact that is open everywhere without a shared
 anchor has a separate synthetic native fault/control pair; its source boundary
 and pinned hashes are recorded in the
 [unanchored all-open peer-pin fixture README](fixtures/design_lint/generic-peer-pin-all-open-unanchored-native/README.md).
+Cross-symbol footprint aliases with every generic contact open and no common anchor
+use a separate tooling-owned synthetic fault and anchored control pair; their source
+boundary and hashes are recorded in the
+[unanchored footprint-alias all-open fixture README](fixtures/design_lint/connector-footprint-peer-unanchored-all-open-native/README.md).
 The schematic wire/body pin-endpoint review candidate and clear control are recorded in the
 [body pin-endpoint fixture README](fixtures/design_lint/schematic-body-pin-endpoints/README.md).
 Native rendering of placed references against stale source properties is covered by the

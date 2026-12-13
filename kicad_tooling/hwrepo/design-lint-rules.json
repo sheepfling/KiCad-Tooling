@@ -1763,6 +1763,53 @@
       ]
     },
     {
+      "rule_id": "connector.footprint_peer_pin_all_open_unanchored",
+      "title": "Generic pin is open on every footprint-similar connector peer without an anchor",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. A generic Pin_N or numeric-only pin-function contact with a supported passive or signal electrical type is unassigned on every peer, and no separate pin in the same scope has one exact common-net assignment. This is an opt-in REVIEW candidate.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Matching symbol metadata, value, footprint, and pin inventory are review clues only; they do not prove that peers have the same electrical role or that an open contact must connect.",
+        "The rule is disabled by default because a contact can be intentionally unused on every similar connector. Project owners should review an approved pinout before enabling it.",
+        "Only generic contacts with passive or supported signal electrical types are considered; meaningful functions and native power, free, or unspecified pin types remain with more specific checks.",
+        "The rule requires complete identical pin inventories and matching nonempty native pin functions and electrical types. Missing or inconsistent evidence, ambiguous assignment, or incomplete identity does not produce a prompt.",
+        "A shared assigned pin anchor is not required; no anchor is evidence of comparison context, not proof of intended isolation or commonality. DNP and PART_ID-bearing components are excluded. Automatic connector discovery is bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references. The finding does not establish PCB copper continuity or off-board wiring."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_peer_unanchored_all_open.test_unanchored_all_open_alias_is_opt_in_review",
+        "tests.test_design_lint_mcp_parity_connector_unanchored_all_open.test_unanchored_all_open_alias_review_matches_cli_and_mcp",
+        "tests.test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.test_native_alias_fault_and_anchored_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_peer_unanchored_all_open.test_unanchored_all_open_alias_skips_assigned_and_ineligible_controls",
+        "tests.test_design_lint_mcp_parity_connector_unanchored_all_open.test_unanchored_all_open_alias_review_matches_cli_and_mcp",
+        "tests.test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.test_native_alias_fault_and_anchored_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_peer_unanchored_all_open.test_unanchored_all_open_alias_is_stable_under_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_unanchored_all_open.py#unanchored_footprint_peer_pin_all_open_candidates",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_all_open_records.py#generic_all_open_peer_records",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidate_evidence.py#ConnectorFootprintPeerPinScanEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_coverage.py#connector_peer_pin_heuristic_coverage"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_peer_unanchored_all_open.py#unanchored_footprint_peer_pin_all_open_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.peer_power_input_named_all_open",
       "title": "Named connector power-input pin is open on every PART_ID alias peer",
       "status": "active",
