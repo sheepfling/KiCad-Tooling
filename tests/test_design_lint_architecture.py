@@ -40,6 +40,7 @@ PIN_ANALYSIS_MODULES = (
     "connector_footprint_named_power_input_divergence.py",
     "connector_footprint_named_power_input_all_open.py",
     "connector_footprint_named_power_input_unanchored_open.py",
+    "connector_footprint_named_power_output_unanchored_open.py",
     "connector_footprint_named_power_output_divergence.py",
     "connector_footprint_named_signal_divergence.py",
     "connector_footprint_named_signal_unanchored_divergence.py",

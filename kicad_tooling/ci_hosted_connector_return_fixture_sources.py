@@ -128,6 +128,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-power-input-unanchored-open-native/fault.kicad_sch",
         "footprint-alias-named-power-input-unanchored-open-control": fixture_root
         / "connector-footprint-named-power-input-unanchored-open-native/control.kicad_sch",
+        "footprint-alias-named-power-output-unanchored-open-fault": fixture_root
+        / "connector-footprint-named-power-output-unanchored-open-native/fault.kicad_sch",
+        "footprint-alias-named-power-output-unanchored-open-control": fixture_root
+        / "connector-footprint-named-power-output-unanchored-open-native/control.kicad_sch",
         "footprint-alias-named-passive-divergence-fault": fixture_root
         / "connector-footprint-named-passive-divergence-native/fault.kicad_sch",
         "footprint-alias-named-passive-divergence-control": fixture_root
@@ -378,6 +382,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-signal-unanchored-divergence-control": "7b9ad85fb7847e3beb0517a7fbdf127a2cdd7174dbae65a18062cf6b61bdbd7f",
         "footprint-alias-named-power-input-unanchored-open-fault": "a09fbafe17b08e7a5154b2a1d246029ebbf896b1fc6b5167fb7a1c726421c787",
         "footprint-alias-named-power-input-unanchored-open-control": "e75c24912d8871f94dc0daee8a291202ffbb398ef8c03b2a865168673be4c4f8",
+        "footprint-alias-named-power-output-unanchored-open-fault": "e60b9180d601a04562b720794274969d2a6c19b19c50f1742d9516d7aebe9cfd",
+        "footprint-alias-named-power-output-unanchored-open-control": "1f99a9258ece5d5c124da5a751e01157ceaf9d84d2e7db3f8d056d6209bb06b5",
         "footprint-alias-named-passive-divergence-fault": "ff33080326c28271c1a0efa214dd788288800695cba6b8fd4865ebf1b587a32b",
         "footprint-alias-named-passive-divergence-control": "0c8a06ee56f2e058cb58b3515ff7f65f95c8df457dfc4ab9d87bdb40ff501aa7",
         "footprint-alias-named-passive-unanchored-divergence-fault": "d07e638d5b8e5b012a84a04da457a189adddf998e8b25d409f587e4276cc8e29",

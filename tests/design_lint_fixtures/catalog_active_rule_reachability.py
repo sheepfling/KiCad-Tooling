@@ -7,14 +7,11 @@ from pathlib import Path
 
 import tests.component_peer_pin_support as _component_peer_pin_support
 import tests.component_peer_power_input_support as _component_peer_power_input_support
-import tests.connector_footprint_peer_support as _connector_footprint_peer_support
 import tests.design_lint_fixtures as _tests_design_lint_fixtures
 import tests.design_lint_fixtures.can_line_named_rail as _can_line_named_rail_fixtures
 import tests.design_lint_fixtures.component_peer_pin_all_open as _component_peer_pin_all_open
 import tests.design_lint_fixtures.component_return_domains as _component_return_domains
 import tests.design_lint_fixtures.connector_mapped_supply_return_net as _mapped_supply_return_net
-import tests.design_lint_fixtures.connector_named_power_aliases as _connector_named_power_aliases
-import tests.design_lint_fixtures.connector_peer_pin_all_open as _connector_peer_pin_all_open
 import tests.design_lint_fixtures.connector_return_supply as _connector_return_supply_fixtures
 import tests.design_lint_fixtures.connector_role_sharing_reachability as _connector_role_sharing_reachability
 import tests.design_lint_fixtures.gpio_control_voltage as _gpio_control_voltage_fixtures
@@ -73,6 +70,9 @@ from tests.design_lint_fixtures.catalog_reachability import (
     protocol_peer_candidate_rule_ids,
     usb_c_vbus_and_connector_return_review_rule_ids,
 )
+from tests.design_lint_fixtures.catalog_reachability_connector import (
+    connector_peer_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
 from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
     schematic_property_rule_ids,
@@ -122,32 +122,6 @@ def reachable_active_rule_ids() -> set[str]:
         _tests_design_lint_fixtures.generic_connector_power_output_netlist(),
         _tests_design_lint_fixtures.connector_capacitor_only_netlist(),
         _power_input_paths.source_path_netlist(wrong_rail=True),
-        _tests_design_lint_fixtures.peer_connector_pin_assignments(),
-        *_connector_footprint_peer_support.peer_pin_reachability_netlists(),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(
-            assignments=(None, None)
-        ),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(
-            target_functions=("BIAS_OUT", "BIAS_OUT"),
-            target_types=("power_out", "power_out"),
-        ),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(
-            assignments=(None, None),
-            target_functions=("BIAS_OUT", "BIAS_OUT"),
-            target_types=("power_out", "power_out"),
-        ),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(
-            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B"),
-            target_functions=("BIAS_OUT", "BIAS_OUT"),
-            target_types=("power_out", "power_out"),
-        ),
-        _connector_named_power_aliases.named_connector_power_alias_netlist(
-            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B"),
-            target_functions=("BIAS_IN", "BIAS_IN"),
-            target_types=("power_in", "power_in"),
-        ),
-        _connector_peer_pin_all_open.generic_open_peer_netlist(),
         _component_peer_pin_all_open.generic_component_peer_netlist(),
         _component_peer_pin_all_open.generic_component_peer_mixed_netlist(),
         _component_peer_pin_support.peer_component_pin_netlist(
@@ -157,10 +131,8 @@ def reachable_active_rule_ids() -> set[str]:
             pin_electrical_types=("passive", "passive", "passive"),
             pin_function="Pin_2",
         ),
-        _tests_design_lint_fixtures.peer_connector_pin_assignments(("PORT_A", "PORT_B")),
         unroled_return_labels,
         numbered_power_rails,
-        _tests_design_lint_fixtures.multiconductor_connector(return_named=False),
         _connector_return_supply_fixtures.return_pin_positive_rail_netlist(),
         component_pins,
         _tests_design_lint_fixtures.unconnected_component_power_pins(),
@@ -192,6 +164,7 @@ def reachable_active_rule_ids() -> set[str]:
         _usb_peer_reference_support.usb_peer_netlist(),
     )
     emitted = {item.rule_id for source in cases for item in candidates(source)}
+    emitted.update(connector_peer_rule_ids())
     emitted.update(schematic_property_rule_ids())
     mapped_supply_source = _mapped_supply_return_net.mapped_supply_return_net_netlist()
     mapped_supply_report, _ = _mapped_supply_return_net.mapped_supply_return_net_report(

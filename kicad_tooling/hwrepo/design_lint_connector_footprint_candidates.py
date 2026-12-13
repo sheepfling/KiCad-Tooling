@@ -31,6 +31,9 @@ from .connector_footprint_named_power_output_all_open import (
 from .connector_footprint_named_power_output_divergence import (
     evaluate_footprint_named_power_output_assignment_divergence,
 )
+from .connector_footprint_named_power_output_unanchored_open import (
+    unanchored_named_power_output_open_candidates,
+)
 from .connector_footprint_named_signal_all_open import (
     evaluate_footprint_named_signal_all_open,
 )
@@ -192,6 +195,7 @@ def connector_footprint_peer_pin_candidates(
         *unanchored_footprint_peer_pin_open_outlier_candidates(scan),
         *footprint_named_power_input_open_outlier_candidates(scan, connector_coverage),
         *unanchored_named_power_input_open_candidates(scan, connector_coverage),
+        *unanchored_named_power_output_open_candidates(scan, connector_coverage),
         *footprint_named_signal_input_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_power_output_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_signal_output_open_outlier_candidates(scan, connector_coverage),

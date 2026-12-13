@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 300 active rules.
+The catalog currently contains 301 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -1091,6 +1091,38 @@ Select the focused synthetic, parity, and exact-version Docker checks with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_power_input_open_outlier_unanchored")'
+```
+
+### Review unanchored named power outputs left open across connector peers
+
+`connector.footprint_named_power_output_open_outlier_unanchored` adds the
+parallel opt-in prompt for an explicit non-generic native `power_out` contact
+assigned to one exact net on some matching fitted connector aliases and left
+open on another, with no common exact-net anchor in the compared peer scope.
+It requires complete identical pin inventories and matching nonempty native
+pin metadata. A current source-matched peer group scopes the comparison when
+available. The anchored named power-output rule owns opens where another pin
+provides a common-net anchor.
+
+This is a heuristic review cue, not a connection requirement. Similarity does
+not establish shared power intent, required connections, or PCB copper
+continuity. The rule defaults to `off`; projects may select `review`, `block`,
+or `off` and may ignore an exact source-bound finding. Generic functions,
+recognized supply and return names, all-open groups, ambiguous or split target
+assignments, incomplete evidence, DNP parts, and `PART_ID`-bearing parts are
+excluded. See the [synthetic fixture README][lint-463-fixture].
+
+Select the focused synthetic, parity, and exact-version Docker checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_power_output_unanchored_open.py \
+  tests/test_connector_footprint_named_power_output_unanchored_open_parity.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")'
 ```
 
 ### Review unassigned component shield pins
@@ -8257,3 +8289,4 @@ digest-pinned KiCad 10.0.0 and 10.0.5 toolchains. It remains a schematic check,
 not a continuity or electrical-approval test.
 
 [lint-462-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-input-unanchored-open-native/README.md
+[lint-463-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-output-unanchored-open-native/README.md

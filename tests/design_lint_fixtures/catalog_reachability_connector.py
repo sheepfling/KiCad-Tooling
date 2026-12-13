@@ -1,0 +1,53 @@
+"""Synthetic connector cases for active-rule reachability."""
+
+from __future__ import annotations
+
+import tests.connector_footprint_peer_support as footprint_peer_support
+import tests.design_lint_fixtures as lint_fixtures
+from kicad_tooling.hwrepo.design_lint import candidates
+from tests.design_lint_fixtures.connector_footprint_named_power_input_unanchored_open import (
+    unanchored_named_power_input_open_netlist,
+)
+from tests.design_lint_fixtures.connector_footprint_named_power_output_unanchored_open import (
+    unanchored_named_power_output_open_netlist,
+)
+from tests.design_lint_fixtures.connector_named_power_aliases import (
+    named_connector_power_alias_netlist,
+)
+from tests.design_lint_fixtures.connector_peer_pin_all_open import generic_open_peer_netlist
+
+
+def connector_peer_rule_ids() -> set[str]:
+    """Reach catalogued connector peer, alias, and open-contact rules."""
+    sources = (
+        lint_fixtures.peer_connector_pin_assignments(),
+        *footprint_peer_support.peer_pin_reachability_netlists(),
+        named_connector_power_alias_netlist(),
+        named_connector_power_alias_netlist(assignments=(None, None)),
+        named_connector_power_alias_netlist(
+            target_functions=("BIAS_OUT", "BIAS_OUT"),
+            target_types=("power_out", "power_out"),
+        ),
+        named_connector_power_alias_netlist(
+            assignments=(None, None),
+            target_functions=("BIAS_OUT", "BIAS_OUT"),
+            target_types=("power_out", "power_out"),
+        ),
+        named_connector_power_alias_netlist(
+            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B"),
+            target_functions=("BIAS_OUT", "BIAS_OUT"),
+            target_types=("power_out", "power_out"),
+        ),
+        named_connector_power_alias_netlist(
+            assignments=("SYNTHETIC_RAIL_A", "SYNTHETIC_RAIL_B"),
+            target_functions=("BIAS_IN", "BIAS_IN"),
+            target_types=("power_in", "power_in"),
+        ),
+        generic_open_peer_netlist(),
+        lint_fixtures.peer_connector_pin_assignments(("PORT_A", "PORT_B")),
+        lint_fixtures.multiconductor_connector(return_named=False),
+        unanchored_named_power_input_open_netlist(),
+        unanchored_named_power_output_open_netlist(),
+        generic_open_peer_netlist(anchor_nets=("+5V", "+3V3", "1V8")),
+    )
+    return {item.rule_id for source in sources for item in candidates(source)}

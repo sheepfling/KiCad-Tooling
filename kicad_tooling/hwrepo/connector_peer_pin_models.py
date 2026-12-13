@@ -104,6 +104,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     unanchored_named_power_input_divergence_pin_group_count: NonNegativeCount = 0
     named_power_input_divergence_finding_count: NonNegativeCount = 0
     unanchored_named_power_input_open_finding_count: NonNegativeCount = 0
+    unanchored_named_power_output_open_finding_count: NonNegativeCount = 0
     named_power_input_all_open_peer_pin_group_count: NonNegativeCount = 0
     unanchored_named_power_input_all_open_peer_pin_group_count: NonNegativeCount = 0
     named_power_input_all_open_finding_count: NonNegativeCount = 0
@@ -275,6 +276,10 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             self.unanchored_open_peer_pin_group_count
         ):
             raise ValueError("Unanchored named power-input opens must match open peer groups")
+        if self.unanchored_named_power_output_open_finding_count > (
+            self.unanchored_open_peer_pin_group_count
+        ):
+            raise ValueError("Unanchored named power-output opens must match open peer groups")
         if (
             self.open_outlier_finding_count + self.unanchored_open_peer_pin_group_count
             != self.open_peer_pin_group_count
@@ -431,6 +436,7 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             + self.footprint_alias_coverage.unanchored_named_signal_all_open_finding_count
             + self.footprint_alias_coverage.named_power_input_divergence_finding_count
             + self.footprint_alias_coverage.unanchored_named_power_input_open_finding_count
+            + self.footprint_alias_coverage.unanchored_named_power_output_open_finding_count
             + self.footprint_alias_coverage.named_power_input_all_open_finding_count
             + self.footprint_alias_coverage.named_power_output_all_open_finding_count
             + self.footprint_alias_coverage.named_power_output_divergence_finding_count
