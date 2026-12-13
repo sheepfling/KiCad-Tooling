@@ -241,9 +241,7 @@ def review_fabrication_copper_connectivity(
         elif has_rectangular_pad_flashes:
             scope = "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes"
         elif has_bounded_regions:
-            scope = (
-                "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions"
-            )
+            scope = "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions"
         else:
             scope = "positive_x2_circular_primitives_and_obround_pad_flashes"
     elif has_rectangular_pad_flashes:

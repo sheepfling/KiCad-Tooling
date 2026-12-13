@@ -1136,10 +1136,13 @@ standalone parity work when it closes a demonstrated feature regression.
   Exact KiCad 10.0.0/10.0.5 Docker exports repeat deterministically. The
   shared native pad-flash lane now runs both rectangular and obround fixtures
   through the same digest check, intact review, copied-Gerber mutation, and
-  fault-localization path. The exact tag-scoped suite passed 82 tests: 74
+  fault-localization path. The pre-publish tag-scoped suite passed 82 tests: 74
   synthetic and architecture checks plus eight native copper, arc, rectangular,
-  and obround cases across the two pinned versions. Host and Windows-targeted
-  Pyright, Ruff, and Rumdl passed. No proprietary project source or evidence is
+  and obround cases across the two pinned versions. Hosted run `49153704493`
+  stopped at Ruff formatting before tests or package acceptance; after applying
+  the formatter's single-line scope assignment, the 74-test synthetic and
+  architecture slice, host and Windows-targeted Pyright, Ruff, Rumdl, and tag
+  scope preflight passed again. No proprietary project source or evidence is
   included.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
