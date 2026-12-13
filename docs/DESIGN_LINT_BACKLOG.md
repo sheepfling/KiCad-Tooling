@@ -24421,7 +24421,12 @@ acceptance threads while new lint features proceed:
   selector, and architecture selection passed **366 tests** with 106 deselected.
   The exact Docker fault/control lane passed **2 tests** on KiCad 10.0.0 and
   10.0.5. Scoped Pyright reported zero diagnostics; Ruff check/format, Rumdl,
-  and `git diff --check` passed. Hosted acceptance will run from the scoped tag.
+  and `git diff --check` passed. Initial hosted tag `v0.5.3rc1290` stopped at
+  `mdrepo` because the fixture README was unreachable; `tests/README.md` now
+  links it. Corrected tag `v0.5.3rc1291` passed hosted run `49091439065`,
+  including scope resolution, the focused unit gate, host/Windows typing,
+  wheel/sdist checks, and installed-wheel verification against a separate
+  public project checkout.
 
 ## Completion and release gate
 
