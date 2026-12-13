@@ -2654,11 +2654,23 @@ it does not claim field validation or effectiveness against private boards.
   one unsupported multi-pin topology, zero supported paths, and zero findings.
   This is not evidence that the separate references are common, split, or
   correct; the screen does not count as a clean LINT-086 control.
+- **Complementary LINT-276 screen:** Running the normal default design-lint
+  evaluation over each exact native export, without an authored USB path map,
+  emits one `bus.usb_unmapped_multi_pin_topology` REVIEW for J1 / IC10 and D1
+  on both KiCad versions. It retains the exact split D+ and D- endpoint nets
+  and the six-pin component identity. This is an actionable prompt to review
+  D1's pin map and author the intended topology; it does not establish that D1
+  passes USB data, that the route is defective, or that the separate reference
+  nets should be joined. The same result across both exports confirms this
+  existing heuristic's bounded applicability on the sample, not reviewer value
+  or field precision.
 - **Disposition:** Adopt the native parser compatibility fix only. Keep this
   public example as an unsupported-topology screen until an exact project map
-  can cover the D1 path. No cohort code, project fixture, schematic, or board
-  data was added. See [LINT-450][lint-450-symbolic-pin-backlog] for the local
-  implementation and focused verification.
+  can establish the D1 path. LINT-276 supplies the review prompt while LINT-086
+  correctly reports no supported path. No cohort code, project fixture,
+  schematic, or board data was added. See
+  [LINT-450][lint-450-symbolic-pin-backlog] for the local implementation and
+  focused verification.
 
 ## Source links
 
