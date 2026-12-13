@@ -327,6 +327,26 @@ useful for that project. The
 [native fixture note](../tests/fixtures/design_lint/mosfet-gate-native/README.md)
 documents the tooling-owned direct-drive and series-resistor cases.
 
+## Review an LED directly spanning positive rail and return
+
+`component.led_directly_across_supply_and_return` reviews a fitted exact
+`Device:LED` whose two native net assignments directly bridge a recognized
+positive rail and return. This is a topology prompt to check polarity, the
+driver, and any current-limiting or assembly-level protection. It does not
+claim that every LED requires a resistor, determine current or resistor
+adequacy, or prove PCB copper and physical continuity. It defaults to `review`
+and supports project `block`, `off`, and exact-fingerprint ignore decisions.
+Custom, addressable, multi-die, incomplete-pin, and unrecognized-rail cases are
+outside the predicate. The
+[synthetic native record](../tests/fixtures/design_lint/cohort-led-resistor/README.md)
+compares the direct-rail fault, a series-resistor control, and a parallel
+resistor fault with repeatable ERC reports on pinned KiCad 10.0.0 and 10.0.5.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_led_rail_native_fixture_lane.py \
+  -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.led_directly_across_supply_and_return")'
+```
+
 ## Review a two-pin LED whose terminals share one net
 
 `component.two_pin_led_same_net` reviews an exact fitted `Device:LED`, or a

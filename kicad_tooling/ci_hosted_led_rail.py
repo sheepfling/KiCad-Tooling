@@ -10,6 +10,11 @@ import tempfile
 from pathlib import Path
 
 from .ci_hosted_led_current_sink import require_current_sink_led_topology
+from .ci_hosted_led_rail_erc import (
+    erc_baseline_log_fields,
+    native_erc_export_commands,
+    validate_led_rail_erc_baseline,
+)
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.component_role_models import (
     ComponentRoleBinding,
@@ -83,6 +88,7 @@ def led_rail_fixture_lane(root: Path, *, project: str, image: str, log: HostedLo
             f'"/fixtures/{filename}"; done\n'
         )
         source_lines.append(export_command)
+        source_lines.extend(native_erc_export_commands(case, filename))
     script = "".join(source_lines)
     argv = (
         "docker",
@@ -130,6 +136,10 @@ def led_rail_fixture_lane(root: Path, *, project: str, image: str, log: HostedLo
             error=command.stderr or command.error or f"exit {command.returncode}",
         )
         raise ValueError(f"Native LED fixture command failed: {command.stderr or command.error}")
+    erc_baselines = validate_led_rail_erc_baseline(
+        output,
+        kicad_version=config.kicad_version,
+    )
     log.event(
         "led-rail-fixture/native-export",
         "PASS",
@@ -462,6 +472,7 @@ def led_rail_fixture_lane(root: Path, *, project: str, image: str, log: HostedLo
             lint_status=reports[(case, "first")].status,
             led_rule_findings=";".join(sorted(findings)) or "none",
             led_output_rule_findings=";".join(sorted(output_findings)) or "none",
+            **erc_baseline_log_fields(erc_baselines.get(case)),
             repeatable="true",
             repeatability_basis="normalized_netlist_contract",
             command_receipt=(scratch / "native.command.json").relative_to(root).as_posix(),

@@ -27,6 +27,7 @@ pytestmark = [
     ("project", "version"),
     (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),
 )
+@pytest.mark.design_lint_rule(rule_id="component.led_directly_across_supply_and_return")
 @pytest.mark.design_lint_rule(rule_id="component.led_directly_driven_from_output")
 def test_direct_rail_and_output_driven_led_faults_with_series_controls(
     hosted_reference_root: Path, project: str, version: str
@@ -81,6 +82,28 @@ def test_direct_rail_and_output_driven_led_faults_with_series_controls(
             "D2: LED directly shares an output net and a rail"
         },
     }
+    expected_erc_warning_types = {
+        "direct-rails": ("isolated_pin_label", "isolated_pin_label", "lib_symbol_issues"),
+        "series-control": (
+            "isolated_pin_label",
+            "isolated_pin_label",
+            "lib_symbol_issues",
+            "lib_symbol_issues",
+        ),
+        "parallel-resistor": ("lib_symbol_issues", "lib_symbol_issues"),
+    }
+    expected_erc_hashes = {
+        "10.0.0": {
+            "direct-rails": "5e73e5cb0fb526d3a779b80df98577720ac8066313bfb606724abcf8df17645a",
+            "series-control": "bc53d468a9d13079eff595159b27ad9cfdf44cbf1cbce8e12bab89af0b4b4609",
+            "parallel-resistor": "77e4ac8f43689513667b91dbfcfbfbc386e8eabd35aa60a25220b86db295a2f1",
+        },
+        "10.0.5": {
+            "direct-rails": "e0bd7bbb682ae8ac7a33212fbdf9dd7b22e4c3746348aa9f19c91021a642c2be",
+            "series-control": "d0e32ead20348aa49fb720887726803319597849950017e06dff728f061721b7",
+            "parallel-resistor": "d25645031b42133275c4e6c69b03ae7a7bc3a329efa306f5af000418a6539fcf",
+        },
+    }
     config = selected_config(root, project)
     assert config.kicad_version == version
     assert config.image == expected_images[project]
@@ -112,6 +135,14 @@ def test_direct_rail_and_output_driven_led_faults_with_series_controls(
         "led-rail-fixture/current-sink-two-channel-partial-map",
     }
     assert results["led-rail-fixture/native-export"]["status"] == "PASS"
+    for case, warning_types in expected_erc_warning_types.items():
+        erc = results[f"led-rail-fixture/{case}"]
+        assert erc["erc_status"] == "captured"
+        assert erc["erc_error_types"] == "none"
+        assert tuple(erc["erc_warning_types"].split(";")) == warning_types
+        assert erc["erc_warning_count"] == str(len(warning_types))
+        assert erc["erc_normalized_sha256"] == expected_erc_hashes[version][case]
+        assert erc["erc_normalized_sha256"] == erc["repeat_erc_normalized_sha256"]
     for case, expected in expected_findings.items():
         result = results[f"led-rail-fixture/{case}"]
         assert result["status"] == "PASS"

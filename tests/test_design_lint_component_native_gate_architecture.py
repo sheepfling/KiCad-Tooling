@@ -87,3 +87,18 @@ def test_mosfet_direct_gate_drive_rule_selects_its_exact_native_fault_control_la
     assert native_switch in rule.required_native_fixtures
     assert native_test in rule.fault_fixtures
     assert native_test in rule.valid_control_fixtures
+
+
+@pytest.mark.rule_gate_integrity
+def test_led_rail_review_rule_selects_its_erc_comparison_lane() -> None:
+    rule_id = "component.led_directly_across_supply_and_return"
+    native_switch = "KICAD_RUN_NATIVE_LED_RAIL_FIXTURES"
+    native_test = (
+        "tests.test_led_rail_native_fixture_lane."
+        "test_direct_rail_and_output_driven_led_faults_with_series_controls"
+    )
+    rule = next(entry for entry in rule_catalog().rules if entry.rule_id == rule_id)
+
+    assert native_switch in rule.required_native_fixtures
+    assert native_test in rule.fault_fixtures
+    assert native_test in rule.valid_control_fixtures

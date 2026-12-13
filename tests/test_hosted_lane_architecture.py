@@ -105,6 +105,7 @@ def test_hosted_theme_modules_and_functions_stay_below_review_limit() -> None:
     assert not oversized_functions, f"Split hosted theme functions: {oversized_functions}"
 
 
+@pytest.mark.rule_gate_integrity
 def test_connector_return_fixture_lane_is_split_by_theme() -> None:
     coordinator = ast.parse(CONNECTOR_RETURN_COORDINATOR.read_text(encoding="utf-8"))
     lane = next(
@@ -139,7 +140,7 @@ def test_connector_return_fixture_lane_is_split_by_theme() -> None:
     assert ret_label_lane_lines < 30, (
         f"Keep the RET-label native lane focused: {ret_label_lane_lines} lines"
     )
-    assert len(modules) == 32, "Keep connector return fixture work in named theme modules"
+    assert len(modules) == 35, "Keep connector return fixture work in named theme modules"
     assert not oversized_modules, (
         f"Split connector return modules by responsibility: {oversized_modules}"
     )

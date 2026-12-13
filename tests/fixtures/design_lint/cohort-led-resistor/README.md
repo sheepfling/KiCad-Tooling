@@ -44,31 +44,49 @@ electrical behavior or establish whether a current-limiting resistor is
 required in every assembly. Repeating all three invocations produced the same
 filtered LR-001 summaries.
 
-## Native KiCad source-to-netlist regression
+## Native KiCad source-to-netlist and ERC regression
 
 The same three synthetic inputs are exported twice and checked by the local
 `component.led_directly_across_supply_and_return` rule. The direct-rail fault
 and parallel-resistor fault each produce one LED finding; the series-resistor
 control produces none. Parsed netlists are normalized and compared across
-repeated exports.
+repeated exports. Native ERC is also run twice per case. Each version reports
+zero error-severity findings for all three topologies, so the heuristic adds a
+distinct review prompt on the direct-rail and parallel-resistor faults. The
+series-resistor control remains quiet. ERC warning groups are retained below;
+they are repeatable synthetic label/library diagnostics and are not counted as
+electrical defects by this experiment.
 
 | KiCad  | Pinned image                                                                                         |
 | ------ | ---------------------------------------------------------------------------------------------------- |
 | 10.0.0 | `ghcr.io/kicad/kicad:10.0.0@sha256:9549d3a08e0822f9434a9eda0782c812451ab4a733c73535f9e8beed42039bc3` |
 | 10.0.5 | `ghcr.io/kicad/kicad:10.0.5@sha256:fdcfa0e8d41f640d16edfb28e027fe8862ab31af9e45dcacbc662cec5c916e4c` |
 
+Normalized typed ERC evidence (the hash is repeated identically by the second
+export):
+
+| KiCad  | Fixture                 | Error groups | Warning groups                              | Normalized ERC SHA-256                                           |
+| ------ | ----------------------- | ------------ | ------------------------------------------- | ---------------------------------------------------------------- |
+| 10.0.0 | Direct-rail fault       | none         | isolated_pin_label ×2, lib_symbol_issues    | 5e73e5cb0fb526d3a779b80df98577720ac8066313bfb606724abcf8df17645a |
+| 10.0.0 | Series-resistor control | none         | isolated_pin_label ×2, lib_symbol_issues ×2 | bc53d468a9d13079eff595159b27ad9cfdf44cbf1cbce8e12bab89af0b4b4609 |
+| 10.0.0 | Parallel-resistor fault | none         | lib_symbol_issues ×2                        | 77e4ac8f43689513667b91dbfcfbfbc386e8eabd35aa60a25220b86db295a2f1 |
+| 10.0.5 | Direct-rail fault       | none         | isolated_pin_label ×2, lib_symbol_issues    | e0bd7bbb682ae8ac7a33212fbdf9dd7b22e4c3746348aa9f19c91021a642c2be |
+| 10.0.5 | Series-resistor control | none         | isolated_pin_label ×2, lib_symbol_issues ×2 | d0e32ead20348aa49fb720887726803319597849950017e06dff728f061721b7 |
+| 10.0.5 | Parallel-resistor fault | none         | lib_symbol_issues ×2                        | d25645031b42133275c4e6c69b03ae7a7bc3a329efa306f5af000418a6539fcf |
+
 Reproduce the native fixture lane against the public tooling acceptance
 checkout:
 
 ```sh
-KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_LED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest -q tests/test_led_rail_native_fixture_lane.py -m 'design_lint and component_lint and native_kicad'
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_LED_RAIL_FIXTURES=1 .venv/bin/python -I -m pytest -q tests/test_led_rail_native_fixture_lane.py -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.led_directly_across_supply_and_return")'
 ```
 
 CI enables this test in the digest-pinned package acceptance step. The
 container mounts the synthetic fixture directory read-only, disables network
-access, and writes its command receipt and netlists under ignored `build/`.
-This verifies schematic export and the LED review predicate, not ERC, current,
-current limiting elsewhere in the assembly, PCB copper, or hardware behavior.
+access, and writes its command receipt, netlists, and ERC reports under ignored
+`build/`. This verifies schematic export, repeatable ERC diagnostics, and the
+LED review predicate. It does not establish current, current limiting
+elsewhere in the assembly, PCB copper, or hardware behavior.
 
 ## Independent output-pin extension
 

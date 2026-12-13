@@ -13644,15 +13644,20 @@
       ],
       "fault_fixtures": [
         "tests.test_design_lint_led_topology.test_two_pin_led_directly_bridging_supply_and_return_is_configurable",
-        "tests.test_design_lint_led_topology.test_led_rail_bridge_predicate_uses_exact_topology_and_symbol_controls"
+        "tests.test_design_lint_led_topology.test_led_rail_bridge_predicate_uses_exact_topology_and_symbol_controls",
+        "tests.test_led_rail_native_fixture_lane.test_direct_rail_and_output_driven_led_faults_with_series_controls"
       ],
       "valid_control_fixtures": [
         "tests.test_design_lint_led_topology.test_led_rail_bridge_predicate_uses_exact_topology_and_symbol_controls",
-        "tests.test_design_lint_led_topology.test_led_non_matching_topologies_remain_valid_controls"
+        "tests.test_design_lint_led_topology.test_led_non_matching_topologies_remain_valid_controls",
+        "tests.test_led_rail_native_fixture_lane.test_direct_rail_and_output_driven_led_faults_with_series_controls"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
         "tests.test_design_lint_led_topology.test_led_bridge_is_order_stable_and_series_path_clears_it"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_LED_RAIL_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/led_heuristics.py#leds_directly_between_positive_and_return_nets",

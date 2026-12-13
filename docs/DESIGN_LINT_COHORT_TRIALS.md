@@ -1885,13 +1885,23 @@ for dispositions and timing; leave unmeasured values unstated.
   keeps only a narrower direct-assignment predicate, which still reports this
   case. It does not import the candidate's guessed values, sizing, fixes,
   severity, or install flow.
-- **Validation boundary:** These synthetic sources were accepted by the
-  candidate parser but were not exported or checked by native KiCad in this
-  environment. The cohort output and local candidate are review evidence only;
-  they do not establish current, source limiting, resistor suitability,
-  forward polarity, physical connectivity, or that every LED needs an external
-  resistor. False-positive rate, reviewer effort, and the native ERC
-  comparison remain unmeasured.
+- **Native baseline follow-up (LINT-469):** Tooling-owned source fixtures were
+  exported twice and ERC-checked twice on digest-pinned KiCad 10.0.0 and 10.0.5.
+  All three cases on both versions had zero error-severity findings and stable
+  normalized ERC reports. The direct-rail fault and the parallel-resistor
+  fault each retained the local review finding; the series-resistor control
+  stayed clear. Thus the local prompt adds a review signal in these fixtures
+  that native ERC does not raise as an error. The reports contain repeatable
+  warnings (`isolated_pin_label` and/or `lib_symbol_issues`) from synthetic
+  fixture label/library setup; they are recorded in the
+  [fixture evidence](../tests/fixtures/design_lint/cohort-led-resistor/README.md)
+  and are not treated as electrical fault verdicts.
+- **Validation boundary:** The cohort output and local candidate are review
+  evidence only; they do not establish current, source limiting, resistor
+  suitability, forward polarity, physical connectivity, or that every LED
+  needs an external resistor. False-positive rate and reviewer effort remain
+  unmeasured. Native ERC coverage is limited to the three synthetic topologies
+  and the two documented KiCad versions.
 
 ### Recorded trial: kilint I2C address-map coverage
 

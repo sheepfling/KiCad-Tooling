@@ -756,6 +756,19 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-469 local native baseline passed (2026-12-13) — Compare the direct
+  rail LED heuristic with native ERC:** The exact fault, series-resistor
+  control, and parallel-resistor fault were exported and ERC-checked twice on
+  pinned KiCad 10.0.0 and 10.0.5. ERC produced zero error-severity findings in
+  each case; repeatable warnings remain documented as synthetic label/library
+  setup diagnostics. The local heuristic retained findings on both faults and
+  stayed quiet on the control, demonstrating a distinct review signal for
+  these cases. The exact tagged selector passed **63 tests** (8,619
+  deselected); the broader native/catalog/architecture slice passed **77**,
+  and the digest-pinned native lane passed **2 version cases**. Ruff, Alphus,
+  Markdown, mdrepo, Linux/Windows Pyright, wheel/sdist, and installed-wheel
+  external-checkout checks passed. This does not infer current limiting or
+  electrical safety.
 - **LINT-468 local acceptance passed (2026-12-13) — Extend named power-input
   split fault/control coverage to three connector peers:** LINT-467's exact
   native fixture set retains its two-peer case and adds a three-peer
@@ -25252,6 +25265,35 @@ acceptance threads while new lint features proceed:
   Exports and source hashes matched; two- and three-peer controls were quiet,
   and both split faults were source-localized. No product-board sources were
   used.
+
+#### LINT-469 — Compare LED rail review heuristic with native ERC
+
+- **Priority and status:** P1 evidence closure for
+  `component.led_directly_across_supply_and_return`. Predicate and policy are
+  unchanged; this extends its exact-native coverage and records the comparison
+  with native ERC.
+- **Question:** Does the default-review hint identify a useful topology in
+  cases where native ERC raises no error-severity finding, and does it remain
+  quiet on a visible series-resistor control?
+- **Fault and control:** Tooling-owned synthetic fixtures cover an LED directly
+  between recognized supply and return, a fitted series-resistor control, and
+  the same direct-rail fault with a resistor in parallel. The local lint reports
+  the two direct-rail cases and leaves the series control clear. ERC is
+  exported twice per case and its typed, normalized reports are compared for
+  repeatability on each native KiCad version.
+- **Observed native result:** KiCad 10.0.0 and 10.0.5 each report zero
+  error-severity findings for all three cases. Repeatable warning groups from
+  synthetic label and library setup remain visible in the retained evidence;
+  they are not presented as electrical faults. Per-case warning groups and
+  normalized ERC digests are in the tooling-owned
+  [fixture record](../tests/fixtures/design_lint/cohort-led-resistor/README.md).
+- **Boundary:** This is a measured review-coverage increment, not a claim that
+  every LED requires a resistor. It does not establish forward polarity,
+  current, off-board protection, current limiting, PCB copper, or hardware
+  behavior. Reviewer value and false-positive rate remain unmeasured.
+- **Focused selection:** The fault/control native lane is selectable with
+  `design_lint_rule(rule_id="component.led_directly_across_supply_and_return")`
+  and uses `KICAD_RUN_NATIVE_LED_RAIL_FIXTURES`.
 
 ## Completion and release gate
 
