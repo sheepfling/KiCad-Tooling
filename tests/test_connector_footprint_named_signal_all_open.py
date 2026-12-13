@@ -94,6 +94,7 @@ def test_unanchored_and_ineligible_contacts_do_not_become_findings() -> None:
     assert alias.named_signal_all_open_peer_pin_group_count == 1
     assert alias.named_signal_all_open_finding_count == 0
     assert alias.unanchored_named_signal_all_open_peer_pin_group_count == 1
+    assert alias.unanchored_named_signal_all_open_finding_count == 1
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

@@ -56,6 +56,20 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_signal_all_open_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_signal_all_open_unanchored.test_unanchored_named_signal_all_open_is_default_off_review_candidate",
+                    "tests.test_connector_footprint_all_open_candidate_evidence.test_unanchored_named_signal_all_open_retains_exact_peer_scan",
+                    "tests.test_connector_footprint_named_signal_all_open_native_fixture_lane.test_native_unanchored_named_signal_all_open_fault_control_repeatably",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_signal_all_open_unanchored.test_anchored_assigned_or_ineligible_signals_are_controls",
+                    "tests.test_design_lint_mcp_parity_named_signal_unanchored_all_open.test_unanchored_named_signal_all_open_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_signal_all_open_native_fixture_lane.test_native_unanchored_named_signal_all_open_fault_control_repeatably",
+                ),
+            }
+        ),
         "connector.footprint_named_signal_mode_dependent_open_outlier": MappingProxyType(
             {
                 "fault_fixtures": (

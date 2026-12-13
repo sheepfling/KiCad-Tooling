@@ -153,6 +153,11 @@ def test_named_footprint_all_open_rules_use_one_typed_source_projection() -> Non
             "evaluate_footprint_named_signal_all_open",
             "connector.footprint_named_signal_all_open",
         ),
+        (
+            "connector_footprint_named_signal_all_open_unanchored.py",
+            "unanchored_named_signal_all_open_candidates",
+            "connector.footprint_named_signal_all_open_unanchored",
+        ),
     )
     from kicad_tooling.hwrepo.design_lint import rule_catalog
 

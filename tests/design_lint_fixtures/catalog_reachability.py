@@ -240,6 +240,7 @@ def catalog_reachability_rule_ids() -> set[str]:
     )
     for source in (
         named_signal_all_open_netlist(),
+        named_signal_all_open_netlist(anchor_assignments=("PORT_A", "PORT_B")),
         named_power_output_all_open_netlist(),
         named_signal_mode_dependent_open_netlist(),
         named_passive_contact_open_netlist(),

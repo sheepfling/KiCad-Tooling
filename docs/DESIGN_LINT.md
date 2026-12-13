@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 295 active rules.
+The catalog currently contains 296 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -916,6 +916,38 @@ Select the fast, parity, and pinned-native checks with:
 KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")'
+```
+
+### Review named signal contacts open without an anchor
+
+`connector.footprint_named_signal_all_open_unanchored` reviews an explicitly
+named native signal pin (`input`, `output`, bidirectional, tri-state, or
+open-collector/emitter) that is open on every fitted connector alias when no
+other pin provides a common assigned-net anchor. It excludes generic names,
+supply/return functions, power pins, DNP parts, PART_ID-bearing parts, and
+incomplete or mismatched metadata. Without an anchor there is less evidence
+that the peers are comparable, so this separate prompt defaults to `off`;
+projects may opt into `review` or `block` and may ignore an exact source-bound
+finding. It does not establish a missing connection or infer that the pins
+should be tied.
+
+The tooling-owned native fault has different assigned nets on the peers'
+other contact and leaves the named signal open. The control assigns that
+signal on both peers, also without a common anchor. Both source hashes and
+limitations are recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-named-signal-unanchored-all-open-native/README.md).
+The fast, parity, and exact-version checks are:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_all_open_unanchored.py \
+  tests/test_connector_footprint_all_open_candidate_evidence.py \
+  tests/test_design_lint_mcp_parity_named_signal_unanchored_all_open.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_named_signal_all_open_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_all_open_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_signal_all_open_unanchored")'
 ```
 
 ### Review unassigned component shield pins

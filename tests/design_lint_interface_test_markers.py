@@ -56,6 +56,8 @@ INTERFACE_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_footprint_named_signal_all_open.py",
         "tests/test_verify_connector_footprint_named_signal_all_open_lint.py",
         "tests/test_connector_footprint_named_signal_all_open_native_fixture_lane.py",
+        "tests/test_connector_footprint_named_signal_all_open_unanchored.py",
+        "tests/test_design_lint_mcp_parity_named_signal_unanchored_all_open.py",
         "tests/test_connector_footprint_named_signal_mode_dependent_open.py",
         "tests/test_connector_footprint_named_signal_mode_dependent_open_native_fixture_lane.py",
         "tests/test_connector_footprint_named_passive_open.py",

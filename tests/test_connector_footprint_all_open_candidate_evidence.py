@@ -15,6 +15,9 @@ from kicad_tooling.hwrepo.connector_footprint_named_power_output_all_open import
 from kicad_tooling.hwrepo.connector_footprint_named_signal_all_open import (
     evaluate_footprint_named_signal_all_open,
 )
+from kicad_tooling.hwrepo.connector_footprint_named_signal_all_open_unanchored import (
+    unanchored_named_signal_all_open_candidates,
+)
 from kicad_tooling.hwrepo.connector_footprint_peer_pins import (
     scan_connector_footprint_peer_pin_assignments,
 )
@@ -74,6 +77,31 @@ def test_named_all_open_source_rejects_a_record_outside_its_scan() -> None:
 
     with pytest.raises(ValueError, match="belong to its current peer scan"):
         replace(source, scan=changed_scan)
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.footprint_named_signal_all_open_unanchored")
+def test_unanchored_named_signal_all_open_retains_exact_peer_scan() -> None:
+    observed = named_signal_all_open_netlist(anchor_assignments=("PORT_A", "PORT_B"))
+    scan = scan_connector_footprint_peer_pin_assignments(observed)
+    (candidate,) = unanchored_named_signal_all_open_candidates(scan)
+
+    assert isinstance(candidate, ConnectorFootprintAllOpenCandidate)
+    assert candidate.source_evidence.scan is scan
+    assert candidate.source_evidence.kind == "signal_unanchored"
+    assert not candidate.source_evidence.item.common_anchor_pin_numbers
+    assert (
+        candidate.evidence
+        == project_connector_footprint_all_open_evidence(candidate.source_evidence).evidence
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id="connector.footprint_named_signal_all_open_unanchored")
+def test_unanchored_signal_projection_rejects_an_anchored_record() -> None:
+    scan = scan_connector_footprint_peer_pin_assignments(named_signal_all_open_netlist())
+    item = scan.named_all_open[0]
+
+    with pytest.raises(ValueError, match="cannot contain a common anchor"):
+        ConnectorFootprintAllOpenEvidence(scan=scan, item=item, kind="signal_unanchored")
 
 
 def test_named_all_open_evidence_cannot_cross_contact_kinds() -> None:

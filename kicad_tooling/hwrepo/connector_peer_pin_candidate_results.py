@@ -41,6 +41,7 @@ class ConnectorPeerPinFindingCounts:
     footprint_named_power_input_all_open_finding_count: int = 0
     footprint_named_power_output_all_open_finding_count: int = 0
     footprint_named_signal_all_open_finding_count: int = 0
+    footprint_named_signal_all_open_unanchored_finding_count: int = 0
     footprint_named_power_output_divergence_finding_count: int = 0
     footprint_named_passive_divergence_finding_count: int = 0
     footprint_peer_pin_open_outlier_finding_count: int = 0
@@ -99,6 +100,9 @@ class ConnectorPeerPinFindingCounts:
             ],
             footprint_named_signal_all_open_finding_count=counts[
                 "connector.footprint_named_signal_all_open"
+            ],
+            footprint_named_signal_all_open_unanchored_finding_count=counts[
+                "connector.footprint_named_signal_all_open_unanchored"
             ],
             footprint_named_power_output_divergence_finding_count=counts[
                 "connector.footprint_named_power_output_assignment_divergence"

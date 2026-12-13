@@ -18,12 +18,15 @@ from .connector_identity import (
 from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 
-ConnectorFootprintAllOpenKind: TypeAlias = Literal["power_input", "power_output", "signal"]
+ConnectorFootprintAllOpenKind: TypeAlias = Literal[
+    "power_input", "power_output", "signal", "signal_unanchored"
+]
 
 _RULE_IDS: dict[ConnectorFootprintAllOpenKind, DesignLintRuleId] = {
     "power_input": "connector.footprint_named_power_input_all_open",
     "power_output": "connector.footprint_named_power_output_all_open",
     "signal": "connector.footprint_named_signal_all_open",
+    "signal_unanchored": "connector.footprint_named_signal_all_open_unanchored",
 }
 
 
@@ -38,12 +41,13 @@ class ConnectorFootprintAllOpenEvidence:
     def __post_init__(self) -> None:
         if self.item not in self.scan.named_all_open:
             raise ValueError("Named all-open evidence must belong to its current peer scan")
-        if (
-            not self.item.common_anchor_pin_numbers
-            or len(self.item.assignments) < 2
-            or any(self.item.assignments.values())
-        ):
-            raise ValueError("Named all-open evidence requires an anchored open peer group")
+        if len(self.item.assignments) < 2 or any(self.item.assignments.values()):
+            raise ValueError("Named all-open evidence requires an open peer group")
+        if self.kind == "signal_unanchored":
+            if self.item.common_anchor_pin_numbers:
+                raise ValueError("Unanchored named signal evidence cannot contain a common anchor")
+        elif not self.item.common_anchor_pin_numbers:
+            raise ValueError("Anchored named all-open evidence requires a common assigned pin")
         if pin_function_is_generic(self.item.pin_function):
             raise ValueError("Named all-open evidence requires a specific native function")
         if is_named_supply_function(self.item.pin_function) or is_return_function(
@@ -55,7 +59,10 @@ class ConnectorFootprintAllOpenEvidence:
             raise ValueError("Power-input evidence requires a native power_in pin")
         if self.kind == "power_output" and electrical_type != "power_out":
             raise ValueError("Power-output evidence requires a native power_out pin")
-        if self.kind == "signal" and electrical_type not in SIGNAL_ELECTRICAL_TYPES:
+        if (
+            self.kind in {"signal", "signal_unanchored"}
+            and electrical_type not in SIGNAL_ELECTRICAL_TYPES
+        ):
             raise ValueError("Signal evidence requires a supported native signal pin type")
         if self.item.peer_assignment_group is None and self.item.peer_assignment_basis:
             raise ValueError("Unscoped peer evidence cannot retain a review basis")

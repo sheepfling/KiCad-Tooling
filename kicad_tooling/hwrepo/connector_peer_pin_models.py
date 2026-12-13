@@ -111,6 +111,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     named_signal_all_open_peer_pin_group_count: NonNegativeCount = 0
     unanchored_named_signal_all_open_peer_pin_group_count: NonNegativeCount = 0
     named_signal_all_open_finding_count: NonNegativeCount = 0
+    unanchored_named_signal_all_open_finding_count: NonNegativeCount = 0
     named_power_output_different_assignment_pin_group_count: NonNegativeCount = 0
     unanchored_named_power_output_divergence_pin_group_count: NonNegativeCount = 0
     named_power_output_divergence_finding_count: NonNegativeCount = 0
@@ -222,10 +223,15 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             raise ValueError("Unanchored named signal all-open groups cannot exceed candidates")
         if (
             self.named_signal_all_open_finding_count
-            + self.unanchored_named_signal_all_open_peer_pin_group_count
+            + self.unanchored_named_signal_all_open_finding_count
             != self.named_signal_all_open_peer_pin_group_count
         ):
             raise ValueError("Named signal all-open groups must be anchored or unanchored")
+        if (
+            self.unanchored_named_signal_all_open_finding_count
+            != self.unanchored_named_signal_all_open_peer_pin_group_count
+        ):
+            raise ValueError("Unanchored named signal groups must match candidate findings")
         if self.unanchored_named_power_output_divergence_pin_group_count > (
             self.named_power_output_different_assignment_pin_group_count
         ):
@@ -401,6 +407,8 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             + self.peer_pin_divergence_finding_count
             + self.footprint_alias_coverage.open_outlier_finding_count
             + self.footprint_alias_coverage.named_signal_divergence_finding_count
+            + self.footprint_alias_coverage.named_signal_all_open_finding_count
+            + self.footprint_alias_coverage.unanchored_named_signal_all_open_finding_count
             + self.footprint_alias_coverage.named_power_input_divergence_finding_count
             + self.footprint_alias_coverage.named_power_input_all_open_finding_count
             + self.footprint_alias_coverage.named_power_output_all_open_finding_count
@@ -414,6 +422,7 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             + self.footprint_alias_coverage.all_open_peer_pin_group_count
             + self.footprint_alias_coverage.named_power_input_all_open_peer_pin_group_count
             + self.footprint_alias_coverage.named_power_output_all_open_peer_pin_group_count
+            + self.footprint_alias_coverage.named_signal_all_open_peer_pin_group_count
         ):
             raise ValueError("Peer-pin findings cannot exceed compared connector pin groups")
         if self.generic_peer_pin_all_open_finding_count > (

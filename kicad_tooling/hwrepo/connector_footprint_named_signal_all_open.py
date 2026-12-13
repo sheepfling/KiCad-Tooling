@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .connector_footprint_peer_pin_types import (
     SIGNAL_ELECTRICAL_TYPES,
+    ConnectorFootprintPeerPinNamedAllOpen,
     ConnectorFootprintPeerPinScan,
 )
 from .connector_identity import (
@@ -32,11 +33,11 @@ class NamedSignalAllOpenEvaluation:
     unanchored_count: int
 
 
-def evaluate_footprint_named_signal_all_open(
+def named_signal_all_open_peer_records(
     scan: ConnectorFootprintPeerPinScan,
-) -> NamedSignalAllOpenEvaluation:
-    """Review explicit signal contacts unassigned across eligible connector aliases."""
-    eligible = tuple(
+) -> tuple[ConnectorFootprintPeerPinNamedAllOpen, ...]:
+    """Return complete, supported named-signal all-open peer records."""
+    return tuple(
         item
         for item in scan.named_all_open
         if item.pin_electrical_type.strip().casefold() in SIGNAL_ELECTRICAL_TYPES
@@ -46,6 +47,13 @@ def evaluate_footprint_named_signal_all_open(
         and len(item.assignments) >= 2
         and all(not nets for nets in item.assignments.values())
     )
+
+
+def evaluate_footprint_named_signal_all_open(
+    scan: ConnectorFootprintPeerPinScan,
+) -> NamedSignalAllOpenEvaluation:
+    """Review explicit signal contacts unassigned across eligible connector aliases."""
+    eligible = named_signal_all_open_peer_records(scan)
     anchored = tuple(item for item in eligible if item.common_anchor_pin_numbers)
     candidates = tuple(
         ConnectorFootprintAllOpenCandidate.from_source_evidence(

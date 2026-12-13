@@ -41,6 +41,9 @@ from .ci_hosted_connector_return_named_power_output_divergence import (
 from .ci_hosted_connector_return_named_signal_all_open import (
     verify_footprint_alias_named_signal_all_open,
 )
+from .ci_hosted_connector_return_named_signal_all_open_unanchored import (
+    verify_unanchored_named_signal_all_open,
+)
 from .ci_hosted_connector_return_named_signal_divergence import (
     verify_footprint_alias_named_signal_divergence,
 )
@@ -96,6 +99,7 @@ def connector_return_lint_fixture_lane(
     peer_pin_coverage_receipts.update(verify_footprint_alias_named_power_input_all_open(context))
     peer_pin_coverage_receipts.update(verify_footprint_alias_named_power_output_all_open(context))
     peer_pin_coverage_receipts.update(verify_footprint_alias_named_signal_all_open(context))
+    peer_pin_coverage_receipts.update(verify_unanchored_named_signal_all_open(context))
     peer_pin_coverage_receipts.update(
         verify_footprint_alias_named_signal_mode_dependent_open(context)
     )

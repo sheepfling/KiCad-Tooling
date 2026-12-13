@@ -114,6 +114,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-signal-all-open-native/fault.kicad_sch",
         "footprint-alias-named-signal-all-open-control": fixture_root
         / "connector-footprint-named-signal-output-native/control.kicad_sch",
+        "footprint-alias-named-signal-unanchored-all-open-fault": fixture_root
+        / "connector-footprint-named-signal-unanchored-all-open-native/fault.kicad_sch",
+        "footprint-alias-named-signal-unanchored-all-open-control": fixture_root
+        / "connector-footprint-named-signal-unanchored-all-open-native/control.kicad_sch",
         "footprint-alias-named-signal-divergence-fault": fixture_root
         / "connector-footprint-named-signal-divergence-native/fault.kicad_sch",
         "footprint-alias-named-passive-divergence-fault": fixture_root
@@ -351,6 +355,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-passive-open-control": "8e3be4a0aec8a24ac85021d1f647c51052e35966d4bfe434adf7b53b7491b821",
         "footprint-alias-named-signal-all-open-fault": "694b9284e1e08d029ffaf6c69198bb20a3179c2f90896f32cbecf9040b687af1",
         "footprint-alias-named-signal-all-open-control": "f072787dbd52dafcc5e2fd0728ed2bc4add23653d8b4978c7472aa658b660d8f",
+        "footprint-alias-named-signal-unanchored-all-open-fault": "78fcce5f0ff7e2cc9a322d72b6256ead96eb16a66972cf1ca8c05d85a10277db",
+        "footprint-alias-named-signal-unanchored-all-open-control": "e8dfaf25d258aa97b5879d46512562ff24a6b5ebc5c23b78a7b9c8f29bf7d4ed",
         "footprint-alias-named-signal-divergence-fault": "2a63cd0836321ce6752b5b4725d830a7f96ad01533e903fe24dfae5b696084a1",
         "footprint-alias-named-passive-divergence-fault": "ff33080326c28271c1a0efa214dd788288800695cba6b8fd4865ebf1b587a32b",
         "footprint-alias-named-passive-divergence-control": "0c8a06ee56f2e058cb58b3515ff7f65f95c8df457dfc4ab9d87bdb40ff501aa7",

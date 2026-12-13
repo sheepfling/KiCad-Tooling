@@ -24577,6 +24577,59 @@ acceptance threads while new lint features proceed:
   network access; the existing test environment was editable-installed without
   dependency resolution. The hosted tag workflow runs the normal install.
 
+#### LINT-458 — Review named signal contacts open across unanchored connector aliases
+
+- **Priority and status:** P2, active default-off `REVIEW` heuristic. Project
+  policy can select `review`, `block`, or `off`, and exact-fingerprint ignores.
+- **Gap:** The existing named signal all-open rule requires another contact
+  with a common assigned net. Peer coverage already counted supported named
+  signal pins open across all aliases without such an anchor, but did not
+  expose a separate review prompt for this lower-context case.
+- **Predicate:** Reuse the current source-bound footprint-alias scan. Compare
+  fitted distinct connector symbols without `PART_ID`, exact nonempty value
+  and footprint, complete identical pin inventories, matching nonempty native
+  functions and electrical types, and current source-matched peer-assignment
+  scope when one applies. A non-generic named signal pin with native input,
+  output, bidirectional, tri-state, open-collector, or open-emitter type is
+  eligible when every peer leaves it unassigned and no other pin in scope has
+  one exact common-net assignment.
+- **Boundary:** No common anchor means less evidence that the connectors are
+  comparable, so the new rule defaults to `off`. The prompt does not establish
+  matching interface roles, a required connection, or intentional isolation.
+  Generic, supply, return, passive, power, free, unspecified, assigned, and
+  ambiguous contacts are excluded. Incomplete or mismatched metadata, DNP
+  peers, and `PART_ID`-bearing peers remain outside the predicate. A reviewed
+  pinout or connectivity contract remains authoritative; schematic assignments
+  do not prove PCB copper continuity or off-board wiring.
+- **Fault and controls:** Tooling-owned synthetic typed-netlist and native
+  schematic cases use a named `UART_TX` output that is open on all peers while
+  the other contact assignments differ. The control assigns the signal on both
+  peers, also without a common anchor. Unit cases cover policy modes, exact
+  ignores, signal-role and metadata exclusions, deterministic ordering,
+  source-scan retention, CLI/MCP parity, and catalog reachability. The native
+  fault uses no-connect markers to document the intentional open in source;
+  the native netlist still presents those pins as unassigned to the lint.
+- **Exact native boundary:** Digest-pinned synthetic fault/control schematics
+  are exported twice on KiCad 10.0.0 and 10.0.5. The lane checks exact peer pin
+  metadata, pin/net assignments, source hashes, deterministic normalized
+  netlists, and the rule finding. It establishes export compatibility for
+  these fixture sources, not field precision or PCB continuity.
+- **Selection:** The focused tests use `design_lint`, `connector_lint`, and
+  the exact rule selector. The native test additionally uses `native_kicad`
+  and `slow`, gated by `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-458-rule-guide].
+- **Local verification (2026-12-13):** Annotated-tag preflight selected this
+  rule, its `rule_gate_integrity` checks, and the declared native-fixture
+  switch. The full scoped package driver passed **72 tests**, with 8,448
+  unrelated tests deselected. Ruff format/check, Alphus module-role and shared
+  utility checks, Rumdl, mdrepo, host and Windows-targeted strict Pyright,
+  wheel and source builds, source-rebuilt wheel comparison, and isolated wheel
+  install/version smoke checks passed. The wheel smoke had no separate project
+  checkout configured; hosted prerelease acceptance will exercise the installed
+  wheel against the pinned public template checkout. The two native fault/control
+  cases passed on digest-pinned KiCad 10.0.0 and 10.0.5. No project-specific
+  source or fixture was used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -24612,6 +24665,7 @@ quality, or first-article continuity.
 [happy-cross-verify]: https://github.com/aklofas/kicad-happy/blob/main/release-notes.md
 [kicad-skills-pcb]: <https://github.com/sabas0ba/kicad_skills/blob/main/docs/guides/kicad-pcb-review.md>
 [lint-456-rule-guide]: DESIGN_LINT.md#review-generic-peer-contacts-open-without-an-anchor
+[lint-458-rule-guide]: DESIGN_LINT.md#review-named-signal-contacts-open-without-an-anchor
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

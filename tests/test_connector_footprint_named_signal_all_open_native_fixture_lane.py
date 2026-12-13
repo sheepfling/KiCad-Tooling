@@ -20,6 +20,18 @@ from kicad_tooling.ci_hosted_connector_return_named_signal_all_open import (
     RULE_ID,
     verify_footprint_alias_named_signal_all_open,
 )
+from kicad_tooling.ci_hosted_connector_return_named_signal_all_open_unanchored import (
+    CONTROL_CASE as UNANCHORED_CONTROL_CASE,
+)
+from kicad_tooling.ci_hosted_connector_return_named_signal_all_open_unanchored import (
+    FAULT_CASE as UNANCHORED_FAULT_CASE,
+)
+from kicad_tooling.ci_hosted_connector_return_named_signal_all_open_unanchored import (
+    RULE_ID as UNANCHORED_RULE_ID,
+)
+from kicad_tooling.ci_hosted_connector_return_named_signal_all_open_unanchored import (
+    verify_unanchored_named_signal_all_open,
+)
 from kicad_tooling.ci_hosted_support import HostedLog
 from kicad_tooling.hwrepo.electrical import selected_config
 from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
@@ -36,6 +48,12 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
         FAULT_CASE: "694b9284e1e08d029ffaf6c69198bb20a3179c2f90896f32cbecf9040b687af1",
         CONTROL_CASE: "f072787dbd52dafcc5e2fd0728ed2bc4add23653d8b4978c7472aa658b660d8f",
+    }
+)
+EXPECTED_UNANCHORED_SOURCE_HASHES = MappingProxyType(
+    {
+        UNANCHORED_FAULT_CASE: "78fcce5f0ff7e2cc9a322d72b6256ead96eb16a66972cf1ca8c05d85a10277db",
+        UNANCHORED_CONTROL_CASE: "e8dfaf25d258aa97b5879d46512562ff24a6b5ebc5c23b78a7b9c8f29bf7d4ed",
     }
 )
 
@@ -73,6 +91,23 @@ def test_named_signal_all_open_fixtures_are_registered_for_hosted_capture() -> N
     assert all(
         CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[case] == EXPECTED_SOURCE_HASHES[case]
         for case in FIXTURE_CASES
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=UNANCHORED_RULE_ID)
+def test_unanchored_named_signal_all_open_fixture_hashes_are_registered() -> None:
+    fixture_root = (
+        Path(__file__).resolve().parent
+        / "fixtures/design_lint/connector-footprint-named-signal-unanchored-all-open-native"
+    )
+    sources = connector_return_fixture_sources(fixture_root.parent)
+    assert all(
+        hashlib.sha256(sources[case].read_bytes()).hexdigest() == expected
+        for case, expected in EXPECTED_UNANCHORED_SOURCE_HASHES.items()
+    )
+    assert all(
+        CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[case] == expected
+        for case, expected in EXPECTED_UNANCHORED_SOURCE_HASHES.items()
     )
 
 
@@ -223,6 +258,76 @@ def test_native_named_signal_all_open_fault_and_control_are_repeatable(
         "J2.1=<unassigned>",
     )
     for case in FIXTURE_CASES:
+        assert (
+            context.normalized_netlist_hashes[case, "first"]
+            == context.normalized_netlist_hashes[case, "repeat"]
+        )
+
+
+@pytest.mark.native_kicad
+@pytest.mark.slow
+@pytest.mark.design_lint_rule(rule_id=UNANCHORED_RULE_ID)
+@pytest.mark.skipif(
+    os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
+    reason="digest-pinned native connector fixtures run in package acceptance",
+)
+@pytest.mark.parametrize(
+    ("project", "version"),
+    (("controller", "10.0.0"), ("raspberry-pi-status-led", "10.0.5")),
+)
+def test_native_unanchored_named_signal_all_open_fault_control_repeatably(
+    tmp_path: Path,
+    project: str,
+    version: str,
+) -> None:
+    from kicad_tooling.ci_hosted_connector_return_context import (
+        prepare_connector_return_fixture_context,
+    )
+
+    image = PINNED_NATIVE_KICAD_IMAGES[version]
+    policy = DesignLintPolicy(
+        rules=(
+            DesignLintRuleOverride(
+                rule_id=UNANCHORED_RULE_ID,
+                mode="review",
+                reason="Synthetic native fixture opts into unanchored named-signal review.",
+            ),
+        )
+    )
+    root, _ = synthetic_design_lint_project(
+        tmp_path,
+        policy,
+        project_id=project,
+        kicad_version=version,
+        image=image,
+    )
+    config = selected_config(root, project)
+    assert (config.kicad_version, config.image) == (version, image)
+
+    log = HostedLog(root, f"native-unanchored-named-signal-all-open-{project}")
+    context = prepare_connector_return_fixture_context(
+        root,
+        project=project,
+        image=config.image,
+        log=log,
+        case_names=tuple(EXPECTED_UNANCHORED_SOURCE_HASHES),
+        stage_prefix="unanchored-named-signal-all-open-fixture",
+    )
+    events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
+    native_events = tuple(
+        item
+        for item in events
+        if item.get("stage") == "unanchored-named-signal-all-open-fixture/native-export"
+    )
+    assert tuple(item["status"] for item in native_events) == ("START", "PASS")
+    assert native_events[-1]["kicad_version"] == version
+    assert context.source_hashes == EXPECTED_UNANCHORED_SOURCE_HASHES
+    assert_native_fixture_mounts(root, native_events[-1]["command_receipt"])
+    verify_unanchored_named_signal_all_open(context)
+
+    fault = context.reports[UNANCHORED_FAULT_CASE, "first"]
+    assert sum(item.rule_id == UNANCHORED_RULE_ID for item in fault.findings) == 1
+    for case in EXPECTED_UNANCHORED_SOURCE_HASHES:
         assert (
             context.normalized_netlist_hashes[case, "first"]
             == context.normalized_netlist_hashes[case, "repeat"]

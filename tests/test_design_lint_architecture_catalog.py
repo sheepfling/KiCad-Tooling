@@ -94,7 +94,9 @@ def test_named_all_open_regression_suites_stay_below_review_limit() -> None:
         "test_connector_footprint_named_power_output_all_open.py",
         "test_connector_footprint_named_power_output_all_open_native_fixture_lane.py",
         "test_connector_footprint_named_signal_all_open.py",
+        "test_connector_footprint_named_signal_all_open_unanchored.py",
         "test_connector_footprint_named_signal_all_open_native_fixture_lane.py",
+        "test_design_lint_mcp_parity_named_signal_unanchored_all_open.py",
         "test_connector_footprint_peer_parity.py",
     )
     sizes = {name: line_count(REPO_ROOT / "tests" / name) for name in module_names}

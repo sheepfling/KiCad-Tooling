@@ -34,6 +34,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_architecture_pytest_markers.py",
                 "tests/test_design_lint_architecture_pytest_collection.py",
                 "tests/test_design_lint_architecture_rule_selectors.py",
+                "tests/test_design_lint_architecture_rule_selector_named_signal_unanchored.py",
                 "tests/test_design_lint_architecture_pcb_dru_rule_selectors.py",
                 "tests/test_design_lint_architecture_serial_endpoint_role_collision.py",
                 "tests/test_design_lint_architecture_named_rail_protocols.py",
