@@ -133,8 +133,8 @@ that use the shared reference root still require the public checkout.
 Run one module with `python -I -B -m pytest -q tests/test_product.py`.
 
 Focused runs use registered markers. `tests/design_lint_test_markers.py`
-assembles theme-owned marker registries, including the interface registry in
-`tests/design_lint_interface_test_markers.py`. Areas can overlap when a fixture
+assembles theme-owned registries, including the power registry in
+`tests/design_lint_power_test_markers.py`. Areas can overlap when a fixture
 checks more than one concern. Active rule fixture references in the catalog also attach a
 `design_lint_rule(rule_id=...)` marker, so one rule's fault, control,
 metamorphic, CLI/MCP, and native cases can be selected together. Execution-cost

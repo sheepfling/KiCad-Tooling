@@ -24828,6 +24828,9 @@ acceptance threads while new lint features proceed:
   selected by synthetic acceptance projects. Native export verifies source
   symbols, pin metadata, assignments, and repeatable normalized netlists; it
   does not establish copper continuity or product intent.
+- **Registry architecture:** Keep marker ownership theme-scoped. The power
+  marker list lives in `tests/design_lint_power_test_markers.py` so the shared
+  registry stays below its 500-line review ceiling.
 - **Focused selection:** Select with `design_lint`, `connector_lint`,
   `power_lint`, and the exact rule marker. Docker fixture tests add
   `native_kicad`, `slow`, and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
@@ -24835,7 +24838,10 @@ acceptance threads while new lint features proceed:
 - **Verification:** Focused synthetic/parity/architecture checks passed (94
   passed, 3 deselected); exact-version Docker exports passed on pinned KiCad
   10.0.0 and 10.0.5 (2 passed); full-package strict Pyright, Ruff lint/format,
-  rumdl, and diff checks passed. Hosted prerelease acceptance is pending.
+  rumdl, and diff checks passed. Hosted run `v0.5.3rc1299` reached the lint
+  tests and exposed the shared marker registry at 501 lines; the power marker
+  list has since been extracted. Hosted acceptance on corrected tag
+  `v0.5.3rc1300` is pending.
 
 ## Completion and release gate
 
