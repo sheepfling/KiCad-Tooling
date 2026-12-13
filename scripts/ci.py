@@ -25,6 +25,7 @@ from kicad_tooling.platforms import is_windows_host
 from kicad_tooling.pytest_scope import validate_test_module_files
 
 ROOT = Path(__file__).resolve().parents[1]
+_NATIVE_GEOMETRY_TEST_PATHS_ENV = "KICAD_NATIVE_SCHEMATIC_GEOMETRY_TEST_PATHS"
 
 
 def stage(
@@ -245,6 +246,13 @@ def main() -> int:
     try:
         pytest_paths = validate_test_module_files(args.pytest_paths or (), ROOT)
         typecheck_paths = validate_typecheck_paths(args.typecheck_paths or (), ROOT)
+        native_geometry_test_paths = ()
+        if os.environ.get("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY") == "1":
+            configured_geometry_paths = os.environ.get(_NATIVE_GEOMETRY_TEST_PATHS_ENV, "")
+            if configured_geometry_paths:
+                native_geometry_test_paths = validate_test_module_files(
+                    configured_geometry_paths.split(","), ROOT
+                )
     except ValueError as error:
         parser.error(str(error))
     logs = ROOT / "build/ci"
@@ -374,7 +382,7 @@ def main() -> int:
         if os.environ.get("KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY") == "1":
             from kicad_tooling.hwrepo.native_geometry_lane import run
 
-            run(ROOT, output, stage, pytest_paths)
+            run(ROOT, output, stage, native_geometry_test_paths or pytest_paths)
         stage(
             "pyright",
             pyright_command(sys.executable, target_paths=typecheck_paths),

@@ -379,3 +379,30 @@ def test_message_file_preflight_rejects_missing_required_native_fixture(
 
     with pytest.raises(ValueError, match="requires Native-Fixture declarations"):
         main(["--message-file", str(message)])
+
+
+@pytest.mark.design_lint
+@pytest.mark.rule_gate_integrity
+def test_rule_native_geometry_fixture_selects_catalogued_test_modules(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    repository = Path(__file__).resolve().parents[1]
+    message = (
+        "Lint-Rule: schematic.duplicate_datasheet_property_conflict\n"
+        "Native-Fixture: KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY\n"
+    )
+
+    scope = read_message_scope(message, repository)
+
+    assert scope.native_geometry_test_paths == (
+        "tests/test_schematic_geometry_native_duplicate_value_property.py",
+    )
+    github_environment = tmp_path / "github-environment"
+    monkeypatch.setenv("GITHUB_ENV", str(github_environment))
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    write_github_scope(scope)
+
+    assert (
+        "KICAD_NATIVE_SCHEMATIC_GEOMETRY_TEST_PATHS="
+        "tests/test_schematic_geometry_native_duplicate_value_property.py\n"
+    ) in github_environment.read_text(encoding="utf-8")

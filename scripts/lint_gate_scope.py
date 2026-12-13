@@ -7,7 +7,7 @@ import ast
 import os
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kicad_tooling.ci_typecheck import validate_typecheck_paths
@@ -48,6 +48,7 @@ LINT_AREAS = frozenset(
 _NATIVE_FIXTURE_PATTERN = re.compile(
     r"^\s*(KICAD_RUN_NATIVE_[A-Z0-9_]+):\s*['\"]1['\"]\s*$", re.MULTILINE
 )
+_NATIVE_SCHEMATIC_GEOMETRY_FIXTURE = "KICAD_RUN_NATIVE_SCHEMATIC_GEOMETRY"
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +58,7 @@ class LintGateScope:
     native_fixtures: tuple[str, ...]
     test_paths: tuple[str, ...] = ()
     typecheck_paths: tuple[str, ...] = ()
+    native_geometry_test_paths: tuple[str, ...] = ()
 
     @property
     def pytest_markexpr(self) -> str:
@@ -92,6 +94,37 @@ def required_native_fixtures_by_rule() -> dict[str, tuple[str, ...]]:
         for rule in rule_catalog().rules
         if rule.status == "active"
     }
+
+
+def _native_geometry_test_paths_for_rule(rule_id: str) -> tuple[str, ...]:
+    """Select native geometry modules named by this rule's fixture records."""
+    from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+
+    rule = next((item for item in rule_catalog().rules if str(item.rule_id) == rule_id), None)
+    if rule is None:
+        raise ValueError(f"unknown active design-lint rule: {rule_id}")
+    fixture_references = (
+        *rule.fault_fixtures,
+        *rule.valid_control_fixtures,
+        *rule.metamorphic_fixtures,
+    )
+    paths = tuple(
+        sorted(
+            {
+                f"tests/{parts[1]}.py"
+                for reference in fixture_references
+                if len(parts := reference.split(".")) >= 3
+                and parts[0] == "tests"
+                and parts[1].startswith("test_schematic_geometry_")
+            }
+        )
+    )
+    if not paths:
+        raise ValueError(
+            f"Lint-Rule {rule_id!r} requires {_NATIVE_SCHEMATIC_GEOMETRY_FIXTURE} "
+            "but its catalog has no schematic geometry fixture module"
+        )
+    return paths
 
 
 def parse_tag_message(
@@ -184,6 +217,10 @@ def read_message_scope(message: str, repository: Path) -> LintGateScope:
         frozenset(native_fixtures_by_rule),
         native_fixtures_by_rule,
     )
+    if scope.rule_id is not None and _NATIVE_SCHEMATIC_GEOMETRY_FIXTURE in scope.native_fixtures:
+        native_geometry_paths = _native_geometry_test_paths_for_rule(scope.rule_id)
+        validate_test_module_files(native_geometry_paths, repository)
+        scope = replace(scope, native_geometry_test_paths=native_geometry_paths)
     validate_test_module_files(scope.test_paths, repository)
     _validate_test_path_area_markers(scope, repository)
     validate_typecheck_paths(scope.typecheck_paths, Path(__file__).resolve().parents[1])
@@ -267,9 +304,10 @@ def _collected_test_markers(
                     statement.body, class_markers, class_patterns, function_patterns
                 )
             )
-        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if pytest_name_matches(statement.name, function_patterns):
-                markers.append((*inherited, *statement.decorator_list))
+        elif isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef)) and pytest_name_matches(
+            statement.name, function_patterns
+        ):
+            markers.append((*inherited, *statement.decorator_list))
     return tuple(markers)
 
 
@@ -382,9 +420,19 @@ def write_github_scope(scope: LintGateScope, *, write_github_files: bool = True)
     if write_github_files and environment:
         with Path(environment).open("a", encoding="utf-8") as stream:
             stream.writelines(f"{fixture}=1\n" for fixture in scope.native_fixtures)
+            if scope.native_geometry_test_paths:
+                stream.write(
+                    "KICAD_NATIVE_SCHEMATIC_GEOMETRY_TEST_PATHS="
+                    f"{','.join(scope.native_geometry_test_paths)}\n"
+                )
     else:
         for fixture in scope.native_fixtures:
             print(f"{fixture}=1")
+        if scope.native_geometry_test_paths:
+            print(
+                "KICAD_NATIVE_SCHEMATIC_GEOMETRY_TEST_PATHS="
+                f"{','.join(scope.native_geometry_test_paths)}"
+            )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
