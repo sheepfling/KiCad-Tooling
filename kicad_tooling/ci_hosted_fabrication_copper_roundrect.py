@@ -11,7 +11,7 @@ from .ci_hosted_support import HostedLog
 from .hwrepo.evidence import digest
 
 _FIXTURE_NAME = "pcb-fabrication-gerber-roundrect-pad.kicad_pcb"
-_FIXTURE_SHA256 = "2932021b6e955dd1143f1a30102048c921806ce3ca7e54c726ac9592ba1a21a8"
+_FIXTURE_SHA256 = "ee6cbcc2f4859784eabe6f9fad751c0192bbd22558d00e326069c70f4791de34"
 _SCOPE = "positive_x2_circular_primitives_and_roundrect_pad_flashes"
 
 

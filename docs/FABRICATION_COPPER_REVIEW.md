@@ -28,12 +28,14 @@ be reported as `MATCHED`.
 The parser profile is deliberately small. It accepts KiCad 10.0.0 and 10.0.5,
 absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular and unrotated
-axis-aligned rectangular or obround pad flashes and axis-aligned unrotated
-`RoundRect` macro pad flashes with `SMDPad`, `ComponentPad`, or `ViaPad`
-attributes, straight and circular conductor strokes with circular apertures,
-and bounded linear or curved copper regions. The `RoundRect` macro must match
-the exact KiCad recipe with a four-corner polygon, four circle primitives, and
-four connecting rectangle primitives; its parameter angle must be zero.
+axis-aligned rectangular or obround pad flashes and `RoundRect` macro pad
+flashes with `SMDPad`, `ComponentPad`, or `ViaPad` attributes, straight and
+circular conductor strokes with circular apertures, and bounded linear or
+curved copper regions. The `RoundRect` macro must match the exact KiCad recipe
+with a four-corner polygon, four circle primitives, and four connecting
+rectangle primitives. Its corner centers must describe a bounded rectangle;
+the macro parameter angle must be zero. Rotated rectangular and obround
+apertures remain unsupported.
 Obround caps and rounded-rectangle corners use deterministic chords bounded to
 250 nm maximum error (252 nm including coordinate rounding) and the same
 512-vertex region limit. This looser bound than the conductor-arc profile keeps
@@ -65,10 +67,10 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Rotated rectangular, obround, or rounded-rectangle apertures, non-pad
-rectangular, obround, or rounded-rectangle flashes, different rounded-rectangle
-macro recipes, rectangular conductor strokes, and other unsupported aperture
-shapes return `REVIEW`. Multiple contours,
+Nonzero `RoundRect` macro parameter angles, nonrectangular corner sets,
+non-pad rectangular, obround, or rounded-rectangle flashes, different
+rounded-rectangle macro recipes, rectangular conductor strokes, and other
+unsupported aperture shapes return `REVIEW`. Multiple contours,
 touching, nested or ambiguously joined holes, curved edges within the topology
 uncertainty margin, open contours, self-intersection, clear polarity, missing
 X2 attributes, assembly variants, non-absolute origins, incomplete layer
@@ -115,10 +117,11 @@ must match six D356 terminals, repeat their native exports deterministically,
 and report one output-only missing pad against the unchanged D356. The source
 boards and D356 references remain unchanged during those mutations. The
 tooling-owned `pcb-fabrication-gerber-roundrect-pad.kicad_pcb` fixture exports
-rounded-rectangle SMD flashes through KiCad's `RoundRect` aperture macro. Both
-exact versions must match six D356 terminals, repeat their native exports
-deterministically, and report one output-only missing pad while preserving the
-source and D356. Rotated pad macros, altered macro recipes, and non-pad aperture
+rounded-rectangle SMD flashes through KiCad's `RoundRect` aperture macro,
+including a 45-degree pad whose orientation is encoded by its four macro corner
+centers. Both exact versions must match six D356 terminals, repeat their native
+exports deterministically, and report one output-only missing pad while
+preserving the source and D356. Altered macro recipes and non-pad aperture
 functions remain unsupported.
 
 The retained minimal Gerber and IPC-D-356 controls are described in the

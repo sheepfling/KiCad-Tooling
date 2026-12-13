@@ -1158,8 +1158,8 @@ standalone parity work when it closes a demonstrated feature regression.
   four-rectangle macro recipe with zero aperture rotation, pad X2 functions,
   and axis-aligned corner coordinates. Quarter-circle chords are bounded to
   250 nm maximum error (252 nm including integer rounding) and the shared
-  512-vertex cap. Other recipes, rotations, and non-pad functions remain
-  fail-closed. The tooling-owned synthetic control matches six D356 terminals;
+  512-vertex cap. Other recipes, nonzero macro rotations, and non-pad functions
+  remain fail-closed. The tooling-owned synthetic control matches six D356 terminals;
   a copied-Gerber missing-flash fault reports only `MISSING_TERMINAL_COPPER`.
   The release-scoped regression passed 96 tests with 25 unrelated tests
   deselected, including the synthetic/shared copper checks, receipt and size
@@ -1169,8 +1169,22 @@ standalone parity work when it closes a demonstrated feature regression.
   KiCad 10.0.0 and 10.0.5 exports. Host and Windows-targeted strict Pyright
   reported zero errors; Ruff, both configured Alphus profiles, and the updated
   Markdown check passed. No project or cohort board source was used. See the
-  [rounded-rectangle fixture record][lint-368-roundrect]. Hosted acceptance is
-  pending.
+  [rounded-rectangle fixture record][lint-368-roundrect]. Hosted prerelease
+  acceptance passed in GitHub Actions run `49158857709`, including the installed
+  wheel against the separate public project checkout.
+- **LINT-368 extension verified — Support rotated `RoundRect` pad macro
+  geometry (2026-12-13):** A temporary synthetic probe showed that KiCad
+  10.0.0 and 10.0.5 encode a 45-degree pad as a `RoundRect` macro whose four
+  corner centers form an oriented rectangle, while the macro parameter angle
+  remains zero. The bounded parser now validates those corner centers against
+  rectangle closure, convex winding, and orthogonality within Gerber coordinate
+  rounding, then samples each corner from the adjacent edge normals. A tooling
+  fixture now rotates J1 pad 1 by 45 degrees; both exact native lanes regenerate
+  repeatable Gerbers and D356, match all six terminals, and localize an
+  output-only missing-pad mutation. The synthetic geometric and architecture
+  slice passed 14 tests; the exact-version Docker fault/control lane passed two
+  cases. Skewed corner sets, nonzero macro parameter angles, and altered recipes
+  still fail closed. Hosted acceptance for this extension is pending.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;

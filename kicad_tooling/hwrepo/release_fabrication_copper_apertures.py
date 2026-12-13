@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -18,6 +19,10 @@ from .release_fabrication_copper_regions import (
     point_in_region,
     point_segment_within,
     validate_region_vertices,
+)
+from .release_fabrication_copper_roundrects import (
+    is_bounded_roundrect_corner_set,
+    roundrect_pad_flash_region,
 )
 
 PAD_APERTURE_FUNCTIONS = frozenset({"SMDPad", "ComponentPad", "ViaPad"})
@@ -38,7 +43,7 @@ _PAD_CURVE_MAX_CHORD_ERROR2 = 500
 
 @dataclass(frozen=True, slots=True)
 class GerberAperture:
-    """One positive X2 circle or supported unrotated noncircular aperture."""
+    """One positive X2 circle or supported noncircular aperture."""
 
     code: int
     shape: Literal["circle", "rectangle", "obround", "roundrect"]
@@ -110,28 +115,27 @@ def parse_aperture_definition(
         roundrect_corner_centers_nm = tuple(
             (coordinates[index], coordinates[index + 1]) for index in range(0, 8, 2)
         )
-        x_values = sorted({point[0] for point in roundrect_corner_centers_nm})
-        y_values = sorted({point[1] for point in roundrect_corner_centers_nm})
-        expected_corners = (
-            (
-                (x_values[0], y_values[0]),
-                (x_values[-1], y_values[0]),
-                (x_values[-1], y_values[-1]),
-                (x_values[0], y_values[-1]),
-            )
-            if len(x_values) == 2 and len(y_values) == 2
-            else ()
-        )
-        if (
-            roundrect_radius_nm <= 0
-            or rotation_degrees != 0
-            or roundrect_corner_centers_nm != expected_corners
+        if rotation_degrees != 0 or not is_bounded_roundrect_corner_set(
+            roundrect_corner_centers_nm, roundrect_radius_nm
         ):
             raise GerberInputError(
-                f"{path.name}:{line_number} is not an unrotated axis-aligned rounded rectangle"
+                f"{path.name}:{line_number} is not a supported rounded rectangle"
             )
-        width_nm = x_values[-1] - x_values[0] + 2 * roundrect_radius_nm
-        height_nm = y_values[-1] - y_values[0] + 2 * roundrect_radius_nm
+        side_lengths_nm = tuple(
+            math.hypot(
+                roundrect_corner_centers_nm[(index + 1) % 4][0]
+                - roundrect_corner_centers_nm[index][0],
+                roundrect_corner_centers_nm[(index + 1) % 4][1]
+                - roundrect_corner_centers_nm[index][1],
+            )
+            for index in range(4)
+        )
+        width_nm = (
+            math.ceil(max(side_lengths_nm[index] for index in (0, 2))) + 2 * roundrect_radius_nm
+        )
+        height_nm = (
+            math.ceil(max(side_lengths_nm[index] for index in (1, 3))) + 2 * roundrect_radius_nm
+        )
         code = int(roundrect.group("code"))
         shape = "roundrect"
     if width_nm <= 0 or height_nm <= 0:
@@ -242,79 +246,6 @@ def obround_pad_flash_region(
     )
 
 
-def roundrect_pad_flash_region(
-    aperture: GerberAperture,
-    *,
-    layer: str,
-    layer_index: int,
-    net: str,
-    center2: Point2,
-    path: Path,
-    line_number: int,
-) -> CopperRegion:
-    """Bound an unrotated KiCad RoundRect macro flash with sampled quarter-circles."""
-    if (
-        aperture.shape != "roundrect"
-        or aperture.function not in PAD_APERTURE_FUNCTIONS
-        or aperture.roundrect_radius_nm is None
-        or len(aperture.roundrect_corner_centers_nm) != 4
-    ):
-        raise GerberInputError("Only supported rounded-rectangle pad flashes can form a region")
-    radius2 = 2 * aperture.roundrect_radius_nm
-    centers2 = tuple(
-        (center2[0] + x_nm * 2, center2[1] + y_nm * 2)
-        for x_nm, y_nm in aperture.roundrect_corner_centers_nm
-    )
-    arcs = (
-        (
-            (centers2[0][0] - radius2, centers2[0][1]),
-            (centers2[0][0], centers2[0][1] - radius2),
-            centers2[0],
-        ),
-        (
-            (centers2[1][0], centers2[1][1] - radius2),
-            (centers2[1][0] + radius2, centers2[1][1]),
-            centers2[1],
-        ),
-        (
-            (centers2[2][0] + radius2, centers2[2][1]),
-            (centers2[2][0], centers2[2][1] + radius2),
-            centers2[2],
-        ),
-        (
-            (centers2[3][0], centers2[3][1] + radius2),
-            (centers2[3][0] - radius2, centers2[3][1]),
-            centers2[3],
-        ),
-    )
-    vertices2: list[Point2] = []
-    boundary_error2 = 0
-    for start2, end2, center_arc2 in arcs:
-        sampled = arc_polyline(
-            start2,
-            end2,
-            GerberArc(center_arc2, clockwise=False),
-            max_chord_error2=_PAD_CURVE_MAX_CHORD_ERROR2,
-        )
-        vertices2.extend(sampled.points2)
-        boundary_error2 = max(boundary_error2, sampled.error2)
-    if len(vertices2) > MAX_REGION_VERTICES:
-        raise GerberInputError(
-            f"{path.name}:{line_number} rounded-rectangle pad flash exceeds "
-            f"{MAX_REGION_VERTICES} bounded vertices"
-        )
-    vertices = validate_region_vertices((*vertices2, vertices2[0]), path, line_number)
-    return CopperRegion(
-        layer,
-        layer_index,
-        net,
-        vertices,
-        boundary_error2=boundary_error2,
-        is_pad_flash=True,
-        pad_flash_shape="roundrect",
-    )
-
-
 def pad_flash_region(
     aperture: GerberAperture,
     *,
@@ -335,12 +266,15 @@ def pad_flash_region(
             center2=center2,
         )
     if aperture.shape == "roundrect":
+        if aperture.roundrect_radius_nm is None:
+            raise GerberInputError("Rounded-rectangle pad flash is missing its corner radius")
         return roundrect_pad_flash_region(
-            aperture,
             layer=layer,
             layer_index=layer_index,
             net=net,
             center2=center2,
+            radius_nm=aperture.roundrect_radius_nm,
+            corner_centers_nm=aperture.roundrect_corner_centers_nm,
             path=path,
             line_number=line_number,
         )

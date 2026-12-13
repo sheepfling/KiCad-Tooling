@@ -47,6 +47,10 @@ def test_native_rounded_rectangle_pad_flashes_match_the_d356_terminals() -> None
     )
     assert all(50 <= len(region.vertices2) < 100 for region in gerber.regions)
     assert {region.boundary_error2 for region in gerber.regions} == {504}
+    rotated = gerber.regions[0]
+    xs = [point[0] for point in rotated.vertices2]
+    ys = [point[1] for point in rotated.vertices2]
+    assert max(xs) - min(xs) == max(ys) - min(ys) == 2_455_048
 
 
 @pytest.mark.parametrize(
@@ -120,13 +124,17 @@ def test_missing_rounded_rectangle_flash_is_localized_against_unchanged_d356(
     assert report.terminal_count == 6
 
 
-@pytest.mark.parametrize("mutation", ("rotate", "change-macro-recipe", "non-pad-function"))
+@pytest.mark.parametrize(
+    "mutation", ("rotate", "skew-corners", "change-macro-recipe", "non-pad-function")
+)
 def test_unsupported_rounded_rectangle_macro_profiles_fail_closed(
     tmp_path: Path, mutation: str
 ) -> None:
     original = (_FIXTURES / "board-F_Cu.gbr").read_text(encoding="ascii")
     if mutation == "rotate":
         mutated = original.replace("X0*%\n%TD*%", "X45*%\n%TD*%", 1)
+    elif mutation == "skew-corners":
+        mutated = original.replace("X0.473762X0.176777X", "X0.473772X0.176777X", 1)
     elif mutation == "non-pad-function":
         mutated = original.replace(
             "%TA.AperFunction,SMDPad,CuDef*%", "%TA.AperFunction,Conductor*%", 1
