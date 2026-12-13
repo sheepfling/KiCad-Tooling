@@ -17,7 +17,6 @@ from .ci_hosted_fabrication_copper_support import (
 from .ci_hosted_fabrication_copper_support import (
     review_copper_outputs as _review,
 )
-from .hwrepo.model_primitives import ArtifactDigestInventory
 from .hwrepo.release_fabrication_copper_models import FabricationCopperReview
 
 
@@ -32,8 +31,8 @@ class NativeCopperZoneHoleEvidence:
     multiple_fault: FabricationCopperReview
     multiple_signal_cutout_removed_fault: FabricationCopperReview
     multiple_signal_b_cutout_removed_fault: FabricationCopperReview
-    single_artifact_hashes: ArtifactDigestInventory
-    multiple_artifact_hashes: ArtifactDigestInventory
+    single_artifact_hashes: dict[str, str]
+    multiple_artifact_hashes: dict[str, str]
     single_d356: Path
     multiple_d356: Path
     single_mutated_gerber: Path
