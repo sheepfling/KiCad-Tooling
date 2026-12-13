@@ -268,6 +268,25 @@ def fabrication_copper_review_fixture_lane(
     if zone_fcu is None:
         raise ValueError("Native solid-zone output did not contain F.Cu")
     zone_original = zone_fcu.read_text(encoding="ascii")
+    straight_corner = "G01*\nX19988614Y-73658D01*\nX20000000Y-126000D01*\n"
+    curved_corner = "G75*\nG02*\nX20000000Y-126000I-68121J-105998D01*\nG01*\n"
+    curved_zone_text = zone_original.replace(straight_corner, curved_corner, 1)
+    if curved_zone_text == zone_original:
+        raise ValueError("Native solid-zone output no longer has its reviewed rounded corner")
+    curved_zone_path = fault_directory / f"curved-zone-{zone_fcu.name}"
+    curved_zone_path.write_text(curved_zone_text, encoding="ascii")
+    curved_zone_control = _review(
+        _replace_gerber(zone_gerbers, zone_fcu, curved_zone_path), zone_d356, kicad_version
+    )
+    if (
+        curved_zone_control.status != "MATCHED"
+        or curved_zone_control.region_count != 1
+        or curved_zone_control.scope != "positive_x2_circular_primitives_and_bounded_arc_regions"
+    ):
+        raise ValueError(
+            f"Native curved-zone control did not match: {curved_zone_control.findings}"
+        )
+
     region_start = zone_original.index("G36*\n")
     region_end = zone_original.index("G37*\n", region_start) + len("G37*\n")
     zone_open_path = fault_directory / f"zone-open-{zone_fcu.name}"
@@ -294,7 +313,7 @@ def fabrication_copper_review_fixture_lane(
     _require_finding(zone_short_fault, "CROSS_NET_COPPER_CONTACT")
 
     report = NativeFabricationCopperReceipt(
-        schema_version="5",
+        schema_version="6",
         status="PASS",
         fixture=_FIXTURE_NAME,
         fixture_sha256=digest(inputs / "board.kicad_pcb"),
@@ -330,6 +349,7 @@ def fabrication_copper_review_fixture_lane(
             "partial_via_span": digest(partial_via_path),
             "zone_open": digest(zone_open_path),
             "zone_short": digest(zone_short_path),
+            "curved_zone_contour": digest(curved_zone_path),
             "thermal_zone_region_removed": digest(thermal_zone_evidence.removed_gerber),
             "zone_hole_filled": digest(zone_hole_evidence.single_mutated_gerber),
             "multiple_zone_holes_filled": digest(zone_hole_evidence.multiple_mutated_gerber),
@@ -354,6 +374,7 @@ def fabrication_copper_review_fixture_lane(
         control=control,
         via_control=via_control,
         zone_control=zone_control,
+        curved_zone_control=curved_zone_control,
         thermal_zone_control=thermal_zone_evidence.control,
         thermal_zone_region_removed_fault=thermal_zone_evidence.removed_fault,
         zone_hole_control=zone_hole_evidence.single_control,

@@ -99,16 +99,42 @@ def test_arc_requires_explicit_g75_multi_quadrant_mode(tmp_path: Path) -> None:
     assert "lacks G75 multi-quadrant mode" in report.findings[0].message
 
 
-def test_arc_inside_a_region_remains_unsupported(tmp_path: Path) -> None:
+def test_bounded_arc_inside_a_region_is_reviewed_against_terminal_connectivity(
+    tmp_path: Path,
+) -> None:
     zone_fcu = _FIXTURES / "zone/board-F_Cu.gbr"
     source = zone_fcu.read_text(encoding="ascii")
-    line = "G01*\nX19988614Y-73658D01*\n"
-    arc = "G75*\nG03*\nX19988614Y-73658I0J0D01*\n"
-    assert line in source
+    lines = "G01*\nX19988614Y-73658D01*\nX20000000Y-126000D01*\n"
+    arc = "G75*\nG02*\nX20000000Y-126000I-68121J-105998D01*\nG01*\n"
+    assert lines in source
     path = tmp_path / "zone-F_Cu.gbr"
-    path.write_text(source.replace(line, arc, 1), encoding="ascii")
+    path.write_text(source.replace(lines, arc, 1), encoding="ascii")
 
-    with pytest.raises(GerberInputError, match="unsupported circular geometry inside a region"):
+    parsed = parse_copper_gerber(path)
+    report = review_fabrication_copper_connectivity(
+        (path, _FIXTURES / "zone/board-B_Cu.gbr"),
+        _FIXTURES / "zone/board.d356",
+        kicad_version="10.0.5",
+        coordinate_origin="absolute",
+        expected_copper_layer_count=2,
+    )
+
+    assert parsed.regions[0].boundary_error2 == 24
+    assert parsed.regions[0].holes2 == ()
+    assert len(parsed.regions[0].vertices2) < 512
+    assert report.status == "MATCHED"
+    assert report.scope == "positive_x2_circular_primitives_and_bounded_arc_regions"
+
+
+def test_curved_region_contour_rejects_cut_in_holes(tmp_path: Path) -> None:
+    source = (_FIXTURES / "zone-hole/board-F_Cu.gbr").read_text(encoding="ascii")
+    lines = "G01*\nX19988614Y-73658D01*\nX20000000Y-126000D01*\n"
+    arc = "G75*\nG02*\nX20000000Y-126000I-68121J-105998D01*\nG01*\n"
+    path = tmp_path / "zone-with-arc.gbr"
+    assert lines in source
+    path.write_text(source.replace(lines, arc, 1), encoding="ascii")
+
+    with pytest.raises(GerberInputError, match="repeats a vertex"):
         parse_copper_gerber(path)
 
 

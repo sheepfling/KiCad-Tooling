@@ -8,7 +8,12 @@ import pytest
 
 from tests.hashseed_process import run_hashseed_probe
 
-pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint, pytest.mark.slow]
+pytestmark = [
+    pytest.mark.release_lint,
+    pytest.mark.evidence_lint,
+    pytest.mark.pcb_lint,
+    pytest.mark.slow,
+]
 
 _PROBE = Path(__file__).with_name("fabrication_copper_hashseed_probe.py")
 

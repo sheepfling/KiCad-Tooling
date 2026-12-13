@@ -15,6 +15,7 @@ from .release_fabrication_copper_arcs import (
     arc_stroke_contact,
     arc_stroke_region_contact,
 )
+from .release_fabrication_copper_region_arcs import append_region_arc
 from .release_fabrication_copper_regions import (
     CopperRegion,
     GerberInputError,
@@ -24,6 +25,7 @@ from .release_fabrication_copper_regions import (
     regions_touch,
     segments_within,
     validate_region_contours,
+    validate_region_vertices,
 )
 from .release_ipcd356 import IPCD356Record
 
@@ -101,7 +103,7 @@ def gerber_identity(path: Path, *, content: bytes | None = None) -> GerberIdenti
 
 
 def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGerber:
-    """Parse the positive X2 circular-primitive and linear-region profile."""
+    """Parse positive X2 circular primitives and bounded copper regions."""
     content = path.read_bytes() if content is None else content
     lines = _decode_ascii(content, path.name)
     identity = gerber_identity(path, content=content)
@@ -125,6 +127,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
     regions: list[CopperRegion] = []
     region_vertices: list[Point2] | None = None
     region_net: str | None = None
+    region_boundary_error2 = 0
     ended = False
     interpolation_mode: Literal["linear", "clockwise", "counterclockwise"] = "linear"
     multi_quadrant = False
@@ -158,17 +161,30 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             region_vertices = []
             region_net = str(active_net)
+            region_boundary_error2 = 0
             current = None
             continue
         if line == "G37*":
             if region_vertices is None or region_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} closes no copper region")
-            vertices, holes = validate_region_contours(region_vertices, path, line_number)
+            if region_boundary_error2:
+                vertices = validate_region_vertices(region_vertices, path, line_number)
+                holes: tuple[tuple[Point2, ...], ...] = ()
+            else:
+                vertices, holes = validate_region_contours(region_vertices, path, line_number)
             regions.append(
-                CopperRegion(identity.layer, identity.layer_index, region_net, vertices, holes)
+                CopperRegion(
+                    identity.layer,
+                    identity.layer_index,
+                    region_net,
+                    vertices,
+                    holes,
+                    region_boundary_error2,
+                )
             )
             region_vertices = None
             region_net = None
+            region_boundary_error2 = 0
             current = None
             continue
         if line in {"%LPC*%", "%LPD*%"} and line != "%LPD*%":
@@ -224,9 +240,21 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     f"{path.name}:{line_number} circular interpolation lacks G75 multi-quadrant mode"
                 )
             if region_vertices is not None:
-                raise GerberInputError(
-                    f"{path.name}:{line_number} uses unsupported circular geometry inside a region"
+                if current is None or active_net != region_net or pending_function != "Conductor":
+                    raise GerberInputError(
+                        f"{path.name}:{line_number} has unsupported circular geometry inside a region"
+                    )
+                point, arc_error2 = append_region_arc(
+                    region_vertices,
+                    current,
+                    arc_match,
+                    clockwise=interpolation_mode == "clockwise",
+                    path=path,
+                    line=line_number,
                 )
+                region_boundary_error2 = max(region_boundary_error2, arc_error2)
+                current = point
+                continue
             if active_aperture is None or active_aperture not in apertures:
                 raise GerberInputError(
                     f"{path.name}:{line_number} draws without a supported aperture"

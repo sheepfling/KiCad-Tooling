@@ -31,6 +31,19 @@
     "status": "MATCHED",
     "terminal_count": 1
   },
+  "curved_zone_control": {
+    "coordinate_origin": "absolute",
+    "findings": [],
+    "kicad_version": "10.0.0",
+    "layer_names": [
+      "F.Cu"
+    ],
+    "primitive_count": 2,
+    "region_count": 1,
+    "scope": "positive_x2_circular_primitives_and_bounded_arc_regions",
+    "status": "MATCHED",
+    "terminal_count": 2
+  },
   "faults_keep_reference_unchanged": true,
   "fixture": "pcb-return-isolation-bridged.kicad_pcb",
   "fixture_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -144,6 +157,7 @@
   "multiple_zone_holes_fixture_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
   "mutated_gerber_sha256": {
     "bridge": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "curved_zone_contour": "abababababababababababababababababababababababababababababababab",
     "missing_pad": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "multiple_signal_b_cutout_removed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "multiple_signal_cutout_removed": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
@@ -217,7 +231,7 @@
   },
   "reference_d356_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "repeatable": true,
-  "schema_version": "5",
+  "schema_version": "6",
   "source_gerber_sha256": {
     "B_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "F_Cu.gbr": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Protocol
 
 Point2 = tuple[int, int]
-_MAX_REGION_VERTICES = 512
+MAX_REGION_VERTICES = 512
 
 
 class GerberInputError(ValueError):
@@ -18,13 +18,14 @@ class GerberInputError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class CopperRegion:
-    """A bounded linear copper region with optional cut-in holes."""
+    """A bounded copper region with optional cut-in holes and contour error."""
 
     layer: str
     layer_index: int
     net: str
     vertices2: tuple[Point2, ...]
     holes2: tuple[tuple[Point2, ...], ...] = ()
+    boundary_error2: int = 0
 
     @property
     def is_pad_flash(self) -> bool:
@@ -51,9 +52,9 @@ def validate_region_vertices(
             f"{path.name}:{line_number} region is empty or does not close explicitly"
         )
     vertices = tuple(coordinates[:-1])
-    if len(vertices) > _MAX_REGION_VERTICES:
+    if len(vertices) > MAX_REGION_VERTICES:
         raise GerberInputError(
-            f"{path.name}:{line_number} region exceeds {_MAX_REGION_VERTICES} vertices"
+            f"{path.name}:{line_number} region exceeds {MAX_REGION_VERTICES} vertices"
         )
     if len(vertices) < 3 or len(set(vertices)) != len(vertices):
         raise GerberInputError(f"{path.name}:{line_number} region repeats a vertex")
@@ -90,9 +91,9 @@ def validate_region_contours(
     if len(coordinates) < 4 or coordinates[0] != coordinates[-1]:
         return validate_region_vertices(coordinates, path, line_number), ()
     vertices = tuple(coordinates[:-1])
-    if len(vertices) > _MAX_REGION_VERTICES:
+    if len(vertices) > MAX_REGION_VERTICES:
         raise GerberInputError(
-            f"{path.name}:{line_number} region exceeds {_MAX_REGION_VERTICES} vertices"
+            f"{path.name}:{line_number} region exceeds {MAX_REGION_VERTICES} vertices"
         )
     vertex_counts = Counter(vertices)
     repeated = {point for point, count in vertex_counts.items() if count > 1}
@@ -292,7 +293,13 @@ def _rings_containing_boundary_point(
     return tuple(index for index, ring in enumerate(rings) if _point_in_contour(point, ring)[1])
 
 
-def point_in_region(point: Point2, region: CopperRegion) -> bool:
+def point_in_region(point: Point2, region: CopperRegion) -> bool | None:
+    if region.boundary_error2 and any(
+        point_segment_within(point, start, end, region.boundary_error2)
+        for contour in (region.vertices2, *region.holes2)
+        for start, end in _contour_edges(contour)
+    ):
+        return None
     inside, on_boundary = _point_in_contour(point, region.vertices2)
     if on_boundary:
         return True
@@ -304,32 +311,44 @@ def point_in_region(point: Point2, region: CopperRegion) -> bool:
     )
 
 
-def primitive_touches_region(primitive: CircularCopperPath, region: CopperRegion) -> bool:
-    if point_in_region(primitive.start2, region) or point_in_region(primitive.end2, region):
+def primitive_touches_region(primitive: CircularCopperPath, region: CopperRegion) -> bool | None:
+    start_membership = point_in_region(primitive.start2, region)
+    end_membership = point_in_region(primitive.end2, region)
+    if start_membership is True or end_membership is True:
         return True
-    return any(
+    possible_radius = primitive.radius2 + region.boundary_error2
+    possible_contact = any(
         segments_within(
             primitive.start2,
             primitive.end2,
             start,
             end,
-            primitive.radius2,
+            possible_radius,
         )
         for contour in (region.vertices2, *region.holes2)
         for start, end in _contour_edges(contour)
     )
+    if region.boundary_error2:
+        return None if possible_contact or None in (start_membership, end_membership) else False
+    return possible_contact
 
 
-def regions_touch(first: CopperRegion, second: CopperRegion) -> bool:
-    if point_in_region(first.vertices2[0], second) or point_in_region(second.vertices2[0], first):
+def regions_touch(first: CopperRegion, second: CopperRegion) -> bool | None:
+    first_membership = point_in_region(first.vertices2[0], second)
+    second_membership = point_in_region(second.vertices2[0], first)
+    if first_membership is True or second_membership is True:
         return True
-    return any(
-        segments_intersect(first_start, first_end, second_start, second_end)
+    boundary_error = first.boundary_error2 + second.boundary_error2
+    possible_contact = any(
+        segments_within(first_start, first_end, second_start, second_end, boundary_error)
         for first_contour in (first.vertices2, *first.holes2)
         for first_start, first_end in _contour_edges(first_contour)
         for second_contour in (second.vertices2, *second.holes2)
         for second_start, second_end in _contour_edges(second_contour)
     )
+    if boundary_error:
+        return None if possible_contact or None in (first_membership, second_membership) else False
+    return possible_contact
 
 
 def _point_in_contour(point: Point2, vertices: Sequence[Point2]) -> tuple[bool, bool]:

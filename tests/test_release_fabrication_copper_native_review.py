@@ -17,6 +17,7 @@ from kicad_tooling.ci_hosted_fabrication_receipt_models import (
 from kicad_tooling.ci_hosted_kicad10_images import KICAD_10_NATIVE_TOOLCHAINS
 
 pytestmark = [
+    pytest.mark.release_lint,
     pytest.mark.evidence_lint,
     pytest.mark.pcb_lint,
     pytest.mark.native_kicad,
@@ -45,7 +46,7 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     receipt = NativeFabricationCopperReceipt.model_validate_json(receipt_path.read_bytes())
     result = receipt.model_dump(mode="json")
 
-    assert result["schema_version"] == "5"
+    assert result["schema_version"] == "6"
     assert result["status"] == "PASS"
     assert result["fixture"] == "pcb-return-isolation-bridged.kicad_pcb"
     assert result["via_fixture"] == "pcb-return-alternate-layer-via.kicad_pcb"
@@ -65,6 +66,7 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
         "partial_via_span",
         "zone_open",
         "zone_short",
+        "curved_zone_contour",
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",
@@ -81,6 +83,11 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     assert result["zone_control"]["terminal_count"] == 2
     assert result["zone_control"]["primitive_count"] == 2
     assert result["zone_control"]["region_count"] == 1
+    assert result["curved_zone_control"]["status"] == "MATCHED"
+    assert result["curved_zone_control"]["scope"] == (
+        "positive_x2_circular_primitives_and_bounded_arc_regions"
+    )
+    assert result["curved_zone_control"]["region_count"] == 1
     assert result["zone_hole_control"]["status"] == "MATCHED"
     assert result["zone_hole_control"]["terminal_count"] == 3
     assert result["zone_hole_control"]["primitive_count"] == 3

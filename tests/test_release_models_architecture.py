@@ -18,7 +18,7 @@ from kicad_tooling.hwrepo.policy_issue_models import PolicyIssue
 from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
 from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillFinding
 
-pytestmark = pytest.mark.architecture
+pytestmark = [pytest.mark.architecture, pytest.mark.release_lint]
 
 _REPOSITORY_ROOT = Path(__file__).parents[1]
 _RELEASE_TYPE_NAMES = frozenset({"ReleaseClass"})
@@ -45,6 +45,9 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_geometry_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_geometry.py"
     )
+    copper_region_arcs_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_region_arcs.py"
+    )
     copper_regions_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_regions.py"
     )
@@ -68,6 +71,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     assert len(review_path.read_text(encoding="utf-8").splitlines()) < 500
     for path in (
         copper_geometry_path,
+        copper_region_arcs_path,
         copper_regions_path,
         copper_models_path,
         copper_review_path,
@@ -118,7 +122,14 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "typing",
         "release_fabrication_copper_regions",
         "release_fabrication_copper_arcs",
+        "release_fabrication_copper_region_arcs",
         "release_ipcd356",
+    }
+    assert _owner_imports(copper_region_arcs_path) == {
+        "pathlib",
+        "typing",
+        "release_fabrication_copper_arcs",
+        "release_fabrication_copper_regions",
     }
     assert _owner_imports(copper_regions_path) == {
         "collections",

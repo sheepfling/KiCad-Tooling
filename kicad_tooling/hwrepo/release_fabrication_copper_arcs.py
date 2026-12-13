@@ -170,14 +170,20 @@ def arc_stroke_region_contact(
         approximation.points2, approximation.points2[1:], strict=False
     ):
         possible = _ArcChord(chord_start, chord_end, possible_radius2)
-        if not primitive_touches_region(possible, region):
+        possible_contact = primitive_touches_region(possible, region)
+        if possible_contact is False:
             continue
-        if point_in_region(chord_start, region) or point_in_region(chord_end, region):
-            return True
-        if definite_radius2 > 0 and primitive_touches_region(
-            _ArcChord(chord_start, chord_end, definite_radius2), region
+        if (
+            point_in_region(chord_start, region) is True
+            or point_in_region(chord_end, region) is True
         ):
             return True
+        if definite_radius2 > 0:
+            definite_contact = primitive_touches_region(
+                _ArcChord(chord_start, chord_end, definite_radius2), region
+            )
+            if definite_contact is True:
+                return True
         uncertain = True
     return None if uncertain else False
 

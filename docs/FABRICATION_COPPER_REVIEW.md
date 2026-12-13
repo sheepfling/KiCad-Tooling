@@ -29,7 +29,9 @@ The parser profile is deliberately small. It accepts KiCad 10.0.0 and 10.0.5,
 absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular pad flashes
 with `SMDPad`, `ComponentPad`, or `ViaPad` attributes, straight and circular
-conductor strokes with circular apertures, and bounded linear copper regions.
+conductor strokes with circular apertures, and bounded linear or curved copper
+regions. Curved region contours use deterministic chords and have no cut-in
+holes; the report names this narrower scope explicitly.
 Circular strokes require explicit G75 multi-quadrant mode and G02/G03 direction;
 their I/J center offsets must describe radii agreeing within 2 nm. The checker
 uses deterministic chords with a 10 nm maximum chord error and a 12 nm contact
@@ -43,7 +45,9 @@ simple contour containing multiple horizontal or vertical cut-in holes. Hole
 contours must be strictly inside the outer contour and pairwise disjoint. Their
 duplicated cut edges must touch each contour only at an endpoint and form a
 tree connecting the outer and every hole contour. The review compares these
-shapes with IPC-D-356 `317` and `327` conductive terminal records.
+shapes with IPC-D-356 `317` and `327` conductive terminal records. A curved
+region's 12 nm contour uncertainty is carried into contact checks; contacts
+near that band remain `REVIEW`.
 
 Within this profile, it reports a terminal without its X2 pad flash, disconnected
 same-net copper components, copper assigned to a net absent from the D356 list,
@@ -51,8 +55,8 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Circular interpolation commands inside G36/G37 regions, multiple contours, touching, nested or
-ambiguously joined holes, open contours, self-intersection, clear polarity,
+Curved region contours with cut-in holes, multiple contours, touching, nested
+or ambiguously joined holes, open contours, self-intersection, clear polarity,
 non-circular apertures, missing X2 attributes, assembly variants, non-absolute
 origins, incomplete layer stacks, and uncertain blind or buried via spans
 return `REVIEW`. A plated

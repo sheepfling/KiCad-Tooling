@@ -1076,6 +1076,15 @@ standalone parity work when it closes a demonstrated feature regression.
   checks JSON round-trips and rejects a copper receipt that omits a reviewed
   Gerber mutation hash. Exact native fault/control lanes passed on both pinned
   versions; no geometry predicate or release policy changed.
+- **LINT-368 extension verified — Bound simple curved copper regions
+  (2026-12-12):** A closed simple region may now contain bounded G02/G03 arcs
+  under the existing 512-vertex and chord-error limits. Curved contours with
+  cut-in holes remain unsupported. The output-only native-lane control replaces
+  one chorded corner from an exact KiCad 10.0.0/10.0.5 zone export with an arc,
+  retains the source board and D356, and requires `MATCHED`. Geometry tests
+  keep contact in the contour uncertainty band at `REVIEW`; the review scope
+  names the curved-region profile explicitly. This is still non-blocking output
+  evidence and does not establish fabrication readiness.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -20891,9 +20900,10 @@ acceptance threads while new lint features proceed:
   verification, and exposes the same candidate through CLI and MCP. The exact
   geometry subset is positive-polarity X2 metric 4.6, circular pad flashes,
   straight circular conductor strokes, absolute coordinates, a contiguous
-  selected copper stack, and explicitly closed simple linear regions of at most
-  512 vertices, including multiple bounded horizontal or vertical cut-in
-  holes joined by an unambiguous contour tree. It
+  selected copper stack, and explicitly closed simple linear regions of at
+  most 512 vertices, including multiple bounded horizontal or vertical cut-in
+  holes joined by an unambiguous contour tree. A simple bounded arc-contoured
+  region is accepted without cut-in holes. It
   reports missing D356 pad flashes, disconnected same-net
   components, cross-net copper contact, and unlisted copper nets. Circular
   G02/G03 conductor strokes outside regions are also accepted when G75 is
@@ -20944,7 +20954,8 @@ acceptance threads while new lint features proceed:
   polygonal thermal-zone connectivity control and output-only removed-region
   open fault; circular-stroke native control and output-only arc removal;
   arc/region clear-sweep, definite-contact, and uncertain-contact controls;
-  arc interpolation commands inside regions requiring unsupported review;
+  a bounded curved-region control and output-only contour mutation;
+  curved cut-in holes requiring unsupported review;
   unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;
   coordinate-origin and mirrored-output controls; output/netlist source
@@ -21039,14 +21050,14 @@ acceptance threads while new lint features proceed:
   image and step-and-repeat support. The first-party analyzer does not adopt
   that runtime; its current support boundary is exact circular-flash and
   straight-stroke geometry, circular arc strokes outside regions, and closed
-  linear regions with bounded, disjoint cut-in holes. Polygonal thermal relief
-  is accepted when it meets that same profile; neither case establishes thermal
-  adequacy. Arc interpolation commands inside regions,
-  touching or nested holes, ambiguous cut-in trees, and other unsupported
-  commands remain `REVIEW`. Do not promote results to a blocking gate until
-  broad plane-fill formats, arc interpolation within regions, non-circular
-  apertures, negative image behavior, and real-board false-result limits have
-  independent controls. Defer broader
+  linear regions with bounded, disjoint cut-in holes, plus simple bounded
+  arc-contoured regions without holes. Polygonal thermal relief is accepted
+  when it meets that same profile; neither case establishes thermal adequacy.
+  Curved contours with cut-in holes, touching or nested holes, ambiguous cut-in
+  trees, and other unsupported commands remain `REVIEW`. Do not promote results
+  to a blocking gate until broad plane-fill formats, curved region contours
+  with holes, non-circular apertures, negative image behavior, and real-board
+  false-result limits have independent controls. Defer broader
   support if source-bound release generation and hashes already rule out the
   artifact mutation class in the intended workflow or if added geometry
   introduces material false results.

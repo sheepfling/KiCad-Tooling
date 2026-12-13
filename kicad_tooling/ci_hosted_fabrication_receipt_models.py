@@ -18,6 +18,7 @@ CopperGerberMutation = Literal[
     "partial_via_span",
     "zone_open",
     "zone_short",
+    "curved_zone_contour",
     "thermal_zone_region_removed",
     "zone_hole_filled",
     "multiple_zone_holes_filled",
@@ -30,7 +31,7 @@ ArtifactDigests = Mapping[RepositoryPath, Digest]
 class NativeFabricationCopperReceipt(StrictModel):
     """Serialized native controls, fault cases, and source identity for copper review."""
 
-    schema_version: Literal["5"]
+    schema_version: Literal["6"]
     status: Literal["PASS"]
     fixture: NonEmptyText
     fixture_sha256: Digest
@@ -66,6 +67,7 @@ class NativeFabricationCopperReceipt(StrictModel):
     control: FabricationCopperReview
     via_control: FabricationCopperReview
     zone_control: FabricationCopperReview
+    curved_zone_control: FabricationCopperReview
     thermal_zone_control: FabricationCopperReview
     thermal_zone_region_removed_fault: FabricationCopperReview
     zone_hole_control: FabricationCopperReview
@@ -90,6 +92,7 @@ class NativeFabricationCopperReceipt(StrictModel):
             "partial_via_span",
             "zone_open",
             "zone_short",
+            "curved_zone_contour",
             "thermal_zone_region_removed",
             "zone_hole_filled",
             "multiple_zone_holes_filled",

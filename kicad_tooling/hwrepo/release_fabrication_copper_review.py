@@ -49,9 +49,10 @@ def review_fabrication_copper_connectivity(
 ) -> FabricationCopperReview:
     """Review supported X2 copper geometry against netlist terminals.
 
-    The profile supports circular pad/stroke primitives and bounded linear
-    regions. Gerber arcs, clear polarity, non-circular apertures, and
-    unsupported layer transitions return REVIEW.
+    The profile supports circular pad/stroke primitives, bounded linear
+    regions, and simple arc-contoured regions. Unsupported geometry, clear
+    polarity, non-circular apertures, and unsupported layer transitions return
+    REVIEW.
     """
     if kicad_version not in SUPPORTED_KICAD_VERSIONS:
         return _unsupported(kicad_version, coordinate_origin, "unvalidated KiCad parser profile")
@@ -228,6 +229,11 @@ def review_fabrication_copper_connectivity(
         status="REVIEW" if findings else "MATCHED",
         kicad_version=kicad_version,
         coordinate_origin=coordinate_origin,
+        scope=(
+            "positive_x2_circular_primitives_and_bounded_arc_regions"
+            if any(region.boundary_error2 for region in regions)
+            else "positive_x2_circular_primitives_and_single_contour_linear_regions"
+        ),
         layer_names=layer_names,
         terminal_count=len(terminals),
         primitive_count=len(primitives),

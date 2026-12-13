@@ -19,7 +19,7 @@ from kicad_tooling.hwrepo.fabrication_review_pipeline import (
 )
 from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
 
-pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.release_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 _FIXTURE = Path(__file__).parent / "fixtures/fabrication-copper-review/zone"
 

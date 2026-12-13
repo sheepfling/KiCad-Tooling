@@ -17,7 +17,7 @@ from kicad_tooling.hwrepo.release_fabrication_copper_regions import (
     validate_region_vertices,
 )
 
-pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.release_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 _PATH = Path("zone-hole.gbr")
 _CUT_IN = (
@@ -109,6 +109,23 @@ def test_region_membership_respects_hole_and_outer_boundaries() -> None:
     assert not point_in_region((7, 5), region)
     assert not point_in_region((5, 5), region)
     assert not point_in_region((5, 6), region)
+
+
+def test_approximated_region_boundary_contacts_remain_uncertain() -> None:
+    region = CopperRegion(
+        "F.Cu",
+        0,
+        "RETURN",
+        ((0, 0), (100, 0), (100, 100), (0, 100)),
+        boundary_error2=2,
+    )
+    adjacent = CopperRegion("F.Cu", 0, "SIGNAL", ((100, 0), (200, 0), (200, 100), (100, 100)))
+
+    assert point_in_region((1, 50), region) is None
+    assert point_in_region((50, 50), region) is True
+    assert point_in_region((-4, 50), region) is False
+    assert primitive_touches_region(_Stroke((-2, 0), (102, 0)), region) is None
+    assert regions_touch(region, adjacent) is None
 
 
 def test_multiple_disjoint_cut_in_holes_remain_excluded_from_region() -> None:

@@ -32,6 +32,7 @@ class FabricationCopperReview(StrictModel):
     scope: Literal[
         "positive_x2_circular_primitives",
         "positive_x2_circular_primitives_and_single_contour_linear_regions",
+        "positive_x2_circular_primitives_and_bounded_arc_regions",
     ] = "positive_x2_circular_primitives_and_single_contour_linear_regions"
     layer_names: tuple[NonEmptyText, ...] = ()
     terminal_count: NonNegativeCount = 0

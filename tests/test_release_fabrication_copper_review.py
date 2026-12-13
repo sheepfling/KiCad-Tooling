@@ -20,7 +20,7 @@ from kicad_tooling.hwrepo.release_report_models import ReleaseExportReport
 from kicad_tooling.hwrepo.source_state_models import SourceState
 from kicad_tooling.release import format_text
 
-pytestmark = [pytest.mark.evidence_lint, pytest.mark.pcb_lint]
+pytestmark = [pytest.mark.release_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]
 
 _FIXTURES = Path(__file__).parent / "fixtures/fabrication-copper-review"
 _ZONE_HOLE = _FIXTURES / "zone-hole"

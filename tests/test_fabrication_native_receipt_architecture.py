@@ -17,7 +17,7 @@ from kicad_tooling.ci_hosted_fabrication_receipt_models import (
 from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
 from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillReview
 
-pytestmark = pytest.mark.architecture
+pytestmark = [pytest.mark.architecture, pytest.mark.release_lint]
 
 _ROOT = Path(__file__).parents[1]
 _MODEL_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_receipt_models.py"
@@ -127,7 +127,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
     )
 
     assert isinstance(copper.control, FabricationCopperReview)
-    assert copper.schema_version == "5"
+    assert copper.schema_version == "6"
     assert set(copper.mutated_gerber_sha256) == {
         "missing_pad",
         "open",
@@ -135,6 +135,7 @@ def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:
         "partial_via_span",
         "zone_open",
         "zone_short",
+        "curved_zone_contour",
         "thermal_zone_region_removed",
         "zone_hole_filled",
         "multiple_zone_holes_filled",
