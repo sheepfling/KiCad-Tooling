@@ -768,7 +768,9 @@ standalone parity work when it closes a demonstrated feature regression.
   and the digest-pinned native lane passed **2 version cases**. Ruff, Alphus,
   Markdown, mdrepo, Linux/Windows Pyright, wheel/sdist, and installed-wheel
   external-checkout checks passed. This does not infer current limiting or
-  electrical safety.
+  electrical safety. Tagged hosted acceptance passed on `v0.5.3rc1315` (run
+  `49179376198`); package and preview jobs were skipped under prerelease
+  policy, so this did not publish to PyPI.
 - **LINT-468 local acceptance passed (2026-12-13) — Extend named power-input
   split fault/control coverage to three connector peers:** LINT-467's exact
   native fixture set retains its two-peer case and adds a three-peer
