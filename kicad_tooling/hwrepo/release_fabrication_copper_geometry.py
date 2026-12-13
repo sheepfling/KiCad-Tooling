@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 from .release_fabrication_copper_arcs import (
     GerberArc,
@@ -245,7 +245,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                         f"{path.name}:{line_number} has unsupported circular geometry inside a region"
                     )
                 point, arc_error2 = append_region_arc(
-                    region_vertices,
+                    cast(list[Point2], region_vertices),
                     current,
                     arc_match,
                     clockwise=interpolation_mode == "clockwise",
@@ -261,7 +261,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = apertures[active_aperture]
+            aperture = cast(tuple[int, str], apertures[cast(int, active_aperture)])
             diameter_nm = int(aperture[0])
             aperture_function = str(aperture[1])
             if aperture_function != "Conductor" or current is None:
@@ -331,7 +331,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 )
             if active_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
-            aperture = apertures[active_aperture]
+            aperture = cast(tuple[int, str], apertures[cast(int, active_aperture)])
             diameter_nm = int(aperture[0])
             aperture_function = str(aperture[1])
             if operation == 1:
