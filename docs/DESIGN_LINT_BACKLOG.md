@@ -24939,7 +24939,11 @@ acceptance threads while new lint features proceed:
   offline replay; hosted CI will run mdrepo. The coverage model was extracted
   into a dedicated module to remain under the architecture limit; no line
   ceiling exception was added.
-- **Hosted verification:** Pending tagged GitHub acceptance.
+- **Hosted verification:** Tagged acceptance for `v0.5.3rc1302` passed in
+  GitHub Actions run `49136422333`, including tag-scope resolution, the scoped
+  package gate with `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`, and installed-wheel
+  acceptance against the separate public project checkout. Prerelease package
+  and preview jobs were skipped by policy.
 
 ## Completion and release gate
 
