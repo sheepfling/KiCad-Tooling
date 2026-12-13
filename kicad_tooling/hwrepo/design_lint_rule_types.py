@@ -43,6 +43,7 @@ DesignLintRuleId = Literal[
     "connector.footprint_distinct_voltage_power_input_unanchored",
     "connector.footprint_same_voltage_power_input_unanchored",
     "connector.footprint_named_power_output_assignment_divergence",
+    "connector.footprint_named_power_output_assignment_divergence_unanchored",
     "connector.footprint_peer_pin_all_open",
     "connector.footprint_peer_pin_all_open_unanchored",
     "connector.peer_power_input_open_assignment",

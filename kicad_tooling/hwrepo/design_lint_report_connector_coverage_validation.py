@@ -164,6 +164,16 @@ def validate_connector_peer_pin_coverage(
             raise ValueError(
                 "Named power-output footprint-alias coverage count must match findings"
             )
+        unanchored_named_power_output_divergence_findings = sum(
+            finding.rule_id
+            == "connector.footprint_named_power_output_assignment_divergence_unanchored"
+            for finding in findings
+        )
+        if (
+            unanchored_named_power_output_divergence_findings
+            != item.footprint_alias_coverage.unanchored_named_power_output_divergence_finding_count
+        ):
+            raise ValueError("Unanchored named power-output coverage count must match findings")
         footprint_open_findings = sum(
             finding.rule_id
             in {

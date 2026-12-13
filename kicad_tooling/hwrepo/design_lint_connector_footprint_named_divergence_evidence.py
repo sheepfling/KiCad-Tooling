@@ -32,6 +32,7 @@ from .power_rails import explicit_voltage_rail_value
 ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_input_assignment_divergence",
     "connector.footprint_named_power_output_assignment_divergence",
+    "connector.footprint_named_power_output_assignment_divergence_unanchored",
     "connector.footprint_named_signal_assignment_divergence",
     "connector.footprint_named_signal_assignment_divergence_unanchored",
     "connector.footprint_named_passive_assignment_divergence",
@@ -43,6 +44,9 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
 _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = {
     "connector.footprint_named_power_input_assignment_divergence": frozenset({"power_in"}),
     "connector.footprint_named_power_output_assignment_divergence": frozenset({"power_out"}),
+    "connector.footprint_named_power_output_assignment_divergence_unanchored": frozenset(
+        {"power_out"}
+    ),
     "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_signal_assignment_divergence_unanchored": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
@@ -283,6 +287,7 @@ class ConnectorFootprintNamedDivergenceEvidence:
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
+            "connector.footprint_named_power_output_assignment_divergence_unanchored",
         }
         if is_return_rule:
             require_common_anchor = None

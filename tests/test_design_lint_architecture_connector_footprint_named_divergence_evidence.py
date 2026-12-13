@@ -76,6 +76,13 @@ def named_return_peer_divergence_netlist(*, function: str) -> NetlistContract:
     return named_return_divergence_netlist(pin_function=function)
 
 
+def named_power_output_unanchored_divergence_netlist(*, function: str) -> NetlistContract:
+    return named_power_output_divergence_netlist(
+        anchor_assignments=("RETURN_A", "RETURN_B"),
+        function=function,
+    )
+
+
 _RULE_CASES: tuple[
     tuple[ConnectorFootprintNamedDivergenceRuleId, str, Callable[..., NetlistContract], str], ...
 ] = (
@@ -89,6 +96,12 @@ _RULE_CASES: tuple[
         "connector.footprint_named_power_output_assignment_divergence",
         "power_out",
         named_power_output_divergence_netlist,
+        "AUX_OUT",
+    ),
+    (
+        "connector.footprint_named_power_output_assignment_divergence_unanchored",
+        "power_out",
+        named_power_output_unanchored_divergence_netlist,
         "AUX_OUT",
     ),
     (
@@ -153,6 +166,7 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
+            "connector.footprint_named_power_output_assignment_divergence_unanchored",
         }:
             assert divergence.common_anchor_pin_numbers == ()
         candidate = connector_footprint_named_divergence_candidate(
@@ -229,6 +243,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
             "evaluate_footprint_named_power_output_assignment_divergence",
         ),
         (
+            "connector_footprint_named_power_output_divergence.py",
+            "evaluate_unanchored_footprint_named_power_output_assignment_divergence",
+        ),
+        (
             "connector_footprint_named_signal_divergence.py",
             "evaluate_footprint_named_signal_assignment_divergence",
         ),
@@ -264,7 +282,11 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         assert any(
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == "connector_footprint_named_divergence_candidate"
+            and node.func.id
+            in {
+                "connector_footprint_named_divergence_candidate",
+                "_named_power_output_candidate",
+            }
             for node in ast.walk(function)
         )
         assert not any(
@@ -276,6 +298,21 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
         )
+    power_output_owner = HWREPO / "connector_footprint_named_power_output_divergence.py"
+    power_output_tree = ast.parse(
+        power_output_owner.read_text(encoding="utf-8"), filename=power_output_owner.name
+    )
+    candidate_builder = next(
+        node
+        for node in power_output_tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "_named_power_output_candidate"
+    )
+    assert any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "connector_footprint_named_divergence_candidate"
+        for node in ast.walk(candidate_builder)
+    )
 
 
 def test_all_named_divergence_rules_catalog_the_shared_evidence_owner() -> None:

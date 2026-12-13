@@ -76,7 +76,7 @@ async def run_mcp_playtest(host: PlaytestHost, root: Path, toolchain_id: str) ->
             command=sys.executable, args=arguments, cwd=host.caller, env=dict(host.environment)
         )
         with (host.output / f"{label}.stderr.log").open("w", encoding="utf-8") as errors:
-            async with stdio_client(parameters, errlog=errors) as (read, write):
+            async with stdio_client(parameters, errlog=errors) as (read, write):  # noqa: SIM117
                 async with ClientSession(read, write, read_timeout_seconds=120) as client:
                     initialized = await client.initialize()
                     host.save(f"{label}-initialize.json", initialized.model_dump(mode="json"))

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 302 rules are implemented with synthetic regression coverage.
+The following 304 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 302 active rules.
+The catalog currently contains 304 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -461,6 +461,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_power_input_assignment_divergence`
 - `connector.footprint_same_voltage_power_input_unanchored`
 - `connector.footprint_named_power_output_assignment_divergence`
+- `connector.footprint_named_power_output_assignment_divergence_unanchored`
 - `connector.footprint_named_passive_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence_unanchored`
 - `connector.footprint_named_return_assignment_divergence`
@@ -4140,7 +4141,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 302 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 304 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -25093,6 +25094,60 @@ acceptance threads while new lint features proceed:
   acceptance against the separate public project checkout. Prerelease package
   and preview jobs were skipped by policy.
 
+#### LINT-466 — Review unanchored named power-output splits across connector peers
+
+- **Rule:** Add
+  `connector.footprint_named_power_output_assignment_divergence_unanchored`
+  as a default-off candidate when comparable fitted connector aliases assign
+  one explicitly named native `power_out` pin to distinct exact nets and have
+  no common assigned-pin anchor anywhere in scope.
+- **Incremental gap:** The anchored named-output rule suppresses these cases
+  and only records their count as unanchored coverage. The new rule exposes
+  that counted gap for deliberate project review without assuming that
+  outputs should be joined.
+- **Scope:** Reuse current source-bound footprint-alias evidence. Require
+  distinct native symbols, exact matching nonempty value and footprint,
+  complete identical pin inventories, matching nonempty native function and
+  electrical type, one exact assignment per peer, and at least two distinct
+  net names. Apply a current source-matched peer group when declared; require
+  no common-net anchor. Exclude generic, supply, and return functions,
+  non-`power_out` types, incomplete or ambiguous evidence, DNP, and `PART_ID`.
+- **Policy and limits:** Default `off`; project policy may choose REVIEW,
+  BLOCK, OFF, or exact-fingerprint ignore. Distinct sources, switched rails,
+  and isolation may be intentional. The heuristic asks for pinout review; it
+  does not prescribe joining nets or claim copper/off-board continuity.
+- **Fault and controls:** Tooling-owned synthetic netlist and native schematic
+  fault/control inputs cover unanchored distinct outputs, common output,
+  anchored split, role/type exclusions, incomplete evidence, DNP/PART_ID,
+  deterministic ordering, policy, and exact ignore. CLI and MCP parity uses
+  the same typed report service. Exact-version Docker exports are scoped to
+  KiCad 10.0.0 and 10.0.5. No product-board sources are used.
+- **Focused selection:** Use the
+  `design_lint`, `connector_lint`, and `power_lint` markers. Select the rule:
+
+  ```text
+  design_lint_rule(
+    rule_id="connector.footprint_named_power_output_assignment_divergence_unanchored"
+  )
+  ```
+
+  Native cases add `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-466-rule-guide].
+- **Local verification (2026-12-13):** The focused portable, parity, catalog,
+  source-evidence, selector, and fixture-registry slice passed **33 tests**;
+  both digest-pinned Docker exports passed for KiCad 10.0.0 and 10.0.5. The
+  prerelease package gate passed **56 tests**, with 8,609 unrelated tests
+  deselected. Ruff, Alphus module-role/shared-utility profiles, Rumdl, mdrepo,
+  host and Windows-targeted Pyright, wheel/sdist and rebuilt-wheel checks, and
+  installed-wheel inventory/surface/portable checks and playtest against the
+  external KiCAD-Test checkout passed. A pre-existing 524-line
+  `tests/test_lint_gate_scope.py` was recorded at its current shrink-only
+  architecture ceiling for later decomposition; no new module exceeds 500
+  lines. All added electrical inputs and schematics are tooling-owned and
+  synthetic; no product-board sources were used.
+- **Hosted verification:** Pending tag workflow.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -25135,6 +25190,7 @@ quality, or first-article continuity.
 [lint-463-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-outputs-left-open-across-connector-peers
 [lint-464-rule-guide]: DESIGN_LINT.md#review-unanchored-named-signal-opens-across-connector-peers
 [lint-465-rule-guide]: DESIGN_LINT.md#review-split-return-pins-across-similar-connector-peers
+[lint-466-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-output-splits-across-connector-peers
 [lint-368-roundrect]: ../tests/fixtures/fabrication-copper-review/roundrect-pad/README.md
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware

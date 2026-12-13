@@ -73,6 +73,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     named_power_output_different_assignment_pin_group_count: NonNegativeCount = 0
     unanchored_named_power_output_divergence_pin_group_count: NonNegativeCount = 0
     named_power_output_divergence_finding_count: NonNegativeCount = 0
+    unanchored_named_power_output_divergence_finding_count: NonNegativeCount = 0
     named_passive_different_assignment_pin_group_count: NonNegativeCount = 0
     unanchored_named_passive_divergence_pin_group_count: NonNegativeCount = 0
     named_passive_divergence_finding_count: NonNegativeCount = 0
@@ -210,6 +211,10 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             raise ValueError(
                 "Named power-output differences must be anchored findings or unanchored"
             )
+        if self.unanchored_named_power_output_divergence_finding_count != (
+            self.unanchored_named_power_output_divergence_pin_group_count
+        ):
+            raise ValueError("Unanchored named power-output groups must match review candidates")
         if self.unanchored_named_passive_divergence_pin_group_count > (
             self.named_passive_different_assignment_pin_group_count
         ):
@@ -285,6 +290,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
                 self.common_anchor_group_count == 0
                 and self.reviewed_unanchored_divergence_finding_count == 0
                 and self.unanchored_named_signal_divergence_finding_count == 0
+                and self.unanchored_named_power_output_divergence_finding_count == 0
                 and self.unanchored_named_passive_divergence_finding_count == 0
                 and self.named_return_divergence_finding_count == 0
             )

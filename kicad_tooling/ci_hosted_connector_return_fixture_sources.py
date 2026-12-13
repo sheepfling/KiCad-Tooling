@@ -192,6 +192,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-power-output-divergence-native/fault.kicad_sch",
         "footprint-alias-named-power-output-divergence-control": fixture_root
         / "connector-footprint-named-power-output-divergence-native/control.kicad_sch",
+        "footprint-alias-named-power-output-unanchored-divergence-fault": fixture_root
+        / "connector-footprint-named-power-output-unanchored-divergence-native/fault.kicad_sch",
+        "footprint-alias-named-power-output-unanchored-divergence-control": fixture_root
+        / "connector-footprint-named-power-output-unanchored-divergence-native/control.kicad_sch",
         "peer-pin-minority-fault": fixture_root
         / "generic-peer-pin-assignment-native/minority-fault.kicad_sch",
         "peer-pin-divergence-fault": fixture_root
@@ -422,6 +426,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-power-output-all-open-control": "ca350129168dc67fe71153a59a53d7901c92e413119798463cdca04d96e43482",
         "footprint-alias-named-power-output-divergence-fault": "4c46589c7cd8b8ef9ec6db778b10c5f7200918b92dfb60c522208dcc24d243b9",
         "footprint-alias-named-power-output-divergence-control": "ca350129168dc67fe71153a59a53d7901c92e413119798463cdca04d96e43482",
+        "footprint-alias-named-power-output-unanchored-divergence-fault": "859394f0d40aeb1cf8e7d828e03cea18add842512c0bf406bf34dceae7162b09",
+        "footprint-alias-named-power-output-unanchored-divergence-control": "bc781c0a01a5ece7046030da9ab7ee85b873f1fb9c6416e5b6ae0c496a3b8c8a",
         "peer-pin-minority-fault": "a071543178ad7668d20a3653fea5196cf556c3b96338b81dbeac97a6360ede2c",
         "peer-pin-divergence-fault": "c278b2ff86c869a6dba7c19ee08f064a863d282d251be44fd47c1e8a71254e57",
         "generic-placeholder-divergence-fault": "f6f4c9b419ab590366ca329b1ac0749706b29536017f2f24145de7ef6bdfaf30",

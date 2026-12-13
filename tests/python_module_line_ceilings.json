@@ -22,6 +22,7 @@
     "kicad_tooling/parts.py": 560,
     "tests/test_ci_driver.py": 536,
     "tests/test_diagnostics.py": 613,
+    "tests/test_lint_gate_scope.py": 524,
     "tests/test_part_picker.py": 618,
     "tests/test_parts_assistant.py": 917,
     "tests/test_parts_extensions.py": 853,
