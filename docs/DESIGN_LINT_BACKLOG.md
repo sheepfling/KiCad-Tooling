@@ -24679,7 +24679,10 @@ acceptance threads while new lint features proceed:
   on digest-pinned KiCad 10.0.0 and 10.0.5. No separate external project
   checkout was configured for this local run. No product source or fixture
   was used.
-- **Hosted verification:** Pending push.
+- **Hosted verification (run `49114407893`):** The prerelease lint gate passed
+  tag-scope resolution and the scoped package driver, including the installed-
+  wheel rehearsal against the pinned public template checkout. Package and
+  preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
