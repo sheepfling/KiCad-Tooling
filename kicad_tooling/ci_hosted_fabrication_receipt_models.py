@@ -72,6 +72,7 @@ class NativeFabricationCopperReceipt(StrictModel):
     thermal_zone_control: FabricationCopperReview
     thermal_zone_region_removed_fault: FabricationCopperReview
     zone_hole_control: FabricationCopperReview
+    curved_zone_hole_control: FabricationCopperReview
     multiple_zone_holes_control: FabricationCopperReview
     missing_pad_fault: FabricationCopperReview
     open_fault: FabricationCopperReview
