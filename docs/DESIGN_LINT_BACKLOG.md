@@ -1184,7 +1184,10 @@ standalone parity work when it closes a demonstrated feature regression.
   output-only missing-pad mutation. The synthetic geometric and architecture
   slice passed 14 tests; the exact-version Docker fault/control lane passed two
   cases. Skewed corner sets, nonzero macro parameter angles, and altered recipes
-  still fail closed. Hosted acceptance for this extension is pending.
+  still fail closed. The full focused release suite passed 97 tests with 25
+  unrelated tests deselected. Hosted prerelease acceptance passed in GitHub
+  Actions run `49160764347`, including the installed wheel against the separate
+  public project checkout; the package and preview jobs were skipped by policy.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
