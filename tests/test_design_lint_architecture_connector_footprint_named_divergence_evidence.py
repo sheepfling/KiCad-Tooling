@@ -26,6 +26,9 @@ from tests.connector_footprint_peer_support import (
     named_power_output_divergence_netlist,
     peer_netlist,
 )
+from tests.design_lint_fixtures.connector_footprint_named_return_divergence import (
+    named_return_divergence_netlist,
+)
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -69,6 +72,10 @@ def distinct_voltage_power_input_netlist(*, function: str) -> NetlistContract:
     )
 
 
+def named_return_peer_divergence_netlist(*, function: str) -> NetlistContract:
+    return named_return_divergence_netlist(pin_function=function)
+
+
 _RULE_CASES: tuple[
     tuple[ConnectorFootprintNamedDivergenceRuleId, str, Callable[..., NetlistContract], str], ...
 ] = (
@@ -107,6 +114,12 @@ _RULE_CASES: tuple[
         "passive",
         named_passive_unanchored_divergence_netlist,
         "AUX_DETECT",
+    ),
+    (
+        "connector.footprint_named_return_assignment_divergence",
+        "passive",
+        named_return_peer_divergence_netlist,
+        "GND",
     ),
     (
         "connector.footprint_distinct_voltage_power_input_unanchored",
@@ -230,6 +243,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         (
             "connector_footprint_named_passive_unanchored_divergence.py",
             "evaluate_unanchored_named_passive_assignment_divergence",
+        ),
+        (
+            "connector_footprint_named_return_divergence.py",
+            "evaluate_footprint_named_return_assignment_divergence",
         ),
         (
             "connector_footprint_distinct_voltage_power_input.py",

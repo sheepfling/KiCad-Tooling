@@ -239,6 +239,11 @@ The first rules are:
   one exact common-net assignment. Distinct passive domains can be intentional;
   the finding does not say either assignment is wrong or that the nets should
   be joined.
+- `connector.footprint_named_return_assignment_divergence` prompts for review
+  when explicit passive return pins on distinct-symbol, footprint/value-matched
+  peers use different exact nets. A common-net anchor does not suppress this
+  clue; intentional isolated returns remain a valid explanation, so the rule
+  defaults off and does not prescribe joining the nets.
 - `connector.footprint_named_power_input_all_open` prompts for review when an
   explicit non-generic native `power_in` contact is unassigned on every matched
   footprint/value connector alias while another pin has one exact common-net

@@ -49,6 +49,7 @@ class ConnectorPeerPinFindingCounts:
     footprint_named_power_output_divergence_finding_count: int = 0
     footprint_named_passive_divergence_finding_count: int = 0
     footprint_named_passive_unanchored_divergence_finding_count: int = 0
+    footprint_named_return_divergence_finding_count: int = 0
     footprint_peer_pin_open_outlier_finding_count: int = 0
     footprint_peer_pin_all_open_finding_count: int = 0
     footprint_peer_pin_unanchored_all_open_finding_count: int = 0
@@ -129,6 +130,9 @@ class ConnectorPeerPinFindingCounts:
             ],
             footprint_named_passive_unanchored_divergence_finding_count=counts[
                 "connector.footprint_named_passive_assignment_divergence_unanchored"
+            ],
+            footprint_named_return_divergence_finding_count=counts[
+                "connector.footprint_named_return_assignment_divergence"
             ],
             footprint_peer_pin_open_outlier_finding_count=sum(
                 item.rule_id in _FOOTPRINT_OPEN_OUTLIER_RULE_IDS for item in items

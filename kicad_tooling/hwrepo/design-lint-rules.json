@@ -1564,6 +1564,59 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_named_return_assignment_divergence",
+      "title": "Named return pins use different nets across similar connector peers",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. An explicit native return-like pin function with passive electrical type is a REVIEW candidate when every peer has one exact assigned net and the assignments contain at least two distinct exact net names. A common-net anchor on another pin does not suppress this review clue.",
+      "supported_kicad_versions": [
+        "KiCad CLI profile 10.0.0 and 10.0.5; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Connector similarity and return-like function names are review clues only; they do not prove that ports share a ground domain or that separate return nets should be joined.",
+        "The rule requires complete identical pin inventories, matching nonempty native functions and electrical types, and one exact assigned net per peer. Missing, inconsistent, open, or ambiguous evidence is not a finding.",
+        "Only explicit return-like functions with native passive type are considered. Generic, supply, signal, power, shield-only, and other electrical roles remain outside this predicate unless the configured return classifier recognizes the function.",
+        "DNP and PART_ID-bearing components are excluded. A source-matched peer scope is used when complete; this heuristic does not establish galvanic isolation, PCB copper continuity, or off-board wiring."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_opt_in_review",
+        "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_named_return_divergence.test_common_returns_and_ineligible_peer_splits_are_controls",
+        "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_named_return_divergence.test_named_return_split_evidence_is_stable_under_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinNamedDivergence",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinScanSource",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#ConnectorFootprintNamedDivergenceEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#project_connector_footprint_named_divergence",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/connector_footprint_peer_assignments.py#connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_named_return_divergence.py#named_return_divergence_records",
+        "kicad_tooling/hwrepo/connector_footprint_named_return_divergence.py#evaluate_footprint_named_return_assignment_divergence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/connector_peer_pin_coverage.py#connector_peer_pin_heuristic_coverage",
+        "kicad_tooling/hwrepo/design_lint_report_connector_coverage_validation.py#validate_connector_peer_pin_coverage",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_named_return_divergence.py#named_return_divergence_records",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_same_voltage_power_input_unanchored",
       "title": "Unanchored connector power inputs use separate same-voltage labels",
       "status": "active",

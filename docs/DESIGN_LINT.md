@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 302 active rules.
+The catalog currently contains 303 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -983,6 +983,39 @@ Select the fast, parity, and exact-version checks with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_passive_assignment_divergence_unanchored")'
+```
+
+### Review split return pins across similar connector peers
+
+`connector.footprint_named_return_assignment_divergence` prompts when fitted
+connector peers with distinct native symbols share the same exact value and
+footprint, complete pin inventory, and matching nonempty pin metadata, while an
+explicit passive return pin is assigned to different exact nets. A common-net
+anchor on another pin does not suppress this clue. The check excludes DNP and
+`PART_ID` components and requires one unambiguous net assignment per peer.
+
+This is a default-off review heuristic. Similar connector metadata and return
+names do not establish that the ports share a ground domain; separate return
+nets can represent deliberate isolation. Projects can choose `review`,
+`block`, or `off`, or ignore an exact source-bound finding. The rule never
+recommends joining nets and does not establish PCB copper continuity. An
+approved connector pinout or grounding contract remains the authority for a
+required connection.
+
+The synthetic native fault and common-return control, source digests, and
+limitations are documented in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-divergence-native/README.md).
+Select the synthetic, CLI/MCP, and Docker checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_return_divergence.py \
+  tests/test_connector_footprint_named_return_divergence_parity.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_return_divergence_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")'
 ```
 
 ### Review named signal splits without a common anchor

@@ -77,6 +77,8 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     unanchored_named_passive_divergence_pin_group_count: NonNegativeCount = 0
     named_passive_divergence_finding_count: NonNegativeCount = 0
     unanchored_named_passive_divergence_finding_count: NonNegativeCount = 0
+    named_return_different_assignment_pin_group_count: NonNegativeCount = 0
+    named_return_divergence_finding_count: NonNegativeCount = 0
 
     @model_validator(mode="after")
     def coverage_counts_match_scope(self) -> ConnectorFootprintPeerPinCoverage:
@@ -223,6 +225,11 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             != self.unanchored_named_passive_divergence_pin_group_count
         ):
             raise ValueError("Unanchored named passive groups must match review candidates")
+        if (
+            self.named_return_divergence_finding_count
+            != self.named_return_different_assignment_pin_group_count
+        ):
+            raise ValueError("Named return groups must match review candidates")
         if self.open_peer_pin_group_count > self.unassigned_assignment_pin_group_count:
             raise ValueError("Footprint alias open peers must have an unassigned peer contact")
         if self.unanchored_open_peer_pin_group_count > self.open_peer_pin_group_count:
@@ -279,6 +286,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
                 and self.reviewed_unanchored_divergence_finding_count == 0
                 and self.unanchored_named_signal_divergence_finding_count == 0
                 and self.unanchored_named_passive_divergence_finding_count == 0
+                and self.named_return_divergence_finding_count == 0
             )
             else "PARTIALLY_EVALUATED"
             if incomplete_count > 0
@@ -289,6 +297,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
                 + self.named_power_input_different_assignment_pin_group_count
                 + self.named_power_output_different_assignment_pin_group_count
                 + self.named_passive_different_assignment_pin_group_count
+                + self.named_return_different_assignment_pin_group_count
                 + self.reviewed_unanchored_divergence_finding_count
                 == 0
             )

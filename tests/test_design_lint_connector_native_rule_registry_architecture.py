@@ -185,6 +185,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_passive_assignment_divergence_unanchored": {
             "tests.test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.test_native_unanchored_passive_fault_control_are_repeatable",
         },
+        "connector.footprint_named_return_assignment_divergence": {
+            "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
+        },
         "connector.footprint_peer_pin_metadata_assignment_divergence": {
             "tests.test_connector_footprint_peer_metadata_native_fixture_lane.test_native_metadata_divergence_fault_and_control_are_repeatable",
         },

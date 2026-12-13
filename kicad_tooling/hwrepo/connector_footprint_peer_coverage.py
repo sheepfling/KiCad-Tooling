@@ -47,6 +47,8 @@ def build_connector_footprint_peer_pin_coverage(
     named_passive_divergence: _NamedCoverageEvaluation,
     named_passive_divergence_finding_count: int,
     unanchored_named_passive_divergence_finding_count: int,
+    named_return_divergence: _NamedCoverageEvaluation,
+    named_return_divergence_finding_count: int,
 ) -> ConnectorFootprintPeerPinCoverage:
     """Build validated coverage counts and status for one footprint-alias scan."""
     incomplete_count = sum(
@@ -74,6 +76,7 @@ def build_connector_footprint_peer_pin_coverage(
             and reviewed_unanchored_divergence_finding_count == 0
             and unanchored_named_signal_divergence_finding_count == 0
             and unanchored_named_passive_divergence_finding_count == 0
+            and named_return_divergence_finding_count == 0
         )
         else "PARTIALLY_EVALUATED"
         if incomplete_count > 0
@@ -84,6 +87,7 @@ def build_connector_footprint_peer_pin_coverage(
             + named_power_input_divergence.candidate_count
             + named_power_output_divergence.candidate_count
             + named_passive_divergence.candidate_count
+            + named_return_divergence.candidate_count
             + reviewed_unanchored_divergence_finding_count
             == 0
         )
@@ -186,4 +190,6 @@ def build_connector_footprint_peer_pin_coverage(
         unanchored_named_passive_divergence_finding_count=(
             unanchored_named_passive_divergence_finding_count
         ),
+        named_return_different_assignment_pin_group_count=(named_return_divergence.candidate_count),
+        named_return_divergence_finding_count=(named_return_divergence_finding_count),
     )

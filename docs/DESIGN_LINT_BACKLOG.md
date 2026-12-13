@@ -463,6 +463,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_power_output_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence_unanchored`
+- `connector.footprint_named_return_assignment_divergence`
 - `connector.footprint_distinct_voltage_power_input_unanchored`
 - `connector.footprint_named_power_input_all_open`
 - `connector.footprint_named_power_output_all_open`
@@ -24945,6 +24946,58 @@ acceptance threads while new lint features proceed:
   acceptance against the separate public project checkout. Prerelease package
   and preview jobs were skipped by policy.
 
+#### LINT-465 — Review split named return pins across connector peers
+
+- **Rule:** Add `connector.footprint_named_return_assignment_divergence` as a
+  default-off review cue for explicit passive return pins assigned to
+  different exact nets across fitted connector peers with matching value,
+  footprint, complete pin inventory, and native pin metadata. A common-net
+  anchor on another pin does not suppress the cue.
+- **Incremental gap:** The repeated-symbol peer rule already catches generic
+  split return pins in its synthetic DB9 case. The footprint-alias named
+  passive rules exclude recognized return functions, leaving distinct-symbol
+  connector aliases with named `GND`/`0V` pins quiet even when their exact
+  assignments differ. This synthetic case demonstrates new review coverage;
+  it does not reproduce any product board.
+- **Scope:** Reuse the source-bound footprint-alias scan and named-divergence
+  evidence. Require distinct native symbols, exact nonempty matching value and
+  footprint, complete identical pin inventories, matching nonempty functions
+  and electrical types, passive type, explicit return-like function, one exact
+  net per peer, and at least two exact net names. Preserve a current
+  source-matched peer scope when available. Exclude generic/supply/non-return
+  functions, open or ambiguous assignments, incomplete metadata, DNP, and
+  `PART_ID` components.
+- **Policy and limits:** Default `off`; project policy may select REVIEW, BLOCK,
+  OFF, or exact-fingerprint ignore. Independent ports and intentional galvanic
+  isolation can make split returns correct. The rule asks for review; it never
+  instructs users to connect or join the return nets and does not establish
+  copper continuity or off-board wiring.
+- **Fault and controls:** Tooling-owned typed-netlist tests cover different
+  return nets with and without a common anchor, common-return control, role and
+  type exclusions, incomplete/ambiguous evidence, DNP/PART_ID, policy, ignore,
+  and stable ordering. Native synthetic schematics are digest-pinned and
+  exported repeatedly with KiCad 10.0.0 and 10.0.5 Docker images. CLI and MCP
+  parity uses the same typed lint service. No product or cohort fixture is
+  used.
+- **Focused selection:** Use `design_lint`, `connector_lint`,
+  `interface_lint`, and
+  `design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")`.
+  Native cases add `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-465-rule-guide].
+- **Local verification (2026-12-13):** Proposed-tag scope selected this rule,
+  `rule_gate_integrity`, and the required native fixture switch. The focused
+  synthetic, parity, catalog, and architecture selection passed **12 tests**;
+  exact-version Docker fault/control exports passed on KiCad 10.0.0 and 10.0.5
+  (**2 tests**). The scoped package gate passed **57 tests**, with 8,564
+  unrelated tests deselected. Ruff format/check, Alphus module-role and shared
+  utility checks, Rumdl, host and Windows-targeted strict Pyright, wheel/sdist,
+  rebuilt-wheel comparison, installed-wheel inventory/surface/portable checks
+  against the public KiCAD-Test checkout and its relocated layout, and its
+  playtest passed. Local `mdrepo` was skipped; the hosted tag workflow runs it.
+  `git diff --check` passed. All new electrical inputs and native schematics are
+  synthetic tooling-owned fixtures; no product project sources were used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -24986,6 +25039,7 @@ quality, or first-article continuity.
 [lint-462-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-inputs-left-open-across-connector-peers
 [lint-463-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-outputs-left-open-across-connector-peers
 [lint-464-rule-guide]: DESIGN_LINT.md#review-unanchored-named-signal-opens-across-connector-peers
+[lint-465-rule-guide]: DESIGN_LINT.md#review-split-return-pins-across-similar-connector-peers
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

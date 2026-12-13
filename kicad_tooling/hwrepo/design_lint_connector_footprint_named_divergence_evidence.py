@@ -36,6 +36,7 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_signal_assignment_divergence_unanchored",
     "connector.footprint_named_passive_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence_unanchored",
+    "connector.footprint_named_return_assignment_divergence",
     "connector.footprint_distinct_voltage_power_input_unanchored",
 ]
 
@@ -46,6 +47,7 @@ _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[
     "connector.footprint_named_signal_assignment_divergence_unanchored": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
     "connector.footprint_named_passive_assignment_divergence_unanchored": frozenset({"passive"}),
+    "connector.footprint_named_return_assignment_divergence": frozenset({"passive"}),
     "connector.footprint_distinct_voltage_power_input_unanchored": frozenset({"power_in"}),
 }
 
@@ -100,7 +102,7 @@ def _validate_current_divergence(
     source: ConnectorFootprintPeerPinScanSource,
     divergence: ConnectorFootprintPeerPinNamedDivergence,
     *,
-    require_common_anchor: bool,
+    require_common_anchor: bool | None,
 ) -> None:
     peer_group, references, inventory = _group_and_inventory(source, divergence)
     observed = source.observed
@@ -253,8 +255,8 @@ def _validate_current_divergence(
     )
     if (
         current_anchors != divergence.common_anchor_pin_numbers
-        or (require_common_anchor and not current_anchors)
-        or (not require_common_anchor and current_anchors)
+        or (require_common_anchor is True and not current_anchors)
+        or (require_common_anchor is False and current_anchors)
     ):
         raise ValueError("Connector named divergence anchors must match the current native nets")
 
@@ -270,17 +272,20 @@ class ConnectorFootprintNamedDivergenceEvidence:
         expected_type = _RULE_ELECTRICAL_TYPES[self.rule_id]
         if self.divergence.pin_electrical_type.strip().casefold() not in expected_type:
             raise ValueError("Connector divergence rule must match native electrical type")
+        is_return_rule = self.rule_id == "connector.footprint_named_return_assignment_divergence"
         if (
             pin_function_is_generic(self.divergence.pin_function)
             or is_named_supply_function(self.divergence.pin_function)
-            or is_return_function(self.divergence.pin_function)
+            or is_return_function(self.divergence.pin_function) != is_return_rule
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
-        require_common_anchor = self.rule_id not in {
+        require_common_anchor: bool | None = self.rule_id not in {
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
         }
+        if is_return_rule:
+            require_common_anchor = None
         _validate_current_divergence(
             self.divergence.source,
             self.divergence,

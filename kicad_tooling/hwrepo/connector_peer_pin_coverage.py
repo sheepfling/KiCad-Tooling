@@ -19,6 +19,9 @@ from .connector_footprint_named_power_output_all_open import (
 from .connector_footprint_named_power_output_divergence import (
     evaluate_footprint_named_power_output_assignment_divergence,
 )
+from .connector_footprint_named_return_divergence import (
+    evaluate_footprint_named_return_assignment_divergence,
+)
 from .connector_footprint_named_signal_all_open import evaluate_footprint_named_signal_all_open
 from .connector_footprint_named_signal_divergence import (
     evaluate_footprint_named_signal_assignment_divergence,
@@ -293,6 +296,7 @@ def connector_peer_pin_heuristic_coverage(
     named_passive_divergence = evaluate_footprint_named_passive_assignment_divergence(
         footprint_scan
     )
+    named_return_divergence = evaluate_footprint_named_return_assignment_divergence(footprint_scan)
     footprint_alias_coverage = build_connector_footprint_peer_pin_coverage(
         footprint_scan,
         netlist_sha256,
@@ -358,6 +362,10 @@ def connector_peer_pin_heuristic_coverage(
         ),
         unanchored_named_passive_divergence_finding_count=(
             finding_counts.footprint_named_passive_unanchored_divergence_finding_count
+        ),
+        named_return_divergence=named_return_divergence,
+        named_return_divergence_finding_count=(
+            finding_counts.footprint_named_return_divergence_finding_count
         ),
     )
 

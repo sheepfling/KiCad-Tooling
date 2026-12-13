@@ -38,6 +38,7 @@ DesignLintRuleId = Literal[
     "connector.footprint_named_passive_open_outlier",
     "connector.footprint_named_passive_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence_unanchored",
+    "connector.footprint_named_return_assignment_divergence",
     "connector.footprint_named_power_input_assignment_divergence",
     "connector.footprint_distinct_voltage_power_input_unanchored",
     "connector.footprint_same_voltage_power_input_unanchored",
