@@ -19,6 +19,9 @@ from tests.connector_footprint_peer_support import (
     FOOTPRINT_OPEN_RULE_ID as RULE_ID,
 )
 from tests.connector_footprint_peer_support import (
+    FOOTPRINT_UNANCHORED_OPEN_RULE_ID as UNANCHORED_OPEN_RULE_ID,
+)
+from tests.connector_footprint_peer_support import (
     lint_report,
     peer_netlist,
 )
@@ -244,6 +247,7 @@ def test_common_open_and_unanchored_controls_do_not_prompt() -> None:
     assert alias.open_peer_pin_group_count == 1
     assert alias.unanchored_open_peer_pin_group_count == 1
     assert alias.open_outlier_finding_count == 0
+    assert any(item.rule_id == UNANCHORED_OPEN_RULE_ID for item in unanchored.findings)
 
     all_open = lint_report(peer_netlist(assignments=(("GND", "GND"), (None, None))))
     assert not any(item.rule_id == RULE_ID for item in all_open.findings)

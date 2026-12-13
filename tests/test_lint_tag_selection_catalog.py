@@ -402,6 +402,10 @@ from scripts.lint_gate_scope import (
             "connector.return_pin_shares_protocol_signal_net",
             "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
         ),
+        (
+            "connector.footprint_peer_pin_unanchored_open_outlier",
+            "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
+        ),
     ),
 )
 def test_lint_tag_selects_rule_and_all_its_configured_native_fixtures(

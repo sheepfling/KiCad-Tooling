@@ -366,6 +366,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_mcp_parity_mapped_contact_sharing.py",
                 "tests/test_design_lint_mcp_parity_peer_pin_assignment_outlier.py",
                 "tests/test_connector_footprint_peer_parity.py",
+                "tests/test_connector_footprint_peer_unanchored_open_parity.py",
                 "tests/test_connector_footprint_peer_metadata_open.py",
                 "tests/test_design_lint_mcp_parity_peer_pins.py",
                 "tests/test_design_lint_mcp_parity_two_pin_varistors.py",

@@ -41,6 +41,7 @@ _SCAN_BOUND_RULE_IDS = frozenset(
     {
         "connector.footprint_peer_pin_assignment_divergence",
         "connector.footprint_peer_pin_open_outlier",
+        "connector.footprint_peer_pin_unanchored_open_outlier",
     }
 )
 
@@ -76,13 +77,24 @@ def project_connector_footprint_peer_pin_evidence(
         if not pin_function_is_generic(source.pin_function):
             raise ValueError("Generic footprint-peer open evidence requires a generic pin function")
         expected_open_pins = tuple(pin for pin, nets in source.assignments.items() if not nets)
-        if (
-            not source.common_anchor_pin_numbers
-            or not expected_open_pins
-            or not any(source.assignments.values())
-            or source.open_pins != expected_open_pins
-        ):
-            raise ValueError("Footprint-peer open evidence must match anchored open assignments")
+        if not expected_open_pins or source.open_pins != expected_open_pins:
+            raise ValueError("Footprint-peer open evidence must match its open assignments")
+        if source.common_anchor_pin_numbers:
+            if not any(source.assignments.values()):
+                raise ValueError("Anchored footprint-peer open evidence requires assigned peers")
+            rule_id = "connector.footprint_peer_pin_open_outlier"
+        else:
+            assigned_nets = tuple(net for nets in source.assignments.values() for net in nets)
+            if (
+                len(source.assignments) < 2
+                or not assigned_nets
+                or any(len(nets) > 1 for nets in source.assignments.values())
+                or len(set(assigned_nets)) != 1
+            ):
+                raise ValueError(
+                    "Unanchored footprint-peer open evidence requires one exact assigned net"
+                )
+            rule_id = "connector.footprint_peer_pin_unanchored_open_outlier"
         evidence.update(
             {
                 "open_pins": source.open_pins,
@@ -90,7 +102,6 @@ def project_connector_footprint_peer_pin_evidence(
                 "common_anchor_pin_numbers": source.common_anchor_pin_numbers,
             }
         )
-        rule_id = "connector.footprint_peer_pin_open_outlier"
     else:
         if not pin_function_is_generic(source.pin_function):
             raise ValueError("Generic footprint-peer all-open evidence requires a generic pin")
@@ -188,8 +199,10 @@ class ConnectorFootprintPeerPinScanEvidence:
         self.scan.source.validate_current_source()
         if isinstance(self.finding, ConnectorFootprintPeerPinDivergence):
             findings = self.scan.divergences
-        else:
+        elif self.finding.common_anchor_pin_numbers:
             findings = self.scan.open_outliers
+        else:
+            findings = self.scan.unanchored_open_outliers
         if not any(self.finding is current for current in findings):
             raise ValueError("Footprint-peer finding must belong to its exact source scan")
 

@@ -32,6 +32,7 @@ pytestmark = [pytest.mark.connector_lint, pytest.mark.design_lint]
 RULE_ID = "connector.footprint_peer_pin_unanchored_assignment_divergence"
 SCOPE_RULE_ID = "connector.footprint_peer_unanchored_scope_unreviewed"
 COVERAGE_RULE_ID = "connector.footprint_peer_unanchored_scope_coverage_missing"
+UNANCHORED_OPEN_RULE_ID = "connector.footprint_peer_pin_unanchored_open_outlier"
 NATIVE_FAULT_CASE = "footprint-alias-unanchored-fault"
 NATIVE_CONTROL_CASE = "footprint-alias-control"
 NATIVE_CASES = (NATIVE_FAULT_CASE, NATIVE_CONTROL_CASE)
@@ -213,6 +214,7 @@ def test_exact_ignore_is_limited_to_one_unanchored_pin_fingerprint() -> None:
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.design_lint_rule(rule_id=SCOPE_RULE_ID)
 @pytest.mark.design_lint_rule(rule_id=COVERAGE_RULE_ID)
+@pytest.mark.design_lint_rule(rule_id=UNANCHORED_OPEN_RULE_ID)
 @pytest.mark.skipif(
     os.environ.get("KICAD_RUN_NATIVE_CONNECTOR_FIXTURES") != "1",
     reason="digest-pinned native connector fixtures run in package acceptance",
@@ -384,7 +386,15 @@ def test_native_unanchored_alias_fault_and_common_control_repeat(
     partial_open_findings = tuple(
         item for item in partial_open_fault_reports[0].findings if item.rule_id == COVERAGE_RULE_ID
     )
+    partial_open_lint_candidates = tuple(
+        item
+        for item in partial_open_fault_reports[0].findings
+        if item.rule_id == UNANCHORED_OPEN_RULE_ID
+    )
     assert len(partial_open_findings) == 1
+    assert len(partial_open_lint_candidates) == 1
+    assert partial_open_lint_candidates[0].disposition == "RULE_OFF"
+    assert partial_open_lint_candidates[0].evidence["common_anchor_pin_numbers"] == ()
     assert partial_open_findings[0].evidence["unanchored_partial_open_pin_numbers"] == ("2",)
     assert partial_open_findings[0].evidence["pin_assignments"] == (
         "pin 2: J1.2=SYNTHETIC_NET_2; J2.2=<unassigned>",
@@ -394,6 +404,11 @@ def test_native_unanchored_alias_fault_and_common_control_repeat(
     )
     assert not any(
         item.rule_id == COVERAGE_RULE_ID
+        for report in partial_open_control_reports
+        for item in report.findings
+    )
+    assert not any(
+        item.rule_id == UNANCHORED_OPEN_RULE_ID
         for report in partial_open_control_reports
         for item in report.findings
     )
@@ -410,6 +425,16 @@ def test_native_unanchored_alias_fault_and_common_control_repeat(
     )
     split_open_findings = tuple(
         item for item in split_open_fault_reports[0].findings if item.rule_id == COVERAGE_RULE_ID
+    )
+    assert not any(
+        item.rule_id == UNANCHORED_OPEN_RULE_ID
+        for report in split_open_fault_reports
+        for item in report.findings
+    )
+    assert not any(
+        item.rule_id == UNANCHORED_OPEN_RULE_ID
+        for report in split_open_control_reports
+        for item in report.findings
     )
     assert len(split_open_findings) == 1
     assert split_open_findings[0].evidence["references"] == ("J1", "J2", "J3")

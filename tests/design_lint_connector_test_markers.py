@@ -77,6 +77,8 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_part_id_peers.py",
         "tests/test_connector_footprint_peer_pins.py",
         "tests/test_connector_footprint_peer_open.py",
+        "tests/test_connector_footprint_peer_unanchored_open.py",
+        "tests/test_connector_footprint_peer_unanchored_open_parity.py",
         "tests/test_connector_footprint_peer_parity.py",
         "tests/test_connector_footprint_peer_metadata.py",
         "tests/test_connector_footprint_peer_metadata_open.py",

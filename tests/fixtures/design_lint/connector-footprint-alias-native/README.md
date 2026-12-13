@@ -7,16 +7,16 @@ pin inventory, and native pin metadata. The default cases use generic passive
 Except for the explicitly unanchored case, pin 1 is the common assignment
 anchor.
 
-| Fixture                                   | Pin function labels | J1 pin 2          | J2 pin 2          | Expected result                                                                                    |
-| ----------------------------------------- | ------------------- | ----------------- | ----------------- | -------------------------------------------------------------------------------------------------- |
-| `fault.kicad_sch`                         | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_3` | `REVIEW` for `connector.footprint_peer_pin_assignment_divergence`                                  |
-| `control.kicad_sch`                       | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_2` | No footprint-alias divergence                                                                      |
-| `open-fault.kicad_sch`                    | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | unassigned        | `REVIEW` for `connector.footprint_peer_pin_open_outlier`                                           |
-| `all-open-fault.kicad_sch`                | `Pin_1` / `Pin_2`   | unassigned        | unassigned        | `REVIEW` for `connector.footprint_peer_pin_all_open`                                               |
-| `numeric-fault.kicad_sch`                 | `1` / `7`           | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_3` | `REVIEW` for `connector.footprint_peer_pin_assignment_divergence`                                  |
-| `numeric-control.kicad_sch`               | `1` / `7`           | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_2` | No footprint-alias divergence                                                                      |
-| `numeric-open-fault.kicad_sch`            | `1` / `7`           | `SYNTHETIC_NET_2` | unassigned        | `REVIEW` for `connector.footprint_peer_pin_open_outlier`                                           |
-| `unanchored-partial-open-fault.kicad_sch` | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | unassigned        | `REVIEW` for `connector.footprint_peer_unanchored_scope_coverage_missing` when coverage is missing |
+| Fixture                                   | Pin function labels | J1 pin 2          | J2 pin 2          | Expected result                                                                                                                               |
+| ----------------------------------------- | ------------------- | ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fault.kicad_sch`                         | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_3` | `REVIEW` for `connector.footprint_peer_pin_assignment_divergence`                                                                             |
+| `control.kicad_sch`                       | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_2` | No footprint-alias divergence                                                                                                                 |
+| `open-fault.kicad_sch`                    | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | unassigned        | `REVIEW` for `connector.footprint_peer_pin_open_outlier`                                                                                      |
+| `all-open-fault.kicad_sch`                | `Pin_1` / `Pin_2`   | unassigned        | unassigned        | `REVIEW` for `connector.footprint_peer_pin_all_open`                                                                                          |
+| `numeric-fault.kicad_sch`                 | `1` / `7`           | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_3` | `REVIEW` for `connector.footprint_peer_pin_assignment_divergence`                                                                             |
+| `numeric-control.kicad_sch`               | `1` / `7`           | `SYNTHETIC_NET_2` | `SYNTHETIC_NET_2` | No footprint-alias divergence                                                                                                                 |
+| `numeric-open-fault.kicad_sch`            | `1` / `7`           | `SYNTHETIC_NET_2` | unassigned        | `REVIEW` for `connector.footprint_peer_pin_open_outlier`                                                                                      |
+| `unanchored-partial-open-fault.kicad_sch` | `Pin_1` / `Pin_2`   | `SYNTHETIC_NET_2` | unassigned        | Coverage may request `REVIEW`; `connector.footprint_peer_pin_unanchored_open_outlier` is `RULE_OFF` by default and can be enabled per project |
 
 `unanchored-fault.kicad_sch` assigns both generic pins to different nets on
 J1 and J2, leaving no shared-net anchor. It is evaluated only when a current
@@ -27,10 +27,13 @@ That scope asks for review; it does not assert that either pair must be joined.
 `unanchored-partial-open-fault.kicad_sch` leaves pin 1 open on both aliases
 and assigns only J1 pin 2, leaving J2 pin 2 open. With no shared-net anchor
 and no complete connector coverage, LINT-274 emits one cohort-level REVIEW
-prompt with the assigned and open contacts in its evidence. The existing
+prompt with the assigned and open contacts in its evidence. The separate
+`connector.footprint_peer_pin_unanchored_open_outlier` clue appears as
+`RULE_OFF` by default; project policy can enable it as REVIEW or BLOCK. The existing
 `open-fault.kicad_sch` is a valid anchor control: pin 1 is shared, so LINT-274
-stays quiet while the anchored open-contact rule remains applicable. Neither
-case declares whether the open contact is required.
+stays quiet while the anchored open-contact rule remains applicable and the
+unanchored clue stays absent. Neither case declares whether the open contact is
+required.
 
 `unanchored-split-open-fault.kicad_sch` extends this case to three distinct
 native connector symbols with matching value, footprint, complete pin

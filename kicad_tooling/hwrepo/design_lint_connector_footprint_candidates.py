@@ -53,6 +53,9 @@ from .connector_footprint_peer_unanchored_coverage_review import (
 from .connector_footprint_peer_unanchored_divergence import (
     reviewed_unanchored_connector_alias_divergences,
 )
+from .connector_footprint_peer_unanchored_open_outlier import (
+    unanchored_footprint_peer_pin_open_outlier_candidates,
+)
 from .connector_footprint_peer_unanchored_scope_review import (
     unreviewed_unanchored_connector_alias_scope,
 )
@@ -158,6 +161,7 @@ def connector_footprint_peer_pin_candidates(
         *named_power_output_divergence.candidates,
         *named_passive_divergence.candidates,
         *_footprint_peer_pin_open_candidates(scan),
+        *unanchored_footprint_peer_pin_open_outlier_candidates(scan),
         *footprint_named_power_input_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_signal_input_open_outlier_candidates(scan, connector_coverage),
         *footprint_named_power_output_open_outlier_candidates(scan, connector_coverage),

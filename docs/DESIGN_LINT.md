@@ -814,7 +814,35 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 292 active rules.
+The catalog currently contains 293 active rules.
+
+### Review unanchored open contacts across connector aliases
+
+`connector.footprint_peer_pin_unanchored_open_outlier` is an opt-in prompt
+for a generic pin that is assigned to one exact net on some fitted,
+metadata-matched connector peers and left open on another, when no other pin
+has a common assigned net. Similarity is only a clue: it cannot determine
+whether ports are equivalent, whether the contact should connect, or which
+ground or supply domain it belongs to. The rule defaults to `off`; a project
+can select `review` or `block`, keep it off, or ignore an exact finding.
+
+The check skips ambiguous or split assigned nets, all-open pins, meaningful
+pin functions, incomplete pin inventories or metadata, DNP parts, and
+PART_ID-bearing components. The existing unanchored scope-coverage prompt may
+also appear when the project's connector map is incomplete. Keep the two
+decisions separate: this is a heuristic review cue, while an approved
+connector pinout or grounding contract states the required connectivity.
+Native schematic assignments do not establish PCB copper continuity.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_connector_footprint_peer_unanchored_open.py \
+  tests/test_connector_footprint_peer_unanchored_open_parity.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_peer_unanchored_assignments.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")'
+```
 
 ### Review unassigned component shield pins
 

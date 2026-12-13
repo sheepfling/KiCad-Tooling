@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 292 rules are implemented with synthetic regression coverage.
+The following 293 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 292 active rules.
+The catalog currently contains 293 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -446,6 +446,7 @@ skipped under prerelease policy.
 - `connector.footprint_peer_pin_missing_metadata_assignment_divergence`
 - `connector.footprint_peer_pin_missing_metadata_open_outlier`
 - `connector.footprint_peer_pin_open_outlier`
+- `connector.footprint_peer_pin_unanchored_open_outlier`
 - `connector.footprint_named_power_input_open_outlier`
 - `connector.footprint_named_signal_input_open_outlier`
 - `connector.footprint_named_power_output_open_outlier`
@@ -24427,6 +24428,53 @@ acceptance threads while new lint features proceed:
   including scope resolution, the focused unit gate, host/Windows typing,
   wheel/sdist checks, and installed-wheel verification against a separate
   public project checkout.
+
+#### LINT-455 — Review unanchored open contacts across connector aliases
+
+- **Priority and status:** P2, active off-by-default `REVIEW` heuristic with
+  project `review`, `block`, and `off` modes plus exact-fingerprint ignores.
+- **Gap:** The existing generic footprint-peer open check requires a common
+  assigned contact to reduce unrelated-port prompts. The source-bound scan
+  records partial opens without that anchor, but previously exposed them only
+  through aggregate peer-scope coverage.
+- **Predicate:** For fitted connectors with distinct native symbols, no
+  `PART_ID`, exact matching nonempty value and footprint, complete identical
+  pin inventories, and matching nonempty per-pin native function and
+  electrical-type metadata, review a generic pin assigned to one exact net on
+  at least one peer and unassigned on another only when no pin in that
+  comparison scope has a common assigned net. Ambiguous contacts, assigned
+  peers split across nets, all-open pins, meaningful function names, incomplete
+  metadata or inventory, and DNP parts are skipped. Existing reviewed peer
+  assignment groups still bound the comparison when present.
+- **Disposition and overlap:** This is a review clue, not a requirement that
+  similar ports connect. The rule defaults to `off` because no common anchor
+  leaves more room for intentional independent interfaces. It does not infer
+  pin purpose, required ground or supply domains, off-board links, isolation,
+  or PCB copper continuity. The existing unanchored scope-coverage prompt may
+  appear alongside it and can be configured independently; an authored
+  connector or grounding contract remains the authority for known intent.
+- **Fault and controls:** Reuses the tooling-owned
+  `unanchored-partial-open-fault.kicad_sch` from the connector-alias fixture
+  pair. Synthetic tests cover default-off, opt-in REVIEW/BLOCK, exact ignore,
+  deterministic fingerprinting, source staleness, CLI/MCP parity, anchored
+  opens, all-open contacts, meaningful roles, DNP, PART_ID, incomplete
+  metadata/inventory, ambiguous assignments, and a three-peer split-net
+  control. No product project source or cohort executable is added.
+- **Exact native boundary:** The existing partial-open schematic and anchored
+  and split-net controls are exported twice under digest-pinned KiCad 10.0.0
+  and 10.0.5. The new candidate remains `RULE_OFF` by default in the native
+  fault; the controls keep it absent.
+- **Selection:** The unit and parity suites use `design_lint`,
+  `connector_lint`, `parity_lint`, and the exact rule selector. The native
+  regression uses `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` and the same selector.
+- **Verification:** The focused synthetic, CLI/MCP parity, evidence,
+  architecture, selector, and active-catalog reachability slices passed **417
+  tests**, with 107 unrelated tests deselected; all 293 active catalog
+  reachability cases passed. The exact digest-pinned Docker native fixture
+  selection passed **2 cases** on KiCad 10.0.0 and 10.0.5. Ruff check and
+  format, host and Windows-targeted strict Pyright for the exact rule-tag
+  scope (zero diagnostics), Rumdl for the changed design-lint docs and fixture
+  README, catalog JSON parsing, and `git diff --check` passed.
 
 ## Completion and release gate
 

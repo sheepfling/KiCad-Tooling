@@ -6,6 +6,7 @@ import ast
 
 import pytest
 
+from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -32,6 +33,7 @@ OPEN_OUTLIER_MODULES = (
 )
 UNANCHORED_MODULES = (
     "connector_footprint_peer_unanchored_divergence.py",
+    "connector_footprint_peer_unanchored_open_outlier.py",
     "connector_footprint_peer_unanchored_coverage_review.py",
     "design_lint_connector_unanchored_assignment_evidence.py",
     "design_lint_connector_unanchored_source_evidence.py",
@@ -120,6 +122,36 @@ def test_connector_footprint_peer_candidates_use_typed_projection_owner() -> Non
     assert not any(
         isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(service_tree)
     )
+
+
+def test_unanchored_open_rule_has_a_focused_predicate_owner() -> None:
+    owner_path = HWREPO / "connector_footprint_peer_unanchored_open_outlier.py"
+    owner_tree = ast.parse(owner_path.read_text(encoding="utf-8"), filename=owner_path.name)
+    service_path = HWREPO / "design_lint_connector_footprint_candidates.py"
+    service_tree = ast.parse(service_path.read_text(encoding="utf-8"), filename=service_path.name)
+    definitions = {node.name for node in owner_tree.body if isinstance(node, ast.FunctionDef)}
+    imports = {
+        alias.name
+        for node in service_tree.body
+        if isinstance(node, ast.ImportFrom)
+        and node.module == "connector_footprint_peer_unanchored_open_outlier"
+        for alias in node.names
+    }
+
+    assert line_count(owner_path) < IMPLEMENTATION_MAX_LINES
+    assert "unanchored_footprint_peer_pin_open_outlier_candidates" in definitions
+    assert "unanchored_footprint_peer_pin_open_outlier_candidates" in imports
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "connector.footprint_peer_pin_unanchored_open_outlier"
+    )
+    expected_owner = (
+        "kicad_tooling/hwrepo/connector_footprint_peer_unanchored_open_outlier.py"
+        "#unanchored_footprint_peer_pin_open_outlier_candidates"
+    )
+    assert rule.implementation_owner == expected_owner
+    assert expected_owner in rule.implementation_refs
 
 
 def test_peer_pin_net_index_uses_the_canonical_netlist_owner() -> None:

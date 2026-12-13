@@ -173,6 +173,35 @@ def test_open_outlier_candidate_retains_exact_scan_and_rejects_source_drift() ->
         project_connector_footprint_peer_pin_scan_evidence(candidate.scan_evidence)
 
 
+@pytest.mark.design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")
+def test_unanchored_open_candidate_retains_exact_scan_and_rejects_source_drift() -> None:
+    observed = peer_netlist(assignments=(("PORT_A", "PORT_B"), ("DATA", None)))
+    scan = scan_connector_footprint_peer_pin_assignments(observed)
+    finding = scan.unanchored_open_outliers[0]
+    candidate = ConnectorFootprintPeerPinCandidate.from_scan(
+        scan,
+        finding,
+        subject="Synthetic connector [Synthetic:Connector_2x1] pin 2",
+        message="Review the approved pinout.",
+    )
+
+    assert candidate.source_evidence is finding
+    assert candidate.scan_evidence is not None
+    assert candidate.scan_evidence.scan is scan
+    assert candidate.rule_id == "connector.footprint_peer_pin_unanchored_open_outlier"
+    assert candidate.evidence["common_anchor_pin_numbers"] == ()
+    with pytest.raises(ValueError, match="exact source scan"):
+        ConnectorFootprintPeerPinCandidate.from_source_evidence(
+            finding,
+            subject="Synthetic connector pin 2",
+            message="Review the approved pinout.",
+        )
+
+    observed.nets["DATA"] = ()  # pyright: ignore[reportIndexIssue]
+    with pytest.raises(ValueError, match="stale against its source netlist"):
+        project_connector_footprint_peer_pin_scan_evidence(candidate.scan_evidence)
+
+
 @pytest.mark.parametrize(
     ("source", "rule_id", "expected_assignments", "expected_open_pins"),
     [
