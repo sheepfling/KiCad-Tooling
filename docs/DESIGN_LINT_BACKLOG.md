@@ -24840,8 +24840,9 @@ acceptance threads while new lint features proceed:
   10.0.0 and 10.0.5 (2 passed); full-package strict Pyright, Ruff lint/format,
   rumdl, and diff checks passed. Hosted run `v0.5.3rc1299` reached the lint
   tests and exposed the shared marker registry at 501 lines; the power marker
-  list has since been extracted. Hosted acceptance on corrected tag
-  `v0.5.3rc1300` is pending.
+  list was extracted into its own theme owner. Corrected hosted run
+  `49129046189` for `v0.5.3rc1300` passed in 4m10s, including the focused
+  tests and installed-wheel acceptance.
 
 ## Completion and release gate
 
