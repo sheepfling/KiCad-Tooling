@@ -218,7 +218,8 @@ KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES=1 \
 ```
 
 The native fault leaves `NSS` open while `MOSI` is assigned; the control
-connects both pins. The [fixture note](../tests/fixtures/design_lint/spi-unconnected-chip-select-native/README.md)
+connects both pins. The
+[fixture note](../tests/fixtures/design_lint/spi-unconnected-chip-select-native/README.md)
 records source hashes, expectations, and digest-pinned KiCad 10.0.0/10.0.5 images.
 
 ## Reconcile findings against a source-bound baseline
