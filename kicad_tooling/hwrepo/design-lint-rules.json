@@ -1775,6 +1775,59 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_named_power_input_assignment_divergence_unanchored",
+      "title": "Named power-input pin assignments differ across unanchored connector peers",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. An explicit, non-generic function outside recognized supply and return roles with native power_in type is a REVIEW candidate when each peer has exactly one assigned net, assignments include at least two exact nets, and no pin in the peer scope has one exact common-net assignment. Defer cases whose exact net labels are all recognized and encode one same voltage, or all encode distinct supported positive voltages, to the more specific voltage-label rules.",
+      "supported_kicad_versions": [
+        "10.0.0",
+        "10.0.5"
+      ],
+      "limitations": [
+        "Matching symbol metadata, value, footprint, pin inventory, assignments, and the absence of a common anchor are review clues only; they do not prove that peers have the same electrical role or that either net assignment is wrong.",
+        "The rule requires complete identical pin inventories and matching nonempty native pin functions and electrical types. Missing or inconsistent evidence produces a coverage gap, not a finding.",
+        "Only explicit native power_in contacts with non-generic functions outside recognized supply and return roles are considered. Generic functions, power_out, signal, passive, free, unspecified, and other electrical types, common assignments, open or ambiguous assignments, and assigned peers without distinct nets remain outside this predicate.",
+        "Supported equal-voltage labels remain with connector.footprint_same_voltage_power_input_unanchored; distinct supported positive-voltage labels remain with connector.footprint_distinct_voltage_power_input_unanchored. Other split sources can be intentional, including isolation, switching, or independent inputs. Labels do not establish actual voltage or source identity; schematic assignments do not establish PCB continuity or off-board wiring.",
+        "DNP and PART_ID-bearing components are excluded. Automatic connector discovery is bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references. The prompt asks for pinout review and never recommends joining the rails."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_unanchored_power_input_split_without_voltage_classification_is_reviewed",
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence_parity.test_unanchored_named_power_input_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_power_input_fault_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_voltage_specific_and_anchored_power_input_cases_remain_with_existing_rules",
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_common_or_ineligible_unanchored_power_inputs_are_controls",
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence_parity.test_unanchored_named_power_input_divergence_matches_cli_and_mcp",
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_power_input_fault_control_are_repeatable"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_unanchored_power_input_finding_is_stable_under_mapping_order"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinNamedDivergence",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinScanSource",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#project_connector_footprint_named_divergence",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/connector_footprint_peer_assignments.py#connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/power_rails.py#explicit_voltage_rail_value",
+        "kicad_tooling/hwrepo/connector_footprint_named_power_input_divergence.py#unanchored_general_power_input_divergence_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_named_power_input_divergence.py#unanchored_general_power_input_divergence_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_named_power_output_assignment_divergence",
       "title": "Named power-output pin is assigned to different nets on a footprint-similar connector peer",
       "status": "active",
@@ -2686,7 +2739,6 @@
       "fault_fixtures": [
         "tests.test_connector_peer_pin_all_open_unanchored.test_unanchored_all_open_generic_peer_is_an_opt_in_review",
         "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
-        "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
         "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
@@ -2694,6 +2746,7 @@
         "tests.test_connector_peer_pin_all_open_unanchored.test_assigned_target_pin_is_a_valid_control",
         "tests.test_connector_peer_pin_all_open_unanchored.test_distinct_reviewed_peer_groups_are_not_compared",
         "tests.test_connector_peer_pin_all_open_unanchored.test_population_and_metadata_controls_stay_quiet",
+        "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
         "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [

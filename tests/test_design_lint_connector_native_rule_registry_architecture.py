@@ -86,6 +86,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.footprint_named_power_input_assignment_divergence": {
             "tests.test_connector_footprint_named_power_input_native_fixture_lane.test_native_named_power_input_divergence_fault_and_control_are_repeatable",
         },
+        "connector.footprint_named_power_input_assignment_divergence_unanchored": {
+            "tests.test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_power_input_fault_control_are_repeatable",
+        },
         "connector.footprint_same_voltage_power_input_unanchored": {
             "tests.test_connector_footprint_same_voltage_power_input_native_fixture_lane.test_native_same_voltage_connector_power_inputs_fault_and_control_repeatably",
         },

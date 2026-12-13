@@ -21,6 +21,7 @@ from .connector_footprint_named_power_input_all_open import (
 )
 from .connector_footprint_named_power_input_divergence import (
     evaluate_footprint_named_power_input_assignment_divergence,
+    unanchored_general_power_input_divergence_candidates,
 )
 from .connector_footprint_named_power_input_unanchored_open import (
     unanchored_named_power_input_open_candidates,
@@ -190,6 +191,7 @@ def connector_footprint_peer_pin_candidates(
         *named_signal_divergence.candidates,
         *unanchored_named_signal_divergence,
         *named_power_input_divergence.candidates,
+        *unanchored_general_power_input_divergence_candidates(scan),
         *unanchored_distinct_voltage_power_input_candidates(scan),
         *unanchored_same_voltage_power_input_candidates(scan),
         *named_power_input_all_open.candidates,

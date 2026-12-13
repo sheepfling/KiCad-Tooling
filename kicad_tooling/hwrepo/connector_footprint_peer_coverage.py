@@ -50,6 +50,8 @@ def build_connector_footprint_peer_pin_coverage(
     unanchored_named_passive_divergence_finding_count: int,
     named_return_divergence: _NamedCoverageEvaluation,
     named_return_divergence_finding_count: int,
+    unanchored_general_named_power_input_divergence_pin_group_count: int = 0,
+    unanchored_general_named_power_input_divergence_finding_count: int = 0,
 ) -> ConnectorFootprintPeerPinCoverage:
     """Build validated coverage counts and status for one footprint-alias scan."""
     incomplete_count = sum(
@@ -76,6 +78,7 @@ def build_connector_footprint_peer_pin_coverage(
             scan.common_anchor_group_count == 0
             and reviewed_unanchored_divergence_finding_count == 0
             and unanchored_named_signal_divergence_finding_count == 0
+            and unanchored_general_named_power_input_divergence_finding_count == 0
             and unanchored_named_power_output_divergence_finding_count == 0
             and unanchored_named_passive_divergence_finding_count == 0
             and named_return_divergence_finding_count == 0
@@ -150,6 +153,12 @@ def build_connector_footprint_peer_pin_coverage(
             named_power_input_divergence.unanchored_count
         ),
         named_power_input_divergence_finding_count=named_power_input_divergence_finding_count,
+        unanchored_general_named_power_input_divergence_pin_group_count=(
+            unanchored_general_named_power_input_divergence_pin_group_count
+        ),
+        unanchored_general_named_power_input_divergence_finding_count=(
+            unanchored_general_named_power_input_divergence_finding_count
+        ),
         unanchored_named_power_input_open_finding_count=(
             unanchored_named_power_input_open_finding_count
         ),

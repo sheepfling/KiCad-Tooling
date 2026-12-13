@@ -76,6 +76,24 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
                 ),
             }
         ),
+        "connector.footprint_named_power_input_assignment_divergence_unanchored": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_unanchored_power_input_split_without_voltage_classification_is_reviewed",
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence_parity.test_unanchored_named_power_input_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_power_input_fault_control_are_repeatable",
+                ),
+                "valid_control_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_voltage_specific_and_anchored_power_input_cases_remain_with_existing_rules",
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_common_or_ineligible_unanchored_power_inputs_are_controls",
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence_parity.test_unanchored_named_power_input_divergence_matches_cli_and_mcp",
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.test_native_unanchored_named_power_input_fault_control_are_repeatable",
+                ),
+                "metamorphic_fixtures": (
+                    "tests.test_connector_footprint_named_power_input_unanchored_divergence.test_unanchored_power_input_finding_is_stable_under_mapping_order",
+                ),
+            }
+        ),
         "connector.footprint_named_signal_assignment_divergence_unanchored": MappingProxyType(
             {
                 "fault_fixtures": (

@@ -31,6 +31,7 @@ from .power_rails import explicit_voltage_rail_value
 
 ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_input_assignment_divergence",
+    "connector.footprint_named_power_input_assignment_divergence_unanchored",
     "connector.footprint_named_power_output_assignment_divergence",
     "connector.footprint_named_power_output_assignment_divergence_unanchored",
     "connector.footprint_named_signal_assignment_divergence",
@@ -43,6 +44,9 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
 
 _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = {
     "connector.footprint_named_power_input_assignment_divergence": frozenset({"power_in"}),
+    "connector.footprint_named_power_input_assignment_divergence_unanchored": frozenset(
+        {"power_in"}
+    ),
     "connector.footprint_named_power_output_assignment_divergence": frozenset({"power_out"}),
     "connector.footprint_named_power_output_assignment_divergence_unanchored": frozenset(
         {"power_out"}
@@ -284,6 +288,7 @@ class ConnectorFootprintNamedDivergenceEvidence:
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
         require_common_anchor: bool | None = self.rule_id not in {
+            "connector.footprint_named_power_input_assignment_divergence_unanchored",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
@@ -311,6 +316,22 @@ class ConnectorFootprintNamedDivergenceEvidence:
             ):
                 raise ValueError(
                     "Distinct-voltage evidence requires different explicit positive rail labels"
+                )
+        if self.rule_id == "connector.footprint_named_power_input_assignment_divergence_unanchored":
+            voltages = tuple(
+                explicit_voltage_rail_value(nets[0])
+                for nets in self.divergence.assignments.values()
+            )
+            same_supported_voltage = (
+                all(value is not None for value in voltages) and len(set(voltages)) == 1
+            )
+            distinct_supported_positive_voltages = (
+                all(value is not None and value > 0 for value in voltages)
+                and len(set(voltages)) > 1
+            )
+            if same_supported_voltage or distinct_supported_positive_voltages:
+                raise ValueError(
+                    "General power-input divergence evidence overlaps a voltage-specific rule"
                 )
 
 

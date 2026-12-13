@@ -56,6 +56,8 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
     unanchored_named_signal_divergence_finding_count: NonNegativeCount = 0
     named_power_input_different_assignment_pin_group_count: NonNegativeCount = 0
     unanchored_named_power_input_divergence_pin_group_count: NonNegativeCount = 0
+    unanchored_general_named_power_input_divergence_pin_group_count: NonNegativeCount = 0
+    unanchored_general_named_power_input_divergence_finding_count: NonNegativeCount = 0
     named_power_input_divergence_finding_count: NonNegativeCount = 0
     unanchored_named_power_input_open_finding_count: NonNegativeCount = 0
     unanchored_named_power_output_open_finding_count: NonNegativeCount = 0
@@ -152,6 +154,14 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
             self.named_power_input_different_assignment_pin_group_count
         ):
             raise ValueError("Unanchored named power-input differences must be eligible")
+        if self.unanchored_general_named_power_input_divergence_pin_group_count > (
+            self.unanchored_named_power_input_divergence_pin_group_count
+        ):
+            raise ValueError("General named power-input differences must be unanchored")
+        if self.unanchored_general_named_power_input_divergence_finding_count != (
+            self.unanchored_general_named_power_input_divergence_pin_group_count
+        ):
+            raise ValueError("General unanchored power-input groups must match review candidates")
         if (
             self.named_power_input_divergence_finding_count
             + self.unanchored_named_power_input_divergence_pin_group_count
@@ -290,6 +300,7 @@ class ConnectorFootprintPeerPinCoverage(StrictModel):
                 self.common_anchor_group_count == 0
                 and self.reviewed_unanchored_divergence_finding_count == 0
                 and self.unanchored_named_signal_divergence_finding_count == 0
+                and self.unanchored_general_named_power_input_divergence_finding_count == 0
                 and self.unanchored_named_power_output_divergence_finding_count == 0
                 and self.unanchored_named_passive_divergence_finding_count == 0
                 and self.named_return_divergence_finding_count == 0

@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 304 active rules.
+The catalog currently contains 305 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -1091,6 +1091,45 @@ Select its synthetic, CLI/MCP, and exact-version Docker cases with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_distinct_voltage_power_input_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_distinct_voltage_power_input_unanchored")'
+```
+
+### Review unanchored named power inputs outside voltage-specific categories
+
+`connector.footprint_named_power_input_assignment_divergence_unanchored` is a
+default-off review prompt when matching fitted connector aliases assign the
+same explicit native `power_in` pin to different exact nets, while no other
+pin in the current peer scope has a common-net assignment. It requires
+distinct native symbols, exact value and footprint, complete identical pin
+inventories, matching nonempty pin functions and electrical types, and one
+unambiguous assignment per peer. A current source-matched peer group is used
+when declared.
+
+The rule leaves cases covered by the more specific voltage-label checks with
+those checks: fully recognized equal-voltage labels use
+`connector.footprint_same_voltage_power_input_unanchored`, and fully recognized
+distinct positive-voltage labels use
+`connector.footprint_distinct_voltage_power_input_unanchored`. It reviews
+other split labels, such as `SOURCE_DOMAIN_ALPHA` and `SOURCE_DOMAIN_BETA`,
+whose actual voltages cannot be derived by those bounded checks. Labels do not
+prove potential, source identity, or that the inputs should be joined. Separate
+sources, switching, filters, and isolation can all be intentional. The rule
+does not establish PCB copper continuity or off-board wiring; an approved
+pinout or project-authored connectivity requirement remains authoritative.
+
+The tooling-owned synthetic fault/control and their source digests are recorded
+in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-named-power-input-unanchored-divergence-native/README.md).
+Select its predicate, CLI/MCP parity, and exact-version Docker cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_power_input_unanchored_divergence.py \
+  tests/test_connector_footprint_named_power_input_unanchored_divergence_parity.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_named_power_input_assignment_divergence_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_power_input_unanchored_divergence_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_power_input_assignment_divergence_unanchored")'
 ```
 
 ### Review unanchored named power inputs left open across connector peers

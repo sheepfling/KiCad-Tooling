@@ -41,11 +41,22 @@ def test_catalog_implementation_references_resolve_to_sources_or_fixtures() -> N
             if not separator or target_path.suffix != ".py":
                 continue
             module = ast.parse(target_path.read_text(encoding="utf-8"))
-            names = {
-                node.name
-                for node in module.body
-                if isinstance(node, (ast.AsyncFunctionDef, ast.ClassDef, ast.FunctionDef))
-            }
+            names: set[str] = set()
+            for node in module.body:
+                if isinstance(node, (ast.AsyncFunctionDef, ast.ClassDef, ast.FunctionDef)):
+                    names.add(node.name)
+                    if isinstance(node, ast.ClassDef):
+                        names.update(
+                            f"{node.name}.{member.name}"
+                            for member in node.body
+                            if isinstance(member, (ast.AsyncFunctionDef, ast.FunctionDef))
+                        )
+                elif isinstance(node, ast.Assign):
+                    names.update(
+                        target.id for target in node.targets if isinstance(target, ast.Name)
+                    )
+                elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                    names.add(node.target.id)
             names.update(
                 alias.asname or alias.name
                 for node in module.body
@@ -53,7 +64,7 @@ def test_catalog_implementation_references_resolve_to_sources_or_fixtures() -> N
                 for alias in node.names
             )
             assert symbol in names, (
-                f"{rule.rule_id}: {reference} does not resolve to a top-level source symbol"
+                f"{rule.rule_id}: {reference} does not resolve to a declared module symbol or class method"
             )
 
 

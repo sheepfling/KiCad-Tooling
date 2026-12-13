@@ -72,6 +72,14 @@ def distinct_voltage_power_input_netlist(*, function: str) -> NetlistContract:
     )
 
 
+def named_power_input_unanchored_divergence_netlist(*, function: str) -> NetlistContract:
+    return named_power_input_divergence_netlist(
+        anchor_assignments=("REFERENCE_A", "REFERENCE_B"),
+        target_assignments=("SOURCE_DOMAIN_A", "SOURCE_DOMAIN_B"),
+        function=function,
+    )
+
+
 def named_return_peer_divergence_netlist(*, function: str) -> NetlistContract:
     return named_return_divergence_netlist(pin_function=function)
 
@@ -90,6 +98,12 @@ _RULE_CASES: tuple[
         "connector.footprint_named_power_input_assignment_divergence",
         "power_in",
         named_power_input_divergence_netlist,
+        "AUX_IN",
+    ),
+    (
+        "connector.footprint_named_power_input_assignment_divergence_unanchored",
+        "power_in",
+        named_power_input_unanchored_divergence_netlist,
         "AUX_IN",
     ),
     (
@@ -166,6 +180,7 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
             "connector.footprint_named_passive_assignment_divergence_unanchored",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_distinct_voltage_power_input_unanchored",
+            "connector.footprint_named_power_input_assignment_divergence_unanchored",
             "connector.footprint_named_power_output_assignment_divergence_unanchored",
         }:
             assert divergence.common_anchor_pin_numbers == ()
@@ -189,6 +204,30 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
             candidate.evidence
             == project_connector_footprint_named_divergence(candidate.source_evidence).evidence
         )
+
+
+def test_general_unanchored_power_input_evidence_rejects_voltage_specific_cases() -> None:
+    rule_id: ConnectorFootprintNamedDivergenceRuleId = (
+        "connector.footprint_named_power_input_assignment_divergence_unanchored"
+    )
+    for assignments in (("+3V3", "3.3V"), ("+3V3", "5V")):
+        observed = peer_netlist(
+            assignments=(("REFERENCE_A", "REFERENCE_B"), assignments),
+            functions=("AUX_REF", "BIAS_IN"),
+            electrical_types=("passive", "power_in"),
+        )
+        scan = scan_connector_footprint_peer_pin_assignments(observed)
+        divergence = next(
+            item for item in scan.named_divergences if item.pin_electrical_type == "power_in"
+        )
+
+        with pytest.raises(ValueError, match="overlaps a voltage-specific rule"):
+            connector_footprint_named_divergence_candidate(
+                divergence,
+                rule_id,
+                subject="synthetic split power-input pin",
+                message="synthetic review",
+            )
 
 
 def test_named_divergence_rejects_assignments_stale_against_source() -> None:
@@ -237,6 +276,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         (
             "connector_footprint_named_power_input_divergence.py",
             "evaluate_footprint_named_power_input_assignment_divergence",
+        ),
+        (
+            "connector_footprint_named_power_input_divergence.py",
+            "unanchored_general_power_input_divergence_candidates",
         ),
         (
             "connector_footprint_named_power_output_divergence.py",

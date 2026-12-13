@@ -11,6 +11,9 @@ from tests.design_lint_fixtures.connector_footprint_named_power_input_unanchored
 from tests.design_lint_fixtures.connector_footprint_named_power_output_unanchored_open import (
     unanchored_named_power_output_open_netlist,
 )
+from tests.design_lint_fixtures.connector_footprint_named_return_divergence import (
+    named_return_divergence_netlist,
+)
 from tests.design_lint_fixtures.connector_footprint_named_signal_unanchored_open import (
     unanchored_named_signal_open_netlist,
 )
@@ -46,6 +49,23 @@ def connector_peer_rule_ids() -> set[str]:
             target_functions=("BIAS_IN", "BIAS_IN"),
             target_types=("power_in", "power_in"),
         ),
+        footprint_peer_support.peer_netlist(
+            assignments=(
+                ("REFERENCE_A", "REFERENCE_B"),
+                ("SOURCE_DOMAIN_ALPHA", "SOURCE_DOMAIN_BETA"),
+            ),
+            functions=("AUX_REF", "BIAS_IN"),
+            electrical_types=("passive", "power_in"),
+        ),
+        footprint_peer_support.peer_netlist(
+            assignments=(
+                ("REFERENCE_A", "REFERENCE_B"),
+                ("OUTPUT_ALPHA", "OUTPUT_BETA"),
+            ),
+            functions=("AUX_REF", "BIAS_OUT"),
+            electrical_types=("passive", "power_out"),
+        ),
+        named_return_divergence_netlist(),
         generic_open_peer_netlist(),
         lint_fixtures.peer_connector_pin_assignments(("PORT_A", "PORT_B")),
         lint_fixtures.multiconductor_connector(return_named=False),

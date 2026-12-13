@@ -12,6 +12,7 @@ from .connector_footprint_named_power_input_all_open import (
 )
 from .connector_footprint_named_power_input_divergence import (
     evaluate_footprint_named_power_input_assignment_divergence,
+    unanchored_general_power_input_divergence_candidates,
 )
 from .connector_footprint_named_power_output_all_open import (
     evaluate_footprint_named_power_output_all_open,
@@ -287,6 +288,9 @@ def connector_peer_pin_heuristic_coverage(
     named_power_input_divergence = evaluate_footprint_named_power_input_assignment_divergence(
         footprint_scan
     )
+    unanchored_general_named_power_input_divergence = (
+        unanchored_general_power_input_divergence_candidates(footprint_scan)
+    )
     named_power_input_all_open = evaluate_footprint_named_power_input_all_open(footprint_scan)
     named_power_output_all_open = evaluate_footprint_named_power_output_all_open(footprint_scan)
     named_signal_all_open = evaluate_footprint_named_signal_all_open(footprint_scan)
@@ -369,6 +373,12 @@ def connector_peer_pin_heuristic_coverage(
         named_return_divergence=named_return_divergence,
         named_return_divergence_finding_count=(
             finding_counts.footprint_named_return_divergence_finding_count
+        ),
+        unanchored_general_named_power_input_divergence_pin_group_count=(
+            len(unanchored_general_named_power_input_divergence)
+        ),
+        unanchored_general_named_power_input_divergence_finding_count=(
+            finding_counts.footprint_named_power_input_unanchored_divergence_finding_count
         ),
     )
 

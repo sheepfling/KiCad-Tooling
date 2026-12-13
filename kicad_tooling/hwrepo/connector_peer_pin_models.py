@@ -151,6 +151,7 @@ class ConnectorPeerPinHeuristicCoverage(StrictModel):
             + self.footprint_alias_coverage.named_signal_all_open_finding_count
             + self.footprint_alias_coverage.unanchored_named_signal_all_open_finding_count
             + self.footprint_alias_coverage.named_power_input_divergence_finding_count
+            + self.footprint_alias_coverage.unanchored_general_named_power_input_divergence_finding_count
             + self.footprint_alias_coverage.unanchored_named_power_input_open_finding_count
             + self.footprint_alias_coverage.unanchored_named_power_output_open_finding_count
             + self.footprint_alias_coverage.unanchored_named_signal_open_finding_count
