@@ -25146,7 +25146,11 @@ acceptance threads while new lint features proceed:
   architecture ceiling for later decomposition; no new module exceeds 500
   lines. All added electrical inputs and schematics are tooling-owned and
   synthetic; no product-board sources were used.
-- **Hosted verification:** Pending tag workflow.
+- **Hosted verification (run `49166116718`; tag `v0.5.3rc1312`):** The
+  prerelease lint gate and installed-wheel acceptance passed. The preceding
+  `v0.5.3rc1311` run exposed an unused `SIM117` suppression under hosted Ruff;
+  the suppression now names both `SIM117` and `RUF100` so the local and hosted
+  Ruff versions accept the unchanged nested async contexts.
 
 ## Completion and release gate
 
