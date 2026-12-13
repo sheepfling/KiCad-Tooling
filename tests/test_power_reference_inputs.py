@@ -95,15 +95,15 @@ def test_exact_vref_finding_supports_project_rule_override_and_exact_ignore() ->
     assert off.status == "PASS"
     assert next(item for item in off.findings if item.rule_id == RULE_ID).disposition == "RULE_OFF"
     assert ignored.status == "PASS"
-    assert next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == "IGNORED"
+    assert (
+        next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == "IGNORED"
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_exact_vref_review_is_order_stable() -> None:
     netlist = vref_input_netlist()
-    original = next(
-        item for item in lint_report(netlist).findings if item.rule_id == RULE_ID
-    )
+    original = next(item for item in lint_report(netlist).findings if item.rule_id == RULE_ID)
     reordered = netlist.model_copy(
         update={
             "components": dict(reversed(tuple(netlist.components.items()))),

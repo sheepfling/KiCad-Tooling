@@ -297,9 +297,7 @@ def power_inputs_without_supported_source_paths(
             capacitor_references=tuple(sorted(capacitors_by_supply_net.get(net, ()))),
             source_nets=tuple(sorted(source_nets)),
             review_basis=(
-                "decoupled_input"
-                if net in capacitors_by_supply_net
-                else "exact_vref_supply_label"
+                "decoupled_input" if net in capacitors_by_supply_net else "exact_vref_supply_label"
             ),
         )
         for net, pins in sorted(pins_by_net.items())
