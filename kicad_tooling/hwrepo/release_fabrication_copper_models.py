@@ -8,6 +8,26 @@ from pydantic import model_validator
 
 from .model_primitives import NonEmptyText, NonNegativeCount, StrictModel
 
+CopperGeometryScope = Literal[
+    "positive_x2_circular_primitives",
+    "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "positive_x2_circular_primitives_and_bounded_arc_regions",
+    "positive_x2_circular_primitives_and_rectangular_pad_flashes",
+    "positive_x2_circular_primitives_and_rectangular_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_obround_pad_flashes",
+    "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes",
+    "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_roundrect_pad_flashes",
+    "positive_x2_circular_primitives_and_roundrect_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_rectangular_and_roundrect_pad_flashes",
+    "positive_x2_circular_primitives_and_rectangular_and_roundrect_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_obround_and_roundrect_pad_flashes",
+    "positive_x2_circular_primitives_and_obround_and_roundrect_pad_flashes_and_bounded_regions",
+    "positive_x2_circular_primitives_and_rectangular_and_obround_and_roundrect_pad_flashes",
+    "positive_x2_circular_primitives_and_rectangular_and_obround_and_roundrect_pad_flashes_and_bounded_regions",
+]
+
 
 class FabricationCopperFinding(StrictModel):
     code: Literal[
@@ -29,17 +49,7 @@ class FabricationCopperReview(StrictModel):
     status: Literal["MATCHED", "REVIEW"]
     kicad_version: NonEmptyText
     coordinate_origin: Literal["absolute", "plot"]
-    scope: Literal[
-        "positive_x2_circular_primitives",
-        "positive_x2_circular_primitives_and_single_contour_linear_regions",
-        "positive_x2_circular_primitives_and_bounded_arc_regions",
-        "positive_x2_circular_primitives_and_rectangular_pad_flashes",
-        "positive_x2_circular_primitives_and_rectangular_pad_flashes_and_bounded_regions",
-        "positive_x2_circular_primitives_and_obround_pad_flashes",
-        "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes",
-        "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions",
-        "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes_and_bounded_regions",
-    ] = "positive_x2_circular_primitives_and_single_contour_linear_regions"
+    scope: CopperGeometryScope = "positive_x2_circular_primitives_and_single_contour_linear_regions"
     layer_names: tuple[NonEmptyText, ...] = ()
     terminal_count: NonNegativeCount = 0
     primitive_count: NonNegativeCount = 0

@@ -14,6 +14,7 @@ from kicad_tooling.ci_hosted_fabrication_receipt_models import (
     NativeFabricationCopperObroundPadReceipt,
     NativeFabricationCopperReceipt,
     NativeFabricationCopperRectPadReceipt,
+    NativeFabricationCopperRoundRectPadReceipt,
     NativeFabricationDrillReceipt,
 )
 from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
@@ -32,6 +33,7 @@ _COPPER_ARC_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_arcs.py"
 _COPPER_PAD_FLASH_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_pad_flash.py"
 _COPPER_RECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_rectangular.py"
 _COPPER_OBROUND_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_obround.py"
+_COPPER_ROUNDRECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_roundrect.py"
 
 
 def _imports(path: Path) -> set[str]:
@@ -67,6 +69,7 @@ def test_receipt_model_has_a_closed_domain_dependency_boundary() -> None:
         (_COPPER_ARC_PATH, "NativeFabricationCopperArcReceipt"),
         (_COPPER_RECT_PATH, "NativeFabricationCopperRectPadReceipt"),
         (_COPPER_OBROUND_PATH, "NativeFabricationCopperObroundPadReceipt"),
+        (_COPPER_ROUNDRECT_PATH, "NativeFabricationCopperRoundRectPadReceipt"),
         (_DRILL_PATH, "NativeFabricationDrillReceipt"),
     ),
 )
@@ -101,6 +104,7 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
             _COPPER_PAD_FLASH_PATH,
             _COPPER_RECT_PATH,
             _COPPER_OBROUND_PATH,
+            _COPPER_ROUNDRECT_PATH,
             _COPPER_ZONE_HOLES_PATH,
             _COPPER_THERMAL_PATH,
         )
@@ -133,12 +137,17 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
         "hwrepo.evidence",
     }
     assert _imports(_COPPER_OBROUND_PATH) == _imports(_COPPER_RECT_PATH)
+    assert _imports(_COPPER_ROUNDRECT_PATH) == _imports(_COPPER_RECT_PATH)
     assert (
         NativeFabricationCopperRectPadReceipt.model_fields["missing_pad_fault"].annotation
         is FabricationCopperReview
     )
     assert (
         NativeFabricationCopperObroundPadReceipt.model_fields["missing_pad_fault"].annotation
+        is FabricationCopperReview
+    )
+    assert (
+        NativeFabricationCopperRoundRectPadReceipt.model_fields["missing_pad_fault"].annotation
         is FabricationCopperReview
     )
     assert _imports(_COPPER_ZONE_HOLES_PATH) == {

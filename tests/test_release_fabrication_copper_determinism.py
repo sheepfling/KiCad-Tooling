@@ -27,6 +27,11 @@ def test_zone_hole_reviews_are_stable_across_hash_seeds() -> None:
     assert isinstance(report, dict)
     assert report["single_control"]["status"] == "MATCHED"
     assert report["multiple_control"]["status"] == "MATCHED"
+    assert report["roundrect_control"]["status"] == "MATCHED"
+    assert report["roundrect_control"]["scope"] == (
+        "positive_x2_circular_primitives_and_roundrect_pad_flashes"
+    )
+    assert report["roundrect_control"]["terminal_count"] == 6
     assert report["single_filled"]["status"] == "REVIEW"
     assert report["multiple_filled"]["status"] == "REVIEW"
 
@@ -58,3 +63,4 @@ def test_zone_hole_reviews_are_stable_across_hash_seeds() -> None:
     assert multiple_contacts == {("RETURN", "SIGNAL"), ("RETURN", "SIGNAL_B")}
     assert payloads[0]["single_artifact_hashes"] == payloads[1]["single_artifact_hashes"]
     assert payloads[0]["multiple_artifact_hashes"] == payloads[1]["multiple_artifact_hashes"]
+    assert payloads[0]["roundrect_artifact_hashes"] == payloads[1]["roundrect_artifact_hashes"]

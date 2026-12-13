@@ -29,7 +29,7 @@ class CopperRegion:
     holes2: tuple[tuple[Point2, ...], ...] = ()
     boundary_error2: int = 0
     is_pad_flash: bool = False
-    pad_flash_shape: Literal["rectangle", "obround"] | None = None
+    pad_flash_shape: Literal["rectangle", "obround", "roundrect"] | None = None
 
 
 class CircularCopperPath(Protocol):

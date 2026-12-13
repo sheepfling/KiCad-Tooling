@@ -28,13 +28,17 @@ be reported as `MATCHED`.
 The parser profile is deliberately small. It accepts KiCad 10.0.0 and 10.0.5,
 absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular and unrotated
-axis-aligned rectangular or obround pad flashes with `SMDPad`, `ComponentPad`,
-or `ViaPad` attributes, straight and circular conductor strokes with circular
-apertures, and bounded linear or curved copper regions. Obround pad caps use
-deterministic chords bounded to 250 nm maximum error (252 nm including
-coordinate rounding) and the same 512-vertex region limit. This looser bound
-than the conductor-arc profile keeps ordinary pad flashes compact while staying
-below the fixed 1,270 nm D356 terminal-location tolerance.
+axis-aligned rectangular or obround pad flashes and axis-aligned unrotated
+`RoundRect` macro pad flashes with `SMDPad`, `ComponentPad`, or `ViaPad`
+attributes, straight and circular conductor strokes with circular apertures,
+and bounded linear or curved copper regions. The `RoundRect` macro must match
+the exact KiCad recipe with a four-corner polygon, four circle primitives, and
+four connecting rectangle primitives; its parameter angle must be zero.
+Obround caps and rounded-rectangle corners use deterministic chords bounded to
+250 nm maximum error (252 nm including coordinate rounding) and the same
+512-vertex region limit. This looser bound than the conductor-arc profile keeps
+ordinary pad flashes compact while staying below the fixed 1,270 nm D356
+terminal-location tolerance.
 Circular strokes require explicit G75 multi-quadrant mode and G02/G03 direction;
 their I/J center offsets must describe radii agreeing within 2 nm. The checker
 uses deterministic chords with a 10 nm maximum chord error and a 12 nm contact
@@ -61,9 +65,10 @@ and geometry where different net attributes physically touch. Distance checks
 use integer doubled-nanometer coordinates; D356's 0.0001-inch coordinate
 rounding receives a fixed 1,270 nm terminal-location tolerance.
 
-Rotated rectangular or obround apertures, non-pad rectangular or obround
-flashes, rectangular conductor strokes, and other unsupported aperture shapes
-return `REVIEW`. Multiple contours,
+Rotated rectangular, obround, or rounded-rectangle apertures, non-pad
+rectangular, obround, or rounded-rectangle flashes, different rounded-rectangle
+macro recipes, rectangular conductor strokes, and other unsupported aperture
+shapes return `REVIEW`. Multiple contours,
 touching, nested or ambiguously joined holes, curved edges within the topology
 uncertainty margin, open contours, self-intersection, clear polarity, missing
 X2 attributes, assembly variants, non-absolute origins, incomplete layer
@@ -108,7 +113,13 @@ a copied Gerber reports an open net. The tooling-owned
 SMD flashes as X2 `O` apertures with `SMDPad` attributes. Both exact versions
 must match six D356 terminals, repeat their native exports deterministically,
 and report one output-only missing pad against the unchanged D356. The source
-boards and D356 references remain unchanged during those mutations.
+boards and D356 references remain unchanged during those mutations. The
+tooling-owned `pcb-fabrication-gerber-roundrect-pad.kicad_pcb` fixture exports
+rounded-rectangle SMD flashes through KiCad's `RoundRect` aperture macro. Both
+exact versions must match six D356 terminals, repeat their native exports
+deterministically, and report one output-only missing pad while preserving the
+source and D356. Rotated pad macros, altered macro recipes, and non-pad aperture
+functions remain unsupported.
 
 The retained minimal Gerber and IPC-D-356 controls are described in the
 [synthetic fixture README](../tests/fixtures/fabrication-copper-review/README.md).

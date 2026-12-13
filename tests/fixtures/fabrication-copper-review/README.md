@@ -56,6 +56,14 @@ error and a 512-vertex limit. Exact native lanes regenerate the source on both
 pinned versions, repeat the export, and remove one copied Gerber flash while
 retaining the unchanged source board and D356 reference.
 
+The `roundrect-pad/` outputs come from the synthetic
+`pcb-fabrication-gerber-roundrect-pad.kicad_pcb` board. KiCad 10.0.5 exports
+its unrotated rounded-rectangle SMD flashes through the exact X2 `RoundRect`
+macro recipe. The parser bounds each rounded corner with deterministic chords
+under a 250 nm maximum error and a 512-vertex limit. Exact native lanes
+regenerate and repeat the output on both pinned versions, then remove one
+copied Gerber flash while retaining the source and D356.
+
 The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source boards on the exact KiCad 10.0.0 and
 10.0.5 images before applying output-only faults. No customer or private board

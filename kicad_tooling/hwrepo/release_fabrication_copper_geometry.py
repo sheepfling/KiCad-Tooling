@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
 
+from .release_fabrication_copper_aperture_macros import collect_aperture_macro_definitions
 from .release_fabrication_copper_apertures import (
     PAD_APERTURE_FUNCTIONS,
     GerberAperture,
@@ -75,9 +76,11 @@ class CopperGerber:
 
 
 def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGerber:
-    """Parse positive X2 circular geometry, rectangular pad flashes, and regions."""
+    """Parse positive X2 circular geometry, supported pad flashes, and regions."""
     content = path.read_bytes() if content is None else content
-    lines = decode_gerber_ascii(content, path.name)
+    lines, macro_definitions = collect_aperture_macro_definitions(
+        decode_gerber_ascii(content, path.name), path
+    )
     identity = gerber_identity(path, content=content)
     if not identity.is_copper or identity.layer is None or identity.layer_index is None:
         raise GerberInputError(f"{path.name} is not an X2 copper Gerber")
@@ -174,6 +177,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
             function=pending_function,
             path=path,
             line_number=line_number,
+            macro_definitions=macro_definitions,
         )
         if aperture_match is not None:
             if aperture_match.code in apertures:
@@ -336,7 +340,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     )
                 )
             else:
-                if aperture.shape in {"rectangle", "obround"}:
+                if aperture.shape in {"rectangle", "obround", "roundrect"}:
                     if aperture_function not in PAD_APERTURE_FUNCTIONS:
                         raise GerberInputError(
                             f"{path.name}:{line_number} uses unsupported non-circular pad flash "

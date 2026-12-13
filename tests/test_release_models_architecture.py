@@ -48,6 +48,9 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_apertures_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_apertures.py"
     )
+    copper_aperture_macros_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_aperture_macros.py"
+    )
     copper_identity_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_identity.py"
     )
@@ -69,6 +72,9 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_review_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_review.py"
     )
+    copper_scope_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_scope.py"
+    )
     fabrication_capture_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/fabrication_evidence_capture.py"
     )
@@ -84,6 +90,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     for path in (
         copper_geometry_path,
         copper_apertures_path,
+        copper_aperture_macros_path,
         copper_identity_path,
         copper_region_arcs_path,
         copper_region_capture_path,
@@ -91,6 +98,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         copper_regions_path,
         copper_models_path,
         copper_review_path,
+        copper_scope_path,
         fabrication_capture_path,
         fabrication_pipeline_path,
         ipcd356_path,
@@ -141,15 +149,22 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "release_fabrication_copper_identity",
         "release_fabrication_copper_region_arcs",
         "release_fabrication_copper_region_capture",
+        "release_fabrication_copper_aperture_macros",
         "release_ipcd356",
     }
     assert _owner_imports(copper_apertures_path) == {
+        "collections.abc",
         "dataclasses",
         "decimal",
         "pathlib",
         "typing",
         "release_fabrication_copper_regions",
         "release_fabrication_copper_arcs",
+    }
+    assert _owner_imports(copper_aperture_macros_path) == {
+        "collections.abc",
+        "pathlib",
+        "release_fabrication_copper_regions",
     }
     assert _owner_imports(copper_identity_path) == {
         "dataclasses",
@@ -187,7 +202,14 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "release_fabrication_copper_geometry",
         "release_fabrication_copper_identity",
         "release_fabrication_copper_models",
+        "release_fabrication_copper_scope",
         "release_ipcd356",
+    }
+    assert _owner_imports(copper_scope_path) == {
+        "collections.abc",
+        "typing",
+        "release_fabrication_copper_models",
+        "release_fabrication_copper_regions",
     }
     review_tree = ast.parse(review_path.read_text(encoding="utf-8"))
     assert {

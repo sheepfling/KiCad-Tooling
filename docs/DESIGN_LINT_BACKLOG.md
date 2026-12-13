@@ -1150,6 +1150,27 @@ standalone parity work when it closes a demonstrated feature regression.
   sdist, isolated install, and installed-wheel checks against the separate public
   project checkout all passed. The workflow's separate prerelease package and
   preview jobs were skipped by policy.
+- **LINT-368 extension verified — Support bounded KiCad `RoundRect` macro pad
+  flashes (2026-12-13):** A synthetic probe showed that KiCad 10.0.0 and 10.0.5
+  emit ordinary rounded-rectangle SMD pads through the `RoundRect` aperture
+  macro, which the previous parser returned as `UNSUPPORTED_EVIDENCE`. The
+  parser now accepts only the exact four-corner polygon, four-circle,
+  four-rectangle macro recipe with zero aperture rotation, pad X2 functions,
+  and axis-aligned corner coordinates. Quarter-circle chords are bounded to
+  250 nm maximum error (252 nm including integer rounding) and the shared
+  512-vertex cap. Other recipes, rotations, and non-pad functions remain
+  fail-closed. The tooling-owned synthetic control matches six D356 terminals;
+  a copied-Gerber missing-flash fault reports only `MISSING_TERMINAL_COPPER`.
+  The release-scoped regression passed 96 tests with 25 unrelated tests
+  deselected, including the synthetic/shared copper checks, receipt and size
+  architecture, hash-seed determinism, and all configured native fixture
+  lanes. After consolidating rounded-pad boundary matching, the focused
+  roundrect/obround selector passed 19 tests, including exact digest-pinned
+  KiCad 10.0.0 and 10.0.5 exports. Host and Windows-targeted strict Pyright
+  reported zero errors; Ruff, both configured Alphus profiles, and the updated
+  Markdown check passed. No project or cohort board source was used. See the
+  [rounded-rectangle fixture record][lint-368-roundrect]. Hosted acceptance is
+  pending.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -25097,6 +25118,7 @@ quality, or first-article continuity.
 [lint-463-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-outputs-left-open-across-connector-peers
 [lint-464-rule-guide]: DESIGN_LINT.md#review-unanchored-named-signal-opens-across-connector-peers
 [lint-465-rule-guide]: DESIGN_LINT.md#review-split-return-pins-across-similar-connector-peers
+[lint-368-roundrect]: ../tests/fixtures/fabrication-copper-review/roundrect-pad/README.md
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

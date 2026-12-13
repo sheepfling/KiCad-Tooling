@@ -29,6 +29,7 @@ from .release_fabrication_copper_models import (
     FabricationCopperFinding,
     FabricationCopperReview,
 )
+from .release_fabrication_copper_scope import fabrication_copper_scope
 from .release_ipcd356 import IPCD356Record, parse_ipcd356
 
 SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
@@ -225,35 +226,7 @@ def review_fabrication_copper_connectivity(
 
     findings = _unique_findings(findings)
     captured.assert_unchanged()
-    has_rectangular_pad_flashes = any(
-        region.is_pad_flash and region.pad_flash_shape == "rectangle" for region in regions
-    )
-    has_obround_pad_flashes = any(
-        region.is_pad_flash and region.pad_flash_shape == "obround" for region in regions
-    )
-    has_bounded_regions = any(not region.is_pad_flash for region in regions)
-    if has_obround_pad_flashes:
-        if has_rectangular_pad_flashes and has_bounded_regions:
-            scope = (
-                "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes_"
-                "and_bounded_regions"
-            )
-        elif has_rectangular_pad_flashes:
-            scope = "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes"
-        elif has_bounded_regions:
-            scope = "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions"
-        else:
-            scope = "positive_x2_circular_primitives_and_obround_pad_flashes"
-    elif has_rectangular_pad_flashes:
-        scope = (
-            "positive_x2_circular_primitives_and_rectangular_pad_flashes_and_bounded_regions"
-            if has_bounded_regions
-            else "positive_x2_circular_primitives_and_rectangular_pad_flashes"
-        )
-    elif any(region.boundary_error2 for region in regions):
-        scope = "positive_x2_circular_primitives_and_bounded_arc_regions"
-    else:
-        scope = "positive_x2_circular_primitives_and_single_contour_linear_regions"
+    scope = fabrication_copper_scope(regions)
     return FabricationCopperReview(
         status="REVIEW" if findings else "MATCHED",
         kicad_version=kicad_version,

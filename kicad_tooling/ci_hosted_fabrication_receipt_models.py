@@ -153,6 +153,10 @@ class NativeFabricationCopperObroundPadReceipt(NativeFabricationCopperPadFlashRe
     """Serialized exact-native control and output-only obround-pad fault."""
 
 
+class NativeFabricationCopperRoundRectPadReceipt(NativeFabricationCopperPadFlashReceipt):
+    """Serialized exact-native control and output-only rounded-rectangle-pad fault."""
+
+
 class NativeFabricationDrillReceipt(StrictModel):
     """Serialized native controls and fault cases for plated and NPTH drill review."""
 
