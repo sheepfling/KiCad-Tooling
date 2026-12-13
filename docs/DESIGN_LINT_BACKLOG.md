@@ -24625,10 +24625,12 @@ acceptance threads while new lint features proceed:
   utility checks, Rumdl, mdrepo, host and Windows-targeted strict Pyright,
   wheel and source builds, source-rebuilt wheel comparison, and isolated wheel
   install/version smoke checks passed. The wheel smoke had no separate project
-  checkout configured; hosted prerelease acceptance will exercise the installed
-  wheel against the pinned public template checkout. The two native fault/control
-  cases passed on digest-pinned KiCad 10.0.0 and 10.0.5. No project-specific
-  source or fixture was used.
+  checkout configured. The two native fault/control cases passed on
+  digest-pinned KiCad 10.0.0 and 10.0.5. No project-specific source or fixture
+  was used.
+- **Hosted verification (run `49110445764`):** The prerelease lint gate passed
+  tag-scope resolution and the scoped package driver, including the installed
+  wheel rehearsal against the pinned public template checkout.
 
 ## Completion and release gate
 
