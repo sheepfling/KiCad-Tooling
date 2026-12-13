@@ -103,6 +103,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES",
         ),
         (
+            "connector.footprint_distinct_voltage_power_input_unanchored",
+            "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
+        ),
+        (
             "component.peer_bidirectional_pin_unconnected",
             "KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES",
         ),

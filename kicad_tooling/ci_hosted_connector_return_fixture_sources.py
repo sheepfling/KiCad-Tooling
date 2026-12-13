@@ -156,6 +156,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-same-voltage-power-input-native/fault.kicad_sch",
         "footprint-alias-same-voltage-power-input-control": fixture_root
         / "connector-footprint-same-voltage-power-input-native/control.kicad_sch",
+        "footprint-alias-distinct-voltage-power-input-fault": fixture_root
+        / "connector-footprint-distinct-voltage-power-input-native/fault.kicad_sch",
+        "footprint-alias-distinct-voltage-power-input-control": fixture_root
+        / "connector-footprint-distinct-voltage-power-input-native/control.kicad_sch",
         "footprint-alias-named-power-input-all-open-fault": fixture_root
         / "connector-footprint-named-power-input-all-open-native/fault.kicad_sch",
         "footprint-alias-named-power-input-all-open-control": fixture_root
@@ -380,6 +384,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-power-input-divergence-control": "8b055617a737dde04b6647a7ce8f5e4a167aa9567b712a1b0d88696eae1f8a7c",
         "footprint-alias-same-voltage-power-input-fault": "b1f0fbf69b4bf417ac004147b5eef2649446d8c563bac5716e3aab5a8ea3e78e",
         "footprint-alias-same-voltage-power-input-control": "93b2988e463477a23a5041d1d38f4cf07178245dfc757c086f653ae93bab4f56",
+        "footprint-alias-distinct-voltage-power-input-fault": "a9cbddba5b443c6672eccf39805fb14bdbc2b6dba7a68c65fd408dda9109f761",
+        "footprint-alias-distinct-voltage-power-input-control": "66aeea0edc0be7aca2a01d222d6655f3f1de050ceb2fb601a678989dfae61910",
         "footprint-alias-named-power-input-all-open-fault": "fc7bf0d75bcc8775e39328d6e9cf0e19a2c244f3ac1b782fed9d95e23b30271d",
         "footprint-alias-named-power-input-all-open-control": "8b055617a737dde04b6647a7ce8f5e4a167aa9567b712a1b0d88696eae1f8a7c",
         "footprint-alias-named-power-output-all-open-fault": "3a3b16f4b3c7441f326d0d0c3635f7b1f76891ffcd5e180a99ea6ebe019648ce",

@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 297 active rules.
+The catalog currently contains 298 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -983,6 +983,44 @@ Select the fast, parity, and exact-version checks with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_passive_unanchored_divergence_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_passive_assignment_divergence_unanchored")'
+```
+
+### Review unanchored connector power inputs with different voltage labels
+
+`connector.footprint_distinct_voltage_power_input_unanchored` is a default-off
+review prompt for matching connector peers whose same explicit `power_in`
+contact is assigned to different, supported positive-voltage labels, such as
+`+3V3` and `5V`, while no other pin in the peer scope provides a common-net
+anchor. It requires fitted symbols with distinct native symbol IDs, exact
+value and footprint matches, complete identical pin inventories, matching
+nonempty function and electrical-type metadata, one exact assignment per
+peer, and a current source-matched peer scope when one applies.
+
+The voltage text is review context, not a measurement or requirement. It does
+not prove the actual rail values, source identity, current capacity, or that the
+separate inputs are wrong or should be joined. Same-voltage splits remain with
+`connector.footprint_same_voltage_power_input_unanchored`; anchored splits
+remain with `connector.footprint_named_power_input_assignment_divergence`.
+For this synthetic custom-alias case, the broader
+`connector.repeated_pin_function` rule stays quiet, so this adds a distinct
+voltage-context review cue. That demonstrates complementary heuristic coverage;
+it does not confirm an electrical defect or establish production prevalence.
+Keep it off until a project wants this review question. Projects may choose
+`review`, `block`, or `off`, and may ignore an exact source-bound finding.
+
+The tooling-owned native source pair and hashes are recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-footprint-distinct-voltage-power-input-native/README.md).
+Select its synthetic, CLI/MCP, and exact-version Docker cases with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_distinct_voltage_power_input.py \
+  tests/test_connector_footprint_distinct_voltage_power_input_parity.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_distinct_voltage_power_input_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_distinct_voltage_power_input_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_distinct_voltage_power_input_unanchored")'
 ```
 
 ### Review unassigned component shield pins

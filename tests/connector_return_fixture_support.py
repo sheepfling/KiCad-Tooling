@@ -10,6 +10,7 @@ from tests.component_peer_power_input_support import (
 )
 from tests.connector_return_named_peer_cases import named_connector_peer_fixture_contracts
 from tests.design_lint_fixtures.connector_footprint_peer_scope_cases import (
+    connector_distinct_voltage_power_input_cases,
     connector_footprint_peer_scope_cases,
     connector_same_voltage_power_input_cases,
 )
@@ -49,6 +50,7 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
     observed.update(peer_pin_case_contracts())
     observed.update(connector_footprint_peer_scope_cases())
     observed.update(connector_same_voltage_power_input_cases())
+    observed.update(connector_distinct_voltage_power_input_cases())
     observed.update(named_connector_peer_fixture_contracts())
     observed.update(named_connector_power_peer_cases())
     observed.update(connector_power_case_contracts())

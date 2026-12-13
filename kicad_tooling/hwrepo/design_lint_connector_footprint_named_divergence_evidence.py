@@ -27,6 +27,7 @@ from .connector_identity import (
 )
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_pin_assignments import netlist_pin_net_index
+from .power_rails import explicit_voltage_rail_value
 
 ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_power_input_assignment_divergence",
@@ -34,6 +35,7 @@ ConnectorFootprintNamedDivergenceRuleId: TypeAlias = Literal[
     "connector.footprint_named_signal_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence",
     "connector.footprint_named_passive_assignment_divergence_unanchored",
+    "connector.footprint_distinct_voltage_power_input_unanchored",
 ]
 
 _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[str]] = {
@@ -42,6 +44,7 @@ _RULE_ELECTRICAL_TYPES: dict[ConnectorFootprintNamedDivergenceRuleId, frozenset[
     "connector.footprint_named_signal_assignment_divergence": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_passive_assignment_divergence": frozenset({"passive"}),
     "connector.footprint_named_passive_assignment_divergence_unanchored": frozenset({"passive"}),
+    "connector.footprint_distinct_voltage_power_input_unanchored": frozenset({"power_in"}),
 }
 
 
@@ -271,14 +274,31 @@ class ConnectorFootprintNamedDivergenceEvidence:
             or is_return_function(self.divergence.pin_function)
         ):
             raise ValueError("Connector divergence requires an explicit named contact")
-        require_common_anchor = (
-            self.rule_id != "connector.footprint_named_passive_assignment_divergence_unanchored"
-        )
+        require_common_anchor = self.rule_id not in {
+            "connector.footprint_named_passive_assignment_divergence_unanchored",
+            "connector.footprint_distinct_voltage_power_input_unanchored",
+        }
         _validate_current_divergence(
             self.divergence.source,
             self.divergence,
             require_common_anchor=require_common_anchor,
         )
+        if self.rule_id == "connector.footprint_distinct_voltage_power_input_unanchored":
+            assignments = tuple(self.divergence.assignments.values())
+            parsed_voltages = tuple(
+                explicit_voltage_rail_value(nets[0]) for nets in assignments if len(nets) == 1
+            )
+            positive_voltages = tuple(
+                value for value in parsed_voltages if value is not None and value > 0
+            )
+            if (
+                len(parsed_voltages) != len(assignments)
+                or len(positive_voltages) != len(assignments)
+                or len(set(positive_voltages)) < 2
+            ):
+                raise ValueError(
+                    "Distinct-voltage evidence requires different explicit positive rail labels"
+                )
 
 
 def project_connector_footprint_named_divergence(
@@ -299,6 +319,16 @@ def project_connector_footprint_named_divergence(
     if divergence.peer_assignment_group is not None:
         evidence["peer_assignment_group"] = (divergence.peer_assignment_group,)
         evidence["peer_assignment_basis"] = divergence.peer_assignment_basis
+    if source.rule_id == "connector.footprint_distinct_voltage_power_input_unanchored":
+        parsed_voltages = tuple(
+            explicit_voltage_rail_value(nets[0]) for nets in divergence.assignments.values()
+        )
+        positive_voltages = tuple(
+            sorted({value for value in parsed_voltages if value is not None and value > 0})
+        )
+        if len(positive_voltages) != len(parsed_voltages):
+            raise ValueError("Distinct-voltage evidence requires explicit positive rail labels")
+        evidence["nominal_voltage_v"] = tuple(str(value) for value in positive_voltages)
     return CandidateEvidenceProjection(rule_id=source.rule_id, evidence=evidence)
 
 

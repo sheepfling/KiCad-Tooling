@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from .connector_comparison_scope_types import ConnectorComparisonScopes
 from .connector_coverage_models import ConnectorCoverageReport
+from .connector_footprint_distinct_voltage_power_input import (
+    unanchored_distinct_voltage_power_input_candidates,
+)
 from .connector_footprint_named_passive_divergence import (
     evaluate_footprint_named_passive_assignment_divergence,
 )
@@ -166,6 +169,7 @@ def connector_footprint_peer_pin_candidates(
         *uncovered_unanchored_connector_alias_scope(scan, connector_coverage),
         *named_signal_divergence.candidates,
         *named_power_input_divergence.candidates,
+        *unanchored_distinct_voltage_power_input_candidates(scan),
         *unanchored_same_voltage_power_input_candidates(scan),
         *named_power_input_all_open.candidates,
         *named_power_output_all_open.candidates,

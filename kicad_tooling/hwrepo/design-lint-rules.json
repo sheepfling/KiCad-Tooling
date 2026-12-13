@@ -1392,6 +1392,60 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.footprint_distinct_voltage_power_input_unanchored",
+      "title": "Unanchored connector power inputs carry different explicit voltage labels",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. For an identical pin whose native electrical type is power_in, require each peer to have exactly one assignment to a supported explicit positive-voltage rail label, at least two distinct net names, and at least two distinct normalized nominal voltage values. Emit a REVIEW candidate only when the group has no other common-net anchor. This is an additional heuristic review cue for the synthetic custom-alias case where connector.repeated_pin_function stays quiet; it does not prove a defect or a requirement to join the rails.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Net-name voltage values are labels, not measurements. They do not prove actual potential, source identity, current capacity, safety, or intended domains; distinct input rails may be intentional.",
+        "The predicate requires exact peer value, footprint, symbol pin inventory, function, electrical type, unique assignments, and supported positive-voltage labels. Missing, ambiguous, non-voltage, or unsupported evidence is not a finding.",
+        "Only native power_in contacts with explicit positive voltage labels are considered. Same-voltage splits remain with connector.footprint_same_voltage_power_input_unanchored; negative rails, power_out, passive, signal, and other types remain outside this predicate.",
+        "The rule applies only when no other pin in the same current peer scope has one common assigned net. Anchored divergences remain with connector.footprint_named_power_input_assignment_divergence.",
+        "The synthetic fault adds an opt-in voltage-context review cue while connector.repeated_pin_function stays quiet. This demonstrates complementary heuristic coverage, not confirmed defect detection; prevalence and reviewer value have not been measured, so the rule remains off by default.",
+        "DNP and PART_ID-bearing components are excluded. Automatic connector discovery is bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references. Schematic assignments do not establish PCB continuity or off-board wiring."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_distinct_voltage_power_input.test_unanchored_peer_power_inputs_add_voltage_context_when_generic_lint_stays_quiet",
+        "tests.test_connector_footprint_distinct_voltage_power_input_native_fixture_lane.test_native_distinct_voltage_connector_fault_and_control_repeatably",
+        "tests.test_connector_footprint_distinct_voltage_power_input_parity.test_distinct_voltage_connector_power_input_matches_cli_and_mcp"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_distinct_voltage_power_input.test_same_voltage_common_anchored_and_unsupported_cases_are_controls",
+        "tests.test_connector_footprint_distinct_voltage_power_input_native_fixture_lane.test_native_distinct_voltage_connector_fault_and_control_repeatably",
+        "tests.test_connector_footprint_distinct_voltage_power_input_parity.test_distinct_voltage_connector_power_input_matches_cli_and_mcp"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_distinct_voltage_power_input.test_candidate_is_deterministic_under_mapping_order",
+        "tests.test_connector_footprint_distinct_voltage_power_input.test_candidate_replays_current_source_and_rejects_changed_anchor"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_distinct_voltage_power_input.py#unanchored_distinct_voltage_power_input_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#ConnectorFootprintNamedDivergenceEvidence",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_named_divergence_evidence.py#project_connector_footprint_named_divergence",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pins.py#scan_connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinScanSource",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_types.py#ConnectorFootprintPeerPinNamedDivergence",
+        "kicad_tooling/hwrepo/netlist_pin_assignments.py#netlist_pin_net_index",
+        "kicad_tooling/hwrepo/connector_footprint_peer_assignments.py#connector_footprint_peer_pin_assignments",
+        "kicad_tooling/hwrepo/power_rails.py#explicit_voltage_rail_value",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_distinct_voltage_power_input.py#unanchored_distinct_voltage_power_input_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.footprint_named_power_input_assignment_divergence",
       "title": "Named power-input pin is assigned to different nets on a footprint-similar connector peer",
       "status": "active",

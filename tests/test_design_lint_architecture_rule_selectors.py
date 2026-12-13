@@ -10,6 +10,9 @@ from tests.design_lint_rule_selector_connector_unanchored_all_open_cases import 
 from tests.design_lint_rule_selector_connector_unanchored_cases import (
     CONNECTOR_UNANCHORED_RULE_NODE_CASES,
 )
+from tests.design_lint_rule_selector_connector_voltage_cases import (
+    CONNECTOR_VOLTAGE_RULE_NODE_CASES,
+)
 from tests.design_lint_rule_selector_support import collect_rule_nodes
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
@@ -17,6 +20,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 
 RULE_NODE_CASES = (
     *CONNECTOR_UNANCHORED_ALL_OPEN_RULE_NODE_CASES,
+    *CONNECTOR_VOLTAGE_RULE_NODE_CASES,
     (
         "pcb.custom_drc_text_variable_review",
         "tests/test_pcb_dru_text_variable_review.py::test_variable_severity_is_reviewed_without_an_authored_map",
@@ -64,18 +68,6 @@ RULE_NODE_CASES = (
     (
         "pcb.custom_drc_casefold_rule_name_collision",
         "tests/test_design_lint_mcp_parity_pcb_dru_casefold_rule_name.py::test_casefold_rule_name_review_matches_cli_and_mcp",
-    ),
-    (
-        "connector.footprint_same_voltage_power_input_unanchored",
-        "tests/test_connector_footprint_same_voltage_power_input.py::test_unanchored_peer_power_inputs_with_equal_voltage_labels_are_reviewed",
-    ),
-    (
-        "connector.footprint_same_voltage_power_input_unanchored",
-        "tests/test_connector_footprint_same_voltage_power_input_parity.py::test_unanchored_same_voltage_power_input_matches_cli_and_mcp",
-    ),
-    (
-        "connector.footprint_same_voltage_power_input_unanchored",
-        "tests/test_connector_footprint_same_voltage_power_input_native_fixture_lane.py::test_native_same_voltage_connector_power_inputs_fault_and_control_repeatably",
     ),
     (
         "component.same_voltage_power_inputs_split",

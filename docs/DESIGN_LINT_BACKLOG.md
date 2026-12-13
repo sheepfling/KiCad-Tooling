@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 297 rules are implemented with synthetic regression coverage.
+The following 298 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 297 active rules.
+The catalog currently contains 298 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -459,6 +459,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_power_output_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence_unanchored`
+- `connector.footprint_distinct_voltage_power_input_unanchored`
 - `connector.footprint_named_power_input_all_open`
 - `connector.footprint_named_power_output_all_open`
 - `connector.footprint_named_signal_all_open`
@@ -4053,7 +4054,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 297 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 298 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -24683,6 +24684,57 @@ acceptance threads while new lint features proceed:
   tag-scope resolution and the scoped package driver, including the installed-
   wheel rehearsal against the pinned public template checkout. Package and
   preview jobs were skipped under prerelease policy.
+
+#### LINT-460 — Review unanchored connector power inputs with distinct voltage labels
+
+- **Status:** Implemented as opt-in
+  `connector.footprint_distinct_voltage_power_input_unanchored`.
+- **Gap:** Same-voltage input splits already receive a dedicated context prompt,
+  and anchored input splits receive the existing peer-divergence review. The
+  unanchored different-voltage case was a quiet control for the same-voltage
+  predicate. In the synthetic custom-alias case, the broader
+  `connector.repeated_pin_function` rule also stays quiet, leaving no finding
+  that exposes the explicit positive-rail voltage difference.
+- **Predicate:** On fitted distinct-symbol connector peers without `PART_ID`,
+  require exact value/footprint, complete identical pin inventories, matching
+  native function/electrical-type metadata, one assignment per comparable
+  peer, a `power_in` contact outside named supply and return roles, at least two
+  supported explicit positive-voltage values, and no common-net anchor in the
+  peer scope.
+- **Policy and limits:** Defaults to `off`; projects can select `review`,
+  `block`, `off`, or exact-fingerprint ignore. Voltage labels are not measured
+  values or source evidence. Separate input domains can be intentional; this
+  rule adds a distinct opt-in review cue for this synthetic custom-alias case.
+  It does not establish a defect or a requirement to join rails. Prevalence and
+  reviewer value remain unmeasured.
+- **Fault and controls:** Tooling-owned typed-netlist cases cover explicit
+  3.3 V and 5 V labels on the unanchored peer pin, same-voltage labels, a common
+  net, an anchor, unsupported/negative labels, ineligible roles and types, DNP,
+  `PART_ID`, incomplete inventory, open and ambiguous assignments, policy
+  modes, exact ignores, source replay, and deterministic mapping order. The
+  source-hashed native pair retains the same fault and common-input control
+  through KiCad 10.0.0 and 10.0.5; CLI and MCP use the same typed service.
+- **Exact native boundary:** Digest-pinned exports verify exact peer symbol and
+  pin metadata, `+3V3` / `5V` assignments, `PORT_A` / `PORT_B` unanchored scope,
+  source hashes, and repeat normalized-netlist stability. This validates the
+  supported export path for synthetic schematics, not voltage accuracy,
+  production prevalence, or project intent. No project source or cohort
+  fixture was used.
+- **Focused selection:**
+  `tests/test_connector_footprint_distinct_voltage_power_input.py`, its CLI/MCP
+  parity test, the native fixture lane, catalog reachability, owner
+  architecture, marker, tag-selector, and native-fixture registry checks are
+  all selected from the active rule's fault/control/metamorphic references.
+- **Local verification (2026-12-13):** Proposed-tag preflight selected the exact
+  rule, `rule_gate_integrity`, and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`. The
+  scoped package driver passed **54 tests**, with 8,487 unrelated tests
+  deselected. Ruff format/check, Alphus module-role and shared-utility checks,
+  Rumdl, mdrepo, host and Windows-targeted strict Pyright, wheel and source
+  builds, source-rebuilt wheel comparison, and isolated installed-wheel origin
+  and version smoke checks passed. The digest-pinned native fault/control cases
+  passed on KiCad 10.0.0 and 10.0.5. No separate external project checkout was
+  configured. No project-specific source or cohort fixture was used.
+- **Hosted verification:** Pending.
 
 ## Completion and release gate
 

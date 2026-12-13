@@ -53,6 +53,14 @@ def named_passive_unanchored_divergence_netlist(*, function: str) -> NetlistCont
     )
 
 
+def distinct_voltage_power_input_netlist(*, function: str) -> NetlistContract:
+    return peer_netlist(
+        assignments=(("PORT_A", "PORT_B"), ("+3V3", "5V")),
+        functions=("UART_TX", function),
+        electrical_types=("output", "power_in"),
+    )
+
+
 _RULE_CASES: tuple[
     tuple[ConnectorFootprintNamedDivergenceRuleId, str, Callable[..., NetlistContract], str], ...
 ] = (
@@ -86,6 +94,12 @@ _RULE_CASES: tuple[
         named_passive_unanchored_divergence_netlist,
         "AUX_DETECT",
     ),
+    (
+        "connector.footprint_distinct_voltage_power_input_unanchored",
+        "power_in",
+        distinct_voltage_power_input_netlist,
+        "BIAS_IN",
+    ),
 )
 
 
@@ -108,7 +122,10 @@ def test_named_divergences_retain_current_scan_source_and_projection() -> None:
         )
         assert len(matching) == 1
         divergence = matching[0]
-        if rule_id == "connector.footprint_named_passive_assignment_divergence_unanchored":
+        if rule_id in {
+            "connector.footprint_named_passive_assignment_divergence_unanchored",
+            "connector.footprint_distinct_voltage_power_input_unanchored",
+        }:
             assert divergence.common_anchor_pin_numbers == ()
         candidate = connector_footprint_named_divergence_candidate(
             divergence,
@@ -194,6 +211,10 @@ def test_named_divergence_predicates_delegate_to_the_source_owner() -> None:
         (
             "connector_footprint_named_passive_unanchored_divergence.py",
             "evaluate_unanchored_named_passive_assignment_divergence",
+        ),
+        (
+            "connector_footprint_distinct_voltage_power_input.py",
+            "unanchored_distinct_voltage_power_input_candidates",
         ),
     ):
         route = HWREPO / filename

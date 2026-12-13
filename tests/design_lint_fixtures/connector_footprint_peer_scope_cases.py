@@ -138,3 +138,23 @@ def connector_same_voltage_power_input_cases() -> dict[str, NetlistContract]:
             {"+3V3": ("J1.1", "J2.1"), "PORT_A": ("J1.2", "J2.2")}
         ),
     }
+
+
+def connector_distinct_voltage_power_input_cases() -> dict[str, NetlistContract]:
+    """Mirror unanchored connector power-input peers with distinct voltages."""
+    same_voltage = connector_same_voltage_power_input_cases()
+    fault = same_voltage["footprint-alias-same-voltage-power-input-fault"]
+    control = same_voltage["footprint-alias-same-voltage-power-input-control"]
+    return {
+        "footprint-alias-distinct-voltage-power-input-fault": fault.model_copy(
+            update={
+                "nets": {
+                    "+3V3": ("J1.1",),
+                    "5V": ("J2.1",),
+                    "PORT_A": ("J1.2",),
+                    "PORT_B": ("J2.2",),
+                }
+            }
+        ),
+        "footprint-alias-distinct-voltage-power-input-control": control,
+    }

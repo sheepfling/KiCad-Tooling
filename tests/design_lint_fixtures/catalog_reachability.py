@@ -108,6 +108,9 @@ from tests.serial_participant_support import (
 from tests.test_component_same_voltage_power_input_domains import (
     same_voltage_power_input_split_rule_ids,
 )
+from tests.test_connector_footprint_distinct_voltage_power_input import (
+    distinct_voltage_power_input_rule_ids,
+)
 from tests.test_connector_footprint_same_voltage_power_input import (
     same_voltage_connector_power_input_rule_ids,
 )
@@ -478,4 +481,5 @@ def protocol_peer_candidate_rule_ids() -> set[str]:
         | catalog_reachable_rule_ids()
         | same_voltage_power_input_split_rule_ids()
         | same_voltage_connector_power_input_rule_ids()
+        | distinct_voltage_power_input_rule_ids()
     )
