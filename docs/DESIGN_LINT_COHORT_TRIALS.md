@@ -2545,10 +2545,10 @@ for dispositions and timing; leave unmeasured values unstated.
   No project source or proprietary fixture is used.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 301 active rules. Each entry has a deterministic predicate, evidence
+contains 302 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 301 active rules, 236 default to `review`, 64 to `off`, and
+Of the 302 active rules, 236 default to `review`, 65 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and

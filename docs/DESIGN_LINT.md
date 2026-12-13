@@ -814,7 +814,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 301 active rules.
+The catalog currently contains 302 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -1123,6 +1123,38 @@ Select the focused synthetic, parity, and exact-version Docker checks with:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")'
+```
+
+### Review unanchored named signal opens across connector peers
+
+`connector.footprint_named_signal_open_outlier_unanchored` prompts when an
+explicit, non-generic native signal pin is assigned to one exact net on some
+matching fitted connector aliases and open on another, with no common exact-net
+anchor in the compared peer scope. The eligible native types are input,
+output, bidirectional, tri-state, open-collector, and open-emitter. Complete
+identical pin inventories and matching nonempty native pin metadata are
+required. A current source-matched peer group scopes the comparison when
+available.
+
+This is a default-off review clue: connector similarity does not prove that
+the interfaces should match or that the open signal must connect. A common-net
+anchor leaves the case to the existing anchored named-open rules. Generic,
+supply, return, passive, power, all-open, ambiguous, incomplete, DNP, and
+`PART_ID`-bearing cases are excluded. The rule does not establish PCB copper
+continuity or off-board wiring. See the
+[synthetic fault/control README][lint-464-fixture].
+
+Select the focused synthetic, CLI/MCP parity, and exact-version Docker checks:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_unanchored_open.py \
+  tests/test_connector_footprint_named_signal_unanchored_open_parity.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.footprint_named_signal_open_outlier_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_named_signal_unanchored_open_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_named_signal_open_outlier_unanchored")'
 ```
 
 ### Review unassigned component shield pins
@@ -8290,3 +8322,4 @@ not a continuity or electrical-approval test.
 
 [lint-462-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-input-unanchored-open-native/README.md
 [lint-463-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-output-unanchored-open-native/README.md
+[lint-464-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-signal-unanchored-open-native/README.md

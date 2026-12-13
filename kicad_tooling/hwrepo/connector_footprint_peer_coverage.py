@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .connector_footprint_peer_pin_coverage_models import ConnectorFootprintPeerPinCoverage
 from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScan
-from .connector_peer_pin_models import ConnectorFootprintPeerPinCoverage
 
 
 class _NamedCoverageEvaluation(Protocol):
@@ -34,6 +34,7 @@ def build_connector_footprint_peer_pin_coverage(
     named_power_input_divergence_finding_count: int,
     unanchored_named_power_input_open_finding_count: int,
     unanchored_named_power_output_open_finding_count: int,
+    unanchored_named_signal_open_finding_count: int,
     named_power_input_all_open: _NamedCoverageEvaluation,
     named_power_input_all_open_finding_count: int,
     named_power_output_all_open: _NamedCoverageEvaluation,
@@ -149,6 +150,7 @@ def build_connector_footprint_peer_pin_coverage(
         unanchored_named_power_output_open_finding_count=(
             unanchored_named_power_output_open_finding_count
         ),
+        unanchored_named_signal_open_finding_count=unanchored_named_signal_open_finding_count,
         named_power_input_all_open_peer_pin_group_count=named_power_input_all_open.candidate_count,
         unanchored_named_power_input_all_open_peer_pin_group_count=(
             named_power_input_all_open.unanchored_count

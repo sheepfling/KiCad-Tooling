@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 301 rules are implemented with synthetic regression coverage.
+The following 302 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 301 active rules.
+The catalog currently contains 302 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -450,6 +450,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_power_input_open_outlier`
 - `connector.footprint_named_power_input_open_outlier_unanchored`
 - `connector.footprint_named_power_output_open_outlier_unanchored`
+- `connector.footprint_named_signal_open_outlier_unanchored`
 - `connector.footprint_named_signal_input_open_outlier`
 - `connector.footprint_named_power_output_open_outlier`
 - `connector.footprint_named_signal_output_open_outlier`
@@ -4057,7 +4058,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 301 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 302 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -24893,6 +24894,53 @@ acceptance threads while new lint features proceed:
   the separate project checkout. Package and preview jobs were skipped under
   prerelease policy.
 
+#### LINT-464 — Review unanchored named signal opens across connector aliases
+
+- **Rule:** Add `connector.footprint_named_signal_open_outlier_unanchored` as
+  a default-off review cue when an explicit named signal contact is assigned
+  to one exact net on some fitted connector peers and left open on another,
+  while no other pin in the compared peer scope has a common-net assignment.
+- **Scope:** Reuse the source-bound footprint-alias scan. Require distinct
+  native symbols, exact nonempty matching value and footprint, complete
+  identical pin inventories, matching nonempty native functions and electrical
+  types, no DNP/PART_ID parts, and current source-matched peer scope when
+  available. Eligible electrical types are input, output, bidirectional,
+  tri-state, open-collector, and open-emitter. Exclude generic functions,
+  recognized supplies and returns, passive and power types, all-open pins,
+  ambiguous assignments, split target assignments, and incomplete evidence.
+- **Policy:** Default off with project-selectable REVIEW, BLOCK, or OFF modes
+  and exact-fingerprint ignores. Similar connector metadata does not prove
+  shared interface intent or a required connection. An exact common-net anchor
+  leaves the case to the existing anchored named-open rules. No PCB copper
+  continuity or off-board wiring is inferred.
+- **Fault and controls:** Tooling-owned synthetic typed-netlist and native
+  schematic fault/control cases use an assigned `UART_TX` output on one peer,
+  the matching open contact on another, and different assignments on pin 2 so
+  no anchor exists. Controls cover all-open, anchored, assigned, unsupported
+  role, supply/return, passive/power type, DNP, PART_ID, incomplete metadata,
+  and ambiguous assignments. Tests cover each supported native signal type,
+  policy, ignores, CLI/MCP parity, stable ordering, source hashes, and native
+  repeatability. No project or cohort board sources are used.
+- **Exact native boundary:** Synthetic schematics are captured and exported
+  repeatedly with digest-pinned KiCad 10.0.0 and 10.0.5 images. The result
+  validates symbol metadata, assignments, netlist normalization, and rule
+  behavior for those fixtures; it does not prove copper continuity or product
+  intent.
+- **Focused selection:** Select with `design_lint`, `connector_lint`,
+  `interface_lint`, and the exact rule marker. Native cases add `native_kicad`,
+  `slow`, and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **User guidance:** [Rule guide][lint-464-rule-guide].
+- **Local verification:** The focused rule, CLI/MCP parity, catalog, fixture
+  reachability, theme architecture, rule selector, marker registry, and module
+  size checks passed. The exact-version Docker fault/control lane passed on
+  KiCad 10.0.0 and 10.0.5. The scoped `scripts/ci.py` package gate passed its
+  unit, host/Windows Pyright, Ruff, module-boundary, docs, wheel/sdist, rebuilt
+  wheel, and installed-package checks. `--skip-mdrepo` was used for this local
+  offline replay; hosted CI will run mdrepo. The coverage model was extracted
+  into a dedicated module to remain under the architecture limit; no line
+  ceiling exception was added.
+- **Hosted verification:** Pending tagged GitHub acceptance.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -24933,6 +24981,7 @@ quality, or first-article continuity.
 [lint-461-rule-guide]: DESIGN_LINT.md#review-named-signal-splits-without-a-common-anchor
 [lint-462-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-inputs-left-open-across-connector-peers
 [lint-463-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-outputs-left-open-across-connector-peers
+[lint-464-rule-guide]: DESIGN_LINT.md#review-unanchored-named-signal-opens-across-connector-peers
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e

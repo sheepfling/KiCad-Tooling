@@ -99,6 +99,15 @@ def validate_connector_peer_pin_coverage(
             raise ValueError(
                 "Unanchored named power-output open coverage count must match findings"
             )
+        unanchored_named_signal_open_findings = sum(
+            finding.rule_id == "connector.footprint_named_signal_open_outlier_unanchored"
+            for finding in findings
+        )
+        if (
+            unanchored_named_signal_open_findings
+            != item.footprint_alias_coverage.unanchored_named_signal_open_finding_count
+        ):
+            raise ValueError("Unanchored named signal open coverage count must match findings")
         named_power_input_all_open_findings = sum(
             finding.rule_id == "connector.footprint_named_power_input_all_open"
             for finding in findings

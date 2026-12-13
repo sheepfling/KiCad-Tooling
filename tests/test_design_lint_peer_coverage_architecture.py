@@ -9,6 +9,12 @@ from typing import get_type_hints
 
 import pytest
 
+from kicad_tooling.hwrepo.connector_footprint_peer_pin_coverage_models import (
+    ConnectorFootprintPeerPinCoverage,
+)
+from kicad_tooling.hwrepo.connector_peer_pin_models import (
+    ConnectorFootprintPeerPinCoverage as CompatibilityConnectorFootprintPeerPinCoverage,
+)
 from kicad_tooling.hwrepo.design_lint_evaluation_types import DesignLintEvaluationRequest
 from kicad_tooling.hwrepo.design_lint_peer_evaluation import (
     PeerDesignLintScanInputs,
@@ -32,10 +38,8 @@ pytestmark = [
 INTERFACE_COVERAGE_MODEL_OWNERS = MappingProxyType(
     {
         "component_peer_pin_models.py": ("ComponentPeerPinRuleCoverage",),
-        "connector_peer_pin_models.py": (
-            "ConnectorFootprintPeerPinCoverage",
-            "ConnectorPeerPinHeuristicCoverage",
-        ),
+        "connector_footprint_peer_pin_coverage_models.py": ("ConnectorFootprintPeerPinCoverage",),
+        "connector_peer_pin_models.py": ("ConnectorPeerPinHeuristicCoverage",),
         "connector_part_id_peer_models.py": ("ConnectorPartIdPeerPinCoverage",),
         "digital_peer_voltage_models.py": ("DigitalPeerVoltageRuleCoverage",),
         "serial_peer_reference_models.py": (
@@ -69,6 +73,7 @@ PEER_COVERAGE_SERVICES = (
     "serial_peer_reference_coverage.py",
     "usb_peer_reference_coverage.py",
     "connector_footprint_peer_coverage.py",
+    "connector_footprint_peer_pin_coverage_models.py",
     "connector_part_id_peer_models.py",
 )
 
@@ -101,7 +106,7 @@ def test_internal_interface_coverage_services_import_theme_owners() -> None:
             "connector_peer_pin_models": {"ConnectorPeerPinHeuristicCoverage"},
         },
         "connector_footprint_peer_coverage.py": {
-            "connector_peer_pin_models": {"ConnectorFootprintPeerPinCoverage"},
+            "connector_footprint_peer_pin_coverage_models": {"ConnectorFootprintPeerPinCoverage"},
         },
         "digital_peer_voltage_coverage.py": {
             "digital_peer_voltage_models": {"DigitalPeerVoltageRuleCoverage"},
@@ -192,6 +197,10 @@ def test_internal_interface_coverage_services_import_theme_owners() -> None:
         "Internal peer-pin services should import coverage models from their theme owners; "
         f"legacy imports: {legacy_imports}"
     )
+
+
+def test_footprint_peer_pin_coverage_compatibility_export_preserves_identity() -> None:
+    assert CompatibilityConnectorFootprintPeerPinCoverage is ConnectorFootprintPeerPinCoverage
 
 
 def test_peer_coverage_adapters_stay_in_theme_owned_modules() -> None:

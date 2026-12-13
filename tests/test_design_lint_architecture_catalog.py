@@ -106,6 +106,9 @@ def test_named_connector_peer_regression_suites_stay_below_review_limit() -> Non
         "test_connector_footprint_named_power_output_unanchored_open.py",
         "test_connector_footprint_named_power_output_unanchored_open_parity.py",
         "test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py",
+        "test_connector_footprint_named_signal_unanchored_open.py",
+        "test_connector_footprint_named_signal_unanchored_open_parity.py",
+        "test_connector_footprint_named_signal_unanchored_open_native_fixture_lane.py",
         "test_connector_footprint_peer_parity.py",
     )
     sizes = {name: line_count(REPO_ROOT / "tests" / name) for name in module_names}
@@ -305,6 +308,18 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
         (
             "test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py",
             {"design_lint", "connector_lint", "power_lint"},
+        ),
+        (
+            "test_connector_footprint_named_signal_unanchored_open.py",
+            {"design_lint", "connector_lint", "interface_lint"},
+        ),
+        (
+            "test_connector_footprint_named_signal_unanchored_open_parity.py",
+            {"design_lint", "connector_lint", "interface_lint", "parity_lint", "slow"},
+        ),
+        (
+            "test_connector_footprint_named_signal_unanchored_open_native_fixture_lane.py",
+            {"design_lint", "connector_lint", "interface_lint"},
         ),
         (
             "test_design_lint_numbered_returns.py",

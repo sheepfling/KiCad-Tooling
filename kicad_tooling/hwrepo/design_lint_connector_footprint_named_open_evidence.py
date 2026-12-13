@@ -26,6 +26,7 @@ ConnectorNamedOpenRuleId = Literal[
     "connector.footprint_named_power_input_open_outlier",
     "connector.footprint_named_power_input_open_outlier_unanchored",
     "connector.footprint_named_power_output_open_outlier_unanchored",
+    "connector.footprint_named_signal_open_outlier_unanchored",
     "connector.footprint_named_power_output_open_outlier",
     "connector.footprint_named_signal_input_open_outlier",
     "connector.footprint_named_signal_output_open_outlier",
@@ -38,6 +39,7 @@ _RULE_ELECTRICAL_TYPES: Mapping[ConnectorNamedOpenRuleId, frozenset[str]] = {
     "connector.footprint_named_power_input_open_outlier": frozenset({"power_in"}),
     "connector.footprint_named_power_input_open_outlier_unanchored": frozenset({"power_in"}),
     "connector.footprint_named_power_output_open_outlier_unanchored": frozenset({"power_out"}),
+    "connector.footprint_named_signal_open_outlier_unanchored": SIGNAL_ELECTRICAL_TYPES,
     "connector.footprint_named_power_output_open_outlier": frozenset({"power_out"}),
     "connector.footprint_named_signal_input_open_outlier": frozenset({"input"}),
     "connector.footprint_named_signal_output_open_outlier": frozenset({"output"}),
@@ -48,6 +50,7 @@ _RULE_ROLE_LABELS: Mapping[ConnectorNamedOpenRuleId, str] = {
     "connector.footprint_named_power_input_open_outlier": "power-input",
     "connector.footprint_named_power_input_open_outlier_unanchored": "power-input",
     "connector.footprint_named_power_output_open_outlier_unanchored": "power-output",
+    "connector.footprint_named_signal_open_outlier_unanchored": "signal",
     "connector.footprint_named_power_output_open_outlier": "power-output",
     "connector.footprint_named_signal_input_open_outlier": "signal-input",
     "connector.footprint_named_signal_output_open_outlier": "signal-output",
@@ -102,6 +105,7 @@ def _validate_current_named_open_evidence(source: ConnectorNamedOpenEvidence) ->
     unanchored_rule = source.rule_id in {
         "connector.footprint_named_power_input_open_outlier_unanchored",
         "connector.footprint_named_power_output_open_outlier_unanchored",
+        "connector.footprint_named_signal_open_outlier_unanchored",
     }
     observed_open_outliers = (
         current_scan.unanchored_open_outliers if unanchored_rule else current_scan.open_outliers
@@ -174,6 +178,7 @@ class ConnectorNamedOpenCandidate(Candidate):
             in {
                 "connector.footprint_named_power_input_open_outlier_unanchored",
                 "connector.footprint_named_power_output_open_outlier_unanchored",
+                "connector.footprint_named_signal_open_outlier_unanchored",
             }
             else "while another pin provides a common-net anchor"
         )

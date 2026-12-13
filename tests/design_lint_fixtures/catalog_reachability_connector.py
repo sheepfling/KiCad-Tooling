@@ -11,6 +11,9 @@ from tests.design_lint_fixtures.connector_footprint_named_power_input_unanchored
 from tests.design_lint_fixtures.connector_footprint_named_power_output_unanchored_open import (
     unanchored_named_power_output_open_netlist,
 )
+from tests.design_lint_fixtures.connector_footprint_named_signal_unanchored_open import (
+    unanchored_named_signal_open_netlist,
+)
 from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
@@ -48,6 +51,7 @@ def connector_peer_rule_ids() -> set[str]:
         lint_fixtures.multiconductor_connector(return_named=False),
         unanchored_named_power_input_open_netlist(),
         unanchored_named_power_output_open_netlist(),
+        unanchored_named_signal_open_netlist(),
         generic_open_peer_netlist(anchor_nets=("+5V", "+3V3", "1V8")),
     )
     return {item.rule_id for source in sources for item in candidates(source)}

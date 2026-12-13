@@ -4,6 +4,9 @@ from types import MappingProxyType
 
 PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
     {
+        "test_connector_footprint_named_signal_unanchored_open_native_fixture_lane.py": frozenset(
+            {"connector_lint", "interface_lint", "native_kicad", "slow"}
+        ),
         "test_spi_composite_pin_functions.py": frozenset({"interface_lint"}),
         "test_ci_hosted_digital_peer_spi.py": frozenset({"interface_lint", "native_kicad", "slow"}),
         "test_design_lint_complementary_pairs.py": frozenset({"interface_lint"}),
