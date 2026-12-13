@@ -766,7 +766,9 @@ standalone parity work when it closes a demonstrated feature regression.
   10.0.5. The exact tag-scoped selector passed (57; 8,621 deselected), the
   complete tag-scope Pyright targets passed, and package/static gates plus the
   installed-wheel external-checkout rehearsal passed. Annotated tag preflight
-  passed; tagged hosted acceptance is pending.
+  passed. Tagged hosted acceptance passed on `v0.5.3rc1314` (run
+  `49175085883`); the package and preview jobs were skipped under prerelease
+  policy, so this did not publish to PyPI.
 - **LINT-441 hosted acceptance passed (2026-12-12) — Bind missing-return
   connector reviews to current native evidence:** The existing default-REVIEW
   `connector.no_connected_return` candidate now retains and replays its
