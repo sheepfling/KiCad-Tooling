@@ -126,6 +126,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "release_ipcd356",
     }
     assert _owner_imports(copper_region_arcs_path) == {
+        "collections.abc",
         "pathlib",
         "typing",
         "release_fabrication_copper_arcs",
