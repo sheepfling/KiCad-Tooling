@@ -24884,8 +24884,14 @@ acceptance threads while new lint features proceed:
   `power_lint`, and the exact rule marker. Native cases add `native_kicad`,
   `slow`, and `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 - **User guidance:** [Rule guide][lint-463-rule-guide].
-- **Verification:** Pending focused pytest, Docker native fixture, static
-  checks, hosted tag gate, and installed-wheel acceptance.
+- **Verification:** Focused synthetic/parity tests passed (5); exact-version
+  Docker fixture tests passed on KiCad 10.0.0 and 10.0.5 (2); catalog,
+  reachability, marker, and architecture selection passed (395). Ruff lint and
+  formatting, focused strict Pyright (0 errors), Rumdl, `git diff --check`, and
+  annotated-tag scope resolution passed. GitHub prerelease run
+  `49132551968` passed the scoped gate and installed-wheel acceptance against
+  the separate project checkout. Package and preview jobs were skipped under
+  prerelease policy.
 
 ## Completion and release gate
 
