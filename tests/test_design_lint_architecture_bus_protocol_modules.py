@@ -43,6 +43,7 @@ BUS_ANALYSIS_MODULES = (
     "usb_unconnected_data.py",
     "spi_unconnected_data_pins.py",
     "spi_unconnected_clock_pin.py",
+    "spi_unconnected_chip_select.py",
     "serial_unconnected_pins.py",
     "i2c_signal_label.py",
     "i2c_same_net.py",

@@ -259,6 +259,13 @@ _PROTOCOL_NATIVE_CASES = (
         id="spi-unconnected-data-pin",
     ),
     pytest.param(
+        "bus.spi_unconnected_chip_select",
+        "KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES",
+        "tests.test_spi_unconnected_chip_select_native_fixture_lane."
+        "test_native_open_spi_chip_select_fault_and_active_control",
+        id="spi-unconnected-chip-select",
+    ),
+    pytest.param(
         "bus.spi_unconnected_clock_pin",
         "KICAD_RUN_NATIVE_SPI_UNCONNECTED_CLOCK_FIXTURES",
         "tests.test_spi_unconnected_clock_native_fixture_lane."

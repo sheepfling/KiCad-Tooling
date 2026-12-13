@@ -11,6 +11,7 @@ from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .i2c_unconnected_pins import UnconnectedI2cSignalPin
 from .serial_unconnected_pins import UnconnectedSerialFunctionPin
+from .spi_unconnected_chip_select import UnconnectedSpiChipSelectPin
 from .spi_unconnected_clock_pin import UnconnectedSpiClockPin
 from .spi_unconnected_data_pins import UnconnectedSpiDataPin
 from .usb_unconnected_data import UnconnectedUsbDataPin
@@ -22,6 +23,7 @@ UnconnectedInterfaceEvidence: TypeAlias = (
     | UnconnectedUsbDataPin
     | UnconnectedSpiDataPin
     | UnconnectedSpiClockPin
+    | UnconnectedSpiChipSelectPin
     | UnconnectedSerialFunctionPin
 )
 
@@ -104,6 +106,17 @@ def project_unconnected_interface_evidence(
     if isinstance(source, UnconnectedSpiClockPin):
         return CandidateEvidenceProjection(
             rule_id="bus.spi_unconnected_clock_pin",
+            evidence={
+                source.pin: (),
+                "function": (source.function,),
+                "spi_channel": (source.channel,),
+                "active_peer_pins": source.active_peer_pins,
+            },
+        )
+    if isinstance(source, UnconnectedSpiChipSelectPin):
+        source.assert_current()
+        return CandidateEvidenceProjection(
+            rule_id="bus.spi_unconnected_chip_select",
             evidence={
                 source.pin: (),
                 "function": (source.function,),

@@ -5898,31 +5898,42 @@
       "status": "active",
       "maturity": "synthetic_validated",
       "default_mode": "review",
-      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
-      "predicate": "A pin function normalizing to a supported chip-select alias is absent from every exported net.",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, including fitted U/IC identity, complete native pin inventory, exact per-pin net assignments, and same-channel SPI role evidence",
+      "predicate": "For a fitted U/IC reference with a complete native pin inventory, report a recognized unassigned SPI chip-select function only when another recognized clock, data, or chip-select pin on the same component and parsed channel has exactly one net assignment. Non-U/IC references retain the existing bounded unassigned chip-select prompt. DNP components, incomplete IC inventories, entirely open channels, other-channel-only activity, and multiply assigned pins do not produce an IC finding.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
       ],
       "limitations": [
         "Only enumerated chip-select aliases are recognized; a vendor-specific function name can evade detection.",
-        "An unassigned chip-select can be intentional or controlled through circuitry outside the board."
+        "An unassigned chip-select on an active same-channel IC may be intentional or controlled through circuitry outside the board; the prompt does not establish SPI use, firmware behavior, required connectivity, PCB routing, or physical continuity.",
+        "Fitted U/IC candidates require complete pin inventory for the candidate and recognized channel pins. Incomplete inventory is skipped; project-authored SPI requirements remain the way to enforce a required connection."
       ],
       "fault_fixtures": [
-        "tests.test_design_lint_unconnected_interfaces.test_unconnected_i2c_spi_and_usb_c_control_pins_are_distinct_review_rules"
+        "tests.test_spi_unconnected_chip_select.test_open_select_on_active_same_channel_has_peer_and_source_evidence",
+        "tests.test_design_lint_unconnected_interfaces.test_unconnected_i2c_spi_and_usb_c_control_pins_are_distinct_review_rules",
+        "tests.test_spi_unconnected_chip_select_native_fixture_lane.test_native_open_spi_chip_select_fault_and_active_control"
       ],
       "valid_control_fixtures": [
-        "tests.test_design_lint_unconnected_interfaces.test_unconnected_i2c_spi_and_usb_c_control_pins_are_distinct_review_rules"
+        "tests.test_spi_unconnected_chip_select.test_inactive_or_unsupported_shapes_are_quiet",
+        "tests.test_design_lint_unconnected_interfaces.test_unconnected_i2c_spi_and_usb_c_control_pins_are_distinct_review_rules",
+        "tests.test_spi_unconnected_chip_select_native_fixture_lane.test_native_open_spi_chip_select_fault_and_active_control"
       ],
       "metamorphic_status": "covered",
       "metamorphic_fixtures": [
+        "tests.test_spi_unconnected_chip_select.test_candidate_source_is_revalidated_and_ordering_is_stable",
         "tests.test_design_lint_unconnected_interfaces.test_unconnected_protocol_pin_candidates_are_order_stable_and_clear_individually"
       ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES"
+      ],
       "implementation_refs": [
+        "kicad_tooling/hwrepo/spi_unconnected_chip_select.py#unconnected_spi_chip_select_function_pins",
+        "kicad_tooling/hwrepo/design_lint_unconnected_interface_candidate_evidence.py#project_unconnected_interface_evidence",
         "kicad_tooling/hwrepo/bus_signal_roles.py#unconnected_interface_pins",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "interfaces",
-      "implementation_owner": "kicad_tooling/hwrepo/bus_signal_roles.py#unconnected_interface_pins"
+      "implementation_owner": "kicad_tooling/hwrepo/spi_unconnected_chip_select.py#unconnected_spi_chip_select_function_pins"
     },
     {
       "rule_id": "bus.spi_active_low_chip_select_without_pullup",

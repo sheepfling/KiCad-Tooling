@@ -46,6 +46,7 @@ def test_unconnected_i2c_spi_and_usb_c_control_pins_are_distinct_review_rules() 
                 "I2C_SDA": ("U1.1",),
                 "I2C_SCL": ("U1.2",),
                 "SPI_CS": ("U2.1",),
+                "SPI_CLOCK": ("U2.2",),
                 "USB_CC1": ("J1.1",),
                 "USB_CC2": ("J1.2",),
             }
@@ -65,13 +66,14 @@ def test_unconnected_protocol_pin_candidates_are_order_stable_and_clear_individu
             "nets": {
                 **base.nets,
                 "CONTROL_GPIO": ("U1.3",),
-                "SPI_DATA": ("U2.2",),
+                "SPI_DATA": ("U2.3",),
             },
             "pin_functions": {
                 **base.pin_functions,
                 "U1.3": "GPIO",
-                "U2.2": "MISO",
+                "U2.3": "MISO",
             },
+            "component_pin_numbers": {**base.component_pin_numbers, "U2": ("1", "2", "3")},
         }
     )
     target_rules = {

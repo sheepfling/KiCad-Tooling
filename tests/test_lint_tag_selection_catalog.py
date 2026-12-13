@@ -196,6 +196,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_SPI_UNCONNECTED_DATA_FIXTURES",
         ),
         (
+            "bus.spi_unconnected_chip_select",
+            "KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES",
+        ),
+        (
             "bus.spi_unmapped_participant",
             "KICAD_RUN_NATIVE_DIGITAL_PEER_FIXTURES",
         ),

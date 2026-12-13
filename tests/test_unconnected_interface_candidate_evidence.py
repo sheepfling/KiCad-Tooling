@@ -17,6 +17,7 @@ from kicad_tooling.hwrepo.design_lint_unconnected_interface_candidates import (
 )
 from kicad_tooling.hwrepo.i2c_unconnected_pins import UnconnectedI2cSignalPin
 from kicad_tooling.hwrepo.serial_unconnected_pins import UnconnectedSerialFunctionPin
+from kicad_tooling.hwrepo.spi_unconnected_chip_select import UnconnectedSpiChipSelectPin
 from kicad_tooling.hwrepo.spi_unconnected_clock_pin import UnconnectedSpiClockPin
 from kicad_tooling.hwrepo.spi_unconnected_data_pins import UnconnectedSpiDataPin
 from kicad_tooling.hwrepo.usb_unconnected_data import UnconnectedUsbDataPin
@@ -174,4 +175,5 @@ def test_protocol_pin_scanner_returns_candidates_with_their_source_records() -> 
     assert {type(item.source_evidence) for item in report_candidates} == {
         UnconnectedI2cSignalPin,
         UnconnectedInterfacePin,
+        UnconnectedSpiChipSelectPin,
     }

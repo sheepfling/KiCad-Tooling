@@ -24271,6 +24271,55 @@ acceptance threads while new lint features proceed:
   presence, actual reference function, PCB copper, return continuity, or
   manufacturing correctness.
 
+#### LINT-452 — Require same-channel activity for open SPI chip-select review
+
+- **Priority and status:** P2 precision improvement for the existing
+  default-review `bus.spi_unconnected_chip_select` heuristic. The rule ID,
+  default mode, project override, and exact-ignore policy are unchanged.
+- **Gap:** The prior name-only predicate reported every unassigned supported
+  chip-select function, including fitted ICs whose other recognized SPI pins
+  were all open. It did not distinguish a partially connected channel from an
+  unused or placeholder channel.
+- **Predicate:** For a fitted U/IC with an exact complete native pin inventory,
+  review an unassigned supported chip-select pin only when another recognized
+  clock, data, or chip-select function on the same component and parsed channel
+  has exactly one net assignment. DNP, all-open, other-channel-only, ambiguous,
+  multiply assigned, and inventory-incomplete IC cases stay quiet. Existing
+  bounded name-only review remains for non-U/IC references.
+- **Source binding:** Each IC finding retains the normalized native netlist and
+  a canonical digest. Projection rechecks the source and recomputes the exact
+  candidate, including active peer pins, before reporting it.
+- **Fault and controls:** Synthetic cases cover active-channel open select,
+  all-open and cross-channel controls, DNP, incomplete inventory, connected or
+  multiply assigned select, source mutation, ordering, policy modes, and exact
+  ignores. A tooling-owned native schematic fault leaves `NSS` open while
+  `MOSI` is assigned; its control connects both. CLI/MCP parity compares both
+  the fault and all-open control.
+- **Evidence boundary:** Same-component assignments are evidence that a
+  channel may be active, not an authored requirement. An open select may be
+  intentional or externally controlled. This prompt does not establish SPI
+  participation, firmware behavior, a required connection, PCB routing, or
+  physical continuity.
+- **Exact native boundary:** The source-hashed pair is exported repeatedly with
+  pinned KiCad 10.0.0 and 10.0.5 Docker images; the fault must have no ERC
+  errors and produce exactly `U1.1: NSS`, while the connected control stays
+  quiet. The exact selected tests are
+  `tests/test_spi_unconnected_chip_select_native_fixture_lane.py` under
+  `KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES=1`.
+- **Selection:** Synthetic and project-surface cases use the `design_lint`,
+  `interface_lint`, `parity_lint`, and exact rule selectors. Module-size,
+  implementation-owner, native-lane, catalog reachability, and marker
+  architecture checks keep this rule independently selectable.
+- **Verification:** The exact rule-selected regression passed **12 tests**,
+  with two conditional native cases skipped in the portable run; the separate
+  digest-pinned Docker lane passed **2 tests** on KiCad 10.0.0 and 10.0.5.
+  The focused interface/catalog/architecture selection had **206 passes and
+  two skips** plus one unrelated inventory-architecture failure for the
+  existing schematic-geometry duplicate-value test, which is not referenced
+  by an active rule. Host and Windows-targeted strict Pyright reported zero
+  diagnostics; Ruff check/format and `git diff --check` passed. Rumdl was
+  unavailable because the native binary is not installed.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -13,6 +13,8 @@ from .i2c_unconnected_pins import unconnected_i2c_signal_pins
 from .netlist_contract_models import NetlistContract
 from .rs485_unconnected_line_pin import rs485_unconnected_line_pin_candidates
 from .serial_unconnected_pins import unconnected_serial_function_pins
+from .spi_participants import is_spi_ic_reference
+from .spi_unconnected_chip_select import unconnected_spi_chip_select_function_pins
 from .spi_unconnected_clock_pin import unconnected_spi_clock_function_pins
 from .spi_unconnected_data_pins import unconnected_spi_data_function_pins
 from .usb_c_sbu_unconnected_pin import usb_c_sbu_unconnected_pin_candidates
@@ -52,6 +54,14 @@ def unconnected_interface_candidates(observed: NetlistContract) -> tuple[Candida
             )
         )
     for pin in unconnected_interface_pins(observed):
+        reference = pin.pin.rpartition(".")[0]
+        if (
+            pin.protocol == "spi"
+            and is_spi_ic_reference(reference)
+            and any(fitted.casefold() == reference.casefold() for fitted in observed.components)
+        ):
+            # Fitted IC chip-select pins use the channel-aware SPI owner below.
+            continue
         description = unconnected_interface_pin_description(pin)
         found.append(
             UnconnectedInterfaceCandidate.from_source_evidence(
@@ -60,6 +70,20 @@ def unconnected_interface_candidates(observed: NetlistContract) -> tuple[Candida
                 message=(
                     f"This named {description} pin has no net assignment. Review whether it is "
                     "intentionally unused or a connection is missing."
+                ),
+            )
+        )
+    for pin in unconnected_spi_chip_select_function_pins(observed):
+        found.append(
+            UnconnectedInterfaceCandidate.from_source_evidence(
+                source_evidence=pin,
+                subject=f"{pin.pin}: {pin.function}",
+                message=(
+                    f"This native SPI chip-select pin has no net assignment while another "
+                    f"recognized pin on the same fitted IC and channel is assigned "
+                    f"({', '.join(pin.active_peer_pins)}). Review whether the select is "
+                    "intentionally unused or a connection is missing. This evidence does "
+                    "not establish SPI use or PCB routing."
                 ),
             )
         )

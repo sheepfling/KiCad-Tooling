@@ -183,6 +183,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_spi_unconnected_data_pins_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}
         ),
+        "test_spi_unconnected_chip_select_native_fixture_lane.py": frozenset(
+            {"interface_lint", "native_kicad", "slow"}
+        ),
         "test_spi_clock_select_label_mismatch.py": frozenset({"interface_lint"}),
         "test_spi_clock_select_label_mismatch_native_fixture_lane.py": frozenset(
             {"interface_lint", "native_kicad", "slow"}

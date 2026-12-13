@@ -195,6 +195,32 @@ endpoint intent, PCB routing, or continuity. See the
   -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.spi_unconnected_clock_pin")'
 ```
 
+## Review an open SPI chip-select on an active channel
+
+`bus.spi_unconnected_chip_select` reports an unassigned chip-select function
+on a fitted U/IC only when another recognized clock, data, or select pin on the
+same component and parsed SPI channel has exactly one net assignment. The
+candidate and its active-peer pins are bound to the current native netlist.
+Incomplete IC pin inventory, DNP parts, all-open channels, activity on another
+channel, and multiply assigned pins are skipped. Other references keep the
+existing bounded name-only prompt. The default is `review`; project policy can
+promote it to `block`, turn it off, or ignore an exact finding fingerprint.
+This is evidence that one channel has assignments, not proof that the open
+select is required, that firmware uses SPI, or that the path reaches a device.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_spi_unconnected_chip_select.py \
+  -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.spi_unconnected_chip_select")'
+
+KICAD_RUN_NATIVE_SPI_UNCONNECTED_CHIP_SELECT_FIXTURES=1 \
+  .venv/bin/python -I -m pytest tests/test_spi_unconnected_chip_select_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.spi_unconnected_chip_select")'
+```
+
+The native fault leaves `NSS` open while `MOSI` is assigned; the control
+connects both pins. The [fixture note](../tests/fixtures/design_lint/spi-unconnected-chip-select-native/README.md)
+records source hashes, expectations, and digest-pinned KiCad 10.0.0/10.0.5 images.
+
 ## Reconcile findings against a source-bound baseline
 
 Use the [source-bound finding reconciliation guide](DESIGN_LINT_RECONCILIATION.md)
