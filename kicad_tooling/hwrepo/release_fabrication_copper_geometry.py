@@ -236,7 +236,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 raise GerberInputError(
                     f"{path.name}:{line_number} draws without a supported aperture"
                 )
-            if active_net is None:
+            if not isinstance(active_net, str):
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
             aperture_function = aperture.function
             if aperture.shape != "circle" or aperture_function != "Conductor" or current is None:
@@ -257,7 +257,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 CopperPrimitive(
                     identity.layer,
                     identity.layer_index,
-                    cast(str, active_net),
+                    active_net,
                     aperture_function,
                     current,
                     point,
@@ -310,7 +310,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                 raise GerberInputError(
                     f"{path.name}:{line_number} draws without a supported aperture"
                 )
-            if active_net is None:
+            if not isinstance(active_net, str):
                 raise GerberInputError(f"{path.name}:{line_number} has no X2 net attribution")
             aperture_function = aperture.function
             diameter_nm = aperture.width_nm
@@ -327,7 +327,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        cast(str, active_net),
+                        active_net,
                         aperture_function,
                         current,
                         point,
@@ -347,7 +347,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                             aperture,
                             layer=identity.layer,
                             layer_index=identity.layer_index,
-                            net=cast(str, active_net),
+                            net=active_net,
                             center2=point,
                         )
                     )
@@ -362,7 +362,7 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     CopperPrimitive(
                         identity.layer,
                         identity.layer_index,
-                        cast(str, active_net),
+                        active_net,
                         aperture_function,
                         point,
                         point,
