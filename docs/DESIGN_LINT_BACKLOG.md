@@ -1125,6 +1125,22 @@ standalone parity work when it closes a demonstrated feature regression.
   `rc1305` exposed missing tag-scope metadata. Both issues were corrected and
   the `rc1306` selector passed the local scope resolver before push. No
   proprietary project source or evidence is used.
+- **LINT-368 extension verified — Support bounded obround Gerber pad flashes
+  (2026-12-13):** Exact KiCad exports use X2 `O` apertures for oval pads. The
+  parser now accepts unrotated `SMDPad`, `ComponentPad`, and `ViaPad` flashes,
+  bounds cap chords to 250 nm maximum error (252 nm including integer-coordinate
+  rounding), and keeps each region within 512 vertices. Rotated obrounds and
+  non-pad obround flashes remain fail-closed as `REVIEW`. A tooling-owned
+  synthetic board exercises six pads, vertical and horizontal capsule geometry,
+  a localized output-only missing-pad fault, and unchanged D356 reference.
+  Exact KiCad 10.0.0/10.0.5 Docker exports repeat deterministically. The
+  shared native pad-flash lane now runs both rectangular and obround fixtures
+  through the same digest check, intact review, copied-Gerber mutation, and
+  fault-localization path. The exact tag-scoped suite passed 82 tests: 74
+  synthetic and architecture checks plus eight native copper, arc, rectangular,
+  and obround cases across the two pinned versions. Host and Windows-targeted
+  Pyright, Ruff, and Rumdl passed. No proprietary project source or evidence is
+  included.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -20940,7 +20956,7 @@ acceptance threads while new lint features proceed:
   retained Gerbers and D356, rechecks the same hashed outputs during source
   verification, and exposes the same candidate through CLI and MCP. The exact
   geometry subset is positive-polarity X2 metric 4.6, circular pad flashes and
-  unrotated rectangular pad flashes with supported X2 pad functions, straight
+  unrotated rectangular or obround pad flashes with supported X2 pad functions, straight
   circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at
   most 512 vertices, including multiple bounded horizontal or vertical cut-in
@@ -20967,8 +20983,8 @@ acceptance threads while new lint features proceed:
   outside regions compare the swept path with zone boundaries; an unresolved
   chord-error band or exceeded geometry-operation budget remains `REVIEW`.
   Regions with touching, nested, or ambiguously joined holes, multiple
-  contours, or self-intersection, clear polarity, rotated rectangles,
-  rectangular conductor strokes or flashes, and other unsupported apertures,
+  contours, or self-intersection, clear polarity, rotated rectangular or
+  obround apertures, rectangular or obround conductor flashes, and other unsupported apertures,
   incomplete stacks, assembly variants, and partial plated-via spans remain
   `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains

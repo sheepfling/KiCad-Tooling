@@ -198,6 +198,22 @@ def test_arc_polyline_has_exact_endpoints_and_bounded_chords() -> None:
     assert approximation.error2 <= 24
 
 
+def test_arc_polyline_supports_a_coarser_explicit_error_bound() -> None:
+    arc = GerberArc(center2=(0, 0), clockwise=False)
+    precise = arc_polyline((350_000, 0), (-350_000, 0), arc)
+    bounded = arc_polyline(
+        (350_000, 0),
+        (-350_000, 0),
+        arc,
+        max_chord_error2=500,
+    )
+
+    assert bounded.points2[0] == (350_000, 0)
+    assert bounded.points2[-1] == (-350_000, 0)
+    assert len(bounded.points2) < len(precise.points2)
+    assert bounded.error2 == 504
+
+
 def test_full_circle_arc_is_supported_and_returns_to_its_start() -> None:
     start = (10_000_000, 0)
     approximation = arc_polyline(start, start, GerberArc((0, 0), clockwise=False))
@@ -213,6 +229,8 @@ def test_unstable_or_inconsistent_arc_geometry_is_rejected() -> None:
         arc_polyline((1_000, 0), (999, 10), GerberArc((0, 0), True))
     with pytest.raises(GerberInputError, match="2 um stability bound"):
         arc_polyline((100, 0), (100, 0), GerberArc((0, 0), True))
+    with pytest.raises(GerberInputError, match="chord error must be positive"):
+        arc_polyline((0, 0), (10_000, 0), GerberArc((5_000, 0), True), max_chord_error2=0)
 
 
 def test_arc_contact_detects_clear_join_gap_and_uncertain_band() -> None:

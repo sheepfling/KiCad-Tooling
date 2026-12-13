@@ -149,6 +149,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "pathlib",
         "typing",
         "release_fabrication_copper_regions",
+        "release_fabrication_copper_arcs",
     }
     assert _owner_imports(copper_identity_path) == {
         "dataclasses",

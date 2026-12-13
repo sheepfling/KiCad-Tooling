@@ -126,8 +126,8 @@ class NativeFabricationCopperArcReceipt(StrictModel):
     arc_removed_fault: FabricationCopperReview
 
 
-class NativeFabricationCopperRectPadReceipt(StrictModel):
-    """Serialized exact-native control and output-only rectangular-pad fault."""
+class NativeFabricationCopperPadFlashReceipt(StrictModel):
+    """Serialized exact-native control and output-only pad-flash fault."""
 
     schema_version: Literal["1"]
     status: Literal["PASS"]
@@ -143,6 +143,14 @@ class NativeFabricationCopperRectPadReceipt(StrictModel):
     repeatable: Literal[True]
     control: FabricationCopperReview
     missing_pad_fault: FabricationCopperReview
+
+
+class NativeFabricationCopperRectPadReceipt(NativeFabricationCopperPadFlashReceipt):
+    """Serialized exact-native control and output-only rectangular-pad fault."""
+
+
+class NativeFabricationCopperObroundPadReceipt(NativeFabricationCopperPadFlashReceipt):
+    """Serialized exact-native control and output-only obround-pad fault."""
 
 
 class NativeFabricationDrillReceipt(StrictModel):

@@ -225,9 +225,28 @@ def review_fabrication_copper_connectivity(
 
     findings = _unique_findings(findings)
     captured.assert_unchanged()
-    has_rectangular_pad_flashes = any(region.is_pad_flash for region in regions)
+    has_rectangular_pad_flashes = any(
+        region.is_pad_flash and region.pad_flash_shape == "rectangle" for region in regions
+    )
+    has_obround_pad_flashes = any(
+        region.is_pad_flash and region.pad_flash_shape == "obround" for region in regions
+    )
     has_bounded_regions = any(not region.is_pad_flash for region in regions)
-    if has_rectangular_pad_flashes:
+    if has_obround_pad_flashes:
+        if has_rectangular_pad_flashes and has_bounded_regions:
+            scope = (
+                "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes_"
+                "and_bounded_regions"
+            )
+        elif has_rectangular_pad_flashes:
+            scope = "positive_x2_circular_primitives_and_rectangular_and_obround_pad_flashes"
+        elif has_bounded_regions:
+            scope = (
+                "positive_x2_circular_primitives_and_obround_pad_flashes_and_bounded_regions"
+            )
+        else:
+            scope = "positive_x2_circular_primitives_and_obround_pad_flashes"
+    elif has_rectangular_pad_flashes:
         scope = (
             "positive_x2_circular_primitives_and_rectangular_pad_flashes_and_bounded_regions"
             if has_bounded_regions

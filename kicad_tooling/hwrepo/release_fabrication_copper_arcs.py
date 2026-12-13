@@ -15,7 +15,7 @@ from .release_fabrication_copper_regions import (
 )
 
 _ARC_CHORD_ERROR2 = 20
-_ARC_CONTACT_MARGIN2 = 24
+_ARC_COORDINATE_ROUNDING_MARGIN2 = 4
 _ARC_MIN_STABLE_LENGTH2 = 4_000
 _MAX_ARC_SEGMENTS = 8_192
 _MAX_SEGMENT_PAIRS = 1_000_000
@@ -44,8 +44,16 @@ class _ArcChord:
     radius2: int
 
 
-def arc_polyline(start2: Point2, end2: Point2, arc: GerberArc) -> ArcPolyline:
+def arc_polyline(
+    start2: Point2,
+    end2: Point2,
+    arc: GerberArc,
+    *,
+    max_chord_error2: int = _ARC_CHORD_ERROR2,
+) -> ArcPolyline:
     """Approximate a supported arc with bounded chords, rejecting unstable or huge arcs."""
+    if max_chord_error2 <= 0:
+        raise GerberInputError("Gerber arc chord error must be positive")
     center_x, center_y = arc.center2
     start_radius = math.hypot(start2[0] - center_x, start2[1] - center_y)
     end_radius = math.hypot(end2[0] - center_x, end2[1] - center_y)
@@ -68,9 +76,9 @@ def arc_polyline(start2: Point2, end2: Point2, arc: GerberArc) -> ArcPolyline:
     if minimum_arc_length2 < _ARC_MIN_STABLE_LENGTH2:
         raise GerberInputError("Gerber arc is shorter than the supported 2 um stability bound")
 
-    maximum_step = 2 * math.acos(max(-1.0, min(1.0, 1 - _ARC_CHORD_ERROR2 / radius2)))
+    maximum_step = 2 * math.acos(max(-1.0, min(1.0, 1 - max_chord_error2 / radius2)))
     if maximum_step == 0:
-        maximum_step = math.sqrt(8 * _ARC_CHORD_ERROR2 / radius2)
+        maximum_step = math.sqrt(8 * max_chord_error2 / radius2)
     segment_count = max(1, math.ceil(sweep / maximum_step))
     if segment_count > _MAX_ARC_SEGMENTS:
         raise GerberInputError(
@@ -88,7 +96,7 @@ def arc_polyline(start2: Point2, end2: Point2, arc: GerberArc) -> ArcPolyline:
             )
         )
     points.append(end2)
-    return ArcPolyline(tuple(points), _ARC_CONTACT_MARGIN2)
+    return ArcPolyline(tuple(points), max_chord_error2 + _ARC_COORDINATE_ROUNDING_MARGIN2)
 
 
 def arc_bounds(

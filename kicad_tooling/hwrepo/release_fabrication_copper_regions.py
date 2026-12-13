@@ -6,7 +6,7 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from .release_fabrication_copper_region_uncertainty import validate_arc_chord_separation
 
@@ -29,6 +29,7 @@ class CopperRegion:
     holes2: tuple[tuple[Point2, ...], ...] = ()
     boundary_error2: int = 0
     is_pad_flash: bool = False
+    pad_flash_shape: Literal["rectangle", "obround"] | None = None
 
 
 class CircularCopperPath(Protocol):

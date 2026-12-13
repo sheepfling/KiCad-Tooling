@@ -10,9 +10,9 @@ from typing import Literal, cast
 from .release_fabrication_copper_apertures import (
     PAD_APERTURE_FUNCTIONS,
     GerberAperture,
+    pad_flash_region,
     parse_aperture_definition,
-    point_within_rectangular_pad_flash,
-    rectangular_pad_flash_region,
+    point_within_pad_flash_region,
 )
 from .release_fabrication_copper_arcs import (
     GerberArc,
@@ -336,19 +336,21 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
                     )
                 )
             else:
-                if aperture.shape == "rectangle":
+                if aperture.shape in {"rectangle", "obround"}:
                     if aperture_function not in PAD_APERTURE_FUNCTIONS:
                         raise GerberInputError(
-                            f"{path.name}:{line_number} uses unsupported rectangular flash "
+                            f"{path.name}:{line_number} uses unsupported non-circular pad flash "
                             f"function {aperture_function!r}"
                         )
                     regions.append(
-                        rectangular_pad_flash_region(
+                        pad_flash_region(
                             aperture,
                             layer=identity.layer,
                             layer_index=identity.layer_index,
                             net=active_net,
                             center2=point,
+                            path=path,
+                            line_number=line_number,
                         )
                     )
                     current = point
@@ -463,7 +465,7 @@ def point_within_pad_flash(point2: Point2, shape: CopperShape, tolerance2: int) 
         return shape.is_pad_flash and point_within_primitive(
             point2, shape, shape.radius2 + tolerance2
         )
-    return point_within_rectangular_pad_flash(point2, shape, tolerance2)
+    return point_within_pad_flash_region(point2, shape, tolerance2)
 
 
 def validate_plated_terminals(records: tuple[IPCD356Record, ...]) -> tuple[IPCD356Record, ...]:

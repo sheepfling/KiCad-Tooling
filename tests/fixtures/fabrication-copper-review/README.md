@@ -48,6 +48,14 @@ attributes. These minimal Gerber and D356 snapshots exercise the supported
 shape parser; exact native lanes regenerate the board on both pinned versions
 and remove one copied Gerber flash while retaining the source and D356.
 
+The `obround-pad/` outputs come from the synthetic
+`pcb-fabrication-gerber-obround-pad.kicad_pcb` board. KiCad 10.0.5 exports its
+unrotated oval SMD flashes as X2 `O` apertures with `SMDPad` attributes. The
+parser bounds each rounded cap with deterministic chords under a 250 nm maximum
+error and a 512-vertex limit. Exact native lanes regenerate the source on both
+pinned versions, repeat the export, and remove one copied Gerber flash while
+retaining the unchanged source board and D356 reference.
+
 The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source boards on the exact KiCad 10.0.0 and
 10.0.5 images before applying output-only faults. No customer or private board
