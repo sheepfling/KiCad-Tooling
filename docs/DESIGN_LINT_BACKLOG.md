@@ -25198,6 +25198,12 @@ acceptance threads while new lint features proceed:
   fault/control cases on KiCad 10.0.0 and 10.0.5. Ruff, Markdown, mdrepo,
   Linux and Windows Pyright, module-size, and lint-suite architecture checks
   passed. No product-board sources were used.
+- **Hosted acceptance (run `49171157456`; tag `v0.5.3rc1313`):** The scoped
+  prerelease gate passed, including unit checks, Linux and Windows type checks,
+  wheel and sdist rebuilds, installed-wheel inventory/surface/portable checks
+  against the external project and relocated catalogs, and the external
+  playtest. The package and preview jobs were skipped under prerelease policy;
+  this tag did not publish to PyPI.
 
 ## Completion and release gate
 
