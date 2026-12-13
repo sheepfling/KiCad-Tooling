@@ -245,6 +245,7 @@ def scan_candidate_result(
             led_current_map=led_current_map,
             netlist_sha256=inputs.netlist_sha256,
             reviewed_connector_references=reviewed_connector_references,
+            peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
         )
     )
     found.extend(component_result.candidates)

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 291 rules are implemented with synthetic regression coverage.
+The following 292 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 291 active rules.
+The catalog currently contains 292 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -522,6 +522,7 @@ skipped under prerelease policy.
 - `component.unconnected_power_output`
 - `component.unconnected_supply_pin`
 - `component.unconnected_return_pin`
+- `component.unconnected_shield_pin`
 - `component.mosfet_gate_without_peer`
 - `component.mosfet_gate_without_visible_source_bias`
 - `component.mosfet_gate_direct_drive`
@@ -4047,7 +4048,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 291 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 292 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -9285,9 +9286,10 @@ control are documented in the
   unambiguous pin-number inventories and matching `power_out` types for the
   target pin. Emit one review finding when at least one peer pin has no net
   assignment and at least one has exactly one. Recognized supply and return
-  functions remain with their more specific checks; shield-labelled native
-  power outputs remain eligible because no component-level unconnected-shield
-  finding exists. All-open, all-assigned, DNP, incomplete/mismatched,
+  functions remain with their more specific checks. An enabled peer-output
+  finding owns an open shield-labelled output to avoid a duplicate component
+  shield-pin prompt; when the peer rule is off, the component shield heuristic
+  remains available. All-open, all-assigned, DNP, incomplete/mismatched,
   missing-type, and multi-net assignments do not trigger this rule.
 - **Boundary:** The finding asks whether the open output is intentional or
   needs a connection. It does not require common nets across identical
@@ -24382,6 +24384,44 @@ acceptance threads while new lint features proceed:
   digest-pinned Docker fault/control lane passed **2 tests** on KiCad 10.0.0
   and 10.0.5. Ruff check/format, host and Windows-targeted strict Pyright
   (**0 diagnostics** each), and `git diff --check` passed.
+
+#### LINT-454 — Review unassigned component shield pins
+
+- **Priority and status:** P2 default-`REVIEW` heuristic, project-configurable
+  to `block` or `off`, with exact-fingerprint ignores.
+- **Gap:** ERC and existing named supply/return checks do not identify an open
+  component pin labeled `SHIELD`, `CHASSIS`, `EARTH`, `FRAME`, or `FG`. A
+  shield-like name is a useful review clue, but not an independently approved
+  connectivity requirement.
+- **Predicate:** On a fitted non-connector, emit a source-backed candidate
+  when an unassigned native pin has one bounded shield-like function name, a
+  native symbol identity, an electrical type, and a matching pin number in
+  the component inventory. DNP parts, connectors, missing target-pin inventory,
+  missing metadata, and compound or generic labels are skipped. If an enabled
+  peer power-output rule already owns the open pin, suppress this duplicate.
+- **Evidence boundary:** Ask whether the contact is intentionally open or
+  needs a connection. Do not infer a required bond, its destination, a direct
+  versus impedance-controlled path, PCB continuity, off-board wiring, or
+  physical isolation. This is a project-independent heuristic; an explicit
+  reviewed connector/grounding contract remains the authority when a design
+  requirement is known.
+- **Fault and controls:** Minimal synthetic netlist models cover a native open
+  shield, assigned shield control, connectors, DNP, absent or incomplete pin
+  metadata, bounded aliases, compound labels, deterministic fingerprints,
+  policy dispositions, and suppression by the more specific peer-output
+  finding. A separate CLI/MCP parity check exercises open and assigned native
+  netlists.
+- **Exact native boundary:** Source-hashed tooling-owned schematic fault and
+  assigned control are exported twice under digest-pinned KiCad 10.0.0 and
+  10.0.5 Docker images. Neither source contains project-owned board data.
+- **Selection:** The focused unit, parity, and exact native modules use the
+  component and exact-rule markers. The native lane is
+  `KICAD_RUN_NATIVE_COMPONENT_SHIELD_PIN_FIXTURES=1`.
+- **Local verification:** Focused unit, CLI/MCP parity, catalog, marker,
+  selector, and architecture selection passed **366 tests** with 106 deselected.
+  The exact Docker fault/control lane passed **2 tests** on KiCad 10.0.0 and
+  10.0.5. Scoped Pyright reported zero diagnostics; Ruff check/format, Rumdl,
+  and `git diff --check` passed. Hosted acceptance will run from the scoped tag.
 
 ## Completion and release gate
 

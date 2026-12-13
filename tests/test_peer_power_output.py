@@ -152,11 +152,12 @@ def test_named_supply_and_return_outputs_keep_their_specific_findings(
     assert findings[specific_rule].evidence["U2.2"] == ()
 
 
-def test_shield_named_power_output_remains_eligible_without_a_component_shield_rule() -> None:
+def test_shield_named_power_output_uses_peer_finding_without_duplicate_shield_prompt() -> None:
     report = lint_report(peer_power_output_netlist(output_function="SHIELD"))
     findings = {item.rule_id: item for item in report.findings}
 
     assert RULE_ID in findings
+    assert "component.unconnected_shield_pin" not in findings
     assert "component.unconnected_return_pin" not in findings
     assert findings[RULE_ID].evidence["unassigned_pins"] == ("U2.2",)
 

@@ -206,6 +206,10 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "unconnected-named-component-pins/return-fault.kicad_sch",
         "unconnected-named-component-power-control": fixture_root
         / "unconnected-named-component-pins/control.kicad_sch",
+        "unconnected-component-shield-pin-fault": fixture_root
+        / "component-shield-pin-native/fault.kicad_sch",
+        "connected-component-shield-pin-control": fixture_root
+        / "component-shield-pin-native/control.kicad_sch",
         "same-voltage-power-input-split-fault": fixture_root
         / "same-voltage-power-input-split/fault.kicad_sch",
         "same-voltage-power-input-common-control": fixture_root
@@ -393,6 +397,8 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "unconnected-named-component-supply-fault": "f1ab42010ec4d41b3ea971e797a7cdff6c020fdaf86e7aae9e2f94664731d18e",
         "unconnected-named-component-return-fault": "43a421486e1ac8f138269128715a45e47fc1998a266d631c8461ffaaf58f9357",
         "unconnected-named-component-power-control": "65e95e66fe3af0ce5136e5763f10f4b3aec71f658f790db929793a45c1895000",
+        "unconnected-component-shield-pin-fault": "b43d02e989d617c386f60f6209b0910d4497a1233a61a9422064d5df500e5ee5",
+        "connected-component-shield-pin-control": "7caf17a665a5fa0e8fb208516fcc14e2140404a3289b3f8bb9d930904343fc49",
         "same-voltage-power-input-split-fault": "a83fb517ec8c31cd3c90ca31e1ecf117cf7397e273b659e6a928a32e44b21ce3",
         "same-voltage-power-input-common-control": "3b9f69a92e9e46a574c3b4a54ec801995bd82867e24e706400021944deae69a3",
         "repeated-signal-pin-fault": "b03de491d57a86e201815bfbf6912d7c63a8619e8f7592367d53a4da472ef2fe",

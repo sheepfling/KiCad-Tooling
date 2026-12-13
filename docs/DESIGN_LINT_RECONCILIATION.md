@@ -403,9 +403,10 @@ The first rules are:
   mismatched pin inventories, missing electrical-type metadata, ambiguous
   assignments, and recognized named supply/return pins are outside this
   prompt. `PART_ID` and symbol identity are review evidence, not proof of the
-  intended pin connection. Shield-labelled native power outputs remain
-  eligible for review because there is no component-level unconnected-shield
-  rule. It does not establish output function, component operation, current
+  intended pin connection. An enabled peer-output finding owns an open
+  shield-labelled output to avoid a duplicate component shield-pin prompt; if
+  the peer rule is off, the component shield rule can still review it. It does
+  not establish output function, component operation, current
   capacity, PCB copper continuity, off-board wiring, or physical population.
 - `component.peer_signal_output_unconnected` prompts when a fitted non-connector component with an
   comparable peer has an unassigned native `output` pin while the matching pin on another fitted

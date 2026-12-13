@@ -814,7 +814,34 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 291 active rules.
+The catalog currently contains 292 active rules.
+
+### Review unassigned component shield pins
+
+`component.unconnected_shield_pin` adds a configurable `REVIEW` when a fitted
+non-connector component has a native pin function named `SHIELD`, `CHASSIS`,
+`EARTH`, `FRAME`, or `FG` (optionally followed by digits), and the native pin
+inventory confirms the pin is present but unassigned. Missing or compound
+function labels, incomplete pin metadata, DNP components, and connector pins
+are skipped. An active peer power-output finding owns the same open pin to
+avoid duplicate prompts.
+
+This is a reminder to review the intended connection or intentional isolation.
+The label does not determine whether a bond is required, which ground domain it
+should join, or whether a direct connection is appropriate. Netlist evidence
+does not prove PCB copper continuity or off-board connections. The rule
+defaults to `review` and supports project `block`, `off`, and exact-fingerprint
+ignore decisions. Synthetic fault and assigned-control sources are exported
+twice with exact KiCad 10.0.0 and 10.0.5 containers.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_component_unconnected_shield_pin.py \
+  -m 'design_lint and component_lint and design_lint_rule(rule_id="component.unconnected_shield_pin")'
+
+KICAD_RUN_NATIVE_COMPONENT_SHIELD_PIN_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_component_unconnected_shield_pin_native_fixture_lane.py \
+  -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.unconnected_shield_pin")'
+```
 
 ### Review power outputs on return-like labels
 

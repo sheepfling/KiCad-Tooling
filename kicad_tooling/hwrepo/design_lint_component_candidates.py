@@ -22,6 +22,7 @@ from .component_repeated_signal_pins import (
 )
 from .component_return_pins import unconnected_component_return_pins
 from .component_role_models import ComponentRoleMap
+from .component_unconnected_shield_pins import unconnected_component_shield_pins
 from .design_lint_component_bjt_terminals import (
     bjts_with_base_collector_on_same_net,
     bjts_with_base_emitter_on_same_net,
@@ -32,6 +33,7 @@ from .design_lint_component_mosfet_terminals import (
     mosfets_with_gate_drain_on_same_net,
     mosfets_with_gate_source_on_same_net,
 )
+from .design_lint_component_shield_candidate_evidence import ComponentShieldPinCandidate
 from .design_lint_component_transformers import (
     transformer_winding_groups_share_net_candidates,
     transformer_winding_same_net_candidates,
@@ -80,6 +82,7 @@ class ComponentTopologyCandidateInputs:
     led_current_map: LedCurrentMap | None
     netlist_sha256: str | None
     reviewed_connector_references: tuple[str, ...]
+    peer_unconnected_power_output_pins: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,6 +124,7 @@ def component_candidates(
     led_current_map: LedCurrentMap | None = None,
     netlist_sha256: str | None = None,
     reviewed_connector_references: tuple[str, ...] = (),
+    peer_unconnected_power_output_pins: frozenset[str] = frozenset(),
 ) -> tuple[Candidate, ...]:
     """Preserve the keyword-based component candidate interface."""
     return scan_component_candidates(
@@ -132,6 +136,7 @@ def component_candidates(
             led_current_map=led_current_map,
             netlist_sha256=netlist_sha256,
             reviewed_connector_references=reviewed_connector_references,
+            peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
         )
     ).candidates
 
@@ -284,6 +289,23 @@ def scan_component_candidates(
             _unconnected_named_pin_candidate(
                 pin,
                 description="return",
+            )
+        )
+    for pin in unconnected_component_shield_pins(
+        observed,
+        reviewed_connector_references,
+        peer_unconnected_power_output_pins=inputs.peer_unconnected_power_output_pins,
+    ):
+        found.append(
+            ComponentShieldPinCandidate.from_source_evidence(
+                pin,
+                subject=f"{pin.pin}: {pin.function}",
+                message=(
+                    "This component has an unassigned native pin explicitly labelled as a shield, "
+                    "chassis, earth, frame, or FG connection. Review the intended connection or "
+                    "intentional isolation. The label does not establish which domain it should "
+                    "join, whether a bond is required, or what path is acceptable."
+                ),
             )
         )
     found.extend(oscillator_output_path_candidates(observed, oscillator_output_path_map))

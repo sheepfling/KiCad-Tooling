@@ -2547,7 +2547,7 @@
       "limitations": [
         "An open power-output pin may be intentional; matching component identity does not require peer outputs to share a net or prove that an output is used.",
         "Exact-symbol peers need complete equal pin-number inventories and a matching native power_out type. Cross-symbol peers additionally need the same nonempty native PART_ID, matching component values and footprints, and present identical per-pin function text; identical generic placeholders are structural evidence only and do not identify a role. PART_ID is a schematic property and can be wrong; the result remains review-only. DNP peers, incomplete inventories, absent type metadata, mismatched identity data, and ambiguous assignments are outside the predicate.",
-        "The schematic netlist does not prove output function, component operation, current capacity, PCB copper continuity, off-board connections, or physical population. Recognized named supply and return functions remain with their more specific existing findings; shield-labelled power outputs remain eligible because there is no corresponding component-level unconnected-shield rule."
+        "The schematic netlist does not prove output function, component operation, current capacity, PCB copper continuity, off-board connections, or physical population. Recognized named supply and return functions remain with their more specific existing findings. An enabled peer-output finding owns a matching open shield-labelled power-output pin to avoid a duplicate component.unconnected_shield_pin prompt; when the peer rule is off, the component shield rule can still review it."
       ],
       "fault_fixtures": [
         "tests.test_peer_power_output.test_reports_an_open_native_power_output_pin_when_an_exact_peer_is_connected",
@@ -2555,7 +2555,7 @@
         "tests.test_peer_component_pin_identity.test_shared_part_id_aliases_cover_each_typed_peer_rule",
         "tests.test_peer_component_pin_identity.test_shared_part_id_aliases_accept_identical_generic_pin_metadata",
         "tests.test_peer_component_pin_identity.test_shared_part_id_peer_pin_assignment_matches_between_cli_and_mcp",
-        "tests.test_peer_power_output.test_shield_named_power_output_remains_eligible_without_a_component_shield_rule",
+        "tests.test_peer_power_output.test_shield_named_power_output_uses_peer_finding_without_duplicate_shield_prompt",
         "tests.test_peer_power_output.test_peer_power_output_fault_and_control_on_pinned_native_versions",
         "tests.test_design_lint_mcp_parity_peer_pins.test_peer_power_output_unconnected_lint_cli_mcp_parity"
       ],
@@ -4656,6 +4656,53 @@
       "implementation_owner": "kicad_tooling/hwrepo/component_return_pins.py#unconnected_component_return_pins",
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_COMPONENT_NAMED_RETURN_PIN_FIXTURES"
+      ]
+    },
+    {
+      "rule_id": "component.unconnected_shield_pin",
+      "title": "Named component shield pin is unassigned",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "A fitted non-connector component has an unassigned native pin whose exact function is shield, chassis, earth, frame, or FG with an optional numeric suffix. The component symbol, native electrical type, and corresponding pin number in the component pin inventory must all be present.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 digest-pinned synthetic fixture lanes"
+      ],
+      "limitations": [
+        "This is a REVIEW prompt. A shield-like label does not establish whether the pin must be connected, what domain it should join, or whether a bond should be direct or impedance-controlled.",
+        "Only exact bounded function labels recognized by connector_identity.is_shield_function are included. Compound, generic, missing, or incomplete native metadata is skipped.",
+        "A native no-connect marker remains unassigned and is still reviewable. DNP components and connector references are excluded; peer power-output findings own their matching open pins when that rule is active.",
+        "The netlist does not prove PCB copper continuity, off-board wiring, physical isolation, or acceptable shield-return paths."
+      ],
+      "fault_fixtures": [
+        "tests.test_component_unconnected_shield_pin.test_open_native_shield_function_is_a_review_with_exact_evidence",
+        "tests.test_component_unconnected_shield_pin.test_bounded_shield_function_aliases_are_reviewed",
+        "tests.test_design_lint_mcp_parity_unconnected_shield_pin.test_component_shield_pin_review_cli_mcp_parity",
+        "tests.test_component_unconnected_shield_pin_native_fixture_lane.test_native_component_shield_pin_fault_and_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_component_unconnected_shield_pin.test_assigned_or_ambiguous_cases_do_not_emit_the_shield_rule",
+        "tests.test_design_lint_mcp_parity_unconnected_shield_pin.test_component_shield_pin_review_cli_mcp_parity",
+        "tests.test_component_unconnected_shield_pin_native_fixture_lane.test_native_component_shield_pin_fault_and_control_are_repeatable"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_component_unconnected_shield_pin.test_candidate_order_and_fingerprint_are_mapping_order_stable",
+        "tests.test_component_unconnected_shield_pin.test_peer_power_output_rule_owns_duplicate_open_shield_pin",
+        "tests.test_component_unconnected_shield_pin.test_shield_rule_remains_available_when_peer_power_output_rule_is_off"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/component_unconnected_shield_pins.py#unconnected_component_shield_pins",
+        "kicad_tooling/hwrepo/design_lint_component_shield_candidate_evidence.py#ComponentShieldPinCandidate",
+        "kicad_tooling/hwrepo/design_lint_component_shield_candidate_evidence.py#project_component_shield_pin_evidence",
+        "kicad_tooling/hwrepo/design_lint_component_candidates.py#scan_component_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#scan_candidate_result"
+      ],
+      "theme": "components",
+      "implementation_owner": "kicad_tooling/hwrepo/component_unconnected_shield_pins.py#unconnected_component_shield_pins",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_COMPONENT_SHIELD_PIN_FIXTURES"
       ]
     },
     {

@@ -59,6 +59,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_TWO_PIN_COMPONENT_FIXTURES",
         ),
         (
+            "component.unconnected_shield_pin",
+            "KICAD_RUN_NATIVE_COMPONENT_SHIELD_PIN_FIXTURES",
+        ),
+        (
             "component.transformer_winding_same_net",
             "KICAD_RUN_NATIVE_TRANSFORMER_WINDING_FIXTURES",
         ),

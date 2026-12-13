@@ -5,6 +5,9 @@ from __future__ import annotations
 COMPONENT_LINT_TEST_MODULES = frozenset(
     {
         "tests/test_component_unconnected_power_output.py",
+        "tests/test_component_unconnected_shield_pin.py",
+        "tests/test_component_unconnected_shield_pin_native_fixture_lane.py",
+        "tests/test_design_lint_mcp_parity_unconnected_shield_pin.py",
         "tests/test_verify_component_unconnected_power_output.py",
         "tests/test_verify_component_unconnected_supply_pin.py",
         "tests/test_verify_power_pin_net_role_conflict.py",
