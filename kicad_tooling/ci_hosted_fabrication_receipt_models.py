@@ -115,9 +115,9 @@ class NativeFabricationCopperArcReceipt(StrictModel):
     fixture_sha256: Digest
     kicad_version: NonEmptyText
     image: NonEmptyText
-    native_artifacts_sha256: ArtifactDigestInventory
+    native_artifacts_sha256: ArtifactDigests
     reference_d356_sha256: Digest
-    source_gerber_sha256: ArtifactDigestInventory
+    source_gerber_sha256: ArtifactDigests
     mutated_gerber_sha256: Digest
     source_unchanged: Literal[True]
     repeatable: Literal[True]
