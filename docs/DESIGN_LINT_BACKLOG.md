@@ -1144,6 +1144,12 @@ standalone parity work when it closes a demonstrated feature regression.
   architecture slice, host and Windows-targeted Pyright, Ruff, Rumdl, and tag
   scope preflight passed again. No proprietary project source or evidence is
   included.
+  **Hosted verification:** The corrected annotated tag `v0.5.3rc1308` passed
+  GitHub Actions run `49153989508` in 9m57s. The scoped unit stage took 100.728s;
+  host Pyright and Windows-targeted Pyright took 187.806s and 183.602s. Wheel,
+  sdist, isolated install, and installed-wheel checks against the separate public
+  project checkout all passed. The workflow's separate prerelease package and
+  preview jobs were skipped by policy.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
