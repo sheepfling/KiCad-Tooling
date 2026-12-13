@@ -1117,7 +1117,14 @@ standalone parity work when it closes a demonstrated feature regression.
   mutation; the exact 10.0.0/10.0.5 Docker lanes regenerate, repeat-hash, and
   verify both intact and faulted exports. The focused tagged slice passed 69
   tests, including both versions of the rectangle and shared arc lanes.
-  No proprietary project source or evidence is used.
+  **Hosted verification:** The annotated tag `v0.5.3rc1306` passed GitHub
+  Actions run `49147731165`, including scope resolution, native fault/control
+  fixtures, the scoped package gate, and installed-wheel verification against
+  the separate public project checkout; prerelease package and preview jobs
+  were skipped by policy. The earlier `rc1304` exposed redundant type casts;
+  `rc1305` exposed missing tag-scope metadata. Both issues were corrected and
+  the `rc1306` selector passed the local scope resolver before push. No
+  proprietary project source or evidence is used.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
@@ -24049,8 +24056,13 @@ acceptance threads while new lint features proceed:
   change an electrical predicate, project requirement, or blocking policy.
 - **Observed cost:** The hosted `v0.5.3rc1251` acceptance run passed, but its
   package-wide Pyright stage took 196.843 seconds for a change scoped to one
-  serial review adapter. This provides a concrete baseline for subsequent
-  focused-run measurements.
+  serial review adapter. On the focused `release_lint` run for
+  `v0.5.3rc1306`, host Pyright took 290.214 seconds and Windows-targeted
+  Pyright took 298.129 seconds; the entire gate took about 14 minutes 43
+  seconds. That gate selected the release-lint tests, including its native
+  fixtures, but the release area still resolved to package-wide type checks.
+  This measured cost keeps focused release-area typing on the CI improvement
+  backlog while preserving full acceptance as a separate boundary.
 - **Change:** Annotated rule tags now derive Pyright targets from the active
   rule's catalogued implementation references and owner. Supported theme tags
   collect active implementations owned by that theme. Shared CI/scope modules
