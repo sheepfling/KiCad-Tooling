@@ -24734,7 +24734,11 @@ acceptance threads while new lint features proceed:
   and version smoke checks passed. The digest-pinned native fault/control cases
   passed on KiCad 10.0.0 and 10.0.5. No separate external project checkout was
   configured. No project-specific source or cohort fixture was used.
-- **Hosted verification:** Pending.
+- **Hosted verification (run `49118838867`, commit `779e73b`):** The
+  prerelease lint job passed tag-scope resolution and the scoped package
+  driver, including the native fault/control fixtures and installed-wheel
+  rehearsal against the pinned public template checkout and its relocated
+  copy. Package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
