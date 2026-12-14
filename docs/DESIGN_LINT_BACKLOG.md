@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 317 rules are implemented with synthetic regression coverage.
+The following 319 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 317 active rules.
+The catalog currently contains 319 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -482,8 +482,10 @@ skipped under prerelease policy.
 - `connector.generic_peer_power_input_all_open`
 - `connector.generic_peer_power_input_all_open_unanchored`
 - `connector.generic_peer_power_input_open_outlier`
+- `connector.generic_peer_power_input_open_outlier_unanchored`
 - `connector.generic_peer_power_output_all_open`
 - `connector.generic_peer_power_output_open_outlier`
+- `connector.generic_peer_power_output_open_outlier_unanchored`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
 - `connector.peer_power_output_open_assignment`
@@ -4285,7 +4287,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 317 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 319 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26476,6 +26478,44 @@ acceptance threads while new lint features proceed:
   `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier_unanchored")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
+## LINT-493 — Carry unanchored generic power-output review through project gates
+
+- **Priority and status:** P1 policy and release-gate coverage for the
+  default-off connector.generic_peer_power_output_open_outlier_unanchored
+  heuristic. The predicate and catalog default remain unchanged.
+- **Gap:** LINT-492 established the direct synthetic predicate, CLI/MCP parity,
+  deterministic evidence, and exact-version native export boundary, but did
+  not prove that the candidate and its project policy are preserved by both
+  verify and check_all.
+- **Change:** A tooling-owned four-peer exact-PART_ID fixture assigns the
+  generic native power-output pin to VBUS on J1-J3 and leaves J4 open, with no
+  common-net anchor. Its valid control assigns all four peers. Both project
+  gates retain UNDECLARED connector coverage because the fixture authors no
+  connector pinout or connectivity requirement.
+- **Policy coverage:** The project-gate tests cover catalog default-off,
+  project review, block, off, and an exact-fingerprint ignore through verify
+  and check_all. The off result retains its RULE_OFF evidence, the ignore
+  matches the same finding fingerprint, and the authored-coverage gap remains
+  separate from each heuristic disposition.
+- **Boundary:** This adds no detector and does not claim a connection is
+  required. It verifies policy and report propagation using synthetic native
+  netlist evidence; the unchanged digest-pinned KiCad 10.0.0/10.0.5 fixture
+  lane remains the native compatibility check. No private project source is
+  used.
+- **Selection:** Run
+  tests/test_verify_connector_generic_power_output_open_outlier_unanchored.py
+  with design_lint, connector_lint, power_lint, and the exact
+  connector.generic_peer_power_output_open_outlier_unanchored selector.
+- **Verification:** The rule-focused acceptance selection passed 91 tests with
+  8,990 unrelated cases deselected. The catalog plus synthetic reachability
+  slice passed 334 tests; selector, marker, and tag-selection architecture
+  passed 131 tests. The digest-pinned Docker lane passed 3 tests across KiCad
+  10.0.0 and 10.0.5. Ruff, both Alphus architecture profiles, Markdown,
+  `mdrepo`, scoped Pyright, and Windows type checks passed. The package
+  acceptance built the wheel and source distribution, installed the wheel in a
+  fresh environment, and verified it against the separate public template
+  checkout. Hosted annotated-tag acceptance is the remaining completion check.
 
 ## Completion and release gate
 

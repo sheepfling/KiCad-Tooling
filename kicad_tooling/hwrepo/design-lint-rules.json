@@ -3210,10 +3210,12 @@
       "fault_fixtures": [
         "tests.test_connector_generic_power_output_open_outlier_unanchored.test_partial_open_unanchored_power_output_peers_emit_default_off_review_cue",
         "tests.test_design_lint_mcp_parity_connector_generic_power_output_open_outlier_unanchored.test_unanchored_partial_open_power_output_matches_between_cli_and_mcp",
+        "tests.test_verify_connector_generic_power_output_open_outlier_unanchored.test_unanchored_peer_open_is_visible_through_project_gates",
         "tests.test_connector_generic_power_output_open_outlier_unanchored_native.test_native_unanchored_generic_power_output_open_outlier_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_generic_power_output_open_outlier_unanchored.test_unanchored_partial_open_output_peer_controls_are_quiet",
+        "tests.test_verify_connector_generic_power_output_open_outlier_unanchored.test_unanchored_peer_open_is_visible_through_project_gates",
         "tests.test_connector_generic_power_output_open_outlier_unanchored_native.test_native_unanchored_generic_power_output_open_outlier_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [

@@ -29,6 +29,9 @@ from tests.connector_footprint_peer_support import (
 from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
+from tests.design_lint_fixtures.connector_peer_pin_all_open import (
+    generic_partial_open_part_id_peer_netlist,
+)
 from tests.verify_design_lint_support import (
     clear_connectivity_expectations,
     connector_lint_policy,
@@ -50,6 +53,7 @@ PeerPowerPinScenario = Literal[
     "connector-named-divergence",
     "connector-named-output-divergence",
     "connector-named-output-open",
+    "connector-generic-output-open-outlier-unanchored",
 ]
 
 
@@ -118,6 +122,12 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             target_functions=("BIAS_OUT", "BIAS_OUT"),
             target_types=("power_out", "power_out"),
         )
+    elif scenario == "connector-generic-output-open-outlier-unanchored":
+        return generic_partial_open_part_id_peer_netlist(
+            assigned_references=("J1", "J2", "J3") if fault else ("J1", "J2", "J3", "J4"),
+            target_pin_type="power_out",
+            anchor_nets=(),
+        )
     else:
         raise ValueError(f"unsupported peer power-pin scenario: {scenario}")
     return builder(assignments=assignments)
@@ -167,7 +177,7 @@ def verify_peer_power_pin_evidence(
     scenario: PeerPowerPinScenario,
     fault: bool,
 ):
-    """Run native-depth verify with deterministic peer power-input evidence."""
+    """Run native-depth verify with deterministic peer power-pin evidence."""
 
     def run_native(project_root: Path, request: NativeProjectCheckRequest) -> CheckAllSummary:
         return synthetic_peer_power_pin_native(
@@ -196,7 +206,7 @@ def check_ci_with_peer_power_pin_evidence(
     scenario: PeerPowerPinScenario,
     fault: bool,
 ):
-    """Run check-all with deterministic peer power-input native evidence."""
+    """Run check-all with deterministic peer power-pin native evidence."""
     with patch(
         "kicad_tooling.hwrepo.native_project_check.validate_project",
         side_effect=lambda project_root, request: _synthetic_peer_power_pin_validation(

@@ -9,6 +9,7 @@ import tests.component_peer_pin_support as _component_peer_pin_support
 import tests.component_peer_power_input_support as _component_peer_power_input_support
 import tests.design_lint_fixtures as _tests_design_lint_fixtures
 import tests.design_lint_fixtures.can_line_named_rail as _can_line_named_rail_fixtures
+import tests.design_lint_fixtures.catalog_reachability_generic_peer_power as _generic_peer_power
 import tests.design_lint_fixtures.component_peer_pin_all_open as _component_peer_pin_all_open
 import tests.design_lint_fixtures.component_return_domains as _component_return_domains
 import tests.design_lint_fixtures.connector_mapped_supply_return_net as _mapped_supply_return_net
@@ -120,6 +121,7 @@ def reachable_active_rule_ids() -> set[str]:
         _tests_design_lint_fixtures.observed(),
         _tests_design_lint_fixtures.generic_connector_power_input_netlist(),
         _tests_design_lint_fixtures.generic_connector_power_output_netlist(),
+        *_generic_peer_power.generic_peer_power_netlists(),
         _tests_design_lint_fixtures.connector_capacitor_only_netlist(),
         _power_input_paths.source_path_netlist(wrong_rail=True),
         _component_peer_pin_all_open.generic_component_peer_netlist(),

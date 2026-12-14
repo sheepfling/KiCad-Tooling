@@ -62,6 +62,14 @@ POWER_RULE_NODE_CASES = (
         "tests/test_design_lint_mcp_parity_connector_generic_power_output_open_outlier_unanchored.py::test_unanchored_partial_open_power_output_matches_between_cli_and_mcp",
     ),
     (
+        "connector.generic_peer_power_output_open_outlier_unanchored",
+        "tests/test_verify_connector_generic_power_output_open_outlier_unanchored.py::test_unanchored_peer_open_is_visible_through_project_gates[fault-verify]",
+    ),
+    (
+        "connector.generic_peer_power_output_open_outlier_unanchored",
+        "tests/test_verify_connector_generic_power_output_open_outlier_unanchored.py::test_project_policy_controls_unanchored_peer_open_at_both_gates[catalog-default-off-verify]",
+    ),
+    (
         "net.numbered_power_rails",
         "tests/test_design_lint_numbered_power_rails.py::test_numbered_negative_voltage_rail_names_need_review",
     ),
