@@ -16956,7 +16956,9 @@ control are documented in the
   map were quiet. Both exact-version tests passed. Catalog maturity remains
   `synthetic_validated`, and the rules remain default `REVIEW`: this confirms
   native source evidence for the synthetic scenario, not real-board applicability
-  or reviewer value.
+  or reviewer value. The tagged acceptance passed on `v0.5.3rc1348` (GitHub
+  Actions run `49414844485`); the general package and preview jobs were skipped
+  under prerelease policy. No package was published.
 
 #### LINT-034 — External-interface protection coverage contract
 
