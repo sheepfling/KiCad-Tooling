@@ -15,4 +15,8 @@ CONNECTOR_UNANCHORED_RULE_NODE_CASES = (
         "connector.generic_peer_pin_all_open_unanchored",
         "tests/test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py::test_unanchored_peer_fault_and_control_repeat",
     ),
+    (
+        "connector.footprint_peer_pin_unanchored_open_outlier",
+        "tests/test_verify_connector_footprint_peer_unanchored_open.py::test_unanchored_peer_open_is_visible_through_project_gates[fault-verify]",
+    ),
 )

@@ -877,6 +877,7 @@ KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES=1 .venv/bin/python -I -m
 ```sh
 .venv/bin/python -I -m pytest tests/test_connector_footprint_peer_unanchored_open.py \
   tests/test_connector_footprint_peer_unanchored_open_parity.py \
+  tests/test_verify_connector_footprint_peer_unanchored_open.py \
   -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \

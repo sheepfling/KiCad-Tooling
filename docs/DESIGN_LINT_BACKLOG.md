@@ -25385,6 +25385,39 @@ acceptance threads while new lint features proceed:
   its legacy ceilings were removed. The parity fixture explicitly turns off only those four
   unrelated property checks while it compares the mapped LED paths.
 
+#### LINT-471 — Carry unanchored connector policy through project gates
+
+- **Priority and status:** P1 project-gate and configuration regression for
+  `connector.footprint_peer_pin_unanchored_open_outlier`; the predicate and
+  default-off policy remain unchanged.
+- **Gap:** Synthetic, CLI/MCP, and exact-version native tests cover the
+  heuristic directly, but no project-gate regression proves its finding and
+  policy decisions survive `verify` and `check_all`.
+- **Change:** Tooling-owned connector-alias fault and common-anchor control
+  cases now pass through both gates without authored connectivity
+  expectations. Tests cover project `review`, `block`, and `off`, catalog
+  default-off, and an exact-fingerprint ignore. `UNDECLARED` connector
+  coverage remains visible; off preserves the finding as `RULE_OFF`, block
+  preserves its fingerprint, and an exact ignore marks only that fingerprint
+  `IGNORED`. Synthetic netlist XML uses KiCad's child-element footprint form
+  so alias grouping exercises the expected native evidence shape.
+- **Boundary:** This is gate and policy coverage, not a new electrical
+  detector. The heuristic does not infer that connector peers must be commoned
+  or that any open contact is defective. An approved connector or grounding
+  contract remains the source of required connectivity; schematic assignments
+  do not prove PCB copper continuity.
+- **Selection:** Run
+  `KICAD_TEMPLATE_ROOT=<public-template-checkout> .venv/bin/python -I -m pytest
+  tests/test_verify_connector_footprint_peer_unanchored_open.py -m
+  'design_lint and connector_lint and
+  design_lint_rule(rule_id="connector.footprint_peer_pin_unanchored_open_outlier")'`.
+- **Verification:** The focused `verify`/`check_all` policy and control
+  selection passed **12 tests**; architecture and catalog-selector checks
+  passed **10 tests**. Exact-version native fault/control passed **2 tests** on
+  KiCad 10.0.0 and 10.0.5; that lane validates the unchanged underlying
+  heuristic on synthetic schematics. Ruff check/format, Rumdl, catalog JSON
+  parsing, and `git diff --check` passed.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

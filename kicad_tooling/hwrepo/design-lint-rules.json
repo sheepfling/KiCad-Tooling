@@ -943,11 +943,13 @@
       "fault_fixtures": [
         "tests.test_connector_footprint_peer_unanchored_open.test_unanchored_partial_generic_open_peer_is_opt_in_review",
         "tests.test_connector_footprint_peer_unanchored_open_parity.test_unanchored_open_rule_matches_cli_and_mcp",
+        "tests.test_verify_connector_footprint_peer_unanchored_open.test_unanchored_peer_open_is_visible_through_project_gates",
         "tests.test_connector_peer_unanchored_assignments.test_native_unanchored_alias_fault_and_common_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_peer_unanchored_open.test_unanchored_open_candidate_skips_valid_or_ambiguous_controls",
         "tests.test_connector_footprint_peer_unanchored_open_parity.test_unanchored_open_rule_matches_cli_and_mcp",
+        "tests.test_verify_connector_footprint_peer_unanchored_open.test_unanchored_peer_open_is_visible_through_project_gates",
         "tests.test_connector_peer_unanchored_assignments.test_native_unanchored_alias_fault_and_common_control_repeat"
       ],
       "metamorphic_fixtures": [
