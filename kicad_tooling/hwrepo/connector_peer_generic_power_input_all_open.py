@@ -12,13 +12,11 @@ from .connector_comparison_scope_types import (
     connector_comparison_scopes_by_reference,
 )
 from .connector_identity import pin_function_is_generic
-from .connector_peer_generic_power_input_anchors import (
-    connector_generic_power_input_shared_anchors,
-)
 from .connector_peer_pin_scan import (
     ConnectorPartIdPeerPinGroup,
     scan_connector_part_id_peer_pins,
 )
+from .connector_peer_power_open_outlier_support import connector_peer_power_shared_anchors
 from .connector_peer_source_candidate import (
     ConnectorPeerCandidateFields,
     ConnectorPeerSourceCandidate,
@@ -109,10 +107,7 @@ class ConnectorGenericPowerInputAllOpenEvidence:
             raise ValueError(
                 "Generic power-input evidence must match a current all-open peer group"
             )
-        expected_anchors = connector_generic_power_input_shared_anchors(
-            scan.pin_groups,
-            self.group,
-        )
+        expected_anchors = connector_peer_power_shared_anchors(scan.pin_groups, self.group)
         if not expected_anchors or self.shared_anchors != expected_anchors:
             raise ValueError("Generic power-input evidence must retain its current shared anchor")
 
@@ -150,7 +145,7 @@ def connector_generic_power_input_all_open_candidates(
             or any(group.assignments.values())
         ):
             continue
-        anchors = connector_generic_power_input_shared_anchors(scan.pin_groups, group)
+        anchors = connector_peer_power_shared_anchors(scan.pin_groups, group)
         if not anchors:
             continue
         evidence = ConnectorGenericPowerInputAllOpenEvidence(

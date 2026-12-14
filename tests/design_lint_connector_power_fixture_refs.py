@@ -1,8 +1,8 @@
-"""Fault, control, and metamorphic selectors for generic power-input peers."""
+"""Fault, control, and metamorphic selectors for connector power peers."""
 
 from types import MappingProxyType
 
-CONNECTOR_POWER_INPUT_FIXTURE_REFS = MappingProxyType(
+CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
     {
         "connector.generic_peer_power_input_all_open": MappingProxyType(
             {
@@ -76,6 +76,44 @@ CONNECTOR_POWER_INPUT_FIXTURE_REFS = MappingProxyType(
                     (
                         "tests.test_design_lint_determinism_connector_generic_power_input_open_outlier."
                         "test_generic_power_input_open_outlier_fault_and_control_are_hashseed_stable"
+                    ),
+                ),
+            }
+        ),
+        "connector.generic_peer_power_output_open_outlier": MappingProxyType(
+            {
+                "fault_fixtures": (
+                    (
+                        "tests.test_connector_generic_power_output_open_outlier."
+                        "test_partial_open_generic_power_output_peers_emit_default_off_review_cue"
+                    ),
+                    (
+                        "tests.test_design_lint_mcp_parity_connector_generic_power_output_open_outlier."
+                        "test_generic_power_output_open_outlier_matches_between_cli_and_mcp"
+                    ),
+                    (
+                        "tests.test_connector_generic_power_output_open_outlier_native."
+                        "test_native_generic_power_output_open_outlier_fault_and_control_repeat"
+                    ),
+                ),
+                "valid_control_fixtures": (
+                    (
+                        "tests.test_connector_generic_power_output_open_outlier."
+                        "test_partial_open_rule_rejects_incomplete_or_ambiguous_peer_evidence"
+                    ),
+                    (
+                        "tests.test_connector_generic_power_output_open_outlier_native."
+                        "test_native_generic_power_output_open_outlier_fault_and_control_repeat"
+                    ),
+                ),
+                "metamorphic_fixtures": (
+                    (
+                        "tests.test_connector_generic_power_output_open_outlier."
+                        "test_candidate_evidence_is_stable_under_mapping_order"
+                    ),
+                    (
+                        "tests.test_design_lint_determinism_connector_generic_power_output_open_outlier."
+                        "test_generic_power_output_open_outlier_fault_and_control_are_hashseed_stable"
                     ),
                 ),
             }

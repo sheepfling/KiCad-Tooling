@@ -8,15 +8,16 @@ from typing import ClassVar
 
 from .connector_comparison_scope_types import (
     ConnectorComparisonScopes,
-    connector_comparison_scopes_by_reference,
 )
 from .connector_identity import pin_function_is_generic
-from .connector_peer_generic_power_input_anchors import (
-    connector_generic_power_input_shared_anchors,
-)
 from .connector_peer_pin_scan import (
     ConnectorPartIdPeerPinGroup,
     scan_connector_part_id_peer_pins,
+)
+from .connector_peer_power_open_outlier_support import (
+    GenericPowerPeerOpenOutlierEvidence,
+    connector_peer_power_shared_anchors,
+    partial_open_peer_assignment_state,
 )
 from .connector_peer_source_candidate import (
     ConnectorPeerCandidateFields,
@@ -30,25 +31,11 @@ from .netlist_contract_models import NetlistContract
 RULE_ID: DesignLintRuleId = "connector.generic_peer_power_input_open_outlier"
 
 
-def _assignment_state(
-    group: ConnectorPartIdPeerPinGroup,
-) -> tuple[str, tuple[str, ...], tuple[str, ...]] | None:
-    """Accept open peers and a single exact net shared by all assigned peers."""
-    if any(len(nets) > 1 for nets in group.assignments.values()):
-        return None
-    assigned = tuple(pin for pin, nets in group.assignments.items() if len(nets) == 1)
-    opened = tuple(pin for pin, nets in group.assignments.items() if not nets)
-    nets = {group.assignments[pin][0] for pin in assigned}
-    if not assigned or not opened or len(nets) != 1:
-        return None
-    return next(iter(nets)), assigned, opened
-
-
 def _candidate_fields(
     source_evidence: ConnectorGenericPowerInputOpenOutlierEvidence,
 ) -> tuple[str, str, dict[str, tuple[str, ...]]]:
     group = source_evidence.group
-    assignment_state = _assignment_state(group)
+    assignment_state = partial_open_peer_assignment_state(group)
     if assignment_state is None:
         raise ValueError("Generic power-input evidence requires one assigned net and open peers")
     assigned_net, assigned_pins, open_pins = assignment_state
@@ -87,49 +74,16 @@ def _candidate_fields(
 
 
 @dataclass(frozen=True, slots=True)
-class ConnectorGenericPowerInputOpenOutlierEvidence:
+class ConnectorGenericPowerInputOpenOutlierEvidence(GenericPowerPeerOpenOutlierEvidence):
     """Current source projection for one mixed-open generic power-input peer pin."""
 
+    pin_electrical_type: ClassVar[str] = "power_in"
+    role_name: ClassVar[str] = "power-input"
     observed: NetlistContract
     declared_references: tuple[str, ...]
     peer_assignment_groups: ConnectorComparisonScopes | None
     group: ConnectorPartIdPeerPinGroup
     shared_anchors: tuple[ConnectorSharedAnchor, ...]
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "declared_references", tuple(self.declared_references))
-        if self.peer_assignment_groups is not None:
-            object.__setattr__(
-                self,
-                "peer_assignment_groups",
-                connector_comparison_scopes_by_reference(self.peer_assignment_groups),
-            )
-        self.validate_current_source()
-
-    def validate_current_source(self) -> None:
-        scan = scan_connector_part_id_peer_pins(
-            self.observed,
-            self.declared_references,
-            self.peer_assignment_groups,
-        )
-        current = tuple(group for group in scan.pin_groups if group == self.group)
-        if (
-            len(current) != 1
-            or self.group.pin_electrical_type.strip().casefold() != "power_in"
-            or not pin_function_is_generic(self.group.pin_function)
-            or len({symbol.casefold() for symbol in self.group.symbols}) < 2
-            or len(self.group.assignments) < 2
-            or _assignment_state(self.group) is None
-        ):
-            raise ValueError(
-                "Generic power-input evidence must match a current mixed-open peer group"
-            )
-        expected_anchors = connector_generic_power_input_shared_anchors(
-            scan.pin_groups,
-            self.group,
-        )
-        if not expected_anchors or self.shared_anchors != expected_anchors:
-            raise ValueError("Generic power-input evidence must retain its current shared anchor")
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,10 +116,10 @@ def connector_generic_power_input_open_outlier_candidates(
         if (
             group.pin_electrical_type.strip().casefold() != "power_in"
             or not pin_function_is_generic(group.pin_function)
-            or _assignment_state(group) is None
+            or partial_open_peer_assignment_state(group) is None
         ):
             continue
-        anchors = connector_generic_power_input_shared_anchors(scan.pin_groups, group)
+        anchors = connector_peer_power_shared_anchors(scan.pin_groups, group)
         if not anchors:
             continue
         evidence = ConnectorGenericPowerInputOpenOutlierEvidence(

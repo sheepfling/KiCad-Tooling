@@ -86,6 +86,35 @@ def generic_power_input_peer_open_outlier_report(*, connect_all_targets: bool) -
     return report.model_dump(mode="json")
 
 
+def generic_power_output_peer_open_outlier_report(*, connect_all_targets: bool) -> JsonObject:
+    """Serialize a partially open generic power-output peer fault or control."""
+    assigned_references = ("J1", "J2", "J3", "J4") if connect_all_targets else ("J1", "J2", "J3")
+    observed = generic_partial_open_part_id_peer_netlist(
+        assigned_references=assigned_references,
+        target_pin_type="power_out",
+    )
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = evaluate(
+        "synthetic-connector-generic-power-output-open-outlier",
+        coach(observed, netlist_sha256),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.generic_peer_power_output_open_outlier",
+                    mode="review",
+                    reason="Hash-seed fixture opts into generic power-output peer review",
+                ),
+                DesignLintRuleOverride(
+                    rule_id="connector.unconnected_power_output",
+                    mode="off",
+                    reason="Hash-seed fixture isolates the grouped peer cue",
+                ),
+            )
+        ),
+    )
+    return report.model_dump(mode="json")
+
+
 def report_cases() -> JsonObject:
     """Return generic peer-pin fault and control reports."""
     return {
@@ -105,6 +134,12 @@ def report_cases() -> JsonObject:
             connect_all_targets=False,
         ),
         "connector_generic_power_input_open_outlier_control": generic_power_input_peer_open_outlier_report(
+            connect_all_targets=True,
+        ),
+        "connector_generic_power_output_open_outlier_fault": generic_power_output_peer_open_outlier_report(
+            connect_all_targets=False,
+        ),
+        "connector_generic_power_output_open_outlier_control": generic_power_output_peer_open_outlier_report(
             connect_all_targets=True,
         ),
     }

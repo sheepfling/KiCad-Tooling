@@ -60,9 +60,11 @@ def generic_open_part_id_peer_netlist(
 ) -> NetlistContract:
     """Create cross-symbol peers with one guarded native PART_ID."""
     left_symbol_count = max(1, (len(references) + 1) // 2)
-    symbol_prefix = (
-        "Lint:PassiveGenericPort" if target_pin_type == "passive" else "Lint:GenericSignalPort"
-    )
+    symbol_prefix = {
+        "passive": "Lint:PassiveGenericPort",
+        "power_in": "Lint:GenericSignalPort",
+        "power_out": "Lint:GenericPowerOutputPort",
+    }.get(target_pin_type, "Lint:GenericSignalPort")
     symbols = symbols or {
         reference: f"{symbol_prefix}Left" if index < left_symbol_count else f"{symbol_prefix}Right"
         for index, reference in enumerate(references)
@@ -80,7 +82,11 @@ def generic_open_part_id_peer_netlist(
                     part_id=(
                         "SYNTHETIC-PASSIVE-PORT-001"
                         if target_pin_type == "passive"
-                        else "SYNTHETIC-GENERIC-SIGNAL-001"
+                        else (
+                            "SYNTHETIC-GENERIC-POWER-OUTPUT-001"
+                            if target_pin_type == "power_out"
+                            else "SYNTHETIC-GENERIC-SIGNAL-001"
+                        )
                     ),
                 )
                 for reference in references
@@ -94,11 +100,15 @@ def generic_partial_open_part_id_peer_netlist(
     *,
     references: tuple[str, ...] = ("J1", "J2", "J3", "J4"),
     assigned_references: tuple[str, ...] = ("J1", "J2", "J3"),
+    target_pin_type: str = "power_in",
 ) -> NetlistContract:
-    """Create exact-part generic power-input peers with assigned and open contacts."""
+    """Create exact-part generic power peers with assigned and open contacts."""
     if not set(assigned_references) <= set(references):
         raise ValueError("Assigned references must belong to the connector peer set")
-    source = generic_open_part_id_peer_netlist(references=references, target_pin_type="power_in")
+    source = generic_open_part_id_peer_netlist(
+        references=references,
+        target_pin_type=target_pin_type,
+    )
     return source.model_copy(
         update={
             "nets": {

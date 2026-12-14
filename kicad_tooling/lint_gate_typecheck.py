@@ -68,6 +68,19 @@ _CONNECTOR_PEER_PIN_INVENTORY_SUPPORT_PATHS = (
     "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
     "kicad_tooling/ci_hosted_connector_return_context.py",
 )
+_CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_RULES = frozenset(
+    {
+        "connector.generic_peer_power_input_open_outlier",
+        "connector.generic_peer_power_output_open_outlier",
+    }
+)
+_CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_SUPPORT_PATHS = (
+    "kicad_tooling/ci_hosted_connector_generic_power_input_open_outlier_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_generic_power_output_open_outlier_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_return_context.py",
+    "kicad_tooling/hwrepo/design_lint_rule_types.py",
+)
 
 
 def _implementation_paths(rule: DesignLintRuleMetadata) -> tuple[str, ...]:
@@ -119,6 +132,8 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
         support = (*support, *_CONNECTOR_UNANCHORED_OPEN_METADATA_SUPPORT_PATHS)
     if rule_id in _CONNECTOR_PEER_PIN_INVENTORY_RULES:
         support = (*support, *_CONNECTOR_PEER_PIN_INVENTORY_SUPPORT_PATHS)
+    if rule_id in _CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_RULES:
+        support = (*support, *_CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_SUPPORT_PATHS)
     return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS) | set(support)))
 
 

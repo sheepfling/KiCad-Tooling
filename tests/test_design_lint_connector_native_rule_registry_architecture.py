@@ -57,6 +57,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.generic_peer_power_input_open_outlier": {
             "tests.test_connector_generic_power_input_open_outlier_native.test_native_generic_power_input_open_outlier_fault_and_control_repeat",
         },
+        "connector.generic_peer_power_output_open_outlier": {
+            "tests.test_connector_generic_power_output_open_outlier_native.test_native_generic_power_output_open_outlier_fault_and_control_repeat",
+        },
         "connector.return_pin_on_positive_rail": {
             "tests.test_connector_vmot_positive_rail_native_fixture_lane.test_native_vmot_return_fault_and_signal_control_are_repeatable",
         },
