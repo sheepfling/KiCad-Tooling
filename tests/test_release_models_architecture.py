@@ -51,6 +51,9 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
     copper_roundrects_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_roundrects.py"
     )
+    copper_obrounds_path = (
+        _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_obrounds.py"
+    )
     copper_aperture_macros_path = (
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_fabrication_copper_aperture_macros.py"
     )
@@ -94,6 +97,7 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         copper_geometry_path,
         copper_apertures_path,
         copper_roundrects_path,
+        copper_obrounds_path,
         copper_aperture_macros_path,
         copper_identity_path,
         copper_region_arcs_path,
@@ -163,11 +167,17 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "pathlib",
         "typing",
         "release_fabrication_copper_regions",
-        "release_fabrication_copper_arcs",
         "release_fabrication_copper_roundrects",
+        "release_fabrication_copper_obrounds",
     }
     assert _owner_imports(copper_roundrects_path) == {
         "collections.abc",
+        "pathlib",
+        "release_fabrication_copper_arcs",
+        "release_fabrication_copper_regions",
+    }
+    assert _owner_imports(copper_obrounds_path) == {
+        "math",
         "pathlib",
         "release_fabrication_copper_arcs",
         "release_fabrication_copper_regions",

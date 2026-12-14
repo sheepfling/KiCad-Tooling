@@ -290,6 +290,7 @@ def test_release_obround_copper_tag_selects_bounded_native_coverage() -> None:
     repository = Path(__file__).resolve().parents[1]
     paths = (
         "tests/test_release_fabrication_copper_obround_pads.py",
+        "tests/test_release_fabrication_copper_rotated_obrounds.py",
         "tests/test_release_fabrication_copper_obround_pad_native.py",
         "tests/test_release_fabrication_copper_rectangular_pads.py",
         "tests/test_release_fabrication_copper_rectangular_pad_native.py",
@@ -332,6 +333,7 @@ def test_release_roundrect_copper_tag_selects_bounded_native_coverage() -> None:
         "tests/test_release_fabrication_copper_roundrect_pad_native.py",
         "tests/test_release_fabrication_copper_native_review.py",
         "tests/test_release_fabrication_copper_obround_pads.py",
+        "tests/test_release_fabrication_copper_rotated_obrounds.py",
         "tests/test_release_fabrication_copper_obround_pad_native.py",
         "tests/test_release_fabrication_copper_rectangular_pads.py",
         "tests/test_release_fabrication_copper_rectangular_pad_native.py",

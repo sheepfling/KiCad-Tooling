@@ -28,9 +28,10 @@ be reported as `MATCHED`.
 The parser profile is deliberately small. It accepts KiCad 10.0.0 and 10.0.5,
 absolute coordinates, a contiguous selected copper stack from F.Cu through
 B.Cu, positive-polarity X2 Gerbers in metric 4.6 format, circular, rectangular
-(including KiCad's exact rotated `RotRect` macro), and unrotated obround pad
-flashes and `RoundRect` macro pad flashes with `SMDPad`, `ComponentPad`, or
-`ViaPad` attributes, straight and
+(including KiCad's exact rotated `RotRect` macro), unrotated obround pad
+flashes, rotated obround pad flashes through KiCad's exact `HorizOval` macro,
+and `RoundRect` macro pad flashes with `SMDPad`, `ComponentPad`, or `ViaPad`
+attributes, straight and
 circular conductor strokes with circular apertures, and bounded linear or
 curved copper regions. The `RoundRect` macro must match the exact KiCad recipe
 with a four-corner polygon, four circle primitives, and four connecting
@@ -38,7 +39,10 @@ rectangle primitives. Its corner centers must describe a bounded rectangle;
 the macro parameter angle must be zero. Rotated rectangles are accepted only
 when KiCad's `RotRect` macro exactly declares one centered rectangle primitive;
 non-pad apertures and angles outside -360 to +360 degrees remain unsupported.
-Rotated obround apertures remain unsupported.
+Rotated obrounds are accepted only through the exact KiCad `HorizOval` recipe:
+one connecting vector, two cap circles, distinct symmetric cap centers, and a
+zero final macro angle. Other macro recipes, nonsymmetric or coincident cap
+centers, and non-pad aperture functions remain unsupported.
 Obround caps and rounded-rectangle corners use deterministic chords bounded to
 250 nm maximum error (252 nm including coordinate rounding) and the same
 512-vertex region limit. This looser bound than the conductor-arc profile keeps
@@ -120,8 +124,10 @@ a copied Gerber reports an open net. The tooling-owned
 `pcb-fabrication-gerber-obround-pad.kicad_pcb` fixture exports unrotated oval
 SMD flashes as X2 `O` apertures with `SMDPad` attributes. Both exact versions
 must match six D356 terminals, repeat their native exports deterministically,
-and report one output-only missing pad against the unchanged D356. The source
-boards and D356 references remain unchanged during those mutations. The
+and report one output-only missing pad against the unchanged D356. Its rotated
+companion `pcb-fabrication-gerber-rotated-obround-pad.kicad_pcb` turns J1 by 45
+degrees and exercises the exact `HorizOval` macro under the same controls. The
+source boards and D356 references remain unchanged during those mutations. The
 tooling-owned `pcb-fabrication-gerber-roundrect-pad.kicad_pcb` fixture exports
 rounded-rectangle SMD flashes through KiCad's `RoundRect` aperture macro,
 including a 45-degree pad whose orientation is encoded by its four macro corner

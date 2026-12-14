@@ -21052,8 +21052,9 @@ acceptance threads while new lint features proceed:
   retained Gerbers and D356, rechecks the same hashed outputs during source
   verification, and exposes the same candidate through CLI and MCP. The exact
   geometry subset is positive-polarity X2 metric 4.6, circular, rectangular
-  (including the exact KiCad `RotRect` macro), and unrotated obround pad flashes
-  with supported X2 pad functions, straight
+  (including the exact KiCad `RotRect` macro), unrotated obround pad flashes,
+  rotated obround pad flashes through KiCad's exact `HorizOval` recipe, with
+  supported X2 pad functions, straight
   circular conductor strokes, absolute coordinates, a contiguous
   selected copper stack, and explicitly closed simple linear regions of at
   most 512 vertices, including multiple bounded horizontal or vertical cut-in
@@ -21080,12 +21081,26 @@ acceptance threads while new lint features proceed:
   outside regions compare the swept path with zone boundaries; an unresolved
   chord-error band or exceeded geometry-operation budget remains `REVIEW`.
   Regions with touching, nested, or ambiguously joined holes, multiple
-  contours, or self-intersection, clear polarity, rotated obround apertures,
+  contours, or self-intersection, clear polarity, other rotated-obround macro
+  recipes or non-pad functions,
   rectangular or obround conductor flashes, and other unsupported apertures,
   incomplete stacks, assembly variants, and partial plated-via spans remain
   `REVIEW`. See
   [fabrication copper review](FABRICATION_COPPER_REVIEW.md). This remains
   review-only and does not authorize fabrication.
+- **Rotated obround extension (2026-12-13):** Digest-pinned KiCad 10.0.0 and
+  10.0.5 both export a 45-degree SMD oval as the same exact `HorizOval` macro.
+  The parser recognizes only the vector-plus-two-circles recipe, requires a
+  zero macro angle and symmetric distinct cap centers, and carries deterministic
+  arc and parameter-rounding bounds into the pad region. A tooling-owned rotated
+  synthetic board and retained 10.0.5 export match six D356 terminals; the exact
+  native lane repeats both versions and removes only J1 copper to require a
+  localized `MISSING_TERMINAL_COPPER` review. Changed recipes, non-pad function,
+  nonzero angle, asymmetric centers, coincident centers, and invalid parameter
+  count stay fail-closed. The focused release slice passed 120 tests with 14
+  native cases skipped; the separate digest-pinned Docker run passed all four
+  obround and rotated-obround native cases on KiCad 10.0.0 and 10.0.5. This
+  remains non-blocking review evidence.
 - **Circular copper-stroke extension (2026-12-10):** The synthetic
   `pcb-fabrication-gerber-arc.kicad_pcb` fixture exports a circular conductor
   stroke with pinned KiCad 10.0.0 and 10.0.5. Each lane compares the intact
@@ -21116,8 +21131,10 @@ acceptance threads while new lint features proceed:
   arc/region clear-sweep, definite-contact, and uncertain-contact controls;
   a bounded curved-region control and output-only contour mutation;
   curved outer and hole contours with stable seam clearance; a rectangular-pad
-  native control and output-only removed-pad fault; rotated and non-pad
-  rectangular aperture `REVIEW` controls; an arc that
+  native control and output-only removed-pad fault; rotated obround native
+  control and output-only removed-pad fault; altered `HorizOval` recipe, non-pad,
+  nonzero-angle, asymmetric/coincident-center, and invalid-parameter `REVIEW`
+  controls; rotated and non-pad rectangular aperture `REVIEW` controls; an arc that
   touches a cut-in seam remaining unsupported;
   unsupported out-of-profile self-touching contour;
   mutation-after-capture rejection;

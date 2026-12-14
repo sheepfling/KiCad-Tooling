@@ -65,6 +65,15 @@ error and a 512-vertex limit. Exact native lanes regenerate the source on both
 pinned versions, repeat the export, and remove one copied Gerber flash while
 retaining the unchanged source board and D356 reference.
 
+The `rotated-obround-pad/` outputs come from the tooling-owned
+`pcb-fabrication-gerber-rotated-obround-pad.kicad_pcb` board. KiCad 10.0.5
+exports its 45-degree SMD pad through the exact `HorizOval` aperture macro: a
+connecting vector primitive, two cap circles, symmetric distinct cap centers,
+and a zero macro angle. The parser bounds the oriented capsule with deterministic
+chords and a bounded rounding margin. Exact native lanes repeat the export on
+both pinned versions and remove one copied flash while preserving the source
+and D356.
+
 The `roundrect-pad/` outputs come from the synthetic
 `pcb-fabrication-gerber-roundrect-pad.kicad_pcb` board. KiCad 10.0.5 exports
 its unrotated rounded-rectangle SMD flashes through the exact X2 `RoundRect`

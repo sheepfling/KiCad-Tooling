@@ -8,11 +8,12 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.hwrepo.release_fabrication_copper_apertures import (
-    GerberAperture,
-    obround_pad_flash_region,
     point_within_obround_pad_flash,
 )
 from kicad_tooling.hwrepo.release_fabrication_copper_geometry import parse_copper_gerber
+from kicad_tooling.hwrepo.release_fabrication_copper_obrounds import (
+    obround_pad_flash_region,
+)
 from kicad_tooling.hwrepo.release_fabrication_copper_review import (
     review_fabrication_copper_connectivity,
 )
@@ -79,7 +80,8 @@ def test_horizontal_and_vertical_obround_caps_bound_expected_points(
     height_nm: int,
 ) -> None:
     region = obround_pad_flash_region(
-        GerberAperture(10, "obround", width_nm, height_nm, "SMDPad"),
+        width_nm=width_nm,
+        height_nm=height_nm,
         layer="F.Cu",
         layer_index=0,
         net="RETURN_A",

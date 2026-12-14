@@ -10,9 +10,11 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
 
-from .release_fabrication_copper_arcs import GerberArc, arc_polyline
+from .release_fabrication_copper_obrounds import (
+    obround_pad_flash_region,
+    rotated_obround_pad_flash_region,
+)
 from .release_fabrication_copper_regions import (
-    MAX_REGION_VERTICES,
     CopperRegion,
     GerberInputError,
     Point2,
@@ -42,7 +44,9 @@ _ROTATED_RECTANGLE_APERTURE = re.compile(
     rf"^%ADD(?P<code>\d+)RotRect,(?P<width>{_GERBER_NUMBER})X"
     rf"(?P<height>{_GERBER_NUMBER})X(?P<rotation>{_GERBER_NUMBER})\*%$"
 )
-_PAD_CURVE_MAX_CHORD_ERROR2 = 500
+_ROTATED_OBROUND_APERTURE = re.compile(
+    rf"^%ADD(?P<code>\d+)HorizOval,(?P<parameters>{_GERBER_NUMBER}(?:X{_GERBER_NUMBER})*)\*%$"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +61,7 @@ class GerberAperture:
     roundrect_radius_nm: int | None = None
     roundrect_corner_centers_nm: tuple[Point2, ...] = ()
     rotation_degrees: Decimal | None = None
+    obround_cap_centers_nm: tuple[Point2, ...] = ()
 
 
 def parse_aperture_definition(
@@ -73,12 +78,14 @@ def parse_aperture_definition(
     obround = _OBROUND_APERTURE.fullmatch(line)
     roundrect = _ROUNDRECT_APERTURE.fullmatch(line)
     rotated_rectangle = _ROTATED_RECTANGLE_APERTURE.fullmatch(line)
+    rotated_obround = _ROTATED_OBROUND_APERTURE.fullmatch(line)
     if (
         circle is None
         and rectangle is None
         and obround is None
         and roundrect is None
         and rotated_rectangle is None
+        and rotated_obround is None
     ):
         return None
     if function is None:
@@ -88,6 +95,7 @@ def parse_aperture_definition(
     roundrect_radius_nm: int | None = None
     roundrect_corner_centers_nm: tuple[Point2, ...] = ()
     rotation_degrees: Decimal | None = None
+    obround_cap_centers_nm: tuple[Point2, ...] = ()
     if circle is not None:
         diameter = _millimeters_to_nm(circle.group("diameter"), path, line_number)
         width_nm = height_nm = diameter
@@ -126,6 +134,43 @@ def parse_aperture_definition(
             )
         code = int(rotated_rectangle.group("code"))
         shape = "rectangle"
+    elif rotated_obround is not None:
+        if not (macro_definitions or {}).get("HorizOval", False):
+            return None
+        if function not in PAD_APERTURE_FUNCTIONS:
+            raise GerberInputError(
+                f"{path.name}:{line_number} uses an unsupported rotated-obround aperture function"
+            )
+        values = rotated_obround.group("parameters").split("X")
+        if len(values) != 6:
+            raise GerberInputError(
+                f"{path.name}:{line_number} has unsupported rotated-obround parameters"
+            )
+        width_nm = _millimeters_to_nm(values[0], path, line_number)
+        height_nm = width_nm
+        coordinates = tuple(_millimeters_to_nm(value, path, line_number) for value in values[1:5])
+        obround_cap_centers_nm = (
+            (coordinates[0], coordinates[1]),
+            (coordinates[2], coordinates[3]),
+        )
+        try:
+            rotation_degrees = Decimal(values[5])
+        except InvalidOperation as exc:
+            raise GerberInputError(
+                f"{path.name}:{line_number} has an invalid rotated-obround angle"
+            ) from exc
+        if (
+            not rotation_degrees.is_finite()
+            or rotation_degrees != 0
+            or obround_cap_centers_nm[0] == obround_cap_centers_nm[1]
+            or any(
+                abs(obround_cap_centers_nm[0][axis] + obround_cap_centers_nm[1][axis]) > 2
+                for axis in (0, 1)
+            )
+        ):
+            raise GerberInputError(f"{path.name}:{line_number} is not a supported rotated obround")
+        code = int(rotated_obround.group("code"))
+        shape = "obround"
     else:
         if roundrect is None or not (macro_definitions or {}).get("RoundRect", False):
             return None
@@ -183,6 +228,7 @@ def parse_aperture_definition(
         roundrect_radius_nm,
         roundrect_corner_centers_nm,
         rotation_degrees,
+        obround_cap_centers_nm,
     )
 
 
@@ -257,72 +303,6 @@ def rotated_rectangle_pad_flash_region(
     )
 
 
-def obround_pad_flash_region(
-    aperture: GerberAperture,
-    *,
-    layer: str,
-    layer_index: int,
-    net: str,
-    center2: Point2,
-    path: Path,
-    line_number: int,
-) -> CopperRegion:
-    """Bound an axis-aligned obround pad flash with sampled semicircles."""
-    if aperture.shape != "obround" or aperture.function not in PAD_APERTURE_FUNCTIONS:
-        raise GerberInputError("Only obround SMD, component, and via pad flashes are supported")
-
-    width_nm, height_nm = aperture.width_nm, aperture.height_nm
-    center_x2, center_y2 = center2
-    minor_nm = min(width_nm, height_nm)
-    centerline_offset2 = abs(width_nm - height_nm)
-    if width_nm > height_nm:
-        first_center = (center_x2 + centerline_offset2, center_y2)
-        second_center = (center_x2 - centerline_offset2, center_y2)
-        first_start = (first_center[0], center_y2 - minor_nm)
-        first_end = (first_center[0], center_y2 + minor_nm)
-        second_start = (second_center[0], center_y2 + minor_nm)
-        second_end = (second_center[0], center_y2 - minor_nm)
-        first_clockwise = second_clockwise = False
-    else:
-        top_center = (center_x2, center_y2 - centerline_offset2)
-        bottom_center = (center_x2, center_y2 + centerline_offset2)
-        first_start = (center_x2 + minor_nm, top_center[1])
-        first_end = (center_x2 - minor_nm, top_center[1])
-        second_start = (center_x2 - minor_nm, bottom_center[1])
-        second_end = (center_x2 + minor_nm, bottom_center[1])
-        first_center, second_center = top_center, bottom_center
-        first_clockwise = second_clockwise = True
-
-    first_arc = arc_polyline(
-        first_start,
-        first_end,
-        GerberArc(first_center, clockwise=first_clockwise),
-        max_chord_error2=_PAD_CURVE_MAX_CHORD_ERROR2,
-    )
-    second_arc = arc_polyline(
-        second_start,
-        second_end,
-        GerberArc(second_center, clockwise=second_clockwise),
-        max_chord_error2=_PAD_CURVE_MAX_CHORD_ERROR2,
-    )
-    vertices2 = (*first_arc.points2, *second_arc.points2)
-    if len(vertices2) > MAX_REGION_VERTICES:
-        raise GerberInputError(
-            f"{path.name}:{line_number} obround pad flash exceeds "
-            f"{MAX_REGION_VERTICES} bounded vertices"
-        )
-    vertices = validate_region_vertices((*vertices2, vertices2[0]), path, line_number)
-    return CopperRegion(
-        layer,
-        layer_index,
-        net,
-        vertices,
-        boundary_error2=max(first_arc.error2, second_arc.error2),
-        is_pad_flash=True,
-        pad_flash_shape="obround",
-    )
-
-
 def pad_flash_region(
     aperture: GerberAperture,
     *,
@@ -365,15 +345,38 @@ def pad_flash_region(
             path=path,
             line_number=line_number,
         )
-    return obround_pad_flash_region(
-        aperture,
-        layer=layer,
-        layer_index=layer_index,
-        net=net,
-        center2=center2,
-        path=path,
-        line_number=line_number,
-    )
+    if aperture.shape == "obround":
+        if aperture.obround_cap_centers_nm:
+            if aperture.function not in PAD_APERTURE_FUNCTIONS:
+                raise GerberInputError(
+                    "Only obround SMD, component, and via pad flashes are supported"
+                )
+            return rotated_obround_pad_flash_region(
+                width_nm=aperture.width_nm,
+                cap_centers_nm=(
+                    aperture.obround_cap_centers_nm[0],
+                    aperture.obround_cap_centers_nm[1],
+                ),
+                layer=layer,
+                layer_index=layer_index,
+                net=net,
+                center2=center2,
+                path=path,
+                line_number=line_number,
+            )
+        if aperture.function not in PAD_APERTURE_FUNCTIONS:
+            raise GerberInputError("Only obround SMD, component, and via pad flashes are supported")
+        return obround_pad_flash_region(
+            width_nm=aperture.width_nm,
+            height_nm=aperture.height_nm,
+            layer=layer,
+            layer_index=layer_index,
+            net=net,
+            center2=center2,
+            path=path,
+            line_number=line_number,
+        )
+    raise GerberInputError(f"Unsupported {aperture.shape} pad flash")
 
 
 def point_within_rectangular_pad_flash(
