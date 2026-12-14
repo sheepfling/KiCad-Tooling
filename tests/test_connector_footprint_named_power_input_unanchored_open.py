@@ -7,6 +7,7 @@ import pytest
 from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy, DesignLintRuleOverride
 from tests.connector_footprint_peer_support import lint_report, peer_netlist
 from tests.design_lint_fixtures.connector_footprint_named_power_input_unanchored_open import (
+    three_peer_named_power_input_open_netlist,
     unanchored_named_power_input_open_netlist,
 )
 
@@ -37,6 +38,31 @@ def test_unanchored_named_power_input_open_is_opt_in_review_candidate() -> None:
     alias = coverage.footprint_alias_coverage
     assert alias.unanchored_open_peer_pin_group_count == 1
     assert alias.unanchored_named_power_input_open_finding_count == 1
+
+
+def test_three_peer_power_input_open_is_reviewed_and_common_control_is_quiet() -> None:
+    policy = DesignLintPolicy(
+        rules=(
+            DesignLintRuleOverride(
+                rule_id=RULE_ID,
+                mode="review",
+                reason="Synthetic project requests review of three similar connector peers.",
+            ),
+        )
+    )
+    fault = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=True), policy)
+    findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
+    assert fault.status == "REVIEW"
+    assert len(findings) == 1
+    assert findings[0].evidence["assignments"] == (
+        "J1.1=BIAS_RAIL",
+        "J2.1=BIAS_RAIL",
+        "J3.1=<unassigned>",
+    )
+    assert findings[0].evidence["common_anchor_pin_numbers"] == ()
+
+    control = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=False), policy)
+    assert not any(item.rule_id == RULE_ID for item in control.findings)
 
 
 def test_anchored_or_ineligible_power_input_opens_are_controls() -> None:

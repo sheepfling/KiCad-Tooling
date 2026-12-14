@@ -757,6 +757,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-477 local native baseline passed (2026-12-14) — Check named
+  power-input opens across three connector peers:** The existing default-off
+  `connector.footprint_named_power_input_open_outlier_unanchored` rule now has
+  a native three-peer fault/control pair in addition to its two-peer pair. The
+  fault connects J1 and J2 to the same named input net and leaves J3 open,
+  while each peer's other pin stays on a distinct net; the control connects all
+  three inputs. The predicate and policy are unchanged. Source hashes, exact
+  fixture registration, and expected native receipt stages are recorded. This
+  checks a missed-pin scenario at a larger peer count without deciding that
+  real connectors should share a supply.
 - **LINT-475 local native baseline passed (2026-12-14) — Verify
   project-authored thermal-pad via coverage:** The new PCB rule compares each
   exact pad's authored footprint, schematic and PCB net, copper stack, search
@@ -25651,6 +25661,47 @@ acceptance threads while new lint features proceed:
   synthetic sources were used.
 - **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1325` in GitHub
   Actions run `49234952518`.
+
+#### LINT-477 — Check named power-input opens across three connector peers
+
+- **Priority and status:** P1 native regression extension for the existing
+  default-off `connector.footprint_named_power_input_open_outlier_unanchored`
+  review cue. The rule predicate and policy are unchanged.
+- **Coverage gap:** The exact native case for one matching named `power_in`
+  contact open across aliases covered two peers. A separate native case checks
+  three-peer unanchored splits, but the partial-open case had not shown that a
+  single missing contact remains visible in a larger peer group.
+- **Fault and controls:** The synthetic native fault connects J1.1 and J2.1 to
+  `BIAS_RAIL`, leaves J3.1 open, and assigns each connector's pin 2 to a
+  distinct auxiliary net so the group has no common anchor. The control
+  connects all three pin-1 contacts to `BIAS_RAIL`. Typed-netlist and exact
+  source-hash tests cover the same assignments; the report must retain one
+  finding with all three exact contacts.
+- **Policy and limits:** The candidate remains `off` by default, with REVIEW,
+  BLOCK, OFF, and exact-fingerprint ignore handled by the existing rule. The
+  test demonstrates group-size behavior only. Matching symbol metadata does
+  not prove the connectors share a power domain, and the finding does not
+  require a connection or establish PCB copper continuity.
+- **Focused selection:** Use
+  `tests/test_connector_footprint_named_power_input_unanchored_open.py`, its
+  CLI/MCP parity module, and
+  `tests/test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.py`
+  with `design_lint`, `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.footprint_named_power_input_open_outlier_unanchored")`.
+  The exact native suite additionally uses `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` with pinned KiCad 10.0.0 and 10.0.5
+  Docker images. The fixture README records its source hashes.
+- **Local verification (2026-12-14):** The focused synthetic, parity, and
+  source-registration selection passed **8 tests**, with the two native tests
+  skipped when Docker was disabled. Connector source/stage registry and Python
+  module-size checks passed. The exact digest-pinned Docker fault/control lane
+  passed **2 version cases** on KiCad 10.0.0 and 10.0.5. The complete scoped
+  package acceptance passed **59 tests** with 8,716 unrelated tests deselected,
+  plus Ruff, Alphus architecture profiles, Rumdl, mdrepo, Linux and Windows
+  Pyright, wheel/sdist/rebuilt-wheel checks, and installed-wheel inventory,
+  surface, verification, relocation, and playtest against the separate public
+  KiCAD-Test checkout. Only tooling-owned synthetic schematics were used.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 

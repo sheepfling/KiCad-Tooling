@@ -1249,8 +1249,12 @@ all-open groups, ambiguous assignments, split assignments on the partially
 open contact, incomplete metadata, DNP parts, and `PART_ID`-bearing parts are
 excluded. The diagnostic does not establish PCB copper continuity.
 
-The tooling-owned native fault/control pair and source hashes are recorded in
-the [fixture README][lint-462-fixture].
+The tooling-owned two-peer and three-peer native fault/control cases and their
+source hashes are recorded in the [fixture README][lint-462-fixture]. The
+three-peer fault connects two matching inputs to one net and leaves the third
+open, while keeping each peer's other pin on a distinct net; its control joins
+all three named inputs. This checks peer-group scaling without asserting that
+the corresponding real ports should share a supply.
 Select the focused synthetic, parity, and exact-version Docker checks with:
 
 ```sh

@@ -126,10 +126,6 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-signal-unanchored-divergence-native/fault.kicad_sch",
         "footprint-alias-named-signal-unanchored-divergence-control": fixture_root
         / "connector-footprint-named-signal-unanchored-divergence-native/control.kicad_sch",
-        "footprint-alias-named-power-input-unanchored-open-fault": fixture_root
-        / "connector-footprint-named-power-input-unanchored-open-native/fault.kicad_sch",
-        "footprint-alias-named-power-input-unanchored-open-control": fixture_root
-        / "connector-footprint-named-power-input-unanchored-open-native/control.kicad_sch",
         "footprint-alias-named-power-output-unanchored-open-fault": fixture_root
         / "connector-footprint-named-power-output-unanchored-open-native/fault.kicad_sch",
         "footprint-alias-named-power-output-unanchored-open-control": fixture_root
@@ -394,8 +390,6 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-signal-divergence-fault": "2a63cd0836321ce6752b5b4725d830a7f96ad01533e903fe24dfae5b696084a1",
         "footprint-alias-named-signal-unanchored-divergence-fault": "da46996cf9b7b0ebff605264ee0493fcf3038c024fa80c003fc7283a13dab762",
         "footprint-alias-named-signal-unanchored-divergence-control": "7b9ad85fb7847e3beb0517a7fbdf127a2cdd7174dbae65a18062cf6b61bdbd7f",
-        "footprint-alias-named-power-input-unanchored-open-fault": "a09fbafe17b08e7a5154b2a1d246029ebbf896b1fc6b5167fb7a1c726421c787",
-        "footprint-alias-named-power-input-unanchored-open-control": "e75c24912d8871f94dc0daee8a291202ffbb398ef8c03b2a865168673be4c4f8",
         "footprint-alias-named-power-output-unanchored-open-fault": "e60b9180d601a04562b720794274969d2a6c19b19c50f1742d9516d7aebe9cfd",
         "footprint-alias-named-power-output-unanchored-open-control": "1f99a9258ece5d5c124da5a751e01157ceaf9d84d2e7db3f8d056d6209bb06b5",
         "footprint-alias-named-signal-unanchored-open-fault": "d7d47a34e0ac43b0eee033b7e58e6e4ea07270a2b0aaec2e383fb27082f6d27d",

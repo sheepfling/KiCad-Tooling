@@ -26,11 +26,15 @@ from tests.synthetic_design_lint_project import (
 RULE_ID = "connector.footprint_named_power_input_open_outlier_unanchored"
 FAULT_CASE = "footprint-alias-named-power-input-unanchored-open-fault"
 CONTROL_CASE = "footprint-alias-named-power-input-unanchored-open-control"
-FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE)
+THREE_PEER_FAULT_CASE = "footprint-alias-named-power-input-unanchored-open-three-peer-fault"
+THREE_PEER_CONTROL_CASE = "footprint-alias-named-power-input-unanchored-open-three-peer-control"
+FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE, THREE_PEER_FAULT_CASE, THREE_PEER_CONTROL_CASE)
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
         FAULT_CASE: "a09fbafe17b08e7a5154b2a1d246029ebbf896b1fc6b5167fb7a1c726421c787",
         CONTROL_CASE: "e75c24912d8871f94dc0daee8a291202ffbb398ef8c03b2a865168673be4c4f8",
+        THREE_PEER_FAULT_CASE: "e5e300d63fafad716f622d7cc22be213a8a9548a952732418f9d04a65a2d0ec6",
+        THREE_PEER_CONTROL_CASE: "39039a0474fab7d248e043dc1f5961164b5e8994d67a8ec073dfefcf2fe2ac7b",
     }
 )
 
@@ -39,14 +43,12 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.p
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_unanchored_named_power_input_fixture_sources_match_reviewed_hashes() -> None:
-    fixture_root = (
-        Path(__file__).resolve().parent
-        / "fixtures/design_lint/connector-footprint-named-power-input-unanchored-open-native"
+    sources = connector_return_fixture_sources(
+        Path(__file__).resolve().parent / "fixtures/design_lint"
     )
     assert {
-        FAULT_CASE: hashlib.sha256((fixture_root / "fault.kicad_sch").read_bytes()).hexdigest(),
-        CONTROL_CASE: hashlib.sha256((fixture_root / "control.kicad_sch").read_bytes()).hexdigest(),
-    } == EXPECTED_SOURCE_HASHES
+        case: hashlib.sha256(sources[case].read_bytes()).hexdigest() for case in FIXTURE_CASES
+    } == dict(EXPECTED_SOURCE_HASHES)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -58,6 +60,8 @@ def test_unanchored_named_power_input_sources_are_registered_for_native_capture(
     )
     assert sources[FAULT_CASE] == expected_directory / "fault.kicad_sch"
     assert sources[CONTROL_CASE] == expected_directory / "control.kicad_sch"
+    assert sources[THREE_PEER_FAULT_CASE] == expected_directory / "three-peer-fault.kicad_sch"
+    assert sources[THREE_PEER_CONTROL_CASE] == expected_directory / "three-peer-control.kicad_sch"
     assert {case: CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[case] for case in FIXTURE_CASES} == dict(
         EXPECTED_SOURCE_HASHES
     )
@@ -101,7 +105,7 @@ def test_native_unanchored_named_power_input_open_fault_control_repeatably(
         log=log,
         case_names=FIXTURE_CASES,
         stage_prefix="named-power-input-unanchored-open-fixture",
-        rule_overrides_by_case={FAULT_CASE: (RULE_ID,)},
+        rule_overrides_by_case={FAULT_CASE: (RULE_ID,), THREE_PEER_FAULT_CASE: (RULE_ID,)},
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     native_events = tuple(
@@ -130,9 +134,23 @@ def test_native_unanchored_named_power_input_open_fault_control_repeatably(
     assert coverage.footprint_alias_coverage.common_anchor_group_count == 0
     assert coverage.footprint_alias_coverage.unanchored_named_power_input_open_finding_count == 1
 
+    three_peer_fault = context.reports[THREE_PEER_FAULT_CASE, "first"]
+    three_peer_findings = tuple(
+        item for item in three_peer_fault.findings if item.rule_id == RULE_ID
+    )
+    assert three_peer_fault.status == "REVIEW"
+    assert len(three_peer_findings) == 1
+    assert three_peer_findings[0].evidence["assignments"] == (
+        "J1.1=BIAS_RAIL",
+        "J2.1=BIAS_RAIL",
+        "J3.1=<unassigned>",
+    )
+    assert three_peer_findings[0].evidence["common_anchor_pin_numbers"] == ()
+
     control = context.reports[CONTROL_CASE, "first"]
-    assert control.status == "PASS"
     assert not any(item.rule_id == RULE_ID for item in control.findings)
+    three_peer_control = context.reports[THREE_PEER_CONTROL_CASE, "first"]
+    assert not any(item.rule_id == RULE_ID for item in three_peer_control.findings)
     for case in FIXTURE_CASES:
         assert (
             context.normalized_netlist_hashes[case, "first"]
