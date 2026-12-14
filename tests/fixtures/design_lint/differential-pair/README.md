@@ -56,3 +56,13 @@ Compare the `violations[].type` values in each report. Do not compare whole
 JSON files: report dates, generated UUIDs, and unrelated DRC categories can
 vary. The verified result is documented in
 [`docs/DESIGN_LINT_BACKLOG.md`](../../../../docs/DESIGN_LINT_BACKLOG.md#lint-022--differential-pair-physical-constraint-evidence).
+
+The same matrix is a rule-scoped pytest lane. It repeats the configured skew
+fault and the byte-identical skew board without its `.kicad_dru` file, and
+checks the width, gap, skew, uncoupled-length, and compliant control cases:
+
+```sh
+KICAD_RUN_NATIVE_PCB_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_pcb_differential_pair_native.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.differential_pair_rule_coverage")'
+```

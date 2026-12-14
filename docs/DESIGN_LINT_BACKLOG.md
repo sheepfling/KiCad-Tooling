@@ -16018,7 +16018,10 @@ control are documented in the
   edge-clearance rule for the authored pair. Tooling-owned near-edge and
   interior controls exercise this rule with exact KiCad 10.0.0/10.0.5 DRC.
   The native DRC matrix verifies that KiCad catches each corresponding
-  geometry fault when its authored rule exists.
+  geometry fault when its authored rule exists. The rule-scoped pytest lane
+  also runs this matrix against the pinned 10.0.0 and 10.0.5 images and proves
+  that byte-identical skew and gap geometry is quiet when its rule file is
+  absent.
 - **Done for v1:** Typed pair map, exact rule parser, source-bound board,
   project settings, rule file and native DRC evidence, policy modes, catalog,
   synthetic fault/control coverage, and CLI/MCP parity. Future work can expand
@@ -25503,6 +25506,48 @@ acceptance threads while new lint features proceed:
   installed-wheel check against a separate project checkout. Package and
   preview jobs were skipped by prerelease policy. No cohort code or
   product-board source was added.
+
+#### LINT-474 — Automate the differential-pair native DRC matrix
+
+- **Priority and status:** P1 native-gate completeness for the existing
+  `pcb.differential_pair_rule_coverage` lint. It adds no new geometry
+  predicate, changes no project policy, and adopts no third-party runtime.
+- **Gap:** The catalog required the native PCB fixture lane, but the
+  differential-pair width/gap/skew/uncoupled matrix was documented for manual
+  reproduction and was not itself a selectable pytest fixture. Existing
+  native coverage exercised the separate pair edge-clearance extension.
+- **Change:** Added a focused pytest lane for the tooling-owned synthetic
+  differential-pair matrix. It checks the compliant control; width, gap, skew,
+  and uncoupled-length faults; and byte-identical skew/gap boards without their
+  `.kicad_dru` files. The configured skew fault and no-rule skew control are
+  repeated. The test is indexed as both fault and valid-control evidence for
+  the active rule and uses the existing `KICAD_RUN_NATIVE_PCB_FIXTURES` gate.
+- **Boundary:** This validates KiCad's configured DRC response and the
+  source-fixture distinction. It does not show that an authored limit suits
+  any product interface or stack-up. Without an authored native rule, this
+  test expects no geometry violation; the separate project coverage lint must
+  report that missing requirement-to-rule binding when a project map exists.
+  No independent skew calculator is added because it would duplicate native
+  geometry semantics.
+- **Selection:** Run
+  `tests/test_pcb_differential_pair_native.py` with
+  `design_lint`, `pcb_lint`, `native_kicad`, and
+  `design_lint_rule(rule_id="pcb.differential_pair_rule_coverage")`.
+  Exact native cases use digest-pinned KiCad 10.0.0 and 10.0.5 images.
+- **Local verification (2026-12-13):** The exact Docker pytest lane passed
+  **2 version cases** in 16.76 seconds. Each case checked seven synthetic
+  boards on digest-pinned KiCad 10.0.0 or 10.0.5; the configured skew and
+  byte-identical no-rule skew cases were repeated. The proposed tag scope
+  selected **83 tests**, passing with 8,659 unrelated tests deselected in
+  36.33 seconds. Catalog, selector, marker, native-lane, candidate-evidence,
+  and pytest-architecture checks passed **187 tests**. The scoped package gate
+  passed Ruff, Alphus module-role and shared-utility checks, Rumdl, scoped
+  pytest, Linux and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel checks,
+  and installed-wheel inventory, surface, verify, relocated-checkout, and
+  playtest acceptance against the separate public project checkout. Local
+  mdrepo was skipped; the hosted prerelease gate is expected to run it. No
+  product board or cohort source was used.
+- **Hosted acceptance:** Pending tagged GitHub Actions run.
 
 ## Completion and release gate
 
