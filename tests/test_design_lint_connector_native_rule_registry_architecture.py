@@ -60,6 +60,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.generic_peer_power_input_open_outlier": {
             "tests.test_connector_generic_power_input_open_outlier_native.test_native_generic_power_input_open_outlier_fault_and_control_repeat",
         },
+        "connector.generic_peer_power_input_open_outlier_unanchored": {
+            "tests.test_connector_generic_power_input_open_outlier_unanchored_native.test_native_unanchored_generic_power_input_open_outlier_fault_and_control_repeat",
+        },
         "connector.generic_peer_power_output_open_outlier": {
             "tests.test_connector_generic_power_output_open_outlier_native.test_native_generic_power_output_open_outlier_fault_and_control_repeat",
         },

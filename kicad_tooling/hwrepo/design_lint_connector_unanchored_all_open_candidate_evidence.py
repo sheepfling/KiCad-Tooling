@@ -158,7 +158,7 @@ class UnanchoredAllOpenPeerPinEvidence:
             if number == self.pin_number.casefold():
                 continue
             assignments = tuple(
-                nets_by_pin.get(f"{reference}.{number}".casefold(), set())
+                frozenset(nets_by_pin.get(f"{reference}.{number}".casefold(), set()))
                 for reference in references
             )
             if assignments and len(set(assignments)) == 1 and len(assignments[0]) == 1:

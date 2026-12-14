@@ -120,6 +120,23 @@ def test_generic_power_peer_open_outlier_scope_checks_native_fixture_wiring(rule
 @pytest.mark.connector_lint
 @pytest.mark.power_lint
 @pytest.mark.rule_gate_integrity
+def test_unanchored_generic_power_input_outlier_scope_checks_rule_owners() -> None:
+    paths = set(
+        typecheck_paths_for_rule("connector.generic_peer_power_input_open_outlier_unanchored")
+    )
+
+    assert {
+        "kicad_tooling/hwrepo/connector_peer_generic_power_input_open_outlier_unanchored.py",
+        "kicad_tooling/hwrepo/connector_peer_power_open_outlier_support.py",
+        "kicad_tooling/hwrepo/connector_peer_pin_scan.py",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py",
+    } <= paths
+
+
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+@pytest.mark.power_lint
+@pytest.mark.rule_gate_integrity
 @pytest.mark.parametrize(
     "rule_id",
     (

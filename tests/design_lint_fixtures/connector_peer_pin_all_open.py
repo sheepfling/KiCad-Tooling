@@ -23,10 +23,11 @@ def generic_open_peer_netlist(
     target_pin_type: str = "passive",
 ) -> NetlistContract:
     """Create exact-symbol peers with an optional all-open target contact."""
-    anchor_nets = anchor_nets or ("+5V",) * len(references)
+    anchor_nets = ("+5V",) * len(references) if anchor_nets is None else anchor_nets
     nets: dict[str, tuple[str, ...]] = {}
-    for reference, net in zip(references, anchor_nets, strict=True):
-        nets[net] = (*nets.get(net, ()), f"{reference}.1")
+    if anchor_nets:
+        for reference, net in zip(references, anchor_nets, strict=True):
+            nets[net] = (*nets.get(net, ()), f"{reference}.1")
     if not open_pin_assignments:
         nets["GND"] = tuple(f"{reference}.2" for reference in references)
     symbol = "Lint:PassiveGenericPort" if target_pin_type == "passive" else "Lint:GenericSignalPort"
@@ -103,6 +104,7 @@ def generic_partial_open_part_id_peer_netlist(
     references: tuple[str, ...] = ("J1", "J2", "J3", "J4"),
     assigned_references: tuple[str, ...] = ("J1", "J2", "J3"),
     target_pin_type: str = "power_in",
+    anchor_nets: tuple[str, ...] | None = None,
 ) -> NetlistContract:
     """Create exact-part generic power peers with assigned and open contacts."""
     if not set(assigned_references) <= set(references):
@@ -110,6 +112,7 @@ def generic_partial_open_part_id_peer_netlist(
     source = generic_open_part_id_peer_netlist(
         references=references,
         target_pin_type=target_pin_type,
+        anchor_nets=anchor_nets,
     )
     return source.model_copy(
         update={

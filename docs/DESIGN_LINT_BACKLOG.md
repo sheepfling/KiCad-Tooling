@@ -26389,6 +26389,46 @@ acceptance threads while new lint features proceed:
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
+## LINT-491 — Review partial generic power-input opens without an anchor
+
+- **Priority and status:** P2 low-confidence, default-off connector heuristic.
+  Project policy can select REVIEW, BLOCK, or OFF and ignore one exact finding.
+- **Coverage gap:** LINT-487 prompts for a partial-open generic `power_in` pin
+  only when another pin provides a common-net anchor. LINT-490 covers the
+  unanchored all-open case. A fitted exact-part peer group can also have one
+  target assigned to a single net on some connectors and left open on another,
+  with no anchor pin. The per-pin `connector.unconnected_power_input` rule
+  already sees the open endpoint; this rule adds the peer assignments to that
+  review context. It claims no independent defect-detection gain.
+- **Predicate and evidence:** Require distinct fitted native symbols with the
+  same nonempty `PART_ID`, matching nonempty value and footprint, complete
+  identical pin inventories, and matching nonempty per-pin function/type
+  metadata. Compare only a generic same-numbered pin with native `power_in`
+  type. Emit one candidate when at least one peer has exactly one assignment,
+  at least one peer is open, every assigned peer uses the same exact net, and
+  no other pin is assigned to one exact common net across the entire peer
+  group. Source-matched peer-assignment groups partition the comparison.
+  Candidate evidence is reconstructed from the current native netlist before
+  reporting.
+- **Controls and policy:** Tooling-owned synthetic tests cover all-open and
+  all-assigned controls, differing assigned nets, an anchored group delegated
+  to LINT-487, missing identity, DNP peers, separated authored peer scopes,
+  stale evidence that gains an anchor, mapping order, and REVIEW/BLOCK/OFF and
+  exact-ignore behavior. CLI and MCP compare the same typed service on a small
+  tooling-owned project fixture.
+- **Native evidence and limits:** Digest-pinned synthetic schematic fault and
+  valid control export twice using exact KiCad 10.0.0 and 10.0.5 Docker
+  images. This verifies the exported pin metadata and assignments only. The
+  prompt cannot identify a connector function, declare a required connection,
+  prove physical identity, verify PCB copper, or assess off-board behavior.
+  The per-pin warning may overlap; reviewer time savings remain unmeasured.
+  No customer or proprietary project source is used.
+- **Focused selection:** Run the unit and parity suites with `design_lint`,
+  `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier_unanchored")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -24,6 +24,7 @@ class GenericPowerPeerOpenOutlierEvidence:
 
     pin_electrical_type: ClassVar[str]
     role_name: ClassVar[str]
+    require_shared_anchor: ClassVar[bool] = True
     observed: NetlistContract
     declared_references: tuple[str, ...]
     peer_assignment_groups: ConnectorComparisonScopes | None
@@ -50,6 +51,7 @@ class GenericPowerPeerOpenOutlierEvidence:
             self.shared_anchors,
             pin_electrical_type=self.pin_electrical_type,
             role_name=self.role_name,
+            require_shared_anchor=self.require_shared_anchor,
         )
 
 
@@ -191,6 +193,7 @@ def validate_generic_power_peer_open_outlier_source(
     *,
     pin_electrical_type: str,
     role_name: str,
+    require_shared_anchor: bool = True,
 ) -> None:
     """Validate a generic power-pin open-outlier against current peer evidence."""
     scan = scan_connector_part_id_peer_pins(
@@ -209,5 +212,6 @@ def validate_generic_power_peer_open_outlier_source(
     ):
         raise ValueError(f"Generic {role_name} evidence must match a current mixed-open peer group")
     expected_anchors = connector_peer_power_shared_anchors(scan.pin_groups, group)
-    if not expected_anchors or shared_anchors != expected_anchors:
-        raise ValueError(f"Generic {role_name} evidence must retain its current shared anchor")
+    if shared_anchors != expected_anchors or (bool(expected_anchors) != require_shared_anchor):
+        requirement = "a current shared anchor" if require_shared_anchor else "no shared anchor"
+        raise ValueError(f"Generic {role_name} evidence must retain {requirement}")
