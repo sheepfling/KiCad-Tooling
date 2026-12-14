@@ -46,6 +46,7 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .rc_filter_models import RcFilterCoverageReport
@@ -62,7 +63,7 @@ from .usb_peer_reference_models import UsbPeerReferenceCoverageReport
 class DesignLintReport(StrictModel):
     """Source-bound heuristic findings; neither a pinout nor electrical approval."""
 
-    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"] = "11"
+    schema_version: Literal["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] = "12"
     lane: Literal["DESIGN_LINT"] = "DESIGN_LINT"
     status: Literal["PASS", "REVIEW", "FAIL", "BLOCKED"]
     project_id: Identifier
@@ -146,6 +147,9 @@ class DesignLintReport(StrictModel):
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport = Field(
         default_factory=PcbTouchPadClearanceCoverageReport
     )
+    pcb_thermal_via_coverage: PcbThermalViaCoverageReport = Field(
+        default_factory=PcbThermalViaCoverageReport
+    )
     stale_ignores: tuple[DesignLintIgnore, ...] = ()
     rule_overrides: tuple[DesignLintRuleOverride, ...] = ()
     issues: tuple[NonEmptyText, ...] = ()
@@ -211,6 +215,7 @@ class DesignLintReport(StrictModel):
                 self.pcb_signal_path_rules,
                 self.pcb_switching_loop,
                 self.pcb_touch_pad_clearance_coverage,
+                self.pcb_thermal_via_coverage,
                 self.pcb_track_width,
             ),
             report_netlist_sha256=self.netlist_sha256,
@@ -223,6 +228,7 @@ class DesignLintReport(StrictModel):
                 self.pcb_rf_module_antenna_coverage,
                 self.pcb_switching_loop,
                 self.pcb_touch_pad_clearance_coverage,
+                self.pcb_thermal_via_coverage,
                 self.pcb_track_width,
             ),
         )

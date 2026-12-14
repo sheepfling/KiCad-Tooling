@@ -1,0 +1,253 @@
+"""Deterministic native-snapshot checks for authored thermal-via coverage."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from kicad_tooling.hwrepo.design_lint_pcb_thermal_via_candidate_evidence import (
+    PcbThermalViaCandidate,
+    pcb_thermal_via_coverage_candidates,
+)
+from kicad_tooling.hwrepo.design_lint_pcb_thermal_via_policy import (
+    normalize_thermal_via_coverage,
+)
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.pcb_thermal_via_coverage import pcb_thermal_via_coverage
+from kicad_tooling.hwrepo.pcb_thermal_via_models import (
+    PcbThermalViaMap,
+)
+from tests.pcb_thermal_via_support import (
+    BOARD_SHA256,
+    NETLIST_SHA256,
+    netlist,
+    requirement,
+    snapshot,
+    source_evidence,
+    thermal_map,
+)
+
+pytestmark = [pytest.mark.design_lint, pytest.mark.pcb_lint]
+
+
+def _coverage(authored: PcbThermalViaMap, observed=None):
+    return pcb_thermal_via_coverage(
+        authored,
+        evidence=source_evidence(observed),
+        netlist_sha256=NETLIST_SHA256,
+        netlist=netlist(),
+        mode="review",
+    )
+
+
+def test_missing_connected_via_emits_source_bound_finding() -> None:
+    authored = thermal_map(requirement(minimum=2))
+    report = _coverage(
+        authored,
+        snapshot(
+            connected_offsets_nm=((500_000, 0),),
+            unconnected_offsets_nm=((-500_000, 0),),
+        ),
+    )
+
+    (entry,) = report.entries
+    (candidate,) = pcb_thermal_via_coverage_candidates(report)
+
+    assert report.status == "INCOMPLETE"
+    assert report.board_sha256 == BOARD_SHA256
+    assert report.netlist_sha256 == NETLIST_SHA256
+    assert entry.connected_via_count == 1
+    assert len(entry.vias) == 1
+    assert entry.vias[0].counted
+    assert isinstance(candidate, PcbThermalViaCandidate)
+    assert candidate.rule_id == "pcb.thermal_via_coverage"
+    assert candidate.source_evidence.report == report
+    assert candidate.evidence["minimum_connected_through_vias"] == ("2",)
+    assert candidate.evidence["connected_via_count"] == ("1",)
+    assert candidate.evidence["board_sha256"] == (BOARD_SHA256,)
+
+
+def test_exact_radius_boundary_and_authored_minimum_are_a_valid_control() -> None:
+    authored = thermal_map(requirement(minimum=2, radius_um=1_000))
+    report = _coverage(
+        authored,
+        snapshot(connected_offsets_nm=((1_000_000, 0), (-1_000_000, 0))),
+    )
+
+    (entry,) = report.entries
+
+    assert report.status == "COMPLETE"
+    assert entry.status == "COMPLETE"
+    assert entry.connected_via_count == 2
+    assert all(item.disposition == "COUNTED" for item in entry.vias)
+    assert pcb_thermal_via_coverage_candidates(report) == ()
+
+
+def test_nearby_vias_outside_the_authored_radius_are_not_counted() -> None:
+    authored = thermal_map(requirement(minimum=1, radius_um=1_000))
+    report = _coverage(authored, snapshot(connected_offsets_nm=((1_000_001, 0),)))
+
+    (entry,) = report.entries
+
+    assert report.status == "INCOMPLETE"
+    assert entry.connected_via_count == 0
+    assert entry.vias[0].disposition == "OUTSIDE_RADIUS"
+    assert pcb_thermal_via_coverage_candidates(report)
+
+
+@pytest.mark.parametrize(
+    ("via_kind", "start_layer", "end_layer", "expected_disposition"),
+    (
+        ("blind", "F.Cu", "B.Cu", "NOT_THROUGH"),
+        ("through", "F.Cu", "In1.Cu", "WRONG_LAYER_SPAN"),
+    ),
+    ids=("blind-via", "partial-layer-span"),
+)
+def test_non_through_or_partial_stack_vias_do_not_meet_requirement(
+    via_kind: str,
+    start_layer: str,
+    end_layer: str,
+    expected_disposition: str,
+) -> None:
+    authored = thermal_map(requirement(minimum=1))
+    report = _coverage(
+        authored,
+        snapshot(
+            connected_offsets_nm=((0, 0),),
+            via_kind=via_kind,
+            start_layer=start_layer,
+            end_layer=end_layer,
+        ),
+    )
+
+    (entry,) = report.entries
+
+    assert report.status == "INCOMPLETE"
+    assert entry.connected_via_count == 0
+    assert entry.vias[0].disposition == expected_disposition
+
+
+def test_stack_footprint_net_and_fitted_identity_mismatches_are_incomplete() -> None:
+    authored = thermal_map(requirement(minimum=1))
+    cases = (
+        snapshot(connected_offsets_nm=((0, 0),), copper_stack=("F.Cu", "In1.Cu", "B.Cu")),
+        snapshot(connected_offsets_nm=((0, 0),), footprint="Synthetic:Other"),
+        snapshot(connected_offsets_nm=((0, 0),), pad_net="OTHER"),
+        snapshot(connected_offsets_nm=((0, 0),), dnp=True),
+    )
+
+    for observed in cases:
+        report = _coverage(authored, observed)
+        (entry,) = report.entries
+        assert entry.status == "INCOMPLETE"
+        assert entry.issues
+        assert pcb_thermal_via_coverage_candidates(report)
+
+
+def test_schematic_net_divergence_is_not_hidden_by_matching_board_metadata() -> None:
+    authored = thermal_map(requirement(minimum=1))
+    report = pcb_thermal_via_coverage(
+        authored,
+        evidence=source_evidence(snapshot(connected_offsets_nm=((0, 0),))),
+        netlist_sha256=NETLIST_SHA256,
+        netlist=netlist(pad_net="OTHER"),
+        mode="review",
+    )
+
+    (entry,) = report.entries
+
+    assert entry.observed_net == entry.expected_net == "PGND"
+    assert entry.schematic_net == "OTHER"
+    assert entry.status == "INCOMPLETE"
+    assert any("Schematic net" in issue for issue in entry.issues)
+
+
+def test_unsupported_source_and_disabled_modes_are_explicit() -> None:
+    authored = thermal_map()
+    blocked = pcb_thermal_via_coverage(
+        authored,
+        evidence=None,
+        netlist_sha256=None,
+        netlist=None,
+        mode="block",
+    )
+    disabled = pcb_thermal_via_coverage(
+        authored,
+        evidence=None,
+        netlist_sha256=None,
+        netlist=None,
+        mode="off",
+    )
+
+    assert blocked.status == "BLOCKED"
+    assert pcb_thermal_via_coverage_candidates(blocked)[0].evidence["issue"]
+    assert disabled.status == "DISABLED"
+    assert pcb_thermal_via_coverage_candidates(disabled) == ()
+
+
+def test_policy_normalization_rebinds_map_and_board_identity_and_preserves_mode() -> None:
+    authored = thermal_map()
+    report = _coverage(authored)
+    policy = DesignLintPolicy(
+        pcb_thermal_via_map=authored,
+        rules=(
+            {
+                "rule_id": "pcb.thermal_via_coverage",
+                "mode": "block",
+                "reason": "Synthetic policy test",
+            },
+        ),
+    )
+
+    normalized = normalize_thermal_via_coverage(
+        policy,
+        source_hashes={"projects/synthetic/board.kicad_pcb": BOARD_SHA256},
+        coverage=report,
+    )
+    stale_board = normalize_thermal_via_coverage(
+        policy,
+        source_hashes={"projects/synthetic/board.kicad_pcb": "a" * 64},
+        coverage=report,
+    )
+
+    assert normalized.status == "COMPLETE"
+    assert normalized.mode == "block"
+    assert stale_board.status == "BLOCKED"
+    assert "current PCB source" in (stale_board.issue or "")
+
+
+def test_map_requires_unique_exact_pads_and_consistent_component_references() -> None:
+    with pytest.raises(ValidationError, match="belong"):
+        requirement(pad="U2.1")
+    with pytest.raises(ValidationError, match="repeat a layer"):
+        requirement(copper_stack=("F.Cu", "F.Cu"))
+    with pytest.raises(ValidationError, match="only one thermal-via requirement"):
+        PcbThermalViaMap(
+            basis="Synthetic duplicate mapped pad test",
+            requirements=(
+                requirement(requirement_id="first"),
+                requirement(requirement_id="second"),
+            ),
+        )
+
+
+def test_requirement_threshold_changes_only_the_authored_result() -> None:
+    observed = snapshot(connected_offsets_nm=((0, 0),))
+    one_via = _coverage(thermal_map(requirement(minimum=1)), observed)
+    two_vias = _coverage(thermal_map(requirement(minimum=2)), observed)
+
+    assert one_via.entries[0].connected_via_count == two_vias.entries[0].connected_via_count == 1
+    assert one_via.entries[0].status == "COMPLETE"
+    assert two_vias.entries[0].status == "INCOMPLETE"
+
+
+def test_requirement_and_via_order_are_canonical() -> None:
+    first = requirement(requirement_id="z-last", pad="U1.1")
+    second = requirement(requirement_id="a-first", reference="U2", pad="U2.1")
+    authored = thermal_map(first, second)
+    report = _coverage(authored)
+
+    assert tuple(item.id for item in report.entries) == ("a-first", "z-last")
+    assert tuple(item.id for item in report.entries[1].vias) == tuple(
+        sorted(item.id for item in report.entries[1].vias)
+    )

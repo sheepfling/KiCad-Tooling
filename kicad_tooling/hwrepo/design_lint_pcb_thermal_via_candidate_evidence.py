@@ -1,0 +1,141 @@
+"""Typed candidate evidence for authored PCB thermal-via coverage."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .design_lint_rule_types import DesignLintRuleId
+from .design_lint_types import Candidate, CandidateEvidenceProjection
+from .pcb_thermal_via_models import (
+    PcbThermalViaCoverageEntry,
+    PcbThermalViaCoverageReport,
+)
+
+RULE_ID: DesignLintRuleId = "pcb.thermal_via_coverage"
+
+
+@dataclass(frozen=True, slots=True)
+class PcbThermalViaFindingEvidence:
+    """Either one failed authored requirement or a blocked source-bound scan."""
+
+    report: PcbThermalViaCoverageReport
+    entry: PcbThermalViaCoverageEntry | None = None
+
+    def __post_init__(self) -> None:
+        if self.entry is None:
+            if self.report.status != "BLOCKED":
+                raise ValueError("Thermal-via evidence without an entry must be blocked")
+        elif (
+            self.report.status not in {"COMPLETE", "INCOMPLETE"}
+            or self.entry not in self.report.entries
+            or self.entry.status != "INCOMPLETE"
+        ):
+            raise ValueError("Thermal-via finding must retain one incomplete scanned entry")
+
+
+def project_pcb_thermal_via_evidence(
+    source: PcbThermalViaFindingEvidence,
+) -> CandidateEvidenceProjection:
+    """Project exact map, PCB snapshot, and per-via dispositions into stable evidence."""
+    report = source.report
+    entry = source.entry
+    evidence: dict[str, tuple[str, ...]] = {
+        "coverage_status": (report.status,),
+        "map_sha256": () if report.map_sha256 is None else (report.map_sha256,),
+        "board_path": () if report.board_path is None else (report.board_path,),
+        "board_sha256": () if report.board_sha256 is None else (report.board_sha256,),
+        "snapshot_path": () if report.snapshot_path is None else (report.snapshot_path,),
+        "snapshot_sha256": () if report.snapshot_sha256 is None else (report.snapshot_sha256,),
+        "probe_sha256": () if report.probe_sha256 is None else (report.probe_sha256,),
+        "kicad_version": () if report.kicad_version is None else (report.kicad_version,),
+        "image": () if report.image is None else (report.image,),
+        "netlist_sha256": () if report.netlist_sha256 is None else (report.netlist_sha256,),
+        "issue": () if report.issue is None else (report.issue,),
+    }
+    if entry is not None:
+        evidence.update(
+            {
+                "requirement_id": (entry.id,),
+                "reference": (entry.reference,),
+                "expected_footprint": (entry.expected_footprint,),
+                "observed_footprint": (
+                    () if entry.observed_footprint is None else (entry.observed_footprint,)
+                ),
+                "pad": (entry.pad,),
+                "expected_net": (entry.expected_net,),
+                "schematic_net": () if entry.schematic_net is None else (entry.schematic_net,),
+                "observed_net": () if entry.observed_net is None else (entry.observed_net,),
+                "required_copper_stack": entry.required_copper_stack,
+                "observed_copper_stack": entry.observed_copper_stack,
+                "minimum_connected_through_vias": (str(entry.minimum_connected_through_vias),),
+                "connected_via_count": (str(entry.connected_via_count),),
+                "radius_um": (str(entry.radius_um),),
+                "vias": tuple(
+                    f"{item.id}:{item.disposition}:multiplicity={item.multiplicity}"
+                    for item in entry.vias
+                ),
+                "issues": entry.issues,
+            }
+        )
+    return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
+
+
+@dataclass(frozen=True, slots=True)
+class PcbThermalViaCandidate(Candidate):
+    """Review candidate retaining the source report and exact authored requirement."""
+
+    source_evidence: PcbThermalViaFindingEvidence
+
+    @classmethod
+    def from_source_evidence(
+        cls,
+        source_evidence: PcbThermalViaFindingEvidence,
+    ) -> PcbThermalViaCandidate:
+        projection = project_pcb_thermal_via_evidence(source_evidence)
+        entry = source_evidence.entry
+        subject = (
+            "thermal-via source evidence"
+            if entry is None
+            else f"{entry.id}: {entry.pad} on {entry.expected_net}"
+        )
+        message = (
+            "The configured thermal-via requirement could not be checked against the current "
+            "native PCB evidence. Restore source-bound coverage before relying on this rule."
+            if entry is None
+            else "Review the exact project-authored pad, stack, radius, and connected through-via "
+            "requirement. This check reports coverage only; it does not estimate thermal adequacy."
+        )
+        return cls(
+            rule_id=projection.rule_id,
+            subject=subject,
+            message=message,
+            evidence=projection.evidence,
+            source_evidence=source_evidence,
+        )
+
+    def __post_init__(self) -> None:
+        Candidate.__post_init__(self)
+        projection = project_pcb_thermal_via_evidence(self.source_evidence)
+        if self.rule_id != projection.rule_id or self.evidence != projection.evidence:
+            raise ValueError("Thermal-via candidate must match its source-evidence projection")
+
+
+def pcb_thermal_via_coverage_candidates(
+    report: PcbThermalViaCoverageReport,
+) -> tuple[PcbThermalViaCandidate, ...]:
+    """Return findings for incomplete authored coverage or a blocked scan."""
+    if report.status == "BLOCKED":
+        return (
+            PcbThermalViaCandidate.from_source_evidence(
+                PcbThermalViaFindingEvidence(report=report)
+            ),
+        )
+    if report.status not in {"COMPLETE", "INCOMPLETE"}:
+        return ()
+    return tuple(
+        PcbThermalViaCandidate.from_source_evidence(
+            PcbThermalViaFindingEvidence(report=report, entry=entry)
+        )
+        for entry in report.entries
+        if entry.status == "INCOMPLETE"
+    )

@@ -31,7 +31,7 @@ TOOLING = REPOSITORY / "kicad_tooling"
 OWNER = TOOLING / "hwrepo" / "design_lint_report_models.py"
 
 
-def test_transition_evidence_advances_report_schema_and_reads_schema_ten() -> None:
+def test_thermal_via_evidence_advances_report_schema_and_reads_schema_ten() -> None:
     source = report(mapping(requirement()), snapshot(track()))
     current = DesignLintReport(
         status="REVIEW",
@@ -40,7 +40,7 @@ def test_transition_evidence_advances_report_schema_and_reads_schema_ten() -> No
         pcb_reference_plane=source,
     )
 
-    assert current.schema_version == "11"
+    assert current.schema_version == "12"
     payload = current.model_dump(mode="json")
     payload["schema_version"] = "10"
     entry = payload["pcb_reference_plane"]["entries"][0]

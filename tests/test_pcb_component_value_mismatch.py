@@ -471,7 +471,7 @@ def test_value_only_policy_captures_and_compares_native_footprint_values(
         coach_report,
         policy,
         native_summary,
-    )[-1]
+    ).component_inventory
 
     if changed_receipt is not None:
         assert coverage.status == "BLOCKED"

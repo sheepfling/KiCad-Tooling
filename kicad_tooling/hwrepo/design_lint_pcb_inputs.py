@@ -16,6 +16,7 @@ from .pcb_switching_loop_models import (
     PcbSwitchingLoopCoverageReport,
     PcbSwitchingLoopMap,
 )
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 from .pcb_track_width_models import PcbTrackWidthCoverageReport
 from .stm32_pin_map_models import Stm32PinMapCoverageReport
@@ -36,6 +37,7 @@ class PcbCandidateInputs:
     keepout: PcbKeepoutCoverageReport | None
     rf_antenna: PcbRfModuleAntennaCoverageReport | None
     touch_pad_clearance: PcbTouchPadClearanceCoverageReport | None
+    thermal_via: PcbThermalViaCoverageReport | None
     stm32_pin_map: Stm32PinMapCoverageReport | None
     switching_loop_map: PcbSwitchingLoopMap | None = None
     dru_rule_candidates: tuple[Candidate, ...] = ()

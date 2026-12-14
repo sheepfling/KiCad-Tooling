@@ -5,6 +5,44 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Check project-authored thermal-pad via coverage
+
+`pcb.thermal_via_coverage` compares a project's explicit requirement for an
+exact component, footprint, pad, net, copper stack, search radius, and minimum
+count of connected through-vias with the source-bound native PCB snapshot and
+the current schematic netlist. It reports incomplete coverage as `REVIEW` by
+default; project policy may select `block` or `off`. A matching native PCB net
+is insufficient if the current schematic assigns the pad to a different net.
+
+This rule makes no universal assumption about via counts, radius, heat flow,
+current capacity, or thermal adequacy. Projects must state the requirement from
+an independently reviewed design basis. The check does not calculate junction
+temperature or copper thermal resistance, and a passing report does not prove
+fabricated copper continuity or manufacturing suitability. Off-grid, irregular
+pad contours and process constraints such as via-in-pad are outside this
+predicate.
+
+The fault/control sources are synthetic and tooling-owned. Focus the deterministic
+and CLI/MCP checks with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_pcb_thermal_via_coverage.py tests/test_pcb_thermal_via_mcp_parity.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.thermal_via_coverage")'
+```
+
+Run the exact native fault/control cases in Docker on the digest-pinned KiCad
+10.0.0 and 10.0.5 images with:
+
+```sh
+KICAD_RUN_NATIVE_PCB_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_pcb_thermal_via_native.py \
+  -m 'design_lint and pcb_lint and native_kicad and design_lint_rule(rule_id="pcb.thermal_via_coverage")'
+```
+
+Native version coverage validates the evidence adapter for those exact tool
+images; it does not establish the authored requirement's engineering basis.
+
 ## Review separately numbered power rails
 
 `net.numbered_power_rails` finds groups such as `+5V_1`/`5V-2`,
@@ -868,7 +906,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 305 active rules.
+The catalog currently contains 306 active rules.
 
 ### Review unanchored open contacts across connector aliases
 

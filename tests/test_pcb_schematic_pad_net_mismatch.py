@@ -382,7 +382,7 @@ def test_pad_net_only_policy_captures_and_compares_native_pad_assignments(
         coach_report,
         policy,
         native_summary,
-    )[-1]
+    ).component_inventory
 
     assert coverage.status == "COMPLETE"
     assert coverage.pad_net_comparison_status == "COMPLETE"

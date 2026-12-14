@@ -156,6 +156,7 @@ def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintR
         pcb_keepout_coverage=pcb_input.keepout or PcbKeepoutCoverageReport(),
         pcb_rf_module_antenna_coverage=(pcb_input.rf_antenna or PcbRfModuleAntennaCoverageReport()),
         pcb_touch_pad_clearance_coverage=pcb_input.touch_pad_clearance,
+        pcb_thermal_via_coverage=pcb_mapped.thermal_via,
         stm32_pin_map_coverage=data.stm32_pin_map_coverage,
         issues=missing_evidence_issues,
         next_actions=("Repair the native evidence, then rerun design lint.",),

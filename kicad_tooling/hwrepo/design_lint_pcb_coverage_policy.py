@@ -6,6 +6,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import Literal
 
+from .design_lint_pcb_thermal_via_policy import normalize_thermal_via_coverage
 from .design_lint_policy_models import DesignLintPolicy
 from .pcb_board_source_binding import pcb_board_source_matches
 from .pcb_drc_models import (
@@ -17,6 +18,7 @@ from .pcb_protection_path_models import PcbProtectionPathCoverageReport, PcbProt
 from .pcb_reference_plane_models import PcbReferencePlaneCoverageReport, PcbReferencePlaneMap
 from .pcb_reference_plane_transitions import pcb_reference_plane_transition_enabled
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .source_state_models import SourceHashInventory
 
 
@@ -28,6 +30,7 @@ class PcbMappedCoverageInputs:
     switching_loop: PcbSwitchingLoopCoverageReport | None = None
     reference_plane: PcbReferencePlaneCoverageReport | None = None
     protection_path: PcbProtectionPathCoverageReport | None = None
+    thermal_via: PcbThermalViaCoverageReport | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +41,7 @@ class PcbMappedCoveragePolicyState:
     switching_loop: PcbSwitchingLoopCoverageReport | None
     reference_plane: PcbReferencePlaneCoverageReport
     protection_path: PcbProtectionPathCoverageReport
+    thermal_via: PcbThermalViaCoverageReport
     differential_pair_map: PcbDifferentialPairRuleMap | None
     differential_pair_mode: Literal["review", "block", "off"]
     differential_pair_map_sha256: str | None
@@ -56,6 +60,11 @@ def normalize_pcb_mapped_coverage_policy(
     pcb_switching_loop_coverage = inputs.switching_loop
     pcb_reference_plane_coverage = inputs.reference_plane
     pcb_protection_path_coverage = inputs.protection_path
+    pcb_thermal_via_coverage = normalize_thermal_via_coverage(
+        policy,
+        source_hashes=source_hashes,
+        coverage=inputs.thermal_via,
+    )
     pair_override = next(
         (item for item in policy.rules if item.rule_id == "pcb.differential_pair_rule_coverage"),
         None,
@@ -342,6 +351,7 @@ def normalize_pcb_mapped_coverage_policy(
         switching_loop=pcb_switching_loop_coverage,
         reference_plane=pcb_reference_plane_coverage,
         protection_path=pcb_protection_path_coverage,
+        thermal_via=pcb_thermal_via_coverage,
         differential_pair_map=pair_map,
         differential_pair_mode=pair_mode,
         differential_pair_map_sha256=pair_map_sha256,

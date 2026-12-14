@@ -192,19 +192,18 @@ def inspect_design_lint_request(
             policy.rules,
             coach.observed,
         )
-        (
-            pcb_decoupling_coverage,
-            pcb_protection_path_coverage,
-            pcb_track_width_coverage,
-            pcb_reference_plane_coverage,
-            pcb_switching_loop_coverage,
-            pcb_signal_path_coverage,
-            pcb_keepout_coverage,
-            pcb_rf_module_antenna_coverage,
-            pcb_touch_pad_clearance_coverage,
-            pcb_via_under_body_candidates,
-            pcb_component_inventory_coverage,
-        ) = scan_pcb_geometry(root, config, coach, policy, native_summary)
+        pcb_geometry_scan = scan_pcb_geometry(root, config, coach, policy, native_summary)
+        pcb_decoupling_coverage = pcb_geometry_scan.decoupling
+        pcb_protection_path_coverage = pcb_geometry_scan.protection_path
+        pcb_track_width_coverage = pcb_geometry_scan.track_width
+        pcb_reference_plane_coverage = pcb_geometry_scan.reference_plane
+        pcb_switching_loop_coverage = pcb_geometry_scan.switching_loop
+        pcb_signal_path_coverage = pcb_geometry_scan.signal_path
+        pcb_keepout_coverage = pcb_geometry_scan.keepout
+        pcb_rf_module_antenna_coverage = pcb_geometry_scan.rf_module_antenna
+        pcb_touch_pad_clearance_coverage = pcb_geometry_scan.touch_pad_clearance
+        pcb_via_under_body_candidates = pcb_geometry_scan.geometry_candidates
+        pcb_component_inventory_coverage = pcb_geometry_scan.component_inventory
         pair_map: PcbDifferentialPairRuleMap | None = policy.pcb_differential_pair_rule_map
         pair_override = next(
             (
@@ -307,6 +306,7 @@ def inspect_design_lint_request(
                     switching_loop=pcb_switching_loop_coverage,
                     reference_plane=pcb_reference_plane_coverage,
                     protection_path=pcb_protection_path_coverage,
+                    thermal_via=pcb_geometry_scan.thermal_via,
                 ),
                 pcb_dru_rule_candidates=pcb_dru_rule_candidates,
                 pcb_native_drc_candidates=pcb_native_drc_candidates,

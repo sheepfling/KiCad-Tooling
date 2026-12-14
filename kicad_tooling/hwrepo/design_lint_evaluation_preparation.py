@@ -98,6 +98,11 @@ def prepare_evaluation(
         source_hashes=coach.source_hashes,
         inputs=request.pcb_input_coverage,
     )
+    mapped_pcb_coverage = normalize_pcb_mapped_coverage_policy(
+        policy,
+        source_hashes=coach.source_hashes,
+        inputs=request.pcb_mapped_coverage,
+    )
     protection_resolution = resolve_external_protection_coverage(
         ExternalProtectionCoverageRequest(
             coverage=request.external_protection_coverage,
@@ -134,6 +139,7 @@ def prepare_evaluation(
                 pcb_keepout_coverage=input_pcb_coverage.keepout,
                 pcb_rf_module_antenna_coverage=input_pcb_coverage.rf_antenna,
                 pcb_touch_pad_clearance_coverage=input_pcb_coverage.touch_pad_clearance,
+                pcb_thermal_via_coverage=mapped_pcb_coverage.thermal_via,
                 issues=(control_issue,) + (() if protection_issue is None else (protection_issue,)),
                 next_actions=(
                     "Recreate control-input bias coverage from the current native netlist and contract.",
@@ -166,6 +172,7 @@ def prepare_evaluation(
                 pcb_keepout_coverage=input_pcb_coverage.keepout,
                 pcb_rf_module_antenna_coverage=input_pcb_coverage.rf_antenna,
                 pcb_touch_pad_clearance_coverage=input_pcb_coverage.touch_pad_clearance,
+                pcb_thermal_via_coverage=mapped_pcb_coverage.thermal_via,
                 issues=(i2c_issue,) + (() if protection_issue is None else (protection_issue,)),
                 next_actions=(
                     "Recreate I2C pull-up coverage from the current native netlist and contract.",
@@ -177,11 +184,6 @@ def prepare_evaluation(
         coach,
         policy,
         request.stm32_pin_map_coverage,
-    )
-    mapped_pcb_coverage = normalize_pcb_mapped_coverage_policy(
-        policy,
-        source_hashes=coach.source_hashes,
-        inputs=request.pcb_mapped_coverage,
     )
     if coach.status != "READY_FOR_REVIEW" or coach.observed is None:
         return DesignLintEvaluationPreparationResult(
@@ -311,6 +313,7 @@ def prepare_evaluation(
         pcb_keepout=input_pcb_coverage.keepout,
         pcb_rf_module_antenna=input_pcb_coverage.rf_antenna,
         pcb_touch_pad_clearance=input_pcb_coverage.touch_pad_clearance,
+        pcb_thermal_via=mapped_pcb_coverage.thermal_via,
         stm32_pin_map=stm32_pin_map_coverage,
         control_input_bias=control_coverage,
         i2c_pullup_heuristic=i2c_coverage,
@@ -328,6 +331,7 @@ def prepare_evaluation(
         keepout=coverage.pcb_keepout,
         rf_antenna=coverage.pcb_rf_module_antenna,
         touch_pad_clearance=coverage.pcb_touch_pad_clearance,
+        thermal_via=coverage.pcb_thermal_via,
         stm32_pin_map=coverage.stm32_pin_map,
         dru_rule_candidates=request.pcb_dru_rule_candidates,
         native_drc_candidates=request.pcb_native_drc_candidates,

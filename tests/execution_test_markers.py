@@ -65,6 +65,7 @@ _NATIVE_KICAD_MODULES = frozenset(
         "tests/test_pcb_keepouts_native.py",
         "tests/test_pcb_via_under_body_native.py",
         "tests/test_pcb_touch_pad_clearance_native.py",
+        "tests/test_pcb_thermal_via_native.py",
         "tests/test_pcb_mechanical_edge_clearance_native.py",
         "tests/test_pcb_drc_precedence_native.py",
         "tests/test_pcb_drc_clearance_clamp_native.py",

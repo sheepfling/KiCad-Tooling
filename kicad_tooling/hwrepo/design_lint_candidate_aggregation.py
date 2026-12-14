@@ -173,6 +173,7 @@ def candidates(
                 keepout=legacy.get("pcb_keepout_coverage"),
                 rf_antenna=legacy.get("pcb_rf_module_antenna_coverage"),
                 touch_pad_clearance=legacy.get("pcb_touch_pad_clearance_coverage"),
+                thermal_via=legacy.get("pcb_thermal_via_coverage"),
                 stm32_pin_map=legacy.get("stm32_pin_map_coverage"),
                 geometry_candidates=legacy.get("pcb_via_under_body_candidates", ()),
             ),

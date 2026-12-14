@@ -1,0 +1,166 @@
+"""Project-authored thermal-pad via expectations and native coverage records."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
+
+from .model_primitives import (
+    Digest,
+    Identifier,
+    NetName,
+    NonEmptyText,
+    NonNegativeCount,
+    PositiveCount,
+    Reference,
+    RepositoryPath,
+    StrictModel,
+)
+
+
+class PcbThermalViaRequirement(StrictModel):
+    """Exact pad, net, stack, neighborhood, and project-reviewed via minimum."""
+
+    id: Identifier
+    basis: NonEmptyText
+    reference: Identifier
+    footprint: NonEmptyText
+    pad: Reference
+    net: NetName
+    minimum_connected_through_vias: PositiveCount
+    radius_um: PositiveCount
+    copper_stack: Annotated[tuple[NonEmptyText, ...], Field(min_length=2)]
+
+    @model_validator(mode="after")
+    def exact_pad_and_stack(self) -> PcbThermalViaRequirement:
+        if not self.pad.casefold().startswith(f"{self.reference}.".casefold()):
+            raise ValueError("Thermal-via target pad must belong to its exact component reference")
+        if len({layer.casefold() for layer in self.copper_stack}) != len(self.copper_stack):
+            raise ValueError("Thermal-via copper stack cannot repeat a layer")
+        return self
+
+
+class PcbThermalViaMap(StrictModel):
+    """Explicit per-project thermal-pad via requirements; no universal count is assumed."""
+
+    schema_version: Literal["1"] = "1"
+    basis: NonEmptyText
+    requirements: Annotated[tuple[PcbThermalViaRequirement, ...], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def unique_requirements(self) -> PcbThermalViaMap:
+        if len({item.id.casefold() for item in self.requirements}) != len(self.requirements):
+            raise ValueError("Thermal-via requirement IDs must be unique")
+        if len({item.pad.casefold() for item in self.requirements}) != len(self.requirements):
+            raise ValueError("A PCB pad can belong to only one thermal-via requirement")
+        return self
+
+
+class PcbThermalViaObservation(StrictModel):
+    """One native-connected via considered against a mapped pad requirement."""
+
+    id: Digest
+    position_nm: tuple[int, int]
+    net: NetName | None
+    kind: Literal["through", "blind", "buried", "micro"]
+    start_layer: NonEmptyText
+    end_layer: NonEmptyText
+    distance_nm: NonNegativeCount
+    multiplicity: PositiveCount
+    counted: bool
+    disposition: Literal[
+        "COUNTED",
+        "OUTSIDE_RADIUS",
+        "WRONG_NET",
+        "NOT_THROUGH",
+        "WRONG_LAYER_SPAN",
+    ]
+
+    @model_validator(mode="after")
+    def counted_matches_disposition(self) -> PcbThermalViaObservation:
+        if self.counted != (self.disposition == "COUNTED"):
+            raise ValueError("Thermal-via count flag must match its disposition")
+        return self
+
+
+class PcbThermalViaCoverageEntry(StrictModel):
+    """Result for one exact project-authored thermal pad requirement."""
+
+    id: Identifier
+    status: Literal["COMPLETE", "INCOMPLETE"]
+    reference: Identifier
+    expected_footprint: NonEmptyText
+    observed_footprint: NonEmptyText | None
+    pad: Reference
+    expected_net: NetName
+    schematic_net: NetName | None
+    observed_net: NetName | None
+    dnp: bool | None
+    pad_position_nm: tuple[int, int] | None
+    copper_stack_matches: bool
+    required_copper_stack: tuple[NonEmptyText, ...]
+    observed_copper_stack: tuple[NonEmptyText, ...]
+    minimum_connected_through_vias: PositiveCount
+    radius_um: PositiveCount
+    connected_via_count: NonNegativeCount
+    vias: tuple[PcbThermalViaObservation, ...] = ()
+    issues: tuple[NonEmptyText, ...] = ()
+
+    @model_validator(mode="after")
+    def consistent_result(self) -> PcbThermalViaCoverageEntry:
+        if self.status == "COMPLETE" and (
+            self.issues
+            or self.schematic_net != self.expected_net
+            or not self.copper_stack_matches
+            or self.connected_via_count < self.minimum_connected_through_vias
+        ):
+            raise ValueError("Complete thermal-via coverage must satisfy the authored requirement")
+        if self.status == "INCOMPLETE" and not self.issues:
+            raise ValueError("Incomplete thermal-via coverage must explain the mismatch")
+        if self.connected_via_count != sum(item.multiplicity for item in self.vias if item.counted):
+            raise ValueError("Thermal-via count must equal the retained counted observations")
+        return self
+
+
+class PcbThermalViaCoverageReport(StrictModel):
+    """Source-bound result for the configured thermal-pad via map."""
+
+    status: Literal["NOT_REQUESTED", "DISABLED", "COMPLETE", "INCOMPLETE", "BLOCKED"] = (
+        "NOT_REQUESTED"
+    )
+    mode: Literal["review", "block", "off"] | None = None
+    map_sha256: Digest | None = None
+    board_path: RepositoryPath | None = None
+    board_sha256: Digest | None = None
+    snapshot_path: RepositoryPath | None = None
+    snapshot_sha256: Digest | None = None
+    probe_sha256: Digest | None = None
+    kicad_version: NonEmptyText | None = None
+    image: NonEmptyText | None = None
+    netlist_sha256: Digest | None = None
+    entries: tuple[PcbThermalViaCoverageEntry, ...] = ()
+    issue: NonEmptyText | None = None
+
+    @model_validator(mode="after")
+    def source_bound_when_scanned(self) -> PcbThermalViaCoverageReport:
+        if self.status in {"COMPLETE", "INCOMPLETE"} and any(
+            item is None
+            for item in (
+                self.map_sha256,
+                self.board_path,
+                self.board_sha256,
+                self.snapshot_path,
+                self.snapshot_sha256,
+                self.probe_sha256,
+                self.kicad_version,
+                self.image,
+                self.netlist_sha256,
+            )
+        ):
+            raise ValueError("Scanned thermal-via coverage must bind all source and tool inputs")
+        if self.status == "BLOCKED" and self.issue is None:
+            raise ValueError("Blocked thermal-via coverage must explain the evidence gap")
+        if self.status != "BLOCKED" and self.issue is not None:
+            raise ValueError("Only blocked thermal-via coverage may include a report issue")
+        return self

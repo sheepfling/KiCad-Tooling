@@ -352,6 +352,39 @@ def pcb_coverage_report_lines(report: DesignLintReport) -> list[str]:
         if touch_clearance.issue is not None:
             lines.append(f"  Coverage issue: {touch_clearance.issue}")
 
+    thermal_via = report.pcb_thermal_via_coverage
+    if thermal_via.status != "NOT_REQUESTED":
+        lines.append(
+            f"PCB authored thermal-via coverage: {thermal_via.status} "
+            f"(mode: {thermal_via.mode or 'not configured'})"
+        )
+        if thermal_via.board_path is not None:
+            lines.append(
+                f"  Board: {thermal_via.board_path} "
+                f"(SHA-256 {thermal_via.board_sha256 or 'unavailable'})"
+            )
+        if thermal_via.snapshot_path is not None:
+            lines.append(
+                f"  Native PCB snapshot: {thermal_via.snapshot_path} "
+                f"(SHA-256 {thermal_via.snapshot_sha256 or 'unavailable'})"
+            )
+        for entry in thermal_via.entries:
+            lines.append(
+                f"  {entry.id}: {entry.pad} on {entry.expected_net}; {entry.status}; "
+                f"{entry.connected_via_count}/{entry.minimum_connected_through_vias} connected "
+                f"through-vias within {entry.radius_um} um"
+            )
+            for via in entry.vias:
+                lines.append(
+                    f"    Via {via.id}: {via.disposition}; {via.kind}; "
+                    f"{via.start_layer} to {via.end_layer}; {via.distance_nm} nm; "
+                    f"multiplicity {via.multiplicity}"
+                )
+            for issue in entry.issues:
+                lines.append(f"    Coverage issue: {issue}")
+        if thermal_via.issue is not None:
+            lines.append(f"  Coverage issue: {thermal_via.issue}")
+
     inventory = report.pcb_component_inventory
     if inventory.status != "NOT_APPLICABLE":
         lines.append(

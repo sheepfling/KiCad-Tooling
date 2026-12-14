@@ -1,0 +1,225 @@
+"""Check authored thermal-pad via requirements against one native PCB snapshot."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from math import isqrt
+from typing import Literal
+
+from .design_lint_pcb_coverage_common import PcbGeometrySourceEvidence, map_sha256
+from .model_primitives import Digest
+from .netlist_contract_models import NetlistContract
+from .pcb_connectivity_observations import PcbViaObservation
+from .pcb_connectivity_snapshot import PcbConnectivitySnapshot
+from .pcb_pad_net_comparison import schematic_pad_net_assignments
+from .pcb_thermal_via_models import (
+    PcbThermalViaCoverageEntry,
+    PcbThermalViaCoverageReport,
+    PcbThermalViaMap,
+    PcbThermalViaObservation,
+    PcbThermalViaRequirement,
+)
+
+
+def _layer_key(layer: str) -> str:
+    return layer.casefold()
+
+
+def _observation(
+    requirement: PcbThermalViaRequirement,
+    via: PcbViaObservation,
+    pad_position: tuple[int, int],
+    *,
+    stack_matches: bool,
+) -> PcbThermalViaObservation:
+    dx = via.x_nm - pad_position[0]
+    dy = via.y_nm - pad_position[1]
+    distance_squared = dx * dx + dy * dy
+    distance_nm = isqrt(distance_squared)
+    radius_nm = requirement.radius_um * 1000
+    if via.net != requirement.net:
+        disposition = "WRONG_NET"
+    elif via.kind != "through":
+        disposition = "NOT_THROUGH"
+    elif not stack_matches or {
+        _layer_key(via.start_layer),
+        _layer_key(via.end_layer),
+    } != {
+        _layer_key(requirement.copper_stack[0]),
+        _layer_key(requirement.copper_stack[-1]),
+    }:
+        disposition = "WRONG_LAYER_SPAN"
+    elif distance_squared > radius_nm * radius_nm:
+        disposition = "OUTSIDE_RADIUS"
+    else:
+        disposition = "COUNTED"
+    return PcbThermalViaObservation(
+        id=via.id,
+        position_nm=(via.x_nm, via.y_nm),
+        net=via.net,
+        kind=via.kind,
+        start_layer=via.start_layer,
+        end_layer=via.end_layer,
+        distance_nm=distance_nm,
+        multiplicity=via.multiplicity,
+        counted=disposition == "COUNTED",
+        disposition=disposition,
+    )
+
+
+def evaluate_pcb_thermal_via_requirement(
+    requirement: PcbThermalViaRequirement,
+    snapshot: PcbConnectivitySnapshot,
+    schematic_nets: Mapping[tuple[str, str], str | None],
+) -> PcbThermalViaCoverageEntry:
+    """Evaluate one explicit thermal-pad requirement against native snapshot facts."""
+    pads = tuple(
+        item for item in snapshot.pads if item.pad.casefold() == requirement.pad.casefold()
+    )
+    issues: list[str] = []
+    pad = pads[0] if len(pads) == 1 else None
+    if not pads:
+        issues.append(f"Required PCB pad {requirement.pad} is absent from the native snapshot.")
+    elif len(pads) > 1:
+        issues.append(f"Required PCB pad {requirement.pad} is ambiguous in the native snapshot.")
+
+    observed_footprint = None if pad is None else pad.footprint
+    observed_net = None if pad is None else pad.net
+    reference, _separator, pin_number = requirement.pad.rpartition(".")
+    schematic_net = schematic_nets.get((reference.casefold(), pin_number))
+    dnp = None if pad is None else pad.dnp
+    pad_position = None
+    if pad is not None:
+        if observed_footprint != requirement.footprint:
+            issues.append(
+                f"{requirement.pad} footprint is {observed_footprint}; "
+                f"expected exact {requirement.footprint}."
+            )
+        if observed_net != requirement.net:
+            issues.append(
+                f"{requirement.pad} net is {observed_net}; expected exact {requirement.net}."
+            )
+        if pad.dnp:
+            issues.append(f"{requirement.reference} is marked DNP on the native PCB.")
+        if len(pad.positions_nm) != 1:
+            issues.append(
+                f"{requirement.pad} has {len(pad.positions_nm)} native pad centers; exactly one "
+                "is required."
+            )
+        else:
+            pad_position = pad.positions_nm[0]
+    if schematic_net is None:
+        issues.append(f"Required schematic pad {requirement.pad} has no assigned net.")
+    elif schematic_net != requirement.net:
+        issues.append(
+            f"Schematic net for {requirement.pad} is {schematic_net}; "
+            f"expected exact {requirement.net}."
+        )
+
+    observed_stack = snapshot.copper_layers
+    stack_matches = tuple(map(_layer_key, observed_stack)) == tuple(
+        map(_layer_key, requirement.copper_stack)
+    )
+    if not stack_matches:
+        issues.append(
+            f"Native copper stack {observed_stack!r} does not match the authored stack "
+            f"{requirement.copper_stack!r}."
+        )
+
+    observations: tuple[PcbThermalViaObservation, ...] = ()
+    if pad is not None and pad_position is not None:
+        via_by_id = {item.id: item for item in snapshot.vias}
+        observations = tuple(
+            sorted(
+                (
+                    _observation(
+                        requirement,
+                        via_by_id[via_id],
+                        pad_position,
+                        stack_matches=stack_matches,
+                    )
+                    for via_id in pad.connected_vias
+                ),
+                key=lambda item: (item.id, item.position_nm),
+            )
+        )
+    connected_via_count = sum(item.multiplicity for item in observations if item.counted)
+    if connected_via_count < requirement.minimum_connected_through_vias:
+        issues.append(
+            f"{requirement.pad} has {connected_via_count} connected through-vias within "
+            f"{requirement.radius_um} um; at least "
+            f"{requirement.minimum_connected_through_vias} are required."
+        )
+    return PcbThermalViaCoverageEntry(
+        id=requirement.id,
+        status="COMPLETE" if not issues else "INCOMPLETE",
+        reference=requirement.reference,
+        expected_footprint=requirement.footprint,
+        observed_footprint=observed_footprint,
+        pad=requirement.pad,
+        expected_net=requirement.net,
+        schematic_net=schematic_net,
+        observed_net=observed_net,
+        dnp=dnp,
+        pad_position_nm=pad_position,
+        copper_stack_matches=stack_matches,
+        required_copper_stack=requirement.copper_stack,
+        observed_copper_stack=observed_stack,
+        minimum_connected_through_vias=requirement.minimum_connected_through_vias,
+        radius_um=requirement.radius_um,
+        connected_via_count=connected_via_count,
+        vias=observations,
+        issues=tuple(issues),
+    )
+
+
+def pcb_thermal_via_coverage(
+    requirements: PcbThermalViaMap | None,
+    *,
+    evidence: PcbGeometrySourceEvidence | None,
+    netlist_sha256: Digest | None,
+    netlist: NetlistContract | None,
+    mode: Literal["review", "block", "off"] | None,
+    issue: str | None = None,
+) -> PcbThermalViaCoverageReport:
+    """Compare exact connected through-vias with a project-authored pad requirement."""
+    if requirements is None:
+        return PcbThermalViaCoverageReport()
+    requirements_sha256 = map_sha256(requirements)
+    if mode == "off":
+        return PcbThermalViaCoverageReport(
+            status="DISABLED",
+            mode="off",
+            map_sha256=requirements_sha256,
+        )
+    if evidence is None or netlist_sha256 is None or netlist is None:
+        return PcbThermalViaCoverageReport(
+            status="BLOCKED",
+            mode=mode,
+            map_sha256=requirements_sha256,
+            issue=issue or "Source-bound native PCB geometry or netlist evidence is unavailable.",
+        )
+    if evidence.board_sha256 != evidence.snapshot.board_sha256:
+        raise ValueError("Thermal-via board hash must match its native PCB snapshot")
+    entries = tuple(
+        evaluate_pcb_thermal_via_requirement(
+            requirement,
+            evidence.snapshot,
+            schematic_pad_net_assignments(netlist),
+        )
+        for requirement in sorted(requirements.requirements, key=lambda item: item.id.casefold())
+    )
+    return PcbThermalViaCoverageReport(
+        status="COMPLETE" if all(item.status == "COMPLETE" for item in entries) else "INCOMPLETE",
+        mode=mode,
+        map_sha256=requirements_sha256,
+        board_path=evidence.board_path,
+        board_sha256=evidence.board_sha256,
+        snapshot_path=evidence.snapshot_relative_path,
+        snapshot_sha256=evidence.snapshot_sha256,
+        probe_sha256=evidence.probe_sha256,
+        kicad_version=evidence.snapshot.kicad_version,
+        image=evidence.snapshot.image,
+        netlist_sha256=netlist_sha256,
+        entries=entries,
+    )

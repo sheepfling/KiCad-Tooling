@@ -14,6 +14,7 @@ from .pcb_keepout_models import (
     PcbKeepoutCoverageReport,
 )
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 
@@ -49,6 +50,7 @@ def assemble_design_lint_report(
     pcb_keepout_coverage = context.pcb_keepout_coverage
     pcb_rf_module_antenna_coverage = context.pcb_rf_module_antenna_coverage
     pcb_touch_pad_clearance_coverage = context.pcb_touch_pad_clearance_coverage
+    pcb_thermal_via_coverage = context.pcb_thermal_via_coverage
     stm32_pin_map_coverage = context.stm32_pin_map_coverage
     mapped_check_runs = context.mapped_check_runs
     connector_coverage = context.connector_coverage
@@ -91,6 +93,7 @@ def assemble_design_lint_report(
         or pcb_keepout_coverage.status == "BLOCKED"
         or pcb_rf_module_antenna_coverage.status == "BLOCKED"
         or pcb_touch_pad_clearance_coverage.status == "BLOCKED"
+        or pcb_thermal_via_coverage.status == "BLOCKED"
         or stm32_pin_map_coverage.status == "BLOCKED"
         or any(item.status == "BLOCKED" for item in mapped_check_runs)
         else "FAIL"
@@ -116,6 +119,7 @@ def assemble_design_lint_report(
         or pcb_keepout_coverage.status == "INCOMPLETE"
         or pcb_rf_module_antenna_coverage.status == "INCOMPLETE"
         or pcb_touch_pad_clearance_coverage.status == "INCOMPLETE"
+        or pcb_thermal_via_coverage.status == "INCOMPLETE"
         or stm32_pin_map_coverage.status == "INCOMPLETE"
         or (
             connector_peer_pin_coverage is not None
@@ -186,6 +190,7 @@ def assemble_design_lint_report(
             if pcb_touch_pad_clearance_coverage.issue is None
             else (pcb_touch_pad_clearance_coverage.issue,)
         )
+        + (() if pcb_thermal_via_coverage.issue is None else (pcb_thermal_via_coverage.issue,))
         + (() if stm32_pin_map_coverage.issue is None else (stm32_pin_map_coverage.issue,))
         + tuple(
             item.reason
@@ -349,6 +354,12 @@ def assemble_design_lint_report(
         actions += (
             "Review each exact touch pad, reference net, copper layer, measured gap, and project-authored minimum clearance; resolve missing or mismatched evidence.",
         )
+    if pcb_thermal_via_coverage.status == "BLOCKED":
+        actions += ("Restore source-bound thermal-via coverage and rerun design lint.",)
+    if pcb_thermal_via_coverage.status == "INCOMPLETE":
+        actions += (
+            "Review the exact project-authored thermal-pad identity, copper stack, via radius, and connected through-via count.",
+        )
     if stm32_pin_map_coverage.status == "BLOCKED":
         actions += ("Repair the CubeMX source or pin-map evidence, then rerun design lint.",)
     if stm32_pin_map_coverage.status == "INCOMPLETE":
@@ -440,6 +451,7 @@ def assemble_design_lint_report(
         pcb_touch_pad_clearance_coverage=(
             pcb_touch_pad_clearance_coverage or PcbTouchPadClearanceCoverageReport()
         ),
+        pcb_thermal_via_coverage=(pcb_thermal_via_coverage or PcbThermalViaCoverageReport()),
         stale_ignores=stale,
         rule_overrides=policy.rules,
         issues=issues,

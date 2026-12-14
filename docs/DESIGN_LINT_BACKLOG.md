@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 305 rules are implemented with synthetic regression coverage.
+The following 306 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 305 active rules.
+The catalog currently contains 306 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -729,6 +729,7 @@ skipped under prerelease policy.
 - `pcb.schematic_pcb_pad_net_mismatch`
 - `pcb.board_only_footprint`
 - `pcb.required_fitted_reference`
+- `pcb.thermal_via_coverage`
 - `pcb.touch_pad_reference_clearance`
 - `pcb.via_under_body`
 - `connector.return_distribution`
@@ -756,6 +757,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-475 local native baseline passed (2026-12-14) — Verify
+  project-authored thermal-pad via coverage:** The new PCB rule compares each
+  exact pad's authored footprint, schematic and PCB net, copper stack, search
+  radius, and minimum connected through-via count with the source-bound native
+  snapshot. Fault/control coverage includes disconnected and nearby vias,
+  partial stacks, schematic/PCB net divergence, exact-radius boundaries,
+  policy overrides, CLI/MCP parity, and native KiCad fault/control fixtures.
+  The count and radius come only from the project; no universal thermal or via
+  heuristic is asserted. Digest-pinned KiCad 10.0.0 and 10.0.5 Docker cases
+  passed. Focused integration and hosted acceptance are recorded under LINT-475.
 - **LINT-472 local native baseline passed (2026-12-13) — Extend numbered
   power-name review to explicitly negative voltage rails:**
   `net.numbered_power_rails` now recognizes bounded minus-prefixed numeric
@@ -4213,7 +4224,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 305 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 306 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -25547,6 +25558,47 @@ acceptance threads while new lint features proceed:
   playtest acceptance against the separate public project checkout. Local
   mdrepo was skipped; the hosted prerelease gate is expected to run it. No
   product board or cohort source was used.
+- **Hosted acceptance:** Pending tagged GitHub Actions run.
+
+#### LINT-475 — Check project-authored thermal-pad via coverage
+
+- **Priority and status:** P2 source-bound PCB coverage gate; local
+  implementation and pinned native fault/control baseline complete. It adds a
+  focused check for authored connected-via requirements and does not copy or
+  install cohort code.
+- **Gap:** KiCad's native connectivity snapshot can establish which vias are
+  connected to an exact pad, but current checks did not compare that evidence
+  with a project-authored minimum, search radius, copper stack, and schematic
+  net assignment. A schematic/PCB net split could therefore go unexplained by
+  this coverage family.
+- **Change:** Added the `pcb.thermal_via_coverage` rule, typed project map,
+  deterministic integer-distance evaluation, source-bound finding evidence,
+  per-project `review`/`block`/`off` modes, full report integration, CLI/MCP
+  parity, and focused architecture and regression suites. The report requires
+  the exact board pad and schematic netlist assignment to match the authored
+  pad, footprint, and net; only native-connected through-vias spanning the
+  authored stack and inside the authored radius count toward the minimum.
+- **Boundary:** This does not calculate temperature, current capacity,
+  thermal resistance, or thermal adequacy. It assumes no universal via count
+  or radius. Project owners must supply the reviewed requirement. Snapshot
+  evidence does not prove fabricated copper continuity or manufacturing
+  suitability. The native fixtures are synthetic tooling sources and do not
+  represent a customer or product board.
+- **Selection:** Run the focused synthetic and parity suite with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.thermal_via_coverage")`. The exact native
+  suite uses `KICAD_RUN_NATIVE_PCB_FIXTURES=1` and digest-pinned KiCad 10.0.0
+  and 10.0.5 Docker images. Fixture hashes and source boundaries are in the
+  [fixture README](../tests/fixtures/design_lint/pcb-thermal-via/README.md).
+- **Local verification (2026-12-14):** The combined deterministic,
+  CLI/MCP parity, catalog reachability, model-schema, architecture, and
+  affected PCB integration slice passed **96 tests**. Ruff check/format,
+  Linux and Windows-targeted Pyright, and Rumdl on the changed documentation
+  passed. The exact digest-pinned Docker fault/control lane passed **2 tests**
+  on KiCad 10.0.0 and 10.0.5. The synthetic full project report remains
+  `REVIEW` on its valid-control and rule-off cases because unrelated baseline
+  obligations remain; the thermal-via rule itself reports complete/disabled
+  with no finding in those controls.
 - **Hosted acceptance:** Pending tagged GitHub Actions run.
 
 ## Completion and release gate

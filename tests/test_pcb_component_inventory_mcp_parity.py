@@ -13,6 +13,7 @@ from mcp import Client
 from kicad_tooling import design_lint as design_lint_cli
 from kicad_tooling.hwrepo import design_lint_project_inspection
 from kicad_tooling.hwrepo.contracts import parse_model_text
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_models import PcbGeometryScanReports
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -49,6 +50,7 @@ from kicad_tooling.hwrepo.pcb_required_fitted_reference_models import (
 )
 from kicad_tooling.hwrepo.pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from kicad_tooling.hwrepo.pcb_switching_loop_models import PcbSwitchingLoopCoverageReport
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaCoverageReport
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
 )
@@ -123,18 +125,19 @@ def test_component_inventory_findings_match_cli_and_mcp(
         native_summary: Path,
     ):
         del root, policy, native_summary
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            PcbRfModuleAntennaCoverageReport(),
-            PcbTouchPadClearanceCoverageReport(),
-            (),
-            PcbComponentInventoryCoverageReport(
+        return PcbGeometryScanReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_module_antenna=PcbRfModuleAntennaCoverageReport(),
+            touch_pad_clearance=PcbTouchPadClearanceCoverageReport(),
+            thermal_via=PcbThermalViaCoverageReport(),
+            geometry_candidates=(),
+            component_inventory=PcbComponentInventoryCoverageReport(
                 status="COMPLETE",
                 mode="review",
                 netlist_sha256=coach.netlist_sha256,

@@ -26,6 +26,7 @@ from .design_lint_pcb_switching_loop_candidate_evidence import (
 from .design_lint_pcb_switching_loop_topology_candidates import (
     switching_loop_route_map_candidates,
 )
+from .design_lint_pcb_thermal_via_candidate_evidence import pcb_thermal_via_coverage_candidates
 from .design_lint_pcb_touch_pad_clearance_candidate_evidence import (
     touch_pad_clearance_violations,
 )
@@ -39,6 +40,7 @@ from .pcb_keepout_models import (
 )
 from .pcb_rf_antenna_models import PcbRfModuleAntennaCoverageReport
 from .pcb_switching_loop_models import PcbSwitchingLoopCoverageReport, PcbSwitchingLoopMap
+from .pcb_thermal_via_models import PcbThermalViaCoverageReport
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceCoverageReport
 
 
@@ -52,6 +54,7 @@ def scan_pcb_requirement_candidates(inputs: PcbCandidateInputs) -> tuple[Candida
         pcb_keepout_coverage=inputs.keepout,
         pcb_rf_module_antenna_coverage=inputs.rf_antenna,
         pcb_touch_pad_clearance_coverage=inputs.touch_pad_clearance,
+        pcb_thermal_via_coverage=inputs.thermal_via,
     )
 
 
@@ -64,9 +67,12 @@ def pcb_requirement_coverage_candidates(
     pcb_keepout_coverage: PcbKeepoutCoverageReport | None = None,
     pcb_rf_module_antenna_coverage: PcbRfModuleAntennaCoverageReport | None = None,
     pcb_touch_pad_clearance_coverage: PcbTouchPadClearanceCoverageReport | None = None,
+    pcb_thermal_via_coverage: PcbThermalViaCoverageReport | None = None,
 ) -> tuple[Candidate, ...]:
     """Translate authored PCB requirement coverage gaps into review candidates."""
     found: list[Candidate] = list(switching_loop_route_map_candidates(pcb_switching_loop_map))
+    if pcb_thermal_via_coverage is not None:
+        found.extend(pcb_thermal_via_coverage_candidates(pcb_thermal_via_coverage))
     if pcb_switching_loop_coverage is not None:
         for entry in pcb_switching_loop_coverage.entries:
             if entry.status == "COMPLETE" and entry.maximum_area_um2 is not None:

@@ -14,6 +14,7 @@ from mcp import Client
 from kicad_tooling import design_lint as design_lint_cli
 from kicad_tooling.hwrepo import design_lint_project_inspection
 from kicad_tooling.hwrepo.contracts import parse_model_text, read_model, write_model
+from kicad_tooling.hwrepo.design_lint_pcb_geometry_scan_models import PcbGeometryScanReports
 from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.mcp_server import create_server
 from kicad_tooling.hwrepo.models import (
@@ -34,6 +35,7 @@ from kicad_tooling.hwrepo.pcb_component_inventory_models import (
 )
 from kicad_tooling.hwrepo.pcb_decoupling_models import PcbDecouplingCoverageReport
 from kicad_tooling.hwrepo.pcb_rf_antenna import pcb_rf_module_antenna_entries
+from kicad_tooling.hwrepo.pcb_thermal_via_models import PcbThermalViaCoverageReport
 from kicad_tooling.hwrepo.pcb_touch_pad_clearance_models import (
     PcbTouchPadClearanceCoverageReport,
 )
@@ -184,17 +186,19 @@ def test_enabled_rf_antenna_fault_and_control_match_cli_and_mcp(
             netlist_sha256=coach.netlist_sha256,
             entries=entries,
         )
-        return (
-            PcbDecouplingCoverageReport(),
-            PcbProtectionPathCoverageReport(),
-            PcbTrackWidthCoverageReport(),
-            PcbReferencePlaneCoverageReport(),
-            PcbSwitchingLoopCoverageReport(),
-            PcbSignalPathRuleCoverageReport(),
-            PcbKeepoutCoverageReport(),
-            coverage,
-            PcbTouchPadClearanceCoverageReport(),
-            PcbComponentInventoryCoverageReport(),
+        return PcbGeometryScanReports(
+            decoupling=PcbDecouplingCoverageReport(),
+            protection_path=PcbProtectionPathCoverageReport(),
+            track_width=PcbTrackWidthCoverageReport(),
+            reference_plane=PcbReferencePlaneCoverageReport(),
+            switching_loop=PcbSwitchingLoopCoverageReport(),
+            signal_path=PcbSignalPathRuleCoverageReport(),
+            keepout=PcbKeepoutCoverageReport(),
+            rf_module_antenna=coverage,
+            touch_pad_clearance=PcbTouchPadClearanceCoverageReport(),
+            thermal_via=PcbThermalViaCoverageReport(),
+            geometry_candidates=(),
+            component_inventory=PcbComponentInventoryCoverageReport(),
         )
 
     monkeypatch.setattr(
