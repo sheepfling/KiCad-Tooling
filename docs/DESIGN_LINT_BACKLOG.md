@@ -26183,9 +26183,12 @@ acceptance threads while new lint features proceed:
   8,840 unrelated tests were deselected. Ruff, both Alphus profiles, Rumdl,
   mdrepo, Linux and Windows Pyright, wheel/sdist/rebuilt-wheel, fresh wheel
   installation, installed package origin, and version checks all passed.
-  The public template checkout was not available locally, so the external
-  project wheel rehearsal remains for the tagged hosted workflow.
-- **Hosted acceptance:** Pending the tagged LINT-485 workflow.
+  The public template checkout was not available locally; the tagged hosted
+  workflow completed that external project wheel rehearsal.
+- **Hosted acceptance:** Passed on `v0.5.3rc1336` (GitHub Actions run
+  `49304644396`). The tag-scoped gate, including installed-wheel validation
+  against the separate public template checkout, succeeded. Package and
+  preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
