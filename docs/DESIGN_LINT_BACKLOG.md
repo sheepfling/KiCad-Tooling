@@ -771,7 +771,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-497 local native acceptance passed — Cover four connector peers with two split return
+- **LINT-497 local and hosted acceptance passed — Cover four connector peers with two split return
   pins:** The existing default-off `connector.footprint_named_return_assignment_divergence`
   predicate had native coverage for up to three peers with one named return pin. Two new
   tooling-owned schematics use four peer instances, two `GND` pins (7 and 9), and two distinct but
@@ -780,6 +780,12 @@ standalone parity work when it closes a demonstrated feature regression.
   extends native coverage for an existing heuristic; it does not add a common-ground requirement or
   prove copper continuity. The source boundary and hashes are recorded in the
   [fixture note](../tests/fixtures/design_lint/connector-footprint-named-return-four-peer-native/README.md).
+  After linking the fixture README into the documentation graph, tagged
+  acceptance passed on `v0.5.3rc1350` (GitHub Actions run `49419995591`),
+  including the scoped lint checks and installed-wheel rehearsal against the
+  separate public template. The prior `v0.5.3rc1349` run stopped at mdrepo
+  with `MDR101` for that missing link; prerelease package and preview jobs are
+  skipped by policy.
 - **LINT-496 local and hosted acceptance passed — Carry named return-split
   review through project gates:** The existing
   default-off `connector.footprint_named_return_assignment_divergence` cue had
@@ -26728,9 +26734,11 @@ acceptance threads while new lint features proceed:
   passed; the focused digest-pinned Docker fault/control pair passed on both
   KiCad versions. Hosted tag acceptance for `v0.5.3rc1349` stopped at `mdrepo`
   because the new fixture README was unreachable from the document graph
-  (`MDR101`). This backlog entry now links the fixture note; the documentation
-  gate passes locally, and corrected hosted acceptance is pending under
-  `v0.5.3rc1350`.
+  (`MDR101`). This backlog entry now links the fixture note, and the local
+  documentation gate passes. Corrected hosted acceptance for `v0.5.3rc1350`
+  passed in run `49419995591`, including the rule-scoped Docker cases and
+  installed-wheel rehearsal. Prerelease package and preview jobs were skipped
+  by policy.
 - **Selection:** Run
   `tests/test_connector_footprint_named_return_four_peer_native.py` with
   `design_lint`, `connector_lint`, and the exact rule selector. Native cases
