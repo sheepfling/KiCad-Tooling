@@ -25471,6 +25471,37 @@ acceptance threads while new lint features proceed:
   Rumdl, catalog reachability, and rule-selector checks passed. Reviewer
   false-positive rate and field value remain unmeasured.
 
+#### LINT-473 — Carry unanchored all-open connector review through project gates
+
+- **Priority and status:** P1 project-gate regression for the existing
+  opt-in `connector.footprint_peer_pin_all_open_unanchored` heuristic. The
+  predicate and default-off policy remain unchanged.
+- **Gap:** Unit, CLI/MCP parity, and exact-version native tests covered the
+  unanchored all-open prompt, but no project-gate test proved that `verify` and
+  `check_all` preserve the finding and its per-project policy decisions.
+- **Change:** Added an anchor-free synthetic connector alias fault where the
+  same generic pin is unassigned across every peer and another assigned pin
+  uses separate nets. A control assigns the reviewed pin on both peers. Both
+  cases pass through `verify` and `check_all`; policy coverage verifies the
+  catalog default-off state and project `review`, `block`, `off`, and exact
+  fingerprint ignore decisions. The test keeps the connector map empty so the
+  heuristic finding remains distinct from authored pin requirements.
+- **Boundary:** Similarity and all-open state do not show that the contact is
+  required or that the peers share an electrical role. The default remains
+  `off`; projects must opt in and review the approved pinout. The synthetic
+  gate evidence does not claim a KiCad export or PCB continuity result.
+- **Selection:** `tests/test_verify_connector_footprint_peer_unanchored_all_open.py`
+  is marked for connector design-lint and selected by
+  `connector.footprint_peer_pin_all_open_unanchored`. The existing native lane
+  remains selected by `KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES`.
+- **Verification:** The focused project-gate slice passed **12 tests**. The
+  full proposed tag scope passed **70 tests** with 8,670 deselected, including
+  the digest-pinned native fault/control lane on KiCad 10.0.0 and 10.0.5. The
+  architecture/catalog/selector slice passed **175 tests**; Ruff, format,
+  Rumdl, and `git diff --check` passed. The hosted prerelease gate and external
+  installed-wheel acceptance will run after publishing the tag. No cohort code
+  or product-board source was added.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -123,6 +123,26 @@ def _synthetic_netlist_xml(scenario: str) -> bytes:
                 ("DATA", (("J1", "2"), ("J2", "2"))),
             )
     elif scenario in {
+        "footprint-alias-unanchored-all-open-fault",
+        "footprint-alias-unanchored-all-open-control",
+    }:
+        references = ("J1", "J2")
+        part_definitions = {
+            "Peer_A": (("1", "Pin_1"), ("2", "Pin_2")),
+            "Peer_B": (("1", "Pin_1"), ("2", "Pin_2")),
+        }
+        part_by_reference = {"J1": "Peer_A", "J2": "Peer_B"}
+        part_libraries = {"Peer_A": "Connector_Generic", "Peer_B": "Connector_Generic"}
+        component_footprints = {"J1": "Synthetic:Peer", "J2": "Synthetic:Peer"}
+        if scenario == "footprint-alias-unanchored-all-open-fault":
+            net_members = (("PORT_A", (("J1", "1"),)), ("PORT_B", (("J2", "1"),)))
+        else:
+            net_members = (
+                ("PORT_A", (("J1", "1"),)),
+                ("PORT_B", (("J2", "1"),)),
+                ("DATA", (("J1", "2"), ("J2", "2"))),
+            )
+    elif scenario in {
         "two-usb-one-serial-split-return-fault",
         "two-usb-one-serial-reassigned-split-return-fault",
         "two-usb-one-serial-common-return-control",

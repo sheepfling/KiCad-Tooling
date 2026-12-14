@@ -80,6 +80,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_footprint_peer_open.py",
         "tests/test_connector_footprint_peer_unanchored_all_open.py",
         "tests/test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.py",
+        "tests/test_verify_connector_footprint_peer_unanchored_all_open.py",
         "tests/test_design_lint_mcp_parity_connector_unanchored_all_open.py",
         "tests/test_connector_footprint_peer_unanchored_open.py",
         "tests/test_verify_connector_footprint_peer_unanchored_open.py",

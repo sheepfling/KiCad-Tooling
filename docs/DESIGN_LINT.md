@@ -903,6 +903,10 @@ known requirements.
   tests/test_design_lint_mcp_parity_connector_unanchored_all_open.py \
   -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_all_open_unanchored")'
 
+KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout .venv/bin/python -I -m pytest \
+  tests/test_verify_connector_footprint_peer_unanchored_all_open.py \
+  -m 'template_checkout and design_lint and connector_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_all_open_unanchored")'
+
 KICAD_RUN_NATIVE_FOOTPRINT_UNANCHORED_ALL_OPEN_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_peer_unanchored_all_open_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_all_open_unanchored")'
