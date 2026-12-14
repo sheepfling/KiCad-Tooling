@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .component_peer_pin_scan import ComponentPeerPinAssignmentScans
+from .component_transformer_winding_map_models import TransformerWindingMap
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_return_distribution_models import ConnectorReturnDistributionCoverageReport
 from .connector_stateful_contact_models import ConnectorStatefulContactMap
@@ -42,6 +43,7 @@ class ComponentCandidateInputs:
 
     peer_pin_assignment_scans: ComponentPeerPinAssignmentScans | None
     peer_power_output_review_enabled: bool
+    transformer_winding_map: TransformerWindingMap | None = None
 
 
 @dataclass(frozen=True, slots=True)

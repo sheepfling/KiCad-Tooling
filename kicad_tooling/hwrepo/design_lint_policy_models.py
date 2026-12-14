@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import model_validator
 
 from .component_role_models import ComponentRoleMap
+from .component_transformer_winding_map_models import TransformerWindingMap
 from .connector_return_distribution_models import ConnectorReturnDistributionMap
 from .connector_stateful_contact_models import ConnectorStatefulContactMap
 from .crystal_network_models import CrystalNetworkMap
@@ -61,6 +62,7 @@ class DesignLintPolicy(StrictModel):
     regulator_feedback_map: RegulatorFeedbackMap | None = None
     signal_divider_map: SignalDividerMap | None = None
     led_current_map: LedCurrentMap | None = None
+    transformer_winding_map: TransformerWindingMap | None = None
     regulator_passive_topology_map: RegulatorPassiveTopologyMap | None = None
     rc_filter_map: RcFilterMap | None = None
     connector_return_distribution_map: ConnectorReturnDistributionMap | None = None

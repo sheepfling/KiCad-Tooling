@@ -113,6 +113,26 @@ def test_two_pin_component_reports_remain_deterministic() -> None:
     assert led_series_rule_ids == {"net.return_labels_without_pin_roles"}
 
 
+@pytest.mark.design_lint_rule(rule_id="component.transformer_winding_map_mismatch")
+@pytest.mark.design_lint_rule(rule_id="component.mapped_transformer_winding_groups_share_net")
+def test_project_mapped_transformer_reports_remain_deterministic() -> None:
+    reports = hashseed_probe_reports(families=("transformer_winding_map",))
+    fault = reports["mapped_transformer_winding_fault"]
+    control = reports["mapped_transformer_winding_control"]
+    stale = reports["mapped_transformer_winding_stale_map"]
+
+    assert fault["status"] == "REVIEW"
+    assert {item["rule_id"] for item in fault["findings"]} == {
+        "component.mapped_transformer_winding_groups_share_net"
+    }
+    assert control["status"] == "PASS"
+    assert control["findings"] == []
+    assert stale["status"] == "REVIEW"
+    assert {item["rule_id"] for item in stale["findings"]} == {
+        "component.transformer_winding_map_mismatch"
+    }
+
+
 @pytest.mark.design_lint_rule(rule_id="component.diode_anode_below_cathode_on_named_rails")
 def test_named_return_diode_fault_and_control_are_stable_across_hash_seeds() -> None:
     reports = hashseed_probe_reports(families=("components",))

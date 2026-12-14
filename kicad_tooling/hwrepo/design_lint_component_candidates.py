@@ -22,6 +22,11 @@ from .component_repeated_signal_pins import (
 )
 from .component_return_pins import unconnected_component_return_pins
 from .component_role_models import ComponentRoleMap
+from .component_transformer_winding_map import (
+    mapped_transformer_winding_groups_share_net_candidates,
+    transformer_winding_map_mismatch_candidates,
+)
+from .component_transformer_winding_map_models import TransformerWindingMap
 from .component_unconnected_shield_pins import unconnected_component_shield_pins
 from .design_lint_component_bjt_terminals import (
     bjts_with_base_collector_on_same_net,
@@ -83,6 +88,7 @@ class ComponentTopologyCandidateInputs:
     netlist_sha256: str | None
     reviewed_connector_references: tuple[str, ...]
     peer_unconnected_power_output_pins: frozenset[str] = frozenset()
+    transformer_winding_map: TransformerWindingMap | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +217,14 @@ def scan_component_candidates(
     found.extend(two_pin_thermocouple_same_net_candidates(two_pin_components))
     found.extend(transformer_winding_same_net_candidates(observed))
     found.extend(transformer_winding_groups_share_net_candidates(observed))
+    found.extend(
+        transformer_winding_map_mismatch_candidates(observed, inputs.transformer_winding_map)
+    )
+    found.extend(
+        mapped_transformer_winding_groups_share_net_candidates(
+            observed, inputs.transformer_winding_map
+        )
+    )
     for component in two_pin_components:
         if component.kind in {
             "led",

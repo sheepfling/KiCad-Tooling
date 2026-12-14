@@ -91,6 +91,8 @@ DesignLintRuleId = Literal[
     "component.two_pin_thermocouple_same_net",
     "component.transformer_winding_same_net",
     "component.transformer_winding_groups_share_net",
+    "component.transformer_winding_map_mismatch",
+    "component.mapped_transformer_winding_groups_share_net",
     "component.two_pin_crystal_same_net",
     "component.two_pin_fuse_same_net",
     "component.two_pin_ferrite_same_net",

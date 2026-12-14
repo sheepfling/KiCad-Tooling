@@ -112,6 +112,7 @@ def candidates(
                 peer_power_output_review_enabled=legacy.get(
                     "peer_power_output_review_enabled", True
                 ),
+                transformer_winding_map=legacy.get("transformer_winding_map"),
             ),
             control=ControlCandidateInputs.from_legacy_arguments(
                 observed,
@@ -247,6 +248,7 @@ def scan_candidate_result(
             netlist_sha256=inputs.netlist_sha256,
             reviewed_connector_references=reviewed_connector_references,
             peer_unconnected_power_output_pins=peer_unconnected_power_output_pins,
+            transformer_winding_map=inputs.component.transformer_winding_map,
         )
     )
     found.extend(component_result.candidates)

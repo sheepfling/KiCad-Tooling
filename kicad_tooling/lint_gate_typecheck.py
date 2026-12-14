@@ -34,6 +34,24 @@ _AREA_THEMES: Mapping[str, frozenset[DesignLintTheme]] = MappingProxyType(
 )
 _FULL_CATALOG_AREAS = frozenset({"design_lint", "catalog_lint"})
 _PACKAGE_WIDE_AREAS = frozenset({"architecture", "evidence_lint", "parity_lint", "release_lint"})
+_TRANSFORMER_WINDING_MAP_RULES = frozenset(
+    {
+        "component.transformer_winding_map_mismatch",
+        "component.mapped_transformer_winding_groups_share_net",
+    }
+)
+_TRANSFORMER_WINDING_MAP_SUPPORT_PATHS = (
+    "kicad_tooling/ci_hosted_transformer_windings.py",
+    "kicad_tooling/hwrepo/component_transformer_winding_map_models.py",
+    "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py",
+    "kicad_tooling/hwrepo/design_lint_candidate_inputs.py",
+    "kicad_tooling/hwrepo/design_lint_candidate_legacy_arguments.py",
+    "kicad_tooling/hwrepo/design_lint_component_candidates.py",
+    "kicad_tooling/hwrepo/design_lint_evaluation_preparation.py",
+    "kicad_tooling/hwrepo/design_lint_missing_evidence.py",
+    "kicad_tooling/hwrepo/design_lint_policy_models.py",
+    "kicad_tooling/hwrepo/design_lint_rule_types.py",
+)
 
 
 def _implementation_paths(rule: DesignLintRuleMetadata) -> tuple[str, ...]:
@@ -78,7 +96,10 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
     paths = implementation_paths_by_rule().get(rule_id)
     if not paths:
         raise ValueError(f"lint rule {rule_id!r} has no active catalogued implementation")
-    return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS)))
+    support = (
+        _TRANSFORMER_WINDING_MAP_SUPPORT_PATHS if rule_id in _TRANSFORMER_WINDING_MAP_RULES else ()
+    )
+    return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS) | set(support)))
 
 
 def typecheck_paths_for_area(area: str) -> tuple[str, ...]:

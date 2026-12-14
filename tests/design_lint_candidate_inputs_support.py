@@ -41,6 +41,7 @@ def candidate_inputs(
         component=ComponentCandidateInputs(
             peer_pin_assignment_scans=None,
             peer_power_output_review_enabled=True,
+            transformer_winding_map=None,
         ),
         control=ControlCandidateInputs.from_legacy_arguments(observed, None),
         power=PowerCandidateInputs(

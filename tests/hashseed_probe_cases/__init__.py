@@ -6,6 +6,7 @@ HASHSEED_REPORT_FAMILIES = (
     "connector_named_power_aliases",
     "component_peers",
     "components",
+    "transformer_winding_map",
     "power_connectivity",
     "control_inputs",
     "pcb_power",

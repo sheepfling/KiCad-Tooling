@@ -598,6 +598,76 @@ for the fault and valid control.
   -m 'design_lint and component_lint and design_lint_rule(rule_id="component.transformer_winding_groups_share_net")'
 ```
 
+## Review exact mapped transformer winding groups
+
+Projects with custom transformer symbols can author an exact winding map for a
+specific component reference. `component.transformer_winding_map_mismatch`
+reviews a stale map when its `PART_ID`, value, symbol, footprint, complete pin
+inventory, pin functions, electrical types, DNP state, or single native net
+assignments differ from the source-bound native netlist.
+`component.mapped_transformer_winding_groups_share_net` reviews a native net
+that touches pins assigned to multiple mapped sides. Both rules default to
+`review`; the project can choose `block`, `off`, or a finding-specific ignore.
+The map records a project-reviewed interpretation, and does not independently
+establish the part manufacturer's pinout or require galvanic isolation.
+
+Place the reviewed map inside the project's `design_lint` policy in
+`project.json`. This partial example uses placeholder identities; copy the
+exact value, symbol, footprint, PART_ID, pin functions, and electrical types
+from that project's approved component records:
+
+```json
+{
+  "design_lint": {
+    "transformer_winding_map": {
+      "basis": "Reviewed project pinout record ABC-001 rev A",
+      "requirements": [
+        {
+          "id": "TX1_WINDINGS",
+          "reference": "T1",
+          "expected_value": "Example transformer",
+          "expected_symbol": "ProjectLibrary:ExampleTransformer",
+          "expected_footprint": "FootprintLibrary:ExamplePackage",
+          "expected_part_id": "approved-part-id",
+          "basis": "Reviewed project pinout record ABC-001 rev A",
+          "sides": [
+            {
+              "id": "primary",
+              "pins": [
+                {"number": "1", "function": "PRI_A", "electrical_type": "passive"},
+                {"number": "2", "function": "PRI_B", "electrical_type": "passive"}
+              ]
+            },
+            {
+              "id": "secondary",
+              "pins": [
+                {"number": "3", "function": "SEC_A", "electrical_type": "passive"},
+                {"number": "4", "function": "SEC_B", "electrical_type": "passive"}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+Only exact mapped references with a complete, unambiguous native identity and
+pin inventory are considered. The map must state every pin's function and
+electrical type, and it cannot map the built-in `Transformer:TRANSF1` symbol,
+which already has stock pin-group checks. A shared side net may be intentional;
+the rule cannot prove transformer operation, PCB continuity, component rating,
+physical assembly, or isolation suitability. See the
+[synthetic fixture record](../tests/fixtures/design_lint/transformer-winding-map-native/README.md)
+for fault/control sources and exact-version native coverage.
+
+```sh
+.venv/bin/python -I -m pytest tests/test_transformer_winding_map.py \
+  tests/test_design_lint_mcp_parity_transformer.py \
+  -m 'design_lint and component_lint and design_lint_rule(rule_id="component.mapped_transformer_winding_groups_share_net")'
+```
+
 ## Review split return pins on one component
 
 `component.repeated_return_pin_function` emits a configurable REVIEW when at
@@ -906,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 306 active rules.
+The catalog currently contains 310 active rules.
 
 ### Review unanchored open contacts across connector aliases
 

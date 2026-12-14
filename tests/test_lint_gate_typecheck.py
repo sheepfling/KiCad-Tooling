@@ -36,6 +36,33 @@ def test_rule_scope_contains_catalog_owner_and_shared_gate_modules() -> None:
     assert paths == tuple(sorted(set(paths)))
 
 
+@pytest.mark.design_lint
+@pytest.mark.component_lint
+@pytest.mark.rule_gate_integrity
+@pytest.mark.parametrize(
+    "rule_id",
+    (
+        "component.transformer_winding_map_mismatch",
+        "component.mapped_transformer_winding_groups_share_net",
+    ),
+)
+def test_transformer_map_rule_scope_checks_policy_and_scanner_wiring(rule_id: str) -> None:
+    paths = set(typecheck_paths_for_rule(rule_id))
+
+    assert {
+        "kicad_tooling/ci_hosted_transformer_windings.py",
+        "kicad_tooling/hwrepo/component_transformer_winding_map_models.py",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py",
+        "kicad_tooling/hwrepo/design_lint_candidate_inputs.py",
+        "kicad_tooling/hwrepo/design_lint_candidate_legacy_arguments.py",
+        "kicad_tooling/hwrepo/design_lint_component_candidates.py",
+        "kicad_tooling/hwrepo/design_lint_evaluation_preparation.py",
+        "kicad_tooling/hwrepo/design_lint_missing_evidence.py",
+        "kicad_tooling/hwrepo/design_lint_policy_models.py",
+        "kicad_tooling/hwrepo/design_lint_rule_types.py",
+    } <= paths
+
+
 @pytest.mark.parametrize(
     ("area", "theme"),
     (

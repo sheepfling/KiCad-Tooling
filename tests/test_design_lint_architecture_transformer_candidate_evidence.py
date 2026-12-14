@@ -65,3 +65,24 @@ def test_transformer_predicates_route_through_source_bound_candidates() -> None:
         assert not any(
             isinstance(node, ast.keyword) and node.arg == "evidence" for node in ast.walk(function)
         )
+
+
+@pytest.mark.rule_gate_integrity
+def test_mapped_transformer_owners_stay_theme_scoped_and_source_bound() -> None:
+    owner = HWREPO / "component_transformer_winding_map.py"
+    evidence = HWREPO / "design_lint_component_transformer_map_candidate_evidence.py"
+    tests = HWREPO.parent.parent / "tests/test_transformer_winding_map.py"
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert line_count(evidence) < IMPLEMENTATION_MAX_LINES
+    assert line_count(tests) < IMPLEMENTATION_MAX_LINES
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+    assert "transformer_winding_map_mismatch_candidates" in functions
+    assert "mapped_transformer_winding_groups_share_net_candidates" in functions
+    assert "evaluate_transformer_winding_map_entry" in functions
+
+    evidence_tree = ast.parse(evidence.read_text(encoding="utf-8"), filename=evidence.name)
+    evidence_classes = {node.name for node in evidence_tree.body if isinstance(node, ast.ClassDef)}
+    assert "TransformerWindingMapFindingEvidence" in evidence_classes
+    assert "TransformerWindingMapCandidate" in evidence_classes

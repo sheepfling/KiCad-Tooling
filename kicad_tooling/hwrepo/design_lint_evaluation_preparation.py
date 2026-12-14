@@ -373,6 +373,7 @@ def prepare_evaluation(
         component=ComponentCandidateInputs(
             peer_pin_assignment_scans=peer_evidence.peer_pin_assignment_scans,
             peer_power_output_review_enabled=peer_power_output_mode != "off",
+            transformer_winding_map=policy.transformer_winding_map,
         ),
         control=ControlCandidateInputs.from_legacy_arguments(
             coach.observed,

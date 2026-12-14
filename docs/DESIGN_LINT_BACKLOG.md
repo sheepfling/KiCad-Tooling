@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 306 rules are implemented with synthetic regression coverage.
+The following 310 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 306 active rules.
+The catalog currently contains 310 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -443,6 +443,8 @@ skipped under prerelease policy.
 - `connector.footprint_peer_unanchored_scope_unreviewed`
 - `connector.footprint_peer_pin_metadata_assignment_divergence`
 - `connector.footprint_peer_pin_metadata_open_outlier`
+- `connector.footprint_peer_pin_function_metadata_incomplete`
+- `connector.footprint_peer_pin_metadata_open_part_id`
 - `connector.footprint_peer_pin_missing_metadata_assignment_divergence`
 - `connector.footprint_peer_pin_missing_metadata_open_outlier`
 - `connector.footprint_peer_pin_open_outlier`
@@ -509,6 +511,8 @@ skipped under prerelease policy.
 - `component.two_pin_thermocouple_same_net`
 - `component.transformer_winding_same_net`
 - `component.transformer_winding_groups_share_net`
+- `component.transformer_winding_map_mismatch`
+- `component.mapped_transformer_winding_groups_share_net`
 - `component.two_pin_crystal_same_net`
 - `component.two_pin_fuse_same_net`
 - `component.two_pin_ferrite_same_net`
@@ -757,6 +761,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-483 local acceptance passed (2026-12-14) — Map custom transformer
+  winding groups to exact native evidence:** The project-authored map scopes the
+  comparison to exact references and reviewed pin groups. A stale identity or
+  incomplete source produces a map-mismatch REVIEW; a native net crossing
+  mapped sides produces a separate REVIEW. Neither rule presumes that the
+  windings require isolation. Its scoped gate passed 74 tests with 8,791
+  deselected, including exact KiCad 10.0.0/10.0.5 Docker fixtures, and
+  source-bound tooling-owned synthetic schematics only.
 - **LINT-481 local native baseline passed (2026-12-14) — Review generic function metadata
   across exact-part connector peers:** The new default-REVIEW cue narrows
   comparison to complete exact-part peer identity, one generic-versus-meaningful
@@ -4266,7 +4278,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 306 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 310 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -4443,8 +4455,8 @@ is not a reason by itself to expand its scope or change its default policy.
 
 #### LINT-080 — Cross-process hash-seed determinism for lint reports
 
-- **Status:** Implemented v88. The cross-process probe supports themed report
-  selectors and retains the complete 311-report inventory gate. Fault/control
+- **Status:** Implemented v89. The cross-process probe supports themed report
+  selectors and retains the complete 314-report inventory gate. Fault/control
   and applicability reports cover
   synthetic DB9 returns, same-net two-pin diodes, fuses, and SPST switches,
   direct and parallel-resistor output-driven LED faults with a series-resistor
@@ -4468,6 +4480,7 @@ is not a reason by itself to expand its scope or change its default policy.
   controls, synthetic PCB signal-path rule coverage, synthetic keepout
   restriction coverage, switching-loop route ambiguity reports, and
   source-mapped crystal, regulator-feedback, and RC-filter fault/control pairs,
+  plus mapped transformer overlap fault/control and stale-map reports,
   plus mapped PCB protection-path, track-width, RF antenna keepout, and
   differential-pair DRC rule-coverage pairs, plus synthetic open-control-input
   and source-bound schematic wire-crossing fault/control reports, plus
@@ -25986,6 +25999,67 @@ acceptance threads while new lint features proceed:
   49276020071, run 1809). The tag-scoped gate, including installed-wheel
   validation against a separate project checkout, passed. Package and preview
   jobs were skipped under prerelease policy.
+
+## LINT-483 — Review exact project-mapped transformer winding groups
+
+- **Priority and status:** P2 configurable default-REVIEW component cues. The
+  existing stock-symbol checks cover KiCad's supported
+  `Transformer:TRANSF1`; this increment covers exact project-mapped custom
+  symbol identities.
+- **Coverage gap:** A custom transformer symbol may use valid, separately
+  named nets for each terminal, so generic ERC and a stock-symbol allowlist do
+  not identify which pins belong to a reviewed winding group. The map makes
+  that project-owned interpretation explicit without inferring an isolation
+  requirement.
+- **Predicate and evidence:** The map binds one reference to exact
+  `PART_ID`, value, symbol, footprint, complete native pin-number/function/
+  electrical-type inventory, and one unambiguous native net assignment per
+  pin. `component.transformer_winding_map_mismatch` prompts when this source
+  no longer matches. `component.mapped_transformer_winding_groups_share_net`
+  reports a net touching pins from multiple separately mapped sides only
+  after the complete identity and pin map match. Typed candidate evidence
+  re-evaluates its projection against the same normalized native netlist and
+  includes a canonical digest of the authored map.
+- **Faults and controls:** Minimal tooling-owned schematics represent the
+  synthetic identity `Synthetic:CustomTransformer` / `SYNTH-TX-001`. The
+  native fault joins T1.1 and T1.3 across mapped primary/secondary groups;
+  the control assigns four pins to distinct nets. Synthetic regressions cover
+  stale identity, missing/extra pin evidence, function/type drift, open and
+  ambiguous native assignments, exact and unmapped controls, project
+  `review`/`block`/`off` and exact-ignore behavior, detached evidence
+  rejection, netlist/map ordering, and splitting the cross-side net. CLI/MCP
+  compare the same fault/control through the existing typed service.
+- **Limits:** A map documents a reviewed interpretation; it does not prove
+  the manufacturer pinout or actual part identity. Shared mapped sides may be
+  intentional, so the default is REVIEW. Schematic netlists cannot establish
+  transformer operation, isolation rating, PCB copper continuity, assembly,
+  or manufacturing readiness. The built-in `Transformer:TRANSF1` identity is
+  rejected by the custom map to avoid duplicate predicates.
+- **Focused selection:** Run
+  `tests/test_transformer_winding_map.py` and
+  `tests/test_design_lint_mcp_parity_transformer.py` with
+  `design_lint`, `component_lint`, `parity_lint`, and
+  `design_lint_rule(rule_id="component.mapped_transformer_winding_groups_share_net")`.
+  The exact native lane additionally requires `native_kicad`,
+  `KICAD_RUN_NATIVE_TRANSFORMER_WINDING_FIXTURES=1`, and one of the two rule
+  selectors.
+- **Source-bound native lane:** Each of the two synthetic schematics is
+  exported twice with the selected project's digest-pinned KiCad 10.0.0 and
+  10.0.5 images. The lane checks image/version equality, source SHA-256,
+  ERC errors, exact symbol/part/pin metadata, normalized netlist repeatability,
+  and fault/control findings.
+- **Local verification (2026-12-14):** The rule-scoped package gate passed
+  **74 tests** with 8,791 unrelated tests deselected. This included the exact
+  KiCad 10.0.0/10.0.5 Docker exports for the mapped overlap fault/control and
+  deliberately stale-map fault/control. Ruff, both Alphus architecture
+  profiles, Rumdl, mdrepo, Linux and Windows Pyright over the rule owner and
+  policy/candidate/native-lane wiring, wheel/sdist/rebuilt-wheel checks, and
+  clean-environment wheel installation plus installed-origin and version
+  checks passed. The catalog/selector regression selection passed 122 tests.
+  The LINT-080 three-process comparison and complete **314-report** inventory
+  passed. A separate template checkout rehearsal remains part of the tagged
+  hosted acceptance.
+- **Hosted acceptance:** Pending the v0.5.3rc1334 tagged workflow.
 
 ## Completion and release gate
 

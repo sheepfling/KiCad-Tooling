@@ -128,6 +128,13 @@ def missing_evidence_report(data: DesignLintMissingEvidenceInput) -> DesignLintR
                 "netlist evidence."
             ),
         )
+    if policy.transformer_winding_map is not None:
+        missing_evidence_issues += (
+            (
+                "The project transformer winding map cannot be checked without source-bound native "
+                "netlist evidence."
+            ),
+        )
     if policy.complementary_pin_function_alias_map is not None:
         missing_evidence_issues += (
             (
