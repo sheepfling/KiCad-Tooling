@@ -25927,6 +25927,14 @@ acceptance threads while new lint features proceed:
   Pyright, wheel and sdist builds, and isolated installation. Tagged hosted
   acceptance passed on v0.5.3rc1332 (GitHub Actions run 49268799449, run 1808),
   including the installed-wheel check against a separate project checkout.
+- **LINT-080 v88 verification (2026-12-14):** The new rule-specific three-
+  process report comparison and full 311-report inventory passed. The scoped
+  package gate passed 72 tests with 8,769 unrelated tests deselected, including
+  the exact KiCad 10.0.0 and 10.0.5 Docker fault/control exports. Ruff, both
+  Alphus checks, Rumdl, mdrepo, Linux and Windows Pyright, wheel/sdist builds,
+  and isolated install/version checks passed. Hosted acceptance passed on
+  v0.5.3rc1333 (GitHub Actions run 49276020071, run 1809), including the
+  installed-wheel check against a separate project checkout.
 
 #### LINT-482 — Review metadata-divergent open pins across exact-part peers
 
@@ -25965,8 +25973,19 @@ acceptance threads while new lint features proceed:
   `design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
-- **Verification:** Results will be recorded here after the scoped package gate
-  and hosted tagged run complete.
+- **Local verification (2026-12-14):** The focused synthetic/parity tests passed
+  19 cases; the adjacent exact-part connector peer regression selection passed
+  62 cases; and the rule owner, catalog, selector, and hosted fixture-stage
+  architecture checks passed 62 cases. The exact-version Docker suite passed
+  its source registry test and fault/control exports on KiCad 10.0.0 and 10.0.5.
+  Cross-process hash-seed comparison and the complete 311-report inventory
+  passed. The scoped package gate passed 72 tests, Linux and Windows Pyright,
+  Ruff, both Alphus checks, Rumdl, mdrepo, wheel/sdist builds, and isolated
+  install/version checks.
+- **Hosted acceptance:** Passed on v0.5.3rc1333 (GitHub Actions run
+  49276020071, run 1809). The tag-scoped gate, including installed-wheel
+  validation against a separate project checkout, passed. Package and preview
+  jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
