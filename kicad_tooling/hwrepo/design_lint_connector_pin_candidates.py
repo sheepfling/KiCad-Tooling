@@ -50,6 +50,9 @@ from .connector_peer_generic_power_input_open_outlier_unanchored import (
 from .connector_peer_generic_power_output_all_open import (
     connector_generic_power_output_all_open_candidates,
 )
+from .connector_peer_generic_power_output_all_open_unanchored import (
+    connector_generic_power_output_all_open_unanchored_candidates,
+)
 from .connector_peer_generic_power_output_open_outlier import (
     connector_generic_power_output_open_outlier_candidates,
 )
@@ -355,6 +358,13 @@ def connector_pin_candidates(
     )
     found.extend(
         connector_generic_power_output_all_open_candidates(
+            observed,
+            reviewed_connector_references,
+            reviewed_connector_peer_assignment_groups,
+        )
+    )
+    found.extend(
+        connector_generic_power_output_all_open_unanchored_candidates(
             observed,
             reviewed_connector_references,
             reviewed_connector_peer_assignment_groups,

@@ -30,6 +30,7 @@ from tests.design_lint_fixtures.connector_named_power_aliases import (
     named_connector_power_alias_netlist,
 )
 from tests.design_lint_fixtures.connector_peer_pin_all_open import (
+    generic_open_part_id_peer_netlist,
     generic_partial_open_part_id_peer_netlist,
 )
 from tests.verify_design_lint_support import (
@@ -54,6 +55,7 @@ PeerPowerPinScenario = Literal[
     "connector-named-output-divergence",
     "connector-named-output-open",
     "connector-generic-output-open-outlier-unanchored",
+    "connector-generic-output-all-open-unanchored",
 ]
 
 
@@ -128,6 +130,16 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             target_pin_type="power_out",
             anchor_nets=(),
         )
+    elif scenario == "connector-generic-output-all-open-unanchored":
+        observed = generic_open_part_id_peer_netlist(
+            target_pin_type="power_out",
+            anchor_nets=tuple(f"PORT_{reference}" for reference in ("J1", "J2", "J3", "J4")),
+        )
+        if not fault:
+            nets = dict(observed.nets)
+            nets["VBUS"] = tuple(f"J{index}.2" for index in range(1, 5))
+            observed = observed.model_copy(update={"nets": nets})
+        return observed
     else:
         raise ValueError(f"unsupported peer power-pin scenario: {scenario}")
     return builder(assignments=assignments)

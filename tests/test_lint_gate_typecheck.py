@@ -163,6 +163,7 @@ def test_unanchored_generic_power_output_outlier_scope_checks_rule_owners_and_fi
         "connector.generic_peer_power_input_all_open",
         "connector.generic_peer_power_input_all_open_unanchored",
         "connector.generic_peer_power_output_all_open",
+        "connector.generic_peer_power_output_all_open_unanchored",
     ),
 )
 def test_generic_power_peer_all_open_scope_checks_native_fixture_wiring(rule_id: str) -> None:
@@ -172,6 +173,7 @@ def test_generic_power_peer_all_open_scope_checks_native_fixture_wiring(rule_id:
         "kicad_tooling/ci_hosted_connector_generic_power_input_all_open_fixture_sources.py",
         "kicad_tooling/ci_hosted_connector_generic_power_input_all_open_unanchored_fixture_sources.py",
         "kicad_tooling/ci_hosted_connector_generic_power_output_all_open_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_generic_power_output_all_open_unanchored_fixture_sources.py",
         "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
         "kicad_tooling/ci_hosted_connector_return_context.py",
         "kicad_tooling/hwrepo/design_lint_rule_types.py",

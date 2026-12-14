@@ -30,6 +30,26 @@ POWER_RULE_NODE_CASES = (
         "tests/test_connector_generic_power_output_all_open_native.py::test_native_generic_power_output_fault_and_control_repeat",
     ),
     (
+        "connector.generic_peer_power_output_all_open_unanchored",
+        "tests/test_connector_generic_power_output_all_open_unanchored.py::test_unanchored_generic_power_output_open_everywhere_is_an_opt_in_review_candidate",
+    ),
+    (
+        "connector.generic_peer_power_output_all_open_unanchored",
+        "tests/test_connector_generic_power_output_all_open_unanchored.py::test_source_matched_peer_groups_partition_the_unanchored_comparison",
+    ),
+    (
+        "connector.generic_peer_power_output_all_open_unanchored",
+        "tests/test_connector_generic_power_output_all_open_unanchored_native.py::test_native_unanchored_generic_power_output_fault_and_control_repeat",
+    ),
+    (
+        "connector.generic_peer_power_output_all_open_unanchored",
+        "tests/test_design_lint_mcp_parity_connector_generic_power_output_all_open_unanchored.py::test_unanchored_power_output_matches_between_cli_and_mcp",
+    ),
+    (
+        "connector.generic_peer_power_output_all_open_unanchored",
+        "tests/test_verify_connector_generic_power_output_all_open_unanchored.py::test_unanchored_peer_open_is_visible_through_project_gates[fault-verify]",
+    ),
+    (
         "connector.generic_peer_power_input_open_outlier",
         "tests/test_connector_generic_power_input_open_outlier.py::test_partial_open_generic_power_input_peers_emit_default_off_review_cue",
     ),

@@ -63,6 +63,9 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_connector_generic_power_input_all_open_unanchored_native.py": frozenset(
             {"connector_lint", "power_lint", "native_kicad", "slow"}
         ),
+        "test_connector_generic_power_output_all_open_unanchored_native.py": frozenset(
+            {"connector_lint", "power_lint", "native_kicad", "slow"}
+        ),
         "test_connector_generic_power_input_open_outlier_unanchored_native.py": frozenset(
             {"connector_lint", "power_lint", "native_kicad", "slow"}
         ),

@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 319 rules are implemented with synthetic regression coverage.
+The following 320 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 319 active rules.
+The catalog currently contains 320 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -484,6 +484,7 @@ skipped under prerelease policy.
 - `connector.generic_peer_power_input_open_outlier`
 - `connector.generic_peer_power_input_open_outlier_unanchored`
 - `connector.generic_peer_power_output_all_open`
+- `connector.generic_peer_power_output_all_open_unanchored`
 - `connector.generic_peer_power_output_open_outlier`
 - `connector.generic_peer_power_output_open_outlier_unanchored`
 - `connector.peer_power_input_named_all_open`
@@ -4287,7 +4288,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 319 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 320 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26515,7 +26516,61 @@ acceptance threads while new lint features proceed:
   `mdrepo`, scoped Pyright, and Windows type checks passed. The package
   acceptance built the wheel and source distribution, installed the wheel in a
   fresh environment, and verified it against the separate public template
-  checkout. Hosted annotated-tag acceptance is the remaining completion check.
+  checkout. Hosted annotated-tag acceptance passed on `v0.5.3rc1344` (run
+  `49391674358`).
+
+## LINT-494 — Review unanchored generic power-output peers left open everywhere
+
+- **Priority and status:** P2 low-confidence, default-off connector review cue.
+  Projects can select REVIEW, BLOCK, or OFF and ignore an exact finding.
+- **Gap:** LINT-489 adds grouped context for generic `power_out` pins left open
+  across exact-PART_ID peers when another pin provides an exact shared-net
+  anchor. Without that anchor, the per-pin unconnected-power review still
+  exists, but the group-level cue does not. This change adds that review
+  context; it does not claim independent defect-detection gain.
+- **Predicate and evidence:** Require at least two fitted connector instances
+  with distinct native symbols and one exact nonempty `PART_ID`, matching
+  nonempty value and footprint, complete identical pin inventories, and
+  matching nonempty native pin-function and electrical-type metadata. Compare
+  one generic same-numbered `power_out` pin and emit only when every peer leaves
+  it open and no other pin provides one exact common-net anchor. Current
+  source-matched peer-assignment groups partition comparisons. The finding
+  retains the scanned group and reconstructs its evidence against the current
+  source before reporting.
+- **Controls and policy:** Synthetic regressions cover the all-open fault;
+  connected target, common anchor, missing `PART_ID`, DNP peers, named function,
+  and mismatched type controls; stale evidence that gains an anchor; stable
+  mapping order; source-matched scope partitions; default OFF plus
+  project-selected REVIEW, BLOCK, and OFF, and exact-fingerprint ignore. A
+  synthetic project exercises `verify`
+  and `check_all` while connector coverage remains `UNDECLARED`. CLI and MCP
+  reports are compared through their shared typed service, and cross-process
+  hash-seed checks pin report determinism.
+- **Native evidence and limits:** Two tooling-owned synthetic schematics use
+  distinct native symbols with matching `PART_ID`; the fault has separate local
+  assignments on the other pins, and the control connects the target pins.
+  Digest-pinned sources export twice on exact KiCad 10.0.0 and 10.0.5 Docker
+  images. This confirms the native pin metadata and schematic assignments only.
+  It cannot determine an intended connector pinout, physical identity, board
+  copper continuity, off-board wiring, or manufacturing readiness. No customer
+  or proprietary project source is used.
+- **Incremental value:** This cue is a default-off review aid alongside the
+  existing per-pin open-power prompt and the anchored group rule. Exact peer
+  similarity does not prove that the open contacts must connect. A reviewed
+  project-authored pinout or connectivity requirement remains the authority.
+- **Selection:** Use `design_lint`, `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_output_all_open_unanchored")`.
+  The native suite additionally uses `native_kicad` and `slow`, gated by
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local verification (2026-12-14):** Focused catalog, marker, selector,
+  CLI/MCP, project-gate, deterministic-evidence, and architecture tests passed
+  (294 tests). The isolated Docker native lane passed 3 tests across KiCad
+  10.0.0 and 10.0.5. Tagged-scope package acceptance passed 90 tests with
+  9,028 deselected, plus Ruff format/check, both Alphus profiles, Rumdl,
+  mdrepo, scoped host and Windows Pyright, wheel/sdist/rebuilt-wheel builds,
+  fresh-wheel installation, external-template inventory/surface/verify, and
+  playtest. Receipt: `build/ci/run-z7y1vmhy`. Hosted annotated-tag acceptance
+  is the remaining completion check.
 
 ## Completion and release gate
 

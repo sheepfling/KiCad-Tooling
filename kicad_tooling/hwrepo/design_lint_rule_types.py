@@ -59,6 +59,7 @@ DesignLintRuleId = Literal[
     "connector.generic_peer_power_input_open_outlier",
     "connector.generic_peer_power_input_open_outlier_unanchored",
     "connector.generic_peer_power_output_all_open",
+    "connector.generic_peer_power_output_all_open_unanchored",
     "connector.generic_peer_power_output_open_outlier",
     "connector.generic_peer_power_output_open_outlier_unanchored",
     "connector.peer_power_output_open_assignment",

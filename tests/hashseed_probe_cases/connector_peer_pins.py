@@ -91,6 +91,39 @@ def generic_power_input_unanchored_peer_all_open_report(*, connect_targets: bool
     return report.model_dump(mode="json")
 
 
+def generic_power_output_unanchored_peer_all_open_report(*, connect_targets: bool) -> JsonObject:
+    """Serialize the unanchored generic power-output peer fault or control."""
+    references = ("J1", "J2", "J3", "J4")
+    observed = generic_open_part_id_peer_netlist(
+        target_pin_type="power_out",
+        anchor_nets=tuple(f"PORT_{reference}" for reference in references),
+    )
+    if connect_targets:
+        nets = dict(observed.nets)
+        nets["VBUS"] = tuple(f"{reference}.2" for reference in references)
+        observed = observed.model_copy(update={"nets": nets})
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = evaluate(
+        "synthetic-connector-generic-power-output-unanchored-peer-all-open",
+        coach(observed, netlist_sha256),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.generic_peer_power_output_all_open_unanchored",
+                    mode="review",
+                    reason="Hash-seed fixture opts into unanchored peer review",
+                ),
+                DesignLintRuleOverride(
+                    rule_id="connector.unconnected_power_output",
+                    mode="off",
+                    reason="Hash-seed fixture isolates the peer comparison",
+                ),
+            )
+        ),
+    )
+    return report.model_dump(mode="json")
+
+
 def generic_power_output_peer_all_open_report(*, connect_targets: bool) -> JsonObject:
     """Serialize an opt-in generic power-output peer fault or common-net control."""
     observed = generic_open_part_id_peer_netlist(target_pin_type="power_out")
@@ -197,6 +230,12 @@ def report_cases() -> JsonObject:
         ),
         "connector_generic_power_input_all_open_unanchored_control": (
             generic_power_input_unanchored_peer_all_open_report(connect_targets=True)
+        ),
+        "connector_generic_power_output_all_open_unanchored_fault": (
+            generic_power_output_unanchored_peer_all_open_report(connect_targets=False)
+        ),
+        "connector_generic_power_output_all_open_unanchored_control": (
+            generic_power_output_unanchored_peer_all_open_report(connect_targets=True)
         ),
         "connector_generic_power_output_all_open_fault": generic_power_output_peer_all_open_report(
             connect_targets=False,

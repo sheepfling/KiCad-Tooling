@@ -20,6 +20,10 @@ def generic_peer_power_netlists() -> tuple[NetlistContract, ...]:
             anchor_nets=(),
         ),
         generic_open_part_id_peer_netlist(target_pin_type="power_out"),
+        generic_open_part_id_peer_netlist(
+            target_pin_type="power_out",
+            anchor_nets=tuple(f"PORT_{reference}" for reference in ("J1", "J2", "J3", "J4")),
+        ),
         generic_partial_open_part_id_peer_netlist(target_pin_type="power_out"),
         generic_partial_open_part_id_peer_netlist(
             target_pin_type="power_out",
