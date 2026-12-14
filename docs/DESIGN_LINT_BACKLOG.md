@@ -771,6 +771,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-495 local acceptance passed (2026-12-14) — Carry unanchored generic
+  power-input review through project gates:** The existing default-off
+  `connector.generic_peer_power_input_all_open_unanchored` candidate now has a
+  synthetic project regression through both `verify` and `check_all`. The fault
+  remains visible while connector review coverage is `UNDECLARED`; a connected
+  control stays quiet. This closes a project-gate coverage gap without changing
+  the predicate or claiming new defect detection.
 - **LINT-483 local acceptance passed (2026-12-14) — Map custom transformer
   winding groups to exact native evidence:** The project-authored map scopes the
   comparison to exact references and reviewed pin groups. A stale identity or
@@ -26571,6 +26578,50 @@ acceptance threads while new lint features proceed:
   fresh-wheel installation, external-template inventory/surface/verify, and
   playtest. Receipt: `build/ci/run-z7y1vmhy`. Hosted annotated-tag acceptance
   passed on `v0.5.3rc1345` (run `49398563552`).
+
+## LINT-495 — Carry generic power-input peer review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing default-off
+  `connector.generic_peer_power_input_all_open_unanchored` review cue. No
+  predicate, disposition, or electrical requirement changed.
+- **Gap and change:** LINT-490 had synthetic and exact-native rule evidence, but
+  lacked a focused project-level regression proving the unanchored generic
+  `power_in` finding survives both `verify` and `check_all`. The tooling-owned
+  synthetic project now produces a source-bound four-peer netlist with the
+  exact shared `PART_ID`, complete matching pin metadata, an open `power_in`
+  pin on every peer, and no common-net anchor.
+- **Controls and policy:** The connected-target control stays quiet. Both gates
+  preserve the candidate as `REVIEW` while the project's connector review
+  coverage remains `UNDECLARED`; the coverage blocker and heuristic finding are
+  asserted separately. Tests also cover the catalog-default OFF mode,
+  project-selected REVIEW/BLOCK/OFF, and exact-fingerprint ignore behavior.
+- **Catalog and selection:** The new project-gate test is registered as both
+  fault and valid-control evidence for the existing rule. It carries the
+  `design_lint`, `connector_lint`, `power_lint`, and exact rule markers. No CLI,
+  MCP, or project contract surface changed.
+- **Evidence boundary:** This extends existing synthetic project wiring only.
+  The exact native fault/control sources remain tooling-owned, and the local
+  digest-pinned KiCad 10.0.0/10.0.5 Docker lane passed. Neither the native
+  netlist nor the project-gate result establishes real connector intent, PCB
+  copper continuity, off-board wiring, or manufacturing readiness. No customer
+  or proprietary project source is used.
+- **Local verification (2026-12-14):** The focused verify/check_all regression
+  pair passed for generic power-input and power-output unanchored rules
+  (24 tests). The input-rule selection passed 25 tests; catalog, selector,
+  marker, and architecture checks passed 25; the exact native lane passed 3
+  tests across KiCad 10.0.0 and 10.0.5. Scoped package acceptance passed 88
+  tests with 2 native cases skipped and 9,040 unrelated cases deselected. Ruff,
+  both Alphus profiles, Rumdl, mdrepo, host and Windows type checks, wheel/sdist,
+  fresh-wheel installation, and external-template inventory/surface/verify and
+  playtest passed. CI logs: `build/ci/run-2cs_7cz1`.
+- **Incremental value:** This is gate coverage and report-retention evidence,
+  not another detection. It demonstrates that an opt-in hint can be reviewed
+  alongside an independent missing-coverage blocker without either result
+  hiding the other.
+- **Selection:** The project-gate regression is catalog-linked to the active
+  rule. The annotated tag uses
+  `Lint-Rule: connector.generic_peer_power_input_all_open_unanchored` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
 
 ## Completion and release gate
 

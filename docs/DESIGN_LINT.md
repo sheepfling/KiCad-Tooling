@@ -1030,6 +1030,7 @@ Run the synthetic, cross-process deterministic, CLI/MCP, and exact-native slices
   tests/test_connector_generic_power_input_all_open_unanchored.py \
   tests/test_design_lint_determinism_connector_generic_power_input_all_open_unanchored.py \
   tests/test_design_lint_mcp_parity_connector_generic_power_input_all_open_unanchored.py \
+  tests/test_verify_connector_generic_power_input_all_open_unanchored.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_input_all_open_unanchored")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
@@ -1042,6 +1043,11 @@ twice with the exact KiCad 10.0.0 and 10.0.5 Docker images. This confirms
 native metadata and unanchored net assignments only. See the
 [synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-input-all-open-unanchored-native/README.md)
 for fixture construction and evidence limits.
+The project-gate regression also confirms that `verify` and `check_all` retain
+this REVIEW candidate while connector review coverage is still undeclared; it
+checks the connected-peer control, the catalog-default OFF mode, project
+REVIEW/BLOCK/OFF choices, and exact-fingerprint ignore behavior. The coverage
+block remains a separate requirement-coverage result.
 
 ### Review all-open generic power-output pins across connector peers
 
