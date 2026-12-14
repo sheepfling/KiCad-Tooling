@@ -771,16 +771,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-496 local gate evidence passed; hosted wheel acceptance pending —
-  Carry named return-split review through project gates:** The existing
+- **LINT-496 local and hosted acceptance passed — Carry named return-split
+  review through project gates:** The existing
   default-off `connector.footprint_named_return_assignment_divergence` cue had
   synthetic fault/control, CLI/MCP, and exact-version native evidence, but
   lacked a focused `verify`/`check_all` regression. The new gate test keeps
   the selected REVIEW and independent `UNDECLARED` connector-coverage
   condition visible together. It adds no connectivity requirement. Local
-  scoped tests and Docker fixtures passed; the isolated wheel install reached
-  a DNS restriction while fetching pinned dependencies, so the hosted tag gate
-  must still confirm installed-wheel acceptance.
+  scoped tests and Docker fixtures passed. The isolated local wheel install
+  reached a sandbox DNS restriction while fetching pinned dependencies; the
+  hosted tag gate subsequently passed its installed-wheel rehearsal against a
+  separate public template checkout.
 - **LINT-495 local acceptance passed (2026-12-14) — Carry unanchored generic
   power-input review through project gates:** The existing default-off
   `connector.generic_peer_power_input_all_open_unanchored` candidate now has a
@@ -26669,8 +26670,10 @@ acceptance threads while new lint features proceed:
   Windows-targeted Pyright, wheel, and sdist stages passed. Fresh isolated
   wheel installation then stopped because this sandbox could not resolve
   `pypi.org` for the pinned `pydantic==2.13.5` dependency; no package was
-  published. CI receipt: `build/ci/run-43y2g3jt`. Hosted annotated-tag
-  acceptance remains pending.
+  published. The tagged hosted acceptance passed on `v0.5.3rc1347` (GitHub
+  Actions run `49409475824`), including the isolated wheel install and external
+  project rehearsal. Package and preview jobs were skipped under prerelease
+  policy. CI receipt: `build/ci/run-43y2g3jt`.
 - **Incremental value:** Gate/report-retention evidence for the original
   disconnected-return failure class, not a new electrical detector. The
   heuristic stays subordinate to an approved pinout or grounding contract.
