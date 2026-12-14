@@ -399,6 +399,16 @@ def connector_lint_policy(*, ignores: tuple[DesignLintIgnore, ...] = ()) -> Desi
                 mode="off",
                 reason="Synthetic connector-verification tests isolate connector findings",
             ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_datasheet_property_conflict",
+                mode="off",
+                reason="Synthetic connector-verification tests isolate connector findings",
+            ),
+            DesignLintRuleOverride(
+                rule_id="schematic.duplicate_description_property_conflict",
+                mode="off",
+                reason="Synthetic connector-verification tests isolate connector findings",
+            ),
         ),
     )
 

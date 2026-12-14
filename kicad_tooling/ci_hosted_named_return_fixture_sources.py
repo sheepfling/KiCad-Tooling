@@ -14,6 +14,9 @@ def named_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "footprint-alias-named-return-divergence-control": root / "control.kicad_sch",
         "footprint-alias-named-return-three-peer-fault": root / "three-peer-fault.kicad_sch",
         "footprint-alias-named-return-three-peer-control": root / "three-peer-control.kicad_sch",
+        "footprint-alias-named-return-three-peer-open-fault": (
+            root / "three-peer-open-return-fault.kicad_sch"
+        ),
     }
 
 
@@ -30,6 +33,9 @@ SOURCE_HASHES = MappingProxyType(
         ),
         "footprint-alias-named-return-three-peer-control": (
             "5115a6e1a0d4d50e162dbd67fff989918a893c7763f48a83866f346c8b74a7cf"
+        ),
+        "footprint-alias-named-return-three-peer-open-fault": (
+            "87dee401fec65dc3d2a531346590743b8fdf24cfc3aea34c7ed2874da29d7df8"
         ),
     }
 )

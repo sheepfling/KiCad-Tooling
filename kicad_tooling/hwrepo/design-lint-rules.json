@@ -56,6 +56,7 @@
         "tests.test_connector_return_scope.test_return_group_without_mapped_return_role_makes_coverage_incomplete",
         "tests.test_native_db9_return_contracts.test_native_db9_return_contracts_are_source_bound_and_repeatable",
         "tests.test_native_db9_return_contracts.test_db9_return_lane_exports_only_fault_and_control",
+        "tests.test_connector_return_peer_open_native_lane.test_native_three_peer_open_return_fault_and_control_repeatable",
         "tests.test_connector_supply_scope.test_split_supply_in_one_reviewed_group_prompts_and_separate_group_is_scoped",
         "tests.test_connector_supply_scope.test_missing_or_stale_scope_restores_broad_supply_comparison",
         "tests.test_connector_peer_candidate_evidence.test_repeated_pin_evidence_rejects_a_group_from_another_netlist"
@@ -90,6 +91,7 @@
         "tests.test_connector_return_scope.test_split_returns_in_one_reviewed_group_still_need_review",
         "tests.test_native_db9_return_contracts.test_native_db9_return_contracts_are_source_bound_and_repeatable",
         "tests.test_native_db9_return_contracts.test_db9_return_lane_exports_only_fault_and_control",
+        "tests.test_connector_return_peer_open_native_lane.test_native_three_peer_open_return_fault_and_control_repeatable",
         "tests.test_connector_supply_scope.test_distinct_supply_groups_and_common_supply_are_quiet",
         "tests.test_connector_supply_scope.test_supply_scope_without_mapped_voltage_domain_role_makes_coverage_incomplete",
         "tests.test_connector_supply_scope.test_supply_scope_group_requires_a_review_basis",
@@ -115,7 +117,8 @@
       ],
       "required_native_fixtures": [
         "KICAD_RUN_NATIVE_DB9_RETURN_CONTRACT_FIXTURES",
-        "KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES"
+        "KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES",
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_identity.py#similar_connector_pin_groups",

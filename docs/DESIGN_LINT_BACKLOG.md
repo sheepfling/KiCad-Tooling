@@ -757,7 +757,15 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-478 local native baseline passed (2026-12-14) — Check named return
+- **LINT-479 local native baseline passed (2026-12-14) — Surface an open
+  return pin in a three-peer connector group:** The existing
+  `connector.repeated_pin_function` REVIEW rule now has a focused native
+  regression with J1.1 and J2.1 on `GND` and J3.1 open, plus a quiet
+  three-peer common-return control. The single grouped finding carries all
+  three pin assignments, including J3.1 as unassigned. The regression reuses
+  the existing deterministic predicate; it adds no duplicate rule and does
+  not require common grounding.
+- **LINT-478 hosted acceptance passed (2026-12-14) — Check named return
   splits across three connector peers:** The existing default-off
   `connector.footprint_named_return_assignment_divergence` rule now has an
   exact three-peer native fault/control pair. J1, J2, and J3 use distinct
@@ -25755,8 +25763,47 @@ acceptance threads while new lint features proceed:
   host and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel, and installed-
   wheel inventory, surface, verification, relocated-checkout, and playtest
   acceptance against the separate public KiCAD-Test checkout all passed.
-  Only tooling-owned synthetic schematics were used. Hosted acceptance is
-  pending.
+  Only tooling-owned synthetic schematics were used.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1327` in GitHub
+  Actions run `49246065127`. Scope resolution, the scoped lint gate, and
+  installed-wheel acceptance against the separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
+
+#### LINT-479 — Surface an open return pin in a three-peer connector group
+
+- **Priority and status:** P1 native regression extension for the existing
+  `connector.repeated_pin_function` review rule. The predicate and policy are
+  unchanged.
+- **Coverage gap:** Existing cases covered complete peer comparisons and
+  several open-pin patterns, but no focused exact-native fault/control pair
+  showed one open passive return alongside two assigned peers in a three-peer
+  group.
+- **Fault and control:** The synthetic fault assigns J1.1 and J2.1 to `GND`,
+  leaves J3.1 open, and gives all three connectors a common pin-2 anchor. The
+  control connects all three return pins to `GND`. The native regression
+  requires one exact grouped REVIEW finding whose evidence retains J3.1 with
+  an empty assignment, and a quiet control. Both sources are tooling-owned and
+  digest-pinned.
+- **Policy and limits:** The finding is a role-comparison prompt, not a
+  requirement to join returns. Similar connector metadata cannot determine
+  whether ports are isolated or share a ground domain, and the schematic
+  netlist cannot establish PCB copper continuity.
+- **Focused selection:** Run
+  `tests/test_connector_return_peer_open_native_lane.py` with `design_lint`,
+  `connector_lint`, `return_path_lint`, and
+  `design_lint_rule(rule_id="connector.repeated_pin_function")`. The exact
+  native lane additionally uses `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1` with pinned KiCad 10.0.0 and 10.0.5
+  Docker images.
+- **Local verification (2026-12-14):** The complete rule-scoped package gate
+  passed **143 tests** with 8,636 unrelated tests deselected. The selected
+  native connector, DB9 return-contract, and mixed-interface return lanes ran
+  with digest-pinned KiCad 10.0.0 and 10.0.5 Docker images. Ruff, both Alphus
+  architecture profiles, Rumdl, mdrepo, Linux and Windows-targeted Pyright,
+  wheel/sdist/rebuilt-wheel checks, and installed-wheel inventory, surface,
+  verification, relocation, and playtest acceptance against the separate
+  public KiCad-Team-Workflow-Template checkout all passed. Only tooling-owned
+  synthetic schematics were used.
 
 ## Completion and release gate
 

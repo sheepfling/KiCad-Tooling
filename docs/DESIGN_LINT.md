@@ -1105,6 +1105,13 @@ and limitations are documented in the
 The three-peer fault assigns each `GND` pin to a separate net while all three
 second pins share a common anchor, so the regression covers a larger peer group
 without relying on the absence of other shared connections.
+
+A separate native regression for `connector.repeated_pin_function` covers a
+three-peer return group where J1.1 and J2.1 are assigned to `GND` and J3.1 is
+open. The grouped REVIEW evidence includes the open pin, and the common-return
+control stays quiet. This is evidence that the existing role comparison can
+surface a missing peer assignment; it does not establish that all similar
+connectors should share a return.
 Select the synthetic, CLI/MCP, and Docker checks with:
 
 ```sh
