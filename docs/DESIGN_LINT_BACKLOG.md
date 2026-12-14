@@ -771,16 +771,15 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-497 local native acceptance passed — Cover four connector peers with
-  two split return pins:** The existing default-off
-  `connector.footprint_named_return_assignment_divergence` predicate had
-  native coverage for up to three peers with one named return pin. Two new
-  tooling-owned schematics use four peer instances, two `GND` pins (7 and 9),
-  and two distinct but otherwise matching embedded symbol aliases. The fault
-  produces one review candidate per pin; the common-return control stays quiet.
-  Pinned Docker exports passed on KiCad 10.0.0 and 10.0.5. This extends native
-  coverage for an existing heuristic; it does not add a common-ground
-  requirement or prove copper continuity.
+- **LINT-497 local native acceptance passed — Cover four connector peers with two split return
+  pins:** The existing default-off `connector.footprint_named_return_assignment_divergence`
+  predicate had native coverage for up to three peers with one named return pin. Two new
+  tooling-owned schematics use four peer instances, two `GND` pins (7 and 9), and two distinct but
+  otherwise matching embedded symbol aliases. The fault produces one review candidate per pin; the
+  common-return control stays quiet. Pinned Docker exports passed on KiCad 10.0.0 and 10.0.5. This
+  extends native coverage for an existing heuristic; it does not add a common-ground requirement or
+  prove copper continuity. The source boundary and hashes are recorded in the
+  [fixture note](../tests/fixtures/design_lint/connector-footprint-named-return-four-peer-native/README.md).
 - **LINT-496 local and hosted acceptance passed — Carry named return-split
   review through project gates:** The existing
   default-off `connector.footprint_named_return_assignment_divergence` cue had
@@ -26727,8 +26726,11 @@ acceptance threads while new lint features proceed:
   not demonstrate a real-board defect or establish PCB copper continuity.
 - **Local verification (2026-12-14):** The rule-selected source-hash test
   passed; the focused digest-pinned Docker fault/control pair passed on both
-  KiCad versions. The scoped package acceptance and hosted tag run remain to be
-  recorded after this increment is tagged.
+  KiCad versions. Hosted tag acceptance for `v0.5.3rc1349` stopped at `mdrepo`
+  because the new fixture README was unreachable from the document graph
+  (`MDR101`). This backlog entry now links the fixture note; the documentation
+  gate passes locally, and corrected hosted acceptance is pending under
+  `v0.5.3rc1350`.
 - **Selection:** Run
   `tests/test_connector_footprint_named_return_four_peer_native.py` with
   `design_lint`, `connector_lint`, and the exact rule selector. Native cases
