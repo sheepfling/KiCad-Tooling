@@ -28,6 +28,7 @@ HASHSEED_REPORT_FAMILIES = (
     "pcb_value_mismatch",
     "pcb_pad_net_mismatch",
     "connector_peer_missing_metadata",
+    "connector_peer_function_metadata",
     "connector_peer_pins",
     "pcb_measurements",
     "interfaces",

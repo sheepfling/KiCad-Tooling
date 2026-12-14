@@ -24,6 +24,10 @@ RULE_NODE_CASES = (
     *CONNECTOR_VOLTAGE_RULE_NODE_CASES,
     *POWER_RULE_NODE_CASES,
     (
+        "connector.footprint_peer_pin_function_metadata_incomplete",
+        "tests/test_design_lint_determinism_connector_peer_function_metadata.py::test_peer_function_metadata_fault_and_control_reports_are_hashseed_stable",
+    ),
+    (
         "pcb.custom_drc_text_variable_review",
         "tests/test_pcb_dru_text_variable_review.py::test_variable_severity_is_reviewed_without_an_authored_map",
     ),

@@ -4443,8 +4443,8 @@ is not a reason by itself to expand its scope or change its default policy.
 
 #### LINT-080 — Cross-process hash-seed determinism for lint reports
 
-- **Status:** Implemented v86. The cross-process probe supports themed report
-  selectors and retains the complete 307-report inventory gate. Fault/control
+- **Status:** Implemented v87. The cross-process probe supports themed report
+  selectors and retains the complete 309-report inventory gate. Fault/control
   and applicability reports cover
   synthetic DB9 returns, same-net two-pin diodes, fuses, and SPST switches,
   direct and parallel-resistor output-driven LED faults with a series-resistor
@@ -4545,8 +4545,14 @@ is not a reason by itself to expand its scope or change its default policy.
   check stays quiet, and compares full reports across three independently
   randomized processes. Its native fault and mapped-return control reuse the
   same source-hashed tooling-owned DB9 schematic; the exported netlist is
-  unchanged while only the synthetic interface map changes. The complete
-  inventory now contains 291 reports.
+  unchanged while only the synthetic interface map changes. At v86, the full
+  inventory contained 291 reports. The v87 extension adds LINT-481's
+  exact-part connector function-metadata asymmetry and matching-function
+  control to the three-process report comparison. The reports retain their
+  synthetic normalized-netlist digests, only the pin-function metadata changes,
+  and only the asymmetry report contains the rule finding. The full report
+  comparison guards against hash-seed-dependent evidence and ordering. The
+  complete inventory now contains 309 reports.
   This tests typed-report serialization, separate from the digest-pinned
   native schematic lane.
   The test
@@ -25907,6 +25913,8 @@ acceptance threads while new lint features proceed:
   collection exceeded 30 seconds. That probe now collects only the RS-485
   fault/control, parity, and native fixture modules plus its power-path
   exclusion sentinel; the exact selector assertion passed locally and hosted.
+  The LINT-481 reports are also compared across three randomized Python
+  processes by the LINT-080 determinism matrix.
 
 ## Completion and release gate
 

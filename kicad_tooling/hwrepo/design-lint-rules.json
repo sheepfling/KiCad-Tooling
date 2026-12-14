@@ -846,7 +846,8 @@
         "tests.test_connector_footprint_peer_pin_function_metadata_native.test_native_peer_function_metadata_fault_control_are_repeatable"
       ],
       "metamorphic_fixtures": [
-        "tests.test_connector_footprint_peer_pin_function_metadata.test_report_is_order_stable_and_common_named_function_clears_review"
+        "tests.test_connector_footprint_peer_pin_function_metadata.test_report_is_order_stable_and_common_named_function_clears_review",
+        "tests.test_design_lint_determinism_connector_peer_function_metadata.test_peer_function_metadata_fault_and_control_reports_are_hashseed_stable"
       ],
       "implementation_refs": [
         "kicad_tooling/hwrepo/connector_footprint_peer_pin_function_metadata.py#connector_footprint_peer_pin_function_metadata_gaps",
