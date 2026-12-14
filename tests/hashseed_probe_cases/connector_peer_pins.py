@@ -58,6 +58,35 @@ def generic_power_input_peer_all_open_report(*, connect_targets: bool) -> JsonOb
     return report.model_dump(mode="json")
 
 
+def generic_power_output_peer_all_open_report(*, connect_targets: bool) -> JsonObject:
+    """Serialize an opt-in generic power-output peer fault or common-net control."""
+    observed = generic_open_part_id_peer_netlist(target_pin_type="power_out")
+    if connect_targets:
+        nets = dict(observed.nets)
+        nets["VBUS"] = tuple(f"J{index}.2" for index in range(1, 5))
+        observed = observed.model_copy(update={"nets": nets})
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = evaluate(
+        "synthetic-connector-generic-power-output-peer-all-open",
+        coach(observed, netlist_sha256),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.generic_peer_power_output_all_open",
+                    mode="review",
+                    reason="Hash-seed fixture opts into generic power-output peer review",
+                ),
+                DesignLintRuleOverride(
+                    rule_id="connector.unconnected_power_output",
+                    mode="off",
+                    reason="Hash-seed fixture isolates the peer comparison",
+                ),
+            )
+        ),
+    )
+    return report.model_dump(mode="json")
+
+
 def generic_power_input_peer_open_outlier_report(*, connect_all_targets: bool) -> JsonObject:
     """Serialize a partially open generic power-input peer fault or control."""
     assigned_references = ("J1", "J2", "J3", "J4") if connect_all_targets else ("J1", "J2", "J3")
@@ -128,6 +157,12 @@ def report_cases() -> JsonObject:
             connect_targets=False,
         ),
         "connector_generic_power_input_all_open_control": generic_power_input_peer_all_open_report(
+            connect_targets=True,
+        ),
+        "connector_generic_power_output_all_open_fault": generic_power_output_peer_all_open_report(
+            connect_targets=False,
+        ),
+        "connector_generic_power_output_all_open_control": generic_power_output_peer_all_open_report(
             connect_targets=True,
         ),
         "connector_generic_power_input_open_outlier_fault": generic_power_input_peer_open_outlier_report(

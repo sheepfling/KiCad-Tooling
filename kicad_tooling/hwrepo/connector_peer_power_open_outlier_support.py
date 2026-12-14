@@ -110,6 +110,74 @@ def connector_peer_power_shared_anchors(
     return tuple(sorted(anchors, key=lambda item: (item.display.casefold(), item.display)))
 
 
+def validate_generic_power_peer_all_open_source(
+    observed: NetlistContract,
+    declared_references: tuple[str, ...],
+    peer_assignment_groups: ConnectorComparisonScopes | None,
+    group: ConnectorPartIdPeerPinGroup,
+    shared_anchors: tuple[ConnectorSharedAnchor, ...],
+    *,
+    pin_electrical_type: str,
+    role_name: str,
+) -> None:
+    """Validate an all-open generic power pin against the current peer scan."""
+    scan = scan_connector_part_id_peer_pins(
+        observed,
+        declared_references,
+        peer_assignment_groups,
+    )
+    current = tuple(candidate for candidate in scan.pin_groups if candidate == group)
+    references = tuple(group.assignments)
+    if (
+        len(current) != 1
+        or group.pin_electrical_type.strip().casefold() != pin_electrical_type
+        or not pin_function_is_generic(group.pin_function)
+        or any(group.assignments.values())
+        or len({symbol.casefold() for symbol in group.symbols}) < 2
+        or len(references) < 2
+    ):
+        raise ValueError(f"Generic {role_name} evidence must match a current all-open peer group")
+    expected_anchors = connector_peer_power_shared_anchors(scan.pin_groups, group)
+    if not expected_anchors or shared_anchors != expected_anchors:
+        raise ValueError(f"Generic {role_name} evidence must retain its current shared anchor")
+
+
+class GenericPowerPeerAllOpenEvidence:
+    """Shared current-source lifecycle for generic power peer all-open evidence."""
+
+    __slots__ = ()
+
+    pin_electrical_type: ClassVar[str]
+    role_name: ClassVar[str]
+    observed: NetlistContract
+    declared_references: tuple[str, ...]
+    peer_assignment_groups: ConnectorComparisonScopes | None
+    group: ConnectorPartIdPeerPinGroup
+    shared_anchors: tuple[ConnectorSharedAnchor, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "declared_references", tuple(self.declared_references))
+        if self.peer_assignment_groups is not None:
+            object.__setattr__(
+                self,
+                "peer_assignment_groups",
+                connector_comparison_scopes_by_reference(self.peer_assignment_groups),
+            )
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Reject all-open evidence that no longer matches the native peer scan."""
+        validate_generic_power_peer_all_open_source(
+            self.observed,
+            self.declared_references,
+            self.peer_assignment_groups,
+            self.group,
+            self.shared_anchors,
+            pin_electrical_type=self.pin_electrical_type,
+            role_name=self.role_name,
+        )
+
+
 def validate_generic_power_peer_open_outlier_source(
     observed: NetlistContract,
     declared_references: tuple[str, ...],

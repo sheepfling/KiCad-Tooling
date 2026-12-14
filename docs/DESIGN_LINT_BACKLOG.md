@@ -413,7 +413,7 @@ intended requirement.
 The following 315 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 315 active rules.
+The catalog currently contains 316 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -481,6 +481,7 @@ skipped under prerelease policy.
 - `connector.generic_peer_pin_all_open_unanchored`
 - `connector.generic_peer_power_input_all_open`
 - `connector.generic_peer_power_input_open_outlier`
+- `connector.generic_peer_power_output_all_open`
 - `connector.generic_peer_power_output_open_outlier`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
@@ -26305,6 +26306,45 @@ acceptance threads while new lint features proceed:
 - **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
   parity modules with `design_lint`, `connector_lint`, `power_lint`, and
   `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
+## LINT-489 — Review all-open generic power-output pins across exact-part peers
+
+- **Priority and status:** P2 lower-confidence, default-off connector
+  heuristic. Projects can choose REVIEW, BLOCK, or OFF and ignore an exact
+  finding fingerprint.
+- **Coverage gap:** A generic native `power_out` contact can remain open on
+  every connector alias even when the aliases otherwise share a common pin
+  assignment. Per-pin power-output review can report the open contacts, but it
+  does not group this exact-part pattern into one bounded peer prompt.
+- **Predicate and evidence:** Require distinct fitted connector symbols with
+  one exact nonempty `PART_ID`, matching nonempty value and footprint, complete
+  matching native pin inventories and per-pin function/type metadata. The
+  generic `power_out` target must be open on every compared peer. A different
+  pin must provide one exact common-net anchor across that same peer group.
+  Current source-matched peer assignment groups partition the comparison when
+  present. Evidence is revalidated against the current native-netlist contract.
+- **Fault and controls:** Tooling-owned synthetic cases cover the all-open
+  power-output target, common-net target control, connected target, missing
+  anchor or `PART_ID`, DNP population, explicit function, mismatched native
+  type, stale evidence, mapping-order stability, hash-seed determinism, and
+  REVIEW/BLOCK/OFF/exact-ignore policy. CLI and MCP use the same candidate
+  service.
+- **Native evidence and limits:** Digest-pinned synthetic KiCad schematics run
+  twice on exact KiCad 10.0.0 and 10.0.5 Docker images. This confirms exported
+  symbol metadata and net assignments only. It does not infer connector
+  pinout, required shared domains, PCB copper, or physical continuity. No
+  customer or proprietary project source is used.
+- **Local acceptance (2026-12-14):** The tag-derived Docker gate passed with
+  74 tests passed and 8,931 deselected, including both exact-version native
+  fixture cases. Ruff, architecture/duplication profiles, Markdown checks,
+  Linux and Windows type checks, wheel/sdist build and rebuilt-wheel install,
+  and public external-template inventory, verification, and playtest passed.
+  Receipt: `build/ci/run-s913nlf3`.
+- **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
+  parity modules with `design_lint`, `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_output_all_open")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 

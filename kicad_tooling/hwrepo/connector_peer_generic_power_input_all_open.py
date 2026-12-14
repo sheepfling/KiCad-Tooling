@@ -7,16 +7,17 @@ from dataclasses import dataclass
 from typing import ClassVar
 
 from .connector_comparison_scope_types import (
-    ConnectorComparisonScope,
     ConnectorComparisonScopes,
-    connector_comparison_scopes_by_reference,
 )
 from .connector_identity import pin_function_is_generic
 from .connector_peer_pin_scan import (
     ConnectorPartIdPeerPinGroup,
     scan_connector_part_id_peer_pins,
 )
-from .connector_peer_power_open_outlier_support import connector_peer_power_shared_anchors
+from .connector_peer_power_open_outlier_support import (
+    GenericPowerPeerAllOpenEvidence,
+    connector_peer_power_shared_anchors,
+)
 from .connector_peer_source_candidate import (
     ConnectorPeerCandidateFields,
     ConnectorPeerSourceCandidate,
@@ -65,51 +66,16 @@ def _candidate_fields(
 
 
 @dataclass(frozen=True, slots=True)
-class ConnectorGenericPowerInputAllOpenEvidence:
+class ConnectorGenericPowerInputAllOpenEvidence(GenericPowerPeerAllOpenEvidence):
     """Source projection for one exact PART_ID all-open power-input pin."""
 
+    pin_electrical_type: ClassVar[str] = "power_in"
+    role_name: ClassVar[str] = "power-input"
     observed: NetlistContract
     declared_references: tuple[str, ...]
     peer_assignment_groups: ConnectorComparisonScopes | None
     group: ConnectorPartIdPeerPinGroup
     shared_anchors: tuple[ConnectorSharedAnchor, ...]
-
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "declared_references", tuple(self.declared_references))
-        if self.peer_assignment_groups is not None:
-            frozen = {
-                reference: ConnectorComparisonScope(scope.group, scope.basis)
-                for reference, scope in self.peer_assignment_groups.items()
-            }
-            object.__setattr__(
-                self,
-                "peer_assignment_groups",
-                connector_comparison_scopes_by_reference(frozen),
-            )
-        self.validate_current_source()
-
-    def validate_current_source(self) -> None:
-        scan = scan_connector_part_id_peer_pins(
-            self.observed,
-            self.declared_references,
-            self.peer_assignment_groups,
-        )
-        current = tuple(group for group in scan.pin_groups if group == self.group)
-        references = tuple(self.group.assignments)
-        if (
-            len(current) != 1
-            or self.group.pin_electrical_type.strip().casefold() != "power_in"
-            or not pin_function_is_generic(self.group.pin_function)
-            or any(self.group.assignments.values())
-            or len({symbol.casefold() for symbol in self.group.symbols}) < 2
-            or len(references) < 2
-        ):
-            raise ValueError(
-                "Generic power-input evidence must match a current all-open peer group"
-            )
-        expected_anchors = connector_peer_power_shared_anchors(scan.pin_groups, self.group)
-        if not expected_anchors or self.shared_anchors != expected_anchors:
-            raise ValueError("Generic power-input evidence must retain its current shared anchor")
 
 
 @dataclass(frozen=True, slots=True)

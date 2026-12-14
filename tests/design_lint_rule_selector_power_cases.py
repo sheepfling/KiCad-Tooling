@@ -6,6 +6,14 @@ POWER_RULE_NODE_CASES = (
         "tests/test_connector_generic_power_input_all_open.py::test_generic_power_input_open_everywhere_is_an_opt_in_review_candidate",
     ),
     (
+        "connector.generic_peer_power_output_all_open",
+        "tests/test_connector_generic_power_output_all_open.py::test_generic_power_output_open_everywhere_is_an_opt_in_review_candidate",
+    ),
+    (
+        "connector.generic_peer_power_output_all_open",
+        "tests/test_connector_generic_power_output_all_open_native.py::test_native_generic_power_output_fault_and_control_repeat",
+    ),
+    (
         "connector.generic_peer_power_input_open_outlier",
         "tests/test_connector_generic_power_input_open_outlier.py::test_partial_open_generic_power_input_peers_emit_default_off_review_cue",
     ),

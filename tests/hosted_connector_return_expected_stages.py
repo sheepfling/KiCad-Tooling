@@ -40,6 +40,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/peer-power-control",
         "connector-return-fixture/generic-power-input-all-open-fault",
         "connector-return-fixture/generic-power-input-all-open-control",
+        "connector-return-fixture/generic-power-output-all-open-fault",
+        "connector-return-fixture/generic-power-output-all-open-control",
         "connector-return-fixture/generic-power-input-open-outlier-fault",
         "connector-return-fixture/generic-power-input-open-outlier-control",
         "connector-return-fixture/generic-power-output-open-outlier-fault",

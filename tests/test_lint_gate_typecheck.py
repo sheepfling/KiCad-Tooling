@@ -116,6 +116,29 @@ def test_generic_power_peer_open_outlier_scope_checks_native_fixture_wiring(rule
     } <= paths
 
 
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+@pytest.mark.power_lint
+@pytest.mark.rule_gate_integrity
+@pytest.mark.parametrize(
+    "rule_id",
+    (
+        "connector.generic_peer_power_input_all_open",
+        "connector.generic_peer_power_output_all_open",
+    ),
+)
+def test_generic_power_peer_all_open_scope_checks_native_fixture_wiring(rule_id: str) -> None:
+    paths = set(typecheck_paths_for_rule(rule_id))
+
+    assert {
+        "kicad_tooling/ci_hosted_connector_generic_power_input_all_open_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_generic_power_output_all_open_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_return_context.py",
+        "kicad_tooling/hwrepo/design_lint_rule_types.py",
+    } <= paths
+
+
 @pytest.mark.parametrize(
     ("area", "theme"),
     (
