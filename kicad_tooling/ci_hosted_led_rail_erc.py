@@ -1,4 +1,4 @@
-"""Validate repeatable native ERC baselines for selected LED rail fixtures."""
+"""Validate repeatable native ERC baselines for synthetic LED path fixtures."""
 
 from __future__ import annotations
 
@@ -9,11 +9,18 @@ from pathlib import Path
 from .ci_hosted_support import normalized_erc_report_bytes
 from .hwrepo.contracts import read_kicad_erc_report
 
-LED_RAIL_ERC_CASES = ("direct-rails", "series-control", "parallel-resistor")
+LED_ERC_CASES = (
+    "direct-rails",
+    "series-control",
+    "parallel-resistor",
+    "direct-output",
+    "series-return-control",
+    "parallel-output-resistor",
+)
 
 
 @dataclass(frozen=True, slots=True)
-class LedRailErcBaseline:
+class LedErcBaseline:
     """Stable diagnostic summary for one repeatable, error-free native export."""
 
     normalized_sha256: str
@@ -25,7 +32,7 @@ class LedRailErcBaseline:
 
 def native_erc_export_commands(case: str, filename: str) -> tuple[str, ...]:
     """Return the repeatable native ERC shell command for mapped cases only."""
-    if case not in LED_RAIL_ERC_CASES:
+    if case not in LED_ERC_CASES:
         return ()
     command = (
         f"for run in first repeat; do kicad-cli sch erc --format json --severity-all "
@@ -35,7 +42,7 @@ def native_erc_export_commands(case: str, filename: str) -> tuple[str, ...]:
 
 
 def erc_baseline_log_fields(
-    baseline: LedRailErcBaseline | None,
+    baseline: LedErcBaseline | None,
 ) -> dict[str, str]:
     """Build stable hosted-event fields for a captured or omitted ERC case."""
     if baseline is None:
@@ -57,14 +64,14 @@ def erc_baseline_log_fields(
     }
 
 
-def validate_led_rail_erc_baseline(
+def validate_led_erc_baseline(
     output: Path,
     *,
     kicad_version: str,
-) -> dict[str, LedRailErcBaseline]:
-    """Require repeatable, error-free ERC evidence for the three mapped cases."""
-    results: dict[str, LedRailErcBaseline] = {}
-    for case in LED_RAIL_ERC_CASES:
+) -> dict[str, LedErcBaseline]:
+    """Require repeatable, error-free ERC evidence for the selected LED cases."""
+    results: dict[str, LedErcBaseline] = {}
+    for case in LED_ERC_CASES:
         reports = tuple(
             read_kicad_erc_report(output / f"{case}.{run}.erc.json") for run in ("first", "repeat")
         )
@@ -81,7 +88,7 @@ def validate_led_rail_erc_baseline(
         warning_types = tuple(
             sorted(item.type for item in reports[0].violations if item.severity == "warning")
         )
-        results[case] = LedRailErcBaseline(
+        results[case] = LedErcBaseline(
             normalized_sha256=hashlib.sha256(normalized[0]).hexdigest(),
             repeat_normalized_sha256=hashlib.sha256(normalized[1]).hexdigest(),
             error_types=error_types,

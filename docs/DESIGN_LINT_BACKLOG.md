@@ -756,6 +756,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-470 local native baseline passed (2026-12-13) — Compare the output-driven LED review
+  heuristic with native ERC:** The direct-output fault, series-return control, and parallel-resistor
+  fault were exported and ERC-checked twice on digest-pinned KiCad 10.0.0 and 10.0.5. ERC produced
+  zero error-severity findings in all six version/case combinations; repeatable warning-only
+  label/library diagnostics remain documented. The local heuristic retained findings on both
+  faults and stayed quiet on the series control. The exact prerelease scope passed **94 tests**
+  (8,612 deselected), including both native Docker cases, the scoped host/Windows type checks,
+  wheel/sdist acceptance, installed-wheel verification, external-template checks, and playtest.
+  This adds a distinct review prompt for these synthetic topologies; it does not establish current
+  limiting or electrical suitability. Detailed hashes are in the
+  [fixture record](../tests/fixtures/design_lint/cohort-led-resistor/README.md).
 - **LINT-469 local native baseline passed (2026-12-13) — Compare the direct
   rail LED heuristic with native ERC:** The exact fault, series-resistor
   control, and parallel-resistor fault were exported and ERC-checked twice on
@@ -25211,11 +25222,13 @@ acceptance threads while new lint features proceed:
   deselected. Ruff, Alphus module-role/shared-utility profiles, Rumdl, mdrepo,
   host and Windows-targeted Pyright, wheel/sdist and rebuilt-wheel checks, and
   installed-wheel inventory/surface/portable checks and playtest against the
-  external KiCAD-Test checkout passed. A pre-existing 524-line
-  `tests/test_lint_gate_scope.py` was recorded at its current shrink-only
-  architecture ceiling for later decomposition; no new module exceeds 500
-  lines. All added electrical inputs and schematics are tooling-owned and
-  synthetic; no product-board sources were used.
+  external KiCAD-Test checkout passed. A pre-existing line-ceiling issue in
+  `tests/test_lint_gate_scope.py` was recorded for later decomposition; that
+  follow-up is now complete under LINT-470. Release-tag selector cases live in
+  `tests/test_lint_gate_scope_release.py`; the general scope suite is 373 lines
+  and both old size ceilings have been retired. All electrical inputs and
+  schematics remain tooling-owned and synthetic; no product-board sources were
+  used.
 - **Hosted verification (run `49166116718`; tag `v0.5.3rc1312`):** The
   prerelease lint gate and installed-wheel acceptance passed. The preceding
   `v0.5.3rc1311` run exposed an unused `SIM117` suppression under hosted Ruff;
@@ -25337,6 +25350,40 @@ acceptance threads while new lint features proceed:
 - **Focused selection:** The fault/control native lane is selectable with
   `design_lint_rule(rule_id="component.led_directly_across_supply_and_return")`
   and uses `KICAD_RUN_NATIVE_LED_RAIL_FIXTURES`.
+
+#### LINT-470 — Compare output-driven LED review heuristic with native ERC
+
+- **Priority and status:** P1 evidence closure for
+  `component.led_directly_driven_from_output`. Predicate and policy are
+  unchanged; this measures its incremental review signal against exact native
+  ERC output.
+- **Question:** Does the default-review hint retain a useful direct-output
+  topology when native ERC raises no error, and does it stay quiet when a
+  visible resistor is in the return leg?
+- **Fault and control:** Tooling-owned synthetic fixtures cover a native output
+  pin directly driving an LED to return, a fitted series-return resistor
+  control, and a resistor placed in parallel with the LED. The lint reports on
+  the two direct paths and stays quiet on the series control. ERC is exported
+  twice for each schematic on each pinned KiCad version; typed reports must be
+  repeatable and error-free.
+- **Observed native result:** KiCad 10.0.0 and 10.0.5 each report zero
+  error-severity findings for all three cases. Repeatable warning groups from
+  synthetic label and library setup remain documented in the tooling-owned
+  [fixture record](../tests/fixtures/design_lint/cohort-led-resistor/README.md)
+  and are not classified as electrical faults.
+- **Boundary:** This comparison covers three schematic topologies. It does not
+  establish that a resistor is always required or adequate, that a direct-drive
+  topology is unsafe in every circuit, that a project-mapped current sink is
+  electrically suitable, or that PCB copper and assembled hardware are safe.
+  Reviewer value and false-positive rate remain unmeasured.
+- **Focused selection:** The native lane is selectable with
+  `design_lint_rule(rule_id="component.led_directly_driven_from_output")`
+  and uses `KICAD_RUN_NATIVE_LED_RAIL_FIXTURES`.
+- **Acceptance maintenance:** The scoped run also exposed an unrelated module-size failure and a
+  current-sink parity fixture blocked by unsupported-version property checks. Release-tag cases now
+  live in `tests/test_lint_gate_scope_release.py`; the general scope module shrank to 373 lines and
+  its legacy ceilings were removed. The parity fixture explicitly turns off only those four
+  unrelated property checks while it compares the mapped LED paths.
 
 ## Completion and release gate
 

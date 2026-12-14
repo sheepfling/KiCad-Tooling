@@ -13,7 +13,7 @@ from .ci_hosted_led_current_sink import require_current_sink_led_topology
 from .ci_hosted_led_rail_erc import (
     erc_baseline_log_fields,
     native_erc_export_commands,
-    validate_led_rail_erc_baseline,
+    validate_led_erc_baseline,
 )
 from .ci_hosted_support import HostedLog, tooling_checkout_root
 from .hwrepo.component_role_models import (
@@ -136,7 +136,7 @@ def led_rail_fixture_lane(root: Path, *, project: str, image: str, log: HostedLo
             error=command.stderr or command.error or f"exit {command.returncode}",
         )
         raise ValueError(f"Native LED fixture command failed: {command.stderr or command.error}")
-    erc_baselines = validate_led_rail_erc_baseline(
+    erc_baselines = validate_led_erc_baseline(
         output,
         kicad_version=config.kicad_version,
     )

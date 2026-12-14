@@ -15,6 +15,7 @@ from kicad_tooling.hwrepo.models import (
     ConnectorInventoryReview,
     DesignLintPolicy,
     DesignLintReport,
+    DesignLintRuleOverride,
     ProjectManifest,
     ProjectTestContract,
     ValidationSummary,
@@ -77,12 +78,26 @@ class _CurrentSinkPathParityCases(McpParityHarness):
 
             async def compare(*, two_paths: bool, fault: bool) -> DesignLintReport:
                 contract = read_model(contract_path, ProjectTestContract)
+                unrelated_rules = tuple(
+                    DesignLintRuleOverride(
+                        rule_id=rule_id,
+                        mode="off",
+                        reason="Synthetic parity case isolates the mapped LED path.",
+                    )
+                    for rule_id in (
+                        "schematic.duplicate_datasheet_property_conflict",
+                        "schematic.duplicate_description_property_conflict",
+                        "schematic.duplicate_footprint_property_conflict",
+                        "schematic.duplicate_value_property_conflict",
+                    )
+                )
                 write_model(
                     contract_path,
                     contract.model_copy(
                         update={
                             "design_lint": DesignLintPolicy(
-                                power_path_map=current_sink_path_map(two_channels=two_paths)
+                                rules=unrelated_rules,
+                                power_path_map=current_sink_path_map(two_channels=two_paths),
                             )
                         }
                     ),

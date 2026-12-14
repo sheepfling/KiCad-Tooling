@@ -173,6 +173,41 @@ The table filters to the LED-audit classifier; each full report also contains
 unrelated sourcing, datasheet, and lifecycle findings for the intentionally
 sparse synthetic schematic.
 
+## Output-driven LED ERC comparison
+
+LINT-470 compares `component.led_directly_driven_from_output` with native ERC
+on the three standard-symbol output fixtures. The direct-output fault and
+parallel-resistor fault retain the review finding; the visible series-return
+resistor control is quiet. ERC is run twice for each source on both pinned
+KiCad versions. Every report has zero error-severity findings and a stable
+normalized digest. The warning groups below come from the synthetic fixture's
+label/library setup and are retained as context, not treated as electrical
+faults.
+
+| KiCad  | Fixture               | ERC error groups | ERC warning groups                           | Normalized ERC SHA-256                                             |
+| ------ | --------------------- | ---------------- | -------------------------------------------- | ------------------------------------------------------------------ |
+| 10.0.0 | Direct-output fault   | none             | `isolated_pin_label`, `lib_symbol_issues` ×2 | `b16b010572e3b1135f48bba0eeb4977707c53822039e9d59e49286353bd6f282` |
+| 10.0.0 | Series-return control | none             | `isolated_pin_label`, `lib_symbol_issues` ×3 | `f18c5e748a8576d0bb7c76bd6d5adbbaf8cc788e443e68686571314202d91e72` |
+| 10.0.0 | Parallel-output fault | none             | `lib_symbol_issues` ×3                       | `e518c80d425455998be2c96e4a136fe9d3a5a8dae3132ba3b7ff855b3a1eab34` |
+| 10.0.5 | Direct-output fault   | none             | `isolated_pin_label`, `lib_symbol_issues` ×2 | `3924499a73c8af1863255312046afd14249f2e6d6dac0c09c46fadbddec507d6` |
+| 10.0.5 | Series-return control | none             | `isolated_pin_label`, `lib_symbol_issues` ×3 | `bad8c7b45c7ce5d7f977938babafbf2b1c41a4f8926eb2e53fb32d4fa57c3b2d` |
+| 10.0.5 | Parallel-output fault | none             | `lib_symbol_issues` ×3                       | `738042afb6084a8d9e2dca979fa19f0e28bd4f631e6a3f3e1375259283a4fc12` |
+
+The normalized digest is identical across the first and repeat ERC export for
+each row. This is a bounded comparison of three schematic topologies. It does
+not prove that a series resistor is required or adequate, that the direct-drive
+fault is unsafe in every circuit, or that a mapped current-controlled sink is
+valid. The native lane does not use product-board sources.
+
+Run the exact output-driven comparison with:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test \
+KICAD_RUN_NATIVE_LED_RAIL_FIXTURES=1 \
+.venv/bin/python -I -m pytest -q tests/test_led_rail_native_fixture_lane.py \
+  -m 'design_lint and component_lint and native_kicad and design_lint_rule(rule_id="component.led_directly_driven_from_output")'
+```
+
 ## Explicit current-controlled-sink path
 
 `control-current-sink-output.kicad_sch` and

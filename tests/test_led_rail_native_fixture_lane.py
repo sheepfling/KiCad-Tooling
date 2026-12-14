@@ -91,17 +91,35 @@ def test_direct_rail_and_output_driven_led_faults_with_series_controls(
             "lib_symbol_issues",
         ),
         "parallel-resistor": ("lib_symbol_issues", "lib_symbol_issues"),
+        "direct-output": ("isolated_pin_label", "lib_symbol_issues", "lib_symbol_issues"),
+        "series-return-control": (
+            "isolated_pin_label",
+            "lib_symbol_issues",
+            "lib_symbol_issues",
+            "lib_symbol_issues",
+        ),
+        "parallel-output-resistor": (
+            "lib_symbol_issues",
+            "lib_symbol_issues",
+            "lib_symbol_issues",
+        ),
     }
     expected_erc_hashes = {
         "10.0.0": {
             "direct-rails": "5e73e5cb0fb526d3a779b80df98577720ac8066313bfb606724abcf8df17645a",
             "series-control": "bc53d468a9d13079eff595159b27ad9cfdf44cbf1cbce8e12bab89af0b4b4609",
             "parallel-resistor": "77e4ac8f43689513667b91dbfcfbfbc386e8eabd35aa60a25220b86db295a2f1",
+            "direct-output": "b16b010572e3b1135f48bba0eeb4977707c53822039e9d59e49286353bd6f282",
+            "series-return-control": "f18c5e748a8576d0bb7c76bd6d5adbbaf8cc788e443e68686571314202d91e72",
+            "parallel-output-resistor": "e518c80d425455998be2c96e4a136fe9d3a5a8dae3132ba3b7ff855b3a1eab34",
         },
         "10.0.5": {
             "direct-rails": "e0bd7bbb682ae8ac7a33212fbdf9dd7b22e4c3746348aa9f19c91021a642c2be",
             "series-control": "d0e32ead20348aa49fb720887726803319597849950017e06dff728f061721b7",
             "parallel-resistor": "d25645031b42133275c4e6c69b03ae7a7bc3a329efa306f5af000418a6539fcf",
+            "direct-output": "3924499a73c8af1863255312046afd14249f2e6d6dac0c09c46fadbddec507d6",
+            "series-return-control": "bad8c7b45c7ce5d7f977938babafbf2b1c41a4f8926eb2e53fb32d4fa57c3b2d",
+            "parallel-output-resistor": "738042afb6084a8d9e2dca979fa19f0e28bd4f631e6a3f3e1375259283a4fc12",
         },
     }
     config = selected_config(root, project)
