@@ -279,6 +279,9 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.peer_power_output_named_assignment_divergence": {
             "tests.test_connector_named_power_output_native_fixture_lane.test_native_connector_named_power_output_alias_fault_and_control_are_repeatable",
         },
+        "connector.generic_peer_power_input_all_open_unanchored": {
+            "tests.test_connector_generic_power_input_all_open_unanchored_native.test_native_unanchored_generic_power_input_fault_and_control_repeat",
+        },
         "component.generic_peer_pin_assignment_outlier": {
             "tests.test_component_peer_pin_assignment_native_fixture_lane.test_native_generic_peer_assignment_outlier_fault_and_control_are_repeatable",
         },

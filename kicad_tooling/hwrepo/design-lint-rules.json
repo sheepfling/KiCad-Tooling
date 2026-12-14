@@ -2928,6 +2928,58 @@
       "metamorphic_not_applicable_basis": null
     },
     {
+      "rule_id": "connector.generic_peer_power_input_all_open_unanchored",
+      "title": "Generic power-input pin is open across exact-part peers without an anchor",
+      "theme": "connectors",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist and revalidated against the exact PART_ID peer scan",
+      "predicate": "Among fitted connector instances using distinct native symbols that share a nonempty PART_ID, matching nonempty value and footprint, complete identical pin inventories, and matching nonempty function and electrical-type metadata for every pin, compare a same-numbered generic or numeric-only function with native power_in type. Emit an opt-in REVIEW candidate when that pin is unassigned on every peer and no other pin has one exact common-net assignment across the peer group. Current source-matched peer_assignment_group evidence partitions peers when present.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact catalogued version is checked before export"
+      ],
+      "limitations": [
+        "Generic pin names and native power_in type do not identify the intended connector function or required net. Matching PART_ID, value, footprint, pin inventory, and metadata are similarity evidence, not proof of physical identity or electrical intent.",
+        "This rule has no shared-net anchor, so its peer comparison is weaker than the anchored variant. An open generic power-input pin may be intentionally unused; the cue does not say the targets should connect or share a net.",
+        "The rule is disabled by default. Project policy may explicitly select REVIEW or BLOCK, leave it OFF, or ignore an exact finding fingerprint.",
+        "The predicate requires every peer's complete current pin inventory and all native function/type metadata to match, distinct native symbols, at least two fitted peers, one all-open generic power_in target pin, and no exact common-net anchor on another pin. DNP, stale or mismatched identity, incomplete metadata, mixed open/assigned targets, and groups with a common anchor are excluded.",
+        "A schematic netlist does not establish PCB copper continuity, off-board wiring, assembly, or manufacturing readiness. A reviewed project-authored pinout and connectivity requirement remain authoritative."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_generic_power_input_all_open_unanchored.test_unanchored_generic_power_input_open_everywhere_is_an_opt_in_review_candidate",
+        "tests.test_design_lint_mcp_parity_connector_generic_power_input_all_open_unanchored.test_unanchored_power_input_matches_between_cli_and_mcp",
+        "tests.test_connector_generic_power_input_all_open_unanchored_native.test_native_unanchored_generic_power_input_fault_and_control_repeat"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_generic_power_input_all_open_unanchored.test_ineligible_or_anchored_peer_groups_stay_quiet",
+        "tests.test_connector_generic_power_input_all_open_unanchored_native.test_native_unanchored_generic_power_input_fault_and_control_repeat"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_generic_power_input_all_open_unanchored.test_evidence_is_stable_under_mapping_order",
+        "tests.test_connector_generic_power_input_all_open_unanchored.test_source_matched_peer_groups_partition_the_unanchored_comparison",
+        "tests.test_design_lint_determinism_connector_generic_power_input_all_open_unanchored.test_unanchored_peer_fault_and_control_are_hashseed_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_peer_generic_power_input_all_open_unanchored.py#connector_generic_power_input_all_open_unanchored_candidates",
+        "kicad_tooling/hwrepo/connector_peer_generic_power_input_all_open_unanchored.py#ConnectorGenericPowerInputAllOpenUnanchoredEvidence",
+        "kicad_tooling/hwrepo/connector_peer_generic_power_input_all_open_unanchored.py#ConnectorGenericPowerInputAllOpenUnanchoredCandidate",
+        "kicad_tooling/hwrepo/connector_peer_source_candidate.py#ConnectorPeerSourceCandidate",
+        "kicad_tooling/hwrepo/connector_peer_power_open_outlier_support.py#GenericPowerPeerAllOpenEvidence",
+        "kicad_tooling/hwrepo/connector_peer_power_open_outlier_support.py#connector_peer_power_shared_anchors",
+        "kicad_tooling/hwrepo/connector_peer_power_open_outlier_support.py#validate_generic_power_peer_all_open_source",
+        "kicad_tooling/hwrepo/connector_peer_pin_scan.py#scan_connector_part_id_peer_pins",
+        "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
+      ],
+      "implementation_owner": "kicad_tooling/hwrepo/connector_peer_generic_power_input_all_open_unanchored.py#connector_generic_power_input_all_open_unanchored_candidates",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ],
+      "metamorphic_not_applicable_basis": null
+    },
+    {
       "rule_id": "connector.generic_peer_power_output_all_open",
       "title": "Generic power-output pin is open across exact-part connector peers",
       "theme": "connectors",

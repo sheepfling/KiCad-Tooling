@@ -57,6 +57,7 @@ def generic_open_part_id_peer_netlist(
     references: tuple[str, ...] = ("J1", "J2", "J3", "J4"),
     symbols: Mapping[str, str] | None = None,
     target_pin_type: str = "passive",
+    anchor_nets: tuple[str, ...] | None = None,
 ) -> NetlistContract:
     """Create cross-symbol peers with one guarded native PART_ID."""
     left_symbol_count = max(1, (len(references) + 1) // 2)
@@ -72,6 +73,7 @@ def generic_open_part_id_peer_netlist(
     source = generic_open_peer_netlist(
         references=references,
         target_pin_type=target_pin_type,
+        anchor_nets=anchor_nets,
     )
     return source.model_copy(
         update={

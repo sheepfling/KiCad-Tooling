@@ -334,6 +334,8 @@ REPORT_ORDER = (
     "connector_generic_peer_pin_all_open_control",
     "connector_generic_power_input_all_open_fault",
     "connector_generic_power_input_all_open_control",
+    "connector_generic_power_input_all_open_unanchored_fault",
+    "connector_generic_power_input_all_open_unanchored_control",
     "connector_generic_power_output_all_open_fault",
     "connector_generic_power_output_all_open_control",
     "connector_generic_power_input_open_outlier_fault",

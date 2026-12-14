@@ -9,6 +9,9 @@ from . import (
     ci_hosted_connector_generic_power_input_all_open_fixture_sources as generic_power_input,
 )
 from . import (
+    ci_hosted_connector_generic_power_input_all_open_unanchored_fixture_sources as generic_power_input_unanchored,
+)
+from . import (
     ci_hosted_connector_generic_power_input_open_outlier_fixture_sources as power_input_open_outlier,
 )
 from . import (
@@ -30,6 +33,7 @@ def connector_peer_fixture_sources(fixture_root: Path) -> dict[str, Path]:
     return {
         **function_metadata.connector_peer_pin_function_fixture_sources(fixture_root),
         **generic_power_input.fixture_sources(fixture_root),
+        **generic_power_input_unanchored.fixture_sources(fixture_root),
         **generic_power_output_all_open.fixture_sources(fixture_root),
         **power_input_open_outlier.fixture_sources(fixture_root),
         **power_output_open_outlier.fixture_sources(fixture_root),
@@ -43,6 +47,7 @@ CONNECTOR_PEER_FIXTURE_SOURCE_HASHES = MappingProxyType(
     {
         **function_metadata.CONNECTOR_PEER_PIN_FUNCTION_FIXTURE_SOURCE_HASHES,
         **generic_power_input.SOURCE_HASHES,
+        **generic_power_input_unanchored.SOURCE_HASHES,
         **generic_power_output_all_open.SOURCE_HASHES,
         **power_input_open_outlier.SOURCE_HASHES,
         **power_output_open_outlier.SOURCE_HASHES,

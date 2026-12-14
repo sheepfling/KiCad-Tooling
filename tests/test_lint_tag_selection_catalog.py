@@ -103,6 +103,10 @@ from scripts.lint_gate_scope import (
             "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
         ),
         (
+            "connector.generic_peer_power_input_all_open_unanchored",
+            "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
+        ),
+        (
             "connector.generic_peer_power_output_all_open",
             "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
         ),

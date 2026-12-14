@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 316 active rules.
+The catalog currently contains 317 active rules.
 
 ### Review generic power-input pins left open across connector peers
 
@@ -1010,6 +1010,38 @@ native netlist metadata used by the clue; it does not establish a connector
 pinout or PCB continuity. See the
 [synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-input-all-open-native/README.md)
 for the source boundary and fault/control construction.
+
+### Review unanchored generic power-input pins left open across connector peers
+
+`connector.generic_peer_power_input_all_open_unanchored` is a separate,
+default-off review cue for fitted connector aliases with an exact reviewed
+`PART_ID`, matching value and footprint, complete pin inventory, and matching
+native pin metadata. It prompts when a generic native `power_in` pin is open
+on every compared peer and no other pin supplies an exact common-net anchor.
+This is a weaker similarity clue than the anchored rule. It cannot tell which
+power pins must connect or share a domain, and it does not prove PCB copper
+continuity. Projects can explicitly select `review`, `block`, or `off`, or
+ignore one exact finding.
+
+Run the synthetic, cross-process deterministic, CLI/MCP, and exact-native slices with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_input_all_open_unanchored.py \
+  tests/test_design_lint_determinism_connector_generic_power_input_all_open_unanchored.py \
+  tests/test_design_lint_mcp_parity_connector_generic_power_input_all_open_unanchored.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_input_all_open_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_input_all_open_unanchored_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_power_input_all_open_unanchored")'
+```
+
+The native synthetic fault/control schematics are digest-pinned and exported
+twice with the exact KiCad 10.0.0 and 10.0.5 Docker images. This confirms
+native metadata and unanchored net assignments only. See the
+[synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-input-all-open-unanchored-native/README.md)
+for fixture construction and evidence limits.
 
 ### Review all-open generic power-output pins across connector peers
 

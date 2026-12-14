@@ -19,6 +19,7 @@ from kicad_tooling.hwrepo.design_lint_rule_models import (
 from kicad_tooling.hwrepo.design_lint_rule_types import DesignLintRuleId, DesignLintTheme
 from tests.design_lint_connector_power_marker_cases import (
     CONNECTOR_POWER_OPEN_OUTLIER_MARKER_CASES,
+    CONNECTOR_POWER_UNANCHORED_MARKER_CASES,
 )
 from tests.design_lint_fixture_reachability import (
     RULE_FIXTURE_FIELDS,
@@ -319,6 +320,7 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
             "test_design_lint_determinism_connector_generic_power_input_all_open.py",
             {"design_lint", "connector_lint", "power_lint", "slow"},
         ),
+        *CONNECTOR_POWER_UNANCHORED_MARKER_CASES,
         *CONNECTOR_POWER_OPEN_OUTLIER_MARKER_CASES,
         (
             "test_connector_footprint_named_power_input_all_open.py",

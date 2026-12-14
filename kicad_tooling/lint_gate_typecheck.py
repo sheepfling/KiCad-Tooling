@@ -77,11 +77,13 @@ _CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_RULES = frozenset(
 _CONNECTOR_GENERIC_POWER_PEER_ALL_OPEN_RULES = frozenset(
     {
         "connector.generic_peer_power_input_all_open",
+        "connector.generic_peer_power_input_all_open_unanchored",
         "connector.generic_peer_power_output_all_open",
     }
 )
 _CONNECTOR_GENERIC_POWER_PEER_ALL_OPEN_SUPPORT_PATHS = (
     "kicad_tooling/ci_hosted_connector_generic_power_input_all_open_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_generic_power_input_all_open_unanchored_fixture_sources.py",
     "kicad_tooling/ci_hosted_connector_generic_power_output_all_open_fixture_sources.py",
     "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
     "kicad_tooling/ci_hosted_connector_return_context.py",
