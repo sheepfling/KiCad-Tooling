@@ -26118,7 +26118,10 @@ acceptance threads while new lint features proceed:
   sdist, rebuilt-wheel, fresh install, installed-origin, and installed-version
   checks all passed. Receipts are under ignored
   `build/ci/run-72kb2n4d`.
-- **Hosted acceptance:** Pending the tagged LINT-484 workflow.
+- **Hosted acceptance:** Passed on `v0.5.3rc1335` (GitHub Actions run
+  `49296513599`). The tag-scoped lint gate, including installed-wheel
+  validation against a separate project checkout, succeeded. Package and
+  preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
