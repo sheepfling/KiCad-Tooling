@@ -39,6 +39,21 @@ def test_connector_rules_catalogue_the_exact_native_fault_control_cases() -> Non
         "connector.generic_peer_pin_all_open": {
             "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
         },
+        "connector.footprint_peer_pin_function_metadata_incomplete": {
+            "tests.test_connector_footprint_peer_pin_function_metadata_native.test_native_peer_function_metadata_fault_control_are_repeatable",
+        },
+        "connector.footprint_peer_pin_metadata_open_part_id": {
+            "tests.test_connector_footprint_peer_pin_metadata_open_part_id_native.test_native_metadata_open_part_id_fault_control_are_repeatable",
+        },
+        "connector.footprint_peer_pin_metadata_open_part_id_without_anchor": {
+            "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor_native.test_native_unanchored_open_part_id_fault_control_are_repeatable",
+        },
+        "connector.footprint_peer_pin_inventory_variance_part_id": {
+            "tests.test_connector_footprint_peer_pin_inventory_variance_native.test_native_peer_inventory_fault_control_are_repeatable",
+        },
+        "connector.generic_peer_power_input_all_open": {
+            "tests.test_connector_generic_power_input_all_open_native.test_native_generic_power_input_fault_and_control_repeat",
+        },
         "connector.return_pin_on_positive_rail": {
             "tests.test_connector_vmot_positive_rail_native_fixture_lane.test_native_vmot_return_fault_and_signal_control_are_repeatable",
         },

@@ -6,8 +6,10 @@ from hashlib import sha256
 
 from kicad_tooling.hwrepo.contracts import model_json_bytes
 from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintRuleOverride
 from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.connector_peer_pin_all_open import (
+    generic_open_part_id_peer_netlist,
     generic_open_peer_netlist,
     review_generic_peer_pin_policy,
 )
@@ -26,6 +28,35 @@ def generic_peer_all_open_report(*, open_pin_assignments: bool) -> JsonObject:
     return report.model_dump(mode="json")
 
 
+def generic_power_input_peer_all_open_report(*, connect_targets: bool) -> JsonObject:
+    """Serialize an opt-in generic power-input peer fault or common-net control."""
+    observed = generic_open_part_id_peer_netlist(target_pin_type="power_in")
+    if connect_targets:
+        nets = dict(observed.nets)
+        nets["+5V"] = (*nets["+5V"], *(f"J{index}.2" for index in range(1, 5)))
+        observed = observed.model_copy(update={"nets": nets})
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = evaluate(
+        "synthetic-connector-generic-power-input-peer-all-open",
+        coach(observed, netlist_sha256),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.generic_peer_power_input_all_open",
+                    mode="review",
+                    reason="Hash-seed fixture opts into generic power-input peer review",
+                ),
+                DesignLintRuleOverride(
+                    rule_id="connector.unconnected_power_input",
+                    mode="off",
+                    reason="Hash-seed fixture isolates the peer comparison",
+                ),
+            )
+        ),
+    )
+    return report.model_dump(mode="json")
+
+
 def report_cases() -> JsonObject:
     """Return the opt-in all-open fault and assigned-pin control."""
     return {
@@ -34,5 +65,11 @@ def report_cases() -> JsonObject:
         ),
         "connector_generic_peer_pin_all_open_control": generic_peer_all_open_report(
             open_pin_assignments=False,
+        ),
+        "connector_generic_power_input_all_open_fault": generic_power_input_peer_all_open_report(
+            connect_targets=False,
+        ),
+        "connector_generic_power_input_all_open_control": generic_power_input_peer_all_open_report(
+            connect_targets=True,
         ),
     }

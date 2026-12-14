@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 312 rules are implemented with synthetic regression coverage.
+The following 313 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 312 active rules.
+The catalog currently contains 313 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -479,6 +479,7 @@ skipped under prerelease policy.
 - `connector.footprint_peer_pin_all_open_unanchored`
 - `connector.generic_peer_pin_all_open`
 - `connector.generic_peer_pin_all_open_unanchored`
+- `connector.generic_peer_power_input_all_open`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
 - `connector.peer_power_output_open_assignment`
@@ -4280,7 +4281,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 312 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 313 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26189,6 +26190,40 @@ acceptance threads while new lint features proceed:
   `49304644396`). The tag-scoped gate, including installed-wheel validation
   against the separate public template checkout, succeeded. Package and
   preview jobs were skipped under prerelease policy.
+
+## LINT-486 — Review generic power-input pins open across exact-part peers
+
+- **Priority and status:** P2 lower-confidence, default-off connector
+  heuristic. The project chooses REVIEW, BLOCK, or OFF; exact finding ignores
+  remain available.
+- **Coverage gap:** Existing peer checks handle generic passive/signal pins
+  and named power-input functions. They intentionally do not infer intent for
+  a generic native `power_in` pin. A pin open across every exact-part peer may
+  still be unused, optional, or intentionally isolated, so this gate adds a
+  review cue rather than a guessed connection requirement.
+- **Predicate and evidence:** Require distinct fitted connector symbols with
+  one exact nonempty `PART_ID`, matching value and footprint, complete matching
+  native pin inventories and per-pin function/type metadata. The generic
+  `power_in` target must be open on every compared peer. A different pin must
+  provide one exact shared-net anchor across that same group. The typed
+  evidence is revalidated against the current native-netlist contract before
+  acceptance.
+- **Fault and controls:** Tooling-owned synthetic cases exercise an all-open
+  generic power-input pin, a shared anchor, and a common-net control. Unit
+  controls cover an assigned target, missing anchor, missing `PART_ID`, DNP
+  population, named function, mismatched type, mapping-order stability, stale
+  evidence, and REVIEW/BLOCK/OFF/exact-ignore policy. CLI and MCP use the same
+  candidate service and have a parity regression.
+- **Native evidence and limits:** Digest-pinned synthetic KiCad schematics run
+  twice on exact KiCad 10.0.0 and 10.0.5 Docker images. This confirms the
+  exported symbol metadata and net assignments only. It does not infer the
+  correct connector pinout, required shared domains, PCB copper, or physical
+  continuity. No customer or proprietary project source is used.
+- **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
+  parity modules with `design_lint`, `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_input_all_open")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
 ## Completion and release gate
 

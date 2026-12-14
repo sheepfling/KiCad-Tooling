@@ -332,6 +332,8 @@ REPORT_ORDER = (
     "connector_peer_pin_inventory_variance_control",
     "connector_generic_peer_pin_all_open_fault",
     "connector_generic_peer_pin_all_open_control",
+    "connector_generic_power_input_all_open_fault",
+    "connector_generic_power_input_all_open_control",
 )
 
 

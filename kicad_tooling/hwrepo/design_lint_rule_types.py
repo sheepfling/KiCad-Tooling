@@ -54,6 +54,7 @@ DesignLintRuleId = Literal[
     "connector.peer_power_input_open_assignment",
     "connector.peer_power_input_named_all_open",
     "connector.peer_power_input_named_assignment_divergence",
+    "connector.generic_peer_power_input_all_open",
     "connector.peer_power_output_open_assignment",
     "connector.peer_power_output_named_all_open",
     "connector.peer_power_output_named_assignment_divergence",

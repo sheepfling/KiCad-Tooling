@@ -976,7 +976,40 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 312 active rules.
+The catalog currently contains 313 active rules.
+
+### Review generic power-input pins left open across connector peers
+
+`connector.generic_peer_power_input_all_open` is a default-off review cue for
+fitted connector aliases with the exact same reviewed `PART_ID`, value,
+footprint, complete pin inventory, and matching native pin function and
+electrical-type metadata. It prompts only when a generic native `power_in` pin
+is open on every compared peer and a different pin has one exact shared net.
+This bounded similarity is a clue to inspect the approved pinout; it cannot
+tell which power or return pins must be common, and it does not prove board
+copper continuity. A project can explicitly select `review`, `block`, or
+`off`, or ignore one exact finding.
+
+Run the synthetic, cross-process deterministic, CLI/MCP, and exact-native slices with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_input_all_open.py \
+  tests/test_design_lint_determinism_connector_generic_power_input_all_open.py \
+  tests/test_design_lint_mcp_parity_connector_generic_power_input_all_open.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_input_all_open")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_input_all_open_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_power_input_all_open")'
+```
+
+The native synthetic fault/control schematics are digest-pinned and exported
+twice with the exact KiCad 10.0.0 and 10.0.5 Docker images. This validates the
+native netlist metadata used by the clue; it does not establish a connector
+pinout or PCB continuity. See the
+[synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-input-all-open-native/README.md)
+for the source boundary and fault/control construction.
 
 ### Review unanchored open contacts across connector aliases
 

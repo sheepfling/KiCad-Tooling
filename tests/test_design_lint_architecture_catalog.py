@@ -301,6 +301,22 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
             {"design_lint", "connector_lint", "power_lint"},
         ),
         (
+            "test_connector_generic_power_input_all_open.py",
+            {"design_lint", "connector_lint", "power_lint"},
+        ),
+        (
+            "test_connector_generic_power_input_all_open_native.py",
+            {"design_lint", "connector_lint", "power_lint", "native_kicad", "slow"},
+        ),
+        (
+            "test_design_lint_mcp_parity_connector_generic_power_input_all_open.py",
+            {"design_lint", "connector_lint", "power_lint", "parity_lint", "slow"},
+        ),
+        (
+            "test_design_lint_determinism_connector_generic_power_input_all_open.py",
+            {"design_lint", "connector_lint", "power_lint", "slow"},
+        ),
+        (
             "test_connector_footprint_named_power_input_all_open.py",
             {"design_lint", "connector_lint", "power_lint"},
         ),
