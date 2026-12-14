@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 311 rules are implemented with synthetic regression coverage.
+The following 312 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 311 active rules.
+The catalog currently contains 312 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -445,6 +445,8 @@ skipped under prerelease policy.
 - `connector.footprint_peer_pin_metadata_open_outlier`
 - `connector.footprint_peer_pin_function_metadata_incomplete`
 - `connector.footprint_peer_pin_metadata_open_part_id`
+- `connector.footprint_peer_pin_inventory_variance_part_id`
+- `connector.footprint_peer_pin_metadata_open_part_id_without_anchor`
 - `connector.footprint_peer_pin_missing_metadata_assignment_divergence`
 - `connector.footprint_peer_pin_missing_metadata_open_outlier`
 - `connector.footprint_peer_pin_open_outlier`
@@ -4278,7 +4280,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 310 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 312 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -4455,8 +4457,8 @@ is not a reason by itself to expand its scope or change its default policy.
 
 #### LINT-080 — Cross-process hash-seed determinism for lint reports
 
-- **Status:** Implemented v89. The cross-process probe supports themed report
-  selectors and retains the complete 314-report inventory gate. Fault/control
+- **Status:** Implemented v90. The cross-process probe supports themed report
+  selectors and retains the complete 318-report inventory gate. Fault/control
   and applicability reports cover
   synthetic DB9 returns, same-net two-pin diodes, fuses, and SPST switches,
   direct and parallel-resistor output-driven LED faults with a series-resistor
@@ -4569,9 +4571,15 @@ is not a reason by itself to expand its scope or change its default policy.
   `connector.footprint_peer_pin_metadata_open_part_id`'s source-hashed fault
   and matching-metadata/assignment control. Only the mixed-open metadata case
   emits the new rule. Both complete reports are compared across three
-  randomized processes, and the full inventory now contains 311 reports.
+  randomized processes, and the full inventory at that checkpoint contained
+  311 reports.
   This tests typed-report serialization, separate from the digest-pinned
-  native schematic lane.
+  native schematic lane. The v89 extension adds LINT-484's anchorless
+  exact-part connector metadata/open fault and metadata-matched control. The
+  v90 extension adds LINT-485's same-part, different-pin-inventory fault and
+  matching-inventory control. Both pairs retain input hashes and compare full
+  reports across three randomized processes; the inventory now contains 318
+  reports.
   The test
   runs the shared typed services in three isolated Python processes, verifies
   that their runtime hash secrets differ, and compares complete serialized
@@ -26122,6 +26130,62 @@ acceptance threads while new lint features proceed:
   `49296513599`). The tag-scoped lint gate, including installed-wheel
   validation against a separate project checkout, succeeded. Package and
   preview jobs were skipped under prerelease policy.
+
+## LINT-485 — Review exact-part connector peer pin-inventory differences
+
+- **Priority and status:** P2 lower-confidence, default-off connector
+  heuristic. A project must enable REVIEW or BLOCK; OFF and exact-fingerprint
+  ignores remain available.
+- **Coverage gap:** Existing peer-assignment checks deliberately require a
+  complete identical native pin inventory and go quiet when comparable exact-
+  part symbols disagree about which numbered pins exist. A missing native pin
+  can hide a connection review cue, but the mismatch can also be intentional.
+  This rule surfaces only the inventory discrepancy for a human to compare
+  against the approved part and symbol source.
+- **Predicate and evidence:** Require fitted connector candidates with distinct
+  native symbols and the same nonempty trimmed, case-insensitive `PART_ID`,
+  value, and footprint.
+  Each peer must have a nonempty, unique native pin-number inventory; all
+  observed pin assignments and metadata must be covered by that inventory.
+  Report the peer symbols, each pin set, differing pin numbers, and the exact
+  net assignment or absent/open state for those pins. Typed evidence is
+  reconstructed from the current native netlist before a candidate is accepted.
+- **Fault and controls:** Synthetic sources use two distinct connector
+  symbols with the same synthetic identity. The fault assigns J1.2 while J2's
+  native symbol omits pin 2. The unchanged matching-inventory control has both
+  pins on both symbols. Unit controls cover matching inventories, absent or
+  mismatched part IDs, DNP, identical symbols, missing/empty/duplicate
+  inventories, insufficient coverage of observed pins, mapping-order changes,
+  evidence tampering, and configurable review/block/off/ignore policy. CLI and
+  MCP reports are compared through the same typed service.
+- **Native evidence and limits:** The digest-pinned tooling-owned fault and
+  control sources are exported twice by the exact KiCad 10.0.0 and 10.0.5
+  Docker images. The result is a schematic symbol-inventory cue; it does not
+  identify the correct library symbol, establish the approved physical
+  package pinout, infer a missing connection, or verify board pads/copper.
+  Private project sources are not used.
+- **Focused selection:** Run
+  `tests/test_connector_footprint_peer_pin_inventory_variance.py` and
+  `tests/test_design_lint_mcp_parity_connector_peer_pin_inventory_variance.py`
+  with `design_lint`, `connector_lint`, `interface_lint`, and
+  `design_lint_rule(rule_id="connector.footprint_peer_pin_inventory_variance_part_id")`.
+  The native suite also requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local verification (2026-12-14):** Focused synthetic, CLI/MCP parity,
+  architecture, and rule-scope wiring passed 17 tests. The explicit Docker
+  lane passed the fixture registry and repeated fault/control exports on
+  KiCad 10.0.0 and 10.0.5 (3 tests). Cross-process hash-seed comparison and
+  the complete 318-report inventory passed. Catalog metadata, synthetic
+  reachability, fixture reachability, integrity, and catalog architecture
+  passed 391 tests with 3 tests deselected.
+- **Rule-scoped package acceptance (2026-12-14):** Passed the tag-equivalent
+  prerelease gate with Docker native fixtures enabled: 73 tests passed and
+  8,840 unrelated tests were deselected. Ruff, both Alphus profiles, Rumdl,
+  mdrepo, Linux and Windows Pyright, wheel/sdist/rebuilt-wheel, fresh wheel
+  installation, installed package origin, and version checks all passed.
+  The public template checkout was not available locally, so the external
+  project wheel rehearsal remains for the tagged hosted workflow.
+- **Hosted acceptance:** Pending the tagged LINT-485 workflow.
 
 ## Completion and release gate
 

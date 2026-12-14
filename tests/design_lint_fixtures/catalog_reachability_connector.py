@@ -5,6 +5,8 @@ from __future__ import annotations
 import tests.connector_footprint_peer_support as footprint_peer_support
 import tests.design_lint_fixtures as lint_fixtures
 from kicad_tooling.hwrepo.design_lint import candidates
+from tests.connector_footprint_peer_pin_function_metadata_support import metadata_peer_netlist
+from tests.connector_peer_pin_inventory_variance_support import inventory_variance_netlist
 from tests.design_lint_fixtures.connector_footprint_named_power_input_unanchored_open import (
     unanchored_named_power_input_open_netlist,
 )
@@ -65,8 +67,22 @@ def connector_peer_rule_ids() -> set[str]:
             functions=("AUX_REF", "BIAS_OUT"),
             electrical_types=("passive", "power_out"),
         ),
+        metadata_peer_netlist(),
+        metadata_peer_netlist(
+            generic_peer="J2",
+            assignments=(("GND", "GND"), ("+5V", None)),
+            named_functions=("VCC", "Pin_2"),
+            target_types=("power_in", "passive"),
+        ),
+        metadata_peer_netlist(
+            generic_peer="J2",
+            assignments=(("GND_A", "GND_B"), ("+5V", None)),
+            named_functions=("VCC", "Pin_2"),
+            target_types=("power_in", "passive"),
+        ),
         named_return_divergence_netlist(),
         generic_open_peer_netlist(),
+        inventory_variance_netlist(),
         lint_fixtures.peer_connector_pin_assignments(("PORT_A", "PORT_B")),
         lint_fixtures.multiconductor_connector(return_named=False),
         unanchored_named_power_input_open_netlist(),

@@ -34,6 +34,9 @@ from tests import pcb_rf_antenna_support as _pcb_rf_antenna_support
 from tests.design_lint_fixtures import observed as observed_netlist
 from tests.design_lint_fixtures import pcb_reference_planes as _pcb_reference_plane_fixtures
 from tests.design_lint_fixtures import pcb_switching_loop as _pcb_switching_loop_fixtures
+from tests.design_lint_fixtures.catalog_reachability_pcb_thermal_via import (
+    thermal_via_rule_ids,
+)
 from tests.design_lint_fixtures.pcb_signal_path import incomplete_signal_report, path_map
 from tests.test_pcb_drc_coverage import incomplete_report as incomplete_pair_report
 from tests.test_pcb_drc_coverage import pair_map, pair_source_hashes
@@ -465,4 +468,5 @@ def pcb_rule_ids() -> set[str]:
         pcb_via_under_body_candidates=via_candidates,
     )
     result.update(item.rule_id for item in via_reachability)
+    result.update(thermal_via_rule_ids())
     return result

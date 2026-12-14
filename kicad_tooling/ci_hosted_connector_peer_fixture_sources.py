@@ -9,6 +9,7 @@ from . import (
     ci_hosted_connector_peer_metadata_open_without_anchor_fixture_sources as open_metadata_without_anchor,
 )
 from . import ci_hosted_connector_peer_pin_function_fixture_sources as function_metadata
+from . import ci_hosted_connector_peer_pin_inventory_variance_fixture_sources as inventory_variance
 from . import ci_hosted_connector_peer_pin_metadata_open_part_id_fixture_sources as open_metadata
 
 
@@ -16,6 +17,7 @@ def connector_peer_fixture_sources(fixture_root: Path) -> dict[str, Path]:
     """Return the synthetic connector peer function and open-metadata fixtures."""
     return {
         **function_metadata.connector_peer_pin_function_fixture_sources(fixture_root),
+        **inventory_variance.fixture_sources(fixture_root),
         **open_metadata.connector_peer_pin_metadata_open_part_id_fixture_sources(fixture_root),
         **open_metadata_without_anchor.fixture_sources(fixture_root),
     }
@@ -24,6 +26,7 @@ def connector_peer_fixture_sources(fixture_root: Path) -> dict[str, Path]:
 CONNECTOR_PEER_FIXTURE_SOURCE_HASHES = MappingProxyType(
     {
         **function_metadata.CONNECTOR_PEER_PIN_FUNCTION_FIXTURE_SOURCE_HASHES,
+        **inventory_variance.SOURCE_HASHES,
         **open_metadata.CONNECTOR_PEER_PIN_METADATA_OPEN_PART_ID_SOURCE_HASHES,
         **open_metadata_without_anchor.SOURCE_HASHES,
     }

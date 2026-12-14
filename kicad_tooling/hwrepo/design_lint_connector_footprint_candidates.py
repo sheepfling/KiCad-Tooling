@@ -72,6 +72,9 @@ from .connector_footprint_peer_missing_metadata_open import (
 from .connector_footprint_peer_pin_function_metadata import (
     connector_footprint_peer_pin_function_metadata_gaps,
 )
+from .connector_footprint_peer_pin_inventory_variance import (
+    connector_footprint_peer_pin_inventory_variances,
+)
 from .connector_footprint_peer_pin_metadata_open_part_id import (
     connector_footprint_peer_pin_metadata_open_part_id_outliers,
     connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers,
@@ -129,6 +132,10 @@ def connector_footprint_peer_pin_candidates(
         peer_assignment_groups,
     )
     function_metadata_gaps = connector_footprint_peer_pin_function_metadata_gaps(
+        observed,
+        declared_references,
+    )
+    pin_inventory_variances = connector_footprint_peer_pin_inventory_variances(
         observed,
         declared_references,
     )
@@ -203,6 +210,7 @@ def connector_footprint_peer_pin_candidates(
     return (
         *metadata_divergences,
         *function_metadata_gaps,
+        *pin_inventory_variances,
         *metadata_open_part_id_outliers,
         *metadata_open_part_id_without_anchor_outliers,
         *missing_metadata_divergences,

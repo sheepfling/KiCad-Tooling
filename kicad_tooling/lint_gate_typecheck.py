@@ -60,6 +60,14 @@ _CONNECTOR_UNANCHORED_OPEN_METADATA_SUPPORT_PATHS = (
     "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
     "kicad_tooling/ci_hosted_connector_return_context.py",
 )
+_CONNECTOR_PEER_PIN_INVENTORY_RULES = frozenset(
+    {"connector.footprint_peer_pin_inventory_variance_part_id"}
+)
+_CONNECTOR_PEER_PIN_INVENTORY_SUPPORT_PATHS = (
+    "kicad_tooling/ci_hosted_connector_peer_pin_inventory_variance_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_return_context.py",
+)
 
 
 def _implementation_paths(rule: DesignLintRuleMetadata) -> tuple[str, ...]:
@@ -109,6 +117,8 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
     )
     if rule_id in _CONNECTOR_UNANCHORED_OPEN_METADATA_RULES:
         support = (*support, *_CONNECTOR_UNANCHORED_OPEN_METADATA_SUPPORT_PATHS)
+    if rule_id in _CONNECTOR_PEER_PIN_INVENTORY_RULES:
+        support = (*support, *_CONNECTOR_PEER_PIN_INVENTORY_SUPPORT_PATHS)
     return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS) | set(support)))
 
 

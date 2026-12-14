@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 311 active rules.
+The catalog currently contains 312 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -1548,6 +1548,37 @@ and exported twice with digest-pinned KiCad 10.0.0 and 10.0.5 Docker images.
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_peer_pin_metadata_open_without_anchor_native.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id_without_anchor")'
+```
+
+### Review exact-part connector peers with different pin inventories
+
+`connector.footprint_peer_pin_inventory_variance_part_id` is a configurable,
+default-off prompt for fitted connector peers that share the same nonempty,
+trimmed, case-insensitive `PART_ID`, value, and footprint but use distinct
+native symbols with different pin-number inventories. The finding lists the
+native symbols, each inventory, the differing pin numbers, and each present
+pin's exact assignment state.
+
+This can expose inconsistent symbol representations for connectors that claim
+the same part identity. It does not establish which symbol is correct, prove
+the physical part identity, determine whether a pin should be connected, or
+prove PCB copper continuity. DNP peers, missing or mismatched part IDs,
+missing/empty/duplicate inventories, inventories that do not cover observed
+native assignments or pin metadata, matching inventories, and identical
+symbols stay quiet. Project policy may enable REVIEW, select block, leave the
+rule off, or ignore an exact finding fingerprint. The fault and matching
+inventory control are synthetic and source-hashed in the
+[fixture README](../tests/fixtures/design_lint/connector-peer-pin-inventory-variance-native/README.md).
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_inventory_variance.py \
+  tests/test_design_lint_mcp_parity_connector_peer_pin_inventory_variance.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_inventory_variance_part_id")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_inventory_variance_native.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_inventory_variance_part_id")'
 ```
 
 ### Review unassigned component shield pins

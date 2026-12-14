@@ -80,6 +80,19 @@ def test_unanchored_connector_metadata_scope_checks_native_fixture_wiring() -> N
     } <= paths
 
 
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+@pytest.mark.rule_gate_integrity
+def test_connector_pin_inventory_scope_checks_native_fixture_wiring() -> None:
+    paths = set(typecheck_paths_for_rule("connector.footprint_peer_pin_inventory_variance_part_id"))
+
+    assert {
+        "kicad_tooling/ci_hosted_connector_peer_pin_inventory_variance_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_return_context.py",
+    } <= paths
+
+
 @pytest.mark.parametrize(
     ("area", "theme"),
     (

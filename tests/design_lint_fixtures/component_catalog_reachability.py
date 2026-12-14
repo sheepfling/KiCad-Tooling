@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from typing import cast
 
+from kicad_tooling.hwrepo.design_lint import candidates
 from kicad_tooling.hwrepo.design_lint_component_candidates import component_candidates
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from tests import component_peer_pin_support as peer_pin
@@ -23,6 +24,10 @@ from tests import test_two_pin_speakers as speakers
 from tests import test_two_pin_switches as switches
 from tests import test_two_pin_thermocouples as thermocouples
 from tests.design_lint_fixtures.led_current import led_current_map, led_current_netlist
+from tests.transformer_winding_map_support import (
+    custom_transformer_netlist,
+    transformer_winding_map,
+)
 
 
 def reachable_component_rule_ids() -> set[str]:
@@ -67,6 +72,25 @@ def reachable_component_rule_ids() -> set[str]:
             led_netlist,
             led_current_map=led_current_map(),
             netlist_sha256=led_digest,
+        )
+    )
+    winding_map = transformer_winding_map()
+    emitted.update(
+        item.rule_id
+        for item in candidates(
+            custom_transformer_netlist(),
+            transformer_winding_map=winding_map,
+        )
+    )
+    stale_transformer = custom_transformer_netlist(shared_net=False)
+    components = dict(stale_transformer.components)
+    components["T1"] = components["T1"].model_copy(update={"part_id": "SYNTHETIC-OTHER"})
+    stale_transformer = stale_transformer.model_copy(update={"components": components})
+    emitted.update(
+        item.rule_id
+        for item in candidates(
+            stale_transformer,
+            transformer_winding_map=winding_map,
         )
     )
     return emitted

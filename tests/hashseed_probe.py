@@ -328,6 +328,8 @@ REPORT_ORDER = (
     "connector_peer_metadata_open_part_id_control",
     "connector_peer_metadata_open_without_anchor_fault",
     "connector_peer_metadata_open_without_anchor_control",
+    "connector_peer_pin_inventory_variance_fault",
+    "connector_peer_pin_inventory_variance_control",
     "connector_generic_peer_pin_all_open_fault",
     "connector_generic_peer_pin_all_open_control",
 )
@@ -422,6 +424,9 @@ REPORT_BUILDERS = MappingProxyType(
         ),
         "connector_peer_metadata_open_without_anchor": (
             "tests.hashseed_probe_cases.connector_peer_metadata_open_without_anchor"
+        ),
+        "connector_peer_pin_inventory_variance": (
+            "tests.hashseed_probe_cases.connector_peer_pin_inventory_variance"
         ),
         "connector_peer_pins": "tests.hashseed_probe_cases.connector_peer_pins",
     }
