@@ -1442,6 +1442,18 @@ recommends joining nets and does not establish PCB copper continuity. An
 approved connector pinout or grounding contract remains the authority for a
 required connection.
 
+The same split-return fault and common-return control also run through both
+project gates, `verify` and `check_all`. The regression verifies that a
+project-selected REVIEW remains visible while connector coverage stays
+`UNDECLARED`; a quiet common-return control does not close that coverage gap.
+Run that integration slice against a separate public template checkout with:
+
+```sh
+KICAD_TEMPLATE_ROOT=/path/to/public-template-checkout .venv/bin/python -I -m pytest \
+  tests/test_verify_connector_named_return_divergence.py \
+  -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")'
+```
+
 The two-peer and three-peer native fault/control cases, their source digests,
 and limitations are documented in the
 [fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-divergence-native/README.md).

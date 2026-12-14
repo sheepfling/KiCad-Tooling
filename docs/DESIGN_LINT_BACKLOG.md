@@ -771,6 +771,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-496 local gate evidence passed; hosted wheel acceptance pending —
+  Carry named return-split review through project gates:** The existing
+  default-off `connector.footprint_named_return_assignment_divergence` cue had
+  synthetic fault/control, CLI/MCP, and exact-version native evidence, but
+  lacked a focused `verify`/`check_all` regression. The new gate test keeps
+  the selected REVIEW and independent `UNDECLARED` connector-coverage
+  condition visible together. It adds no connectivity requirement. Local
+  scoped tests and Docker fixtures passed; the isolated wheel install reached
+  a DNS restriction while fetching pinned dependencies, so the hosted tag gate
+  must still confirm installed-wheel acceptance.
 - **LINT-495 local acceptance passed (2026-12-14) — Carry unanchored generic
   power-input review through project gates:** The existing default-off
   `connector.generic_peer_power_input_all_open_unanchored` candidate now has a
@@ -26621,6 +26631,53 @@ acceptance threads while new lint features proceed:
 - **Selection:** The project-gate regression is catalog-linked to the active
   rule. The annotated tag uses
   `Lint-Rule: connector.generic_peer_power_input_all_open_unanchored` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+
+## LINT-496 — Carry named return-split review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing default-off
+  `connector.footprint_named_return_assignment_divergence` heuristic. The
+  predicate, default disposition, and electrical requirements are unchanged.
+- **Gap and change:** The named return-split rule already had typed synthetic
+  fault/control cases, CLI/MCP parity, and exact KiCad 10.0.0/10.0.5 native
+  source fixtures. It lacked a direct regression through project `verify` and
+  `check_all`. The new tooling-owned test injects a minimal two-peer native
+  netlist into a disposable public-template project and checks the same rule
+  through both gates.
+- **Controls and policy:** A split-return case remains an OPEN REVIEW only when
+  the project opts into review; a common-return control is quiet for this rule.
+  Both cases keep connector inventory coverage `UNDECLARED`, so the quiet
+  control does not become a pass or imply that coverage was approved. The gate
+  also exercises catalog-default OFF, project REVIEW/BLOCK/OFF, and an
+  exact-fingerprint ignore across both paths.
+- **Catalog and selection:** The project-gate fault and control are registered
+  in the active rule catalog. The suite uses `design_lint`, `connector_lint`,
+  `return_path_lint`, and the exact rule selector. It adds no CLI, MCP,
+  manifest, or contract schema surface.
+- **Evidence boundary:** The gate fixtures are constructed from small
+  tooling-owned synthetic netlists and passed through the project report
+  pipelines. They do not reconstruct any product board or assert that return
+  domains should be joined. The separate exact-version native fault/control
+  sources remain the authority for the rule's KiCad serialization boundary.
+- **Local verification (2026-12-14):** The new `verify`/`check_all` suite
+  passed 12 fault, common-return control, default-off, REVIEW/BLOCK/OFF, and
+  exact-ignore cases. Catalog fixture reachability, marker, architecture, and
+  tag-scope tests passed 122 cases. The existing digest-pinned Docker lane
+  passed its two native fault/control exports on KiCad 10.0.0 and 10.0.5. The
+  scoped package run passed 83 tests with 2 native skips and 9,057 unrelated
+  tests deselected; Ruff, both Alphus checks, Rumdl, mdrepo, host and
+  Windows-targeted Pyright, wheel, and sdist stages passed. Fresh isolated
+  wheel installation then stopped because this sandbox could not resolve
+  `pypi.org` for the pinned `pydantic==2.13.5` dependency; no package was
+  published. CI receipt: `build/ci/run-43y2g3jt`. Hosted annotated-tag
+  acceptance remains pending.
+- **Incremental value:** Gate/report-retention evidence for the original
+  disconnected-return failure class, not a new electrical detector. The
+  heuristic stays subordinate to an approved pinout or grounding contract.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to a separate public template
+  checkout, then run the project-gate, synthetic/parity, and catalog-linked
+  selections. The annotated tag declares
+  `Lint-Rule: connector.footprint_named_return_assignment_divergence` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
 
 ## Completion and release gate

@@ -117,6 +117,7 @@ def test_named_connector_peer_regression_suites_stay_below_review_limit() -> Non
         "test_connector_footprint_named_signal_unanchored_open_parity.py",
         "test_connector_footprint_named_signal_unanchored_open_native_fixture_lane.py",
         "test_connector_footprint_peer_parity.py",
+        "test_verify_connector_named_return_divergence.py",
     )
     sizes = {name: line_count(REPO_ROOT / "tests" / name) for name in module_names}
     oversized = {name: lines for name, lines in sizes.items() if lines >= THEME_SUITE_MAX_LINES}

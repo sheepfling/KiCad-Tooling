@@ -144,6 +144,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_footprint_named_return_divergence.py",
         "tests/test_connector_footprint_named_return_divergence_parity.py",
         "tests/test_connector_footprint_named_return_divergence_native_fixture_lane.py",
+        "tests/test_verify_connector_named_return_divergence.py",
         "tests/test_connector_footprint_named_power_output_divergence.py",
         "tests/test_connector_footprint_named_power_output_native_fixture_lane.py",
         "tests/test_connector_footprint_named_power_output_unanchored_divergence.py",
