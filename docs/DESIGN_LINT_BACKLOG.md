@@ -25498,9 +25498,11 @@ acceptance threads while new lint features proceed:
   full proposed tag scope passed **70 tests** with 8,670 deselected, including
   the digest-pinned native fault/control lane on KiCad 10.0.0 and 10.0.5. The
   architecture/catalog/selector slice passed **175 tests**; Ruff, format,
-  Rumdl, and `git diff --check` passed. The hosted prerelease gate and external
-  installed-wheel acceptance will run after publishing the tag. No cohort code
-  or product-board source was added.
+  Rumdl, and `git diff --check` passed. Hosted prerelease acceptance for
+  `v0.5.3rc1322` passed in GitHub Actions run `49214022707`, including the
+  installed-wheel check against a separate project checkout. Package and
+  preview jobs were skipped by prerelease policy. No cohort code or
+  product-board source was added.
 
 ## Completion and release gate
 
