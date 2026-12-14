@@ -345,6 +345,9 @@ python -I -B -m pytest -q -m "architecture and design_lint and interface_lint" \
   tests/test_spi_peer_reference_architecture.py
 python -I -B -m pytest -q tests/test_i2c_unmapped_address_pins.py \
   -m 'design_lint and interface_lint and design_lint_rule(rule_id="bus.i2c_unmapped_address_pin")'
+KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES=1 python -I -B -m pytest -q \
+  -m "design_lint and interface_lint and native_kicad" \
+  tests/test_i2c_address_review_native_fixture_lane.py
 KICAD_RUN_NATIVE_I2C_ADDRESS_PIN_COVERAGE_FIXTURES=1 python -I -B -m pytest -q \
   -m 'design_lint and interface_lint and native_kicad and design_lint_rule(rule_id="bus.i2c_unmapped_address_pin")' \
   tests/test_i2c_unmapped_address_pins_native_fixture_lane.py

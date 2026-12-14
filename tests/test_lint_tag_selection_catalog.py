@@ -144,6 +144,14 @@ from scripts.lint_gate_scope import (
         ),
         ("bus.i2c_missing_pullup", "KICAD_RUN_NATIVE_I2C_PULLUP_FIXTURES"),
         (
+            "bus.i2c_address_mismatch",
+            "KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES",
+        ),
+        (
+            "bus.i2c_address_collision",
+            "KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES",
+        ),
+        (
             "bus.i2c_unmapped_address_pin",
             "KICAD_RUN_NATIVE_I2C_ADDRESS_PIN_COVERAGE_FIXTURES",
         ),

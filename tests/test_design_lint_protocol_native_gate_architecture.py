@@ -10,6 +10,20 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.catalog_lint, pytest.mark.arc
 
 _PROTOCOL_NATIVE_CASES = (
     pytest.param(
+        "bus.i2c_address_mismatch",
+        "KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES",
+        "tests.test_i2c_address_review_native_fixture_lane."
+        "test_native_i2c_address_faults_and_controls_repeat",
+        id="i2c-address-mismatch",
+    ),
+    pytest.param(
+        "bus.i2c_address_collision",
+        "KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES",
+        "tests.test_i2c_address_review_native_fixture_lane."
+        "test_native_i2c_address_faults_and_controls_repeat",
+        id="i2c-address-collision",
+    ),
+    pytest.param(
         "bus.i2c_unmapped_address_pin",
         "KICAD_RUN_NATIVE_I2C_ADDRESS_PIN_COVERAGE_FIXTURES",
         "tests.test_i2c_unmapped_address_pins_native_fixture_lane."

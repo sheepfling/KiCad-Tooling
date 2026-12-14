@@ -37,6 +37,16 @@ def test_rule_scope_contains_catalog_owner_and_shared_gate_modules() -> None:
 
 
 @pytest.mark.design_lint
+@pytest.mark.interface_lint
+@pytest.mark.rule_gate_integrity
+@pytest.mark.parametrize("rule_id", ("bus.i2c_address_mismatch", "bus.i2c_address_collision"))
+def test_i2c_address_rule_scope_checks_native_fixture_service(rule_id: str) -> None:
+    paths = set(typecheck_paths_for_rule(rule_id))
+
+    assert "kicad_tooling/ci_hosted_i2c_address_review.py" in paths
+
+
+@pytest.mark.design_lint
 @pytest.mark.component_lint
 @pytest.mark.rule_gate_integrity
 @pytest.mark.parametrize(

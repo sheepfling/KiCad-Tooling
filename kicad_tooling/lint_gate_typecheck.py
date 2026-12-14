@@ -52,6 +52,8 @@ _TRANSFORMER_WINDING_MAP_SUPPORT_PATHS = (
     "kicad_tooling/hwrepo/design_lint_policy_models.py",
     "kicad_tooling/hwrepo/design_lint_rule_types.py",
 )
+_I2C_ADDRESS_REVIEW_RULES = frozenset({"bus.i2c_address_mismatch", "bus.i2c_address_collision"})
+_I2C_ADDRESS_REVIEW_SUPPORT_PATHS = ("kicad_tooling/ci_hosted_i2c_address_review.py",)
 _CONNECTOR_UNANCHORED_OPEN_METADATA_RULES = frozenset(
     {"connector.footprint_peer_pin_metadata_open_part_id_without_anchor"}
 )
@@ -157,6 +159,8 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
         support = (*support, *_CONNECTOR_GENERIC_POWER_PEER_ALL_OPEN_SUPPORT_PATHS)
     if rule_id in _CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_RULES:
         support = (*support, *_CONNECTOR_GENERIC_POWER_PEER_OPEN_OUTLIER_SUPPORT_PATHS)
+    if rule_id in _I2C_ADDRESS_REVIEW_RULES:
+        support = (*support, *_I2C_ADDRESS_REVIEW_SUPPORT_PATHS)
     return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS) | set(support)))
 
 

@@ -16921,7 +16921,8 @@ control are documented in the
 
 #### LINT-033 — I2C responder-address collision review
 
-- **Status:** Implemented; synthetic validation only.
+- **Status:** Implemented; synthetic fault/control cases and exact native
+  source-to-netlist fixtures verified; no field-validation evidence.
 - **Cohort input:** [kicad-happy](https://github.com/aklofas/kicad-happy)
   documents address-conflict detection as an analyzer family. This is a
   documented design input, not a benchmark or adoption of its workflow.
@@ -16948,6 +16949,14 @@ control are documented in the
   findings, fault/control fixtures, docs, catalog entries, and parity tests are
   implemented. Continue validation with cohort-independent fault fixtures and
   identify missed applicable faults before changing maturity or default modes.
+- **Native fixture acceptance (local, 2026-12-14):** The tooling-owned two-peer
+  schematics were exported twice with digest-pinned KiCad 10.0.0 and 10.0.5.
+  The duplicate-address case emitted one collision REVIEW; a deliberately stale
+  U1 map emitted one strap-mismatch REVIEW; distinct addresses with the matching
+  map were quiet. Both exact-version tests passed. Catalog maturity remains
+  `synthetic_validated`, and the rules remain default `REVIEW`: this confirms
+  native source evidence for the synthetic scenario, not real-board applicability
+  or reviewer value.
 
 #### LINT-034 — External-interface protection coverage contract
 

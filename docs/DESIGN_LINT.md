@@ -3222,6 +3222,28 @@ promote, disable, or ignore a finding after review.
 The synthetic native fault/control schematic and its source hash are documented
 in [the fixture README](../tests/fixtures/design_lint/i2c-address-pin-coverage-native/README.md).
 
+`bus.i2c_address_mismatch` and `bus.i2c_address_collision` remain configurable
+`REVIEW` rules and now also have source-to-netlist fixture coverage. The native
+lane checks one duplicate-address fault, one strap-to-map mismatch, and quiet
+controls against repeated KiCad exports. The address map is still explicit:
+native symbol functions and nets provide evidence for the declared pins, but
+they do not prove the commercial part pinout, off-board devices, mux isolation,
+or firmware-selected addresses. The [I2C address review fixture README][]
+contains the synthetic cases and exact native run.
+
+[I2C address review fixture README]: ../tests/fixtures/design_lint/i2c-address-review-native/README.md
+
+Select the typed I2C address regressions and exact-version native lane with:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_i2c_address_straps.py tests/test_i2c_address_collisions.py \
+  -m 'design_lint and interface_lint and (design_lint_rule(rule_id="bus.i2c_address_mismatch") or design_lint_rule(rule_id="bus.i2c_address_collision"))'
+
+KICAD_RUN_NATIVE_I2C_ADDRESS_REVIEW_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_i2c_address_review_native_fixture_lane.py \
+  -m 'design_lint and interface_lint and native_kicad'
+```
+
 Select its focused regressions and exact-version native lane with:
 
 ```sh
