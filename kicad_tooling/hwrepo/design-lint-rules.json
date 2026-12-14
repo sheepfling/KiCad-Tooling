@@ -922,6 +922,59 @@
       ]
     },
     {
+      "rule_id": "connector.footprint_peer_pin_metadata_open_part_id_without_anchor",
+      "title": "Exact-part connector peers have an unanchored open metadata difference",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "off",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "KiCad native XML netlist normalized by kicad_tooling.validate.read_netlist",
+      "predicate": "Among fitted connector symbols with distinct native identities and matching nonempty PART_ID, value, footprint, and complete identical native pin inventories, require complete function and electrical-type metadata. Exactly one pin number may differ in function or electrical type. Require at least one peer pin with exactly one net assignment and at least one peer pin open; every assigned peer must use the same exact net and no pin may have an ambiguous multi-net assignment. Require no separate pin with matching meaningful function and electrical type plus one common exact net assignment. Emit a configurable, default-off REVIEW candidate that records the mismatched metadata fields and assigned/open peers.",
+      "supported_kicad_versions": [
+        "KiCad 10 CLI profile; the selected project's exact configured version is checked before export, with fault and valid-control fixtures verified on pinned KiCad 10.0.0 and 10.0.5 images"
+      ],
+      "limitations": [
+        "PART_ID, value, footprint, symbol, pin inventory, metadata, and assignment similarities are review clues; they do not prove that the symbols represent the same approved physical part or establish the correct pinout.",
+        "Without a meaningful common-net anchor this is a lower-confidence cue. The default is OFF and a project must explicitly enable it; the finding does not require the open peer to be connected, select a target net, establish PCB copper continuity or off-board wiring, or replace a project-authored connector pinout and grounding contract.",
+        "DNP peers, missing or mismatched PART_ID, incomplete inventories or metadata, identical native symbols, multiple metadata-mismatched pins, common/all-open/split/ambiguous target assignments, and cases with a separate meaningful common-net anchor stay quiet. Connector candidate discovery remains bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references.",
+        "Project policy may enable REVIEW, promote the rule to block, leave it off, or ignore an exact finding fingerprint."
+      ],
+      "fault_fixtures": [
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_anchorless_exact_part_open_metadata_difference_is_an_opt_in_review",
+        "tests.test_design_lint_mcp_parity_connector_peer_pin_metadata_open_without_anchor.test_anchorless_exact_part_review_matches_between_cli_and_mcp",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor_native.test_native_unanchored_open_part_id_fault_control_are_repeatable"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_inapplicable_or_non_open_anchorless_cases_stay_quiet",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_ambiguous_target_net_assignment_stays_quiet",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_common_meaningful_anchor_routes_to_existing_higher_confidence_rule",
+        "tests.test_design_lint_mcp_parity_connector_peer_pin_metadata_open_without_anchor.test_anchorless_exact_part_review_matches_between_cli_and_mcp",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor_native.test_native_unanchored_open_part_id_fault_control_are_repeatable",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor_native.test_native_fixture_sources_are_registered_and_digest_pinned"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_report_is_stable_under_mapping_order",
+        "tests.test_connector_footprint_peer_pin_metadata_open_without_anchor.test_candidate_cannot_be_rebound_to_changed_source_rows",
+        "tests.test_design_lint_determinism_connector_peer_pin_metadata_open_without_anchor.test_unanchored_open_metadata_reports_are_hashseed_stable"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_metadata_open_part_id.py#connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_metadata_open_part_id.py#_eligible_open_metadata_outlier",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_metadata_open_part_id.py#ConnectorPeerMetadataOpenPartIdEvidence",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_metadata_open_part_id.py#ConnectorPeerMetadataOpenPartIdCandidate",
+        "kicad_tooling/hwrepo/connector_footprint_peer_pin_function_support.py#connector_footprint_peer_pin_function_rows",
+        "kicad_tooling/hwrepo/connector_footprint_peer_groups.py#connector_footprint_peer_candidate_groups",
+        "kicad_tooling/hwrepo/connector_footprint_peer_groups.py#complete_connector_footprint_peer_pin_inventory",
+        "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
+        "kicad_tooling/hwrepo/design_lint_rule_types.py#DesignLintRuleId"
+      ],
+      "theme": "connectors",
+      "implementation_owner": "kicad_tooling/hwrepo/connector_footprint_peer_pin_metadata_open_part_id.py#connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers",
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES"
+      ]
+    },
+    {
       "rule_id": "connector.footprint_peer_pin_metadata_open_outlier",
       "title": "Connector peer pin is open where known role metadata differs",
       "status": "active",

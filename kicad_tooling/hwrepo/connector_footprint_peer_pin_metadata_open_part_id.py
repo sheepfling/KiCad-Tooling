@@ -19,6 +19,9 @@ from .design_lint_types import Candidate, CandidateEvidenceProjection
 from .netlist_contract_models import NetlistContract
 
 RULE_ID: DesignLintRuleId = "connector.footprint_peer_pin_metadata_open_part_id"
+UNANCHORED_RULE_ID: DesignLintRuleId = (
+    "connector.footprint_peer_pin_metadata_open_part_id_without_anchor"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,12 +35,15 @@ class ConnectorPeerMetadataOpenPartIdEvidence:
     metadata_fields: tuple[str, ...]
     common_anchor_pin_numbers: tuple[str, ...]
     declared_references: tuple[str, ...] = ()
+    rule_id: DesignLintRuleId = RULE_ID
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "observations", tuple(self.observations))
         object.__setattr__(self, "metadata_fields", tuple(self.metadata_fields))
         object.__setattr__(self, "common_anchor_pin_numbers", tuple(self.common_anchor_pin_numbers))
         object.__setattr__(self, "declared_references", tuple(self.declared_references))
+        if self.rule_id not in {RULE_ID, UNANCHORED_RULE_ID}:
+            raise ValueError("Connector open-metadata evidence uses an unsupported rule")
         _validate_evidence(self)
 
     @property
@@ -45,7 +51,7 @@ class ConnectorPeerMetadataOpenPartIdEvidence:
         """Project deterministic review fields from validated native peer rows."""
         assert self.group.part_id is not None
         return CandidateEvidenceProjection(
-            rule_id=RULE_ID,
+            rule_id=self.rule_id,
             evidence={
                 "value": (self.group.value,),
                 "footprint": (self.group.footprint,),
@@ -93,7 +99,7 @@ class ConnectorPeerMetadataOpenPartIdCandidate(Candidate):
                 f"{source_evidence.group.value} [{source_evidence.group.footprint}] "
                 f"pin {source_evidence.pin_number}"
             ),
-            message=_candidate_message(),
+            message=_candidate_message(source_evidence.rule_id),
             evidence=projection.evidence,
             source_evidence=source_evidence,
         )
@@ -108,7 +114,7 @@ class ConnectorPeerMetadataOpenPartIdCandidate(Candidate):
         if (
             self.rule_id != projection.rule_id
             or self.subject != expected_subject
-            or self.message != _candidate_message()
+            or self.message != _candidate_message(self.source_evidence.rule_id)
             or self.evidence != projection.evidence
         ):
             raise ValueError(
@@ -137,7 +143,7 @@ def connector_footprint_peer_pin_metadata_open_part_id_outliers(
     )
     for group in groups:
         eligible = _eligible_open_metadata_outlier(observed, group)
-        if eligible is None:
+        if eligible is None or not eligible[3]:
             continue
         pin_number, observations, metadata_fields, anchors = eligible
         evidence = ConnectorPeerMetadataOpenPartIdEvidence(
@@ -148,6 +154,53 @@ def connector_footprint_peer_pin_metadata_open_part_id_outliers(
             metadata_fields=metadata_fields,
             common_anchor_pin_numbers=anchors,
             declared_references=declared_references,
+        )
+        candidates.append(ConnectorPeerMetadataOpenPartIdCandidate.from_source_evidence(evidence))
+    return tuple(
+        sorted(
+            candidates,
+            key=lambda item: (
+                item.subject.casefold(),
+                item.subject,
+                tuple(item.evidence["part_id"]),
+            ),
+        )
+    )
+
+
+def connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers(
+    observed: NetlistContract,
+    declared_references: tuple[str, ...] = (),
+) -> tuple[Candidate, ...]:
+    """Review lower-confidence exact-part open-pin metadata differences.
+
+    This opt-in candidate uses the same exact identity, complete inventory,
+    single metadata mismatch, and assigned/open evidence as the anchored rule.
+    It applies only when no separate meaningful pin provides a common-net
+    anchor, so projects must explicitly enable it for review.
+    """
+    candidates: list[Candidate] = []
+    groups = connector_footprint_peer_candidate_groups(
+        observed,
+        declared_references,
+        include_part_id_peers=True,
+    )
+    for group in groups:
+        eligible = _eligible_open_metadata_outlier(observed, group)
+        if eligible is None:
+            continue
+        pin_number, observations, metadata_fields, anchors = eligible
+        if anchors:
+            continue
+        evidence = ConnectorPeerMetadataOpenPartIdEvidence(
+            observed=observed,
+            group=group,
+            pin_number=pin_number,
+            observations=observations,
+            metadata_fields=metadata_fields,
+            common_anchor_pin_numbers=anchors,
+            declared_references=declared_references,
+            rule_id=UNANCHORED_RULE_ID,
         )
         candidates.append(ConnectorPeerMetadataOpenPartIdCandidate.from_source_evidence(evidence))
     return tuple(
@@ -202,7 +255,7 @@ def _eligible_open_metadata_outlier(
             key=lambda number: (number.casefold(), number),
         )
     )
-    return (pin_number, target_rows, metadata_fields, anchors) if anchors else None
+    return pin_number, target_rows, metadata_fields, anchors
 
 
 def _metadata_fields(
@@ -243,8 +296,17 @@ def _is_common_meaningful_anchor(
     )
 
 
-def _candidate_message() -> str:
+def _candidate_message(rule_id: DesignLintRuleId) -> str:
     """Explain the review cue without inferring intended pin connectivity."""
+    if rule_id == UNANCHORED_RULE_ID:
+        return (
+            "Fitted connector symbols with the same exact PART_ID, value, footprint, and complete "
+            "pin inventory differ in native function or electrical-type metadata for this pin; "
+            "some peers assign it to one common net while another leaves it open, without a "
+            "separate common-net pin anchor. Review the approved pinout and intended contacts. "
+            "These lower-confidence similarity clues do not establish that the open pin must be "
+            "connected."
+        )
     return (
         "Fitted connector symbols with the same exact PART_ID, value, footprint, and complete "
         "pin inventory differ in native function or electrical-type metadata for this pin; "
@@ -266,8 +328,10 @@ def _validate_evidence(evidence: ConnectorPeerMetadataOpenPartIdEvidence) -> Non
         raise ValueError("Connector open-metadata evidence requires a current exact PART_ID group")
     eligible = _eligible_open_metadata_outlier(evidence.observed, evidence.group)
     if eligible is None:
-        raise ValueError("Connector open-metadata evidence requires one anchored open mismatch")
+        raise ValueError("Connector open-metadata evidence requires one current open mismatch")
     pin_number, observations, metadata_fields, anchors = eligible
+    if (evidence.rule_id == RULE_ID) != bool(anchors):
+        raise ValueError("Connector open-metadata evidence has a changed anchor state")
     if (
         evidence.pin_number != pin_number
         or evidence.observations != observations

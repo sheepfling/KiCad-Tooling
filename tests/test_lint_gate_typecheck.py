@@ -63,6 +63,23 @@ def test_transformer_map_rule_scope_checks_policy_and_scanner_wiring(rule_id: st
     } <= paths
 
 
+@pytest.mark.design_lint
+@pytest.mark.connector_lint
+@pytest.mark.rule_gate_integrity
+def test_unanchored_connector_metadata_scope_checks_native_fixture_wiring() -> None:
+    paths = set(
+        typecheck_paths_for_rule(
+            "connector.footprint_peer_pin_metadata_open_part_id_without_anchor"
+        )
+    )
+
+    assert {
+        "kicad_tooling/ci_hosted_connector_peer_metadata_open_without_anchor_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+        "kicad_tooling/ci_hosted_connector_return_context.py",
+    } <= paths
+
+
 @pytest.mark.parametrize(
     ("area", "theme"),
     (

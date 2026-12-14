@@ -31,6 +31,7 @@ HASHSEED_REPORT_FAMILIES = (
     "connector_peer_missing_metadata",
     "connector_peer_function_metadata",
     "connector_peer_metadata_open_part_id",
+    "connector_peer_metadata_open_without_anchor",
     "connector_peer_pins",
     "pcb_measurements",
     "interfaces",

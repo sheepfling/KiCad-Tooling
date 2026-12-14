@@ -52,6 +52,14 @@ _TRANSFORMER_WINDING_MAP_SUPPORT_PATHS = (
     "kicad_tooling/hwrepo/design_lint_policy_models.py",
     "kicad_tooling/hwrepo/design_lint_rule_types.py",
 )
+_CONNECTOR_UNANCHORED_OPEN_METADATA_RULES = frozenset(
+    {"connector.footprint_peer_pin_metadata_open_part_id_without_anchor"}
+)
+_CONNECTOR_UNANCHORED_OPEN_METADATA_SUPPORT_PATHS = (
+    "kicad_tooling/ci_hosted_connector_peer_metadata_open_without_anchor_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_peer_fixture_sources.py",
+    "kicad_tooling/ci_hosted_connector_return_context.py",
+)
 
 
 def _implementation_paths(rule: DesignLintRuleMetadata) -> tuple[str, ...]:
@@ -99,6 +107,8 @@ def typecheck_paths_for_rule(rule_id: str) -> tuple[str, ...]:
     support = (
         _TRANSFORMER_WINDING_MAP_SUPPORT_PATHS if rule_id in _TRANSFORMER_WINDING_MAP_RULES else ()
     )
+    if rule_id in _CONNECTOR_UNANCHORED_OPEN_METADATA_RULES:
+        support = (*support, *_CONNECTOR_UNANCHORED_OPEN_METADATA_SUPPORT_PATHS)
     return tuple(sorted(set(paths) | set(RULE_GATE_TYPECHECK_PATHS) | set(support)))
 
 

@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 310 active rules.
+The catalog currently contains 311 active rules.
 
 ### Review unanchored open contacts across connector aliases
 
@@ -1516,6 +1516,38 @@ Select the focused behavior, CLI/MCP parity, and native suites:
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_peer_pin_metadata_open_part_id_native.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id")'
+```
+
+### Review unanchored metadata-divergent open pins on exact-part connector peers
+
+The rule
+`connector.footprint_peer_pin_metadata_open_part_id_without_anchor` covers the
+lower-confidence case where the exact-part peer metadata/open mismatch above
+has no separate common-net pin anchor. It requires the same nonempty `PART_ID`,
+value, footprint, complete identical pin inventory, complete function and
+electrical-type metadata, one metadata-mismatched pin, and one unambiguous
+assigned/open target with all assigned peers on the same exact net.
+
+This rule defaults to `off`. Projects must enable it as `review` before it
+emits an active prompt; policy can also select `block` or an exact-fingerprint
+ignore. The missing anchor lowers confidence, so this cue cannot establish the
+same-physical-part identity, a required contact, the intended net, or copper
+continuity. When a meaningful common-net anchor exists, the existing higher
+confidence rule owns the case.
+
+The tooling-owned fault and metadata-matched control are recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-peer-pin-metadata-open-without-anchor-native/README.md)
+and exported twice with digest-pinned KiCad 10.0.0 and 10.0.5 Docker images.
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_metadata_open_without_anchor.py \
+  tests/test_design_lint_mcp_parity_connector_peer_pin_metadata_open_without_anchor.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id_without_anchor")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_metadata_open_without_anchor_native.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id_without_anchor")'
 ```
 
 ### Review unassigned component shield pins

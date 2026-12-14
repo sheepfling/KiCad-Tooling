@@ -74,6 +74,7 @@ from .connector_footprint_peer_pin_function_metadata import (
 )
 from .connector_footprint_peer_pin_metadata_open_part_id import (
     connector_footprint_peer_pin_metadata_open_part_id_outliers,
+    connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers,
 )
 from .connector_footprint_peer_pin_types import ConnectorFootprintPeerPinScan
 from .connector_footprint_peer_pins import (
@@ -134,6 +135,12 @@ def connector_footprint_peer_pin_candidates(
     metadata_open_part_id_outliers = connector_footprint_peer_pin_metadata_open_part_id_outliers(
         observed,
         declared_references,
+    )
+    metadata_open_part_id_without_anchor_outliers = (
+        connector_footprint_peer_pin_metadata_open_part_id_without_anchor_outliers(
+            observed,
+            declared_references,
+        )
     )
     metadata_divergences = connector_footprint_peer_pin_metadata_assignment_divergences(
         observed,
@@ -197,6 +204,7 @@ def connector_footprint_peer_pin_candidates(
         *metadata_divergences,
         *function_metadata_gaps,
         *metadata_open_part_id_outliers,
+        *metadata_open_part_id_without_anchor_outliers,
         *missing_metadata_divergences,
         *missing_metadata_open_outliers,
         *metadata_open_outliers,

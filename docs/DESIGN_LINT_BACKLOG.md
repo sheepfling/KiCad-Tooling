@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 310 rules are implemented with synthetic regression coverage.
+The following 311 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 310 active rules.
+The catalog currently contains 311 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -26059,7 +26059,66 @@ acceptance threads while new lint features proceed:
   The LINT-080 three-process comparison and complete **314-report** inventory
   passed. A separate template checkout rehearsal remains part of the tagged
   hosted acceptance.
-- **Hosted acceptance:** Pending the v0.5.3rc1334 tagged workflow.
+- **Hosted acceptance:** Passed on `v0.5.3rc1334` (GitHub Actions run
+  `49289865677`). The tag-scoped lint gate and installed-wheel rehearsal
+  against a separate project checkout succeeded; package and preview jobs
+  were skipped under prerelease policy.
+
+## LINT-484 — Review exact-part connector open metadata without an anchor
+
+- **Priority and status:** P2 lower-confidence, default-off connector heuristic.
+  Projects may explicitly enable REVIEW, select block, leave it off, or ignore
+  an exact fingerprint.
+- **Coverage gap:** LINT-482 already stays quiet when an exact-part connector
+  pair has one function/electrical-type mismatch with an assigned/open contact
+  but no separate common-net anchor. The anchor reduces unrelated prompts, but
+  a missing anchor can also hide a pinout discrepancy on a connector whose
+  other pins are intentionally split or open. The new case asks for review
+  without presuming the contacts should be common.
+- **Predicate and evidence:** Require fitted connector peers with distinct
+  native symbols and matching nonempty `PART_ID`, value, footprint, and
+  complete identical native pin inventories. Require complete function and
+  electrical-type metadata, exactly one mismatched pin number, and one exact
+  target net on assigned peers with at least one other peer open. Reject
+  ambiguous or split assignments and any separate pin with matching
+  meaningful metadata on one exact common net. Reuse source-revalidated native
+  rows and report that the no-anchor cue is lower confidence.
+- **Fault and controls:** Tooling-owned schematics use a synthetic two-contact
+  peer pair. The fault splits pin 1 across synthetic nets and assigns J1.2
+  while leaving J2.2 open with different pin function/type metadata. The
+  control preserves the same split/open topology but gives both peers matching
+  `Pin_2/passive` metadata. Unit controls cover an existing meaningful anchor,
+  common metadata, all-open or split target assignments, ambiguous net
+  assignments, missing/different `PART_ID`, DNP, incomplete inventory or
+  metadata, identical symbols, stable mapping order, source-evidence rebinding,
+  project block/review/off/exact-ignore behavior, and CLI/MCP parity.
+- **Native evidence and limits:** Fault and control schematics are digest-pinned
+  and exported twice with exact KiCad 10.0.0 and 10.0.5 Docker images. The
+  report does not prove the same approved physical part, intended pinout, a
+  required connection, PCB copper continuity, or off-board wiring. A project
+  must opt in because the missing common anchor lowers confidence; a reviewed
+  connector pinout remains authoritative.
+- **Focused selection:** Run
+  `tests/test_connector_footprint_peer_pin_metadata_open_without_anchor.py`,
+  `tests/test_design_lint_mcp_parity_connector_peer_pin_metadata_open_without_anchor.py`,
+  and the native suite with `design_lint`, `connector_lint`, `interface_lint`,
+  and
+  `design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id_without_anchor")`.
+  The native suite also requires `native_kicad` and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local verification (2026-12-14):** 17 focused synthetic behavior/parity
+  tests passed; the two opt-in native-version cases were skipped in that
+  ordinary run. The explicit Docker lane passed the digest-registry check and
+  fault/control exports on KiCad 10.0.0 and 10.0.5 (3 tests). Catalog/selector,
+  architecture, rule-scoped typecheck-target, the new three-process report
+  comparison, and the complete **316-report** inventory passed (69 tests).
+- **Rule-scoped package acceptance (2026-12-14):** Passed for the rule selector
+  plus `rule_gate_integrity`, with the native Docker switch enabled. Ruff,
+  both Alphus checks, Rumdl, mdrepo, scoped Linux and Windows Pyright, wheel,
+  sdist, rebuilt-wheel, fresh install, installed-origin, and installed-version
+  checks all passed. Receipts are under ignored
+  `build/ci/run-72kb2n4d`.
+- **Hosted acceptance:** Pending the tagged LINT-484 workflow.
 
 ## Completion and release gate
 
