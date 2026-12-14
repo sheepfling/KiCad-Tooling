@@ -25915,6 +25915,14 @@ acceptance threads while new lint features proceed:
   exclusion sentinel; the exact selector assertion passed locally and hosted.
   The LINT-481 reports are also compared across three randomized Python
   processes by the LINT-080 determinism matrix.
+- **LINT-080 v87 verification (2026-12-14):** The new rule-specific process
+  comparison and full 309-report inventory passed; catalog marker, focused
+  selector, and 500-line suite/module checks passed. The scoped package gate
+  passed all 25 selected tests, including exact Docker native fixtures on
+  KiCad 10.0.0 and 10.0.5, plus Ruff, Alphus, Rumdl, mdrepo, Linux and Windows
+  Pyright, wheel and sdist builds, and isolated installation. Tagged hosted
+  acceptance passed on v0.5.3rc1332 (GitHub Actions run 49268799449, run 1808),
+  including the installed-wheel check against a separate project checkout.
 
 ## Completion and release gate
 
