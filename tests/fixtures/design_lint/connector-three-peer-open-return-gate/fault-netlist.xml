@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<export>
+  <components>
+    <comp ref="J1">
+      <value>Synthetic named return divergence peer</value>
+      <footprint>Synthetic:Package</footprint>
+      <libsource lib="Lint" part="NamedPeerPowerInputA" />
+    </comp>
+    <comp ref="J2">
+      <value>Synthetic named return divergence peer</value>
+      <footprint>Synthetic:Package</footprint>
+      <libsource lib="Lint" part="NamedPeerPowerInputB" />
+    </comp>
+    <comp ref="J3">
+      <value>Synthetic named return divergence peer</value>
+      <footprint>Synthetic:Package</footprint>
+      <libsource lib="Lint" part="NamedPeerPowerInputB" />
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Lint" part="NamedPeerPowerInputA">
+      <pins>
+        <pin num="1" name="GND" type="passive" />
+        <pin num="2" name="AUX_REF" type="passive" />
+      </pins>
+    </libpart>
+    <libpart lib="Lint" part="NamedPeerPowerInputB">
+      <pins>
+        <pin num="1" name="GND" type="passive" />
+        <pin num="2" name="AUX_REF" type="passive" />
+      </pins>
+    </libpart>
+  </libparts>
+  <nets>
+    <net code="1" name="GND">
+      <node ref="J1" pin="1" />
+      <node ref="J2" pin="1" />
+    </net>
+    <net code="2" name="COMMON_ANCHOR">
+      <node ref="J1" pin="2" />
+      <node ref="J2" pin="2" />
+      <node ref="J3" pin="2" />
+    </net>
+  </nets>
+</export>

@@ -1112,6 +1112,11 @@ open. The grouped REVIEW evidence includes the open pin, and the common-return
 control stays quiet. This is evidence that the existing role comparison can
 surface a missing peer assignment; it does not establish that all similar
 connectors should share a return.
+The same fault/control netlists also exercise the finding through `verify` and
+project CI. Without an authored connector review, both cases remain blocked
+for `UNDECLARED` coverage; the control only demonstrates that this rule stays
+quiet. Their source digests and integration-test limits are in the
+[verify/CI fixture record](../tests/fixtures/design_lint/connector-three-peer-open-return-gate/README.md).
 Select the synthetic, CLI/MCP, and Docker checks with:
 
 ```sh

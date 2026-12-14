@@ -757,6 +757,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-480 local gate baseline passed (2026-12-14) — Carry the three-peer
+  open-return finding through verify and CI:** The LINT-479 fault and common
+  control now pass through both project verification surfaces using separate,
+  source-digested synthetic netlists. The fault retains the grouped J1/J2/J3
+  evidence in both reports; the control stays quiet for
+  `connector.repeated_pin_function`. Both remain blocked because connector
+  review coverage is undeclared, so a quiet control is not treated as approval.
 - **LINT-479 local native baseline passed (2026-12-14) — Surface an open
   return pin in a three-peer connector group:** The existing
   `connector.repeated_pin_function` REVIEW rule now has a focused native
@@ -25804,6 +25811,42 @@ acceptance threads while new lint features proceed:
   verification, relocation, and playtest acceptance against the separate
   public KiCad-Team-Workflow-Template checkout all passed. Only tooling-owned
   synthetic schematics were used.
+
+#### LINT-480 — Carry the three-peer open-return finding through verify and CI
+
+- **Priority and status:** P1 gate-integration coverage for the existing
+  `connector.repeated_pin_function` heuristic. The predicate, default mode,
+  and native fixture are unchanged.
+- **Coverage gap:** LINT-479 proved the native scan emits one grouped finding
+  for J1/J2 assigned to `GND` with J3 open. That exact partial-open case had
+  not been carried through both project `verify` and CI outputs.
+- **Fault and control:** Tooling-owned normalized netlist fixtures retain all
+  three fitted connector pin inventories and the common pin-2 anchor. The
+  fault assigns J1.1/J2.1 to `GND` and leaves J3.1 unassigned; the control
+  assigns all three returns to `GND`. Both gate reports must retain the exact
+  netlist digest. The fault must surface one REVIEW/OPEN finding in each
+  surface; the control must remain quiet for this rule.
+- **Policy and limits:** Both cases intentionally omit connector review
+  coverage, so the overall gate remains blocked for `UNDECLARED` coverage.
+  This prevents a common-net control from being misrepresented as project
+  approval. The test does not infer that the returns must be common or prove
+  PCB copper continuity.
+- **Focused selection:** Run
+  `tests/test_verify_three_peer_open_return_gate.py` with `design_lint`,
+  `connector_lint`, `return_path_lint`, and
+  `design_lint_rule(rule_id="connector.repeated_pin_function")`. These are
+  mocked-native integration tests, so they are synthetic and do not use the
+  `native_kicad` marker. LINT-479 retains the exact KiCad 10.0.0/10.0.5
+  Docker source-export lane.
+- **Local verification (2026-12-14):** The focused fault/control integration
+  selection passed **2 tests**. The complete rule-scoped package gate passed
+  **145 tests** with 8,636 unrelated tests deselected. It ran the exact pinned
+  native connector, DB9 return-contract, and mixed-interface return lanes on
+  KiCad 10.0.0 and 10.0.5. Ruff, both Alphus architecture profiles, Rumdl,
+  mdrepo, Linux and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel checks,
+  and installed-wheel inventory, surface, verification, relocation, and
+  playtest acceptance against a separate public template checkout all passed.
+  Hosted acceptance remains to be recorded.
 
 ## Completion and release gate
 
