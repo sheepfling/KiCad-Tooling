@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import MappingProxyType
 
+from . import ci_hosted_connector_peer_pin_function_fixture_sources as peer_pin_function_fixtures
 from . import ci_hosted_connector_return_power_fixture_sources as power_fixtures
 from . import ci_hosted_named_power_input_fixture_sources as named_power_input_fixtures
 from . import ci_hosted_named_return_fixture_sources as named_return_fixtures
@@ -192,6 +193,7 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "footprint-alias-named-power-output-unanchored-divergence-control": fixture_root
         / "connector-footprint-named-power-output-unanchored-divergence-native/control.kicad_sch",
         **named_power_input_fixtures.named_power_input_fixture_sources(fixture_root),
+        **peer_pin_function_fixtures.connector_peer_pin_function_fixture_sources(fixture_root),
         **named_return_fixtures.named_return_fixture_sources(fixture_root),
         "peer-pin-minority-fault": fixture_root
         / "generic-peer-pin-assignment-native/minority-fault.kicad_sch",
@@ -485,5 +487,6 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "mapped-interface-shield-unassigned-control": "1cf322d88271b585ae9e97e356f1078b8573a9a2cd25122caf3352a28ed3cd9d",
         "stateful-contact-fault": "131715fd0c9d4b746a2dc3fe651356e775cfd9c5d5dcea8a98676bb741d881ff",
         "stateful-contact-control": "0d44469c1e8d5284289688e7f95154a600b43393cff13c7c2bf8ff9b129ac652",
+        **peer_pin_function_fixtures.CONNECTOR_PEER_PIN_FUNCTION_FIXTURE_SOURCE_HASHES,
     }
 )

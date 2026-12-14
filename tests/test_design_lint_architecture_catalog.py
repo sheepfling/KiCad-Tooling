@@ -249,6 +249,22 @@ def test_active_rule_fixture_modules_have_design_lint_and_theme_markers() -> Non
         ("test_connector_footprint_peer_pins.py", {"design_lint", "connector_lint"}),
         ("test_connector_footprint_peer_open.py", {"design_lint", "connector_lint"}),
         (
+            "test_connector_footprint_peer_pin_function_metadata.py",
+            {"design_lint", "connector_lint", "interface_lint"},
+        ),
+        (
+            "test_design_lint_mcp_parity_connector_peer_pin_function_metadata.py",
+            {"design_lint", "connector_lint", "interface_lint", "parity_lint", "slow"},
+        ),
+        (
+            "test_connector_footprint_peer_pin_function_metadata_native.py",
+            {"design_lint", "connector_lint", "interface_lint", "native_kicad", "slow"},
+        ),
+        (
+            "test_design_lint_architecture_connector_peer_pin_function_metadata.py",
+            {"design_lint", "connector_lint", "interface_lint", "architecture", "evidence_lint"},
+        ),
+        (
             "test_connector_footprint_power_input.py",
             {"design_lint", "connector_lint", "power_lint"},
         ),

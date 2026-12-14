@@ -757,6 +757,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-481 local native baseline passed (2026-12-14) — Review generic function metadata
+  across exact-part connector peers:** The new default-REVIEW cue narrows
+  comparison to complete exact-part peer identity, one generic-versus-meaningful
+  function mismatch, matching electrical types, a common target assignment,
+  and a separate meaningful-function/common-net anchor. It reports metadata
+  asymmetry only; it neither chooses the correct pinout nor requires
+  connectivity. Synthetic controls, project policy, CLI/MCP parity, and the
+  digest-pinned KiCad 10.0.0/10.0.5 native lane passed locally.
 - **LINT-480 local gate baseline passed (2026-12-14) — Carry the three-peer
   open-return finding through verify and CI:** The LINT-479 fault and common
   control now pass through both project verification surfaces using separate,
@@ -25846,7 +25854,54 @@ acceptance threads while new lint features proceed:
   mdrepo, Linux and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel checks,
   and installed-wheel inventory, surface, verification, relocation, and
   playtest acceptance against a separate public template checkout all passed.
-  Hosted acceptance remains to be recorded.
+  Hosted acceptance passed on v0.5.3rc1329 (GitHub Actions run
+  49256666106); the package and preview jobs were skipped under
+  prerelease policy.
+
+#### LINT-481 — Review generic function metadata across exact-part connector peers
+
+- **Priority and status:** P2 default-REVIEW metadata consistency heuristic.
+  The rule is configurable through the existing policy and exact-fingerprint
+  ignore path.
+- **Coverage gap:** Existing peer assignment checks require matching pin
+  function metadata. They stay quiet when exact-part peers assign a pin to the
+  same net but one symbol calls it Pin_2 and another supplies a meaningful
+  function such as UART_TX.
+- **Predicate and evidence:** Require fitted peers with distinct native
+  symbols, one nonempty trimmed/case-folded PART_ID, matching value and
+  footprint, complete identical pin inventories, complete function and
+  electrical-type metadata, and matching electrical types across every pin.
+  Exactly one pin may have a generic-versus-meaningful function mismatch.
+  Its assignment must be one exact common net, and a separate pin with one
+  matching meaningful function must be a common-net anchor. The typed evidence
+  revalidates group identity, target rows, assignments, and anchor against the
+  same native netlist before producing a candidate.
+- **Fault and controls:** Tooling-owned two-pin synthetic peer inputs cover
+  either peer as generic, matching named/generic functions, no meaningful
+  anchor, multiple mismatches, missing or different PART_ID, DNP, incomplete
+  inventory or metadata, electrical-type disagreement, identical symbols,
+  split/open target assignments, mapping-order stability, and project
+  block/off/exact-ignore behavior. The native fault changes only one
+  synthetic pin name; the matched control uses identical function metadata.
+  Both source schematics are SHA-256 pinned.
+- **Limits:** Similar part metadata and assignments do not prove approved
+  identity or the correct pinout. This rule cannot infer a connection or prove
+  copper continuity. It is a review-quality cue, not independent electrical
+  defect detection.
+- **Focused selection:** Run
+  tests/test_connector_footprint_peer_pin_function_metadata.py and
+  tests/test_design_lint_mcp_parity_connector_peer_pin_function_metadata.py
+  with design_lint, connector_lint, interface_lint, and the exact rule
+  selector. The native suite also requires native_kicad,
+  KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1, and the same selector.
+- **Local verification:** 22 focused behavior/parity/architecture tests passed
+  with 2 opt-in native cases skipped in the ordinary selector; 55 catalog
+  architecture checks passed. The exact-version Docker fault/control selector
+  passed on KiCad 10.0.0 and 10.0.5 (2 tests). Ruff and formatting checks
+  passed. The rule-scoped package acceptance also passed: docs/format checks,
+  scoped pytest including native fixtures, Linux and Windows Pyright, wheel and
+  source builds, isolated wheel installation, and installed CLI version check.
+- **Hosted acceptance:** Pending.
 
 ## Completion and release gate
 
