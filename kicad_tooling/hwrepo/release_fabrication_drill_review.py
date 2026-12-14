@@ -228,7 +228,7 @@ def _parse_d356_drill_locations(
             raise ValueError(
                 f"IPC-D-356 surface feature with a drill at line {line_number} is unsupported"
             )
-        expected_plating = "P" if record.code == "317" else "U"
+        expected_plating = "P" if record.code in {"307", "317"} else "U"
         if record.plating != expected_plating:
             raise ValueError(
                 f"IPC-D-356 record {record.code} at line {line_number} has an inconsistent "
@@ -238,7 +238,7 @@ def _parse_d356_drill_locations(
             raise ValueError(
                 f"IPC-D-356 drill record at line {line_number} has no supported coordinates"
             )
-        if record.code == "317":
+        if record.code in {"307", "317"}:
             _record_d356_diameter(
                 plated_points, record.point_nm, record.drill_diameter_nm, line_number
             )

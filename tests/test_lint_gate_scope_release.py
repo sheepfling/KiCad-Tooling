@@ -164,3 +164,29 @@ def test_release_roundrect_copper_tag_selects_bounded_native_coverage() -> None:
     assert scope.pytest_markexpr == "release_lint"
     assert scope.native_fixtures == fixtures
     assert scope.test_paths == paths
+
+
+@pytest.mark.release_lint
+def test_release_via_span_tag_selects_parser_and_exact_native_cases() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    paths = (
+        "tests/test_release_ipcd356_via_spans.py",
+        "tests/test_release_fabrication_copper_via_spans_native.py",
+        "tests/test_lint_gate_scope_release.py",
+    )
+    fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_VIA_SPANS"
+    message = "\n".join(
+        (
+            "IPC-D-356A blind and buried via span review",
+            "",
+            "Lint-Area: release_lint",
+            f"Native-Fixture: {fixture}",
+            *(f"Test-Path: {path}" for path in paths),
+        )
+    )
+
+    scope = parse_tag_message(message, configured_native_fixtures(repository))
+
+    assert scope.pytest_markexpr == "release_lint"
+    assert scope.native_fixtures == (fixture,)
+    assert scope.test_paths == paths

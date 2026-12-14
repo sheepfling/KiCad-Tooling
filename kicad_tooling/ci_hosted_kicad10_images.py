@@ -16,3 +16,10 @@ KICAD_10_NATIVE_TOOLCHAINS = (
         ),
     ),
 )
+
+# KiCad 10.0.9 is isolated to D356A layer-span coverage because earlier
+# pinned releases omit blind/buried via spans from IPC-D-356 exports.
+KICAD_10_0_9_IPCD356A_TOOLCHAIN = (
+    "10.0.9",
+    "kicad/kicad:10.0.9@sha256:95b9db852c7025111dcbe2cd774e2a102522fad71d74c0257807368513180793",
+)

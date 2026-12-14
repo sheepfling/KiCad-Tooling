@@ -25601,6 +25601,56 @@ acceptance threads while new lint features proceed:
   with no finding in those controls.
 - **Hosted acceptance:** Pending tagged GitHub Actions run.
 
+#### LINT-476 — Review blind and buried via copper spans in fabrication exports
+
+- **Priority and status:** P2 source-bound fabrication review extension. It
+  adds no project design requirement and never blocks release by itself.
+- **Gap:** The Gerber-to-IPC-D-356 review can confirm through-layer plated
+  terminals, but older supported exporters omit a blind/buried via's layer
+  span. Treating those vias as through connections could bridge copper layers
+  that the fabrication netlist does not say are connected.
+- **Change:** Parse the explicit one-based `LxxLyy` span from KiCad's D356A
+  `307` records only when the export declares `IPC-D-356A`. Require each
+  selected span to fit the exported copper stack and each outer-layer blind
+  via's matching adjacent `027` continuation. Connectivity is joined only
+  across the declared span; a missing pad flash on an expected layer yields a
+  localized `MISSING_TERMINAL_COPPER` finding. The output remains `REVIEW`.
+- **Fault and control:** A tooling-owned four-layer native fixture includes
+  front and back blind vias, a buried via, two surface pads, and an intact
+  connected path. The exact native lane repeats Gerber and D356A export,
+  checks D356A against its retained synthetic fixture, removes a blind-via
+  outer-layer flash and a buried-via inner-layer flash from disposable Gerber
+  copies, and expects only the corresponding missing-layer findings.
+- **Boundary:** KiCad 10.0.0 and 10.0.5 exports omit `LxxLyy` and remain
+  unsupported for these via records; no full-stack connection is inferred.
+  KiCad 10.0.9 is an isolated exact parser profile for this output feature, not
+  a change to project toolchain defaults or every native lane. This evidence
+  checks exported file connectivity only; it does not approve board intent,
+  fabrication quality, or physical continuity. The D356A representation is
+  documented in the upstream [KiCad blind/buried via issue][kicad-10697] and
+  [KiCad 10.0.7 release notes][kicad-10-0-7].
+- **Focused selection:** Run
+  `tests/test_release_ipcd356_via_spans.py`,
+  `tests/test_release_fabrication_copper_via_spans_native.py`, and
+  `tests/test_lint_gate_scope_release.py` with `release_lint`.
+  The Docker fixture is selected by
+  `KICAD_RUN_NATIVE_FABRICATION_COPPER_VIA_SPANS=1` and uses the exact
+  digest-pinned KiCad 10.0.9 image. The relevant synthetic board and captured
+  D356A hashes are recorded in the
+  [fixture README](../tests/fixtures/fabrication-copper-review/README.md).
+- **Local verification (2026-12-14):** The parser, release-scope, and native
+  acceptance selection passed **13 tests**;
+  the Docker case regenerated the four-layer fixture twice on the exact
+  KiCad 10.0.9 image and passed its intact, blind-via-fault, and buried-via-fault
+  checks. Ruff, both Alphus architecture profiles, Rumdl, mdrepo, Linux and
+  Windows-targeted Pyright, wheel/sdist/rebuilt-wheel checks, and installed
+  wheel inventory, surface, verification, relocated-checkout, and playtest
+  acceptance against the separate public KiCAD-Test checkout all passed.
+  Parser boundary tests, existing copper-review regressions, and release
+  model/native-lane architecture checks also passed. Only tooling-owned
+  synthetic sources were used.
+- **Hosted acceptance:** Pending tagged GitHub Actions run.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -25634,6 +25684,8 @@ quality, or first-article continuity.
 [happy-pcb-layout]: <https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/references/pcb-layout-analysis.md>
 [happy-pcb-methodology]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/scripts/methodology_pcb.md
 [happy-cross-verify]: https://github.com/aklofas/kicad-happy/blob/main/release-notes.md
+[kicad-10697]: https://gitlab.com/kicad/code/kicad/-/work_items/10697
+[kicad-10-0-7]: https://www.kicad.org/blog/2026/10/KiCad-10.0.7-Release/
 [kicad-skills-pcb]: <https://github.com/sabas0ba/kicad_skills/blob/main/docs/guides/kicad-pcb-review.md>
 [lint-456-rule-guide]: DESIGN_LINT.md#review-generic-peer-contacts-open-without-an-anchor
 [lint-458-rule-guide]: DESIGN_LINT.md#review-named-signal-contacts-open-without-an-anchor

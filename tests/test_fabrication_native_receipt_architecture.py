@@ -34,6 +34,8 @@ _COPPER_PAD_FLASH_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_pad
 _COPPER_RECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_rectangular.py"
 _COPPER_OBROUND_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_obround.py"
 _COPPER_ROUNDRECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_roundrect.py"
+_COPPER_VIA_SPANS_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_via_spans.py"
+_COPPER_VIA_SPANS_TEST_PATH = _ROOT / "tests/test_release_fabrication_copper_via_spans_native.py"
 
 
 def _imports(path: Path) -> set[str]:
@@ -105,6 +107,8 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
             _COPPER_RECT_PATH,
             _COPPER_OBROUND_PATH,
             _COPPER_ROUNDRECT_PATH,
+            _COPPER_VIA_SPANS_PATH,
+            _COPPER_VIA_SPANS_TEST_PATH,
             _COPPER_ZONE_HOLES_PATH,
             _COPPER_THERMAL_PATH,
         )
@@ -164,6 +168,22 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
     }
     assert "ci_hosted_fabrication_copper_zone_holes" in _imports(_COPPER_PATH)
     assert "ci_hosted_fabrication_copper_thermal" in _imports(_COPPER_PATH)
+
+
+def test_native_copper_via_span_lane_uses_the_focused_typed_review_service() -> None:
+    assert _imports(_COPPER_VIA_SPANS_PATH) == {
+        "dataclasses",
+        "pathlib",
+        "ci_hosted_fabrication_support",
+        "ci_hosted_kicad10_images",
+        "ci_hosted_support",
+        "hwrepo.evidence",
+        "hwrepo.release_fabrication_copper_models",
+        "hwrepo.release_fabrication_copper_review",
+    }
+    source = _COPPER_VIA_SPANS_PATH.read_text(encoding="utf-8")
+    assert "dict[str, Any]" not in source
+    assert "from typing import Any" not in source
 
 
 def test_native_receipt_json_fixtures_round_trip_with_typed_reviews() -> None:

@@ -86,3 +86,24 @@ The fixtures exercise the first-party parser only. The opt-in Docker lane
 regenerates the exports from the source boards on the exact KiCad 10.0.0 and
 10.0.5 images before applying output-only faults. No customer or private board
 source is included.
+
+## Blind and buried via spans
+
+`blind-buried-vias.kicad_pcb` is a four-layer board with a connected path from
+front to back through one front blind via, one buried via, and one back blind
+via. `blind-buried-vias.d356` is the IPC-D-356A export from that board using
+the exact KiCad `10.0.9` Docker image pinned in
+`kicad_tooling/ci_hosted_kicad10_images.py`.
+
+The export declares spans `L01L02`, `L02L03`, and `L03L04`. The two blind vias
+have immediately attached `027` continuation records. The buried via has no
+`027` record. The native acceptance test regenerates the export twice, checks
+it against the retained D356A fixture, then removes via flashes from copied
+Gerbers to exercise the blind- and buried-span missing-copper findings.
+
+Fixture hashes:
+
+- `blind-buried-vias.kicad_pcb`:
+  `9dd211a6ff3c4e99007100eaa0c2fd21d098295307180c283803b0bfa89709a8`
+- `blind-buried-vias.d356`:
+  `3d6c664ba34c032d26ade883cef8d803807a71c72f4d663874d1b047fb57f1d5`

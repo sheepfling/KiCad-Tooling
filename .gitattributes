@@ -1,0 +1,2 @@
+# IPC-D-356 exports are fixed-width and use trailing spaces to pad records.
+tests/fixtures/fabrication-copper-review/*.d356 whitespace=-blank-at-eol

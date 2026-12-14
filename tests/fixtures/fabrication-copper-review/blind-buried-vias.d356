@@ -1,0 +1,14 @@
+P  JOB   board                                                                  
+P  CODE  00                                                                     
+P  UNITS CUST 0                                                                 
+P  arrayDim   N                                                                 
+P  VER   IPC-D-356A                                                             
+P  IMAGE PRIMARY                                                                
+307RETURN           VIA        MD0118PA01X+003937Y-001969               S3L01L02
+027RETURN           VIA               A01X+003937Y-001969X0315Y0000R000 S3      
+307RETURN           VIA        MD0118PA02X+005906Y-001969               S3L02L03
+307RETURN           VIA        MD0118PA04X+007874Y-001969               S3L03L04
+027RETURN           VIA               A04X+007874Y-001969X0315Y0000R000 S3      
+327RETURN           J1    -1          A01X+001969Y-001969X0394Y0000R000 S2      
+327RETURN           J2    -1          A04X+009843Y-001969X0394Y0000R000 S1      
+999                                                                             

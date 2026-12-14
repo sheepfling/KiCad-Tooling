@@ -476,14 +476,20 @@ def validate_plated_terminals(records: tuple[IPCD356Record, ...]) -> tuple[IPCD3
     """Return conductive test records, rejecting unsupported net or coordinate fields."""
     terminals: list[IPCD356Record] = []
     for record in records:
-        if record.code == "367":
+        if record.code in {"027", "367"}:
             continue
         if record.net is None:
             raise ValueError(f"IPC-D-356 {record.code} record has no net name")
         if record.point_nm is None:
             raise ValueError(f"IPC-D-356 {record.code} record has no supported coordinates")
-        if record.code == "317" and (record.plating != "P" or record.drill_diameter_nm is None):
-            raise ValueError("IPC-D-356 317 via record has no supported plated drill field")
+        if record.code in {"307", "317"} and (
+            record.plating != "P" or record.drill_diameter_nm is None
+        ):
+            raise ValueError(
+                f"IPC-D-356 {record.code} via record has no supported plated drill field"
+            )
+        if record.code == "307" and record.layer_span is None:
+            raise ValueError("IPC-D-356 307 via record has no supported layer span")
         if record.code == "327" and record.drill_diameter_nm is not None and record.plating != "P":
             raise ValueError("IPC-D-356 327 component pin has an unsupported plating field")
         terminals.append(record)

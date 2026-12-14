@@ -30,9 +30,13 @@ from .release_fabrication_copper_models import (
     FabricationCopperReview,
 )
 from .release_fabrication_copper_scope import fabrication_copper_scope
-from .release_ipcd356 import IPCD356Record, parse_ipcd356
+from .release_ipcd356 import (
+    IPCD356Record,
+    parse_ipcd356,
+    validate_ipcd356_via_layer_spans,
+)
 
-SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5"})
+SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5", "10.0.9"})
 _D356_TOLERANCE_NM = 1_270
 _CELL_SIZE2 = 2_000_000
 _MAX_CELLS_PER_PRIMITIVE = 4_096
@@ -89,6 +93,7 @@ def review_fabrication_copper_connectivity(
         ordered_layers = tuple(sorted(layers, key=lambda layer: layer.layer_index))
         _validate_layer_stack(ordered_layers, expected_copper_layer_count)
         records = parse_ipcd356(captured.d356.path, content=captured.d356.content)
+        validate_ipcd356_via_layer_spans(records, expected_copper_layer_count)
         terminals = validate_plated_terminals(records)
     except (OSError, UnicodeError, ValueError) as exc:
         return _unsupported(kicad_version, coordinate_origin, str(exc))
@@ -165,14 +170,37 @@ def review_fabrication_copper_connectivity(
             )
             continue
         if _is_plated_terminal(terminal):
+            span = terminal.layer_span or (1, len(ordered_layers))
+            span_layers = tuple(
+                (position, layer)
+                for position, layer in enumerate(ordered_layers, start=1)
+                if span[0] <= position <= span[1]
+            )
             by_layer = {
                 layer.layer_index: _matching_pad_ids(index, shapes, terminal, layer.layer_index)
-                for layer in ordered_layers
+                for _position, layer in span_layers
             }
-            if any(not values for values in by_layer.values()):
+            missing = tuple(
+                layer.layer for _position, layer in span_layers if not by_layer[layer.layer_index]
+            )
+            if missing and terminal.code == "307":
+                unknown_transition_nets.add(terminal.net)
+                findings.append(
+                    FabricationCopperFinding(
+                        code="MISSING_TERMINAL_COPPER",
+                        location=_point_text(terminal.point_nm),
+                        message=(
+                            f"IPC-D-356 blind or buried via on {terminal.net} has no matching "
+                            f"X2 via flash on span layer(s): {', '.join(missing)}."
+                        ),
+                        nets=(terminal.net,),
+                        layers=missing,
+                    )
+                )
+            elif missing:
                 unknown_transition_nets.add(terminal.net)
                 present = tuple(
-                    layer.layer for layer in ordered_layers if by_layer[layer.layer_index]
+                    layer.layer for _position, layer in span_layers if by_layer[layer.layer_index]
                 )
                 findings.append(
                     FabricationCopperFinding(
@@ -187,8 +215,8 @@ def review_fabrication_copper_connectivity(
                     )
                 )
             else:
-                first_id = next(iter(by_layer[ordered_layers[0].layer_index]))
-                for layer in ordered_layers[1:]:
+                first_id = next(iter(by_layer[span_layers[0][1].layer_index]))
+                for _position, layer in span_layers[1:]:
                     for primitive_id in by_layer[layer.layer_index]:
                         groups.union(first_id, primitive_id)
 
@@ -320,7 +348,7 @@ def _nearby_pad_nets(
 
 
 def _is_plated_terminal(terminal: IPCD356Record) -> bool:
-    return terminal.code == "317" or (
+    return terminal.code in {"307", "317"} or (
         terminal.code == "327" and terminal.drill_diameter_nm is not None
     )
 

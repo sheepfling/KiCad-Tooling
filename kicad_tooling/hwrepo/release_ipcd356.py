@@ -9,10 +9,12 @@ from typing import Literal, cast
 
 _COORDINATE = re.compile(r"X([+-]\d{6})Y([+-]\d{6})")
 _HOLE = re.compile(r"D(?P<diameter>\d{4})(?P<plating>[PU])")
+_LAYER_SPAN = re.compile(r"L(?P<start>\d{2})L(?P<end>\d{2})")
 
 Point = tuple[int, int]
-RecordCode = Literal["317", "327", "367"]
+RecordCode = Literal["027", "307", "317", "327", "367"]
 PlatingCode = Literal["P", "U"]
+LayerSpan = tuple[int, int]
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class IPCD356Record:
     point_nm: Point | None
     drill_diameter_nm: int | None
     plating: PlatingCode | None
+    layer_span: LayerSpan | None = None
 
 
 def parse_ipcd356(path: Path, *, content: bytes | None = None) -> tuple[IPCD356Record, ...]:
@@ -41,8 +44,15 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
         lines = content.decode("ascii").splitlines()
     except UnicodeError as exc:
         raise ValueError("IPC-D-356 evidence is not ASCII text") from exc
-    if "P  CODE 00" not in lines or "P  UNITS CUST 0" not in lines:
+    normalized_headers = {tuple(line.split()) for line in lines if line.startswith("P")}
+    if ("P", "CODE", "00") not in normalized_headers or (
+        "P",
+        "UNITS",
+        "CUST",
+        "0",
+    ) not in normalized_headers:
         raise ValueError("IPC-D-356 header is outside the supported KiCad 10 format")
+    d356a = any(line.startswith("P  VER   IPC-D-356A") for line in lines)
 
     records: list[IPCD356Record] = []
     terminal = False
@@ -53,8 +63,25 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
         if line.startswith("P") or not line.strip():
             continue
         code = line[:3]
-        if code not in {"317", "327", "367"}:
+        if code not in {"027", "307", "317", "327", "367"}:
             raise ValueError(f"IPC-D-356 record {code!r} at line {line_number} is unsupported")
+
+        if code in {"027", "307"} and not d356a:
+            raise ValueError(f"IPC-D-356 {code} record at line {line_number} requires D356A")
+        if code in {"027", "307"} and len(line) != 80:
+            raise ValueError(f"IPC-D-356 {code} record at line {line_number} is not 80 columns")
+
+        span: LayerSpan | None = None
+        if code == "307":
+            span_field = line[74:80]
+            layer_span = _LAYER_SPAN.fullmatch(span_field)
+            if layer_span is None:
+                raise ValueError(f"IPC-D-356 307 layer span at line {line_number} is unsupported")
+            span = (int(layer_span.group("start")), int(layer_span.group("end")))
+            if span[0] < 1 or span[0] >= span[1]:
+                raise ValueError(f"IPC-D-356 307 layer span at line {line_number} is invalid")
+        elif code == "027" and line[74:80].strip():
+            raise ValueError(f"IPC-D-356 027 record at line {line_number} has unexpected span data")
 
         hole_field = line[32:38].strip()
         diameter_nm: int | None = None
@@ -85,8 +112,50 @@ def parse_ipcd356_bytes(content: bytes) -> tuple[IPCD356Record, ...]:
                 point_nm=point,
                 drill_diameter_nm=diameter_nm,
                 plating=plating,
+                layer_span=span,
             )
         )
     if not terminal:
         raise ValueError("IPC-D-356 evidence has no 999 terminator")
+    _validate_via_continuations(tuple(records))
     return tuple(records)
+
+
+def validate_ipcd356_via_layer_spans(
+    records: tuple[IPCD356Record, ...], expected_copper_layer_count: int
+) -> None:
+    """Check that D356A blind and buried spans fit the selected copper stack."""
+    via_indexes = tuple(index for index, record in enumerate(records) if record.code == "307")
+    for index in via_indexes:
+        span = records[index].layer_span
+        assert span is not None
+        start, end = span
+        if end > expected_copper_layer_count:
+            raise ValueError("IPC-D-356 307 layer span exceeds the selected copper stack")
+        if start == 1 and end == expected_copper_layer_count:
+            raise ValueError("IPC-D-356 307 layer span covers the full stack; expected 317")
+
+    for index in via_indexes:
+        record = records[index]
+        assert record.layer_span is not None
+        start, end = record.layer_span
+        touches_outer_layer = start == 1 or end == expected_copper_layer_count
+        next_record = records[index + 1] if index + 1 < len(records) else None
+        has_continuation = next_record is not None and next_record.code == "027"
+        if touches_outer_layer != has_continuation:
+            raise ValueError("IPC-D-356 blind-via 027 continuation does not match its layer span")
+
+
+def _validate_via_continuations(records: tuple[IPCD356Record, ...]) -> None:
+    """Require each 027 continuation to immediately describe its preceding 307 via."""
+    for index, record in enumerate(records):
+        if record.code != "027":
+            continue
+        previous = records[index - 1] if index else None
+        if (
+            previous is None
+            or previous.code != "307"
+            or previous.net != record.net
+            or previous.point_nm != record.point_nm
+        ):
+            raise ValueError("IPC-D-356 027 record is not attached to its matching 307 via")

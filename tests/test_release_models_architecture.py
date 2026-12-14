@@ -21,6 +21,7 @@ from kicad_tooling.hwrepo.release_fabrication_models import FabricationDrillFind
 pytestmark = [pytest.mark.architecture, pytest.mark.release_lint]
 
 _REPOSITORY_ROOT = Path(__file__).parents[1]
+_IPC_D356_VIA_SPANS_TEST = _REPOSITORY_ROOT / "tests/test_release_ipcd356_via_spans.py"
 _RELEASE_TYPE_NAMES = frozenset({"ReleaseClass"})
 _RELEASE_REPORT_NAMES = frozenset(
     {"ReleaseExportReport", "ReleasePackageReport", "ReleaseReadinessReport"}
@@ -88,6 +89,8 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         _REPOSITORY_ROOT / "kicad_tooling/hwrepo/fabrication_review_pipeline.py"
     )
     ipcd356_path = _REPOSITORY_ROOT / "kicad_tooling/hwrepo/release_ipcd356.py"
+
+    assert len(_IPC_D356_VIA_SPANS_TEST.read_text(encoding="utf-8").splitlines()) < 500
 
     assert len(type_path.read_text(encoding="utf-8").splitlines()) < 500
     assert len(report_path.read_text(encoding="utf-8").splitlines()) < 500
