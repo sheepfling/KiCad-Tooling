@@ -1231,7 +1231,12 @@ standalone parity work when it closes a demonstrated feature regression.
   `MISSING_TERMINAL_COPPER`. Five angle controls, fail-closed mutations, and
   the exact digest-pinned native fault/control lane pass on both KiCad versions.
   This review remains non-blocking and does not establish copper adequacy or
-  fabrication approval.
+  fabrication approval. The first hosted attempt `49182080040` stopped in
+  `ruff-format`; the formatter correction was tagged as `v0.5.3rc1317`. Hosted
+  acceptance then passed in run `49182435829`, including unit tests,
+  host/Windows Pyright, built wheel and sdist checks, and installed-wheel
+  inventory, surface, verification, and playtest against the separate public
+  project checkout. Package and preview jobs were skipped by prerelease policy.
 - **LINT-367 rotated-hull control verified (2026-12-10):** Both exact native
   versions capture a 45-degree synthetic QFN outline and keep a diagonal via
   inside the outline's axis-aligned bounds but outside the actual hull clear;
