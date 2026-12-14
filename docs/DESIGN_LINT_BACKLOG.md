@@ -26570,7 +26570,7 @@ acceptance threads while new lint features proceed:
   mdrepo, scoped host and Windows Pyright, wheel/sdist/rebuilt-wheel builds,
   fresh-wheel installation, external-template inventory/surface/verify, and
   playtest. Receipt: `build/ci/run-z7y1vmhy`. Hosted annotated-tag acceptance
-  is the remaining completion check.
+  passed on `v0.5.3rc1345` (run `49398563552`).
 
 ## Completion and release gate
 
