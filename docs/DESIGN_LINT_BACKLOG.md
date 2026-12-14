@@ -21100,7 +21100,11 @@ acceptance threads while new lint features proceed:
   count stay fail-closed. The focused release slice passed 120 tests with 14
   native cases skipped; the separate digest-pinned Docker run passed all four
   obround and rotated-obround native cases on KiCad 10.0.0 and 10.0.5. This
-  remains non-blocking review evidence.
+  remains non-blocking review evidence. Hosted tag acceptance `v0.5.3rc1318`
+  (run `49186094154`) passed the scoped unit/architecture tests, Ruff, both
+  Alphus profiles, Markdown checks, Pyright host and Windows checks,
+  wheel/sdist builds, and installed-wheel rehearsals against an external
+  project checkout.
 - **Circular copper-stroke extension (2026-12-10):** The synthetic
   `pcb-fabrication-gerber-arc.kicad_pcb` fixture exports a circular conductor
   stroke with pinned KiCad 10.0.0 and 10.0.5. Each lane compares the intact
