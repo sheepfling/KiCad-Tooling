@@ -47,12 +47,15 @@ def test_rotated_rectangular_pad_macro_matches_d356_with_bounded_geometry() -> N
         (10_353_553, -8_656_497),
         (8_656_497, -10_353_553),
     )
-    assert max(point[0] for point in rotated.vertices2) - min(
-        point[0] for point in rotated.vertices2
-    ) == 2_687_006
+    assert (
+        max(point[0] for point in rotated.vertices2) - min(point[0] for point in rotated.vertices2)
+        == 2_687_006
+    )
 
 
-@pytest.mark.parametrize("angle", ("0.000000", "30.000000", "90.000000", "-45.000000", "360.000000"))
+@pytest.mark.parametrize(
+    "angle", ("0.000000", "30.000000", "90.000000", "-45.000000", "360.000000")
+)
 def test_recognized_rotrect_macro_accepts_bounded_angles(tmp_path: Path, angle: str) -> None:
     original = (_FIXTURES / "board-F_Cu.gbr").read_text(encoding="ascii")
     mutated = original.replace("X45.000000*%", f"X{angle}*%", 1)
@@ -90,12 +93,8 @@ def test_missing_rotated_rectangular_pad_flash_is_localized_against_unchanged_d3
     assert report.terminal_count == 6
 
 
-@pytest.mark.parametrize(
-    "mutation", ("unsupported-angle", "changed-macro", "non-pad-function")
-)
-def test_unrecognized_rotated_rectangle_profiles_fail_closed(
-    tmp_path: Path, mutation: str
-) -> None:
+@pytest.mark.parametrize("mutation", ("unsupported-angle", "changed-macro", "non-pad-function"))
+def test_unrecognized_rotated_rectangle_profiles_fail_closed(tmp_path: Path, mutation: str) -> None:
     original = (_FIXTURES / "board-F_Cu.gbr").read_text(encoding="ascii")
     if mutation == "unsupported-angle":
         mutated = original.replace("X45.000000*%", "X361.000000*%", 1)

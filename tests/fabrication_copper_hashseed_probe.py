@@ -55,8 +55,7 @@ def test_emit_fabrication_copper_zone_hole_reports(tmp_path: Path) -> None:
             path.name: digest(path) for path in (*roundrect_gerbers, roundrect / "board.d356")
         },
         "rotated_rect_artifact_hashes": {
-            path.name: digest(path)
-            for path in (*rotated_rect_gerbers, rotated_rect / "board.d356")
+            path.name: digest(path) for path in (*rotated_rect_gerbers, rotated_rect / "board.d356")
         },
     }
     print(_OUTPUT_PREFIX + json.dumps(payload, ensure_ascii=False, separators=(",", ":")))

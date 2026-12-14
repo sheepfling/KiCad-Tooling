@@ -69,4 +69,6 @@ def test_zone_hole_reviews_are_stable_across_hash_seeds() -> None:
     assert payloads[0]["single_artifact_hashes"] == payloads[1]["single_artifact_hashes"]
     assert payloads[0]["multiple_artifact_hashes"] == payloads[1]["multiple_artifact_hashes"]
     assert payloads[0]["roundrect_artifact_hashes"] == payloads[1]["roundrect_artifact_hashes"]
-    assert payloads[0]["rotated_rect_artifact_hashes"] == payloads[1]["rotated_rect_artifact_hashes"]
+    assert (
+        payloads[0]["rotated_rect_artifact_hashes"] == payloads[1]["rotated_rect_artifact_hashes"]
+    )
