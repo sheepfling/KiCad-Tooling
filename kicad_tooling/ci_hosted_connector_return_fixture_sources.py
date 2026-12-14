@@ -6,7 +6,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 from . import (
-    ci_hosted_connector_generic_power_input_open_outlier_unanchored_fixture_sources as unanchored_power_input_peer_fixtures,
+    ci_hosted_connector_generic_power_peer_unanchored_open_outlier_fixture_sources as unanchored_generic_power_peer_fixtures,
 )
 from . import ci_hosted_connector_peer_fixture_sources as peer_fixtures
 from . import ci_hosted_connector_return_power_fixture_sources as power_fixtures
@@ -40,7 +40,7 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "mapped-supply-control": fixture_root
         / "cohort-mapped-connector-supplies/common-supply-control.kicad_sch",
         **power_fixtures.connector_return_power_fixture_sources(fixture_root),
-        **unanchored_power_input_peer_fixtures.fixture_sources(fixture_root),
+        **unanchored_generic_power_peer_fixtures.fixture_sources(fixture_root),
         "four-db9-fault": fixture_root / "four-port-db9-returns/fault.kicad_sch",
         "four-db9-control": fixture_root / "four-port-db9-returns/control.kicad_sch",
         "four-db9-pwm-fault": fixture_root / "four-port-db9-returns/pwm-fault.kicad_sch",
@@ -342,7 +342,7 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "mapped-supply-fault": "0991c6df2403df88ff33d5c359b14487b6aa385023bd864573ce236478449213",
         "mapped-supply-control": "c45d390f138ebb9e440a1c6b0fea822f858ce9e31bfa229b28aaddc248adca3b",
         **power_fixtures.CONNECTOR_RETURN_POWER_FIXTURE_SOURCE_HASHES,
-        **unanchored_power_input_peer_fixtures.SOURCE_HASHES,
+        **unanchored_generic_power_peer_fixtures.SOURCE_HASHES,
         "four-db9-fault": "1baabede29ea7a33cf85ec85f35c3affb2937e31db981e8f5d68f3b769d43791",
         "four-db9-control": "ed2096c8aedbf263290c19c3a067cdf959fac92512aa3ab02fabbd7e10db4171",
         "four-db9-pwm-fault": "c4a842c1685d5fbf21985aa22bd0b6436e163025f4381a8ac2544621c264e546",

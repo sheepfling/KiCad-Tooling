@@ -1174,6 +1174,38 @@ metadata consumed by the heuristic, not connector requirements or PCB copper.
 See the
 [synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-output-open-outlier-native/README.md).
 
+### Review partially open generic power-output pins without a peer anchor
+
+`connector.generic_peer_power_output_open_outlier_unanchored` is a separate,
+default-off review cue for fitted connector aliases with the same exact
+`PART_ID`, matching value and footprint, complete pin inventory, and matching
+native pin metadata. It prompts when a generic `power_out` pin is assigned to
+one exact net on some peers and open on another, all assigned peers use that
+same net, and no other pin supplies an exact common-net anchor. The existing
+per-pin unconnected-power check already reports the open endpoint; this rule
+adds peer assignment context. It cannot determine whether the open contact is
+required or should use the assigned net. Projects can choose `review`,
+`block`, or `off`, or ignore one exact finding.
+
+Run the focused synthetic and CLI/MCP slices with:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_output_open_outlier_unanchored.py \
+  tests/test_design_lint_mcp_parity_connector_generic_power_output_open_outlier_unanchored.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier_unanchored")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_generic_power_output_open_outlier_unanchored_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier_unanchored")'
+```
+
+The synthetic fault/control schematics are digest-pinned and exported twice
+with exact KiCad 10.0.0 and 10.0.5 Docker images. They verify exported pin
+metadata and schematic assignments only. Reviewer effort remains unmeasured.
+See the
+[synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-output-open-outlier-unanchored-native/README.md).
+
 ### Review unanchored open contacts across connector aliases
 
 `connector.footprint_peer_pin_unanchored_open_outlier` is an opt-in prompt

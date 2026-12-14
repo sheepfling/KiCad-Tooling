@@ -26423,9 +26423,57 @@ acceptance threads while new lint features proceed:
   prove physical identity, verify PCB copper, or assess off-board behavior.
   The per-pin warning may overlap; reviewer time savings remain unmeasured.
   No customer or proprietary project source is used.
+- **Acceptance:** The rule-scoped tag gate passed 76 selected tests with
+  8,971 deselected, including both exact-version Docker fixtures. Ruff,
+  Alphus, Markdown, Linux and Windows type checks, wheel/sdist and rebuilt-wheel
+  installation, plus external-template inventory, verification, and playtest
+  passed. Receipt: `build/ci/run-w0n6te2q`. Hosted run `49377280702` for
+  `v0.5.3rc1342` succeeded.
 - **Focused selection:** Run the unit and parity suites with `design_lint`,
   `connector_lint`, `power_lint`, and
   `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier_unanchored")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
+## LINT-492 — Review partial generic power-output opens without an anchor
+
+- **Priority and status:** P2 low-confidence, default-off connector heuristic.
+  Project policy can select REVIEW, BLOCK, or OFF and ignore one exact finding.
+- **Coverage gap:** LINT-488 prompts for a partial-open generic `power_out`
+  pin only when a different pin provides an exact common-net anchor. LINT-489
+  covers the anchored all-open case. The remaining unanchored partial-open
+  case is already visible to the per-pin `connector.unconnected_power_output`
+  review; this cue groups the peer assignments to make the pattern easier to
+  disposition. It claims no independent defect-detection gain.
+- **Predicate and evidence:** Require distinct fitted connector symbols with
+  one exact nonempty `PART_ID`, matching nonempty value and footprint,
+  complete identical pin inventories, and matching nonempty per-pin function
+  and type metadata. Compare a generic same-numbered pin with native
+  `power_out` type. Emit a candidate when at least one peer has exactly one
+  assignment, at least one peer is open, all assigned peers use one exact net,
+  and no other pin is assigned to one exact common net across the peer group.
+  Source-matched peer-assignment groups partition comparisons. Reconstruct
+  candidate evidence from the current native netlist before reporting.
+- **Controls and policy:** Synthetic cases cover all-open and all-assigned
+  controls, split assigned nets, an anchored group delegated to LINT-488,
+  missing identity, DNP peers, a named function, wrong electrical type,
+  multiply assigned contacts, separated peer scopes, stale evidence that gains
+  an anchor, mapping-order stability, and REVIEW/BLOCK/OFF and exact-ignore
+  behavior. CLI and MCP compare the same typed service on a synthetic project.
+- **Native evidence and limits:** Digest-pinned synthetic schematic fault and
+  valid control export twice with exact KiCad 10.0.0 and 10.0.5 Docker images.
+  This verifies exported pin metadata and schematic assignments only. The
+  cue cannot identify connector purpose, establish required connectivity,
+  prove physical identity, verify PCB copper, or assess off-board behavior.
+  No customer or proprietary project source is used.
+- **Local acceptance (2026-12-14):** The tag-derived Docker gate passed 79
+  selected tests with 8,989 deselected, including both exact-version native
+  fixtures. Ruff, Alphus, Markdown, Linux and Windows type checks, wheel/sdist
+  and rebuilt-wheel installation, plus external-template inventory,
+  verification, and playtest passed. Receipt: `build/ci/run-1n2w3uwg`.
+- **Focused selection:** Run the unit and parity suites with `design_lint`,
+  `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier_unanchored")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
