@@ -25649,7 +25649,8 @@ acceptance threads while new lint features proceed:
   Parser boundary tests, existing copper-review regressions, and release
   model/native-lane architecture checks also passed. Only tooling-owned
   synthetic sources were used.
-- **Hosted acceptance:** Pending tagged GitHub Actions run.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1325` in GitHub
+  Actions run `49234952518`.
 
 ## Completion and release gate
 
