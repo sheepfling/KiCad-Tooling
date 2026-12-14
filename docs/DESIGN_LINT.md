@@ -1413,6 +1413,41 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_function_metadata_incomplete")'
 ```
 
+### Review metadata-divergent open pins across exact-part connector peers
+
+The rule `connector.footprint_peer_pin_metadata_open_part_id` emits a
+configurable REVIEW when distinct fitted connector symbols share a nonempty
+`PART_ID`, value, footprint, and complete pin inventory, and exactly one pin
+differs in native function or electrical type. At least one peer must assign
+that pin to the same exact net while another leaves it open. A separate pin
+with matching meaningful metadata and a common assignment anchors the review.
+
+This is a heuristic that points out an inconsistency worth checking against the
+approved pinout and project connector contract. It does not require the open
+pin to connect, choose a net, prove the peers are the same physical part, or
+establish PCB copper continuity. Matching metadata, fully open or assigned
+targets, split or ambiguous assignments, DNP peers, incomplete evidence, and
+missing anchors stay quiet. Project policy supports `block`, `off`, and
+exact-fingerprint ignores.
+
+The tooling-owned synthetic sources and their hashes are recorded in the
+[fixture README](../tests/fixtures/design_lint/connector-peer-metadata-open-part-id-native/README.md).
+They are exported twice using the exact configured KiCad 10.0.0 and 10.0.5
+Docker images.
+
+Select the focused behavior, CLI/MCP parity, and native suites:
+
+```sh
+.venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_metadata_open_part_id.py \
+  tests/test_design_lint_mcp_parity_connector_peer_pin_metadata_open_part_id.py \
+  -m 'design_lint and connector_lint and interface_lint and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_connector_footprint_peer_pin_metadata_open_part_id_native.py \
+  -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id")'
+```
+
 ### Review unassigned component shield pins
 
 `component.unconnected_shield_pin` adds a configurable `REVIEW` when a fitted

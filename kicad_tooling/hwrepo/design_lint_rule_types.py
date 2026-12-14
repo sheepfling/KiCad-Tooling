@@ -19,6 +19,7 @@ DesignLintRuleId = Literal[
     "connector.footprint_peer_pin_missing_metadata_assignment_divergence",
     "connector.footprint_peer_pin_missing_metadata_open_outlier",
     "connector.footprint_peer_pin_function_metadata_incomplete",
+    "connector.footprint_peer_pin_metadata_open_part_id",
     "connector.footprint_peer_pin_metadata_open_outlier",
     "connector.footprint_peer_pin_open_outlier",
     "connector.footprint_peer_pin_unanchored_open_outlier",

@@ -4443,8 +4443,8 @@ is not a reason by itself to expand its scope or change its default policy.
 
 #### LINT-080 — Cross-process hash-seed determinism for lint reports
 
-- **Status:** Implemented v87. The cross-process probe supports themed report
-  selectors and retains the complete 309-report inventory gate. Fault/control
+- **Status:** Implemented v88. The cross-process probe supports themed report
+  selectors and retains the complete 311-report inventory gate. Fault/control
   and applicability reports cover
   synthetic DB9 returns, same-net two-pin diodes, fuses, and SPST switches,
   direct and parallel-resistor output-driven LED faults with a series-resistor
@@ -4552,7 +4552,11 @@ is not a reason by itself to expand its scope or change its default policy.
   synthetic normalized-netlist digests, only the pin-function metadata changes,
   and only the asymmetry report contains the rule finding. The full report
   comparison guards against hash-seed-dependent evidence and ordering. The
-  complete inventory now contains 309 reports.
+  complete inventory then contained 309 reports. The v88 extension adds
+  `connector.footprint_peer_pin_metadata_open_part_id`'s source-hashed fault
+  and matching-metadata/assignment control. Only the mixed-open metadata case
+  emits the new rule. Both complete reports are compared across three
+  randomized processes, and the full inventory now contains 311 reports.
   This tests typed-report serialization, separate from the digest-pinned
   native schematic lane.
   The test
@@ -25923,6 +25927,46 @@ acceptance threads while new lint features proceed:
   Pyright, wheel and sdist builds, and isolated installation. Tagged hosted
   acceptance passed on v0.5.3rc1332 (GitHub Actions run 49268799449, run 1808),
   including the installed-wheel check against a separate project checkout.
+
+#### LINT-482 — Review metadata-divergent open pins across exact-part peers
+
+- **Priority and status:** P2 configurable, default-REVIEW connector heuristic.
+  It complements the existing open-peer rule, which excludes `PART_ID` groups,
+  and LINT-481, which requires a shared target assignment and matching
+  electrical types.
+- **Coverage gap:** A synthetic exact-part pair assigned J1 pin 2 as
+  `VCC/power_in` on `+5V`, left J2 pin 2 (`Pin_2/passive`) open, and kept pin 1
+  (`GND/passive`) on a common net. The current lint report returned no findings.
+  This does not show a required connection; it demonstrates that the
+  metadata-plus-open pattern was invisible to the existing review cues.
+- **Predicate and evidence:** Require distinct fitted symbols with the same
+  nonempty `PART_ID`, value, footprint, and complete identical pin inventory.
+  Exactly one pin number may differ in native function or electrical type.
+  That pin must be assigned to one exact common net on at least one peer and
+  open on another, with no ambiguous or split assignment. A separate pin must
+  have matching meaningful metadata and one common assignment. Source evidence
+  revalidates each group, row, mismatch field, assignment, and anchor before
+  projecting a finding.
+- **Fault and controls:** Synthetic normalized-netlist cases cover a function
+  plus electrical-type mismatch, a single type mismatch, matching metadata,
+  common assignment, all-open target, split target, missing/split anchor,
+  multiple mismatches, DNP, missing/different `PART_ID`, incomplete inventory
+  or metadata, identical symbols, ambiguous target assignment, stable mapping
+  order, changed-source rejection, and project block/off/exact-ignore policy.
+  CLI and MCP reports are compared on fault and controls. Digest-pinned
+  tooling-owned schematic fault/control sources are exported twice with exact
+  KiCad 10.0.0 and 10.0.5 Docker images, and their reports are part of LINT-080.
+- **Limits:** The finding asks for review of the approved pinout and project
+  contract. It does not decide whether the open pin must connect, which net is
+  right, whether the symbols are the same physical part, or whether PCB copper
+  is continuous. Explicit project-authored requirements remain authoritative.
+- **Focused selection:** Run the synthetic and CLI/MCP suites with
+  `design_lint`, `connector_lint`, `interface_lint`, and
+  `design_lint_rule(rule_id="connector.footprint_peer_pin_metadata_open_part_id")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Verification:** Results will be recorded here after the scoped package gate
+  and hosted tagged run complete.
 
 ## Completion and release gate
 
