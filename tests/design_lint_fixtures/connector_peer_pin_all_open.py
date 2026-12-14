@@ -90,6 +90,25 @@ def generic_open_part_id_peer_netlist(
     )
 
 
+def generic_partial_open_part_id_peer_netlist(
+    *,
+    references: tuple[str, ...] = ("J1", "J2", "J3", "J4"),
+    assigned_references: tuple[str, ...] = ("J1", "J2", "J3"),
+) -> NetlistContract:
+    """Create exact-part generic power-input peers with assigned and open contacts."""
+    if not set(assigned_references) <= set(references):
+        raise ValueError("Assigned references must belong to the connector peer set")
+    source = generic_open_part_id_peer_netlist(references=references, target_pin_type="power_in")
+    return source.model_copy(
+        update={
+            "nets": {
+                **source.nets,
+                "VBUS": tuple(f"{reference}.2" for reference in assigned_references),
+            }
+        }
+    )
+
+
 def review_generic_peer_pin_policy() -> DesignLintPolicy:
     """Enable the default-off all-open peer review in a synthetic project."""
     return DesignLintPolicy(

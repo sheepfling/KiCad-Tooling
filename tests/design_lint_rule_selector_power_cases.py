@@ -6,6 +6,10 @@ POWER_RULE_NODE_CASES = (
         "tests/test_connector_generic_power_input_all_open.py::test_generic_power_input_open_everywhere_is_an_opt_in_review_candidate",
     ),
     (
+        "connector.generic_peer_power_input_open_outlier",
+        "tests/test_connector_generic_power_input_open_outlier.py::test_partial_open_generic_power_input_peers_emit_default_off_review_cue",
+    ),
+    (
         "net.numbered_power_rails",
         "tests/test_design_lint_numbered_power_rails.py::test_numbered_negative_voltage_rail_names_need_review",
     ),

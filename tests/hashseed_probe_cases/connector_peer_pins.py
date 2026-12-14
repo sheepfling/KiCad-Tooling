@@ -11,6 +11,7 @@ from tests.design_lint_fixtures import coach
 from tests.design_lint_fixtures.connector_peer_pin_all_open import (
     generic_open_part_id_peer_netlist,
     generic_open_peer_netlist,
+    generic_partial_open_part_id_peer_netlist,
     review_generic_peer_pin_policy,
 )
 from tests.json_types import JsonObject
@@ -57,8 +58,36 @@ def generic_power_input_peer_all_open_report(*, connect_targets: bool) -> JsonOb
     return report.model_dump(mode="json")
 
 
+def generic_power_input_peer_open_outlier_report(*, connect_all_targets: bool) -> JsonObject:
+    """Serialize a partially open generic power-input peer fault or control."""
+    assigned_references = ("J1", "J2", "J3", "J4") if connect_all_targets else ("J1", "J2", "J3")
+    observed = generic_partial_open_part_id_peer_netlist(
+        assigned_references=assigned_references,
+    )
+    netlist_sha256 = sha256(model_json_bytes(observed)).hexdigest()
+    report = evaluate(
+        "synthetic-connector-generic-power-input-open-outlier",
+        coach(observed, netlist_sha256),
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id="connector.generic_peer_power_input_open_outlier",
+                    mode="review",
+                    reason="Hash-seed fixture opts into generic peer open-outlier review",
+                ),
+                DesignLintRuleOverride(
+                    rule_id="connector.unconnected_power_input",
+                    mode="off",
+                    reason="Hash-seed fixture isolates the grouped peer cue",
+                ),
+            )
+        ),
+    )
+    return report.model_dump(mode="json")
+
+
 def report_cases() -> JsonObject:
-    """Return the opt-in all-open fault and assigned-pin control."""
+    """Return generic peer-pin fault and control reports."""
     return {
         "connector_generic_peer_pin_all_open_fault": generic_peer_all_open_report(
             open_pin_assignments=True,
@@ -71,5 +100,11 @@ def report_cases() -> JsonObject:
         ),
         "connector_generic_power_input_all_open_control": generic_power_input_peer_all_open_report(
             connect_targets=True,
+        ),
+        "connector_generic_power_input_open_outlier_fault": generic_power_input_peer_open_outlier_report(
+            connect_all_targets=False,
+        ),
+        "connector_generic_power_input_open_outlier_control": generic_power_input_peer_open_outlier_report(
+            connect_all_targets=True,
         ),
     }

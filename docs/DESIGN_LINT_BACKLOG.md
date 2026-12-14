@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 313 rules are implemented with synthetic regression coverage.
+The following 314 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 313 active rules.
+The catalog currently contains 314 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -480,6 +480,7 @@ skipped under prerelease policy.
 - `connector.generic_peer_pin_all_open`
 - `connector.generic_peer_pin_all_open_unanchored`
 - `connector.generic_peer_power_input_all_open`
+- `connector.generic_peer_power_input_open_outlier`
 - `connector.peer_power_input_named_all_open`
 - `connector.peer_power_input_open_assignment`
 - `connector.peer_power_output_open_assignment`
@@ -4281,7 +4282,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 313 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 314 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26222,6 +26223,43 @@ acceptance threads while new lint features proceed:
 - **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
   parity modules with `design_lint`, `connector_lint`, `power_lint`, and
   `design_lint_rule(rule_id="connector.generic_peer_power_input_all_open")`.
+  The native suite additionally requires `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+
+## LINT-487 — Review partially open generic power-input peers
+
+- **Priority and status:** P2 lower-confidence, default-off connector
+  heuristic. Projects can explicitly choose REVIEW, BLOCK, or OFF and ignore
+  an exact finding fingerprint.
+- **Coverage gap:** A generic native `power_in` contact can be assigned on
+  several otherwise matching connector peers and left open on another. Native
+  ERC cannot determine whether the open contact is intentional, and a
+  per-pin unconnected-power prompt does not summarize the peer pattern.
+- **Predicate and evidence:** Require distinct fitted connector symbols with
+  one exact nonempty `PART_ID`, matching nonempty value and footprint, complete
+  matching native pin inventories and per-pin function/type metadata. The
+  generic `power_in` target must be assigned to one exact net on at least one
+  peer and open on another; all assigned peers must use that same exact net.
+  A different pin must provide one exact common-net anchor across the same
+  scoped group. Evidence is revalidated against the current native-netlist
+  contract. The cue reports observed assignments and does not nominate a
+  required target net. It complements per-pin unconnected-power review with
+  grouped context and is not independent proof that connector aliases must
+  match.
+- **Fault and controls:** Synthetic cases cover a partial-open pin, all-open
+  and all-assigned controls, split assigned nets, absent anchor or `PART_ID`,
+  DNP population, explicit function, multiply assigned contact, source-scoped
+  groups, mapping-order stability, stale evidence, and REVIEW/BLOCK/OFF/exact-
+  ignore policy. CLI and MCP share the same candidate service.
+- **Native evidence and limits:** Digest-pinned synthetic KiCad schematics run
+  twice on exact KiCad 10.0.0 and 10.0.5 Docker images. This validates native
+  symbol metadata and schematic net assignments only. PART_ID and peer
+  similarity do not prove physical identity or intended connectivity; the
+  cue cannot prove PCB copper continuity or off-board wiring. No customer or
+  proprietary source is used.
+- **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
+  parity modules with `design_lint`, `connector_lint`, `power_lint`, and
+  `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 

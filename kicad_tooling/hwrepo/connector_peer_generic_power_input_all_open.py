@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import ClassVar
 
 from .connector_comparison_scope_types import (
     ConnectorComparisonScope,
@@ -10,48 +12,23 @@ from .connector_comparison_scope_types import (
     connector_comparison_scopes_by_reference,
 )
 from .connector_identity import pin_function_is_generic
-from .connector_peer_pin_all_open import ConnectorSharedAnchor
+from .connector_peer_generic_power_input_anchors import (
+    connector_generic_power_input_shared_anchors,
+)
 from .connector_peer_pin_scan import (
     ConnectorPartIdPeerPinGroup,
     scan_connector_part_id_peer_pins,
 )
+from .connector_peer_source_candidate import (
+    ConnectorPeerCandidateFields,
+    ConnectorPeerSourceCandidate,
+)
+from .design_lint_connector_all_open_candidate_evidence import ConnectorSharedAnchor
+from .design_lint_rule_types import DesignLintRuleId
 from .design_lint_types import Candidate
 from .netlist_contract_models import NetlistContract
 
-RULE_ID = "connector.generic_peer_power_input_all_open"
-
-
-def _scope_key(group: ConnectorPartIdPeerPinGroup) -> tuple[str, str, tuple[str, ...]]:
-    references = tuple(
-        sorted(
-            {pin.rsplit(".", 1)[0].casefold() for pin in group.assignments},
-        )
-    )
-    return (
-        group.part_id.strip().casefold(),
-        (group.peer_assignment_group or "").casefold(),
-        references,
-    )
-
-
-def _shared_anchors(
-    groups: tuple[ConnectorPartIdPeerPinGroup, ...],
-    target: ConnectorPartIdPeerPinGroup,
-) -> tuple[ConnectorSharedAnchor, ...]:
-    target_key = _scope_key(target)
-    anchors: list[ConnectorSharedAnchor] = []
-    for group in groups:
-        if (
-            group.pin_number.casefold() == target.pin_number.casefold()
-            or _scope_key(group) != target_key
-        ):
-            continue
-        signatures = tuple(group.assignments.values())
-        if not signatures or len(set(signatures)) != 1 or len(signatures[0]) != 1:
-            continue
-        pins = tuple(sorted(group.assignments, key=lambda item: (item.casefold(), item)))
-        anchors.append(ConnectorSharedAnchor(pins=pins, net=signatures[0][0]))
-    return tuple(sorted(anchors, key=lambda item: (item.display.casefold(), item.display)))
+RULE_ID: DesignLintRuleId = "connector.generic_peer_power_input_all_open"
 
 
 def _candidate_fields(
@@ -132,45 +109,26 @@ class ConnectorGenericPowerInputAllOpenEvidence:
             raise ValueError(
                 "Generic power-input evidence must match a current all-open peer group"
             )
-        expected_anchors = _shared_anchors(scan.pin_groups, self.group)
+        expected_anchors = connector_generic_power_input_shared_anchors(
+            scan.pin_groups,
+            self.group,
+        )
         if not expected_anchors or self.shared_anchors != expected_anchors:
             raise ValueError("Generic power-input evidence must retain its current shared anchor")
 
 
 @dataclass(frozen=True, slots=True)
-class ConnectorGenericPowerInputAllOpenCandidate(Candidate):
+class ConnectorGenericPowerInputAllOpenCandidate(ConnectorPeerSourceCandidate):
     """Opt-in review prompt retaining exact peer and common-anchor evidence."""
 
     source_evidence: ConnectorGenericPowerInputAllOpenEvidence
-
-    @classmethod
-    def from_source_evidence(
-        cls,
-        source_evidence: ConnectorGenericPowerInputAllOpenEvidence,
-    ) -> ConnectorGenericPowerInputAllOpenCandidate:
-        source_evidence.validate_current_source()
-        subject, message, evidence = _candidate_fields(source_evidence)
-        return cls(
-            rule_id=RULE_ID,
-            subject=subject,
-            message=message,
-            evidence=evidence,
-            source_evidence=source_evidence,
-        )
-
-    def __post_init__(self) -> None:
-        Candidate.__post_init__(self)
-        self.source_evidence.validate_current_source()
-        subject, message, evidence = _candidate_fields(self.source_evidence)
-        if (
-            self.rule_id != RULE_ID
-            or self.subject != subject
-            or self.message != message
-            or self.evidence != evidence
-        ):
-            raise ValueError(
-                "Generic power-input candidate must match its current source projection"
-            )
+    _candidate_rule_id: ClassVar[DesignLintRuleId] = RULE_ID
+    _candidate_projection: ClassVar[
+        Callable[[ConnectorGenericPowerInputAllOpenEvidence], ConnectorPeerCandidateFields]
+    ] = staticmethod(_candidate_fields)
+    _projection_mismatch_error: ClassVar[str] = (
+        "Generic power-input candidate must match its current source projection"
+    )
 
 
 def connector_generic_power_input_all_open_candidates(
@@ -192,7 +150,7 @@ def connector_generic_power_input_all_open_candidates(
             or any(group.assignments.values())
         ):
             continue
-        anchors = _shared_anchors(scan.pin_groups, group)
+        anchors = connector_generic_power_input_shared_anchors(scan.pin_groups, group)
         if not anchors:
             continue
         evidence = ConnectorGenericPowerInputAllOpenEvidence(
