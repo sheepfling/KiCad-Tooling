@@ -5,6 +5,40 @@ cannot infer whether matching connector pins should share a net. The project
 repository owns the pinout, electrical requirements, and decisions about each
 finding. Tooling owns the rules and report format.
 
+## Review separately numbered power rails
+
+`net.numbered_power_rails` finds groups such as `+5V_1`/`5V-2`,
+`CH2_VDD`/`CH3_VDD`, and explicitly negative numeric-voltage labels such as
+`-5V_1`/`-5.0V-2` or `CH2_-5V`/`CH3_-5.0V`. It asks whether similarly named
+rails are meant to share a domain. The finding defaults to `REVIEW`; it never
+directs KiCad to join nets. Independently authored project requirements must
+state required connectivity, and a reviewer must decide whether a separation
+is intentional.
+
+Recognition is intentionally narrow. Numeric suffixes need a separator;
+numeric channel prefixes are limited to `P`, `CH`, and `RAIL`; negative
+channel-prefix labels need a non-hyphen separator before the minus sign.
+Unrecognized aliases such as `VEE1`/`VEE2` and symbolic `V-`, compact forms,
+and custom rails remain outside the check. Even a recognized `-5V` label does not prove actual
+voltage, source capability, compatible domains, PCB copper, or continuity.
+Project policy can set the rule to `block` or `off`, or ignore an exact finding
+fingerprint.
+
+Synthetic fault, valid-control, policy, ordering, and common-net regressions
+are selectable with:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_design_lint_numbered_power_rails.py \
+  -m 'design_lint and power_lint and design_lint_rule(rule_id="net.numbered_power_rails")'
+```
+
+The exact native fixture exports a negative-rail fault and same-net control
+twice with KiCad 10.0.0 and 10.0.5. It uses the digest-pinned native connector
+fixture lane and is described in the
+[fixture README](../tests/fixtures/design_lint/negative-numbered-power-rails/README.md).
+This confirms the source adapter's supported native versions, not the
+electrical intent or value of the heuristic.
+
 ## Review incomplete complementary pairs
 
 `bus.complementary_pair_assignment` recognizes bounded pin-function pairs

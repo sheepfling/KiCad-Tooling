@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import MappingProxyType
 
+from . import ci_hosted_connector_return_power_fixture_sources as power_fixtures
 from . import ci_hosted_named_power_input_fixture_sources as named_power_input_fixtures
 
 
@@ -33,8 +34,7 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "cohort-mapped-connector-supplies/split-supply-fault.kicad_sch",
         "mapped-supply-control": fixture_root
         / "cohort-mapped-connector-supplies/common-supply-control.kicad_sch",
-        "channel-power-fault": fixture_root / "cohort-channel-power-names/fault.kicad_sch",
-        "channel-power-control": fixture_root / "cohort-channel-power-names/control.kicad_sch",
+        **power_fixtures.connector_return_power_fixture_sources(fixture_root),
         "four-db9-fault": fixture_root / "four-port-db9-returns/fault.kicad_sch",
         "four-db9-control": fixture_root / "four-port-db9-returns/control.kicad_sch",
         "four-db9-pwm-fault": fixture_root / "four-port-db9-returns/pwm-fault.kicad_sch",
@@ -341,8 +341,7 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "cross-symbol-open": "180c28fd280b71febe0c636e799217f0d86a3659c45e280cb86a768b7a03533a",
         "mapped-supply-fault": "0991c6df2403df88ff33d5c359b14487b6aa385023bd864573ce236478449213",
         "mapped-supply-control": "c45d390f138ebb9e440a1c6b0fea822f858ce9e31bfa229b28aaddc248adca3b",
-        "channel-power-fault": "d6a52dd120801e0bf5776e82421ceb64670b26a9ace28afafd89b608a61aabb3",
-        "channel-power-control": "37c7c28963b530a679cd3dc2087a4fa3b5d97dda52250332556406c66b9e1fc7",
+        **power_fixtures.CONNECTOR_RETURN_POWER_FIXTURE_SOURCE_HASHES,
         "four-db9-fault": "1baabede29ea7a33cf85ec85f35c3affb2937e31db981e8f5d68f3b769d43791",
         "four-db9-control": "ed2096c8aedbf263290c19c3a067cdf959fac92512aa3ab02fabbd7e10db4171",
         "four-db9-pwm-fault": "c4a842c1685d5fbf21985aa22bd0b6436e163025f4381a8ac2544621c264e546",

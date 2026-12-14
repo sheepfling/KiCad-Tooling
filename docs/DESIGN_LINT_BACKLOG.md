@@ -756,6 +756,19 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-472 local native baseline passed (2026-12-13) — Extend numbered
+  power-name review to explicitly negative voltage rails:**
+  `net.numbered_power_rails` now recognizes bounded minus-prefixed numeric
+  stems, including `-5V_1`/`-5.0V-2` and `CH2_-5V`/`CH3_-5.0V`. It remains
+  `REVIEW` by default and never infers that matching domains must be joined.
+  Synthetic tests cover exact pin evidence, mixed polarity, different values,
+  ambiguous compact names, symbolic `V-`/`VEE` controls, ordering, and
+  common-net correction. Focused synthetic, stage-registry, catalog,
+  architecture, and selector checks passed. Exact native fault/control passed
+  on KiCad 10.0.0 and 10.0.5; the broad connector fixture integration passed
+  on both versions in 337.35 seconds after its stage inventory was reconciled.
+  This adds deterministic name coverage, not a confirmed electrical defect or
+  measured field value.
 - **LINT-470 local native baseline passed (2026-12-13) — Compare the output-driven LED review
   heuristic with native ERC:** The direct-output fault, series-return control, and parallel-resistor
   fault were exported and ERC-checked twice on digest-pinned KiCad 10.0.0 and 10.0.5. ERC produced
@@ -25417,6 +25430,46 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.0 and 10.0.5; that lane validates the unchanged underlying
   heuristic on synthetic schematics. Ruff check/format, Rumdl, catalog JSON
   parsing, and `git diff --check` passed.
+
+#### LINT-472 — Review numbered negative voltage rail names
+
+- **Priority and status:** P1 extension of the existing deterministic
+  `net.numbered_power_rails` heuristic. The catalog predicate and typed owner
+  remain the same rule; no new project connectivity requirement is inferred.
+- **Gap:** Numbered positive supply labels already produced a review hint, but
+  the recognized rail stem parser skipped explicit negative numeric-voltage
+  names even though the shared voltage vocabulary already identified those
+  labels for other power checks.
+- **Change:** The existing power-theme parser now groups explicit negative
+  numeric voltage names such as `-5V_1`/`-5.0V-2` and unambiguous channel
+  forms such as `CH2_-5V`/`CH3_-5.0V`. Negative channel prefixes require a
+  non-hyphen separator before the sign. The check continues to prompt review;
+  it does not short nets or claim that similarly named rails are electrically
+  common. The positive rail behavior is retained.
+- **Fault and controls:** Synthetic regressions assert exact net-to-pin
+  evidence and `REVIEW`, with controls for a common net, opposite polarity,
+  different negative magnitudes, compact/ambiguous suffixes, unrecognized
+  `VEE` aliases, and symbolic `V-`. Input reordering retains the same
+  fingerprint and evidence. Separate native fault/control schematics are
+  source-hashed in the tooling checkout and enter the shared connector fixture
+  inventory. The registry distinguishes typed-contract cases from an explicit
+  exact-native-only list for footprint, shield, and VMOT cases, so a new source
+  cannot silently fall outside both categories.
+- **Evidence boundary:** Native XML from digest-pinned KiCad 10.0.0 and 10.0.5
+  is normalized through the existing netlist adapter. Repeated exports match
+  normalized netlist digests. A same-net control clears the candidate. This
+  confirms parser compatibility and deterministic behavior for these
+  synthetic cases only. Intentional isolation can still produce a review;
+  symbolic names, custom negative aliases, PCB copper, and physical continuity
+  are outside this rule.
+- **Verification:** The focused synthetic, source/stage registry,
+  catalog/architecture/selector, and module-size run passed **63 tests**; the
+  exact native fault/control lane passed **2 tests**. The full
+  connector-return fixture selection passed **2 version cases** on KiCad
+  10.0.0 and 10.0.5, including the source-stage inventory and power-name
+  assertions. The typed/native-only fixture registry check passed. Ruff,
+  Rumdl, catalog reachability, and rule-selector checks passed. Reviewer
+  false-positive rate and field value remain unmeasured.
 
 ## Completion and release gate
 

@@ -54,6 +54,7 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
     observed.update(named_connector_peer_fixture_contracts())
     observed.update(named_connector_power_peer_cases())
     observed.update(connector_power_case_contracts())
+    observed.update(_numbered_power_rail_fixture_contracts())
     observed.update(named_connector_power_pin_cases())
     observed.update(named_component_supply_pin_cases())
     observed.update(named_component_return_pin_cases())
@@ -109,6 +110,40 @@ def connector_return_fixture_contracts() -> dict[str, NetlistContract]:
         }
     )
     return observed
+
+
+def _numbered_power_rail_fixture_contracts() -> dict[str, NetlistContract]:
+    """Return the typed fault/control pairs for positive and negative rail names."""
+    return {
+        "channel-power-fault": NetlistContract(
+            components={},
+            nets={"CH2_VDD": ("J1.3",), "CH3_VDD": ("J2.3",)},
+            component_symbols={"J1": "Synthetic:Connector_2x1", "J2": "Synthetic:Connector_2x1"},
+            component_pin_numbers={"J1": ("3",), "J2": ("3",)},
+            pin_functions={"J1.3": "VDD", "J2.3": "VDD"},
+        ),
+        "channel-power-control": NetlistContract(
+            components={},
+            nets={"CH2_VDD": ("J1.3", "J2.3")},
+            component_symbols={"J1": "Synthetic:Connector_2x1", "J2": "Synthetic:Connector_2x1"},
+            component_pin_numbers={"J1": ("3",), "J2": ("3",)},
+            pin_functions={"J1.3": "VDD", "J2.3": "VDD"},
+        ),
+        "negative-numbered-power-fault": NetlistContract(
+            components={},
+            nets={"-5V_1": ("J1.3",), "-5.0V-2": ("J2.3",)},
+            component_symbols={"J1": "Synthetic:Connector_2x1", "J2": "Synthetic:Connector_2x1"},
+            component_pin_numbers={"J1": ("3",), "J2": ("3",)},
+            pin_functions={"J1.3": "VEE", "J2.3": "VEE"},
+        ),
+        "negative-numbered-power-control": NetlistContract(
+            components={},
+            nets={"-5V_1": ("J1.3", "J2.3")},
+            component_symbols={"J1": "Synthetic:Connector_2x1", "J2": "Synthetic:Connector_2x1"},
+            component_pin_numbers={"J1": ("3",), "J2": ("3",)},
+            pin_functions={"J1.3": "VEE", "J2.3": "VEE"},
+        ),
+    }
 
 
 def _mapped_signal_assignments(*, shared: bool) -> NetlistContract:

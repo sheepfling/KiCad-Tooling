@@ -37,6 +37,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_inventory_coverage.py",
         "tests/test_connector_supply_peer_coverage.py",
         "tests/test_connector_return_role_coverage.py",
+        "tests/test_connector_return_stage_registry.py",
         "tests/test_connector_vmot_positive_rail_native_fixture_lane.py",
         "tests/test_connector_mapped_interface_other_unassigned.py",
         "tests/test_connector_mapped_interface_candidate_evidence.py",

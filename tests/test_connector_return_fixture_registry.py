@@ -13,16 +13,57 @@ from kicad_tooling.ci_hosted_connector_return_fixture_sources import (
 from kicad_tooling.hwrepo.evidence import digest
 from tests.connector_return_fixture_support import connector_return_fixture_contracts
 
+# These cases rely on native footprint aliases, shield-pin metadata, or the
+# VMOT pin role and currently have exact-version source coverage only.
+_NATIVE_ONLY_CONNECTOR_CASES = frozenset(
+    {
+        "connected-component-shield-pin-control",
+        "footprint-alias-named-passive-unanchored-divergence-control",
+        "footprint-alias-named-passive-unanchored-divergence-fault",
+        "footprint-alias-named-power-input-unanchored-divergence-control",
+        "footprint-alias-named-power-input-unanchored-divergence-fault",
+        "footprint-alias-named-power-input-unanchored-open-control",
+        "footprint-alias-named-power-input-unanchored-open-fault",
+        "footprint-alias-named-power-input-unanchored-three-peer-control",
+        "footprint-alias-named-power-input-unanchored-three-peer-fault",
+        "footprint-alias-named-power-output-unanchored-divergence-control",
+        "footprint-alias-named-power-output-unanchored-divergence-fault",
+        "footprint-alias-named-power-output-unanchored-open-control",
+        "footprint-alias-named-power-output-unanchored-open-fault",
+        "footprint-alias-named-return-divergence-control",
+        "footprint-alias-named-return-divergence-fault",
+        "footprint-alias-named-signal-unanchored-all-open-control",
+        "footprint-alias-named-signal-unanchored-all-open-fault",
+        "footprint-alias-named-signal-unanchored-divergence-control",
+        "footprint-alias-named-signal-unanchored-divergence-fault",
+        "footprint-alias-named-signal-unanchored-open-control",
+        "footprint-alias-named-signal-unanchored-open-fault",
+        "return-vmot-positive-rail-control",
+        "return-vmot-positive-rail-fault",
+        "unconnected-component-shield-pin-fault",
+    }
+)
+
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint]
 
 
-def test_every_hosted_connector_source_has_one_typed_contract() -> None:
-    """Require all synthetic native exports to have a typed counterpart."""
+def test_hosted_connector_cases_have_typed_or_explicit_native_only_coverage() -> None:
+    """Keep native-only sources explicit and typed fixtures source-bound."""
     fixture_root = Path(__file__).parent / "fixtures/design_lint"
     source_cases = connector_return_fixture_sources(fixture_root)
     typed_cases = connector_return_fixture_contracts()
 
-    assert set(source_cases) == set(typed_cases)
+    missing_typed = sorted(set(source_cases) - set(typed_cases))
+    unknown_typed = sorted(set(typed_cases) - set(source_cases))
+    unclassified = set(missing_typed) - _NATIVE_ONLY_CONNECTOR_CASES
+    stale_native_only = _NATIVE_ONLY_CONNECTOR_CASES - set(missing_typed)
+    assert not unclassified, (
+        f"Hosted sources without a coverage classification: {sorted(unclassified)}"
+    )
+    assert not stale_native_only, (
+        f"Native-only cases now have typed coverage: {sorted(stale_native_only)}"
+    )
+    assert not unknown_typed, f"Typed contracts without hosted sources: {unknown_typed}"
     assert set(source_cases) == set(CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES)
     assert {case: digest(source) for case, source in source_cases.items()} == dict(
         CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES

@@ -13,6 +13,7 @@ from tests.design_lint_rule_selector_connector_unanchored_cases import (
 from tests.design_lint_rule_selector_connector_voltage_cases import (
     CONNECTOR_VOLTAGE_RULE_NODE_CASES,
 )
+from tests.design_lint_rule_selector_power_cases import POWER_RULE_NODE_CASES
 from tests.design_lint_rule_selector_support import collect_rule_nodes
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
@@ -21,6 +22,7 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.architecture]
 RULE_NODE_CASES = (
     *CONNECTOR_UNANCHORED_ALL_OPEN_RULE_NODE_CASES,
     *CONNECTOR_VOLTAGE_RULE_NODE_CASES,
+    *POWER_RULE_NODE_CASES,
     (
         "pcb.custom_drc_text_variable_review",
         "tests/test_pcb_dru_text_variable_review.py::test_variable_severity_is_reviewed_without_an_authored_map",
