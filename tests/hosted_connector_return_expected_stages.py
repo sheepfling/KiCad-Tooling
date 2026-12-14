@@ -84,6 +84,8 @@ EXPECTED_CONNECTOR_RETURN_STAGES = frozenset(
         "connector-return-fixture/footprint-alias-named-passive-divergence-control",
         "connector-return-fixture/footprint-alias-named-return-divergence-fault",
         "connector-return-fixture/footprint-alias-named-return-divergence-control",
+        "connector-return-fixture/footprint-alias-named-return-three-peer-fault",
+        "connector-return-fixture/footprint-alias-named-return-three-peer-control",
         "connector-return-fixture/footprint-alias-peer-metadata-fault",
         "connector-return-fixture/footprint-alias-peer-metadata-control",
         "connector-return-fixture/footprint-alias-peer-metadata-open-fault",

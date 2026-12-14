@@ -34,6 +34,8 @@ _NATIVE_ONLY_CONNECTOR_CASES = frozenset(
         "footprint-alias-named-power-output-unanchored-open-fault",
         "footprint-alias-named-return-divergence-control",
         "footprint-alias-named-return-divergence-fault",
+        "footprint-alias-named-return-three-peer-control",
+        "footprint-alias-named-return-three-peer-fault",
         "footprint-alias-named-signal-unanchored-all-open-control",
         "footprint-alias-named-signal-unanchored-all-open-fault",
         "footprint-alias-named-signal-unanchored-divergence-control",

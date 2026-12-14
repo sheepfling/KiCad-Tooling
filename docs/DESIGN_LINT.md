@@ -1099,9 +1099,12 @@ recommends joining nets and does not establish PCB copper continuity. An
 approved connector pinout or grounding contract remains the authority for a
 required connection.
 
-The synthetic native fault and common-return control, source digests, and
-limitations are documented in the
+The two-peer and three-peer native fault/control cases, their source digests,
+and limitations are documented in the
 [fixture README](../tests/fixtures/design_lint/connector-footprint-named-return-divergence-native/README.md).
+The three-peer fault assigns each `GND` pin to a separate net while all three
+second pins share a common anchor, so the regression covers a larger peer group
+without relying on the absence of other shared connections.
 Select the synthetic, CLI/MCP, and Docker checks with:
 
 ```sh

@@ -26,11 +26,15 @@ from tests.synthetic_design_lint_project import (
 RULE_ID = "connector.footprint_named_return_assignment_divergence"
 FAULT_CASE = "footprint-alias-named-return-divergence-fault"
 CONTROL_CASE = "footprint-alias-named-return-divergence-control"
-FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE)
+THREE_PEER_FAULT_CASE = "footprint-alias-named-return-three-peer-fault"
+THREE_PEER_CONTROL_CASE = "footprint-alias-named-return-three-peer-control"
+FIXTURE_CASES = (FAULT_CASE, CONTROL_CASE, THREE_PEER_FAULT_CASE, THREE_PEER_CONTROL_CASE)
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
         FAULT_CASE: "d456e780726dfcdb0fd347e371254ae4627d35a59efe54307beeb01ae77eb5c2",
         CONTROL_CASE: "8c4ca2961ed18776b4a26c76dafafb9e980736b1d0a47c7408130436fc9e7af4",
+        THREE_PEER_FAULT_CASE: "e660e07659ff2403110e1ee10bf1b2380b63a266a2cdc2c6cef876f51f4cfc9e",
+        THREE_PEER_CONTROL_CASE: "5115a6e1a0d4d50e162dbd67fff989918a893c7763f48a83866f346c8b74a7cf",
     }
 )
 
@@ -39,14 +43,12 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.i
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
 def test_named_return_fixture_sources_match_reviewed_hashes() -> None:
-    fixture_root = (
-        Path(__file__).resolve().parent
-        / "fixtures/design_lint/connector-footprint-named-return-divergence-native"
+    sources = connector_return_fixture_sources(
+        Path(__file__).resolve().parent / "fixtures/design_lint"
     )
     assert {
-        FAULT_CASE: hashlib.sha256((fixture_root / "fault.kicad_sch").read_bytes()).hexdigest(),
-        CONTROL_CASE: hashlib.sha256((fixture_root / "control.kicad_sch").read_bytes()).hexdigest(),
-    } == EXPECTED_SOURCE_HASHES
+        case: hashlib.sha256(sources[case].read_bytes()).hexdigest() for case in FIXTURE_CASES
+    } == dict(EXPECTED_SOURCE_HASHES)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -56,6 +58,8 @@ def test_named_return_fixtures_are_registered_for_native_capture() -> None:
     expected_directory = fixture_root / "connector-footprint-named-return-divergence-native"
     assert sources[FAULT_CASE] == expected_directory / "fault.kicad_sch"
     assert sources[CONTROL_CASE] == expected_directory / "control.kicad_sch"
+    assert sources[THREE_PEER_FAULT_CASE] == expected_directory / "three-peer-fault.kicad_sch"
+    assert sources[THREE_PEER_CONTROL_CASE] == expected_directory / "three-peer-control.kicad_sch"
     assert {case: CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES[case] for case in FIXTURE_CASES} == dict(
         EXPECTED_SOURCE_HASHES
     )
@@ -100,7 +104,7 @@ def test_native_named_return_fault_control_are_repeatable(
         log=log,
         case_names=FIXTURE_CASES,
         stage_prefix="named-return-divergence-fixture",
-        rule_overrides_by_case={FAULT_CASE: (RULE_ID,)},
+        rule_overrides_by_case={FAULT_CASE: (RULE_ID,), THREE_PEER_FAULT_CASE: (RULE_ID,)},
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     native_events = tuple(
@@ -130,9 +134,30 @@ def test_native_named_return_fault_control_are_repeatable(
     assert coverage is not None
     assert coverage.footprint_alias_coverage.named_return_divergence_finding_count == 1
 
+    three_peer_fault = context.reports[THREE_PEER_FAULT_CASE, "first"]
+    three_peer_observed = context.observed_contracts[THREE_PEER_FAULT_CASE, "first"]
+    three_peer_findings = tuple(
+        item for item in three_peer_fault.findings if item.rule_id == RULE_ID
+    )
+    assert three_peer_fault.status == "REVIEW"
+    assert len(three_peer_findings) == 1
+    assert three_peer_findings[0].evidence["assignments"] == (
+        "J1.1=RETURN_DOMAIN_A",
+        "J2.1=RETURN_DOMAIN_B",
+        "J3.1=RETURN_DOMAIN_C",
+    )
+    assert three_peer_findings[0].evidence["common_anchor_pin_numbers"] == ("2",)
+    assert three_peer_observed.pin_functions["J3.1"] == "GND"
+    assert three_peer_observed.pin_electrical_types["J3.1"] == "passive"
+    three_peer_coverage = three_peer_fault.connector_peer_pin_coverage
+    assert three_peer_coverage is not None
+    assert three_peer_coverage.footprint_alias_coverage.named_return_divergence_finding_count == 1
+
     control = context.reports[CONTROL_CASE, "first"]
     assert control.status == "PASS"
     assert not any(item.rule_id == RULE_ID for item in control.findings)
+    three_peer_control = context.reports[THREE_PEER_CONTROL_CASE, "first"]
+    assert not any(item.rule_id == RULE_ID for item in three_peer_control.findings)
     for case in FIXTURE_CASES:
         assert (
             context.normalized_netlist_hashes[case, "first"]

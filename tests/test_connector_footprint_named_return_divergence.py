@@ -8,6 +8,7 @@ from kicad_tooling.hwrepo.models import DesignLintIgnore, DesignLintPolicy, Desi
 from tests.connector_footprint_peer_support import lint_report
 from tests.design_lint_fixtures.connector_footprint_named_return_divergence import (
     named_return_divergence_netlist,
+    three_peer_named_return_divergence_netlist,
 )
 
 RULE_ID = "connector.footprint_named_return_assignment_divergence"
@@ -77,6 +78,32 @@ def test_named_return_split_remains_a_review_clue_with_a_common_anchor() -> None
         "J1.1=RETURN_DOMAIN_A",
         "J2.1=RETURN_DOMAIN_B",
     )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_three_peer_named_return_split_retains_common_anchor_review() -> None:
+    policy = DesignLintPolicy(
+        rules=(
+            DesignLintRuleOverride(
+                rule_id=RULE_ID,
+                mode="review",
+                reason="Synthetic project requests review of three connector return domains.",
+            ),
+        )
+    )
+    fault = lint_report(three_peer_named_return_divergence_netlist(split_returns=True), policy)
+    findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
+    assert fault.status == "REVIEW"
+    assert len(findings) == 1
+    assert findings[0].evidence["assignments"] == (
+        "J1.1=RETURN_DOMAIN_A",
+        "J2.1=RETURN_DOMAIN_B",
+        "J3.1=RETURN_DOMAIN_C",
+    )
+    assert findings[0].evidence["common_anchor_pin_numbers"] == ("2",)
+
+    control = lint_report(three_peer_named_return_divergence_netlist(split_returns=False), policy)
+    assert not any(item.rule_id == RULE_ID for item in control.findings)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

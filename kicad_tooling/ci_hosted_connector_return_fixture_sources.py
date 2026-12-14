@@ -7,6 +7,7 @@ from types import MappingProxyType
 
 from . import ci_hosted_connector_return_power_fixture_sources as power_fixtures
 from . import ci_hosted_named_power_input_fixture_sources as named_power_input_fixtures
+from . import ci_hosted_named_return_fixture_sources as named_return_fixtures
 
 
 def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
@@ -142,10 +143,6 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         / "connector-footprint-named-passive-unanchored-divergence-native/fault.kicad_sch",
         "footprint-alias-named-passive-unanchored-divergence-control": fixture_root
         / "connector-footprint-named-passive-unanchored-divergence-native/control.kicad_sch",
-        "footprint-alias-named-return-divergence-fault": fixture_root
-        / "connector-footprint-named-return-divergence-native/fault.kicad_sch",
-        "footprint-alias-named-return-divergence-control": fixture_root
-        / "connector-footprint-named-return-divergence-native/control.kicad_sch",
         "footprint-alias-peer-metadata-fault": fixture_root
         / "connector-footprint-peer-metadata-native/fault.kicad_sch",
         "footprint-alias-peer-metadata-control": fixture_root
@@ -195,6 +192,7 @@ def connector_return_fixture_sources(fixture_root: Path) -> dict[str, Path]:
         "footprint-alias-named-power-output-unanchored-divergence-control": fixture_root
         / "connector-footprint-named-power-output-unanchored-divergence-native/control.kicad_sch",
         **named_power_input_fixtures.named_power_input_fixture_sources(fixture_root),
+        **named_return_fixtures.named_return_fixture_sources(fixture_root),
         "peer-pin-minority-fault": fixture_root
         / "generic-peer-pin-assignment-native/minority-fault.kicad_sch",
         "peer-pin-divergence-fault": fixture_root
@@ -398,8 +396,6 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-passive-divergence-control": "0c8a06ee56f2e058cb58b3515ff7f65f95c8df457dfc4ab9d87bdb40ff501aa7",
         "footprint-alias-named-passive-unanchored-divergence-fault": "d07e638d5b8e5b012a84a04da457a189adddf998e8b25d409f587e4276cc8e29",
         "footprint-alias-named-passive-unanchored-divergence-control": "0c8a06ee56f2e058cb58b3515ff7f65f95c8df457dfc4ab9d87bdb40ff501aa7",
-        "footprint-alias-named-return-divergence-fault": "d456e780726dfcdb0fd347e371254ae4627d35a59efe54307beeb01ae77eb5c2",
-        "footprint-alias-named-return-divergence-control": "8c4ca2961ed18776b4a26c76dafafb9e980736b1d0a47c7408130436fc9e7af4",
         "footprint-alias-peer-metadata-fault": "eb57ac1553fa4a6d76a297375ec840d8b6b01c401401877a470968e4c12a45d6",
         "footprint-alias-peer-metadata-control": "1377db1444bf8c1c15bbde73358fe81e36c11581869ea5f31f2082464e97f45e",
         "footprint-alias-peer-metadata-open-fault": "e6b24ecc2ecbafb23410b23ba18fb34ae78537957e66d4425f59a9265c0c5ed4",
@@ -425,6 +421,7 @@ CONNECTOR_RETURN_FIXTURE_SOURCE_HASHES = MappingProxyType(
         "footprint-alias-named-power-output-unanchored-divergence-fault": "859394f0d40aeb1cf8e7d828e03cea18add842512c0bf406bf34dceae7162b09",
         "footprint-alias-named-power-output-unanchored-divergence-control": "bc781c0a01a5ece7046030da9ab7ee85b873f1fb9c6416e5b6ae0c496a3b8c8a",
         **named_power_input_fixtures.SOURCE_HASHES,
+        **named_return_fixtures.SOURCE_HASHES,
         "peer-pin-minority-fault": "a071543178ad7668d20a3653fea5196cf556c3b96338b81dbeac97a6360ede2c",
         "peer-pin-divergence-fault": "c278b2ff86c869a6dba7c19ee08f064a863d282d251be44fd47c1e8a71254e57",
         "generic-placeholder-divergence-fault": "f6f4c9b419ab590366ca329b1ac0749706b29536017f2f24145de7ef6bdfaf30",

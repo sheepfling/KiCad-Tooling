@@ -24,6 +24,7 @@ from kicad_tooling.hwrepo.models import (
 from tests.component_peer_power_assignment_support import peer_pin_netlist_xml
 from tests.design_lint_fixtures.connector_footprint_named_return_divergence import (
     named_return_divergence_netlist,
+    three_peer_named_return_divergence_netlist,
 )
 from tests.mcp_parity_support import semantic_design_lint_report
 from tests.synthetic_design_lint_project import run_design_lint_cli, synthetic_design_lint_project
@@ -80,34 +81,29 @@ def test_named_return_peer_divergence_matches_cli_and_mcp(tmp_path: Path) -> Non
     root, summary_path = synthetic_design_lint_project(tmp_path, policy)
     manifest_path = root / "projects/controller/project.json"
     manifest = read_model(manifest_path, ProjectManifest)
-    write_model(
-        manifest_path,
-        manifest.model_copy(
-            update={
-                "connector_inventory_review": ConnectorInventoryReview(
-                    basis="Synthetic fixture reviews both connector symbols."
-                ),
-                "connector_reviews": tuple(
-                    ConnectorInterfaceReview(
-                        reference=reference,
-                        disposition="not_applicable",
-                        basis="Synthetic symbols are not board interfaces.",
-                    )
-                    for reference in ("J1", "J2")
-                ),
-            }
-        ),
-    )
     summary = read_model(summary_path, ValidationSummary)
     netlist_path = summary_path.parent / "netlist.xml"
     cases = (
-        (named_return_divergence_netlist(), "REVIEW", 1),
+        (named_return_divergence_netlist(), "REVIEW", 1, ("J1", "J2")),
         (
             named_return_divergence_netlist(
                 assignments=(("RETURN_COMMON", "RETURN_COMMON"), ("PORT_COMMON", "PORT_COMMON"))
             ),
             "PASS",
             0,
+            ("J1", "J2"),
+        ),
+        (
+            three_peer_named_return_divergence_netlist(split_returns=True),
+            "REVIEW",
+            1,
+            ("J1", "J2", "J3"),
+        ),
+        (
+            three_peer_named_return_divergence_netlist(split_returns=False),
+            "PASS",
+            0,
+            ("J1", "J2", "J3"),
         ),
     )
 
@@ -124,7 +120,28 @@ def test_named_return_peer_divergence_matches_cli_and_mcp(tmp_path: Path) -> Non
             assert result.structured_content is not None
             return DesignLintReport.model_validate_json(json.dumps(result.structured_content))
 
-    for observed, expected_status, expected_findings in cases:
+    for observed, expected_status, expected_findings, references in cases:
+        write_model(
+            manifest_path,
+            manifest.model_copy(
+                update={
+                    "connector_inventory_review": ConnectorInventoryReview(
+                        basis=(
+                            "Synthetic fixture declares connector inventory coverage for "
+                            f"{', '.join(references)}."
+                        )
+                    ),
+                    "connector_reviews": tuple(
+                        ConnectorInterfaceReview(
+                            reference=reference,
+                            disposition="not_applicable",
+                            basis="Synthetic symbols are not board interfaces.",
+                        )
+                        for reference in references
+                    ),
+                }
+            ),
+        )
         netlist_path.write_text(peer_pin_netlist_xml(observed), encoding="utf-8")
         write_model(
             summary_path,
@@ -143,7 +160,18 @@ def test_named_return_peer_divergence_matches_cli_and_mcp(tmp_path: Path) -> Non
         mcp_report = asyncio.run(inspect_mcp())
 
         assert semantic_design_lint_report(cli_report) == semantic_design_lint_report(mcp_report)
-        assert cli_report.status == expected_status
+        assert cli_report.status == expected_status, tuple(
+            (item.rule_id, item.disposition) for item in cli_report.findings
+        ) + (
+            cli_report.issues,
+            cli_report.next_actions,
+            None
+            if cli_report.connector_coverage is None
+            else tuple(
+                (entry.reference, entry.status, entry.issues)
+                for entry in cli_report.connector_coverage.entries
+            ),
+        )
         assert sum(item.rule_id == RULE_ID for item in cli_report.findings) == expected_findings
         coverage = cli_report.connector_peer_pin_coverage
         assert coverage is not None

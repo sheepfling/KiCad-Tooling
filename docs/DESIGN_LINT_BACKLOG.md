@@ -757,6 +757,15 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-478 local native baseline passed (2026-12-14) — Check named return
+  splits across three connector peers:** The existing default-off
+  `connector.footprint_named_return_assignment_divergence` rule now has an
+  exact three-peer native fault/control pair. J1, J2, and J3 use distinct
+  passive `GND` return nets in the fault while pin 2 provides a shared anchor;
+  the control joins all three returns. The parity fixture now declares
+  not-applicable connector reviews for exactly the references present in each
+  two- or three-peer input, so stale inventory does not obscure the rule result.
+  No connection requirement is inferred.
 - **LINT-477 local native baseline passed (2026-12-14) — Check named
   power-input opens across three connector peers:** The existing default-off
   `connector.footprint_named_power_input_open_outlier_unanchored` rule now has
@@ -25705,6 +25714,49 @@ acceptance threads while new lint features proceed:
   Actions run `49239664947`. Scope resolution, the scoped lint gate, and
   installed-wheel acceptance against the separate public project checkout
   passed; package and preview jobs were skipped under prerelease policy.
+
+#### LINT-478 — Check named return splits across three connector peers
+
+- **Priority and status:** P1 native regression extension for the existing
+  default-off `connector.footprint_named_return_assignment_divergence` review
+  clue. The rule predicate and default policy are unchanged.
+- **Coverage gap:** The rule had two-peer native and CLI/MCP fault/control
+  cases plus a synthetic three-peer case. It had not verified three distinct
+  return nets across three connector instances through the exact native export
+  lane.
+- **Fault and control:** Three synthetic connectors share exact value,
+  footprint, complete pin inventory, and passive `GND` pin metadata while
+  retaining distinct native symbols. The fault puts J1.1, J2.1, and J3.1 on
+  three separate named return nets; their pin-2 contacts share a common
+  anchor. The control places all three return pins on one net with the same
+  anchor. The native verifier checks exact source-bound assignments and
+  coverage counts. The parity fixture updates its not-applicable inventory to
+  match each two- or three-peer case, avoiding a stale J3 review in two-peer
+  controls.
+- **Policy and limits:** The rule remains opt-in. Similar connector metadata,
+  passive `GND` functions, and net names do not establish a required bond;
+  isolation may be intentional. The heuristic does not infer a connection or
+  establish PCB copper continuity.
+- **Focused selection:** Run
+  `tests/test_connector_footprint_named_return_divergence.py`,
+  `tests/test_connector_footprint_named_return_divergence_parity.py`, and
+  `tests/test_connector_footprint_named_return_divergence_native_fixture_lane.py`
+  with `design_lint`, `connector_lint`, `interface_lint`, and
+  `design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")`.
+  The native selection additionally uses `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **Local verification (2026-12-14):** The focused synthetic and connector
+  fixture registry selection passed **8 tests**, and CLI/MCP parity passed **1
+  test** across the two- and three-peer fault/control cases. Rule-scoped
+  package acceptance passed **60 tests**, with 8,716 unrelated tests
+  deselected; it enabled the exact native fixture, which passed both pinned
+  KiCad 10.0.0 and 10.0.5 cases while repeating fault and control exports.
+  Ruff, Alphus module-role and utility-duplication profiles, Rumdl, mdrepo,
+  host and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel, and installed-
+  wheel inventory, surface, verification, relocated-checkout, and playtest
+  acceptance against the separate public KiCAD-Test checkout all passed.
+  Only tooling-owned synthetic schematics were used. Hosted acceptance is
+  pending.
 
 ## Completion and release gate
 
