@@ -25701,7 +25701,10 @@ acceptance threads while new lint features proceed:
   Pyright, wheel/sdist/rebuilt-wheel checks, and installed-wheel inventory,
   surface, verification, relocation, and playtest against the separate public
   KiCAD-Test checkout. Only tooling-owned synthetic schematics were used.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1326` in GitHub
+  Actions run `49239664947`. Scope resolution, the scoped lint gate, and
+  installed-wheel acceptance against the separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
