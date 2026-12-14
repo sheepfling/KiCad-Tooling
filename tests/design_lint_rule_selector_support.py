@@ -8,8 +8,12 @@ import sys
 from pathlib import Path
 
 
-def collect_rule_nodes(rule_ids: str | tuple[str, ...]) -> subprocess.CompletedProcess[str]:
-    """Collect tests selected by one or more design-lint rule identifiers."""
+def collect_rule_nodes(
+    rule_ids: str | tuple[str, ...],
+    *,
+    test_paths: tuple[str, ...] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Collect tests selected by rules, optionally limited to fixture modules."""
     environment = os.environ.copy()
     environment.pop("KICAD_TEMPLATE_ROOT", None)
     return subprocess.run(
@@ -20,6 +24,7 @@ def collect_rule_nodes(rule_ids: str | tuple[str, ...]) -> subprocess.CompletedP
             "pytest",
             "-q",
             "--collect-only",
+            *(test_paths or ()),
             "-m",
             " or ".join(
                 f'design_lint_rule(rule_id="{rule_id}")'

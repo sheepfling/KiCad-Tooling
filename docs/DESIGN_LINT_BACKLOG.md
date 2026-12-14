@@ -25901,7 +25901,12 @@ acceptance threads while new lint features proceed:
   passed. The rule-scoped package acceptance also passed: docs/format checks,
   scoped pytest including native fixtures, Linux and Windows Pyright, wheel and
   source builds, isolated wheel installation, and installed CLI version check.
-- **Hosted acceptance:** Pending.
+- **Hosted acceptance:** v0.5.3rc1330 ran 71 tests successfully but failed in
+  an existing RS-485 selector integrity test when its nested full-repository
+  collection exceeded 30 seconds. That probe now collects only the RS-485
+  fault/control, parity, and native fixture modules plus its power-path
+  exclusion sentinel; the focused selector test passes locally. Replacement
+  hosted acceptance is pending.
 
 ## Completion and release gate
 

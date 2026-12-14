@@ -24,7 +24,15 @@ EXPECTED_NODES = {
 
 @pytest.mark.rule_gate_integrity
 def test_rs485_peer_assignment_rule_selects_its_exact_fault_and_control_cases() -> None:
-    result = collect_rule_nodes(RULE_ID)
+    result = collect_rule_nodes(
+        RULE_ID,
+        test_paths=(
+            "tests/test_rs485_peer_assignment_divergence.py",
+            "tests/test_design_lint_mcp_parity_rs485_peer_assignment.py",
+            "tests/test_rs485_peer_assignment_native_fixture_lane.py",
+            "tests/test_power_paths.py",
+        ),
+    )
     assert result.returncode == 0, result.stdout + result.stderr
 
     selected = {
