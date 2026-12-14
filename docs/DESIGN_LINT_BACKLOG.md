@@ -771,6 +771,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-497 local native acceptance passed — Cover four connector peers with
+  two split return pins:** The existing default-off
+  `connector.footprint_named_return_assignment_divergence` predicate had
+  native coverage for up to three peers with one named return pin. Two new
+  tooling-owned schematics use four peer instances, two `GND` pins (7 and 9),
+  and two distinct but otherwise matching embedded symbol aliases. The fault
+  produces one review candidate per pin; the common-return control stays quiet.
+  Pinned Docker exports passed on KiCad 10.0.0 and 10.0.5. This extends native
+  coverage for an existing heuristic; it does not add a common-ground
+  requirement or prove copper continuity.
 - **LINT-496 local and hosted acceptance passed — Carry named return-split
   review through project gates:** The existing
   default-off `connector.footprint_named_return_assignment_divergence` cue had
@@ -26691,6 +26701,39 @@ acceptance threads while new lint features proceed:
 - **Selection:** Set `KICAD_TEMPLATE_ROOT` to a separate public template
   checkout, then run the project-gate, synthetic/parity, and catalog-linked
   selections. The annotated tag declares
+  `Lint-Rule: connector.footprint_named_return_assignment_divergence` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+
+## LINT-497 — Cover four connector peers with two split return pins
+
+- **Priority and status:** P1 native fixture expansion for the existing
+  default-off `connector.footprint_named_return_assignment_divergence` rule.
+  The predicate and default policy are unchanged.
+- **Gap and change:** Its existing native source fixtures covered two and three
+  peers with one named return pin. Add a tooling-owned four-peer fault/control
+  pair with complete nine-pin inventories and two return-function pins, 7 and
+  9. The four peers use two distinct embedded symbol identities with identical
+  native values, footprints, pin inventories, and per-pin metadata.
+- **Expected behavior:** With review explicitly enabled, separately numbered
+  returns produce exactly two candidates, one for each pin number, retaining
+  the four exact assignments. A control puts all eight contacts on one net
+  and stays quiet for this rule. The default remains OFF because peer
+  resemblance does not prove a required bond.
+- **Evidence boundary:** Both files are synthetic source owned by this tooling
+  repository. Exact KiCad 10.0.0 and 10.0.5 Docker exports repeat and compare
+  normalized typed netlists before checking native symbols, values, footprints,
+  complete pin inventories, passive `GND` metadata, and lint findings. This
+  checks the native serialization path for the existing heuristic; it does
+  not demonstrate a real-board defect or establish PCB copper continuity.
+- **Local verification (2026-12-14):** The rule-selected source-hash test
+  passed; the focused digest-pinned Docker fault/control pair passed on both
+  KiCad versions. The scoped package acceptance and hosted tag run remain to be
+  recorded after this increment is tagged.
+- **Selection:** Run
+  `tests/test_connector_footprint_named_return_four_peer_native.py` with
+  `design_lint`, `connector_lint`, and the exact rule selector. Native cases
+  also require `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
   `Lint-Rule: connector.footprint_named_return_assignment_divergence` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
 

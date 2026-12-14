@@ -1804,13 +1804,15 @@
         "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_opt_in_review",
         "tests.test_verify_connector_named_return_divergence.test_named_return_split_is_visible_through_both_project_gates",
         "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
-        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable"
+    "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
+    "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_named_return_divergence.test_common_returns_and_ineligible_peer_splits_are_controls",
         "tests.test_verify_connector_named_return_divergence.test_common_return_control_is_quiet_while_coverage_stays_open",
         "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
-        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable"
+    "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
+    "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_footprint_named_return_divergence.test_named_return_split_evidence_is_stable_under_mapping_order"
