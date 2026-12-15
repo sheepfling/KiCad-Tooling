@@ -27143,7 +27143,8 @@ acceptance threads while new lint features proceed:
 - **Hosted acceptance (2026-12-15):** The tagged gate passed on
   `v0.5.3rc1365` in GitHub Actions run `49519195868`, including the scoped
   unit tests and installed-wheel checks against the separate external project
-  checkout. Preview and package jobs were skipped by the prerelease policy.
+  checkout. The standalone preview-portability and full package-matrix jobs
+  were skipped by the prerelease policy.
 - **No proprietary sources:** The boards and settings are tooling-owned
   synthetic fixtures; no product project or customer source is used.
 
