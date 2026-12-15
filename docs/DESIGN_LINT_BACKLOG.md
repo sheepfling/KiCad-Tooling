@@ -786,8 +786,8 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-523 local acceptance passed (2026-12-15) — Carry anchored all-open
-  generic power-input peer review through project gates.** The existing
+- **LINT-523 local and hosted acceptance passed (2026-12-15) — Carry anchored
+  all-open generic power-input peer review through project gates.** The existing
   `connector.generic_peer_power_input_all_open` rule remains OFF by default; a
   new synthetic evidence path proves a project REVIEW override reaches both
   `verify` and `check_all`, a fully assigned control stays quiet, and BLOCK/OFF/
@@ -797,7 +797,10 @@ standalone parity work when it closes a demonstrated feature regression.
   `rule_gate_integrity` selector passed **110 tests** with **9,526 deselected**,
   including exact KiCad 10.0.0 and 10.0.5 native fixtures. This closes opt-in
   gate coverage only; because every target contact is open and intent is
-  unknown, the rule stays OFF by default. Tagged hosted acceptance is pending.
+  unknown, the rule stays OFF by default. Tagged run #1862 on `v0.5.3rc1386`
+  passed the unit gate, Pyright and Windows type checks, wheel/sdist builds,
+  installed-package checks, and external and adapted public-template
+  verification. Package and preview jobs were skipped under prerelease policy.
 - **LINT-522 local and hosted acceptance passed (2026-12-15) — Default-review
   anchored generic power-input peer opens.** The existing
   `connector.generic_peer_power_input_open_outlier` predicate now defaults to
@@ -28235,7 +28238,10 @@ acceptance threads while new lint features proceed:
   fixture, selector, marker, and architecture checks passed 126; Ruff, Rumdl,
   and `git diff --check` passed. The Docker rule and `rule_gate_integrity`
   selector passed 110 tests with 9,526 deselected, including exact KiCad
-  10.0.0 and 10.0.5 native fixtures. Tagged hosted acceptance is pending.
+  10.0.0 and 10.0.5 native fixtures. Tagged run #1862 on `v0.5.3rc1386`
+  passed the unit gate, Pyright and Windows type checks, wheel/sdist builds,
+  installed-package checks, and external and adapted public-template
+  verification. Package and preview jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_power_input_all_open")`
   with `design_lint`, `connector_lint`, and `power_lint`. The native fixture
