@@ -783,14 +783,18 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-512 local acceptance passed; hosted acceptance pending — Compare a
+- **LINT-512 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-height minimum with KiCad's explicit
   project setting.** Digest-pinned KiCad 10.0.0 and 10.0.5 confirm that a
   0.4 mm floor reports the synthetic 0.3 mm text object; the exact 0.3 mm
   boundary and lower 0.2 mm floor do not. An absent setting also reports the
   native `text_height` diagnostic, but this check marks it not explicit and
   does not infer a numeric default. The fixture emits an unrelated
-  `text_thickness` diagnostic, isolated from the native assertion.
+  `text_thickness` diagnostic, isolated from the native assertion. Annotated
+  tag `v0.5.3rc1373` passed GitHub Actions run #1849 (`49576690955`): tag-scope
+  resolution, the scoped lint gate, and installed-wheel verification against
+  a separate public project checkout passed. Package and preview jobs were
+  skipped by prerelease policy.
 - **LINT-511 local and hosted acceptance passed (2026-12-15) — Compare
   authored solder-mask web minimum with the board setting:** The focused gate
   passed **25 tests** with 4 deselected; all **331 active rules** passed
@@ -27565,7 +27569,7 @@ acceptance threads while new lint features proceed:
 - **Status:** Implemented as
   `pcb.silkscreen_text_height_minimum_underconfigured`; synthetic predicate
   tests and digest-pinned native probes cover KiCad 10.0.0 and 10.0.5.
-  Hosted acceptance is pending.
+  Hosted acceptance passed on annotated tag `v0.5.3rc1373`.
 - **Coverage gap:** KiCad can accept a board-wide minimum text-height floor
   lower than an independently reviewed manufacturer or application
   requirement. ERC and connectivity checks do not establish that constraint.
@@ -27606,6 +27610,11 @@ acceptance threads while new lint features proceed:
   required native fixture. Targeted Pyright, repository-wide Ruff check and
   format, Rumdl, `mdrepo`, `git diff --check`, and the changed-file sensitive
   name scan passed.
+- **Hosted acceptance (2026-12-15):** Annotated tag `v0.5.3rc1373` passed
+  GitHub Actions run #1849 (`49576690955`). Tag-scope resolution, the scoped
+  lint gate, and installed-wheel verification against the separate public
+  project checkout passed. Package and preview jobs were skipped by
+  prerelease policy.
 
 ## Completion and release gate
 
