@@ -19,14 +19,14 @@ pytestmark = [
 ]
 
 
-def test_unanchored_named_power_output_open_is_opt_in_review_candidate() -> None:
+def test_unanchored_named_power_output_open_is_reviewed_by_default() -> None:
     source = unanchored_named_power_output_open_netlist()
     report = lint_report(source)
     finding = next(item for item in report.findings if item.rule_id == RULE_ID)
 
-    assert report.status == "PASS"
-    assert finding.mode == "off"
-    assert finding.disposition == "RULE_OFF"
+    assert report.status == "REVIEW"
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
     assert finding.evidence["assignments"] == ("J1.1=BIAS_RAIL", "J2.1=<unassigned>")
     assert finding.evidence["common_anchor_pin_numbers"] == ()
     assert "no common-net anchor" in finding.message

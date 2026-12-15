@@ -138,6 +138,18 @@ POWER_RULE_NODE_CASES = (
         "tests/test_verify_connector_generic_power_output_open_outlier_unanchored.py::test_project_policy_controls_unanchored_peer_open_at_both_gates[catalog-default-off-verify]",
     ),
     (
+        "connector.footprint_named_power_output_open_outlier_unanchored",
+        "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py::test_named_power_output_open_is_visible_by_default_at_both_gates[verify]",
+    ),
+    (
+        "connector.footprint_named_power_output_open_outlier_unanchored",
+        "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py::test_common_named_power_output_assignment_is_quiet_at_both_gates[verify]",
+    ),
+    (
+        "connector.footprint_named_power_output_open_outlier_unanchored",
+        "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py::test_project_policy_controls_named_power_output_open_at_both_gates[exact-ignore-verify]",
+    ),
+    (
         "net.numbered_power_rails",
         "tests/test_design_lint_numbered_power_rails.py::test_numbered_negative_voltage_rail_names_need_review",
     ),

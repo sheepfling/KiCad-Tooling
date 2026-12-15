@@ -1703,7 +1703,7 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
 ### Review unanchored named power outputs left open across connector peers
 
 `connector.footprint_named_power_output_open_outlier_unanchored` adds the
-parallel opt-in prompt for an explicit non-generic native `power_out` contact
+parallel REVIEW prompt for an explicit non-generic native `power_out` contact
 assigned to one exact net on some matching fitted connector aliases and left
 open on another, with no common exact-net anchor in the compared peer scope.
 It requires complete identical pin inventories and matching nonempty native
@@ -1713,8 +1713,8 @@ provides a common-net anchor.
 
 This is a heuristic review cue, not a connection requirement. Similarity does
 not establish shared power intent, required connections, or PCB copper
-continuity. The rule defaults to `off`; projects may select `review`, `block`,
-or `off` and may ignore an exact source-bound finding. Generic functions,
+continuity. The rule defaults to `review`; projects may select `block` or
+`off` and may ignore an exact source-bound finding. Generic functions,
 recognized supply and return names, all-open groups, ambiguous or split target
 assignments, incomplete evidence, DNP parts, and `PART_ID`-bearing parts are
 excluded. See the [synthetic fixture README][lint-463-fixture].
@@ -1724,6 +1724,7 @@ Select the focused synthetic, parity, and exact-version Docker checks with:
 ```sh
 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_power_output_unanchored_open.py \
+  tests/test_verify_connector_footprint_named_power_output_unanchored_open.py \
   tests/test_connector_footprint_named_power_output_unanchored_open_parity.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")'
 

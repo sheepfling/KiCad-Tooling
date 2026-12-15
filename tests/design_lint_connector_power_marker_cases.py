@@ -88,4 +88,8 @@ CONNECTOR_POWER_OPEN_OUTLIER_MARKER_CASES = (
         "test_design_lint_determinism_connector_generic_power_output_open_outlier.py",
         {"design_lint", "connector_lint", "power_lint", "slow"},
     ),
+    (
+        "test_verify_connector_footprint_named_power_output_unanchored_open.py",
+        {"template_checkout", "design_lint", "connector_lint", "power_lint"},
+    ),
 )

@@ -18,7 +18,15 @@ def test_rule_selector_collects_only_its_power_output_open_regressions() -> None
     expected = {
         (
             "tests/test_connector_footprint_named_power_output_unanchored_open.py::"
-            "test_unanchored_named_power_output_open_is_opt_in_review_candidate"
+            "test_unanchored_named_power_output_open_is_reviewed_by_default"
+        ),
+        (
+            "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py::"
+            "test_named_power_output_open_is_visible_by_default_at_both_gates[verify]"
+        ),
+        (
+            "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py::"
+            "test_common_named_power_output_assignment_is_quiet_at_both_gates[verify]"
         ),
         (
             "tests/test_connector_footprint_named_power_output_unanchored_open.py::"
@@ -47,6 +55,7 @@ def test_rule_selector_collects_only_its_power_output_open_regressions() -> None
     }
     allowed_modules = {
         "tests/test_connector_footprint_named_power_output_unanchored_open.py",
+        "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py",
         "tests/test_connector_footprint_named_power_output_unanchored_open_parity.py",
         "tests/test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py",
     }

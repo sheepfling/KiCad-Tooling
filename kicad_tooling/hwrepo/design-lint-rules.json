@@ -1312,7 +1312,7 @@
       "title": "Named power-output pin is open across connector peers without a common anchor",
       "status": "active",
       "maturity": "synthetic_validated",
-      "default_mode": "off",
+      "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
       "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. An explicit, non-generic native power_out contact with a function not already classified as supply or return is a REVIEW candidate when at least one peer has one exact net assignment, at least one peer is unassigned, all assigned peers use the same exact net, and no pin in that peer scope has one exact common-net assignment.",
@@ -1327,12 +1327,14 @@
         "DNP and PART_ID-bearing components are excluded. Automatic connector discovery is bounded to J/P/X/CN references, standard Connector libraries, and exact project-reviewed interface references."
       ],
       "fault_fixtures": [
-        "tests.test_connector_footprint_named_power_output_unanchored_open.test_unanchored_named_power_output_open_is_opt_in_review_candidate",
+        "tests.test_connector_footprint_named_power_output_unanchored_open.test_unanchored_named_power_output_open_is_reviewed_by_default",
+        "tests.test_verify_connector_footprint_named_power_output_unanchored_open.test_named_power_output_open_is_visible_by_default_at_both_gates",
         "tests.test_connector_footprint_named_power_output_unanchored_open_parity.test_unanchored_named_power_output_open_matches_cli_and_mcp",
         "tests.test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.test_native_unanchored_named_power_output_open_fault_control_repeatably"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_named_power_output_unanchored_open.test_anchored_or_ineligible_power_output_opens_are_controls",
+        "tests.test_verify_connector_footprint_named_power_output_unanchored_open.test_common_named_power_output_assignment_is_quiet_at_both_gates",
         "tests.test_connector_footprint_named_power_output_unanchored_open_parity.test_unanchored_named_power_output_open_matches_cli_and_mcp",
         "tests.test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.test_native_unanchored_named_power_output_open_fault_control_repeatably"
       ],

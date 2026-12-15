@@ -65,6 +65,7 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_connector_footprint_named_power_input_unanchored_open_parity.py",
         "tests/test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.py",
         "tests/test_connector_footprint_named_power_output_unanchored_open.py",
+        "tests/test_verify_connector_footprint_named_power_output_unanchored_open.py",
         "tests/test_connector_footprint_named_power_output_unanchored_open_parity.py",
         "tests/test_connector_footprint_named_power_output_unanchored_open_native_fixture_lane.py",
         "tests/test_connector_footprint_named_power_output_all_open.py",

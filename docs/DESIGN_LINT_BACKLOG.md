@@ -786,6 +786,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-520 local acceptance passed (2026-12-15) — Default-review
+  unanchored named power-output peer opens.** The existing
+  `connector.footprint_named_power_output_open_outlier_unanchored` predicate
+  now defaults to REVIEW. Synthetic project tests show the finding through
+  both `verify` and `check_all`, keep a common-net assignment quiet, and
+  exercise project BLOCK/OFF and exact-fingerprint ignore decisions. The
+  focused behavior/catalog slice passed **14 tests**; the rule-selector
+  architecture slice passed **8**; marker and catalog-reachability checks
+  passed **344**; the catalog fixture suite passed **17**. The Docker rule and
+  gate-integrity selector passed **102 tests** with **9,499 deselected**,
+  including repeated native fixtures under KiCad 10.0.0 and 10.0.5. Ruff passed
+  for the changed Python files. This is a default-visibility change to a
+  heuristic REVIEW cue, not confirmation that similar connectors must share
+  power or that their pads are continuous.
 - **LINT-519 local and hosted acceptance passed (2026-12-15) — Carry partial
   generic power-input peer review through both gates.**
   The existing default-off heuristic and predicate remain unchanged. Synthetic
@@ -25378,7 +25392,7 @@ acceptance threads while new lint features proceed:
 #### LINT-463 — Review unanchored named power-output opens across connector aliases
 
 - **Rule:** Add `connector.footprint_named_power_output_open_outlier_unanchored`
-  as an opt-in candidate for an explicit native `power_out` contact assigned
+  for an explicit native `power_out` contact assigned
   to one exact net on some fitted connector aliases and open on others, when
   no pin in the compared peer scope provides a common-net anchor.
 - **Scope:** Require distinct native symbols, exact nonempty matching value
@@ -25387,11 +25401,12 @@ acceptance threads while new lint features proceed:
   source-matched peer scope when available. Generic functions, recognized
   supplies/returns, all-open groups, ambiguous assignments, split assigned
   target nets, and incomplete peer evidence remain outside the rule.
-- **Policy:** Default off. Connector similarity cannot establish shared
-  power intent or that an open contact must connect. A common-net anchor
-  remains with the existing anchored named-power-output rule. Findings are
-  configurable as REVIEW, BLOCK, or OFF and support exact-fingerprint ignores.
-  No board copper continuity is inferred.
+- **Policy:** The rule initially defaulted off. LINT-520 promotes its default
+  to REVIEW so this mismatch appears in routine reports. Connector similarity
+  cannot establish shared power intent or that an open contact must connect.
+  A common-net anchor remains with the existing anchored named-power-output
+  rule. Findings remain configurable as REVIEW, BLOCK, or OFF and support
+  exact-fingerprint ignores. No board copper continuity is inferred.
 - **Fault and controls:** Tooling-owned synthetic netlist and native schematic
   fault/control cases cover an assigned `BIAS_OUT` `power_out` contact on one
   peer, the corresponding open contact on another, and distinct assignments
@@ -28024,6 +28039,42 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** The project contains only minimal tooling-owned
   synthetic netlists and schematics. No customer board or project expectation
   is included.
+
+## LINT-520 — Default-review unanchored named power-output peer opens
+
+- **Priority and status:** P2 review-visibility improvement for the existing
+  `connector.footprint_named_power_output_open_outlier_unanchored` rule. Its
+  deterministic predicate is unchanged; the catalog default changes from
+  OFF to REVIEW.
+- **Coverage gap:** The rule already recognized one explicit, non-generic
+  native `power_out` contact assigned to one exact net on a fitted connector
+  peer while the corresponding contact was open on a metadata-matched peer,
+  with no common-net anchor. Because its default was OFF, ordinary reports
+  hid this contextual cue unless a project enabled it.
+- **Change:** Promote the existing candidate to default REVIEW. Add synthetic
+  `verify` and `check_all` fault/control coverage, verify that an all-assigned
+  common-net peer case stays quiet, and exercise project BLOCK/OFF and
+  exact-fingerprint ignore decisions at both gates. Catalog reachability,
+  focused power selection, and marker registries include the gate tests.
+- **Interpretation and limits:** Similarity does not establish that the
+  contacts share an intended power domain or that an open contact is a defect.
+  The finding is a review prompt; a project may choose BLOCK, OFF, or ignore
+  the exact source-bound fingerprint. Optional outputs and intentional
+  isolation can be valid. No PCB copper continuity is inferred, and the
+  change adds no new predicate or independent physical confirmation.
+- **Verification:** On 2026-12-15, the focused behavior/catalog slice passed
+  14 tests; the rule-selector architecture slice passed 8; marker and
+  catalog-reachability checks passed 344; and the catalog fixture suite
+  passed 17. The Docker rule and `rule_gate_integrity` selector passed 102
+  tests with 9,499 deselected, including exact KiCad 10.0.0 and 10.0.5 native
+  fixture runs. Ruff passed on changed Python files.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")`.
+  The native fixture lane requires
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** Tests use minimal tooling-owned synthetic
+  netlists and schematics. No customer project source or project-authored
+  expectation is included.
 
 ## Completion and release gate
 
