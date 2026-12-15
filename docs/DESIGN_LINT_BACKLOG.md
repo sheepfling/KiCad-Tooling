@@ -786,6 +786,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-528 local gate acceptance passed (2026-12-15) — Carry mixed-open
+  generic component peer review through project gates.** The existing
+  `component.generic_peer_pin_mixed_open` heuristic remains OFF by default.
+  Project-gate regressions cover `verify` and `check_all`, source-bound
+  synthetic peer evidence, connected and ineligible controls, and REVIEW,
+  BLOCK, OFF, and exact-fingerprint ignore dispositions. The 20 mixed-open
+  project-gate cases passed; together with the paired all-open gate regressions,
+  the shared slice contains 36 passing cases. The focused rule plus `rule_gate_integrity` selector
+  passed **143 tests** with **9,583 deselected**, including the exact native
+  Docker fault/control fixture on KiCad 10.0.0 and 10.0.5. Hosted tagged
+  acceptance is pending; no heuristic predicate or default changed.
 - **LINT-526 local gate acceptance passed (2026-12-15) — Carry unanchored
   generic all-open peer review through `verify` and `check_all`.** The existing
   `connector.generic_peer_pin_all_open_unanchored` heuristic remains OFF by
@@ -28459,6 +28470,41 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
 - **No proprietary sources:** Tests use tooling-owned synthetic netlists and
   the separate public template checkout.
+
+## LINT-528 — Carry generic component mixed-open peer review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing
+  default-OFF `component.generic_peer_pin_mixed_open` heuristic. No predicate
+  or default-policy changes.
+- **Coverage gap:** The rule already had deterministic synthetic coverage,
+  CLI/MCP parity, hash-seed stability, and exact-version native fixtures, but
+  no regression proving that project-authored policy reaches both `verify`
+  and `check_all`.
+- **Change:** Add source-bound synthetic project-gate checks for catalog-default
+  OFF, explicit REVIEW, connected and ineligible peer groups, project BLOCK/OFF,
+  and exact-fingerprint ignore. Verify expected peer and anchor evidence and
+  bind the report to the generated netlist digest. Register fault/control
+  references in the rule catalog and keep the project gate, native tag
+  selection, and architecture selector visible in the component lint slice.
+- **Interpretation and limits:** Matching component peers, assigned-peer
+  consensus, and a shared anchor are review context only. They do not establish
+  that a pin must connect or identify its intended net. The heuristic remains
+  OFF by default. Use reviewed project-authored connectivity requirements to
+  state required connections. Schematic evidence does not establish PCB copper
+  continuity or off-board wiring.
+- **Verification:** The mixed-open project-gate suite passed **20 tests**.
+  Together with the paired all-open gate regressions, the shared focused slice
+  passed **36 tests**. The rule plus `rule_gate_integrity` selector passed
+  **143 tests** with **9,583 deselected**. The exact native fault/control fixture passed in the
+  digest-pinned KiCad 10.0.0 and 10.0.5 Docker lanes. Hosted tagged acceptance
+  is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.generic_peer_pin_mixed_open")` with
+  `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the public
+  KiCad-Test checkout for project-gate regressions. The native fixture uses
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
+- **No proprietary sources:** Regressions use tooling-owned synthetic
+  netlists and the separate public template checkout.
 
 ## Completion and release gate
 
