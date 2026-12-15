@@ -24,12 +24,17 @@ from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
+from kicad_tooling.hwrepo.pcb_solder_mask_web_minimum_review import (
+    solder_mask_web_minimum_candidates,
+)
 from kicad_tooling.hwrepo.pcb_track_width_minimum_review import track_width_minimum_candidates
 from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthMinimumMap
 from kicad_tooling.hwrepo.pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from kicad_tooling.hwrepo.pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from kicad_tooling.hwrepo.pcb_via_diameter_models import PcbViaDiameterMinimumMap
 from kicad_tooling.hwrepo.pcb_via_diameter_review import via_diameter_minimum_candidates
+from tests.pcb_board_settings_support import synthetic_pcb_board_settings_project
 from tests.pcb_drill_minimum_support import synthetic_pcb_settings_project
 
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
@@ -124,4 +129,20 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             emitted.update(
                 item.rule_id for item in scan(project_root, config, policy, source_hashes)
             )
+    with TemporaryDirectory(prefix="design-lint-pcb-drc-board-minimums-") as temporary:
+        board = FIXTURE_ROOT / "pcb-solder-mask-web-minimum" / "underconfigured.kicad_pcb"
+        root, _project, _source, config, source_hashes = synthetic_pcb_board_settings_project(
+            Path(temporary),
+            board.read_text(encoding="utf-8"),
+        )
+        policy = DesignLintPolicy(
+            pcb_solder_mask_web_minimum_map=PcbSolderMaskWebMinimumMap(
+                basis="Synthetic reviewed solder-mask web capability",
+                minimum_solder_mask_web_width_nm=400_000,
+            )
+        )
+        emitted.update(
+            item.rule_id
+            for item in solder_mask_web_minimum_candidates(root, config, policy, source_hashes)
+        )
     return emitted

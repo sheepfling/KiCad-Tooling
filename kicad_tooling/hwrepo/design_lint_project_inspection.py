@@ -78,6 +78,7 @@ from .pcb_dru_rule_review import (
 )
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from .pcb_solder_mask_web_minimum_review import solder_mask_web_minimum_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
@@ -176,6 +177,7 @@ def inspect_design_lint_request(
             *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
+            *solder_mask_web_minimum_candidates(root, config, policy, coach.source_hashes),
             *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *microvia_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *track_width_minimum_candidates(root, config, policy, coach.source_hashes),

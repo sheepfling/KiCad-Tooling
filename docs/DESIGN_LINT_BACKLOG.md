@@ -27491,6 +27491,51 @@ acceptance threads while new lint features proceed:
   project checkout passed. Package and preview jobs were skipped by prerelease
   policy.
 
+## LINT-511 — Compare authored solder-mask web minimum with the board setting
+
+- **Status:** Implemented as
+  `pcb.solder_mask_web_minimum_underconfigured`; focused synthetic and exact
+  native checks passed locally. It adds an opt-in, source-bound `REVIEW` check
+  and does not infer a universal solder-mask requirement.
+- **Coverage gap:** KiCad's board-level `setup/solder_mask_min_width` can be
+  lower than a reviewed fabricator's minimum viable solder-mask web. ERC and a
+  clean netlist do not establish that manufacturing requirement.
+- **Predicate and policy:** An authoritative PCB project may declare
+  `design_lint.pcb_solder_mask_web_minimum_map.minimum_solder_mask_web_width_nm`
+  with its evidence basis. Compare it with the source-hashed `.kicad_pcb`
+  `setup/solder_mask_min_width`. KiCad 10.0.0 and 10.0.5 use an audited
+  0 nm default when the board node is absent. A missing or lower effective
+  setting yields one `REVIEW`; equal or stricter settings are quiet. The
+  existing block/off/exact-ignore policy applies.
+- **Exact-native evidence:** Tooling-owned synthetic boards contain separate-net
+  SMD pads with a 0.3 mm mask web. Digest-pinned KiCad 10.0.0 and 10.0.5 report
+  `solder_mask_bridge` when the board minimum is 0.4 mm, accept the exact
+  0.3 mm boundary, and remain quiet at 0.2 mm or with the setting absent.
+  Other DRC items do not determine the assertion. KiCad 10.0.6 and other
+  versions remain outside this rule's validated support set.
+- **Limits:** The rule checks the board-wide setting only; it does not select a
+  manufacturer limit, inspect per-pad mask expansion, resolve custom bridge
+  exceptions, run DRC, or verify the `solder_mask_bridge` severity. Native DRC
+  and DFM-severity review remain necessary. A finding is a configuration
+  mismatch, not an observed fabrication defect.
+- **Selection:** Use `tests/test_pcb_solder_mask_web_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_solder_mask_web_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.solder_mask_web_minimum_underconfigured")`.
+  The exact native lane is
+  `tests/test_pcb_solder_mask_web_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_SOLDER_MASK_WEB_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** Board and project inputs are tooling-owned
+  synthetic fixtures; no product-project source is used.
+- **Local acceptance (2026-12-15):** The focused selector passed **25 tests**
+  with 4 deselected, including source binding, missing/explicit values,
+  project policy and ignore behavior, CLI/MCP parity, architecture, tag
+  selection, and digest-pinned KiCad 10.0.0 and 10.0.5 Docker fixtures.
+  All **331 active rules** passed catalog fixture reachability, and the
+  architecture suite passed 16 tests. Targeted Pyright, repository-wide Ruff
+  check/format, Rumdl 0.2.79, `mdrepo`, and `git diff --check` passed.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

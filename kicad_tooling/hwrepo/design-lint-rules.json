@@ -14047,6 +14047,57 @@
       ]
     },
     {
+      "rule_id": "pcb.solder_mask_web_minimum_underconfigured",
+      "title": "Project-authored solder-mask web minimum below KiCad setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_solder_mask_web_minimum_review.py#solder_mask_web_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbSolderMaskWebMinimumMap and exact source-hashed KiCad 10.0 .kicad_pcb setup/solder_mask_min_width value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbSolderMaskWebMinimumMap, compare its minimum_solder_mask_web_width_nm with the effective KiCad board setup/solder_mask_min_width. An explicit board setting is used when present; otherwise use the audited 0 nm default for KiCad 10.0.0 and 10.0.5. Emit one REVIEW candidate only when the effective value is below the project-authored minimum. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 board-file setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not infer a universal solder-mask web width or select a limit from pad geometry, net names, or manufacturer capability.",
+        "The setting is read from the source-hashed .kicad_pcb setup node, where KiCad 10 stores the board value; legacy .kicad_pro values are not treated as authoritative.",
+        "The rule compares the board-wide minimum only. It does not inspect per-pad solder-mask overrides, custom solder_mask_bridge exceptions, actual fabricated mask, or every aperture pair.",
+        "It compares board settings and does not run DRC or verify that solder_mask_bridge remains at Error; native DRC and the separate DFM severity review remain necessary.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_solder_mask_web_minimum.test_underconfigured_solder_mask_web_is_bound_to_board_source",
+        "tests.test_pcb_solder_mask_web_minimum.test_absent_board_setting_uses_audited_zero_default",
+        "tests.test_pcb_solder_mask_web_minimum.test_unhashed_or_stale_board_source_is_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_solder_mask_web_minimum.test_authored_solder_mask_web_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_solder_mask_web_minimum_native.test_native_drc_enforces_solder_mask_web_floor_and_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_solder_mask_web_minimum.test_matching_or_stricter_solder_mask_floor_is_quiet",
+        "tests.test_pcb_solder_mask_web_minimum.test_missing_requirement_is_not_applicable",
+        "tests.test_pcb_solder_mask_web_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_solder_mask_web_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_solder_mask_web_minimum_native.test_native_drc_enforces_solder_mask_web_floor_and_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_solder_mask_web_minimum.test_repeated_scan_is_deterministic_for_identical_hashed_sources"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_SOLDER_MASK_WEB_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_solder_mask_web_minimum_models.py#PcbSolderMaskWebMinimumMap",
+        "kicad_tooling/hwrepo/pcb_solder_mask_web_minimum_review.py#solder_mask_web_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_board_settings.py#configured_minimum_solder_mask_sliver_nm",
+        "kicad_tooling/hwrepo/pcb_drc_board_settings.py#source_bound_pcb_board_settings",
+        "kicad_tooling/hwrepo/pcb_drc_measurements.py#distance_nanometers",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.via_diameter_minimum_underconfigured",
       "title": "Project-authored via-diameter minimum below KiCad DRC setting needs review",
       "theme": "pcb",

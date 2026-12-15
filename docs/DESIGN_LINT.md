@@ -5936,6 +5936,61 @@ The exact-native lane adds
 and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_COPPER_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
 
+## Review an underconfigured project-authored solder-mask web minimum
+
+`pcb.solder_mask_web_minimum_underconfigured` applies when an authoritative
+PCB project declares `design_lint.pcb_solder_mask_web_minimum_map`. The map
+records an independently reviewed minimum solder-mask web width in integer
+nanometers and its evidence basis. The lint compares it with the exact
+source-hashed `.kicad_pcb` setting at `setup/solder_mask_min_width`. For KiCad
+10.0.0 and 10.0.5, an absent setting means a 0 nm floor. A missing explicit
+setting or a value below the project minimum produces one `REVIEW`; equal or
+stricter settings are quiet. Projects can use the existing `block`, `off`, or
+exact-fingerprint ignore policy.
+
+For example, the project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_solder_mask_web_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabricator solder-mask capability record",
+      "minimum_solder_mask_web_width_nm": 400000
+    }
+  }
+}
+```
+
+KiCad's Board Setup describes this as the minimum distance between solder-mask openings; apertures
+below the setting may merge. The setting is stored in the board file in KiCad 10, so the rule does
+not use a legacy project JSON value. Digest-pinned native fixtures use two separate-net pads with a
+0.3 mm mask web. KiCad 10.0.0 and 10.0.5 report `solder_mask_bridge` at a 0.4 mm setting, accept the
+exact 0.3 mm boundary, and stay quiet at 0.2 mm or with the setting absent. See the
+[KiCad 10 solder-mask settings reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html) and
+[PCB file-format reference](https://dev-docs.kicad.org/en/file-formats/sexpr-pcb/).
+
+The rule checks the board-wide setting only. It does not select a fabrication
+limit, evaluate every pad's mask expansion, resolve custom bridge exceptions,
+run DRC, or verify the `solder_mask_bridge` severity. Native DRC and the
+separate DFM severity review remain necessary. Tooling-owned fixture hashes and
+scope are documented in
+[`tests/fixtures/design_lint/pcb-solder-mask-web-minimum/`](../tests/fixtures/design_lint/pcb-solder-mask-web-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_solder_mask_web_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_solder_mask_web_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.solder_mask_web_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_solder_mask_web_minimum_native.py`, the `native_kicad` and
+`slow` markers, and
+`KICAD_RUN_NATIVE_PCB_SOLDER_MASK_WEB_MINIMUM_FIXTURES=1`.
+
 ## Review downgraded signal-integrity DRC checks
 
 `pcb.signal_integrity_drc_check_downgraded` prompts when a KiCad 10.0.x PCB

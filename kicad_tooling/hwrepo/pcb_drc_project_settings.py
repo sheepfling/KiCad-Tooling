@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from .contracts import parse_model_text, repo_path
 from .evidence import digest
+from .pcb_drc_measurements import distance_nanometers
 from .project_models import ProjectConfig, ProjectKind
 from .source_state_models import SourceHashInventory
 
@@ -220,15 +220,7 @@ def _configured_minimum_measure_nm(
     value = getattr(rules, setting_name)
     if value is None:
         return None
-    try:
-        nanometers = Decimal(str(value)) * Decimal(1_000_000)
-    except InvalidOperation as exc:
-        raise ValueError(f"{description} is not a finite decimal") from exc
-    if not nanometers.is_finite() or nanometers < 0:
-        raise ValueError(f"{description} must be a non-negative finite value")
-    if nanometers != nanometers.to_integral_value():
-        raise ValueError(f"{description} exceeds integer-nanometer precision")
-    return int(nanometers)
+    return distance_nanometers(value, description)
 
 
 def configured_minimum_plated_hole_drill_nm(document: str) -> int | None:

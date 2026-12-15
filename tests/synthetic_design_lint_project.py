@@ -56,6 +56,7 @@ def synthetic_design_lint_project(
     image: str = _IMAGE,
     custom_rules_source: str | None = None,
     project_settings_source: str | None = None,
+    pcb_source: str | None = None,
 ) -> tuple[Path, Path]:
     """Create source-bound synthetic evidence, optionally including custom DRC rules."""
     root = base / "repository"
@@ -77,7 +78,9 @@ def synthetic_design_lint_project(
             else project_settings_source.encode("utf-8")
         ),
         source_paths[1]: b"synthetic schematic source\n",
-        source_paths[2]: b"synthetic PCB source\n",
+        source_paths[2]: (
+            b"synthetic PCB source\n" if pcb_source is None else pcb_source.encode("utf-8")
+        ),
     }
     if custom_rules_source is not None:
         rules_relative = f"kicad/{project_id}.kicad_dru"
