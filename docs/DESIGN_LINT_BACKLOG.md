@@ -796,9 +796,12 @@ standalone parity work when it closes a demonstrated feature regression.
   checkout. The focused rule slice passed **25 tests** with **2 native cases
   skipped**; catalog fixture, selector, marker, and architecture checks passed
   **110 tests**. The Docker native fixture passed **2 cases** on exact KiCad
-  10.0.0 and 10.0.5. Hosted tag acceptance is pending. This closes an
-  operational coverage gap; it does not change the predicate or claim that
-  unanchored similar contacts should connect.
+  10.0.0 and 10.0.5. Hosted tag `v0.5.3rc1389` passed in GitHub Actions run
+  **#1865**, including the focused prerelease gate and installed-wheel
+  verification against a separate public project checkout. Package and preview
+  jobs were skipped under prerelease policy. This closes an operational
+  coverage gap; it does not change the predicate or claim that unanchored
+  similar contacts should connect.
 - **LINT-525 local rule-gate acceptance passed (2026-12-15) — Carry generic
   peer all-open review through project gates, and keep peer context from
   duplicating pin prompts.** The existing
@@ -28400,7 +28403,10 @@ acceptance threads while new lint features proceed:
   tests** with **2 native cases skipped**; catalog fixture, selector, marker,
   and architecture checks passed **110 tests**. The Docker native fixture
   passed **2 cases** on digest-pinned KiCad 10.0.0 and 10.0.5. Hosted tagged
-  acceptance remains pending.
+  run **#1865** on `v0.5.3rc1389` passed scope resolution, focused prerelease
+  acceptance, and installed-wheel verification against a separate public
+  project checkout. Package and preview jobs were skipped under prerelease
+  policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")`
   with `design_lint` and `connector_lint`; set `KICAD_TEMPLATE_ROOT` for the
