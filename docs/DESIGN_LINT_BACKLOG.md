@@ -786,7 +786,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-521 local acceptance passed (2026-12-15) — Default-review anchored
+- **LINT-521 local and hosted acceptance passed (2026-12-15) — Default-review anchored
   generic power-output peer opens.** The existing
   `connector.generic_peer_power_output_open_outlier` predicate now defaults
   to REVIEW. It requires exact `PART_ID`, complete matching peer pin
@@ -799,7 +799,13 @@ standalone parity work when it closes a demonstrated feature regression.
   **106**; Ruff passed. The Docker selector passed **112 tests** with **9,500
   deselected**, including native fixtures for KiCad 10.0.0 and 10.0.5. This
   adds default visibility to a review cue; matching connectors and an anchor
-  do not prove the open contact is required or electrically connected.
+  do not prove the open contact is required or electrically connected. The
+  first tagged run (#1859) stopped at Ruff formatting for the new test file;
+  the formatter correction was published in `v0.5.3rc1384`. Hosted run #1860
+  passed the tagged acceptance, Pyright and Windows type checks, wheel/sdist
+  builds, and installed-package checks against separate and adapted public-
+  template checkouts. Package and preview jobs were skipped under prerelease
+  policy.
 - **LINT-520 local and hosted acceptance passed (2026-12-15) — Default-review
   unanchored named power-output peer opens.** The existing
   `connector.footprint_named_power_output_open_outlier_unanchored` predicate
@@ -28127,6 +28133,12 @@ acceptance threads while new lint features proceed:
   and marker checks passed 106; and Ruff passed for changed Python files. The
   Docker rule and `rule_gate_integrity` selector passed 112 tests with 9,500
   deselected, including exact KiCad 10.0.0 and 10.0.5 native fixture runs.
+  Hosted run #1859 initially stopped at Ruff formatting on the new project-gate
+  test. After applying Ruff's formatting, the focused 24-test slice passed
+  again. Tagged run #1860 on `v0.5.3rc1384` passed the scoped acceptance,
+  Pyright and Windows type checks, wheel/sdist builds, and installed-package
+  checks against separate and adapted public-template checkouts. Package and
+  preview jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier")`.
   The native fixture lane requires
