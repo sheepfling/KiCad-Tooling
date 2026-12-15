@@ -26797,8 +26797,16 @@ acceptance threads while new lint features proceed:
   lint and report tests passed, but the repository's 500-line module guard
   rejected the selector suite. Move the new selector assertions to the
   return-evidence architecture suite; the selector module is now 497 lines
-  and its module-size guard passes. Hosted acceptance is being retried under
-  the next scoped tag.
+  and its module-size guard passes. Focused selector, architecture, and module
+  size tests passed after the split.
+- **Hosted acceptance:** Passed on `v0.5.3rc1352` (GitHub Actions run
+  `49429141437`). Its rule-scoped run included the declared native fixture
+  switch and passed formatting, Ruff, both Alphus profiles, Rumdl, mdrepo,
+  focused pytest, Linux and Windows-targeted Pyright, wheel/sdist/rebuilt-wheel
+  checks, isolated installation, and the separate template checkout's
+  inventory, surface parity, portable verification, relocation, and playtest
+  rehearsals. Package publication and the preview matrix were skipped under
+  prerelease policy.
 - **Selection:** Run the synthetic, CLI/MCP parity, catalog/owner architecture,
   and native fixture suites with `design_lint`, `connector_lint`,
   `return_path_lint`, and the exact selector. Native exports additionally use
