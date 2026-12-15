@@ -28448,7 +28448,11 @@ acceptance threads while new lint features proceed:
   `v0.5.3rc1390` failed the module-size architecture check because adding the
   fixture-switch case grew the shared tag-selection catalog to 502 lines. Move
   that case into its own 49-line component rule test; the shared catalog is
-  back to 498 lines. Corrected hosted acceptance on `v0.5.3rc1391` is pending.
+  back to 498 lines. Corrected tagged run **#1867** on `v0.5.3rc1391` passed
+  scope resolution and the 155-second unit gate, including the pinned native
+  fixture. The wheel, sdist, and installed-wheel verification against a
+  separate public project checkout also passed. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.generic_peer_pin_all_open")` with
   `design_lint` and `component_lint`; its native fixture is
