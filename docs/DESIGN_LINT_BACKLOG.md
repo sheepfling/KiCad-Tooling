@@ -27065,10 +27065,13 @@ acceptance threads while new lint features proceed:
   tag-scope and native-fixture selector regressions passed **148 tests**.
   Host and Windows-targeted strict Pyright reported zero diagnostics. Ruff,
   formatting, changed-document Rumdl, repository mdrepo, tag-scope preflight,
-  and `git diff --check` passed. Full packaged rule-scoped acceptance and
-  hosted tagged acceptance remain pending. The first hosted attempt found five
-  MD060 alignment diagnostics in the synthetic fixture README; the table was
+  and `git diff --check` passed. The first hosted attempt found five MD060
+  alignment diagnostics in the synthetic fixture README; the table was
   formatted, and full-repository Rumdl subsequently passed on all 348 files.
+  Tagged hosted acceptance passed on `v0.5.3rc1363` (run `49464391668`): the
+  scoped unit gate, Linux and Windows Pyright, Rumdl, mdrepo, wheel and sdist
+  checks, installed-wheel identity checks, separate-project verification, and
+  adapted-checkout playtest all passed.
 - **No proprietary sources:** All fixture boards and settings are synthetic
   and tooling-owned; no product project source or customer fixture is used.
 
