@@ -786,8 +786,8 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-519 local acceptance passed (2026-12-15); hosted acceptance pending —
-  Carry the partial generic power-input peer cue through both project gates.**
+- **LINT-519 local and hosted acceptance passed (2026-12-15) — Carry partial
+  generic power-input peer review through both gates.**
   The existing default-off heuristic and predicate remain unchanged. Synthetic
   project tests now verify the cue through `verify` and `check_all`, a fully
   assigned common-net control, catalog default-off behavior, explicit
@@ -796,7 +796,9 @@ standalone parity work when it closes a demonstrated feature regression.
   deselected**, including exact-version native fixtures in KiCad 10.0.0 and
   10.0.5 Docker images. This closes policy propagation coverage; it does not
   add independent defect detection because the per-pin rule already reports
-  the open endpoint.
+  the open endpoint. Hosted run [#1857][lint-519-hosted-run] passed the tagged
+  selector, Pyright, wheel/sdist, and installed-wheel checks
+  against a separate public-template checkout.
 - **LINT-518 local and hosted acceptance passed (2026-12-15) — Surface split return
   domains across different connector identities by default.** The existing
   `connector.return_domains_across_interfaces` predicate found explicit,
@@ -28012,7 +28014,9 @@ acceptance threads while new lint features proceed:
 - **Verification:** The focused synthetic/catalog/architecture slice passed
   118 tests. The annotated rule selector passed 111 tests with 9,479
   deselected, including repeated native fault/control exports using the exact
-  KiCad 10.0.0 and 10.0.5 Docker images. Hosted acceptance is pending.
+  KiCad 10.0.0 and 10.0.5 Docker images. Hosted run [#1857][lint-519-hosted-run]
+  passed the tagged selector, Pyright, wheel/sdist, and installed-wheel checks
+  against a separate public-template checkout.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier_unanchored")`.
   The native fixture lane requires
@@ -28068,6 +28072,7 @@ quality, or first-article continuity.
 [lint-466-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-output-splits-across-connector-peers
 [lint-467-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-inputs-outside-voltage-specific-categories
 [lint-368-roundrect]: ../tests/fixtures/fabrication-copper-review/roundrect-pad/README.md
+[lint-519-hosted-run]: https://github.com/sheepfling/KiCad-Tooling/actions/runs/49630703342
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
