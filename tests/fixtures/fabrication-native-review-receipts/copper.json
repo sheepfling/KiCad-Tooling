@@ -14,7 +14,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -27,7 +27,7 @@
     ],
     "primitive_count": 1,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 1
   },
@@ -64,7 +64,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -90,7 +90,7 @@
     ],
     "primitive_count": 4,
     "region_count": 1,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 4
   },
@@ -116,7 +116,7 @@
     ],
     "primitive_count": 4,
     "region_count": 1,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 4
   },
@@ -129,7 +129,7 @@
     ],
     "primitive_count": 4,
     "region_count": 1,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 4
   },
@@ -149,7 +149,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -207,7 +207,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -226,7 +226,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -248,7 +248,7 @@
     ],
     "primitive_count": 2,
     "region_count": 1,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 2
   },
@@ -270,7 +270,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -283,7 +283,7 @@
     ],
     "primitive_count": 1,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 1
   },
@@ -299,7 +299,7 @@
     ],
     "primitive_count": 1,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 1
   },
@@ -315,7 +315,7 @@
     ],
     "primitive_count": 3,
     "region_count": 1,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "MATCHED",
     "terminal_count": 3
   },
@@ -348,7 +348,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -369,7 +369,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   },
@@ -388,7 +388,7 @@
     "layer_names": [],
     "primitive_count": 0,
     "region_count": 0,
-    "scope": "positive_x2_circular_primitives_and_single_contour_linear_regions",
+    "scope": "positive_x2_circular_primitives_and_linear_regions",
     "status": "REVIEW",
     "terminal_count": 0
   }

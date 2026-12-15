@@ -53,4 +53,4 @@ def fabrication_copper_scope(regions: Sequence[CopperRegion]) -> CopperGeometryS
         )
     if any(region.boundary_error2 for region in regions):
         return "positive_x2_circular_primitives_and_bounded_arc_regions"
-    return "positive_x2_circular_primitives_and_single_contour_linear_regions"
+    return "positive_x2_circular_primitives_and_linear_regions"

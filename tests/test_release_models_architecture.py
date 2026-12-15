@@ -161,7 +161,6 @@ def test_release_model_owners_are_small_and_have_closed_dependencies() -> None:
         "release_fabrication_copper_region_arcs",
         "release_fabrication_copper_region_capture",
         "release_fabrication_copper_aperture_macros",
-        "release_ipcd356",
     }
     assert _owner_imports(copper_apertures_path) == {
         "collections.abc",

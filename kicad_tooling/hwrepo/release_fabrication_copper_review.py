@@ -22,7 +22,6 @@ from .release_fabrication_copper_geometry import (
     copper_shapes_touch,
     parse_copper_gerber,
     point_within_pad_flash,
-    validate_plated_terminals,
 )
 from .release_fabrication_copper_identity import gerber_identity
 from .release_fabrication_copper_models import (
@@ -34,6 +33,7 @@ from .release_ipcd356 import (
     IPCD356Record,
     parse_ipcd356,
     validate_ipcd356_via_layer_spans,
+    validate_plated_terminals,
 )
 
 SUPPORTED_KICAD_VERSIONS = frozenset({"10.0.0", "10.0.5", "10.0.9"})

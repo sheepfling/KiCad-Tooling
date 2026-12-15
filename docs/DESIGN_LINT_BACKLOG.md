@@ -1210,6 +1210,25 @@ standalone parity work when it closes a demonstrated feature regression.
   and connector inventory remains explicitly undeclared. This closes a gate
   integration gap without inferring common power intent; see its full evidence
   record below.
+- **LINT-368 extension verified — Support multiple closed contours in one
+  Gerber region (2026-12-14):** The Ucamco Gerber specification defines a
+  `G36/G37` region as the union of one or more individually filled contours.
+  The parser now captures and validates each simple contour independently,
+  then sends the resulting shapes through the existing copper-contact graph.
+  A KiCad 10.0.5 tooling-owned export provides a retained overlapping-contour
+  match and an output-only second-contour removal fault; both exact native
+  versions regenerate the base copper/D356 exports and repeat the mutation.
+  Synthetic controls also check disjoint contours and keep curved-contour
+  uncertainty local to its own shape. The native lane reports
+  `OPEN_NET_COMPONENTS` with the source board and D356 untouched. New reports
+  use the more accurate `linear_regions` scope;
+  the old `single_contour` label remains readable for saved reports. Open
+  contours, unsupported topology, and invalid self-intersections still fail
+  closed.
+  Focused copper, parser, and architecture coverage passes 121 tests; exact
+  KiCad 10.0.0 and 10.0.5
+  Docker fault/control cases pass. This adds standards-supported coverage; it
+  does not infer design intent or authorize fabrication.
 - **LINT-368 base extension verified — Add bounded solid-zone geometry and
   single-capture evidence hashing (2026-12-10):** A tooling-owned KiCad 10
   synthetic zone exports as one closed, simple linear contour and connects two

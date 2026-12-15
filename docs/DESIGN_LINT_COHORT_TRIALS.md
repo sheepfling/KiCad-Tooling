@@ -166,6 +166,21 @@ for dispositions and timing; leave unmeasured values unstated.
   resolution and blind/buried vias before deciding its default policy. See
   LINT-368 in the [design-lint backlog][lint-368-backlog].
 
+### Standards follow-up: multiple Gerber region contours
+
+The recorded checker trial motivated a first-party copper-to-D356 comparison;
+the parser now also covers a standards case that a bounded native implementation
+must preserve. The Ucamco specification permits multiple contours between
+`G36` and `G37`, fills each contour individually, and defines their union as the
+region. A tooling-owned KiCad 10.0.5 zone export was transformed only in the
+disposable Gerber output to create two overlapping contours. The synthetic
+control matches both unchanged D356 terminals; removing one contour reports a
+disconnected same-net copper component. Exact pinned KiCad 10.0.0 and 10.0.5
+lanes repeat the control and fault while retaining the native board, base
+Gerbers, and D356. The implementation uses no cohort code and remains a
+non-blocking review result. The parser still rejects unsupported contour
+topology. See [fabrication copper review][fabrication-copper-review].
+
 ### Recorded public screen: brainsmoke USB 2.0 four-port hub (2026-11-05)
 
 - **Source and boundary:** Read-only screen of
@@ -2727,6 +2742,7 @@ source was imported.
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
 [gerber-candidate-license]: <https://github.com/studio-edul/pcb-layout-skill/blob/62921624db3dffdb0afa097f6b270f68acde3c4d/LICENSE>
 [lint-368-backlog]: DESIGN_LINT_BACKLOG.md#lint-368--compare-fabrication-copper-and-drill-connectivity-to-ipc-d-356
+[fabrication-copper-review]: FABRICATION_COPPER_REVIEW.md
 
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
 [antmicro-orin-revision]: https://github.com/antmicro/jetson-orin-baseboard/commit/34f0e7f

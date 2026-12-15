@@ -27,3 +27,29 @@ def capture_copper_region(
         boundary_error2=boundary_error2,
     )
     return CopperRegion(layer, layer_index, net, vertices, holes, boundary_error2)
+
+
+def append_copper_region_contour(
+    regions: list[CopperRegion],
+    layer: str,
+    layer_index: int,
+    net: str,
+    coordinates: Sequence[Point2],
+    arc_edges: Sequence[tuple[Point2, Point2]],
+    boundary_error2: int,
+    path: Path,
+    line_number: int,
+) -> None:
+    """Validate and append one independently filled Gerber region contour."""
+    regions.append(
+        capture_copper_region(
+            layer,
+            layer_index,
+            net,
+            coordinates,
+            arc_edges,
+            boundary_error2,
+            path,
+            line_number,
+        )
+    )

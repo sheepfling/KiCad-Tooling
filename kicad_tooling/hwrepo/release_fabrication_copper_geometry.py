@@ -24,7 +24,7 @@ from .release_fabrication_copper_arcs import (
 )
 from .release_fabrication_copper_identity import decode_gerber_ascii, gerber_identity
 from .release_fabrication_copper_region_arcs import append_region_arc
-from .release_fabrication_copper_region_capture import capture_copper_region
+from .release_fabrication_copper_region_capture import append_copper_region_contour
 from .release_fabrication_copper_regions import (
     CopperRegion,
     GerberInputError,
@@ -34,7 +34,6 @@ from .release_fabrication_copper_regions import (
     regions_touch,
     segments_within,
 )
-from .release_ipcd356 import IPCD356Record
 
 _COORDINATE = re.compile(r"^X([+-]?\d+)Y([+-]?\d+)D0?([123])\*?$")
 _ARC_COORDINATE = re.compile(
@@ -144,17 +143,16 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
         if line == "G37*":
             if region_vertices is None or region_net is None:
                 raise GerberInputError(f"{path.name}:{line_number} closes no copper region")
-            regions.append(
-                capture_copper_region(
-                    identity.layer,
-                    identity.layer_index,
-                    region_net,
-                    region_vertices,
-                    region_arc_edges,
-                    region_boundary_error2,
-                    path,
-                    line_number,
-                )
+            append_copper_region_contour(
+                regions,
+                identity.layer,
+                identity.layer_index,
+                region_net,
+                region_vertices,
+                region_arc_edges,
+                region_boundary_error2,
+                path,
+                line_number,
             )
             region_vertices = None
             region_arc_edges = []
@@ -281,10 +279,22 @@ def parse_copper_gerber(path: Path, *, content: bytes | None = None) -> CopperGe
             if operation == 2:
                 if region_vertices is not None:
                     if region_vertices:
-                        raise GerberInputError(
-                            f"{path.name}:{line_number} uses multiple contours in one region"
+                        append_copper_region_contour(
+                            regions,
+                            identity.layer,
+                            identity.layer_index,
+                            cast(str, region_net),
+                            region_vertices,
+                            region_arc_edges,
+                            region_boundary_error2,
+                            path,
+                            line_number,
                         )
-                    region_vertices.append(point)
+                        region_vertices = [point]
+                        region_arc_edges = []
+                        region_boundary_error2 = 0
+                    else:
+                        region_vertices.append(point)
                     current = point
                     continue
                 current = point
@@ -470,29 +480,3 @@ def point_within_pad_flash(point2: Point2, shape: CopperShape, tolerance2: int) 
             point2, shape, shape.radius2 + tolerance2
         )
     return point_within_pad_flash_region(point2, shape, tolerance2)
-
-
-def validate_plated_terminals(records: tuple[IPCD356Record, ...]) -> tuple[IPCD356Record, ...]:
-    """Return conductive test records, rejecting unsupported net or coordinate fields."""
-    terminals: list[IPCD356Record] = []
-    for record in records:
-        if record.code in {"027", "367"}:
-            continue
-        if record.net is None:
-            raise ValueError(f"IPC-D-356 {record.code} record has no net name")
-        if record.point_nm is None:
-            raise ValueError(f"IPC-D-356 {record.code} record has no supported coordinates")
-        if record.code in {"307", "317"} and (
-            record.plating != "P" or record.drill_diameter_nm is None
-        ):
-            raise ValueError(
-                f"IPC-D-356 {record.code} via record has no supported plated drill field"
-            )
-        if record.code == "307" and record.layer_span is None:
-            raise ValueError("IPC-D-356 307 via record has no supported layer span")
-        if record.code == "327" and record.drill_diameter_nm is not None and record.plating != "P":
-            raise ValueError("IPC-D-356 327 component pin has an unsupported plating field")
-        terminals.append(record)
-    if not terminals:
-        raise ValueError("IPC-D-356 contains no supported conductive terminals")
-    return tuple(terminals)

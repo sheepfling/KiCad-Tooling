@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from kicad_tooling.hwrepo.release_fabrication_copper_geometry import validate_plated_terminals
 from kicad_tooling.hwrepo.release_fabrication_drill_review import _parse_d356_drill_locations
 from kicad_tooling.hwrepo.release_ipcd356 import (
     parse_ipcd356_bytes,
     validate_ipcd356_via_layer_spans,
+    validate_plated_terminals,
 )
 
 pytestmark = [pytest.mark.release_lint, pytest.mark.evidence_lint, pytest.mark.pcb_lint]

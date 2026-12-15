@@ -159,3 +159,29 @@ def _validate_via_continuations(records: tuple[IPCD356Record, ...]) -> None:
             or previous.point_nm != record.point_nm
         ):
             raise ValueError("IPC-D-356 027 record is not attached to its matching 307 via")
+
+
+def validate_plated_terminals(records: tuple[IPCD356Record, ...]) -> tuple[IPCD356Record, ...]:
+    """Return conductive D356 records, rejecting unsupported net or coordinate fields."""
+    terminals: list[IPCD356Record] = []
+    for record in records:
+        if record.code in {"027", "367"}:
+            continue
+        if record.net is None:
+            raise ValueError(f"IPC-D-356 {record.code} record has no net name")
+        if record.point_nm is None:
+            raise ValueError(f"IPC-D-356 {record.code} record has no supported coordinates")
+        if record.code in {"307", "317"} and (
+            record.plating != "P" or record.drill_diameter_nm is None
+        ):
+            raise ValueError(
+                f"IPC-D-356 {record.code} via record has no supported plated drill field"
+            )
+        if record.code == "307" and record.layer_span is None:
+            raise ValueError("IPC-D-356 307 via record has no supported layer span")
+        if record.code == "327" and record.drill_diameter_nm is not None and record.plating != "P":
+            raise ValueError("IPC-D-356 327 component pin has an unsupported plating field")
+        terminals.append(record)
+    if not terminals:
+        raise ValueError("IPC-D-356 contains no supported conductive terminals")
+    return tuple(terminals)

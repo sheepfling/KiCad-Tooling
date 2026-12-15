@@ -17,6 +17,22 @@ pads use solid zone connections, producing one closed linear region that
 connects both D356 terminals. The native lane removes that region and changes
 its net attribution in output-only mutations.
 
+The `multiple-contours/` subdirectory retains the same tooling-owned synthetic
+board's KiCad 10.0.5 outputs, with only the copied F.Cu zone replaced by two
+overlapping, explicitly closed contours inside one `G36/G37` statement. The
+two filled shapes form a matching control for both D356 terminals. Removing the
+second output contour leaves J2's pad disconnected and reports
+`OPEN_NET_COMPONENTS`; the board and D356 remain unchanged. The exact native
+lane repeats this output-only fault/control on KiCad 10.0.0 and 10.0.5.
+
+Fixture SHA-256 values:
+
+| File                               | SHA-256                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `multiple-contours/board-F_Cu.gbr` | `d4a058136fd6f8faa04d347eff9e35f678131b7df60ce67658fb065b8535b1ea` |
+| `multiple-contours/board-B_Cu.gbr` | `36bf060b8a0fe55373241f5da1d32b7913fda0cb08dd35ec9e2e93d4530af8db` |
+| `multiple-contours/board.d356`     | `5087af7e12e88456e5155195cccf0737947df39caefa4bd65f474ae07dd41d61` |
+
 The native lane also exports the tooling-owned
 `pcb-return-zone-connected.kicad_pcb` thermal-relief control. Its exported
 polygon must match two D356 terminals on both supported KiCad versions. An

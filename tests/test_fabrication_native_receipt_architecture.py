@@ -35,7 +35,11 @@ _COPPER_RECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_rectangu
 _COPPER_OBROUND_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_obround.py"
 _COPPER_ROUNDRECT_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_roundrect.py"
 _COPPER_VIA_SPANS_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_via_spans.py"
+_COPPER_MULTI_CONTOUR_PATH = _ROOT / "kicad_tooling/ci_hosted_fabrication_copper_multi_contour.py"
 _COPPER_VIA_SPANS_TEST_PATH = _ROOT / "tests/test_release_fabrication_copper_via_spans_native.py"
+_COPPER_MULTI_CONTOUR_TEST_PATH = (
+    _ROOT / "tests/test_release_fabrication_copper_multiple_contours.py"
+)
 
 
 def _imports(path: Path) -> set[str]:
@@ -109,6 +113,8 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
             _COPPER_ROUNDRECT_PATH,
             _COPPER_VIA_SPANS_PATH,
             _COPPER_VIA_SPANS_TEST_PATH,
+            _COPPER_MULTI_CONTOUR_PATH,
+            _COPPER_MULTI_CONTOUR_TEST_PATH,
             _COPPER_ZONE_HOLES_PATH,
             _COPPER_THERMAL_PATH,
         )
@@ -123,6 +129,13 @@ def test_native_copper_lane_helpers_have_bounded_theme_owners() -> None:
         "ci_hosted_fabrication_support",
         "hwrepo.release_fabrication_copper_models",
         "hwrepo.release_fabrication_copper_review",
+    }
+    assert _imports(_COPPER_MULTI_CONTOUR_PATH) == {
+        "pathlib",
+        "ci_hosted_fabrication_copper_support",
+        "ci_hosted_support",
+        "hwrepo.evidence",
+        "hwrepo.release_fabrication_copper_models",
     }
     assert _imports(_COPPER_PAD_FLASH_PATH) == {
         "dataclasses",

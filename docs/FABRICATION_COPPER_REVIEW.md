@@ -55,10 +55,15 @@ uncertainty margin. Arcs shorter than 2 µm or exceeding the geometry-operation
 bounds return `REVIEW`. The review also returns `REVIEW` when an arc's chord-error
 band may touch a region but the actual contact cannot be resolved within the
 stated tolerance or operation budget. Full-circle bounds only select possible
-geometry pairs; they do not by themselves produce `REVIEW`. A region
-may be one explicitly closed, simple contour with at most 512 vertices, or one
-simple contour containing multiple horizontal or vertical cut-in holes. Hole
-contours must be strictly inside the outer contour and pairwise disjoint. Their
+geometry pairs; they do not by themselves produce `REVIEW`. A `G36/G37` region
+may contain one or more explicitly closed, simple contours, each with at most
+512 vertices. Each contour is validated independently and treated as filled;
+the region is the union of those shapes, as defined by the
+[Ucamco Gerber Layer Format Specification, revision 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf).
+Touching or overlapping contours connect through the existing deterministic
+shape-contact checks; separated contours remain separate copper components. A
+single contour may also contain multiple horizontal or vertical cut-in holes.
+Hole contours must be strictly inside the outer contour and pairwise disjoint. Their
 duplicated cut edges must touch each contour only at an endpoint and form a
 tree connecting the outer and every hole contour. Curved contours use
 deterministic chords. Each curved chord must remain more than 24 nm from every
@@ -77,8 +82,8 @@ rounding receives a fixed 1,270 nm terminal-location tolerance.
 Nonzero `RoundRect` macro parameter angles, nonrectangular corner sets,
 non-pad rectangular, obround, or rounded-rectangle flashes, different
 rounded-rectangle macro recipes, rectangular conductor strokes, and other
-unsupported aperture shapes return `REVIEW`. Multiple contours,
-touching, nested or ambiguously joined holes, curved edges within the topology
+unsupported aperture shapes return `REVIEW`. Touching, nested or ambiguously
+joined holes, curved edges within the topology
 uncertainty margin, open contours, self-intersection, clear polarity, missing
 X2 attributes, assembly variants, non-absolute origins, incomplete layer
 stacks, and uncertain blind or buried via spans return `REVIEW`. A plated
@@ -103,6 +108,16 @@ schematic or D356 list expresses the intended design, validate unsupported
 geometry, replace native ERC/DRC, or establish electrical approval. The result
 remains non-blocking review evidence.
 
+Run the focused multiple-contour regressions with:
+
+```sh
+python -I -m pytest tests/test_release_fabrication_copper_multiple_contours.py \
+  -m 'release_lint and evidence_lint and pcb_lint'
+KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW=1 python -I -m pytest \
+  tests/test_release_fabrication_copper_native_review.py \
+  -m 'release_lint and native_kicad and slow' -k multiple_contours
+```
+
 The exact-version native regression uses the tooling-owned
 `pcb-return-isolation-bridged.kicad_pcb`,
 `pcb-return-alternate-layer-via.kicad_pcb`, and
@@ -111,7 +126,11 @@ on digest-pinned KiCad 10.0.0 and 10.0.5 images, then tests a missing pad flash,
 a disconnected same-net route, an output-only bridge between separate nets,
 a partial plated-via layer span, a removed solid zone, a wrong-net zone, filled
 one- and two-hole zones, a curved hole boundary, and an output-only removal of
-the thermal-relief region. The tooling-owned
+the thermal-relief region. The solid-zone export also receives an output-only
+mutation that replaces its single native contour with two overlapping closed
+contours inside one region; the control must match and removing the second
+contour must report `OPEN_NET_COMPONENTS` against the unchanged D356. The
+tooling-owned
 `pcb-fabrication-gerber-rect-pad.kicad_pcb` fixture exports rectangular SMD pad
 flashes on both supported KiCad versions. Its intact control matches; removing
 only its J1 flash from a copied Gerber reports a localized missing terminal.

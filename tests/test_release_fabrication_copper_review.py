@@ -13,6 +13,7 @@ from kicad_tooling.hwrepo.evidence import digest
 from kicad_tooling.hwrepo.exports import command_arguments, required_artifacts
 from kicad_tooling.hwrepo.fabrication_review_pipeline import verify_fabrication_review_receipt
 from kicad_tooling.hwrepo.project_models import ReleaseExportSettings
+from kicad_tooling.hwrepo.release_fabrication_copper_models import FabricationCopperReview
 from kicad_tooling.hwrepo.release_fabrication_copper_review import (
     review_fabrication_copper_connectivity,
 )
@@ -155,11 +156,23 @@ def test_solid_connected_native_zone_matches_both_d356_terminals() -> None:
     report = _review(zone / "board-F_Cu.gbr", zone / "board-B_Cu.gbr", zone / "board.d356")
 
     assert report.status == "MATCHED"
-    assert report.scope == "positive_x2_circular_primitives_and_single_contour_linear_regions"
+    assert report.scope == "positive_x2_circular_primitives_and_linear_regions"
     assert report.terminal_count == 2
     assert report.primitive_count == 2
     assert report.region_count == 1
     assert report.findings == ()
+
+
+def test_legacy_linear_region_scope_remains_readable_in_saved_reviews() -> None:
+    zone = _FIXTURES / "zone"
+    report = _review(zone / "board-F_Cu.gbr", zone / "board-B_Cu.gbr", zone / "board.d356")
+    historical = report.model_dump()
+    historical["scope"] = "positive_x2_circular_primitives_and_single_contour_linear_regions"
+
+    restored = FabricationCopperReview.model_validate(historical)
+
+    assert restored.scope == historical["scope"]
+    assert restored.status == "MATCHED"
 
 
 def test_native_cut_in_zone_hole_matches_foreign_net_terminal() -> None:

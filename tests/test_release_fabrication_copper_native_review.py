@@ -8,6 +8,9 @@ from pathlib import Path
 import pytest
 
 from kicad_tooling.ci_hosted import HostedLog
+from kicad_tooling.ci_hosted_fabrication_copper_multi_contour import (
+    fabrication_copper_multi_contour_fixture_lane,
+)
 from kicad_tooling.ci_hosted_fabrication_copper_review import (
     fabrication_copper_review_fixture_lane,
 )
@@ -166,3 +169,27 @@ def test_native_fabrication_copper_review_fault_control_and_repeatability(
     assert "OPEN_NET_COMPONENTS" not in {
         finding["code"] for finding in result["partial_via_fault"]["findings"]
     }
+
+
+@pytest.mark.parametrize(
+    "version,image",
+    KICAD_10_NATIVE_TOOLCHAINS,
+    ids=tuple(version for version, _image in KICAD_10_NATIVE_TOOLCHAINS),
+)
+def test_native_fabrication_copper_multiple_contours_control_and_missing_contour(
+    version: str, image: str
+) -> None:
+    root = Path(__file__).parents[1]
+    log = HostedLog(root, f"native-fabrication-copper-multiple-contours-{version}")
+
+    control, fault = fabrication_copper_multi_contour_fixture_lane(
+        root,
+        kicad_version=version,
+        image=image,
+        log=log,
+    )
+
+    assert control.status == "MATCHED"
+    assert control.region_count == 2
+    assert fault.status == "REVIEW"
+    assert [finding.code for finding in fault.findings] == ["OPEN_NET_COMPONENTS"]

@@ -190,3 +190,36 @@ def test_release_via_span_tag_selects_parser_and_exact_native_cases() -> None:
     assert scope.pytest_markexpr == "release_lint"
     assert scope.native_fixtures == (fixture,)
     assert scope.test_paths == paths
+
+
+@pytest.mark.release_lint
+def test_release_multi_contour_tag_selects_fault_control_and_exact_native_cases() -> None:
+    repository = Path(__file__).resolve().parents[1]
+    paths = (
+        "tests/test_release_fabrication_copper_multiple_contours.py",
+        "tests/test_release_fabrication_copper_native_review.py",
+        "tests/test_release_fabrication_copper_arcs.py",
+        "tests/test_release_fabrication_copper_review.py",
+        "tests/test_release_fabrication_copper_regions.py",
+        "tests/test_release_fabrication_copper_determinism.py",
+        "tests/test_release_ipcd356_via_spans.py",
+        "tests/test_release_models_architecture.py",
+        "tests/test_fabrication_native_receipt_architecture.py",
+        "tests/test_lint_gate_scope_release.py",
+    )
+    fixture = "KICAD_RUN_NATIVE_FABRICATION_COPPER_REVIEW"
+    message = "\n".join(
+        (
+            "Gerber multiple-contour fabrication review gate",
+            "",
+            "Lint-Area: release_lint",
+            f"Native-Fixture: {fixture}",
+            *(f"Test-Path: {path}" for path in paths),
+        )
+    )
+
+    scope = parse_tag_message(message, configured_native_fixtures(repository))
+
+    assert scope.pytest_markexpr == "release_lint"
+    assert scope.native_fixtures == (fixture,)
+    assert scope.test_paths == paths
