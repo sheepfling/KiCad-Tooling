@@ -773,6 +773,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-499 local acceptance passed (2026-12-14) — Review unassigned custom-
+  function connector power inputs:** The rule-scoped selector passed **86 tests**
+  with 9,113 unrelated tests deselected, including the exact KiCad 10.0.0 and
+  10.0.5 Docker fault/control exports. Gate-integrity and CLI/MCP tests used the
+  separate public template checkout; the lint fixtures remain synthetic and
+  tooling-owned.
 - **LINT-497 local and hosted acceptance passed — Cover four connector peers with two split return
   pins:** The existing default-off `connector.footprint_named_return_assignment_divergence`
   predicate had native coverage for up to three peers with one named return pin. Two new
@@ -26880,6 +26886,12 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
   `Lint-Rule: connector.unconnected_named_power_input` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **Local verification (2026-12-14):** The annotated-tag-equivalent selector
+  passed **86 tests** with 9,113 unrelated tests deselected, including the
+  exact KiCad 10.0.0 and 10.0.5 native fault/control fixtures. The focused
+  gate-integrity and CLI/MCP tests used the separate public template checkout.
+  No proprietary project source or fixture was used.
+- **Hosted acceptance:** Pending the tagged GitHub Actions run.
 
 ## LINT-500 — Confirm existing review for split interface power inputs
 
@@ -26939,8 +26951,13 @@ acceptance threads while new lint features proceed:
   deselected, including pinned KiCad 10.0.0 and 10.0.5 connector fixtures.
   `pip install -e '.[dev]'` could not resolve its build dependency from
   `pypi.org`; the existing environment installed this checkout editably with
-  dependencies disabled, using its already-installed test tools. Hosted tag
-  acceptance remains the clean-install and external-project check.
+  dependencies disabled, using its already-installed test tools. The hosted
+  workflow subsequently completed the clean install and external-project
+  check.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1355` in GitHub
+  Actions run `49448340202`. Tag-scope resolution, the focused lint gate, and
+  installed-wheel acceptance against a separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
 
 ## Completion and release gate
 
