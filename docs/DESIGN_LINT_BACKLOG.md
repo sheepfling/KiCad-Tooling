@@ -778,15 +778,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-507 local acceptance passed (2026-12-15) — Compare authored
-  board-wide track-width minimum with native DRC settings:** The tagged-rule
-  selector passed 88 tests with 9,243 deselected, including source-bound
-  policy behavior, CLI/MCP parity, and exact KiCad 10.0.0/10.0.5 checks. Native
-  DRC reports four synthetic 0.3 mm tracks at a 0.4 mm floor, accepts the exact
-  0.3 mm boundary, and misses them with 0.2 mm or no explicit floor. Ruff,
-  Alphus, Markdown, `mdrepo`, and the focused unit stage passed. Local Pyright
-  stopped because Node.js was unavailable inside the network-disabled image;
-  hosted acceptance is pending.
+- **LINT-507 local and hosted acceptance passed (2026-12-15) — Compare
+  authored board-wide track-width minimum with native DRC settings:** The
+  tagged-rule selector passed 88 tests with 9,243 deselected, including
+  source-bound policy behavior, CLI/MCP parity, and exact KiCad 10.0.0/10.0.5
+  checks. Native DRC reports four synthetic 0.3 mm tracks at a 0.4 mm floor,
+  accepts the exact 0.3 mm boundary, and misses them with 0.2 mm or no explicit
+  floor. Hosted tag `v0.5.3rc1368` passed GitHub Actions run `49540625637`,
+  including scoped tests, Pyright, package checks, and installed-wheel
+  verification against the separate public project checkout. Prerelease
+  package publication and preview jobs were skipped by policy.
 - **LINT-506 local and hosted acceptance passed (2026-12-15) — Compare
   authored via-diameter minimum with native DRC settings:** The exact tagged
   selector passed **92 tests** with 9,218 deselected, including source-bound
@@ -27271,8 +27272,8 @@ acceptance threads while new lint features proceed:
 ## LINT-507 — Compare authored board-wide track-width minimum with native DRC settings
 
 - **Priority and status:** P1 fabrication-configuration check, implemented as
-  `pcb.track_width_minimum_underconfigured`; local scoped acceptance passed
-  and hosted tag acceptance is pending.
+  `pcb.track_width_minimum_underconfigured`; local and hosted acceptance
+  passed on `v0.5.3rc1368`.
 - **Coverage gap:** Existing `pcb.minimum_track_width` compares exact native
   track measurements with an authored net or board-wide screen, while the DFM
   severity review already covers the Error-default `track_width` check. Neither
@@ -27310,8 +27311,12 @@ acceptance threads while new lint features proceed:
   10.0.0/10.0.5 native fault, exact-boundary, underconfigured, and absent-floor
   cases. Ruff, formatting, Alphus module-role and shared-utility checks,
   Rumdl, `mdrepo`, and the scoped unit gate passed. Local Pyright could not
-  install its Node runtime because the validation container has no network;
-  hosted type and package acceptance remain pending.
+  install its Node runtime because the validation container has no network.
+- **Hosted acceptance (2026-12-15):** Tag `v0.5.3rc1368` passed GitHub Actions
+  run `49540625637`, including the annotated-tag scope, scoped lint gate,
+  Pyright, wheel/sdist checks, and installed-wheel verification against the
+  separate public project checkout. Package publication and preview jobs were
+  skipped by prerelease policy.
 
 ## Completion and release gate
 
