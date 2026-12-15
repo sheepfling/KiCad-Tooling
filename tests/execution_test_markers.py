@@ -74,6 +74,7 @@ _NATIVE_KICAD_MODULES = frozenset(
         "tests/test_pcb_drill_minimum_native.py",
         "tests/test_pcb_microvia_drill_minimum_native.py",
         "tests/test_pcb_via_annular_width_minimum_native.py",
+        "tests/test_pcb_via_diameter_minimum_native.py",
         "tests/test_pcb_signal_path_native.py",
         "tests/test_schematic_geometry_native_pin_connectivity.py",
         "tests/test_schematic_geometry_native_symbol_body.py",

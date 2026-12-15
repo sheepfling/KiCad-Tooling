@@ -1,0 +1,13 @@
+{
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_via_annular_width": 0.05,
+        "min_via_diameter": 0.5
+      }
+    }
+  },
+  "meta": {
+    "version": 3
+  }
+}

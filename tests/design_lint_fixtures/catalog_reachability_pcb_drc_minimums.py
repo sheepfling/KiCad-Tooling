@@ -12,6 +12,8 @@ from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDr
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from kicad_tooling.hwrepo.pcb_via_annular_width_review import via_annular_width_minimum_candidates
+from kicad_tooling.hwrepo.pcb_via_diameter_models import PcbViaDiameterMinimumMap
+from kicad_tooling.hwrepo.pcb_via_diameter_review import via_diameter_minimum_candidates
 from tests.pcb_drill_minimum_support import synthetic_pcb_settings_project
 
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
@@ -44,6 +46,15 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             ),
             "pcb_via_annular_width_map",
             via_annular_width_minimum_candidates,
+        ),
+        (
+            "pcb-via-diameter-minimum",
+            PcbViaDiameterMinimumMap(
+                basis="Synthetic reviewed via-diameter capability",
+                minimum_via_diameter_nm=500_000,
+            ),
+            "pcb_via_diameter_minimum_map",
+            via_diameter_minimum_candidates,
         ),
     )
     emitted: set[str] = set()

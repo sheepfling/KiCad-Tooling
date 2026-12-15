@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 325 active rules.
+The catalog currently contains 326 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5522,11 +5522,12 @@ fixtures are documented in
 ## Review documented DFM Error-default DRC checks downgraded to Warning
 
 `pcb.dfm_drc_check_warning` prompts when a KiCad 10.0.x PCB project's
-source-hashed `.kicad_pro` sets one of thirteen documented Error-default DFM
+source-hashed `.kicad_pro` sets one of fourteen documented Error-default DFM
 checks to `warning`: `hole_clearance`, `hole_to_hole`, `track_width`,
 `track_angle`, `track_segment_length`, `annular_width`, `drill_out_of_range`,
 `microvia_drill_out_of_range`, `courtyards_overlap`, `malformed_courtyard`,
-`invalid_outline`, `solder_mask_bridge`, or `track_on_post_machined_layer`.
+`invalid_outline`, `solder_mask_bridge`, `track_on_post_machined_layer`, or
+`via_diameter`.
 The finding records the settings hash, check ID, configured severity, and exact
 project KiCad version. Its default mode is `review`; projects may use `block`,
 `off`, or exact-fingerprint ignore.
@@ -5542,7 +5543,7 @@ DFM defaults; tooling-owned synthetic settings are in
 ## Review documented DFM Error-default DRC checks set to Ignore
 
 `pcb.dfm_drc_check_ignored` prompts when a KiCad 10.0.x PCB project's
-source-hashed `.kicad_pro` sets one of the same thirteen documented
+source-hashed `.kicad_pro` sets one of the same fourteen documented
 Error-default DFM checks to `ignore`. KiCad disables the selected check at this
 severity. The finding records the settings hash, check ID, configured
 severity, and exact project KiCad version. Its default mode is `review`; a
@@ -5678,6 +5679,53 @@ python -I -m pytest -q \
 The exact-native lane adds `tests/test_pcb_via_annular_width_minimum_native.py`,
 the `native_kicad` and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_VIA_ANNULAR_WIDTH_FIXTURES=1`.
+
+## Review an underconfigured project-authored via-diameter minimum
+
+`pcb.via_diameter_minimum_underconfigured` applies when an authoritative PCB
+project declares `design_lint.pcb_via_diameter_minimum_map`. The map records a
+reviewed minimum via diameter in integer nanometers and its source basis. The
+lint compares it with the exact source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_via_diameter`. A missing explicit value or a
+value below the project minimum produces one `REVIEW`; an equal or stricter
+native minimum is quiet. Projects can choose `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_via_diameter_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved via capability record",
+      "minimum_via_diameter_nm": 500000
+    }
+  }
+}
+```
+
+The rule supports KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native DRC
+fixtures report `via_diameter` for the 0.4 mm via with a 0.5 mm floor, accept
+the exact 0.5 mm boundary control, and miss the fault when the floor is 0.3 mm.
+Both versions report `via_diameter` as Error when no severity override is
+present. This comparison does not inspect every via's geometry, validate the
+capability record, or run DRC; the separate DFM severity review and native DRC
+remain necessary. Synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-via-diameter-minimum/`](../tests/fixtures/design_lint/pcb-via-diameter-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_via_diameter_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_via_diameter_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.via_diameter_minimum_underconfigured")'
+```
+
+The exact-native lane adds `tests/test_pcb_via_diameter_minimum_native.py`,
+the `native_kicad` and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_VIA_DIAMETER_MINIMUM_FIXTURES=1`.
 
 ## Review downgraded signal-integrity DRC checks
 

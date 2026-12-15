@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 325 rules are implemented with synthetic regression coverage.
+The following 326 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 325 active rules.
+The catalog currently contains 326 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -734,6 +734,7 @@ skipped under prerelease policy.
 - `pcb.plated_hole_drill_minimum_underconfigured`
 - `pcb.microvia_drill_minimum_underconfigured`
 - `pcb.via_annular_width_minimum_underconfigured`
+- `pcb.via_diameter_minimum_underconfigured`
 - `pcb.signal_integrity_drc_check_downgraded`
 - `pcb.electrical_drc_check_downgraded`
 - `pcb.miscellaneous_drc_check_downgraded`
@@ -776,13 +777,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-495 local and hosted acceptance passed (2026-12-14) — Carry generic
-  power-input peer review through project gates:** The tag-equivalent selector passed
-  **94 tests** with 9,105 unrelated tests deselected, including pinned KiCad
-  10.0.0/10.0.5 fault/control exports. Shared gate tests used the separate
-  public template checkout. Tag `v0.5.3rc1359` passed hosted run
-  `49453801833`, including the external-project wheel check. Native inputs
-  remain synthetic and tooling-owned.
+- **LINT-506 local acceptance passed (2026-12-15); hosted acceptance pending —
+  Compare authored via-diameter minimum with native DRC settings:** The exact
+  tagged selector passed **92 tests** with 9,218 deselected, including
+  source-bound policy cases, CLI/MCP parity, DFM severity review, and pinned
+  KiCad 10.0.0/10.0.5 native checks. The hosted run will also exercise the
+  installed wheel against the separate public template checkout.
 - **LINT-499 local and hosted acceptance passed (2026-12-14) — Review unassigned
   custom-function connector power inputs:** The rule-scoped selector passed
   **86 tests** with 9,113 unrelated tests deselected, including the exact KiCad
@@ -27205,6 +27205,52 @@ acceptance threads while new lint features proceed:
   `mdrepo`, Windows type checks, wheel/sdist build and install, and external
   project integration/playtest stages. The package and preview jobs were
   skipped by the prerelease workflow.
+
+## LINT-506 — Compare authored via diameter minimum with native DRC settings
+
+- **Priority and status:** P1 fabrication-configuration check, implemented as
+  `pcb.via_diameter_minimum_underconfigured`; synthetic coverage and native
+  KiCad behavior are locally verified, with hosted tag acceptance pending.
+- **Coverage gap:** KiCad exposes the board-wide `min_via_diameter` setting
+  and the `via_diameter` DRC check. Existing source-bound minimum rules covered
+  plated-hole drills, microvia drills, and via annular width, but did not check
+  this setting. The reviewed Error-default DFM set also omitted the check.
+- **Predicate and policy:** A project may author
+  `design_lint.pcb_via_diameter_minimum_map.minimum_via_diameter_nm` with its
+  evidence basis. The tooling compares it with the exact source-hashed
+  `.kicad_pro` value at `board.design_settings.rules.min_via_diameter`. A
+  missing or lower setting yields one source-bound `REVIEW`; equal or stricter
+  settings are quiet. There is no universal via size. Project mode and exact
+  fingerprint ignore controls remain available.
+- **DFM severity coverage:** `via_diameter` is now included in the bounded
+  KiCad 10.0 Error-default DFM severity checks. A warning or ignored severity
+  receives the existing source-bound review prompt. Pinned native DRC confirms
+  the default `error` severity in KiCad 10.0.0 and 10.0.5 when no override is
+  authored.
+- **Exact-native evidence:** Tooling-owned four-layer synthetic boards use a
+  0.4 mm buried-via fault, an exact 0.5 mm boundary control, and a 0.5 mm
+  configured floor; both digest-pinned versions report `via_diameter` only for
+  the fault. Reducing the floor to 0.3 mm makes the native check miss that
+  fault. Other DRC diagnostics are ignored by the regression.
+- **Limits:** The new lint compares a board-wide project setting with an
+  independently authored minimum. It does not inspect all via geometry,
+  validate the fabrication basis, run DRC, or prove a board defect. The
+  separate DFM severity review and native DRC remain necessary.
+- **Selection:** Use `tests/test_pcb_via_diameter_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_via_diameter_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.via_diameter_minimum_underconfigured")`.
+  The native lane is `tests/test_pcb_via_diameter_minimum_native.py`, selected
+  with `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_VIA_DIAMETER_MINIMUM_FIXTURES=1`.
+- **Local acceptance (2026-12-15):** The annotated-tag preflight and focused
+  Docker selector passed **92 tests** with 9,218 deselected. This includes
+  source-bound fault and boundary controls, CLI/MCP parity, DFM warning/ignore
+  reviews, and pinned KiCad 10.0.0/10.0.5 runs for the minimum boundary and
+  default Error severity. Ruff check/format, `mdrepo check .`, catalog fixture
+  reachability, marker architecture, and `git diff --check` passed.
+- **No proprietary sources:** The native boards and settings are tooling-owned
+  synthetic fixtures; no product project source is used.
 
 ## Completion and release gate
 

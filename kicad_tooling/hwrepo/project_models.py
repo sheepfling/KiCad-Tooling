@@ -235,6 +235,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_drill_minimum_map is not None
                 or self.design_lint.pcb_microvia_drill_minimum_map is not None
                 or self.design_lint.pcb_via_annular_width_map is not None
+                or self.design_lint.pcb_via_diameter_minimum_map is not None
                 or self.design_lint.pcb_mechanical_edge_clearance_map is not None
                 or self.design_lint.pcb_keepout_map is not None
                 or self.design_lint.pcb_rf_module_antenna_map is not None
@@ -346,6 +347,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_drill_minimum_map is not None
                 or self.design_lint.pcb_microvia_drill_minimum_map is not None
                 or self.design_lint.pcb_via_annular_width_map is not None
+                or self.design_lint.pcb_via_diameter_minimum_map is not None
                 or self.design_lint.pcb_mechanical_edge_clearance_map is not None
                 or self.design_lint.pcb_keepout_map is not None
                 or self.design_lint.pcb_rf_module_antenna_map is not None

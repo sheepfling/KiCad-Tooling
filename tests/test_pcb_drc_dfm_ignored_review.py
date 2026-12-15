@@ -87,6 +87,22 @@ def test_dfm_error_warning_and_unrelated_ignored_settings_are_controls(tmp_path:
     assert _scan(root, config, source_hashes) == ()
 
 
+def test_ignored_via_diameter_error_default_is_in_dfm_scope(tmp_path: Path) -> None:
+    root, project, config, source_hashes = _project(tmp_path)
+    project.write_text(
+        '{"board":{"design_settings":{"rule_severities":{"via_diameter":"ignore"}}}}',
+        encoding="utf-8",
+    )
+    source_hashes[PROJECT_RELATIVE] = digest(project)
+
+    candidates = _scan(root, config, source_hashes)
+
+    assert tuple(item.evidence["check_id"][0] for item in candidates) == ("via_diameter",)
+    assert candidates[0].subject == (
+        f"{PROJECT_RELATIVE}#board/design_settings/rule_severities/via_diameter"
+    )
+
+
 @pytest.mark.parametrize("version", ("9.0.7", "10.1.0", "11.0.0"))
 def test_versions_outside_reviewed_kicad_10_0_profile_are_out_of_scope(
     tmp_path: Path, version: str

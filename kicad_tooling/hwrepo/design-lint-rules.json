@@ -13680,20 +13680,21 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "metamorphic_status": "covered",
-      "evidence_adapter": "Exact source-hashed KiCad 10.0 .kicad_pro path, one of thirteen documented Error-default DFM check IDs, configured Ignore severity, and exact configured KiCad version",
-      "predicate": "For a PCB or PCB-only project configured for KiCad 10.0.x, emit one review candidate for each source-bound Ignore setting among annular_width, courtyards_overlap, drill_out_of_range, hole_clearance, hole_to_hole, invalid_outline, malformed_courtyard, microvia_drill_out_of_range, solder_mask_bridge, track_angle, track_on_post_machined_layer, track_segment_length, and track_width.",
+      "evidence_adapter": "Exact source-hashed KiCad 10.0 .kicad_pro path, one of fourteen documented Error-default DFM check IDs, configured Ignore severity, and exact configured KiCad version",
+      "predicate": "For a PCB or PCB-only project configured for KiCad 10.0.x, emit one review candidate for each source-bound Ignore setting among annular_width, courtyards_overlap, drill_out_of_range, hole_clearance, hole_to_hole, invalid_outline, malformed_courtyard, microvia_drill_out_of_range, solder_mask_bridge, track_angle, track_on_post_machined_layer, track_segment_length, track_width, and via_diameter.",
       "supported_kicad_versions": [
         "KiCad 10.0.x project JSON board.design_settings.rule_severities; check IDs are mapped from versioned KiCad 10.0.0 and 10.0.5 DRC item sources, and the exact configured patch version is recorded; no native tool is executed"
       ],
       "limitations": [
         "Ignore disables the selected DRC check. This is a review prompt about suppressing a documented Error-default check, not evidence that a violation exists or that every project must enable the check.",
-        "Only the thirteen documented Error-default DFM checks listed by this rule are covered. Core checks have separate rules; other built-in checks, custom-rule severity, board geometry, and DRC output are outside this predicate.",
+        "Only the fourteen documented Error-default DFM checks listed by this rule are covered. Core checks have separate rules; other built-in checks, custom-rule severity, board geometry, and DRC output are outside this predicate.",
         "The source parser does not run DRC, decide whether a check applies to the board, verify a project-authored requirement, or establish electrical or manufacturing approval."
       ],
       "fault_fixtures": [
         "tests.test_pcb_drc_dfm_ignored_review.test_ignored_dfm_error_default_checks_create_source_bound_review_candidates",
         "tests.test_pcb_drc_dfm_ignored_review.test_ignored_finding_uses_standard_default_review_policy",
-        "tests.test_design_lint_mcp_parity_pcb_drc_dfm_ignored_review.test_dfm_ignored_check_findings_match_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_drc_dfm_ignored_review.test_dfm_ignored_check_findings_match_cli_and_mcp",
+        "tests.test_pcb_drc_dfm_ignored_review.test_ignored_via_diameter_error_default_is_in_dfm_scope"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_drc_dfm_ignored_review.test_dfm_error_warning_and_unrelated_ignored_settings_are_controls",
@@ -13719,20 +13720,21 @@
       "maturity": "synthetic_validated",
       "default_mode": "review",
       "metamorphic_status": "covered",
-      "evidence_adapter": "Exact source-hashed KiCad 10.0 .kicad_pro path, one of thirteen documented Error-default DFM check IDs, configured Warning severity, and exact configured KiCad version",
-      "predicate": "For a PCB or PCB-only project configured for KiCad 10.0.x, emit one review candidate for each source-bound Warning setting among annular_width, courtyards_overlap, drill_out_of_range, hole_clearance, hole_to_hole, invalid_outline, malformed_courtyard, microvia_drill_out_of_range, solder_mask_bridge, track_angle, track_on_post_machined_layer, track_segment_length, and track_width.",
+      "evidence_adapter": "Exact source-hashed KiCad 10.0 .kicad_pro path, one of fourteen documented Error-default DFM check IDs, configured Warning severity, and exact configured KiCad version",
+      "predicate": "For a PCB or PCB-only project configured for KiCad 10.0.x, emit one review candidate for each source-bound Warning setting among annular_width, courtyards_overlap, drill_out_of_range, hole_clearance, hole_to_hole, invalid_outline, malformed_courtyard, microvia_drill_out_of_range, solder_mask_bridge, track_angle, track_on_post_machined_layer, track_segment_length, track_width, and via_diameter.",
       "supported_kicad_versions": [
         "KiCad 10.0.x project JSON board.design_settings.rule_severities; check IDs are mapped from versioned KiCad 10.0.0 and 10.0.5 DRC item sources, and the exact configured patch version is recorded; no native tool is executed"
       ],
       "limitations": [
         "Warning remains visible in DRC results. This is a review prompt about lowering a documented Error-default check's severity, not evidence of a board defect or a claim that Warning is unacceptable for every project.",
-        "Only the thirteen documented Error-default DFM checks listed by this rule are covered. The core copper-edge check has a separate rule; other built-in checks, custom-rule severity, board geometry, and DRC output are outside this predicate.",
+        "Only the fourteen documented Error-default DFM checks listed by this rule are covered. The core copper-edge check has a separate rule; other built-in checks, custom-rule severity, board geometry, and DRC output are outside this predicate.",
         "The source parser does not run DRC, decide whether a check applies to the board, verify a project-authored requirement, or establish electrical or manufacturing approval."
       ],
       "fault_fixtures": [
         "tests.test_pcb_drc_dfm_warning_review.test_documented_error_default_dfm_checks_configured_as_warning_prompt_for_review",
         "tests.test_pcb_drc_dfm_warning_review.test_warning_finding_uses_standard_default_review_policy",
-        "tests.test_design_lint_mcp_parity_pcb_drc_dfm_warning_review.test_dfm_warning_severity_finding_matches_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_pcb_drc_dfm_warning_review.test_dfm_warning_severity_finding_matches_cli_and_mcp",
+        "tests.test_pcb_drc_dfm_warning_review.test_via_diameter_error_default_lowered_to_warning_is_in_dfm_scope"
       ],
       "valid_control_fixtures": [
         "tests.test_pcb_drc_dfm_warning_review.test_error_defaults_and_warning_settings_outside_dfm_scope_are_valid_controls",
@@ -13839,6 +13841,58 @@
         "kicad_tooling/hwrepo/pcb_via_annular_width_models.py#PcbViaAnnularWidthMap",
         "kicad_tooling/hwrepo/pcb_via_annular_width_review.py#via_annular_width_minimum_candidates",
         "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_via_annular_width_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
+      "rule_id": "pcb.via_diameter_minimum_underconfigured",
+      "title": "Project-authored via-diameter minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_via_diameter_review.py#via_diameter_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbViaDiameterMinimumMap and exact source-hashed KiCad 10.0 .kicad_pro rules.min_via_diameter value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbViaDiameterMinimumMap, compare its minimum_via_diameter_nm with KiCad's explicitly configured board/design_settings/rules/min_via_diameter. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not guess via dimensions, manufacturer capabilities, or generic fabrication limits.",
+        "The rule checks only the board-wide minimum via diameter. It does not inspect individual via geometry, drilling, annular rings, copper connectivity, or a fabricator process record.",
+        "It compares project settings and does not run DRC or verify that via_diameter remains at Error; native DRC and the separate DFM severity review remain necessary.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_via_diameter_minimum.test_underconfigured_via_diameter_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_via_diameter_minimum.test_missing_explicit_minimum_is_reviewed_as_unknown",
+        "tests.test_pcb_via_diameter_minimum.test_stale_project_settings_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_via_diameter_minimum.test_authored_via_diameter_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_via_diameter_minimum_native.test_native_drc_enforces_via_diameter_minimum_and_exact_boundary",
+        "tests.test_pcb_drc_dfm_ignored_review.test_ignored_via_diameter_error_default_is_in_dfm_scope",
+        "tests.test_pcb_drc_dfm_warning_review.test_via_diameter_error_default_lowered_to_warning_is_in_dfm_scope",
+        "tests.test_pcb_via_diameter_minimum_native.test_native_via_diameter_check_defaults_to_error"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_via_diameter_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
+        "tests.test_pcb_via_diameter_minimum.test_missing_authored_requirement_is_not_applicable",
+        "tests.test_pcb_via_diameter_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_via_diameter_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_via_diameter_minimum_native.test_native_drc_enforces_via_diameter_minimum_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_via_diameter_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_VIA_DIAMETER_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_via_diameter_models.py#PcbViaDiameterMinimumMap",
+        "kicad_tooling/hwrepo/pcb_via_diameter_review.py#via_diameter_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_via_diameter_nm",
         "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
         "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
         "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"

@@ -37,6 +37,7 @@ DFM_ERROR_DEFAULT_DRC_CHECK_IDS = frozenset(
         "track_on_post_machined_layer",
         "track_segment_length",
         "track_width",
+        "via_diameter",
     }
 )
 SIGNAL_INTEGRITY_ERROR_DEFAULT_DRC_CHECK_IDS = frozenset(
@@ -122,6 +123,7 @@ class _PcbDesignSettingsRules(BaseModel):
 
     min_through_hole_diameter: int | float | None = None
     min_microvia_drill: int | float | None = None
+    min_via_diameter: int | float | None = None
     min_via_annular_width: int | float | None = None
 
 
@@ -236,6 +238,13 @@ def configured_minimum_microvia_drill_nm(document: str) -> int | None:
     """Return the explicitly configured KiCad microvia minimum in integer nanometers."""
     return _configured_minimum_measure_nm(
         document, "min_microvia_drill", "KiCad minimum microvia drill"
+    )
+
+
+def configured_minimum_via_diameter_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad minimum via diameter in integer nanometers."""
+    return _configured_minimum_measure_nm(
+        document, "min_via_diameter", "KiCad minimum via diameter"
     )
 
 

@@ -282,6 +282,7 @@ DesignLintRuleId = Literal[
     "pcb.plated_hole_drill_minimum_underconfigured",
     "pcb.microvia_drill_minimum_underconfigured",
     "pcb.via_annular_width_minimum_underconfigured",
+    "pcb.via_diameter_minimum_underconfigured",
     "pcb.mechanical_edge_clearance_rule_coverage",
     "pcb.signal_path_rule_coverage",
     "pcb.keepout_intent_coverage",
