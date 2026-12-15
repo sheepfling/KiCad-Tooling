@@ -410,7 +410,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 334 rules are implemented with synthetic regression coverage.
+The following 335 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
 The catalog currently contains 335 active rules.
@@ -759,6 +759,7 @@ skipped under prerelease policy.
 - `net.return_labels_without_pin_roles`
 - `mcu.stm32_cubemx_pin_map`
 - `pcb.copper_hole_clearance_minimum_underconfigured`
+- `pcb.hole_to_hole_clearance_minimum_underconfigured`
 - `pcb.silkscreen_clearance_minimum_underconfigured`
 - `pcb.solder_mask_web_minimum_underconfigured`
 - `pcb.silkscreen_text_height_minimum_underconfigured`
@@ -785,6 +786,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-516 local acceptance passed (2026-12-15) — Surface split passive
+  returns across exact connector peers by default.** The existing predicate
+  already recognized same-value/footprint peers with complete matching native
+  pin metadata and different assignments for passive return-function pins,
+  including the four-peer/two-return-pin fixture. Its `off` default left those
+  candidates as muted `RULE_OFF` rows unless every project opted in. It now
+  defaults to `REVIEW`; projects retain explicit `off`, `block`, and
+  exact-fingerprint ignore decisions. Focused synthetic, CLI/MCP parity,
+  `verify`/`check_all`, and exact-native selection passed **26 tests** against
+  the pinned public template; catalog integrity passed **15 tests**. Native
+  two-, three-, and four-peer fault/control exports passed on digest-pinned
+  KiCad 10.0.0 and 10.0.5. Hosted acceptance is pending the tagged gate. The
+  separate, default-off cross-interface return heuristic also passed its
+  adjacent **18-test** synthetic, CLI/MCP, project-gate, and native selection.
 - **LINT-515 local acceptance passed (2026-12-15) — Confirm custom DRC coverage
   for an authored silkscreen-to-other-object minimum.** The focused lint,
   source-bound CLI/MCP parity, architecture, marker-registry, catalog-fixture,
@@ -4460,7 +4475,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 333 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 335 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27814,6 +27829,39 @@ acceptance threads while new lint features proceed:
   alignment is fixed. Annotated tag `v0.5.3rc1377` passed GitHub Actions run
   #1853 (`49610464504`), including selected tests, Pyright, wheel and sdist
   builds, installation, and external/adapted-project checks.
+
+## LINT-516 — Default exact-peer passive return splits to review
+
+- **Priority and status:** P1 policy improvement for the existing
+  `connector.footprint_named_return_assignment_divergence` heuristic. No new
+  predicate or electrical requirement is introduced.
+- **Coverage gap:** The rule already recognized fitted, same-value/footprint
+  connector peers with complete pin inventories, matching native function and
+  electrical-type metadata, and different exact net assignments for passive
+  return-function pins. Its default `off` disposition meant a likely split
+  ground remained a muted `RULE_OFF` row unless a project opted in.
+- **Change:** Default the exact-peer heuristic to `REVIEW`. The finding
+  identifies the differing connector pins and asks for review of the approved
+  pinout and grounding intent. Projects can still choose `off`, promote the
+  review to `block`, or ignore one exact source-bound fingerprint.
+- **Controls and limits:** Common returns remain quiet. DNP, incomplete,
+  ambiguous, non-passive, generic-function, and `PART_ID` cases remain outside
+  this predicate. Intentional isolated return domains can still produce a
+  review, because the schematic metadata cannot prove isolation or required
+  commoning. This heuristic does not join nets or prove PCB copper continuity.
+- **Verification:** Synthetic two- and three-peer cases, CLI/MCP parity,
+  `verify`/`check_all`, and digest-pinned native two-, three-, and four-peer
+  fault/control fixtures pass on KiCad 10.0.0 and 10.0.5. The project gates
+  use the exact public template revision configured in CI. The adjacent
+  cross-interface return rule remains default-off and its 18-test focused
+  regression selection still passes.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")`.
+  The tagged gate also declares
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES` as required by the
+  catalog.
+- **No proprietary sources:** All schematic inputs are minimal, tooling-owned
+  fixtures; no project checkout or project-specific expectation is included.
 
 ## Completion and release gate
 

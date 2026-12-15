@@ -215,7 +215,7 @@ def test_common_return_control_is_quiet_while_coverage_stays_open(
 @pytest.mark.parametrize(
     ("decision", "mode", "disposition"),
     (
-        pytest.param("catalog-default-off", None, "RULE_OFF", id="catalog-default-off"),
+        pytest.param("catalog-default-review", None, "OPEN", id="catalog-default-review"),
         pytest.param("project-block", "block", "OPEN", id="project-block"),
         pytest.param("project-off", "off", "RULE_OFF", id="project-off"),
         pytest.param("exact-ignore", "review", "IGNORED", id="exact-ignore"),
@@ -256,5 +256,5 @@ def test_return_peer_policy_is_respected_at_both_project_gates(
     )
     findings = _rule_findings(report)
     assert len(findings) == 1
-    assert findings[0].mode == (mode or "off")
+    assert findings[0].mode == (mode or "review")
     assert findings[0].disposition == disposition

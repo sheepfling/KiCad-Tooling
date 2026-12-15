@@ -71,11 +71,6 @@ def test_named_return_peer_divergence_matches_cli_and_mcp(tmp_path: Path) -> Non
                 DesignLintRuleOverride(rule_id=rule_id, mode="off", reason=reason)
                 for rule_id, reason in inactive_rules
             ),
-            DesignLintRuleOverride(
-                rule_id=RULE_ID,
-                mode="review",
-                reason="Synthetic parity fixture opts into return-domain peer review.",
-            ),
         )
     )
     root, summary_path = synthetic_design_lint_project(tmp_path, policy)

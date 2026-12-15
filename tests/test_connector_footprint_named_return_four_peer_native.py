@@ -13,7 +13,6 @@ from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import (
     DesignLintPolicy,
-    DesignLintRuleOverride,
 )
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.evidence import digest
@@ -125,16 +124,7 @@ def test_native_four_peer_two_return_pin_fault_control_are_repeatable(
             observed=observed,
             netlist_sha256=first[1],
         )
-        policy = DesignLintPolicy(
-            rules=(
-                DesignLintRuleOverride(
-                    rule_id=RULE_ID,
-                    mode="review",
-                    reason="Synthetic native fixture exercises the opt-in heuristic",
-                ),
-            )
-        )
-        reports[case] = evaluate(project_id, coach, policy)
+        reports[case] = evaluate(project_id, coach, DesignLintPolicy())
 
     fault = reports["fault"]
     findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)

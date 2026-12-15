@@ -44,7 +44,7 @@ FOOTPRINT_PEER_PARITY_FIXTURES = MappingProxyType(
         "connector.footprint_named_return_assignment_divergence": MappingProxyType(
             {
                 "fault_fixtures": (
-                    "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_opt_in_review",
+                    "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_reviewed_by_default",
                     "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
                     "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
                 ),

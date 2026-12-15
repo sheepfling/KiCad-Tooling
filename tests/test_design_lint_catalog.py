@@ -61,7 +61,6 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "connector.footprint_peer_pin_all_open_unanchored",
             "connector.footprint_peer_pin_unanchored_open_outlier",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
-            "connector.footprint_named_return_assignment_divergence",
             "connector.return_domains_across_interfaces",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_power_input_open_outlier_unanchored",

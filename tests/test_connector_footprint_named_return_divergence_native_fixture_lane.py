@@ -104,7 +104,6 @@ def test_native_named_return_fault_control_are_repeatable(
         log=log,
         case_names=FIXTURE_CASES,
         stage_prefix="named-return-divergence-fixture",
-        rule_overrides_by_case={FAULT_CASE: (RULE_ID,), THREE_PEER_FAULT_CASE: (RULE_ID,)},
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     native_events = tuple(

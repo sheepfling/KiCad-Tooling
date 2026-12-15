@@ -1792,7 +1792,7 @@
       "title": "Named return pins use different nets across similar connector peers",
       "status": "active",
       "maturity": "synthetic_validated",
-      "default_mode": "off",
+      "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist",
       "predicate": "Among fitted connector instances with distinct native symbols and no PART_ID, require exact nonempty value and footprint matches, complete identical pin inventories, and matching nonempty per-pin native function and electrical-type metadata. Compare peers within a current source-matched peer_assignment_group when all peers have one; otherwise retain the unscoped comparison. An explicit native return-like pin function with passive electrical type is a REVIEW candidate when every peer has one exact assigned net and the assignments contain at least two distinct exact net names. A common-net anchor on another pin does not suppress this review clue.",
@@ -1806,7 +1806,7 @@
         "DNP and PART_ID-bearing components are excluded. A source-matched peer scope is used when complete; this heuristic does not establish galvanic isolation, PCB copper continuity, or off-board wiring."
       ],
       "fault_fixtures": [
-        "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_opt_in_review",
+        "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_reviewed_by_default",
         "tests.test_verify_connector_named_return_divergence.test_named_return_split_is_visible_through_both_project_gates",
         "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
         "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",

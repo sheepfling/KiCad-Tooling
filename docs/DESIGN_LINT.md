@@ -1474,12 +1474,13 @@ explicit passive return pin is assigned to different exact nets. A common-net
 anchor on another pin does not suppress this clue. The check excludes DNP and
 `PART_ID` components and requires one unambiguous net assignment per peer.
 
-This is a default-off review heuristic. Similar connector metadata and return
-names do not establish that the ports share a ground domain; separate return
-nets can represent deliberate isolation. Projects can choose `review`,
-`block`, or `off`, or ignore an exact source-bound finding. The rule never
-recommends joining nets and does not establish PCB copper continuity. An
-approved connector pinout or grounding contract remains the authority for a
+This is a default-REVIEW heuristic so a likely split-return regression remains
+visible without treating the nets as required to be common. Similar connector
+metadata and return names do not establish that the ports share a ground
+domain; separate return nets can represent deliberate isolation. Projects can
+choose `block` or `off`, or ignore an exact source-bound finding. The rule
+never recommends joining nets and does not establish PCB copper continuity.
+An approved connector pinout or grounding contract remains the authority for a
 required connection.
 
 The same split-return fault and common-return control also run through both

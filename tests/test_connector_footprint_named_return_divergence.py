@@ -16,15 +16,15 @@ pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.i
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_named_return_split_across_footprint_peers_is_opt_in_review() -> None:
+def test_named_return_split_across_footprint_peers_is_reviewed_by_default() -> None:
     report = lint_report(named_return_divergence_netlist())
     findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
 
-    assert report.status != "FAIL"
+    assert report.status == "REVIEW"
     assert len(findings) == 1
     finding = findings[0]
-    assert finding.mode == "off"
-    assert finding.disposition == "RULE_OFF"
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
     assert finding.evidence["assignments"] == (
         "J1.1=RETURN_DOMAIN_A",
         "J2.1=RETURN_DOMAIN_B",
@@ -162,6 +162,9 @@ def test_named_return_split_obeys_review_block_and_exact_ignore_policy() -> None
     assert finding.disposition == "OPEN"
     assert blocked.status == "FAIL"
     assert ignored.status == off.status
+    off_finding = next(item for item in off.findings if item.rule_id == RULE_ID)
+    assert off_finding.mode == "off"
+    assert off_finding.disposition == "RULE_OFF"
     assert next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == (
         "IGNORED"
     )
