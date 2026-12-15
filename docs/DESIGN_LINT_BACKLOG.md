@@ -794,8 +794,10 @@ standalone parity work when it closes a demonstrated feature regression.
   `silk_over_copper` for the 0.075 mm synthetic line-to-pad-mask gap with the
   strict custom rule, and accepted the 0.075 mm boundary, 0.05 mm minimum, and
   tested project setting without the custom rule. Ruff passed. Hosted
-  acceptance is pending publication of the annotated gate tag. A raw local
-  run of the full tag expression reached 90 passes and four fixture setup
+  acceptance passed on annotated tag `v0.5.3rc1377` in GitHub Actions run
+  #1853 (`49610464504`), including the focused gate, Pyright, wheel/sdist,
+  install, and external/adapted-project checks. A raw local run of the full
+  tag expression reached 90 passes and four fixture setup
   errors because it did not receive `KICAD_TEMPLATE_ROOT`; those four tests
   require the separate public template that `scripts/ci.py --project-root`
   supplies in hosted acceptance. Hosted run #1852 for `v0.5.3rc1376` stopped
@@ -27809,7 +27811,9 @@ acceptance threads while new lint features proceed:
   fixture setup errors; the hosted runner supplies that separate checkout.
   Ruff and targeted Linux Pyright passed. Rumdl passed in Docker. Hosted run
   #1852 for `v0.5.3rc1376` stopped at MD060 in the fixture README; the table
-  alignment is fixed, and hosted acceptance will be retried under a new tag.
+  alignment is fixed. Annotated tag `v0.5.3rc1377` passed GitHub Actions run
+  #1853 (`49610464504`), including selected tests, Pyright, wheel and sdist
+  builds, installation, and external/adapted-project checks.
 
 ## Completion and release gate
 
