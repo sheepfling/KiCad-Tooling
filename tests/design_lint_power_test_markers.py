@@ -21,6 +21,7 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_open_drain_control_voltage_native_fixture_lane.py",
         "tests/test_connector_unconnected_power_output.py",
         "tests/test_connector_generic_power_output_all_open.py",
+        "tests/test_verify_connector_generic_power_input_all_open.py",
         "tests/test_connector_generic_power_output_all_open_native.py",
         "tests/test_design_lint_mcp_parity_connector_generic_power_output_all_open.py",
         "tests/test_design_lint_determinism_connector_generic_power_output_all_open.py",

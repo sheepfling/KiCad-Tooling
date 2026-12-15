@@ -57,6 +57,7 @@ PeerPowerPinScenario = Literal[
     "connector-generic-output-open-outlier-unanchored",
     "connector-generic-output-all-open-unanchored",
     "connector-generic-input-all-open-unanchored",
+    "connector-generic-input-all-open",
 ]
 
 
@@ -146,6 +147,13 @@ def _peer_power_pin_netlist(scenario: PeerPowerPinScenario, *, fault: bool) -> N
             target_pin_type="power_in",
             anchor_nets=tuple(f"PORT_{reference}" for reference in ("J1", "J2", "J3", "J4")),
         )
+        if not fault:
+            nets = dict(observed.nets)
+            nets["VBUS"] = tuple(f"J{index}.2" for index in range(1, 5))
+            observed = observed.model_copy(update={"nets": nets})
+        return observed
+    elif scenario == "connector-generic-input-all-open":
+        observed = generic_open_part_id_peer_netlist(target_pin_type="power_in")
         if not fault:
             nets = dict(observed.nets)
             nets["VBUS"] = tuple(f"J{index}.2" for index in range(1, 5))

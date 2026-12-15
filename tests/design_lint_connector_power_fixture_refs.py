@@ -111,6 +111,10 @@ CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
                         "tests.test_connector_generic_power_input_all_open_native."
                         "test_native_generic_power_input_fault_and_control_repeat"
                     ),
+                    (
+                        "tests.test_verify_connector_generic_power_input_all_open."
+                        "test_anchored_generic_power_input_open_is_visible_when_project_opts_in"
+                    ),
                 ),
                 "valid_control_fixtures": (
                     (
@@ -120,6 +124,10 @@ CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
                     (
                         "tests.test_connector_generic_power_input_all_open_native."
                         "test_native_generic_power_input_fault_and_control_repeat"
+                    ),
+                    (
+                        "tests.test_verify_connector_generic_power_input_all_open."
+                        "test_all_assigned_generic_power_input_peer_control_is_quiet"
                     ),
                 ),
                 "metamorphic_fixtures": (

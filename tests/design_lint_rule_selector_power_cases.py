@@ -58,6 +58,18 @@ POWER_RULE_NODE_CASES = (
         "tests/test_connector_generic_power_input_all_open.py::test_generic_power_input_open_everywhere_is_an_opt_in_review_candidate",
     ),
     (
+        "connector.generic_peer_power_input_all_open",
+        "tests/test_verify_connector_generic_power_input_all_open.py::test_anchored_generic_power_input_open_is_visible_when_project_opts_in[verify]",
+    ),
+    (
+        "connector.generic_peer_power_input_all_open",
+        "tests/test_verify_connector_generic_power_input_all_open.py::test_all_assigned_generic_power_input_peer_control_is_quiet[verify]",
+    ),
+    (
+        "connector.generic_peer_power_input_all_open",
+        "tests/test_verify_connector_generic_power_input_all_open.py::test_project_policy_controls_anchored_generic_power_input_at_both_gates[exact-ignore-verify]",
+    ),
+    (
         "connector.generic_peer_power_output_all_open",
         "tests/test_connector_generic_power_output_all_open.py::test_generic_power_output_open_everywhere_is_an_opt_in_review_candidate",
     ),
