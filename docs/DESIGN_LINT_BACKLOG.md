@@ -28415,6 +28415,44 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** Gate evidence uses generated synthetic netlist
   data and the separate public template checkout.
 
+## LINT-527 — Carry generic component all-open peer review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing
+  default-OFF `component.generic_peer_pin_all_open` heuristic. No predicate or
+  default-policy changes.
+- **Coverage gap:** The heuristic already had typed synthetic cases, CLI/MCP
+  parity, deterministic evidence, and exact-version native fault/control
+  fixtures, but lacked focused proof that project policy reaches both `verify`
+  and `check_all`.
+- **Change:** Add synthetic project-gate tests for catalog-default OFF,
+  explicit REVIEW, connected controls using common and separate assignments,
+  project BLOCK/OFF, and exact-fingerprint ignore. Bind each report to the
+  generated netlist digest, and register the gate cases in the lint catalog,
+  focused selector, and component marker architecture. Add the existing
+  native fixture switch to the rule-tag selection check. The shared CLI/MCP
+  fixture now explicitly turns four unrelated schematic property scans OFF;
+  their incomplete evidence in the public template had made the connected
+  control report REVIEW before the component rule was reached.
+- **Interpretation and limits:** Repeated generic pins that are open together
+  remain a review clue only. Neither shared anchors nor peer identity show that
+  a pin must connect. The heuristic remains OFF by default; project-authored
+  pin and interface requirements are needed to assert required connectivity.
+  The check does not establish PCB copper continuity or off-board wiring.
+- **Verification:** The 16-case project-gate suite, rule-selector and catalog
+  integrity slice passed **20 tests**. The Docker native fixture passed on
+  exact KiCad 10.0.0 and 10.0.5. After isolating the unrelated schematic scans,
+  both generic all-open and mixed-open CLI/MCP parity regressions passed. The
+  broad rule plus `rule_gate_integrity` selector passed **130 tests** with
+  **9,573 deselected**, including the exact-version native fixture. Ruff,
+  formatting, and `git diff --check` passed. Hosted tagged acceptance is
+  pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="component.generic_peer_pin_all_open")` with
+  `design_lint` and `component_lint`; its native fixture is
+  `KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES=1`.
+- **No proprietary sources:** Tests use tooling-owned synthetic netlists and
+  the separate public template checkout.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

@@ -301,6 +301,19 @@ def _generic_component_peer_pin_cli_mcp_parity(
     contract_path = island / "tests/contract.json"
     contract = read_model(contract_path, ProjectTestContract)
     policy = contract.design_lint or DesignLintPolicy()
+    unrelated_schematic_scan_rules = tuple(
+        DesignLintRuleOverride(
+            rule_id=rule_id,
+            mode="off",
+            reason="Synthetic component-peer parity isolates the selected peer rule",
+        )
+        for rule_id in (
+            "schematic.duplicate_datasheet_property_conflict",
+            "schematic.duplicate_description_property_conflict",
+            "schematic.duplicate_footprint_property_conflict",
+            "schematic.duplicate_value_property_conflict",
+        )
+    )
     write_model(
         contract_path,
         contract.model_copy(
@@ -309,6 +322,7 @@ def _generic_component_peer_pin_cli_mcp_parity(
                     update={
                         "rules": (
                             *policy.rules,
+                            *unrelated_schematic_scan_rules,
                             DesignLintRuleOverride(
                                 rule_id=(
                                     "component.generic_peer_pin_mixed_open"

@@ -171,6 +171,18 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 ),
             }
         ),
+        "component.generic_peer_pin_all_open": MappingProxyType(
+            {
+                "fault_fixtures": _refs(
+                    "tests.test_verify_component_generic_peer_pin_all_open",
+                    "test_project_review_exposes_generic_all_open_component_peer",
+                ),
+                "valid_control_fixtures": _refs(
+                    "tests.test_verify_component_generic_peer_pin_all_open",
+                    "test_assigned_component_peer_pins_are_valid_project_gate_controls",
+                ),
+            }
+        ),
         "connector.footprint_peer_pin_all_open": MappingProxyType(
             {
                 "fault_fixtures": _refs(
