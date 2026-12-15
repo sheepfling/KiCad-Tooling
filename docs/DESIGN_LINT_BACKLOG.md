@@ -25690,7 +25690,10 @@ acceptance threads while new lint features proceed:
   This included the exact KiCad 10.0.0 and 10.0.5 differential-pair matrix and
   edge-clearance native fixtures. The scope preflight resolved the expected
   PCB type-check targets and `KICAD_RUN_NATIVE_PCB_FIXTURES` switch.
-- **Hosted acceptance:** Pending tagged GitHub Actions run.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1356` in GitHub
+  Actions run `49450057896`. The tag-scoped lint gate, including the
+  installed-wheel check against a separate project checkout, passed. Package
+  and preview jobs were skipped under prerelease policy.
 
 #### LINT-475 — Check project-authored thermal-pad via coverage
 
