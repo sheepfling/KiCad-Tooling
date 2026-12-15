@@ -788,6 +788,10 @@ standalone parity work when it closes a demonstrated feature regression.
   absent-setting 0.5 mm default, while accepting the exact 0.3 mm boundary and
   missing the gap at 0.2 mm. Targeted Pyright passed, as did repository-wide
   Ruff check/format, Rumdl, and `mdrepo` in Docker.
+  Hosted tag `v0.5.3rc1370` passed GitHub Actions run #1846
+  (`49553944389`): scoped tests, Pyright, wheel/sdist builds, installed-wheel
+  checks, and the external-project check all passed. Preview and general
+  package jobs were skipped by prerelease policy.
 - **LINT-508 local acceptance passed (2026-12-15) — Compare authored
   board-wide copper-clearance minimum with native DRC settings:** The focused
   lint, parity, catalog, marker, and architecture selection passed 507 tests.
@@ -27387,7 +27391,7 @@ acceptance threads while new lint features proceed:
 ## LINT-509 — Compare authored board-wide copper-to-edge minimum with native DRC settings
 
 - **Status:** Implemented as `pcb.copper_edge_clearance_minimum_underconfigured`;
-  local acceptance passed and hosted acceptance is pending. It adds a
+  local and hosted acceptance passed. It adds a
   source-bound `REVIEW` check and does not infer a project edge-clearance
   requirement.
 - **Coverage gap:** `pcb.mechanical_edge_clearance_rule_coverage` checks exact
@@ -27419,6 +27423,10 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_PCB_COPPER_EDGE_CLEARANCE_MINIMUM_FIXTURES=1`.
 - **No proprietary sources:** The board and settings are tooling-owned synthetic
   fixtures; no product project source is used.
+- **Hosted acceptance (2026-12-15):** Tag `v0.5.3rc1370` passed GitHub Actions
+  run #1846 (`49553944389`). The tag-scoped gate passed Pyright, wheel and sdist
+  builds, installed-wheel checks, and the external-project check. Preview and
+  general package jobs were skipped by prerelease policy.
 
 ## Completion and release gate
 
