@@ -786,7 +786,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-517 local acceptance passed (2026-12-15) — Surface unanchored named
+- **LINT-517 local and hosted acceptance passed (2026-12-15) — Surface unanchored named
   power-input opens across exact connector peers by default.** The existing
   predicate recognized a fitted, metadata-matched peer group where a named
   non-generic `power_in` contact is assigned to one exact net on some peers
@@ -799,9 +799,11 @@ standalone parity work when it closes a demonstrated feature regression.
   KiCad 10.0.0 and 10.0.5. The focused lane passed 22 tests; the shared
   connector return project-gate regressions passed 12 tests after their gate
   runner was extracted for reuse. Catalog and selector checks passed 17 tests.
-  Ruff, format, Rumdl, and `mdrepo` passed. Hosted acceptance is pending the
-  tagged gate. The rule only asks for review: connector similarity does not
-  prove that an open power contact must be connected.
+  Ruff, format, Rumdl, and `mdrepo` passed. Tagged acceptance passed in
+  [hosted run #1855](https://github.com/sheepfling/KiCad-Tooling/actions/runs/49623483925),
+  including the scoped unit gate, Pyright, wheel build, and installed-wheel
+  checks against a separate project. The rule only asks for review: connector
+  similarity does not prove that an open power contact must be connected.
 - **LINT-516 local acceptance passed (2026-12-15) — Surface split passive
   returns across exact connector peers by default.** The existing predicate
   already recognized same-value/footprint peers with complete matching native
@@ -27913,7 +27915,9 @@ acceptance threads while new lint features proceed:
   `verify` and `check_all` now have default-review fault, common-net control,
   `off`, `block`, and exact-ignore regressions. The exact tag selector passed
   97 tests with 9,472 deselected; local lint, format, Rumdl, `mdrepo`, catalog,
-  and selector checks passed. Hosted acceptance remains pending.
+  and selector checks passed. Hosted run #1855 passed the tag scope, scoped
+  unit gate, Pyright, wheel build, and installed-wheel checks against a
+  separate project.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.footprint_named_power_input_open_outlier_unanchored")`.
   The tagged gate declares
