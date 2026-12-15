@@ -797,8 +797,11 @@ standalone parity work when it closes a demonstrated feature regression.
   `verify`/`check_all`, and exact-native selection passed **26 tests** against
   the pinned public template; catalog integrity passed **15 tests**. Native
   two-, three-, and four-peer fault/control exports passed on digest-pinned
-  KiCad 10.0.0 and 10.0.5. Hosted acceptance is pending the tagged gate. The
-  separate, default-off cross-interface return heuristic also passed its
+  KiCad 10.0.0 and 10.0.5. Tagged hosted acceptance passed in
+  [`v0.5.3rc1378`, GitHub run #1854][lint-516-hosted-run],
+  including the focused unit gate, Pyright, wheel/sdist builds, installed-wheel
+  checks against external and adapted template checkouts, and external
+  playtest. The separate, default-off cross-interface return heuristic also passed its
   adjacent **18-test** synthetic, CLI/MCP, project-gate, and native selection.
 - **LINT-515 local acceptance passed (2026-12-15) — Confirm custom DRC coverage
   for an authored silkscreen-to-other-object minimum.** The focused lint,
@@ -27852,9 +27855,12 @@ acceptance threads while new lint features proceed:
 - **Verification:** Synthetic two- and three-peer cases, CLI/MCP parity,
   `verify`/`check_all`, and digest-pinned native two-, three-, and four-peer
   fault/control fixtures pass on KiCad 10.0.0 and 10.0.5. The project gates
-  use the exact public template revision configured in CI. The adjacent
-  cross-interface return rule remains default-off and its 18-test focused
-  regression selection still passes.
+  use the exact public template revision configured in CI. Tagged hosted
+  acceptance passed in [`v0.5.3rc1378`, run #1854][lint-516-hosted-run],
+  with focused tests, Pyright, wheel/sdist, installed-wheel external/adapted
+  template checks, and external playtest. The adjacent cross-interface return
+  rule remains default-off and its 18-test focused regression selection still
+  passes.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.footprint_named_return_assignment_divergence")`.
   The tagged gate also declares
@@ -27939,6 +27945,7 @@ quality, or first-article continuity.
 [lint086-cp2102]: https://github.com/MAATHES-THILAK-K/USB_TO_UART-CP2102
 [lint086-fusb302]: https://github.com/bentwire/USB-C-FUSB302-PI/tree/7d95292262b42767bbeefebadb6bafe055923d50
 [lint086-16nx]: https://github.com/16n-faderbank/16nx/tree/ca7de2233011407fdd791839d711547bf41d33d3
+[lint-516-hosted-run]: https://github.com/sheepfling/KiCad-Tooling/actions/runs/49617905284
 [rs485-ti-pin-functions]: https://www.ti.com/lit/ds/symlink/sn65hvd485e.pdf
 [rs485-adi-pin-functions]: https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf
 [happy-bootstrap-commit]: https://github.com/aklofas/kicad-happy/commit/4701c26eba7b9788874a0bf9b45c0a3e81db1628
