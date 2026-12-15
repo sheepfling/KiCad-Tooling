@@ -25685,6 +25685,11 @@ acceptance threads while new lint features proceed:
   playtest acceptance against the separate public project checkout. Local
   mdrepo was skipped; the hosted prerelease gate is expected to run it. No
   product board or cohort source was used.
+- **Rule-scoped Docker acceptance (2026-12-14):** The annotated-tag selector
+  passed **100 tests** with 9,099 unrelated tests deselected in 36.66 seconds.
+  This included the exact KiCad 10.0.0 and 10.0.5 differential-pair matrix and
+  edge-clearance native fixtures. The scope preflight resolved the expected
+  PCB type-check targets and `KICAD_RUN_NATIVE_PCB_FIXTURES` switch.
 - **Hosted acceptance:** Pending tagged GitHub Actions run.
 
 #### LINT-475 — Check project-authored thermal-pad via coverage
