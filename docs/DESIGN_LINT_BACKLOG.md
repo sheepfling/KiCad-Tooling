@@ -773,6 +773,11 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-495 local acceptance passed (2026-12-14) — Carry generic power-input
+  peer review through project gates:** The tag-equivalent selector passed
+  **94 tests** with 9,105 unrelated tests deselected, including pinned KiCad
+  10.0.0/10.0.5 fault/control exports. Shared gate tests used the separate
+  public template checkout; native inputs remain synthetic and tooling-owned.
 - **LINT-499 local acceptance passed (2026-12-14) — Review unassigned custom-
   function connector power inputs:** The rule-scoped selector passed **86 tests**
   with 9,113 unrelated tests deselected, including the exact KiCad 10.0.0 and
@@ -26667,6 +26672,11 @@ acceptance threads while new lint features proceed:
   both Alphus profiles, Rumdl, mdrepo, host and Windows type checks, wheel/sdist,
   fresh-wheel installation, and external-template inventory/surface/verify and
   playtest passed. CI logs: `build/ci/run-2cs_7cz1`.
+- **Tag-equivalent Docker acceptance (2026-12-14):** The rule-scoped selector
+  passed **94 tests** with 9,105 unrelated tests deselected, including the
+  exact native fault/control fixtures on KiCad 10.0.0 and 10.0.5. Shared gate
+  tests used the separate public template checkout; the native inputs remain
+  synthetic and tooling-owned.
 - **Incremental value:** This is gate coverage and report-retention evidence,
   not another detection. It demonstrates that an opt-in hint can be reviewed
   alongside an independent missing-coverage blocker without either result
