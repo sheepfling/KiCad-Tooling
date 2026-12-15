@@ -13,7 +13,6 @@ from kicad_tooling.hwrepo.contract_coach_models import ContractCoachReport
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_policy_models import (
     DesignLintPolicy,
-    DesignLintRuleOverride,
 )
 from kicad_tooling.hwrepo.design_lint_report_models import DesignLintReport
 from kicad_tooling.hwrepo.evidence import digest
@@ -138,19 +137,13 @@ def test_native_cross_interface_return_fault_and_common_control_are_repeatable(
             observed=observed,
             netlist_sha256=first[1],
         )
-        policy = DesignLintPolicy(
-            rules=(
-                DesignLintRuleOverride(
-                    rule_id=RULE_ID,
-                    mode="review",
-                    reason="Synthetic native fixture checks cross-interface return review.",
-                ),
-            )
-        )
+        policy = DesignLintPolicy()
         reports[case] = evaluate(project_id, coach, policy)
 
     fault_findings = tuple(item for item in reports["fault"].findings if item.rule_id == RULE_ID)
     assert len(fault_findings) == 1
+    assert fault_findings[0].mode == "review"
+    assert fault_findings[0].disposition == "OPEN"
     assert fault_findings[0].evidence == {
         "RS485_RETURN": ("J3.7", "J3.9"),
         "UART_0V": ("J2.7", "J2.9"),

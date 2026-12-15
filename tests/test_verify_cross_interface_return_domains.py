@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
-from kicad_tooling.hwrepo.contracts import read_model
+from kicad_tooling.hwrepo.contracts import read_model, write_model
 from kicad_tooling.hwrepo.models import (
+    DesignLintIgnore,
     DesignLintReport,
     DesignLintRuleOverride,
+    ProjectTestContract,
     ValidationSummary,
 )
 from tests.verify_design_lint_support import (
@@ -29,39 +32,91 @@ pytestmark = [
 ]
 
 RULE_ID = "connector.return_domains_across_interfaces"
+ProjectGate = Literal["verify", "check_all"]
+RuleMode = Literal["review", "block", "off"]
 
 
 @pytest.fixture
 def synthetic_project(tmp_path: Path) -> Path:
     root = create_connector_lint_project(tmp_path / "repository")
-    policy = connector_lint_policy()
-    review_rule = DesignLintRuleOverride(
-        rule_id=RULE_ID,
-        mode="review",
-        reason="Synthetic project explicitly requests review of cross-interface return domains",
-    )
     clear_connectivity_expectations(
         root,
-        design_lint=policy.model_copy(update={"rules": (*policy.rules, review_rule)}),
+        design_lint=connector_lint_policy(),
     )
     return root
 
 
-@pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_split_cross_interface_returns_survive_verify_and_check_all(
-    synthetic_project: Path,
+def _set_rule_policy(
+    project: Path,
+    *,
+    mode: RuleMode | None,
+    ignores: tuple[DesignLintIgnore, ...] = (),
 ) -> None:
-    result = verify_with_synthetic_connector_evidence(
-        synthetic_project,
-        scenario="three-interface-return-split-fault",
+    contract_path = project / "examples/projects/controller/tests/contract.json"
+    contract = read_model(contract_path, ProjectTestContract)
+    policy = connector_lint_policy(ignores=ignores)
+    rules = policy.rules
+    if mode is not None:
+        rules = (
+            *rules,
+            DesignLintRuleOverride(
+                rule_id=RULE_ID,
+                mode=mode,
+                reason=f"Synthetic project selects {mode} for cross-interface returns.",
+            ),
+        )
+    write_model(
+        contract_path,
+        contract.model_copy(update={"design_lint": policy.model_copy(update={"rules": rules})}),
     )
 
-    assert result.status == "FAIL", result.error
-    assert result.design_lint is not None
-    assert result.design_lint.status == "REVIEW"
-    assert result.design_lint.connector_coverage is not None
-    assert result.design_lint.connector_coverage.status == "UNDECLARED"
-    finding = next(item for item in result.design_lint.findings if item.rule_id == RULE_ID)
+
+def _run_gate(
+    project: Path,
+    *,
+    gate: ProjectGate,
+    scenario: str,
+    output_name: str,
+) -> DesignLintReport:
+    if gate == "verify":
+        result = verify_with_synthetic_connector_evidence(project, scenario=scenario)
+        assert result.design_lint is not None, result.error
+        return result.design_lint
+
+    result = check_ci_with_synthetic_connector_evidence(
+        project,
+        output_name,
+        scenario=scenario,
+    )
+    assert result.status == "FAIL"
+    summary = read_model(
+        project / f"build/{output_name}/controller/summary.json",
+        ValidationSummary,
+    )
+    assert summary.checks["design_lint"].status == "FAIL"
+    return read_model(
+        project / f"build/{output_name}/controller/design-lint.json",
+        DesignLintReport,
+    )
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_split_cross_interface_returns_are_reviewed_by_default_at_both_gates(
+    synthetic_project: Path,
+    gate: ProjectGate,
+) -> None:
+    report = _run_gate(
+        synthetic_project,
+        gate=gate,
+        scenario="three-interface-return-split-fault",
+        output_name=f"cross-interface-return-domain-fault-{gate}",
+    )
+
+    assert report.status == "REVIEW"
+    assert report.connector_coverage is not None
+    assert report.connector_coverage.status == "UNDECLARED"
+    finding = next(item for item in report.findings if item.rule_id == RULE_ID)
     assert finding.subject == "connector return domains across different interface identities"
     assert finding.evidence == {
         "RS485_RETURN": ("J3.2",),
@@ -71,58 +126,68 @@ def test_split_cross_interface_returns_survive_verify_and_check_all(
     assert finding.mode == "review"
     assert finding.disposition == "OPEN"
 
-    output_name = "cross-interface-return-domain-fault"
-    ci = check_ci_with_synthetic_connector_evidence(
-        synthetic_project,
-        output_name,
-        scenario="three-interface-return-split-fault",
-    )
-    assert ci.status == "FAIL"
-    summary = read_model(
-        synthetic_project / f"build/{output_name}/controller/summary.json",
-        ValidationSummary,
-    )
-    assert summary.checks["design_lint"].status == "FAIL"
-    report = read_model(
-        synthetic_project / f"build/{output_name}/controller/design-lint.json",
-        DesignLintReport,
-    )
-    assert report.connector_coverage is not None
-    assert report.connector_coverage.status == "UNDECLARED"
-    assert any(item.rule_id == RULE_ID and item.disposition == "OPEN" for item in report.findings)
-
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_common_cross_interface_returns_clear_review_without_claiming_coverage(
-    synthetic_project: Path,
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+def test_common_cross_interface_return_control_is_quiet_at_both_gates(
+    synthetic_project: Path, gate: ProjectGate
 ) -> None:
-    result = verify_with_synthetic_connector_evidence(
+    report = _run_gate(
         synthetic_project,
+        gate=gate,
         scenario="three-interface-return-common-control",
+        output_name=f"cross-interface-return-domain-control-{gate}",
     )
 
-    assert result.status == "FAIL", result.error
-    assert result.design_lint is not None
-    assert result.design_lint.connector_coverage is not None
-    assert result.design_lint.connector_coverage.status == "UNDECLARED"
-    assert RULE_ID not in {item.rule_id for item in result.design_lint.findings}
-
-    output_name = "cross-interface-return-domain-control"
-    ci = check_ci_with_synthetic_connector_evidence(
-        synthetic_project,
-        output_name,
-        scenario="three-interface-return-common-control",
-    )
-    assert ci.status == "FAIL"
-    summary = read_model(
-        synthetic_project / f"build/{output_name}/controller/summary.json",
-        ValidationSummary,
-    )
-    assert summary.checks["design_lint"].status == "FAIL"
-    report = read_model(
-        synthetic_project / f"build/{output_name}/controller/design-lint.json",
-        DesignLintReport,
-    )
     assert report.connector_coverage is not None
     assert report.connector_coverage.status == "UNDECLARED"
     assert RULE_ID not in {item.rule_id for item in report.findings}
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.parametrize("gate", ("verify", "check_all"))
+@pytest.mark.parametrize(
+    ("decision", "mode", "disposition"),
+    (
+        pytest.param("project-block", "block", "OPEN", id="project-block"),
+        pytest.param("project-off", "off", "RULE_OFF", id="project-off"),
+        pytest.param("exact-ignore", "review", "IGNORED", id="exact-ignore"),
+    ),
+)
+def test_cross_interface_return_policy_is_respected_at_both_gates(
+    synthetic_project: Path,
+    gate: ProjectGate,
+    decision: str,
+    mode: RuleMode,
+    disposition: Literal["OPEN", "RULE_OFF", "IGNORED"],
+) -> None:
+    ignores: tuple[DesignLintIgnore, ...] = ()
+    if decision == "exact-ignore":
+        baseline = _run_gate(
+            synthetic_project,
+            gate="verify",
+            scenario="three-interface-return-split-fault",
+            output_name="cross-interface-return-ignore-baseline",
+        )
+        baseline_findings = tuple(item for item in baseline.findings if item.rule_id == RULE_ID)
+        assert len(baseline_findings) == 1
+        ignores = (
+            DesignLintIgnore(
+                rule_id=RULE_ID,
+                fingerprint=baseline_findings[0].fingerprint,
+                reason="Synthetic project reviewed these returns as intentionally isolated.",
+            ),
+        )
+
+    _set_rule_policy(synthetic_project, mode=mode, ignores=ignores)
+    report = _run_gate(
+        synthetic_project,
+        gate=gate,
+        scenario="three-interface-return-split-fault",
+        output_name=f"cross-interface-return-policy-{decision}-{gate}",
+    )
+    findings = tuple(item for item in report.findings if item.rule_id == RULE_ID)
+
+    assert len(findings) == 1
+    assert findings[0].mode == mode
+    assert findings[0].disposition == disposition

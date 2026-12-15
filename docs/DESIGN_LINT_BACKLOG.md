@@ -786,6 +786,19 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-518 local acceptance passed (2026-12-15) — Surface split return
+  domains across different connector identities by default.** The existing
+  `connector.return_domains_across_interfaces` predicate found explicit,
+  passive return pins assigned to different exact nets on distinct USB, UART,
+  and RS-485 connector identities, but its `off` default kept that pattern out
+  of routine reports. It now defaults to `REVIEW` and asks owners to confirm
+  grounding policy. The project gates cover default REVIEW, common-return
+  control, explicit BLOCK/OFF, and exact ignores for intentionally isolated
+  returns. The rule selector passed **99 tests** with **9,478 deselected**,
+  including repeated native fault/control exports on digest-pinned KiCad
+  10.0.0 and 10.0.5. A separate focused synthetic, project-gate, catalog, and
+  architecture slice passed 22 tests. Hosted acceptance is pending. This
+  review cue does not declare that interfaces should share a return.
 - **LINT-517 local and hosted acceptance passed (2026-12-15) — Surface unanchored named
   power-input opens across exact connector peers by default.** The existing
   predicate recognized a fitted, metadata-matched peer group where a named
@@ -27926,6 +27939,40 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** The schematic inputs are minimal,
   tooling-owned fixtures. The public template is used only as disposable test
   scaffolding; no board source or project-specific expectation is included.
+
+## LINT-518 — Default-review split returns across different connector identities
+
+- **Priority and status:** P1 policy improvement for the existing
+  `connector.return_domains_across_interfaces` heuristic. Its predicate and
+  source evidence are unchanged.
+- **Coverage gap:** The bounded cue already recognized fitted connectors with
+  distinct native value/footprint identities, complete passive return-pin
+  evidence, and exact assignments to different nets. The `off` default hid
+  review-worthy differences such as `USB_GND`, `UART_0V`, and `RS485_RETURN`
+  unless every project opted in.
+- **Change:** Default the existing finding to `REVIEW` and carry that catalog
+  default through both `verify` and `check_all`. Projects may set it to `OFF`,
+  promote it to `BLOCK`, or ignore one exact fingerprint after documenting
+  intentional isolation or partitioning.
+- **Controls and limits:** A common-return control remains quiet. One connector
+  split across multiple return nets is not cross-interface evidence. Exact
+  identity peers and indexed return families remain with their existing rules;
+  DNP, open, ambiguous, non-passive, and incomplete pin evidence stays outside
+  this candidate. The cue does not prove that different interface returns
+  should be common or isolated, and schematic assignments do not prove PCB
+  copper continuity, off-board wiring, or isolation performance.
+- **Verification:** The rule selector passed 99 tests with 9,478 deselected,
+  including synthetic controls, CLI/MCP parity, project-gate default REVIEW,
+  BLOCK/OFF/exact-ignore decisions, and repeated digest-pinned native exports
+  on KiCad 10.0.0 and 10.0.5. The focused synthetic, project-gate, catalog,
+  and architecture slice passed 22 tests. Hosted acceptance remains pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.return_domains_across_interfaces")`.
+  The annotated tag declares
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **No proprietary sources:** The native schematics are minimal
+  tooling-owned synthetic fixtures. Project-specific expectations and board
+  sources are not included.
 
 ## Completion and release gate
 

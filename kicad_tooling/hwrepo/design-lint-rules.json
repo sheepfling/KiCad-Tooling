@@ -5716,7 +5716,7 @@
       "title": "Connector return domains differ across interface identities",
       "status": "active",
       "maturity": "synthetic_validated",
-      "default_mode": "off",
+      "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist, with exact connector pin functions, passive electrical types, assignments, values, footprints, fitted state, and physical pin inventories",
       "predicate": "Across fitted connector instances with different nonempty exact value/footprint identities, emit one REVIEW candidate only when explicit native passive return-function pins from different connector references and different value/footprint identities have exactly one assignment each to different nets, the pins appear in their native pin inventories, and the nets are not already grouped by the numbered-return heuristic.",
@@ -5724,22 +5724,23 @@
         "KiCad 10.0.0 and 10.0.5 digest-pinned native schematic export"
       ],
       "limitations": [
-        "Different connector identities and separate return assignments do not establish that interface domains should be common. Galvanic isolation, analog/digital partitioning, shield strategy, and independent supplies can make distinct returns intentional; the rule defaults to OFF and asks only for opt-in review.",
+        "Different connector identities and separate return assignments do not establish that interface domains should be common. Galvanic isolation, analog/digital partitioning, shield strategy, and independent supplies can make distinct returns intentional; the default REVIEW prompt asks for grounding-policy confirmation only.",
         "Only fitted connector candidates with nonempty native value and footprint, a native return-function pin with passive electrical type, a pin number present in the exported component inventory, and exactly one assignment are considered. DNP, open, ambiguous, generic-function, mapped-only return, non-passive, and incomplete pin identity evidence is excluded.",
         "Return nets already grouped by net.numbered_returns remain with that rule to avoid duplicating its indexed-family finding. Exact connector identities remain with connector.footprint_named_return_assignment_divergence.",
         "This schematic heuristic does not prove PCB copper continuity, isolation performance, net-tie behavior, off-board wiring, or manufacturing readiness. Project-authored connector and grounding requirements remain authoritative."
       ],
       "fault_fixtures": [
-        "tests.test_connector_return_domains_across_interfaces.test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review",
+        "tests.test_connector_return_domains_across_interfaces.test_split_unindexed_connector_returns_are_reviewed_by_default",
         "tests.test_connector_return_domains_across_interfaces.test_rule_policy_can_review_block_disable_or_ignore_exact_evidence",
-        "tests.test_verify_cross_interface_return_domains.test_split_cross_interface_returns_survive_verify_and_check_all",
+        "tests.test_verify_cross_interface_return_domains.test_cross_interface_return_policy_is_respected_at_both_gates",
+        "tests.test_verify_cross_interface_return_domains.test_split_cross_interface_returns_are_reviewed_by_default_at_both_gates",
         "tests.test_connector_return_domains_native_fixture_lane.test_native_cross_interface_return_fault_and_common_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_return_domains_across_interfaces.test_common_connector_return_is_a_valid_control",
         "tests.test_connector_return_domains_across_interfaces.test_one_connector_split_across_return_nets_is_not_cross_interface_evidence",
         "tests.test_connector_return_domains_across_interfaces.test_ambiguous_or_overlapping_cases_stay_outside_the_new_candidate",
-        "tests.test_verify_cross_interface_return_domains.test_common_cross_interface_returns_clear_review_without_claiming_coverage",
+        "tests.test_verify_cross_interface_return_domains.test_common_cross_interface_return_control_is_quiet_at_both_gates",
         "tests.test_connector_return_domains_native_fixture_lane.test_native_cross_interface_return_fault_and_common_control_are_repeatable"
       ],
       "metamorphic_fixtures": [

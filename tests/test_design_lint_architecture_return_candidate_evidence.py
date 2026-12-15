@@ -147,7 +147,7 @@ def test_cross_interface_return_rule_owns_a_bounded_connector_predicate() -> Non
 
     assert line_count(owner) < IMPLEMENTATION_MAX_LINES
     assert rule.theme == "returns"
-    assert rule.default_mode == "off"
+    assert rule.default_mode == "review"
     assert rule.implementation_owner == expected_owner
     assert expected_owner in rule.implementation_refs
     assert any(
@@ -165,10 +165,11 @@ def test_cross_interface_return_selector_includes_fault_parity_and_native_cases(
 
     assert result.returncode == 0, result.stdout + result.stderr
     for expected in (
-        "tests/test_connector_return_domains_across_interfaces.py::test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review",
+        "tests/test_connector_return_domains_across_interfaces.py::test_split_unindexed_connector_returns_are_reviewed_by_default",
+        "tests/test_verify_cross_interface_return_domains.py::test_cross_interface_return_policy_is_respected_at_both_gates",
         "tests/test_design_lint_mcp_parity_cross_interface_return_domains.py::test_cross_interface_return_review_matches_cli_and_mcp",
-        "tests/test_verify_cross_interface_return_domains.py::test_split_cross_interface_returns_survive_verify_and_check_all",
-        "tests/test_verify_cross_interface_return_domains.py::test_common_cross_interface_returns_clear_review_without_claiming_coverage",
+        "tests/test_verify_cross_interface_return_domains.py::test_split_cross_interface_returns_are_reviewed_by_default_at_both_gates",
+        "tests/test_verify_cross_interface_return_domains.py::test_common_cross_interface_return_control_is_quiet_at_both_gates",
         "tests/test_connector_return_domains_native_fixture_lane.py::test_native_cross_interface_return_fault_and_common_control_are_repeatable",
     ):
         assert expected in result.stdout

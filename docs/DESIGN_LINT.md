@@ -980,22 +980,23 @@ The catalog currently contains 335 active rules.
 
 ### Review separate return domains across different connector interfaces
 
-`connector.return_domains_across_interfaces` is a low-confidence, default-off
-review cue for fitted connectors with different nonempty native values and
-footprints. It reports when explicit native passive return-function pins on at
-least two connectors each have one exact assignment and those assignments use
-different nets. For example, a project may opt in to review `USB_GND`,
-`UART_0V`, and `RS485_RETURN` on connector grounds. This is a prompt to check
-the approved connector pinouts and grounding requirements; it does not say
-those domains should be common, bonded, or isolated.
+`connector.return_domains_across_interfaces` is a default-REVIEW cue for fitted
+connectors with different nonempty native values and footprints. It reports
+when explicit native passive return-function pins on at least two connectors
+each have one exact assignment and those assignments use different nets. For
+example, it can surface `USB_GND`, `UART_0V`, and `RS485_RETURN` for review
+together. Check the approved connector pinouts and grounding requirements; the
+finding does not say those domains should be common, bonded, or isolated.
 
 The check skips DNP connectors, missing or ambiguous assignments, incomplete
 pin identity evidence, non-passive pin types, and returns already grouped by
 `net.numbered_returns`. Exact value/footprint peers remain with
 `connector.footprint_named_return_assignment_divergence`. A project can set
-this rule to `review`, `block`, or `off`, or ignore one exact fingerprint. A
-schematic net assignment does not establish PCB copper continuity, off-board
-wiring, or physical isolation.
+this rule to `off` or `block`, or ignore one exact fingerprint. Intentional
+galvanic isolation, analog/digital partitioning, shielding, or independent
+supplies should be recorded in project-owned policy or explicitly
+dispositioned. A schematic net assignment does not establish PCB copper
+continuity, off-board wiring, or physical isolation.
 
 Run its focused synthetic and CLI/MCP parity checks, then its exact-version
 native export lane:

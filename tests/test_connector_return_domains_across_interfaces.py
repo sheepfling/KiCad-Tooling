@@ -46,7 +46,7 @@ def _finding(report):
     return next(item for item in report.findings if item.rule_id == RULE_ID)
 
 
-def test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review() -> None:
+def test_split_unindexed_connector_returns_are_reviewed_by_default() -> None:
     source = connector_return_domains()
     candidates = return_domain_candidates(source)
     candidate = next(item for item in candidates if item.rule_id == RULE_ID)
@@ -54,8 +54,9 @@ def test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review() -> 
     finding = _finding(report)
 
     assert isinstance(candidate, Candidate)
-    assert finding.mode == "off"
-    assert finding.disposition == "RULE_OFF"
+    assert report.status == "REVIEW"
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
     assert finding.evidence == {
         "RS485_RETURN": ("J3.1",),
         "UART_0V": ("J2.1",),

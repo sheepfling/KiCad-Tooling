@@ -61,7 +61,6 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "connector.footprint_peer_pin_all_open_unanchored",
             "connector.footprint_peer_pin_unanchored_open_outlier",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
-            "connector.return_domains_across_interfaces",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_power_input_assignment_divergence_unanchored",
             "connector.footprint_named_power_output_open_outlier_unanchored",
@@ -146,7 +145,6 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
             "connector.footprint_peer_pin_all_open_unanchored",
             "connector.footprint_peer_pin_unanchored_open_outlier",
             "connector.footprint_named_passive_assignment_divergence_unanchored",
-            "connector.return_domains_across_interfaces",
             "connector.footprint_named_signal_assignment_divergence_unanchored",
             "connector.footprint_named_power_input_assignment_divergence_unanchored",
             "connector.footprint_named_power_output_open_outlier_unanchored",
@@ -211,11 +209,12 @@ def test_catalog_ids_match_the_closed_policy_rule_type() -> None:
     assert all(item.maturity == "synthetic_validated" for item in catalog.rules)
 
 
-def test_exact_peer_return_and_named_power_open_prompts_default_to_review() -> None:
+def test_connector_return_and_named_power_open_prompts_default_to_review() -> None:
     modes = {item.rule_id: item.default_mode for item in rule_catalog().rules}
 
     assert modes["connector.footprint_named_return_assignment_divergence"] == "review"
     assert modes["connector.footprint_named_power_input_open_outlier_unanchored"] == "review"
+    assert modes["connector.return_domains_across_interfaces"] == "review"
 
 
 def test_default_block_requires_project_authored_population_evidence() -> None:
