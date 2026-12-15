@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 328 active rules.
+The catalog currently contains 332 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5990,6 +5990,59 @@ The exact-native lane adds
 `tests/test_pcb_solder_mask_web_minimum_native.py`, the `native_kicad` and
 `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_SOLDER_MASK_WEB_MINIMUM_FIXTURES=1`.
+
+## Review an underconfigured project-authored silkscreen text-height minimum
+
+`pcb.silkscreen_text_height_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_silkscreen_text_height_minimum_map`. The map records an
+independently reviewed minimum text height in integer nanometers and its basis.
+The lint compares it with the exact source-hashed `.kicad_pro` setting at
+`board.design_settings.rules.min_text_height`. For KiCad 10.0.0 and 10.0.5, an
+absent setting is reported as not explicit; the rule does not guess an
+effective default. A missing or lower setting produces one `REVIEW`; equal or
+stricter settings are quiet. Project policy can set `block`, `off`, or an
+exact-fingerprint ignore.
+
+For example, the project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_silkscreen_text_height_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved manufacturer minimum label-height requirement",
+      "minimum_silkscreen_text_height_nm": 300000
+    }
+  }
+}
+```
+
+Digest-pinned native fixtures use a single 0.3 mm silkscreen text object.
+KiCad 10.0.0 and 10.0.5 report `text_height` at a 0.4 mm floor and when the
+setting is absent. They accept the exact 0.3 mm boundary and a lower 0.2 mm
+floor. The absent-setting observation does not establish a numeric default,
+so the lint still reports it as not explicit. The fixture also reports an
+independent `text_thickness` warning; the native regression asserts only the
+`text_height` result. The lint does not inspect
+individual text objects, glyph geometry, overrides, or perceived legibility;
+it does not choose a manufacturer limit or verify DRC severity. Tooling-owned
+fixture hashes and scope are documented in
+[`tests/fixtures/design_lint/pcb-silkscreen-text-height-minimum/`](../tests/fixtures/design_lint/pcb-silkscreen-text-height-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_silkscreen_text_height_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_silkscreen_text_height_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.silkscreen_text_height_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_silkscreen_text_height_minimum_native.py`, the `native_kicad`
+and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_HEIGHT_MINIMUM_FIXTURES=1`.
 
 ## Review downgraded signal-integrity DRC checks
 

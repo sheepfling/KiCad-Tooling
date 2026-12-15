@@ -14098,6 +14098,57 @@
       ]
     },
     {
+      "rule_id": "pcb.silkscreen_text_height_minimum_underconfigured",
+      "title": "Project-authored silkscreen text-height minimum below KiCad setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_silkscreen_text_height_minimum_review.py#silkscreen_text_height_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbSilkscreenTextHeightMinimumMap and exact source-hashed KiCad 10.0 .kicad_pro board/design_settings/rules/min_text_height value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbSilkscreenTextHeightMinimumMap, compare its minimum_silkscreen_text_height_nm with the explicitly configured KiCad board/design_settings/rules/min_text_height. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter values are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not infer a universal text-height limit or select one from board content, application, font, or manufacturer capability.",
+        "An absent project setting is reported as not explicit. The rule does not infer or attest an effective KiCad default.",
+        "The rule compares only the project-wide DRC minimum. It does not inspect individual text objects, their font glyphs, overrides, visibility, or actual legibility.",
+        "It does not verify the native text_height severity or run DRC; the separate native DRC and severity reviews remain necessary.",
+        "The review reports an unverified or underconfigured requirement, not a measured fabrication defect or manufacturing acceptance decision."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_silkscreen_text_height_minimum.test_underconfigured_text_height_is_bound_to_exact_project_source",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_absent_setting_requests_review_without_guessing_a_default",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_unhashed_or_stale_project_settings_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_silkscreen_text_height_minimum.test_authored_text_height_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_silkscreen_text_height_minimum_native.test_native_drc_enforces_text_height_floor_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_silkscreen_text_height_minimum.test_matching_or_stricter_project_floor_is_quiet",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_missing_requirement_is_not_applicable",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_silkscreen_text_height_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_silkscreen_text_height_minimum_native.test_native_drc_enforces_text_height_floor_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_silkscreen_text_height_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_HEIGHT_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_silkscreen_text_height_minimum_models.py#PcbSilkscreenTextHeightMinimumMap",
+        "kicad_tooling/hwrepo/pcb_silkscreen_text_height_minimum_review.py#silkscreen_text_height_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_text_height_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/pcb_drc_measurements.py#distance_nanometers",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.via_diameter_minimum_underconfigured",
       "title": "Project-authored via-diameter minimum below KiCad DRC setting needs review",
       "theme": "pcb",

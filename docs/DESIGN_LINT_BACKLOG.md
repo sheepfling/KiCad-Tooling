@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 329 rules are implemented with synthetic regression coverage.
+The following 332 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 328 active rules.
+The catalog currently contains 332 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -758,6 +758,9 @@ skipped under prerelease policy.
 - `connector.return_distribution`
 - `net.return_labels_without_pin_roles`
 - `mcu.stm32_cubemx_pin_map`
+- `pcb.copper_hole_clearance_minimum_underconfigured`
+- `pcb.solder_mask_web_minimum_underconfigured`
+- `pcb.silkscreen_text_height_minimum_underconfigured`
 
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
@@ -780,6 +783,22 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-512 local acceptance passed; hosted acceptance pending — Compare a
+  project-authored silkscreen text-height minimum with KiCad's explicit
+  project setting.** Digest-pinned KiCad 10.0.0 and 10.0.5 confirm that a
+  0.4 mm floor reports the synthetic 0.3 mm text object; the exact 0.3 mm
+  boundary and lower 0.2 mm floor do not. An absent setting also reports the
+  native `text_height` diagnostic, but this check marks it not explicit and
+  does not infer a numeric default. The fixture emits an unrelated
+  `text_thickness` diagnostic, isolated from the native assertion.
+- **LINT-511 local and hosted acceptance passed (2026-12-15) — Compare
+  authored solder-mask web minimum with the board setting:** The focused gate
+  passed **25 tests** with 4 deselected; all **331 active rules** passed
+  catalog fixture reachability. Exact digest-pinned KiCad 10.0.0 and 10.0.5
+  native fixtures passed. Annotated tag `v0.5.3rc1372` passed GitHub Actions
+  run #1848 (`49567948750`), including scope resolution, scoped lint, and
+  installed-wheel verification against a separate public project checkout.
+  Package and preview jobs were skipped by prerelease policy.
 - **LINT-510 local and hosted acceptance passed (2026-12-15) — Compare
   authored board-wide copper-to-hole minimum with native DRC settings:** The
   scoped gate passed **21 tests** with 334 deselected; all **330 active rules**
@@ -4409,7 +4428,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 328 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 332 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27540,6 +27559,53 @@ acceptance threads while new lint features proceed:
   lint gate, and installed-wheel verification against the separate public
   project checkout passed. Package and preview jobs were skipped by prerelease
   policy.
+
+## LINT-512 — Compare authored silkscreen text-height minimum with the project setting
+
+- **Status:** Implemented as
+  `pcb.silkscreen_text_height_minimum_underconfigured`; synthetic predicate
+  tests and digest-pinned native probes cover KiCad 10.0.0 and 10.0.5.
+  Hosted acceptance is pending.
+- **Coverage gap:** KiCad can accept a board-wide minimum text-height floor
+  lower than an independently reviewed manufacturer or application
+  requirement. ERC and connectivity checks do not establish that constraint.
+- **Predicate and policy:** An authoritative PCB project may declare
+  `design_lint.pcb_silkscreen_text_height_minimum_map.minimum_silkscreen_text_height_nm`
+  with its evidence basis. Compare it with the exact source-hashed
+  `.kicad_pro` `board.design_settings.rules.min_text_height`. A missing setting
+  produces one `REVIEW` marked not explicit, without guessing an effective
+  KiCad default. A lower setting produces `REVIEW`; an equal or stricter
+  setting is quiet. The existing block/off/exact-ignore policy applies.
+- **Exact-native evidence:** The tooling-owned board contains one 0.3 mm
+  silkscreen text object. Digest-pinned KiCad 10.0.0 and 10.0.5 report
+  `text_height` at a 0.4 mm floor and when the setting is absent; it accepts
+  the exact 0.3 mm boundary and lower 0.2 mm floor. The absent-setting
+  observation does not establish a numeric default. An independent
+  `text_thickness` warning is present and excluded from the assertion. KiCad
+  10.0.6 and other versions remain outside this rule's validated support set.
+- **Limits:** The rule compares the project-wide setting only; it does not
+  inspect individual text objects, glyph geometry, display overrides, or
+  perceived legibility, choose a manufacturer limit, run DRC, or verify
+  `text_height` severity. The finding is an unverified or underconfigured
+  requirement, not a measured fabrication defect.
+- **Selection:** Use `tests/test_pcb_silkscreen_text_height_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_silkscreen_text_height_minimum.py`
+  with `design_lint`, `pcb_lint`, and the exact
+  `design_lint_rule(rule_id="pcb.silkscreen_text_height_minimum_underconfigured")`
+  marker. The native lane is
+  `tests/test_pcb_silkscreen_text_height_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_HEIGHT_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** All board and project inputs are tooling-owned
+  synthetic fixtures.
+- **Local acceptance (2026-12-15):** The focused synthetic, CLI/MCP parity,
+  architecture, marker, catalog, and all-active-rule reachability selection
+  passed **378 tests**. Separate exact-version Docker tests passed **2 tests**
+  on KiCad 10.0.0 and 10.0.5. All **332 active rules** passed synthetic
+  fixture reachability. The tag-scope preflight selected this rule and its
+  required native fixture. Targeted Pyright, repository-wide Ruff check and
+  format, Rumdl, `mdrepo`, `git diff --check`, and the changed-file sensitive
+  name scan passed.
 
 ## Completion and release gate
 

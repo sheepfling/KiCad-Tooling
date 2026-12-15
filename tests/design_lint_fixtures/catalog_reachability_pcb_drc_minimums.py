@@ -24,6 +24,12 @@ from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_silkscreen_text_height_minimum_models import (
+    PcbSilkscreenTextHeightMinimumMap,
+)
+from kicad_tooling.hwrepo.pcb_silkscreen_text_height_minimum_review import (
+    silkscreen_text_height_minimum_candidates,
+)
 from kicad_tooling.hwrepo.pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
 from kicad_tooling.hwrepo.pcb_solder_mask_web_minimum_review import (
     solder_mask_web_minimum_candidates,
@@ -112,6 +118,15 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             ),
             "pcb_via_diameter_minimum_map",
             via_diameter_minimum_candidates,
+        ),
+        (
+            "pcb-silkscreen-text-height-minimum",
+            PcbSilkscreenTextHeightMinimumMap(
+                basis="Synthetic reviewed manufacturer text-height requirement",
+                minimum_silkscreen_text_height_nm=300_000,
+            ),
+            "pcb_silkscreen_text_height_minimum_map",
+            silkscreen_text_height_minimum_candidates,
         ),
     )
     emitted: set[str] = set()

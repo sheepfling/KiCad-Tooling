@@ -31,6 +31,7 @@ from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
 from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
+from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMinimumMap
 from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
 from .pcb_switching_loop_models import PcbSwitchingLoopMap
 from .pcb_thermal_via_models import PcbThermalViaMap
@@ -83,6 +84,7 @@ class DesignLintPolicy(StrictModel):
     pcb_copper_edge_clearance_minimum_map: PcbCopperEdgeClearanceMinimumMap | None = None
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
     pcb_solder_mask_web_minimum_map: PcbSolderMaskWebMinimumMap | None = None
+    pcb_silkscreen_text_height_minimum_map: PcbSilkscreenTextHeightMinimumMap | None = None
     pcb_reference_plane_map: PcbReferencePlaneMap | None = None
     pcb_switching_loop_map: PcbSwitchingLoopMap | None = None
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None = None
