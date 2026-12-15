@@ -773,11 +773,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-495 local acceptance passed (2026-12-14) — Carry generic power-input
-  peer review through project gates:** The tag-equivalent selector passed
+- **LINT-495 local and hosted acceptance passed (2026-12-14) — Carry generic
+  power-input peer review through project gates:** The tag-equivalent selector passed
   **94 tests** with 9,105 unrelated tests deselected, including pinned KiCad
   10.0.0/10.0.5 fault/control exports. Shared gate tests used the separate
-  public template checkout; native inputs remain synthetic and tooling-owned.
+  public template checkout. Tag `v0.5.3rc1359` passed hosted run
+  `49453801833`, including the external-project wheel check. Native inputs
+  remain synthetic and tooling-owned.
 - **LINT-499 local and hosted acceptance passed (2026-12-14) — Review unassigned
   custom-function connector power inputs:** The rule-scoped selector passed
   **86 tests** with 9,113 unrelated tests deselected, including the exact KiCad
@@ -26680,6 +26682,10 @@ acceptance threads while new lint features proceed:
   exact native fault/control fixtures on KiCad 10.0.0 and 10.0.5. Shared gate
   tests used the separate public template checkout; the native inputs remain
   synthetic and tooling-owned.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1359` in GitHub
+  Actions run `49453801833`. Tag-scope resolution, the scoped lint gate, and
+  installed-wheel acceptance against a separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
 - **Incremental value:** This is gate coverage and report-retention evidence,
   not another detection. It demonstrates that an opt-in hint can be reviewed
   alongside an independent missing-coverage blocker without either result
