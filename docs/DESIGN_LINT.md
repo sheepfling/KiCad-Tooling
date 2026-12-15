@@ -1208,6 +1208,7 @@ Run the focused synthetic and CLI/MCP slices with:
 ```sh
 .venv/bin/python -I -m pytest \
   tests/test_connector_generic_power_input_open_outlier_unanchored.py \
+  tests/test_verify_connector_generic_power_input_open_outlier_unanchored.py \
   tests/test_design_lint_mcp_parity_connector_generic_power_input_open_outlier_unanchored.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier_unanchored")'
 
@@ -1219,7 +1220,10 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
 The native synthetic fault/control schematics are digest-pinned and exported
 twice with the exact KiCad 10.0.0 and 10.0.5 Docker images. This verifies
 native metadata and schematic assignments only. Reviewer effort remains
-unmeasured. See the
+unmeasured. The project-gate regression applies an explicit REVIEW policy and
+checks that `verify` and `check_all` preserve the finding, its fully assigned
+control, the catalog's default-off behavior, BLOCK/OFF overrides, and exact
+fingerprint ignores. See the
 [synthetic fixture notes](../tests/fixtures/design_lint/connector-generic-power-input-open-outlier-unanchored-native/README.md).
 
 ### Review partially open generic power-output pins across connector peers

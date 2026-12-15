@@ -786,6 +786,17 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-519 local acceptance passed (2026-12-15); hosted acceptance pending —
+  Carry the partial generic power-input peer cue through both project gates.**
+  The existing default-off heuristic and predicate remain unchanged. Synthetic
+  project tests now verify the cue through `verify` and `check_all`, a fully
+  assigned common-net control, catalog default-off behavior, explicit
+  BLOCK/OFF choices, and an exact-fingerprint ignore. The focused slice passed
+  **118 tests**; the rule selector passed **111 tests** with **9,479
+  deselected**, including exact-version native fixtures in KiCad 10.0.0 and
+  10.0.5 Docker images. This closes policy propagation coverage; it does not
+  add independent defect detection because the per-pin rule already reports
+  the open endpoint.
 - **LINT-518 local and hosted acceptance passed (2026-12-15) — Surface split return
   domains across different connector identities by default.** The existing
   `connector.return_domains_across_interfaces` predicate found explicit,
@@ -27978,6 +27989,37 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** The native schematics are minimal
   tooling-owned synthetic fixtures. Project-specific expectations and board
   sources are not included.
+
+## LINT-519 — Carry partial generic power-input peer review through project gates
+
+- **Priority and status:** P2 quality-gate coverage for the existing
+  default-off `connector.generic_peer_power_input_open_outlier_unanchored`
+  heuristic. The rule predicate and default remain unchanged.
+- **Coverage gap:** The heuristic already had a synthetic fault/control pair,
+  CLI/MCP parity, deterministic evidence, and exact-version native fixtures.
+  Its project-authored `review`, `block`, `off`, and exact-ignore decisions had
+  not been exercised through both `verify` and `check_all`.
+- **Change:** Add synthetic source-bound project-gate coverage for the partial
+  `VBUS` assignment, an all-peers-assigned control, catalog default-off,
+  explicit REVIEW/BLOCK/OFF, and one exact-fingerprint ignore. Add the gate
+  cases to rule fixture reachability and focused marker selection.
+- **Interpretation:** This confirms that project policy controls a
+  low-confidence contextual cue at both release-gate entry points. It adds no
+  independent electrical detection: `connector.unconnected_power_input`
+  already identifies an open native power-input pin. The peer cue remains
+  opt-in because matching peer metadata does not prove that the open contact
+  should be connected.
+- **Verification:** The focused synthetic/catalog/architecture slice passed
+  118 tests. The annotated rule selector passed 111 tests with 9,479
+  deselected, including repeated native fault/control exports using the exact
+  KiCad 10.0.0 and 10.0.5 Docker images. Hosted acceptance is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier_unanchored")`.
+  The native fixture lane requires
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** The project contains only minimal tooling-owned
+  synthetic netlists and schematics. No customer board or project expectation
+  is included.
 
 ## Completion and release gate
 
