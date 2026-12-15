@@ -798,7 +798,9 @@ standalone parity work when it closes a demonstrated feature regression.
   run of the full tag expression reached 90 passes and four fixture setup
   errors because it did not receive `KICAD_TEMPLATE_ROOT`; those four tests
   require the separate public template that `scripts/ci.py --project-root`
-  supplies in hosted acceptance.
+  supplies in hosted acceptance. Hosted run #1852 for `v0.5.3rc1376` stopped
+  at Rumdl on MD060 alignment in the new fixture hash table; the table is now
+  formatted, and the full 360-file Markdown check passes locally.
 - **LINT-513 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-thickness minimum with KiCad's explicit
   project setting.** Focused predicate, parity, architecture, tag-selection,
@@ -27805,8 +27807,9 @@ acceptance threads while new lint features proceed:
   fixture cases passed on the digest-pinned KiCad 10.0.0 and 10.0.5 images.
   The raw tag expression also ran 90 checks before four external-template
   fixture setup errors; the hosted runner supplies that separate checkout.
-  Ruff and targeted Linux Pyright passed. Rumdl passed in Docker. Hosted
-  acceptance is pending.
+  Ruff and targeted Linux Pyright passed. Rumdl passed in Docker. Hosted run
+  #1852 for `v0.5.3rc1376` stopped at MD060 in the fixture README; the table
+  alignment is fixed, and hosted acceptance will be retried under a new tag.
 
 ## Completion and release gate
 
