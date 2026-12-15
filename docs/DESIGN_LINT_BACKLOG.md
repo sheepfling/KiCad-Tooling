@@ -795,8 +795,12 @@ standalone parity work when it closes a demonstrated feature regression.
   project-gate cases passed; together with the paired all-open gate regressions,
   the shared slice contains 36 passing cases. The focused rule plus `rule_gate_integrity` selector
   passed **143 tests** with **9,583 deselected**, including the exact native
-  Docker fault/control fixture on KiCad 10.0.0 and 10.0.5. Hosted tagged
-  acceptance is pending; no heuristic predicate or default changed.
+  Docker fault/control fixture on KiCad 10.0.0 and 10.0.5. Hosted tag
+  `v0.5.3rc1392` passed in GitHub Actions run **#1868**: scope resolution,
+  the focused prerelease gate, and installed-wheel
+  verification against a separate public project checkout passed. Package and
+  preview jobs were skipped under prerelease policy. No heuristic predicate or
+  default changed.
 - **LINT-526 local gate acceptance passed (2026-12-15) — Carry unanchored
   generic all-open peer review through `verify` and `check_all`.** The existing
   `connector.generic_peer_pin_all_open_unanchored` heuristic remains OFF by
@@ -28495,9 +28499,12 @@ acceptance threads while new lint features proceed:
 - **Verification:** The mixed-open project-gate suite passed **20 tests**.
   Together with the paired all-open gate regressions, the shared focused slice
   passed **36 tests**. The rule plus `rule_gate_integrity` selector passed
-  **143 tests** with **9,583 deselected**. The exact native fault/control fixture passed in the
-  digest-pinned KiCad 10.0.0 and 10.0.5 Docker lanes. Hosted tagged acceptance
-  is pending.
+  **143 tests** with **9,583 deselected**. The exact native fault/control
+  fixture passed in the digest-pinned KiCad 10.0.0 and 10.0.5 Docker lanes.
+  Hosted tag `v0.5.3rc1392` passed in GitHub Actions run **#1868**, including
+  the focused prerelease gate and installed-wheel verification
+  against a separate public project checkout. Package and preview jobs were
+  skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.generic_peer_pin_mixed_open")` with
   `design_lint` and `component_lint`; set `KICAD_TEMPLATE_ROOT` to the public
