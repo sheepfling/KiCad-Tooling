@@ -2,6 +2,26 @@
 
 POWER_RULE_NODE_CASES = (
     (
+        "connector.unconnected_named_power_input",
+        "tests/test_connector_unconnected_named_power_input.py::test_custom_named_native_power_input_open_adds_the_missing_review",
+    ),
+    (
+        "connector.unconnected_named_power_input",
+        "tests/test_connector_unconnected_named_power_input.py::test_native_and_classified_controls_stay_outside_the_new_rule",
+    ),
+    (
+        "connector.unconnected_named_power_input",
+        "tests/test_connector_unconnected_named_power_input.py::test_source_evidence_rejects_changed_assignments_and_selection_is_stable",
+    ),
+    (
+        "connector.unconnected_named_power_input",
+        "tests/test_connector_unconnected_named_power_input_native.py::test_native_custom_named_power_input_fault_and_assigned_control_repeatably",
+    ),
+    (
+        "connector.unconnected_named_power_input",
+        "tests/test_design_lint_mcp_parity_unconnected_named_power_input.py::test_named_power_input_open_matches_between_cli_and_mcp",
+    ),
+    (
         "connector.generic_peer_power_input_all_open_unanchored",
         "tests/test_connector_generic_power_input_all_open_unanchored.py::test_unanchored_generic_power_input_open_everywhere_is_an_opt_in_review_candidate",
     ),

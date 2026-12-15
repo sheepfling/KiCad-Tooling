@@ -2,6 +2,18 @@
 
 CONNECTOR_POWER_UNANCHORED_MARKER_CASES = (
     (
+        "test_connector_unconnected_named_power_input.py",
+        {"design_lint", "connector_lint", "power_lint"},
+    ),
+    (
+        "test_connector_unconnected_named_power_input_native.py",
+        {"design_lint", "connector_lint", "power_lint"},
+    ),
+    (
+        "test_design_lint_mcp_parity_unconnected_named_power_input.py",
+        {"design_lint", "connector_lint", "power_lint", "parity_lint", "slow"},
+    ),
+    (
         "test_connector_generic_power_input_all_open_unanchored.py",
         {"design_lint", "connector_lint", "power_lint"},
     ),

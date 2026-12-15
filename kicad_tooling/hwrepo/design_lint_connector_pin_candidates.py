@@ -78,6 +78,9 @@ from .connector_return_pins import (
     unconnected_generic_power_output_connector_pins,
     unconnected_named_connector_pins,
 )
+from .connector_unconnected_named_power_input import (
+    unconnected_named_power_input_candidates,
+)
 from .design_lint_connector_unconnected_pin_candidate_evidence import (
     UnconnectedConnectorPinCandidate,
 )
@@ -146,6 +149,19 @@ def connector_pin_candidates(
                 ),
             )
         )
+
+    mapped_connector_references = tuple(
+        pin.rsplit(".", maxsplit=1)[0] for pin in reviewed_connector_pins
+    )
+    named_power_input_candidates = unconnected_named_power_input_candidates(
+        observed,
+        tuple(sorted(set(reviewed_connector_references) | set(mapped_connector_references))),
+        excluded_pins=frozenset(named_open_connector_pins),
+    )
+    found.extend(named_power_input_candidates)
+    unconnected_power_input_pin_keys = unconnected_power_input_pin_keys | frozenset(
+        candidate.source_evidence.pin.pin.casefold() for candidate in named_power_input_candidates
+    )
 
     unconnected_power_output_pins = unconnected_generic_power_output_connector_pins(
         observed,

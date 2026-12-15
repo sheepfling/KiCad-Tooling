@@ -124,6 +124,7 @@ DesignLintRuleId = Literal[
     "component.diode_anode_below_cathode_on_named_rails",
     "connector.no_connected_return",
     "connector.unconnected_power_input",
+    "connector.unconnected_named_power_input",
     "connector.unconnected_power_output",
     "connector.unconnected_supply_pin",
     "connector.unconnected_return_pin",

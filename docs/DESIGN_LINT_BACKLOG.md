@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 321 rules are implemented with synthetic regression coverage.
+The following 322 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 321 active rules.
+The catalog currently contains 322 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -545,6 +545,7 @@ skipped under prerelease policy.
 - `connector.mapped_interface_shield_on_supply_rail`
 - `connector.mapped_interface_power_contact_unassigned`
 - `connector.unconnected_power_input`
+- `connector.unconnected_named_power_input`
 - `connector.unconnected_power_output`
 - `component.unconnected_power_input`
 - `component.unconnected_power_output`
@@ -4322,7 +4323,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 321 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 322 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26813,6 +26814,59 @@ acceptance threads while new lint features proceed:
   `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
   `Lint-Rule: connector.return_domains_across_interfaces` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+
+## LINT-499 — Review unassigned custom-function connector power inputs
+
+- **Priority and status:** P1 default-REVIEW connector power-input coverage.
+  This adds a per-pin finding for a concrete gap in the existing generic and
+  exact-name checks.
+- **Baseline gap:** Existing checks cover unassigned generic native `power_in`
+  contacts and exact recognized supply/return function names. A synthetic
+  fitted connector pin present in the exported inventory, with native
+  `power_in` type, a
+  meaningful custom function (`USB_VBUS`), and no net assignment produced no
+  connector finding. The native electrical type is sufficient to ask for
+  review even when the custom function does not match the current name list.
+- **Predicate and policy:** For a fitted native connector candidate, require
+  the target pin present in the exported component pin inventory, native
+  electrical type `power_in`, a meaningful non-generic function not already
+  handled by exact-name supply, return, and shield checks, and no exported
+  net assignment. The candidate retains and
+  replays the exact netlist and pin record. It defaults to REVIEW; projects
+  can set REVIEW, BLOCK, OFF, or ignore one exact fingerprint.
+- **Overlap and limits:** Generic function names remain with
+  `connector.unconnected_power_input`; exact recognized supply and return
+  functions remain with their existing rules. A repeated-role peer check may
+  still add contextual evidence when comparable pins exist. Missing target-pin
+  inventory evidence stays out of scope. This catches an open pin; it
+  does not decide if the contact must be connected. Intentional opens,
+  externally supplied contacts, and explicit no-connects still need review.
+  It does not compare separately assigned power domains across interfaces or
+  infer that any two connector power pins should be tied. That separate
+  relationship remains a future, independently evaluated heuristic.
+- **Fault and controls:** Synthetic source tests cover the custom open, an
+  assigned pin, generic and recognized supply/return names, shield, DNP,
+  passive pin type, non-connector identity, missing target-pin inventory, policy
+  lifecycle, source replay, and deterministic ordering. CLI and MCP compare
+  the same open and assigned observations. Digest-pinned schematic fixtures
+  under
+  [`connector-unconnected-named-power-input-native`](../tests/fixtures/design_lint/connector-unconnected-named-power-input-native/README.md)
+  exercise the exact native export path.
+- **Native boundary:** The fixture lane repeats exports using pinned KiCad
+  10.0.0 and 10.0.5 Docker images and verifies pin function, electrical type,
+  fitted state, inventory, assignment, and finding evidence. The check does
+  not establish board copper continuity, voltage, source, approval, or
+  manufacturing readiness.
+- **Selection:** Run
+  `tests/test_connector_unconnected_named_power_input.py` and
+  `tests/test_design_lint_mcp_parity_unconnected_named_power_input.py` with
+  `design_lint`, `connector_lint`, `power_lint`, and the exact rule selector.
+  The native lane uses
+  `tests/test_connector_unconnected_named_power_input_native.py` with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
+  `Lint-Rule: connector.unconnected_named_power_input` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
 
 ## Completion and release gate

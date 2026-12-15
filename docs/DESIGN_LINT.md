@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 321 active rules.
+The catalog currently contains 322 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -9090,6 +9090,47 @@ KICAD_RUN_NATIVE_TWO_PIN_COMPONENT_FIXTURES=1 \
 The native lane repeats both fault and distinct-net control exports on the
 digest-pinned KiCad 10.0.0 and 10.0.5 toolchains. It remains a schematic check,
 not a continuity or electrical-approval test.
+
+## Review open named connector power inputs
+
+`connector.unconnected_named_power_input` reports a fitted connector pin when
+the native symbol marks it `power_in`, gives it a meaningful function that is
+not already handled by the exact-name supply, return, or shield checks, and the exported
+netlist assigns it to no net. This fills the gap between the generic
+`connector.unconnected_power_input` check and exact-name supply/return checks;
+for example, a custom function such as `USB_VBUS` is no longer silently
+omitted when its native power-input pin is open. The rule defaults to
+`REVIEW` and supports project `block`, `off`, and exact-fingerprint ignore
+overrides.
+
+The electrical type and custom function still do not prove the contact must
+be connected. A no-connect marker, an externally supplied pin, or a deliberate
+open contact may be valid. DNP connectors, non-connectors, generic functions,
+recognized exact supply/return names, shield pins, and pins absent from the
+exported inventory stay with their existing checks or outside this rule. A
+matching repeated-role peer may still produce a separate contextual finding.
+It does not infer a
+voltage, source, peer relationship, or PCB continuity.
+
+The digest-pinned fault and assigned control schematics are documented in the
+[fixture README](../tests/fixtures/design_lint/connector-unconnected-named-power-input-native/README.md).
+Run the focused synthetic and parity regressions with:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_connector_unconnected_named_power_input.py \
+  tests/test_design_lint_mcp_parity_unconnected_named_power_input.py \
+  -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.unconnected_named_power_input")'
+```
+
+The exact KiCad 10.0.0 and 10.0.5 Docker lane repeats native schematic
+exports and verifies the source-derived pin evidence:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+  tests/test_connector_unconnected_named_power_input_native.py \
+  -m 'design_lint and connector_lint and power_lint and native_kicad and design_lint_rule(rule_id="connector.unconnected_named_power_input")'
+```
 
 [lint-462-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-input-unanchored-open-native/README.md
 [lint-463-fixture]: ../tests/fixtures/design_lint/connector-footprint-named-power-output-unanchored-open-native/README.md
