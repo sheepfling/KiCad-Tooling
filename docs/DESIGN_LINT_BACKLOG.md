@@ -27535,6 +27535,11 @@ acceptance threads while new lint features proceed:
   All **331 active rules** passed catalog fixture reachability, and the
   architecture suite passed 16 tests. Targeted Pyright, repository-wide Ruff
   check/format, Rumdl 0.2.79, `mdrepo`, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-15):** Annotated tag `v0.5.3rc1372` passed
+  GitHub Actions run #1848 (`49567948750`). Tag scope resolution, the scoped
+  lint gate, and installed-wheel verification against the separate public
+  project checkout passed. Package and preview jobs were skipped by prerelease
+  policy.
 
 ## Completion and release gate
 
