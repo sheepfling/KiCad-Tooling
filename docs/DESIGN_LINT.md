@@ -1507,6 +1507,13 @@ open. The grouped REVIEW evidence includes the open pin, and the common-return
 control stays quiet. This is evidence that the existing role comparison can
 surface a missing peer assignment; it does not establish that all similar
 connectors should share a return.
+The same rule groups supported supply-function categories across different
+connector symbols. A synthetic USB, serial, and RS-485 fault with split
+`VBUS` assignments produces a peer review; the common-`VBUS` control clears
+that power-input cue. This is why the cross-interface `VBUS` scenario does
+not need a duplicate lint rule. The native fixture details and source digests
+are in the
+[cross-interface connector fixture record](../tests/fixtures/design_lint/connector-return-domains-native/README.md).
 The same fault/control netlists also exercise the finding through `verify` and
 project CI. Without an authored connector review, both cases remain blocked
 for `UNDECLARED` coverage; the control only demonstrates that this rule stays
@@ -9109,8 +9116,10 @@ open contact may be valid. DNP connectors, non-connectors, generic functions,
 recognized exact supply/return names, shield pins, and pins absent from the
 exported inventory stay with their existing checks or outside this rule. A
 matching repeated-role peer may still produce a separate contextual finding.
-It does not infer a
-voltage, source, peer relationship, or PCB continuity.
+When every pin in a repeated supply role is already represented by these open
+pin findings, the repeated-role prompt is suppressed to avoid duplicate
+review. This rule does not infer a voltage, source, peer relationship, or PCB
+continuity.
 
 The digest-pinned fault and assigned control schematics are documented in the
 [fixture README](../tests/fixtures/design_lint/connector-unconnected-named-power-input-native/README.md).

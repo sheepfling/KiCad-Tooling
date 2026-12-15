@@ -26838,13 +26838,17 @@ acceptance threads while new lint features proceed:
 - **Overlap and limits:** Generic function names remain with
   `connector.unconnected_power_input`; exact recognized supply and return
   functions remain with their existing rules. A repeated-role peer check may
-  still add contextual evidence when comparable pins exist. Missing target-pin
-  inventory evidence stays out of scope. This catches an open pin; it
-  does not decide if the contact must be connected. Intentional opens,
-  externally supplied contacts, and explicit no-connects still need review.
-  It does not compare separately assigned power domains across interfaces or
-  infer that any two connector power pins should be tied. That separate
-  relationship remains a future, independently evaluated heuristic.
+  still add contextual evidence when comparable pins exist, except when every
+  member is already covered by these named-open per-pin findings; that peer
+  prompt is suppressed to avoid duplicate review. Missing target-pin
+  inventory evidence stays out of scope. This catches an open pin; it does
+  not decide if the contact must be connected. Separate assigned supply
+  functions across unlike connector symbols are already grouped by
+  `connector.repeated_pin_function` when their native function names identify
+  a supported category; no second domain-split rule is needed for that case.
+  Intentional opens, externally supplied contacts, and explicit no-connects
+  still need review. A matching function category does not infer that any two
+  connector power pins should be tied.
 - **Fault and controls:** Synthetic source tests cover the custom open, an
   assigned pin, generic and recognized supply/return names, shield, DNP,
   passive pin type, non-connector identity, missing target-pin inventory, policy
@@ -26868,6 +26872,32 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
   `Lint-Rule: connector.unconnected_named_power_input` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+
+## LINT-500 — Confirm existing review for split interface power inputs
+
+- **Priority and status:** P1 regression-coverage extension; no new rule.
+- **Baseline finding:** The proposed cross-interface power-input predicate
+  would duplicate `connector.repeated_pin_function`. Its existing native
+  function grouping compares supported compound supply categories such as
+  `USB_VBUS`, `SERIAL_VBUS`, and `RS485_VBUS` across unlike connector symbols,
+  and asks for review when their assignments differ.
+- **Regression added:** The synthetic three-interface fault/control test
+  exercises the existing predicate for USB, serial, and RS-485 connector
+  identities. The fault assigns their `VBUS` inputs to separate nets; the
+  control puts them on one net. Digest-pinned native connector fixtures check
+  split and common cases through KiCad 10.0.0 and 10.0.5 Docker exports while
+  retaining the original return-domain regression.
+- **Disposition and limitation:** Keep one finding path under
+  `connector.repeated_pin_function`; do not add a duplicate heuristic. The
+  grouped function category remains only a review cue. It cannot determine
+  whether independent, switched, or isolated sources should be connected.
+- **Selection:** The synthetic case is in
+  `tests/test_design_lint_connector_compound_supply.py`; the native case is
+  covered by `tests/test_connector_return_domains_native_fixture_lane.py`.
+  Select the added case with `design_lint`, `connector_lint`, `power_lint`,
+  and `design_lint_rule(rule_id="connector.repeated_pin_function")`. Native
+  exports additionally use `return_path_lint`, `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
 ## Completion and release gate
 

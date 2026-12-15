@@ -29,13 +29,14 @@ FIXTURES = {
     "control": "cross-interface-control.kicad_sch",
 }
 EXPECTED_SOURCE_HASHES = {
-    "fault": "7c19d8c89cb6cc5ebf21bc9d9e8ed0f4672abd9ff8573984f09999a710756cfc",
-    "control": "3a868d8c6db8d6170aa16cbf83992ed6636000ef9982b906e30b652e4e6a1aad",
+    "fault": "3eb67ef6754b73b23d6ddaddbce13b4a3c174f5d2ae7cc37a143628dbe68c089",
+    "control": "af19851f835d1586c3912520e491f2010a76007e3beb3eda261063c43b53a779",
 }
 
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.connector_lint,
+    pytest.mark.power_lint,
     pytest.mark.return_path_lint,
 ]
 
@@ -49,6 +50,7 @@ def test_cross_interface_return_fixture_sources_are_digest_pinned() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
 @pytest.mark.native_kicad
 @pytest.mark.slow
 @pytest.mark.skipif(
@@ -125,6 +127,8 @@ def test_native_cross_interface_return_fault_and_common_control_are_repeatable(
             for pin in ("7", "9"):
                 assert observed.pin_functions[f"{reference}.{pin}"] == "GND"
                 assert observed.pin_electrical_types[f"{reference}.{pin}"] == "passive"
+            assert observed.pin_functions[f"{reference}.1"] == "VBUS"
+            assert observed.pin_electrical_types[f"{reference}.1"] == "power_in"
         assert "J4" in observed.dnp_components
 
         project_id = f"synthetic-cross-interface-return-domains-{case}-{version}"
@@ -152,7 +156,29 @@ def test_native_cross_interface_return_fault_and_common_control_are_repeatable(
         "UART_0V": ("J2.7", "J2.9"),
         "USB_GND": ("J1.7", "J1.9"),
     }
+    supply_findings = tuple(
+        item
+        for item in reports["fault"].findings
+        if item.rule_id == "connector.repeated_pin_function"
+        and {"J1.1", "J2.1", "J3.1"} <= set(item.evidence)
+    )
+    assert len(supply_findings) == 1
+    assert supply_findings[0].evidence["J1.1"] == ("USB_VBUS_IN",)
+    assert supply_findings[0].evidence["J2.1"] == ("SERIAL_VBUS_IN",)
+    assert supply_findings[0].evidence["J3.1"] == ("RS485_VBUS_IN",)
     assert not any(item.rule_id == RULE_ID for item in reports["control"].findings)
+    control_vbus_findings = tuple(
+        item
+        for item in reports["control"].findings
+        if item.rule_id == "connector.repeated_pin_function"
+        and {"J1.1", "J2.1", "J3.1"} <= set(item.evidence)
+    )
+    assert not control_vbus_findings, [
+        (item.subject, dict(item.evidence)) for item in reports["control"].findings
+    ]
+    assert not any(
+        item.rule_id == "connector.repeated_pin_function" for item in reports["control"].findings
+    )
     assert observed_by_case["control"].nets["COMMON_RETURN"] == tuple(
         f"J{reference}.{pin}" for reference in range(1, 5) for pin in (7, 9)
     )

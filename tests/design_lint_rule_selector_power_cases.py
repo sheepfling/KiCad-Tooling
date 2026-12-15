@@ -7,6 +7,14 @@ POWER_RULE_NODE_CASES = (
     ),
     (
         "connector.unconnected_named_power_input",
+        "tests/test_design_lint_connector_power_pins.py::test_named_power_input_open_on_all_connector_peers_needs_review",
+    ),
+    (
+        "connector.unconnected_named_power_input",
+        "tests/test_design_lint_connector_power_pins.py::test_common_named_power_input_connector_peer_assignment_is_quiet",
+    ),
+    (
+        "connector.unconnected_named_power_input",
         "tests/test_connector_unconnected_named_power_input.py::test_native_and_classified_controls_stay_outside_the_new_rule",
     ),
     (

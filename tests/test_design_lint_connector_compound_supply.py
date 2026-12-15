@@ -6,7 +6,12 @@ import pytest
 
 from kicad_tooling.hwrepo.design_lint import evaluate
 from kicad_tooling.hwrepo.design_lint_finding_models import DesignLintFinding
-from kicad_tooling.hwrepo.models import DesignLintPolicy, DesignLintReport, NetlistContract
+from kicad_tooling.hwrepo.models import (
+    ComponentContract,
+    DesignLintPolicy,
+    DesignLintReport,
+    NetlistContract,
+)
 from tests.design_lint_fixtures import coach, cross_symbol_power
 
 pytestmark = [pytest.mark.design_lint, pytest.mark.connector_lint, pytest.mark.power_lint]
@@ -20,6 +25,49 @@ def _report(source: NetlistContract) -> DesignLintReport:
 
 def _rule_findings(report: DesignLintReport) -> tuple[DesignLintFinding, ...]:
     return tuple(item for item in report.findings if item.rule_id == RULE_ID)
+
+
+def _three_interface_vbus_inputs(*, common_net: bool = False) -> NetlistContract:
+    references = ("J1", "J2", "J3")
+    values = ("Synthetic USB", "Synthetic serial", "Synthetic RS-485")
+    footprints = ("Synthetic:USB", "Synthetic:Serial", "Synthetic:RS485")
+    functions = ("USB_VBUS", "SERIAL_VBUS", "RS485_VBUS")
+    supply_nets = (
+        ("COMMON_VBUS",) * 3
+        if common_net
+        else (
+            "USB_VBUS_IN",
+            "SERIAL_VBUS_IN",
+            "RS485_VBUS_IN",
+        )
+    )
+    nets: dict[str, list[str]] = {"COMMON_RETURN": [f"{reference}.2" for reference in references]}
+    for reference, net in zip(references, supply_nets, strict=True):
+        nets.setdefault(net, []).append(f"{reference}.1")
+    return NetlistContract(
+        components={
+            reference: ComponentContract(value=value, footprint=footprint)
+            for reference, value, footprint in zip(references, values, footprints, strict=True)
+        },
+        nets={name: tuple(pins) for name, pins in nets.items()},
+        component_symbols={
+            "J1": "Synthetic:USBPort",
+            "J2": "Synthetic:SerialPort",
+            "J3": "Synthetic:RS485Port",
+        },
+        pin_functions={
+            **{
+                f"{reference}.1": function
+                for reference, function in zip(references, functions, strict=True)
+            },
+            **{f"{reference}.2": "GND" for reference in references},
+        },
+        pin_electrical_types={
+            **{f"{reference}.1": "power_in" for reference in references},
+            **{f"{reference}.2": "passive" for reference in references},
+        },
+        component_pin_numbers={reference: ("1", "2") for reference in references},
+    )
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
@@ -93,6 +141,24 @@ def test_matching_compound_supply_categories_on_one_net_are_a_control() -> None:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
+def test_three_distinct_interface_vbus_inputs_are_covered_by_the_existing_rule() -> None:
+    fault = _report(_three_interface_vbus_inputs())
+    findings = _rule_findings(fault)
+
+    assert len(findings) == 1
+    assert findings[0].subject == "multiple connector symbols: USB_VBUS"
+    assert {pin: findings[0].evidence[pin] for pin in ("J1.1", "J2.1", "J3.1")} == {
+        "J1.1": ("USB_VBUS_IN",),
+        "J2.1": ("SERIAL_VBUS_IN",),
+        "J3.1": ("RS485_VBUS_IN",),
+    }
+    assert findings[0].evidence["normalized_supply_category"] == ("vbus",)
+
+    control = _report(_three_interface_vbus_inputs(common_net=True))
+    assert not _rule_findings(control)
+
+
+@pytest.mark.design_lint_rule(rule_id=RULE_ID)
 @pytest.mark.parametrize(
     ("usb_function", "serial_function"),
     [
@@ -138,48 +204,6 @@ def test_compound_supply_heuristic_keeps_ambiguous_roles_quiet(
 
     assert report.status == "PASS"
     assert not _rule_findings(report)
-
-
-@pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_all_open_compound_supply_peers_need_review_with_a_common_anchor() -> None:
-    source = cross_symbol_power(
-        usb_function="USB_VBUS",
-        serial_function="SERIAL_VBUS",
-    ).model_copy(
-        update={
-            "nets": {"COMMON_RETURN": ("J1.2", "J2.2")},
-            "component_pin_numbers": {"J1": ("1", "2"), "J2": ("1", "2")},
-            "pin_functions": {
-                "J1.1": "USB_VBUS",
-                "J2.1": "SERIAL_VBUS",
-                "J1.2": "GND",
-                "J2.2": "GND",
-            },
-            "pin_electrical_types": {
-                "J1.1": "power_in",
-                "J2.1": "power_in",
-                "J1.2": "passive",
-                "J2.2": "passive",
-            },
-        }
-    )
-    report = _report(source)
-
-    findings = _rule_findings(report)
-    assert report.status == "REVIEW"
-    assert len(findings) == 1
-    assert findings[0].evidence["J1.1"] == ()
-    assert findings[0].evidence["J2.1"] == ()
-    assert findings[0].evidence["normalized_supply_category"] == ("vbus",)
-    assert "share a rail" in findings[0].message
-    assert "connector.unconnected_power_input" not in {item.rule_id for item in report.findings}
-
-    common_supply = source.model_copy(
-        update={"nets": {"COMMON_RETURN": ("J1.2", "J2.2"), "COMMON_SUPPLY": ("J1.1", "J2.1")}}
-    )
-    control = _report(common_supply)
-    assert control.status == "PASS"
-    assert not _rule_findings(control)
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

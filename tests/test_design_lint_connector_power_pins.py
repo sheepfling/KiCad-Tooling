@@ -104,25 +104,30 @@ def _named_power_input_peer_netlist(*, connected: bool) -> NetlistContract:
     )
 
 
-@pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+@pytest.mark.design_lint_rule(rule_id="connector.unconnected_named_power_input")
 def test_named_power_input_open_on_all_connector_peers_needs_review() -> None:
     report = evaluate(
         "synthetic-named-power-input-peers-open",
         coach(_named_power_input_peer_netlist(connected=False)),
         DesignLintPolicy(),
     )
-    findings = [
-        item for item in report.findings if item.rule_id == "connector.repeated_pin_function"
-    ]
+    findings = tuple(
+        item
+        for item in report.findings
+        if item.rule_id == "connector.unconnected_named_power_input"
+    )
 
     assert report.status == "REVIEW"
-    assert len(findings) == 1
-    assert findings[0].evidence == {"J1.2": (), "J2.2": ()}
-    assert "intended pinout" in findings[0].message
+    assert {item.subject for item in findings} == {
+        "J1.2: named native power-input pin is unassigned",
+        "J2.2: named native power-input pin is unassigned",
+    }
     assert "connector.unconnected_power_input" not in {item.rule_id for item in report.findings}
+    assert "connector.repeated_pin_function" not in {item.rule_id for item in report.findings}
 
 
 @pytest.mark.design_lint_rule(rule_id="connector.repeated_pin_function")
+@pytest.mark.design_lint_rule(rule_id="connector.unconnected_named_power_input")
 def test_common_named_power_input_connector_peer_assignment_is_quiet() -> None:
     report = evaluate(
         "synthetic-named-power-input-peers-common",
@@ -131,3 +136,6 @@ def test_common_named_power_input_connector_peer_assignment_is_quiet() -> None:
     )
 
     assert "connector.repeated_pin_function" not in {item.rule_id for item in report.findings}
+    assert "connector.unconnected_named_power_input" not in {
+        item.rule_id for item in report.findings
+    }

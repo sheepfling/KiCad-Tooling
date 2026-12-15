@@ -89,6 +89,10 @@ from scripts.lint_gate_scope import (
             "connector.repeated_pin_function",
             "KICAD_RUN_NATIVE_MIXED_INTERFACE_RETURN_FIXTURES",
         ),
+        (
+            "connector.repeated_pin_function",
+            "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
+        ),
         ("component.peer_power_output_unconnected", "KICAD_RUN_NATIVE_COMPONENT_PEER_PIN_FIXTURES"),
         (
             "connector.peer_power_output_named_assignment_divergence",
