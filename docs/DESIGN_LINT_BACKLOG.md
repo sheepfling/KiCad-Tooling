@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 322 rules are implemented with synthetic regression coverage.
+The following 323 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 322 active rules.
+The catalog currently contains 323 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -731,6 +731,7 @@ skipped under prerelease policy.
 - `pcb.core_drc_check_warning`
 - `pcb.dfm_drc_check_ignored`
 - `pcb.dfm_drc_check_warning`
+- `pcb.plated_hole_drill_minimum_underconfigured`
 - `pcb.signal_integrity_drc_check_downgraded`
 - `pcb.electrical_drc_check_downgraded`
 - `pcb.miscellaneous_drc_check_downgraded`
@@ -4336,7 +4337,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 322 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 323 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27021,6 +27022,54 @@ acceptance threads while new lint features proceed:
   review remains visible while undeclared connector requirements continue to
   block independently.
 
+## LINT-503 — Compare authored plated-hole minimum with native DRC settings
+
+- **Priority and status:** P1 cohort-derived fabrication-configuration check;
+  implemented as `pcb.plated_hole_drill_minimum_underconfigured`.
+- **Cohort input and disposition:** [kicad-happy's drill DFM change][happy-minimum-drill-change]
+  reports plated-hole drill geometry. The bounded trial
+  found that KiCad's own `drill_out_of_range` DRC catches an undersized PTH pad
+  when the project minimum is configured correctly. That detector is already
+  native coverage and was not duplicated. The distinct gap is comparing a
+  project-reviewed fabricator minimum with KiCad's configured minimum.
+- **Predicate and policy:** A project may author
+  `design_lint.pcb_drill_minimum_map.minimum_plated_hole_drill_nm` and its
+  source basis. Against a source-hashed KiCad `.kicad_pro`, the linter reads
+  `board.design_settings.rules.min_through_hole_diameter`. A missing explicit
+  setting or a value below the authored minimum yields one source-bound
+  `REVIEW`; equal or stricter settings are quiet. The map is optional and no
+  universal fabrication limit is supplied. Existing `pcb.dfm_drc_check_*`
+  rules separately review `drill_out_of_range` severity.
+- **Exact-native evidence:** Synthetic KiCad boards use a 0.2 mm fault and a
+  0.3 mm inclusive boundary control. Digest-pinned KiCad 10.0.0 and 10.0.5
+  DRC runs confirm that a 0.3 mm setting reports the fault, accepts the
+  boundary control, and a 0.1 mm setting misses the 0.2 mm fault. The tooling
+  lint flags that underconfigured setting only when the project separately
+  authors 0.3 mm as its fabrication minimum.
+- **Limits:** This check compares configuration; it does not inspect board
+  pad geometry, validate the fabrication-capability source, cover vias or
+  microvias, or replace native DRC. A passing comparison does not establish
+  fabrication readiness.
+- **Selection:** Use
+  `tests/test_pcb_drill_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_drill_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.plated_hole_drill_minimum_underconfigured")`.
+  The exact native lane is
+  `tests/test_pcb_drill_minimum_native.py`, selected by `native_kicad`, `slow`,
+  and `KICAD_RUN_NATIVE_PCB_DRILL_MINIMUM_FIXTURES=1`.
+- **Local verification (2026-12-14):** The rule-scoped synthetic, CLI/MCP
+  parity, and digest-pinned Docker native matrix passed **19 tests** across
+  both supported KiCad versions. Neighboring DRC, catalog, backlog, marker,
+  fixture-reachability, and architecture regressions passed **69 tests**;
+  tag-scope and native-fixture selector regressions passed **148 tests**.
+  Host and Windows-targeted strict Pyright reported zero diagnostics. Ruff,
+  formatting, changed-document Rumdl, repository mdrepo, tag-scope preflight,
+  and `git diff --check` passed. Full packaged rule-scoped acceptance and
+  hosted tagged acceptance remain pending.
+- **No proprietary sources:** All fixture boards and settings are synthetic
+  and tooling-owned; no product project source or customer fixture is used.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
@@ -27100,5 +27149,6 @@ quality, or first-article continuity.
 [rs485-ti-pin-functions]: https://www.ti.com/lit/ds/symlink/sn65hvd485e.pdf
 [rs485-adi-pin-functions]: https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf
 [happy-bootstrap-commit]: https://github.com/aklofas/kicad-happy/commit/4701c26eba7b9788874a0bf9b45c0a3e81db1628
+[happy-minimum-drill-change]: https://github.com/aklofas/kicad-happy/commit/d6bb650
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
 [pcb-layout-skill-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>

@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 322 active rules.
+The catalog currently contains 323 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5554,6 +5554,42 @@ project settings and does not run DRC or determine whether a check applies to a
 particular board. KiCad's [DRC reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html)
 describes Ignore behavior. Tooling-owned synthetic settings are in
 [`tests/fixtures/design_lint/pcb-dfm-drc-ignored/`](../tests/fixtures/design_lint/pcb-dfm-drc-ignored/README.md).
+
+## Review an underconfigured project-authored plated-hole minimum
+
+`pcb.plated_hole_drill_minimum_underconfigured` applies only when a PCB
+project declares `design_lint.pcb_drill_minimum_map`. The map names a reviewed
+minimum plated-hole drill in integer nanometers and its source basis. The lint
+compares that requirement with the exact source-hashed
+`.kicad_pro` value at
+`board.design_settings.rules.min_through_hole_diameter`. A missing explicit
+value or a value below the project minimum produces one `REVIEW`; an equal or
+stricter native minimum is quiet. Projects can set `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, the project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_drill_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_plated_hole_drill_nm": 250000
+    }
+  }
+}
+```
+
+The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native
+fixtures verify that KiCad DRC reports a 0.2 mm plated-hole pad when its
+configured minimum is 0.3 mm, accepts the exact 0.3 mm boundary, and misses the
+0.2 mm hole when configured at 0.1 mm. This adds a project-authored capability
+comparison around KiCad's native `drill_out_of_range` behavior. It does not
+inspect board pads, prove the chosen capability record applies to the actual
+fabricator, check vias or microvias, or establish manufacturing readiness.
+The tooling-owned synthetic fault/control inputs are documented in
+[`tests/fixtures/design_lint/pcb-drill-minimum/`](../tests/fixtures/design_lint/pcb-drill-minimum/README.md).
 
 ## Review downgraded signal-integrity DRC checks
 

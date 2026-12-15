@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from .contracts import parse_model_text
+from .contracts import parse_model_text, repo_path
+from .evidence import digest
+from .project_models import ProjectConfig, ProjectKind
+from .source_state_models import SourceHashInventory
 
 CORE_DRC_CHECK_IDS = frozenset(
     {
@@ -96,10 +101,26 @@ class PcbDrcCheckSeverity:
     configured_severity: str
 
 
+@dataclass(frozen=True, slots=True)
+class SourceBoundPcbDrcProjectSettings:
+    """Current, source-hashed KiCad project settings used by PCB lint rules."""
+
+    project_path: str
+    source_sha256: str
+    kicad_version: str
+    document: str
+
+
 class _PcbDesignSettingsMeta(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
     version: int | None = None
+
+
+class _PcbDesignSettingsRules(BaseModel):
+    model_config = ConfigDict(extra="ignore", strict=True)
+
+    min_through_hole_diameter: int | float | None = None
 
 
 class _PcbDesignSettings(BaseModel):
@@ -108,6 +129,7 @@ class _PcbDesignSettings(BaseModel):
     meta: _PcbDesignSettingsMeta | None = None
     rule_severities: dict[str, str] | None = None
     drc_exclusions: list[str | tuple[str, ...]] | None = None
+    rules: _PcbDesignSettingsRules | None = None
 
 
 class _PcbProjectBoard(BaseModel):
@@ -139,6 +161,62 @@ def _configured_drc_check_severities(
 def configured_core_drc_check_severities(document: str) -> tuple[PcbDrcCheckSeverity, ...]:
     """Return explicit severities for the bounded core electrical DRC checks."""
     return _configured_drc_check_severities(document, CORE_DRC_CHECK_IDS)
+
+
+def source_bound_pcb_drc_project_settings(
+    root: Path,
+    config: ProjectConfig,
+    source_hashes: SourceHashInventory,
+) -> SourceBoundPcbDrcProjectSettings | None:
+    """Read the current KiCad project file only when it is in the hashed source inventory."""
+    if config.kind not in {ProjectKind.PCB, ProjectKind.PCB_ONLY}:
+        return None
+    root = root.resolve()
+    relative = str(config.project)
+    settings_file = repo_path(root, relative)
+    expected_hash = source_hashes.get(relative)
+    if not settings_file.exists():
+        if expected_hash is not None:
+            raise ValueError("Source-bound KiCad project settings disappeared during inspection")
+        return None
+    if not settings_file.is_file():
+        raise ValueError("KiCad project settings path is not a regular file")
+    if expected_hash is None:
+        raise ValueError("KiCad project settings are outside source-bound project inputs")
+    if digest(settings_file) != expected_hash:
+        raise ValueError("KiCad project settings differ from source-bound project inputs")
+    try:
+        document = settings_file.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"{relative}: could not read KiCad project settings: {exc}") from exc
+    if digest(settings_file) != expected_hash:
+        raise ValueError("KiCad project settings changed during design-lint inspection")
+    return SourceBoundPcbDrcProjectSettings(
+        project_path=relative,
+        source_sha256=expected_hash,
+        kicad_version=config.kicad_version,
+        document=document,
+    )
+
+
+def configured_minimum_plated_hole_drill_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad plated-hole minimum in integer nanometers."""
+    settings = parse_model_text(document, _PcbProjectSettings)
+    if settings.board is None or settings.board.design_settings is None:
+        return None
+    rules = settings.board.design_settings.rules
+    if rules is None or rules.min_through_hole_diameter is None:
+        return None
+    value = rules.min_through_hole_diameter
+    try:
+        nanometers = Decimal(str(value)) * Decimal(1_000_000)
+    except InvalidOperation as exc:
+        raise ValueError("KiCad minimum plated-hole drill is not a finite decimal") from exc
+    if not nanometers.is_finite() or nanometers < 0:
+        raise ValueError("KiCad minimum plated-hole drill must be a non-negative finite value")
+    if nanometers != nanometers.to_integral_value():
+        raise ValueError("KiCad minimum plated-hole drill exceeds integer-nanometer precision")
+    return int(nanometers)
 
 
 def configured_dfm_drc_check_severities(document: str) -> tuple[PcbDrcCheckSeverity, ...]:

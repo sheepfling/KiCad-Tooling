@@ -2555,10 +2555,10 @@ for dispositions and timing; leave unmeasured values unstated.
   No project source or proprietary fixture is used.
 
 The shipped `kicad_tooling/hwrepo/design-lint-rules.json` catalog currently
-contains 322 active rules. Each entry has a deterministic predicate, evidence
+contains 323 active rules. Each entry has a deterministic predicate, evidence
 adapter, exact supported KiCad profile boundary, maturity, limitations,
 implementation references, and named synthetic fault and valid-control tests.
-Of the 322 active rules, 242 default to `review`, 79 to `off`, and
+Of the 323 active rules, 243 default to `review`, 79 to `off`, and
 `pcb.required_fitted_reference` to `block`. Off-by-default checks include
 schematic geometry, generic peer assignment, selected component topology
 reviews such as the BJT base-bias and base/collector same-net prompts, and
@@ -2707,6 +2707,21 @@ passed 187 tests and Ruff passed for changed Python files. This is tooling
 coverage evidence only; no reviewer-value measurement has been made. No cohort
 code or project source was imported.
 
+## Cohort application: minimum plated-hole drill setting
+
+kicad-happy's [minimum-drill DFM change][happy-minimum-drill-change] reports
+plated-hole drills below KiCad's configured minimum. A synthetic fault/control
+trial with KiCad 10.0.0 and 10.0.5 confirmed that native DRC already reports
+the drill when that setting is configured to the reviewed minimum, so adopting
+the same raw geometry detector would duplicate native coverage. The gap is a
+project whose authored fabrication minimum is stricter than its KiCad project
+setting. LINT-503 adds an opt-in project map and deterministic REVIEW when the
+source-hashed `.kicad_pro` setting is missing or lower; equal and stricter
+settings remain quiet. Both supported native versions confirmed the setting
+boundary with synthetic boards. This comparison does not supply a universal
+fabrication limit or establish board readiness. No cohort code or project
+source was imported.
+
 ## Source links
 
 [gerber-candidate-revision]: <https://github.com/studio-edul/pcb-layout-skill/tree/62921624db3dffdb0afa097f6b270f68acde3c4d>
@@ -2729,6 +2744,7 @@ code or project source was imported.
 [happy-v232-commit]: https://github.com/aklofas/kicad-happy/commit/2fd9aa0fe2d620f36627d9221e8b1393987ae38e
 [happy-v232-release]: https://github.com/aklofas/kicad-happy/releases/tag/v2.3.2
 [happy-v302-release]: https://github.com/aklofas/kicad-happy/releases/tag/v3.0.2
+[happy-minimum-drill-change]: https://github.com/aklofas/kicad-happy/commit/d6bb650
 [happy-assembly-checks]: https://github.com/aklofas/kicad-happy/blob/main/skills/kicad/SKILL.md#pcb-rich-format-and-assembly-checks
 [usb2-hub-license]: <https://github.com/brainsmoke/usb2_hub/blob/a6288e2ffc4866b52eb5f64b998376bd619a7674/LICENSE>
 [usb2-hub-revision]: https://github.com/brainsmoke/usb2_hub/tree/a6288e2ffc4866b52eb5f64b998376bd619a7674

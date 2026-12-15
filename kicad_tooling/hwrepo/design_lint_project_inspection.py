@@ -63,6 +63,7 @@ from .pcb_drc_models import (
     PcbDifferentialPairRuleMap,
 )
 from .pcb_drc_source_scan import scan_source_bound_rule_map
+from .pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
 from .pcb_dru_rule_review import (
     custom_drc_casefold_rule_name_collision_candidates,
     custom_drc_conflicting_severity_candidates,
@@ -165,6 +166,7 @@ def inspect_design_lint_request(
             *custom_drc_conflicting_severity_candidates(root, config, coach.source_hashes),
         )
         pcb_native_drc_candidates = (
+            *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *ignored_core_native_drc_check_candidates(root, config, coach.source_hashes),
             *ignored_dfm_native_drc_check_candidates(root, config, coach.source_hashes),
             *ignored_warning_default_native_drc_check_candidates(root, config, coach.source_hashes),

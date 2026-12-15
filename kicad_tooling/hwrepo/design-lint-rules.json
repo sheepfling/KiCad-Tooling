@@ -1809,15 +1809,15 @@
         "tests.test_connector_footprint_named_return_divergence.test_named_return_split_across_footprint_peers_is_opt_in_review",
         "tests.test_verify_connector_named_return_divergence.test_named_return_split_is_visible_through_both_project_gates",
         "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
-    "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
-    "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
+        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
+        "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_named_return_divergence.test_common_returns_and_ineligible_peer_splits_are_controls",
         "tests.test_verify_connector_named_return_divergence.test_common_return_control_is_quiet_while_coverage_stays_open",
         "tests.test_connector_footprint_named_return_divergence_parity.test_named_return_peer_divergence_matches_cli_and_mcp",
-    "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
-    "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
+        "tests.test_connector_footprint_named_return_divergence_native_fixture_lane.test_native_named_return_fault_control_are_repeatable",
+        "tests.test_connector_footprint_named_return_four_peer_native.test_native_four_peer_two_return_pin_fault_control_are_repeatable"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_footprint_named_return_divergence.test_named_return_split_evidence_is_stable_under_mapping_order"
@@ -13745,6 +13745,52 @@
       "implementation_refs": [
         "kicad_tooling/hwrepo/pcb_drc_global_severity_review.py#warning_dfm_native_drc_check_candidates",
         "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_dfm_drc_check_severities",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
+      "rule_id": "pcb.plated_hole_drill_minimum_underconfigured",
+      "title": "Project-authored plated-hole minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_drill_minimum_review.py#plated_hole_drill_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbDrillMinimumMap and the exact source-hashed KiCad 10.0 .kicad_pro rules.min_through_hole_diameter value, represented in integer nanometers",
+      "predicate": "When a PCB project has an explicit PcbDrillMinimumMap, compare its minimum_plated_hole_drill_nm with KiCad's explicitly configured board/design_settings/rules/min_through_hole_diameter. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not guess manufacturer capabilities or use generic fabrication limits.",
+        "The rule checks only the board-wide minimum for plated through-hole drills. It does not inspect individual pad geometry, via or microvia limits, annular rings, plating, or a fabricator's process document.",
+        "It compares project settings and does not run DRC. KiCad native DRC must still run with drill_out_of_range enabled; a matching setting does not prove every board drill is valid or the board is manufacturable.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_drill_minimum.test_underconfigured_drill_minimum_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_drill_minimum.test_missing_explicit_native_minimum_is_reviewed_as_unknown",
+        "tests.test_design_lint_mcp_parity_pcb_drill_minimum.test_authored_plated_hole_drill_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_drill_minimum_native.test_native_drill_drc_enforces_configured_minimum_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_drill_minimum.test_matching_or_stricter_native_minimum_is_a_valid_control",
+        "tests.test_pcb_drill_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_drill_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_drill_minimum_native.test_native_drill_drc_enforces_configured_minimum_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_drill_minimum.test_json_key_order_preserves_the_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_DRILL_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_drill_minimum_review.py#plated_hole_drill_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_plated_hole_drill_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
         "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
         "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
       ]
