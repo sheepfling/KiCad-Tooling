@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
-from types import SimpleNamespace
-from typing import cast
 
 import pytest
 
@@ -21,6 +19,10 @@ from kicad_tooling.hwrepo.pcb_drill_minimum_review import (
     plated_hole_drill_minimum_candidates,
 )
 from tests.design_lint_fixtures import coach
+from tests.pcb_drill_minimum_support import (
+    PROJECT_RELATIVE,
+    synthetic_pcb_settings_project,
+)
 
 pytestmark = [
     pytest.mark.design_lint,
@@ -29,7 +31,6 @@ pytestmark = [
 ]
 
 FIXTURES = Path(__file__).parent / "fixtures/design_lint/pcb-drill-minimum"
-PROJECT_RELATIVE = "projects/controller.kicad_pro"
 
 
 def _map(minimum_nm: int = 300_000) -> PcbDrillMinimumMap:
@@ -46,15 +47,12 @@ def _project(
     version: str = "10.0.5",
     kind: ProjectKind = ProjectKind.PCB,
 ) -> tuple[Path, Path, ProjectConfig, Mapping[str, str]]:
-    root = tmp_path / "repository"
-    project = root / PROJECT_RELATIVE
-    project.parent.mkdir(parents=True)
-    project.write_bytes((FIXTURES / fixture).read_bytes())
-    config = cast(
-        ProjectConfig,
-        SimpleNamespace(kind=kind, project=PROJECT_RELATIVE, kicad_version=version),
+    return synthetic_pcb_settings_project(
+        tmp_path,
+        (FIXTURES / fixture).read_text(encoding="utf-8"),
+        version=version,
+        kind=kind,
     )
-    return root, project, config, {PROJECT_RELATIVE: digest(project)}
 
 
 def _scan(

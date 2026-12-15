@@ -13750,6 +13750,53 @@
       ]
     },
     {
+      "rule_id": "pcb.microvia_drill_minimum_underconfigured",
+      "title": "Project-authored microvia minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_microvia_drill_minimum_review.py#microvia_drill_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbMicroviaDrillMinimumMap and the exact source-hashed KiCad 10.0 .kicad_pro rules.min_microvia_drill value, represented in integer nanometers",
+      "predicate": "When a PCB project has an explicit PcbMicroviaDrillMinimumMap, compare its minimum_microvia_drill_nm with KiCad's explicitly configured board/design_settings/rules/min_microvia_drill. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not guess fabricator capabilities or use generic laser-drill limits.",
+        "The rule compares only the board-wide minimum microvia drill setting. It does not inspect board geometry, validate the capability source, or establish the suitability of the value for a particular fabricator.",
+        "It does not run DRC or verify the configured severity of microvia_drill_out_of_range; native DRC and the separate DFM severity review remain necessary.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_microvia_drill_minimum.test_underconfigured_microvia_minimum_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_microvia_drill_minimum.test_missing_explicit_microvia_minimum_is_reviewed_as_unknown",
+        "tests.test_design_lint_mcp_parity_pcb_microvia_drill_minimum.test_authored_microvia_drill_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_microvia_drill_minimum_native.test_native_microvia_drc_enforces_configured_minimum_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_microvia_drill_minimum.test_matching_or_stricter_microvia_minimum_is_a_valid_control",
+        "tests.test_pcb_microvia_drill_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_microvia_drill_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_microvia_drill_minimum_native.test_native_microvia_drc_enforces_configured_minimum_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_microvia_drill_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_MICROVIA_DRILL_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_microvia_drill_minimum_models.py#PcbMicroviaDrillMinimumMap",
+        "kicad_tooling/hwrepo/pcb_microvia_drill_minimum_review.py#microvia_drill_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_microvia_drill_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.plated_hole_drill_minimum_underconfigured",
       "title": "Project-authored plated-hole minimum below KiCad DRC setting needs review",
       "theme": "pcb",

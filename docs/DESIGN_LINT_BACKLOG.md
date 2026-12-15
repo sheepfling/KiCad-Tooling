@@ -27065,10 +27065,12 @@ acceptance threads while new lint features proceed:
   boundary control, and a 0.1 mm setting misses the 0.2 mm fault. The tooling
   lint flags that underconfigured setting only when the project separately
   authors 0.3 mm as its fabrication minimum.
-- **Limits:** This check compares configuration; it does not inspect board
-  pad geometry, validate the fabrication-capability source, cover vias or
-  microvias, or replace native DRC. A passing comparison does not establish
-  fabrication readiness.
+- **Limits:** This check compares configuration; it does not inspect individual
+  board holes or validate the fabrication-capability source. KiCad's mechanical
+  `drill_out_of_range` check also covers through, blind, and buried vias; the
+  separate microvia laser-drill minimum is handled by LINT-504. The lint does
+  not replace native DRC. A passing comparison does not establish fabrication
+  readiness.
 - **Selection:** Use
   `tests/test_pcb_drill_minimum.py` and
   `tests/test_design_lint_mcp_parity_pcb_drill_minimum.py` with
@@ -27093,6 +27095,52 @@ acceptance threads while new lint features proceed:
   adapted-checkout playtest all passed.
 - **No proprietary sources:** All fixture boards and settings are synthetic
   and tooling-owned; no product project source or customer fixture is used.
+
+## LINT-504 — Compare authored microvia drill minimum with native DRC settings
+
+- **Priority and status:** P1 cohort-derived fabrication-configuration check;
+  implemented as `pcb.microvia_drill_minimum_underconfigured`.
+- **Cohort input and disposition:** `kicad-happy`'s documented drill DFM work
+  prompted a review of KiCad's fabrication minimum settings. KiCad 10 documents
+  a separate microvia hole-size check and board-level setting; the pinned native
+  fault/control matrix confirms their effect. The mechanical drilled-hole rule
+  in LINT-503 does not cover this setting. This lint checks an authored minimum
+  against that exact project setting and adds no second geometry detector or
+  cohort runtime.
+- **Predicate and policy:** A project may author
+  `design_lint.pcb_microvia_drill_minimum_map.minimum_microvia_drill_nm` with
+  its evidence basis. Against a source-hashed KiCad `.kicad_pro`, compare it
+  with `board.design_settings.rules.min_microvia_drill`. A missing explicit
+  setting or a value below the authored minimum yields one source-bound
+  `REVIEW`; equal or stricter values are quiet. The map is optional and no
+  universal laser-drill limit is supplied.
+- **Exact-native evidence:** Synthetic four-layer boards contain one microvia
+  between adjacent copper layers. Digest-pinned KiCad 10.0.0 and 10.0.5 DRC
+  runs report a 0.1 mm fault at a 0.2 mm configured minimum, accept the exact
+  0.2 mm boundary control, and miss the fault when the setting is reduced to
+  0.1 mm. The native lane checks only the
+  `microvia_drill_out_of_range` diagnostic; unrelated DRC messages are not
+  treated as evidence for this rule.
+- **Limits:** This compares project settings and does not run DRC or inspect
+  board geometry. It does not validate the fabricator's process capability or
+  verify that the native microvia DRC severity remains enabled. KiCad's
+  `microvia_drill_out_of_range` severity is reviewed by the separate DFM
+  severity lint. A passing comparison is not manufacturing readiness.
+- **Selection:** Use `tests/test_pcb_microvia_drill_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_microvia_drill_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.microvia_drill_minimum_underconfigured")`.
+  The exact native lane is `tests/test_pcb_microvia_drill_minimum_native.py`,
+  selected with `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_MICROVIA_DRILL_MINIMUM_FIXTURES=1`.
+- **Local verification (2026-12-15):** Direct read-only Docker DRC runs passed
+  the fault, boundary, and underconfigured cases on digest-pinned KiCad 10.0.0
+  and 10.0.5; only the targeted microvia diagnostic was counted. Ruff,
+  formatting, Rumdl, Python compilation, JSON parsing, catalog/selector
+  reachability, fixture hashes, and `git diff --check` passed. The focused
+  pytest modules were not run locally; the hosted tagged gate remains pending.
+- **No proprietary sources:** The boards and settings are tooling-owned
+  synthetic fixtures; no product project or customer source is used.
 
 ## Completion and release gate
 

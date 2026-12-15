@@ -121,6 +121,7 @@ class _PcbDesignSettingsRules(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
 
     min_through_hole_diameter: int | float | None = None
+    min_microvia_drill: int | float | None = None
 
 
 class _PcbDesignSettings(BaseModel):
@@ -199,24 +200,40 @@ def source_bound_pcb_drc_project_settings(
     )
 
 
-def configured_minimum_plated_hole_drill_nm(document: str) -> int | None:
-    """Return the explicitly configured KiCad plated-hole minimum in integer nanometers."""
+def _configured_minimum_drill_nm(document: str, setting_name: str, description: str) -> int | None:
+    """Return one explicitly configured KiCad drill floor in integer nanometers."""
     settings = parse_model_text(document, _PcbProjectSettings)
     if settings.board is None or settings.board.design_settings is None:
         return None
     rules = settings.board.design_settings.rules
-    if rules is None or rules.min_through_hole_diameter is None:
+    if rules is None:
         return None
-    value = rules.min_through_hole_diameter
+    value = getattr(rules, setting_name)
+    if value is None:
+        return None
     try:
         nanometers = Decimal(str(value)) * Decimal(1_000_000)
     except InvalidOperation as exc:
-        raise ValueError("KiCad minimum plated-hole drill is not a finite decimal") from exc
+        raise ValueError(f"{description} is not a finite decimal") from exc
     if not nanometers.is_finite() or nanometers < 0:
-        raise ValueError("KiCad minimum plated-hole drill must be a non-negative finite value")
+        raise ValueError(f"{description} must be a non-negative finite value")
     if nanometers != nanometers.to_integral_value():
-        raise ValueError("KiCad minimum plated-hole drill exceeds integer-nanometer precision")
+        raise ValueError(f"{description} exceeds integer-nanometer precision")
     return int(nanometers)
+
+
+def configured_minimum_plated_hole_drill_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad plated-hole minimum in integer nanometers."""
+    return _configured_minimum_drill_nm(
+        document, "min_through_hole_diameter", "KiCad minimum plated-hole drill"
+    )
+
+
+def configured_minimum_microvia_drill_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad microvia minimum in integer nanometers."""
+    return _configured_minimum_drill_nm(
+        document, "min_microvia_drill", "KiCad minimum microvia drill"
+    )
 
 
 def configured_dfm_drc_check_severities(document: str) -> tuple[PcbDrcCheckSeverity, ...]:

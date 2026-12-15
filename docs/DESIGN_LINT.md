@@ -5585,11 +5585,50 @@ The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native
 fixtures verify that KiCad DRC reports a 0.2 mm plated-hole pad when its
 configured minimum is 0.3 mm, accepts the exact 0.3 mm boundary, and misses the
 0.2 mm hole when configured at 0.1 mm. This adds a project-authored capability
-comparison around KiCad's native `drill_out_of_range` behavior. It does not
-inspect board pads, prove the chosen capability record applies to the actual
-fabricator, check vias or microvias, or establish manufacturing readiness.
+comparison around KiCad's native `drill_out_of_range` behavior, which covers
+mechanically drilled through, blind, and buried vias as well as holes in pads.
+It does not inspect individual board holes, validate the chosen capability
+record for the actual fabricator, check the separate microvia laser-drill
+minimum, or establish manufacturing readiness.
 The tooling-owned synthetic fault/control inputs are documented in
 [`tests/fixtures/design_lint/pcb-drill-minimum/`](../tests/fixtures/design_lint/pcb-drill-minimum/README.md).
+
+## Review an underconfigured project-authored microvia drill minimum
+
+`pcb.microvia_drill_minimum_underconfigured` applies only when a PCB project
+declares `design_lint.pcb_microvia_drill_minimum_map`. The map names a reviewed
+minimum microvia drill in integer nanometers and its source basis. The lint
+compares that requirement with the exact source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_microvia_drill`. A missing explicit value or
+a value below the project minimum produces one `REVIEW`; an equal or stricter
+native minimum is quiet. Projects can set `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_microvia_drill_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved laser-drill capability record",
+      "minimum_microvia_drill_nm": 150000
+    }
+  }
+}
+```
+
+The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native
+fixtures verify that KiCad DRC reports a 0.1 mm microvia when its configured
+minimum is 0.2 mm, accepts the exact 0.2 mm boundary, and misses the 0.1 mm
+hole when configured at 0.1 mm. KiCad's
+[PCB Editor DRC reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html)
+documents a separate microvia hole-size check and board-level minimum setting.
+This rule compares authored configuration; it does not inspect board geometry,
+validate the capability record, or verify that `microvia_drill_out_of_range`
+remains enabled. Native DRC and the separate DFM severity review remain
+necessary. Tooling-owned synthetic fault/control inputs are documented in
+[`tests/fixtures/design_lint/pcb-microvia-drill-minimum/`](../tests/fixtures/design_lint/pcb-microvia-drill-minimum/README.md).
 
 ## Review downgraded signal-integrity DRC checks
 
