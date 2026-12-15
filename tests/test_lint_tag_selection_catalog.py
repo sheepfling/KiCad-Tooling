@@ -462,6 +462,10 @@ from scripts.lint_gate_scope import (
             "connector.footprint_peer_pin_unanchored_open_outlier",
             "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES",
         ),
+        (
+            "pcb.clearance_minimum_underconfigured",
+            "KICAD_RUN_NATIVE_PCB_CLEARANCE_MINIMUM_FIXTURES",
+        ),
     ),
 )
 def test_lint_tag_selects_rule_and_all_its_configured_native_fixtures(

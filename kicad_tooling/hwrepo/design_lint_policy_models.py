@@ -18,6 +18,7 @@ from .ic_decoupling_models import IcDecouplingMap
 from .led_current_models import LedCurrentMap
 from .model_primitives import StrictModel
 from .oscillator_output_path_models import OscillatorOutputPathMap
+from .pcb_clearance_minimum_models import PcbClearanceMinimumMap
 from .pcb_decoupling_models import PcbDecouplingMap
 from .pcb_drc_models import PcbDifferentialPairRuleMap, PcbSignalPathRuleMap
 from .pcb_drill_minimum_models import PcbDrillMinimumMap
@@ -75,6 +76,7 @@ class DesignLintPolicy(StrictModel):
     pcb_protection_path_map: PcbProtectionPathMap | None = None
     pcb_track_width_map: PcbTrackWidthMap | None = None
     pcb_track_width_minimum_map: PcbTrackWidthMinimumMap | None = None
+    pcb_clearance_minimum_map: PcbClearanceMinimumMap | None = None
     pcb_reference_plane_map: PcbReferencePlaneMap | None = None
     pcb_switching_loop_map: PcbSwitchingLoopMap | None = None
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None = None

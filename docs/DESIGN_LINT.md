@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 326 active rules.
+The catalog currently contains 328 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5773,6 +5773,55 @@ python -I -m pytest -q \
 The exact-native lane adds `tests/test_pcb_track_width_minimum_native.py`,
 the `native_kicad` and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_TRACK_WIDTH_MINIMUM_FIXTURES=1`.
+
+## Review an underconfigured project-authored board-wide copper-clearance minimum
+
+`pcb.clearance_minimum_underconfigured` applies when an authoritative PCB
+project declares `design_lint.pcb_clearance_minimum_map`. The map records an
+independently reviewed board-wide copper-clearance minimum in integer
+nanometers and its source basis. The lint compares it with the exact
+source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_clearance`. A missing explicit value or a
+value below the project requirement produces one `REVIEW`; an equal or
+stricter native minimum is quiet. Projects can set `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_clearance_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_clearance_nm": 300000
+    }
+  }
+}
+```
+
+The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native
+fixtures use two separate-net copper pads with a 0.3 mm gap: DRC reports
+`clearance` at a 0.4 mm floor, accepts the exact 0.3 mm boundary, and misses
+the same gap with a 0.2 mm or absent explicit floor. This check compares only
+the project setting; it does not inspect every copper pair, choose a universal
+fabrication limit, or verify that the `clearance` check remains at Error.
+Native DRC and the separate core DRC severity review remain necessary.
+Tooling-owned synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-clearance-minimum/`](../tests/fixtures/design_lint/pcb-clearance-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_clearance_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_clearance_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.clearance_minimum_underconfigured")'
+```
+
+The exact-native lane adds `tests/test_pcb_clearance_minimum_native.py`, the
+`native_kicad` and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_CLEARANCE_MINIMUM_FIXTURES=1`.
 
 ## Review downgraded signal-integrity DRC checks
 

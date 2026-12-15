@@ -6,10 +6,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.pcb_clearance_minimum_models import PcbClearanceMinimumMap
+from kicad_tooling.hwrepo.pcb_clearance_minimum_review import clearance_minimum_candidates
 from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_track_width_minimum_review import track_width_minimum_candidates
+from kicad_tooling.hwrepo.pcb_track_width_models import PcbTrackWidthMinimumMap
 from kicad_tooling.hwrepo.pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from kicad_tooling.hwrepo.pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from kicad_tooling.hwrepo.pcb_via_diameter_models import PcbViaDiameterMinimumMap
@@ -20,8 +24,26 @@ FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
 
 
 def pcb_drc_minimum_rule_ids() -> set[str]:
-    """Emit all three project-authored fabrication-minimum findings from hashed settings."""
+    """Emit project-authored fabrication-minimum findings from hashed settings."""
     cases = (
+        (
+            "pcb-clearance-minimum",
+            PcbClearanceMinimumMap(
+                basis="Synthetic reviewed copper-clearance fabrication capability",
+                minimum_clearance_nm=300_000,
+            ),
+            "pcb_clearance_minimum_map",
+            clearance_minimum_candidates,
+        ),
+        (
+            "pcb-track-width-minimum",
+            PcbTrackWidthMinimumMap(
+                basis="Synthetic reviewed track-width capability",
+                minimum_track_width_nm=300_000,
+            ),
+            "pcb_track_width_minimum_map",
+            track_width_minimum_candidates,
+        ),
         (
             "pcb-drill-minimum",
             PcbDrillMinimumMap(

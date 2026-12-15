@@ -13896,6 +13896,55 @@
       ]
     },
     {
+      "rule_id": "pcb.clearance_minimum_underconfigured",
+      "title": "Project-authored board-wide copper-clearance minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_clearance_minimum_review.py#clearance_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbClearanceMinimumMap and the exact source-hashed KiCad 10.0 .kicad_pro rules.min_clearance value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbClearanceMinimumMap, compare its minimum_clearance_nm with KiCad's explicitly configured board/design_settings/rules/min_clearance. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not infer a universal clearance or select limits from voltage, current, net names, or manufacturer capabilities.",
+        "The rule compares only the board-wide minimum-clearance setting. It does not inspect every copper pair, route geometry, edge spacing, isolation requirement, or fabrication result.",
+        "It compares project settings and does not run DRC or verify that clearance remains at Error; native DRC and the separate severity review remain necessary.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_clearance_minimum.test_underconfigured_clearance_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_clearance_minimum.test_missing_explicit_clearance_minimum_is_reviewed_as_unknown",
+        "tests.test_pcb_clearance_minimum.test_stale_project_settings_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_clearance_minimum.test_authored_clearance_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_clearance_minimum_native.test_native_drc_enforces_clearance_floor_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_clearance_minimum.test_matching_or_stricter_clearance_minimum_is_a_valid_control",
+        "tests.test_pcb_clearance_minimum.test_missing_authored_requirement_is_not_applicable",
+        "tests.test_pcb_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_clearance_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_clearance_minimum_native.test_native_drc_enforces_clearance_floor_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_clearance_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_CLEARANCE_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_clearance_minimum_models.py#PcbClearanceMinimumMap",
+        "kicad_tooling/hwrepo/pcb_clearance_minimum_review.py#clearance_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_clearance_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.via_diameter_minimum_underconfigured",
       "title": "Project-authored via-diameter minimum below KiCad DRC setting needs review",
       "theme": "pcb",

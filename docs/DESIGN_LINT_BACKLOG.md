@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 327 rules are implemented with synthetic regression coverage.
+The following 328 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 326 active rules.
+The catalog currently contains 328 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -715,6 +715,7 @@ skipped under prerelease policy.
 - `pcb.protection_entry_path`
 - `pcb.minimum_track_width`
 - `pcb.track_width_minimum_underconfigured`
+- `pcb.clearance_minimum_underconfigured`
 - `pcb.reference_plane_coverage`
 - `pcb.reference_plane_net_transition`
 - `pcb.switching_loop_geometry`
@@ -778,6 +779,15 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-508 local acceptance passed (2026-12-15) — Compare authored
+  board-wide copper-clearance minimum with native DRC settings:** The focused
+  lint, parity, catalog, marker, and architecture selection passed 507 tests.
+  Pinned KiCad 10.0.0 and 10.0.5 report the synthetic 0.3 mm pad gap at a
+  0.4 mm floor, accept the exact 0.3 mm boundary, and miss it at 0.2 mm or
+  when the setting is not explicit. All 328 active rules passed synthetic
+  catalog reachability. Ruff, Rumdl, and `mdrepo` checks passed. Local Pyright
+  could not start because the Docker image lacks Node and network access;
+  hosted acceptance is pending.
 - **LINT-507 local and hosted acceptance passed (2026-12-15) — Compare
   authored board-wide track-width minimum with native DRC settings:** The
   tagged-rule selector passed 88 tests with 9,243 deselected, including
@@ -4370,7 +4380,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 325 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 328 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27317,6 +27327,47 @@ acceptance threads while new lint features proceed:
   Pyright, wheel/sdist checks, and installed-wheel verification against the
   separate public project checkout. Package publication and preview jobs were
   skipped by prerelease policy.
+
+## LINT-508 — Compare authored board-wide clearance minimum with native DRC settings
+
+- **Status:** Implemented as `pcb.clearance_minimum_underconfigured`; local
+  acceptance passed and hosted acceptance is pending. It adds a separate
+  source-bound `REVIEW` check; it does not infer a project clearance
+  requirement.
+- **Coverage gap:** The existing `pcb.touch_pad_reference_clearance` and
+  mapped edge-clearance checks compare selected geometry against explicit
+  requirements. They do not compare a project-authored board-wide copper
+  clearance floor with KiCad's `min_clearance` setting.
+- **Predicate and policy:** An authoritative PCB project may declare
+  `design_lint.pcb_clearance_minimum_map.minimum_clearance_nm` with its source
+  basis. Against the source-hashed `.kicad_pro`, compare that minimum with
+  `board.design_settings.rules.min_clearance`. A missing explicit value or a
+  weaker setting yields one source-bound `REVIEW`; equal or stricter settings
+  are quiet. No map means not applicable. Project rule modes and exact ignores
+  use the existing policy lifecycle.
+- **Synthetic native evidence:** A tooling-owned board has two separate-net
+  pads with a 0.3 mm gap. Digest-pinned KiCad 10.0.0 and 10.0.5 must report
+  `clearance` with a 0.4 mm minimum, accept the exact 0.3 mm boundary, and miss
+  the gap with a 0.2 mm or absent explicit minimum. The other DRC results on
+  this intentionally small board are not interpreted by this test.
+- **Limits:** The rule does not set a universal clearance, inspect every
+  copper pair, account for voltage or isolation requirements, test actual
+  fabricated spacing, run DRC, or verify that the native `clearance` severity
+  remains Error. Native DRC and the separate core severity review remain
+  necessary.
+- **Selection:** Use `tests/test_pcb_clearance_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_clearance_minimum.py` with the
+  `design_lint`, `pcb_lint`, and exact rule selectors. The native lane is
+  `tests/test_pcb_clearance_minimum_native.py`, selected with `native_kicad`,
+  `slow`, and `KICAD_RUN_NATIVE_PCB_CLEARANCE_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** All fixture geometry and settings are synthetic
+  inputs owned by this tooling repository.
+- **Local acceptance (2026-12-15):** The focused lint, parity, catalog,
+  reachability, marker, selector, and architecture suites passed **507 tests**
+  in Docker. Both exact-version native lanes passed, and Ruff, formatting,
+  Rumdl, `mdrepo`, and `git diff --check` passed. Local Pyright could not run
+  because the network-disabled validation image lacks Node; hosted type
+  checking is pending.
 
 ## Completion and release gate
 
