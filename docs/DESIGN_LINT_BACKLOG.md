@@ -26981,6 +26981,42 @@ acceptance threads while new lint features proceed:
   installed-wheel acceptance against a separate public project checkout
   passed; package and preview jobs were skipped under prerelease policy.
 
+## LINT-502 — Carry cross-interface return-domain review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing default-OFF
+  `connector.return_domains_across_interfaces` heuristic. The predicate,
+  default disposition, and electrical requirements are unchanged.
+- **Gap and change:** LINT-498 added the opt-in split-return cue, synthetic
+  fault/control evidence, and digest-pinned KiCad 10.0.0/10.0.5 exports. It did
+  not prove that the source-bound finding survives project `verify` and
+  `check_all`. The tooling-owned gate now sends a USB/UART/RS-485 split-return
+  netlist through both paths and checks the exact three assignments.
+- **Controls and coverage:** A common-return control clears this heuristic in
+  both reports. Both cases retain connector coverage as `UNDECLARED`; the
+  project gates still fail on missing authored coverage, including for the
+  quiet control. This keeps the heuristic separate from an approved interface
+  pinout or grounding requirement.
+- **Policy and limits:** The synthetic project explicitly opts into REVIEW;
+  the catalog default remains OFF. Existing focused tests cover REVIEW, BLOCK,
+  OFF, exact ignore, and stale evidence. Neither the gate nor the native
+  netlist establishes that unlike interface returns should be bonded, proves
+  PCB copper continuity or isolation, or implies manufacturing readiness.
+- **Selection:** Run
+  `tests/test_verify_cross_interface_return_domains.py` with `design_lint`,
+  `connector_lint`, `return_path_lint`, `rule_gate_integrity`, and
+  `design_lint_rule(rule_id="connector.return_domains_across_interfaces")`.
+  The annotated tag also declares
+  `Lint-Rule: connector.return_domains_across_interfaces` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+- **Local verification (2026-12-14):** The direct rule, project gate, CLI/MCP
+  parity, catalog, pytest marker, and architecture selection passed **46 tests**.
+  The exact digest-pinned Docker fault/control lane passed **2 tests** on KiCad
+  10.0.0 and 10.0.5. No product or proprietary project source was used.
+- **Incremental value:** This is project-gate/report-retention evidence for an
+  existing heuristic, not an additional detector. It proves the configured
+  review remains visible while undeclared connector requirements continue to
+  block independently.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version

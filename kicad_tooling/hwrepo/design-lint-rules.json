@@ -5729,12 +5729,14 @@
       "fault_fixtures": [
         "tests.test_connector_return_domains_across_interfaces.test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review",
         "tests.test_connector_return_domains_across_interfaces.test_rule_policy_can_review_block_disable_or_ignore_exact_evidence",
+        "tests.test_verify_cross_interface_return_domains.test_split_cross_interface_returns_survive_verify_and_check_all",
         "tests.test_connector_return_domains_native_fixture_lane.test_native_cross_interface_return_fault_and_common_control_are_repeatable"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_return_domains_across_interfaces.test_common_connector_return_is_a_valid_control",
         "tests.test_connector_return_domains_across_interfaces.test_one_connector_split_across_return_nets_is_not_cross_interface_evidence",
         "tests.test_connector_return_domains_across_interfaces.test_ambiguous_or_overlapping_cases_stay_outside_the_new_candidate",
+        "tests.test_verify_cross_interface_return_domains.test_common_cross_interface_returns_clear_review_without_claiming_coverage",
         "tests.test_connector_return_domains_native_fixture_lane.test_native_cross_interface_return_fault_and_common_control_are_repeatable"
       ],
       "metamorphic_fixtures": [

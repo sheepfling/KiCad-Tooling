@@ -36,6 +36,7 @@ CONNECTOR_COVERAGE_THEME_SUITES = (
     "test_connector_split_return_peers_native.py",
     "test_connector_peer_unanchored_coverage.py",
     "test_connector_peer_unanchored_coverage_parity.py",
+    "test_verify_cross_interface_return_domains.py",
     "test_connector_inventory_coverage.py",
     "test_connector_supply_peer_coverage.py",
     "test_connector_return_role_coverage.py",
