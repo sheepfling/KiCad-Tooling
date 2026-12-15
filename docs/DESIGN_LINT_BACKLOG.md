@@ -784,12 +784,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-513 local acceptance passed (2026-12-15) — Compare a
+- **LINT-513 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-thickness minimum with KiCad's explicit
   project setting.** Focused predicate, parity, architecture, tag-selection,
   and exact-version native checks passed; broader active-rule catalog and
-  fixture reachability passed. Hosted acceptance is pending its annotated
-  prerelease tag.
+  fixture reachability passed. Annotated tag `v0.5.3rc1374` passed GitHub
+  Actions run #1850 (`49587790581`), including its scoped gate and installed-
+  wheel checks against the separate template and adapted project. Package and
+  preview jobs were skipped by prerelease policy.
 - **LINT-512 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-height minimum with KiCad's explicit
   project setting.** Digest-pinned KiCad 10.0.0 and 10.0.5 confirm that a
@@ -27673,7 +27675,11 @@ acceptance threads while new lint features proceed:
   Targeted Pyright 1.1.411 passed for Linux and Windows targets with zero
   diagnostics; repository-wide Ruff check and format, Rumdl 0.2.77, `mdrepo`,
   `git diff --check`, and the added-change sensitive-name scan passed.
-- **Hosted acceptance:** Pending annotated prerelease tag.
+- **Hosted acceptance (2026-12-15):** Annotated tag `v0.5.3rc1374` passed
+  GitHub Actions run #1850 (`49587790581`). The scoped gate, source and wheel
+  packaging checks, installed-origin/version checks, and external-template and
+  adapted-project verification passed. Package and preview jobs were skipped
+  by prerelease policy.
 
 ## Completion and release gate
 
