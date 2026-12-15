@@ -787,7 +787,10 @@ standalone parity work when it closes a demonstrated feature regression.
   when the setting is not explicit. All 328 active rules passed synthetic
   catalog reachability. Ruff, Rumdl, and `mdrepo` checks passed. Local Pyright
   could not start because the Docker image lacks Node and network access;
-  hosted acceptance is pending.
+  hosted tag `v0.5.3rc1369` passed GitHub Actions run #1845
+  (`49547226257`), including Pyright, wheel/sdist builds, and installed-wheel
+  verification against a separate public project checkout. Package and preview
+  jobs were skipped by prerelease policy.
 - **LINT-507 local and hosted acceptance passed (2026-12-15) — Compare
   authored board-wide track-width minimum with native DRC settings:** The
   tagged-rule selector passed 88 tests with 9,243 deselected, including
@@ -27331,7 +27334,7 @@ acceptance threads while new lint features proceed:
 ## LINT-508 — Compare authored board-wide clearance minimum with native DRC settings
 
 - **Status:** Implemented as `pcb.clearance_minimum_underconfigured`; local
-  acceptance passed and hosted acceptance is pending. It adds a separate
+  and hosted acceptance passed on `v0.5.3rc1369`. It adds a separate
   source-bound `REVIEW` check; it does not infer a project clearance
   requirement.
 - **Coverage gap:** The existing `pcb.touch_pad_reference_clearance` and
@@ -27366,8 +27369,11 @@ acceptance threads while new lint features proceed:
   reachability, marker, selector, and architecture suites passed **507 tests**
   in Docker. Both exact-version native lanes passed, and Ruff, formatting,
   Rumdl, `mdrepo`, and `git diff --check` passed. Local Pyright could not run
-  because the network-disabled validation image lacks Node; hosted type
-  checking is pending.
+- **Hosted acceptance (2026-12-15):** Tag `v0.5.3rc1369` passed GitHub Actions
+  run #1845 (`49547226257`). The prerelease lint gate passed scoped tests,
+  Pyright, wheel and sdist builds, and installed-wheel verification against a
+  separate public project checkout. General package and preview jobs were
+  skipped by prerelease policy.
 
 ## Completion and release gate
 
