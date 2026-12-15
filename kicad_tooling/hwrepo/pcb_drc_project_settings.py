@@ -130,6 +130,7 @@ class _PcbDesignSettingsRules(BaseModel):
     min_via_annular_width: int | float | None = None
     min_copper_edge_clearance: int | float | None = None
     min_text_height: int | float | None = None
+    min_text_thickness: int | float | None = None
 
 
 class _PcbDesignSettings(BaseModel):
@@ -259,6 +260,13 @@ def configured_minimum_text_height_nm(document: str) -> int | None:
     """Return the explicitly configured KiCad minimum silkscreen text height."""
     return _configured_minimum_measure_nm(
         document, "min_text_height", "KiCad minimum silkscreen text height"
+    )
+
+
+def configured_minimum_text_thickness_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad minimum text-stroke thickness."""
+    return _configured_minimum_measure_nm(
+        document, "min_text_thickness", "KiCad minimum text thickness"
     )
 
 

@@ -81,6 +81,9 @@ from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from .pcb_silkscreen_text_height_minimum_review import (
     silkscreen_text_height_minimum_candidates,
 )
+from .pcb_silkscreen_text_thickness_minimum_review import (
+    silkscreen_text_thickness_minimum_candidates,
+)
 from .pcb_solder_mask_web_minimum_review import solder_mask_web_minimum_candidates
 from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
@@ -182,6 +185,9 @@ def inspect_design_lint_request(
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *solder_mask_web_minimum_candidates(root, config, policy, coach.source_hashes),
             *silkscreen_text_height_minimum_candidates(root, config, policy, coach.source_hashes),
+            *silkscreen_text_thickness_minimum_candidates(
+                root, config, policy, coach.source_hashes
+            ),
             *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *microvia_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *track_width_minimum_candidates(root, config, policy, coach.source_hashes),

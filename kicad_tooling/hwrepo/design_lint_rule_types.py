@@ -280,6 +280,7 @@ DesignLintRuleId = Literal[
     "pcb.copper_hole_clearance_minimum_underconfigured",
     "pcb.solder_mask_web_minimum_underconfigured",
     "pcb.silkscreen_text_height_minimum_underconfigured",
+    "pcb.silkscreen_text_thickness_minimum_underconfigured",
     "pcb.reference_plane_coverage",
     "pcb.reference_plane_net_transition",
     "pcb.switching_loop_geometry",

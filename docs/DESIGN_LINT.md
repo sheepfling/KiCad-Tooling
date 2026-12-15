@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 332 active rules.
+The catalog currently contains 333 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -6043,6 +6043,62 @@ The exact-native lane adds
 `tests/test_pcb_silkscreen_text_height_minimum_native.py`, the `native_kicad`
 and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_HEIGHT_MINIMUM_FIXTURES=1`.
+
+## Review an underconfigured project-authored silkscreen text-thickness minimum
+
+`pcb.silkscreen_text_thickness_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_silkscreen_text_thickness_minimum_map`. The map records an
+independently reviewed text-thickness minimum in integer nanometers and its
+basis. The lint compares it with the exact source-hashed `.kicad_pro` setting
+at `board.design_settings.rules.min_text_thickness`. For KiCad 10.0.0 and
+10.0.5, an absent setting is reported as not explicit; the rule does not guess
+an effective default. A missing or lower setting produces one `REVIEW`; equal
+or stricter settings are quiet. Project policy can set `block`, `off`, or an
+exact-fingerprint ignore.
+
+For example, the project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_silkscreen_text_thickness_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved manufacturer minimum silkscreen stroke-width requirement",
+      "minimum_silkscreen_text_thickness_nm": 100000
+    }
+  }
+}
+```
+
+KiCad documents `text_thickness` as a warning for text outside the configured
+range; the board-wide minimum text thickness lives in Board Setup constraints
+and also applies to text on any layer. Digest-pinned native fixtures use a
+tooling-owned 0.3 mm front-silkscreen text. KiCad 10.0.0 and 10.0.5 report
+`text_thickness` at a 0.1 mm floor and with the setting absent. They accept the
+exact 0.075 mm effective stroke boundary and a lower 0.05 mm floor. The
+absent-setting observation does not establish a numeric default, so the lint
+still reports it as not explicit. An independent `text_height` warning is
+excluded from the native assertion. The lint does not inspect individual text
+objects, external font glyphs, layer-specific requirements, visibility, or
+perceived legibility; it does not choose a manufacturer limit or verify DRC
+severity. Tooling-owned setting hashes and the shared synthetic board are
+documented in
+[`tests/fixtures/design_lint/pcb-silkscreen-text-thickness-minimum/`](../tests/fixtures/design_lint/pcb-silkscreen-text-thickness-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_silkscreen_text_thickness_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_silkscreen_text_thickness_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.silkscreen_text_thickness_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_silkscreen_text_thickness_minimum_native.py`, the
+`native_kicad` and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_THICKNESS_MINIMUM_FIXTURES=1`.
 
 ## Review downgraded signal-integrity DRC checks
 

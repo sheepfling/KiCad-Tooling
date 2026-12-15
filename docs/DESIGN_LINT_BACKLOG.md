@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 332 rules are implemented with synthetic regression coverage.
+The following 333 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 332 active rules.
+The catalog currently contains 333 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -761,6 +761,7 @@ skipped under prerelease policy.
 - `pcb.copper_hole_clearance_minimum_underconfigured`
 - `pcb.solder_mask_web_minimum_underconfigured`
 - `pcb.silkscreen_text_height_minimum_underconfigured`
+- `pcb.silkscreen_text_thickness_minimum_underconfigured`
 
 This baseline catches suspicious connector symmetry and missing named pins,
 plus narrow netlist patterns for I2C, SPI, USB-C, and CAN. It does not know that
@@ -783,6 +784,12 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-513 local acceptance passed (2026-12-15) — Compare a
+  project-authored silkscreen text-thickness minimum with KiCad's explicit
+  project setting.** Focused predicate, parity, architecture, tag-selection,
+  and exact-version native checks passed; broader active-rule catalog and
+  fixture reachability passed. Hosted acceptance is pending its annotated
+  prerelease tag.
 - **LINT-512 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-height minimum with KiCad's explicit
   project setting.** Digest-pinned KiCad 10.0.0 and 10.0.5 confirm that a
@@ -4432,7 +4439,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 332 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 333 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27615,6 +27622,58 @@ acceptance threads while new lint features proceed:
   lint gate, and installed-wheel verification against the separate public
   project checkout passed. Package and preview jobs were skipped by
   prerelease policy.
+
+## LINT-513 — Compare authored silkscreen text-thickness minimum with KiCad settings
+
+- **Priority and status:** P1 fabrication-configuration check, implemented as
+  `pcb.silkscreen_text_thickness_minimum_underconfigured`. It is opt-in,
+  source-bound, defaults to `REVIEW`, and never infers a text-thickness
+  requirement from the board.
+- **Coverage gap:** LINT-512 checks the project-authored minimum text height;
+  it does not compare the distinct minimum text stroke thickness. KiCad has a
+  separate `min_text_thickness` setting and `text_thickness` DRC diagnostic.
+- **Predicate and policy:** An authoritative PCB project may declare
+  `design_lint.pcb_silkscreen_text_thickness_minimum_map.minimum_silkscreen_text_thickness_nm`
+  with its basis. Compare it with the exact source-hashed `.kicad_pro`
+  `board.design_settings.rules.min_text_thickness`. A missing setting yields
+  one `REVIEW` marked not explicit, without guessing an effective KiCad
+  default. A lower setting yields `REVIEW`; equal or stricter settings are
+  quiet. The existing block/off/exact-ignore policy applies.
+- **Exact-native evidence:** A shared tooling-owned board has a 0.3 mm front
+  silkscreen text object whose effective built-in-stroke thickness is 0.075 mm.
+  Digest-pinned KiCad 10.0.0 and 10.0.5 report `text_thickness` at a 0.1 mm
+  floor and when the setting is absent; they accept the exact 0.075 mm boundary
+  and a lower 0.05 mm floor. The absent-setting observation does not establish
+  a numeric default. An independent `text_height` diagnostic is excluded from
+  the assertion. These are checks of native DRC behavior for the synthetic
+  fixture, not manufacturer limits.
+- **Limits:** The project setting applies to text on any layer. The rule
+  compares the project-wide minimum only; it does not inspect individual
+  objects, external-font glyph geometry, layer-specific requirements,
+  visibility, or perceived readability. It does not choose a manufacturer
+  limit, run DRC, or verify `text_thickness` severity. A finding is an
+  unverified or underconfigured requirement, not a measured fabrication
+  defect.
+- **Selection:** Use `tests/test_pcb_silkscreen_text_thickness_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_silkscreen_text_thickness_minimum.py`
+  with `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.silkscreen_text_thickness_minimum_underconfigured")`.
+  The native lane is
+  `tests/test_pcb_silkscreen_text_thickness_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_SILKSCREEN_TEXT_THICKNESS_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** The project setting files are tooling-owned
+  synthetic fixtures. The small text board is shared with LINT-512 to avoid
+  duplicate synthetic geometry.
+- **Local verification (2026-12-15):** Focused predicate, CLI/MCP parity,
+  architecture, tag-selection, and digest-pinned native tests passed **24
+  tests** across KiCad 10.0.0 and 10.0.5. Catalog, fixture reachability,
+  marker, architecture, and tag-scope selection passed **476 tests**, reaching
+  all **333 active rules**. Package CI regressions passed **81 tests**.
+  Targeted Pyright 1.1.411 passed for Linux and Windows targets with zero
+  diagnostics; repository-wide Ruff check and format, Rumdl 0.2.77, `mdrepo`,
+  `git diff --check`, and the added-change sensitive-name scan passed.
+- **Hosted acceptance:** Pending annotated prerelease tag.
 
 ## Completion and release gate
 
