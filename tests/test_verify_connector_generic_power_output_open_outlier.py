@@ -39,10 +39,14 @@ def synthetic_project(tmp_path: Path) -> Path:
 
 
 def _netlist(*, common_assignment: bool) -> bytes:
-    assigned_references = ("J1", "J2", "J3", "J4") if common_assignment else (
-        "J1",
-        "J2",
-        "J3",
+    assigned_references = (
+        ("J1", "J2", "J3", "J4")
+        if common_assignment
+        else (
+            "J1",
+            "J2",
+            "J3",
+        )
     )
     observed = generic_partial_open_part_id_peer_netlist(
         target_pin_type="power_out",
@@ -77,9 +81,7 @@ def _finding(report: DesignLintReport) -> DesignLintFinding:
     assert finding.evidence["assigned_net"] == ("VBUS",)
     assert finding.evidence["assigned_peer_pins"] == ("J1.2", "J2.2", "J3.2")
     assert finding.evidence["open_peer_pins"] == ("J4.2",)
-    assert finding.evidence["shared_anchor_contacts"] == (
-        "J1.1 / J2.1 / J3.1 / J4.1 -> +5V",
-    )
+    assert finding.evidence["shared_anchor_contacts"] == ("J1.1 / J2.1 / J3.1 / J4.1 -> +5V",)
     return finding
 
 
