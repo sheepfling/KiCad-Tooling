@@ -1157,8 +1157,8 @@ connector intent or PCB copper continuity. See the
 
 ### Review partially open generic power-input pins across connector peers
 
-`connector.generic_peer_power_input_open_outlier` is a default-off review cue
-for fitted connector aliases with the same exact `PART_ID`, matching value,
+`connector.generic_peer_power_input_open_outlier` defaults to REVIEW for
+fitted connector aliases with the same exact `PART_ID`, matching value,
 footprint, complete pin inventory, and matching native pin metadata. It
 prompts when a generic `power_in` pin is assigned to one exact net on some
 peers and open on others, while a different pin is on one exact common net
@@ -1166,8 +1166,7 @@ across that peer group. The shared anchor and peer assignment are comparison
 evidence only; this rule cannot tell whether the open contact is required or
 which net it should use. It complements the per-pin unconnected-power prompt
 with grouped context and does not add independent evidence that aliases must
-match. Projects can select `review`, `block`, or `off`, or ignore one exact
-finding.
+match. Projects can select `block` or `off`, or ignore one exact finding.
 
 Run the synthetic, cross-process deterministic, CLI/MCP, and exact-native
 slices with:
@@ -1177,6 +1176,7 @@ slices with:
   tests/test_connector_generic_power_input_open_outlier.py \
   tests/test_design_lint_determinism_connector_generic_power_input_open_outlier.py \
   tests/test_design_lint_mcp_parity_connector_generic_power_input_open_outlier.py \
+  tests/test_verify_connector_generic_power_input_open_outlier.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \

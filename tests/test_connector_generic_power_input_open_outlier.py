@@ -43,7 +43,7 @@ def _policy(mode: str = "review") -> DesignLintPolicy:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_partial_open_generic_power_input_peers_emit_default_off_review_cue() -> None:
+def test_partial_open_generic_power_input_peers_are_reviewed_by_default() -> None:
     observed = _fault()
     (candidate,) = connector_generic_power_input_open_outlier_candidates(observed)
 
@@ -60,7 +60,7 @@ def test_partial_open_generic_power_input_peers_emit_default_off_review_cue() ->
 
     default = evaluate("synthetic-partial-power-input", coach(observed), DesignLintPolicy())
     default_finding = next(item for item in default.findings if item.rule_id == RULE_ID)
-    assert (default_finding.mode, default_finding.disposition) == ("off", "RULE_OFF")
+    assert (default_finding.mode, default_finding.disposition) == ("review", "OPEN")
 
     reviewed = evaluate("synthetic-partial-power-input", coach(observed), _policy())
     review_finding = next(item for item in reviewed.findings if item.rule_id == RULE_ID)

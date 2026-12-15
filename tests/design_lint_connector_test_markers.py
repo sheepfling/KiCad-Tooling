@@ -186,6 +186,7 @@ CONNECTOR_LINT_TEST_MODULES = frozenset(
         "tests/test_verify_connector_generic_power_output_open_outlier_unanchored.py",
         "tests/test_verify_connector_generic_power_output_open_outlier.py",
         "tests/test_verify_connector_generic_power_input_open_outlier_unanchored.py",
+        "tests/test_verify_connector_generic_power_input_open_outlier.py",
         "tests/test_design_lint_mcp_parity_connector_generic_power_output_open_outlier_unanchored.py",
         "tests/test_connector_peer_pin_coverage.py",
         "tests/test_connector_peer_unanchored_assignments.py",

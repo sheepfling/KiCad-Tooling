@@ -73,6 +73,10 @@ CONNECTOR_POWER_OPEN_OUTLIER_MARKER_CASES = (
         {"template_checkout", "design_lint", "connector_lint", "power_lint"},
     ),
     (
+        "test_verify_connector_generic_power_input_open_outlier.py",
+        {"template_checkout", "design_lint", "connector_lint", "power_lint"},
+    ),
+    (
         "test_connector_generic_power_output_open_outlier.py",
         {"design_lint", "connector_lint", "power_lint"},
     ),

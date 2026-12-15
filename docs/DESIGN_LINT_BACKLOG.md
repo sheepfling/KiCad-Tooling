@@ -786,6 +786,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-522 local acceptance passed (2026-12-15) — Default-review anchored
+  generic power-input peer opens.** The existing
+  `connector.generic_peer_power_input_open_outlier` predicate now defaults to
+  REVIEW. It requires exact PART_ID and native metadata, a partial-open generic
+  `power_in` peer pin, and a separate shared-net anchor. Synthetic project-gate
+  tests show the finding through `verify` and `check_all`, keep a fully assigned
+  peer group quiet, and exercise project BLOCK/OFF and exact-fingerprint ignores.
+  The focused behavior slice passed **23 tests**; catalog fixture reachability,
+  selector, marker, and catalog architecture checks passed **125**; Ruff and
+  `git diff --check` passed. The Docker rule and `rule_gate_integrity` selector
+  passed **111 tests** with **9,512 deselected**, including native fixtures for
+  KiCad 10.0.0 and 10.0.5. This adds default visibility to review evidence; it
+  does not establish physical identity, required connectivity, or copper
+  continuity. Tagged hosted acceptance is pending.
 - **LINT-521 local and hosted acceptance passed (2026-12-15) — Default-review anchored
   generic power-output peer opens.** The existing
   `connector.generic_peer_power_output_open_outlier` predicate now defaults
@@ -26569,7 +26583,8 @@ acceptance threads while new lint features proceed:
   `49334521468`; its scoped gate and installed-wheel check against the separate
   public project checkout succeeded.
 - **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
-  parity modules with `design_lint`, `connector_lint`, `power_lint`, and
+  parity, and project-gate modules with `design_lint`, `connector_lint`,
+  `power_lint`, and
   `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier")`.
   The native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
@@ -28110,7 +28125,7 @@ acceptance threads while new lint features proceed:
 
 - **Priority and status:** P2 review-visibility improvement for the existing
   `connector.generic_peer_power_output_open_outlier` heuristic. Its predicate
-  is unchanged; its catalog default changes from OFF to REVIEW.
+  is unchanged; LINT-521 changes the catalog default from OFF to REVIEW.
 - **Coverage gap:** The existing check already required an exact shared
   `PART_ID`, distinct native connector symbols, matching value and footprint,
   complete identical pin inventories, matching native function/type metadata,
@@ -28146,6 +28161,39 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** The tests use minimal tooling-owned synthetic
   netlists and schematics. No customer project source or expectation was
   included.
+
+## LINT-522 — Default-review anchored generic power-input peer opens
+
+- **Priority and status:** P2 review-visibility improvement to the existing
+  `connector.generic_peer_power_input_open_outlier` heuristic. The predicate
+  is unchanged; the catalog default changes from OFF to REVIEW.
+- **Coverage gap:** The rule already recognized exact-part connector peers
+  whose generic native `power_in` contact is assigned to one net on some peers
+  and open on another, with a separate common-net anchor. With the default OFF,
+  routine reports omitted that bounded comparison, and the `verify` /
+  `check_all` paths had no dedicated regression for it.
+- **Change:** Promote the existing prompt to default REVIEW. Add source-bound
+  synthetic project-gate fault/control coverage through both gates, plus
+  project BLOCK/OFF and exact-fingerprint ignore behavior. Add its new gate
+  module to catalog fixture reachability, focused rule selection, and connector
+  and power marker registries.
+- **Interpretation and limits:** Similarity and a shared anchor do not prove
+  physical identity, intended connector use, or that the open contact must be
+  wired. Optional, variant, and isolated inputs may be valid. The rule does not
+  choose a destination net or establish PCB copper continuity.
+- **Verification:** The focused rule and project-gate slice passed 23 tests;
+  catalog fixture reachability, focused selector, marker, and catalog
+  architecture checks passed 125; Ruff and `git diff --check` passed. The Docker
+  rule and `rule_gate_integrity` selector passed 111 tests with 9,512 deselected,
+  including exact KiCad 10.0.0 and 10.0.5 native fault/control fixtures.
+  Tagged hosted acceptance is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier")`
+  with `design_lint`, `connector_lint`, and `power_lint`. The native fixture
+  lane additionally requires `native_kicad` and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** Regressions use tooling-owned synthetic
+  netlists and schematics only.
 
 ## Completion and release gate
 
