@@ -778,12 +778,12 @@ standalone parity work when it closes a demonstrated feature regression.
   **94 tests** with 9,105 unrelated tests deselected, including pinned KiCad
   10.0.0/10.0.5 fault/control exports. Shared gate tests used the separate
   public template checkout; native inputs remain synthetic and tooling-owned.
-- **LINT-499 local acceptance passed (2026-12-14) — Review unassigned custom-
-  function connector power inputs:** The rule-scoped selector passed **86 tests**
-  with 9,113 unrelated tests deselected, including the exact KiCad 10.0.0 and
-  10.0.5 Docker fault/control exports. Gate-integrity and CLI/MCP tests used the
-  separate public template checkout; the lint fixtures remain synthetic and
-  tooling-owned.
+- **LINT-499 local and hosted acceptance passed (2026-12-14) — Review unassigned
+  custom-function connector power inputs:** The rule-scoped selector passed
+  **86 tests** with 9,113 unrelated tests deselected, including the exact KiCad
+  10.0.0/10.0.5 Docker fault/control exports. Tag `v0.5.3rc1358` passed hosted
+  run `49452896079`; the separate public-project wheel check passed. Fixtures
+  remain synthetic and tooling-owned.
 - **LINT-497 local and hosted acceptance passed — Cover four connector peers with two split return
   pins:** The existing default-off `connector.footprint_named_return_assignment_divergence`
   predicate had native coverage for up to three peers with one named return pin. Two new
@@ -25745,7 +25745,10 @@ acceptance threads while new lint features proceed:
   `REVIEW` on its valid-control and rule-off cases because unrelated baseline
   obligations remain; the thermal-via rule itself reports complete/disabled
   with no finding in those controls.
-- **Hosted acceptance:** Pending tagged GitHub Actions run.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1357` in GitHub
+  Actions run `49451885452`. Tag-scope resolution, the focused native lint gate,
+  and installed-wheel acceptance against a separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
 
 #### LINT-476 — Review blind and buried via copper spans in fabrication exports
 
@@ -26901,7 +26904,10 @@ acceptance threads while new lint features proceed:
   exact KiCad 10.0.0 and 10.0.5 native fault/control fixtures. The focused
   gate-integrity and CLI/MCP tests used the separate public template checkout.
   No proprietary project source or fixture was used.
-- **Hosted acceptance:** Pending the tagged GitHub Actions run.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1358` in GitHub
+  Actions run `49452896079`. Tag-scope resolution, the scoped lint gate, and
+  installed-wheel acceptance against a separate public project checkout
+  passed; package and preview jobs were skipped under prerelease policy.
 
 ## LINT-500 — Confirm existing review for split interface power inputs
 
