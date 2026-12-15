@@ -120,6 +120,18 @@ RULE_NODE_CASES = (
         "tests/test_protocol_return_name_groups.py::test_delimited_ascii_identifier_prefixes_are_reviewed",
     ),
     (
+        "connector.return_domains_across_interfaces",
+        "tests/test_connector_return_domains_across_interfaces.py::test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review",
+    ),
+    (
+        "connector.return_domains_across_interfaces",
+        "tests/test_design_lint_mcp_parity_cross_interface_return_domains.py::test_cross_interface_return_review_matches_cli_and_mcp",
+    ),
+    (
+        "connector.return_domains_across_interfaces",
+        "tests/test_connector_return_domains_native_fixture_lane.py::test_native_cross_interface_return_fault_and_common_control_are_repeatable",
+    ),
+    (
         "connector.unconnected_supply_pin",
         "tests/test_design_lint_power_pin_patterns.py::TestDesignLintPowerPinPatterns::test_unconnected_supply_and_return_pins_without_a_peer_are_reported",
     ),

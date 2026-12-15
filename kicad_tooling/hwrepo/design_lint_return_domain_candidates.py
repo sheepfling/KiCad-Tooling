@@ -5,6 +5,7 @@ from __future__ import annotations
 from .component_return_pin_domains import component_return_pin_net_divergences
 from .connector_coverage import source_matched_connector_pin_evidence
 from .connector_coverage_models import ConnectorCoverageReport
+from .connector_return_domain_variants import connector_return_domain_variants
 from .connector_return_pins import (
     connectors_without_connected_return,
     unconnected_named_connector_pins,
@@ -13,6 +14,7 @@ from .connector_return_signal_net import return_pin_protocol_signal_net_candidat
 from .connector_return_supply import return_pin_positive_rail_candidates
 from .design_lint_return_candidate_evidence import (
     ConnectorNoReturnEvidence,
+    ConnectorReturnDomainsEvidence,
     NumberedReturnEvidence,
     ReturnDomainCandidate,
     UnroledReturnLabelsEvidence,
@@ -106,6 +108,24 @@ def return_domain_candidates(
                 message=(
                     "Separately numbered return nets may be intended as one return domain. "
                     "Review whether they are common, bonded, or intentionally isolated."
+                ),
+            )
+        )
+
+    for group in connector_return_domain_variants(observed, reviewed_connector_references):
+        found.append(
+            ReturnDomainCandidate.from_source_evidence(
+                ConnectorReturnDomainsEvidence(
+                    observed=observed,
+                    group=group,
+                    reviewed_connector_references=reviewed_connector_references,
+                ),
+                subject=group.stem,
+                message=(
+                    "Different connector identities assign passive native return-function pins to "
+                    "separate nets. Review the approved interface and grounding requirements "
+                    "to determine whether these domains should remain isolated, be bonded, or "
+                    "be common; this heuristic does not require them to be joined."
                 ),
             )
         )

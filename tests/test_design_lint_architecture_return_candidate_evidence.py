@@ -130,3 +130,30 @@ def test_missing_connector_return_rule_owns_source_replay_evidence() -> None:
         "tests.test_connector_no_connected_return_native_fixture_lane.test_native_no_connected_return_fault_and_control_are_focused_and_repeatable",
     } <= set(rule.valid_control_fixtures)
     assert "KICAD_RUN_NATIVE_CONNECTOR_FIXTURES" in rule.required_native_fixtures
+
+
+def test_cross_interface_return_rule_owns_a_bounded_connector_predicate() -> None:
+    owner = HWREPO / "connector_return_domain_variants.py"
+    tree = ast.parse(owner.read_text(encoding="utf-8"), filename=owner.name)
+    rule = next(
+        item
+        for item in rule_catalog().rules
+        if item.rule_id == "connector.return_domains_across_interfaces"
+    )
+    expected_owner = (
+        "kicad_tooling/hwrepo/connector_return_domain_variants.py#connector_return_domain_variants"
+    )
+
+    assert line_count(owner) < IMPLEMENTATION_MAX_LINES
+    assert rule.theme == "returns"
+    assert rule.default_mode == "off"
+    assert rule.implementation_owner == expected_owner
+    assert expected_owner in rule.implementation_refs
+    assert any(
+        isinstance(node, ast.FunctionDef) and node.name == "connector_return_domain_variants"
+        for node in tree.body
+    )
+    assert (
+        "tests.test_connector_return_domains_across_interfaces.test_one_connector_split_across_return_nets_is_not_cross_interface_evidence"
+        in rule.valid_control_fixtures
+    )

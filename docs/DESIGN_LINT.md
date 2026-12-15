@@ -976,7 +976,47 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 320 active rules.
+The catalog currently contains 321 active rules.
+
+### Review separate return domains across different connector interfaces
+
+`connector.return_domains_across_interfaces` is a low-confidence, default-off
+review cue for fitted connectors with different nonempty native values and
+footprints. It reports when explicit native passive return-function pins on at
+least two connectors each have one exact assignment and those assignments use
+different nets. For example, a project may opt in to review `USB_GND`,
+`UART_0V`, and `RS485_RETURN` on connector grounds. This is a prompt to check
+the approved connector pinouts and grounding requirements; it does not say
+those domains should be common, bonded, or isolated.
+
+The check skips DNP connectors, missing or ambiguous assignments, incomplete
+pin identity evidence, non-passive pin types, and returns already grouped by
+`net.numbered_returns`. Exact value/footprint peers remain with
+`connector.footprint_named_return_assignment_divergence`. A project can set
+this rule to `review`, `block`, or `off`, or ignore one exact fingerprint. A
+schematic net assignment does not establish PCB copper continuity, off-board
+wiring, or physical isolation.
+
+Run its focused synthetic and CLI/MCP parity checks, then its exact-version
+native export lane:
+
+```sh
+.venv/bin/python -I -m pytest -q \
+  tests/test_connector_return_domains_across_interfaces.py \
+  -m 'design_lint and connector_lint and return_path_lint and design_lint_rule(rule_id="connector.return_domains_across_interfaces")'
+
+.venv/bin/python -I -m pytest -q \
+  tests/test_design_lint_mcp_parity_cross_interface_return_domains.py \
+  -m 'design_lint and connector_lint and return_path_lint and parity_lint and design_lint_rule(rule_id="connector.return_domains_across_interfaces")'
+
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest -q \
+  tests/test_connector_return_domains_native_fixture_lane.py \
+  -m 'design_lint and connector_lint and return_path_lint and native_kicad and design_lint_rule(rule_id="connector.return_domains_across_interfaces")'
+```
+
+The synthetic fault/control sources, exact hashes, and native version boundary
+are in the tooling-owned
+[fixture record](../tests/fixtures/design_lint/connector-return-domains-native/README.md).
 
 ### Review generic power-input pins left open across connector peers
 

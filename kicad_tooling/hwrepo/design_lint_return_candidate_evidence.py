@@ -14,6 +14,7 @@ from .connector_identity import (
     is_shield_function,
     pin_function_is_generic,
 )
+from .connector_return_domain_variants import connector_return_domain_variants
 from .connector_return_pins import (
     ConnectorReturnCoverage,
     connectors_without_connected_return,
@@ -118,6 +119,42 @@ class NumberedReturnEvidence:
 
 
 @dataclass(frozen=True, slots=True)
+class ConnectorReturnDomainsEvidence:
+    """A distinct connector-return group replayable against its native netlist."""
+
+    observed: NetlistContract
+    group: ReturnNetGroup
+    reviewed_connector_references: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self,
+            "reviewed_connector_references",
+            tuple(self.reviewed_connector_references),
+        )
+        self.validate_current_source()
+
+    def validate_current_source(self) -> None:
+        """Require the typed group to match current fitted connector assignments."""
+        observed: object = getattr(self, "observed", None)
+        group: object = getattr(self, "group", None)
+        references: object = getattr(self, "reviewed_connector_references", None)
+        if not isinstance(observed, NetlistContract) or not isinstance(group, ReturnNetGroup):
+            raise TypeError("Connector return-domain evidence requires a native netlist and group")
+        if not isinstance(references, tuple):
+            raise TypeError("Connector return-domain evidence requires reviewed references")
+        untrusted_references = cast(tuple[object, ...], references)
+        if any(
+            not isinstance(reference, str) or not reference.strip()
+            for reference in untrusted_references
+        ):
+            raise TypeError("Connector return-domain evidence requires reviewed references")
+        reviewed_references = cast(tuple[str, ...], untrusted_references)
+        if group not in connector_return_domain_variants(observed, reviewed_references):
+            raise ValueError("Connector return-domain evidence must match the current netlist")
+
+
+@dataclass(frozen=True, slots=True)
 class UnroledReturnLabelsEvidence:
     """An unroled return-label group replayable against its native netlist."""
 
@@ -219,12 +256,14 @@ class ConnectorPositiveRailEvidence:
 ReturnCandidateSource: TypeAlias = (
     ConnectorNoReturnEvidence
     | NumberedReturnEvidence
+    | ConnectorReturnDomainsEvidence
     | UnroledReturnLabelsEvidence
     | ConnectorPositiveRailEvidence
 )
 
 _CONNECTOR_NO_RETURN: DesignLintRuleId = "connector.no_connected_return"
 _NUMBERED_RETURNS: DesignLintRuleId = "net.numbered_returns"
+_CONNECTOR_RETURN_DOMAINS: DesignLintRuleId = "connector.return_domains_across_interfaces"
 _UNROLED_RETURN_LABELS: DesignLintRuleId = "net.return_labels_without_pin_roles"
 _CONNECTOR_POSITIVE_RAIL: DesignLintRuleId = "connector.return_pin_on_positive_rail"
 
@@ -235,7 +274,7 @@ def _string_tuples(values: Mapping[str, tuple[str, ...]]) -> dict[str, tuple[str
 
 
 def _return_group_nets(
-    source: NumberedReturnEvidence | UnroledReturnLabelsEvidence,
+    source: NumberedReturnEvidence | ConnectorReturnDomainsEvidence | UnroledReturnLabelsEvidence,
 ) -> Mapping[str, tuple[str, ...]]:
     """Read the validated net group through its typed model boundary."""
     group = cast(ReturnNetGroup, getattr(source, "group", None))
@@ -269,6 +308,12 @@ def project_return_candidate_evidence(
         source.validate_current_source()
         return CandidateEvidenceProjection(
             rule_id=_NUMBERED_RETURNS,
+            evidence=_string_tuples(_return_group_nets(source)),
+        )
+    if isinstance(source, ConnectorReturnDomainsEvidence):
+        source.validate_current_source()
+        return CandidateEvidenceProjection(
+            rule_id=_CONNECTOR_RETURN_DOMAINS,
             evidence=_string_tuples(_return_group_nets(source)),
         )
     source.validate_current_source()
@@ -306,6 +351,7 @@ class ReturnDomainCandidate(Candidate):
         source: (
             ConnectorNoReturnEvidence
             | NumberedReturnEvidence
+            | ConnectorReturnDomainsEvidence
             | UnroledReturnLabelsEvidence
             | ConnectorPositiveRailEvidence
         ) = self.source_evidence

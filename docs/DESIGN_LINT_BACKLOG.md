@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 320 rules are implemented with synthetic regression coverage.
+The following 321 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 320 active rules.
+The catalog currently contains 321 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -470,6 +470,7 @@ skipped under prerelease policy.
 - `connector.footprint_named_passive_assignment_divergence`
 - `connector.footprint_named_passive_assignment_divergence_unanchored`
 - `connector.footprint_named_return_assignment_divergence`
+- `connector.return_domains_across_interfaces`
 - `connector.footprint_distinct_voltage_power_input_unanchored`
 - `connector.footprint_named_power_input_all_open`
 - `connector.footprint_named_power_output_all_open`
@@ -4321,7 +4322,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 320 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 321 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -26745,6 +26746,57 @@ acceptance threads while new lint features proceed:
   also require `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
   `Lint-Rule: connector.footprint_named_return_assignment_divergence` and
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
+
+## LINT-498 — Review separate return domains across connector interfaces
+
+- **Priority and status:** P2 default-OFF, configurable connector-return
+  heuristic. It adds a review prompt for interface-level return patterns that
+  are not captured by indexed return labels or exact connector identity peers.
+- **Gap and change:** A project can connect USB, UART, and RS-485 return pins to
+  `USB_GND`, `UART_0V`, and `RS485_RETURN`. Those nets are individually valid
+  to native ERC, and there may be no explicit grounding contract to establish
+  whether they should be related. The new source predicate recognizes native
+  passive return-function pins, exact assignments, fitted state, physical pin
+  inventory, and distinct connector value/footprint identities. It emits one
+  review candidate only when different connector identities have returns on
+  different nets. A single connector's own split return pins are not sufficient
+  cross-interface evidence.
+- **Policy and overlap:** The check defaults OFF because similarly named
+  interfaces may intentionally use isolated returns. Projects may opt into
+  REVIEW, BLOCK, or OFF and suppress one exact fingerprint. Indexed families
+  remain with `net.numbered_returns`; exact value/footprint peers remain with
+  `connector.footprint_named_return_assignment_divergence`. DNP, incomplete,
+  open, ambiguous, and non-passive return evidence is excluded.
+- **Fault and controls:** Tooling-owned synthetic cases cover distinct USB,
+  UART, and RS-485 identities with three return nets, a shared-return control,
+  single-connector split returns, exact-identity and indexed-family overlap,
+  DNP and incomplete inventory, non-passive pins, and policy/ignore behavior.
+  A digest-pinned synthetic KiCad fault/control pair verifies exported values,
+  footprints, complete pin inventories, passive return functions, DNP state,
+  and exact finding evidence on KiCad 10.0.0 and 10.0.5.
+- **Limits:** The rule asks the reviewer to check approved interface pinouts
+  and grounding requirements. It does not declare that interfaces should be
+  bonded or isolated and does not prove board copper continuity, off-board
+  wiring, or isolation performance. No product-board source or project
+  expectation is included.
+- **Local verification (2026-12-14):** The rule-focused synthetic, source
+  replay, CLI/MCP parity, owner, catalog, marker, and selector acceptance run
+  passed **137 tests** with **2 native tests skipped** because its ordinary
+  test stage leaves the Docker switch unset. The separately enabled exact
+  Docker lane passed **2 fault/control exports** on KiCad 10.0.0 and 10.0.5.
+  Ruff, both Alphus architecture profiles, Rumdl, mdrepo, Linux and
+  Windows-targeted Pyright, wheel, sdist, and rebuilt-wheel stages passed.
+  The fresh isolated-wheel installation could not resolve `pypi.org` for the
+  pinned `pydantic==2.13.5` dependency in this sandbox; the hosted tag gate is
+  required for the external installed-wheel rehearsal. No package was
+  published.
+- **Selection:** Run the synthetic, CLI/MCP parity, catalog/owner architecture,
+  and native fixture suites with `design_lint`, `connector_lint`,
+  `return_path_lint`, and the exact selector. Native exports additionally use
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`. The annotated tag declares
+  `Lint-Rule: connector.return_domains_across_interfaces` and
   `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES`.
 
 ## Completion and release gate
