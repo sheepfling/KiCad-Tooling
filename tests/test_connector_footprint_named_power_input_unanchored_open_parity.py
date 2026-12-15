@@ -70,11 +70,6 @@ def test_unanchored_named_power_input_open_matches_cli_and_mcp(tmp_path: Path) -
                 DesignLintRuleOverride(rule_id=rule_id, mode="off", reason=reason)
                 for rule_id, reason in unrelated_rules
             ),
-            DesignLintRuleOverride(
-                rule_id=RULE_ID,
-                mode="review",
-                reason="Synthetic parity fixture opts into unanchored power-input review.",
-            ),
         )
     )
     root, summary_path = synthetic_design_lint_project(tmp_path, policy)

@@ -786,6 +786,22 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-517 local acceptance passed (2026-12-15) — Surface unanchored named
+  power-input opens across exact connector peers by default.** The existing
+  predicate recognized a fitted, metadata-matched peer group where a named
+  non-generic `power_in` contact is assigned to one exact net on some peers
+  and left open on another, with no common-net anchor. Its `off` default hid
+  this possible omitted-contact regression in routine reports. It now defaults
+  to `REVIEW`; projects retain `off`, `block`, and exact-fingerprint ignore
+  controls. The exact tag selector passed **97 tests** with **9,472 deselected**,
+  including rule integrity, cataloged synthetic/parity/project-gate cases, and
+  repeated two- and three-peer native fault/control exports on digest-pinned
+  KiCad 10.0.0 and 10.0.5. The focused lane passed 22 tests; the shared
+  connector return project-gate regressions passed 12 tests after their gate
+  runner was extracted for reuse. Catalog and selector checks passed 17 tests.
+  Ruff, format, Rumdl, and `mdrepo` passed. Hosted acceptance is pending the
+  tagged gate. The rule only asks for review: connector similarity does not
+  prove that an open power contact must be connected.
 - **LINT-516 local acceptance passed (2026-12-15) — Surface split passive
   returns across exact connector peers by default.** The existing predicate
   already recognized same-value/footprint peers with complete matching native
@@ -27868,6 +27884,44 @@ acceptance threads while new lint features proceed:
   catalog.
 - **No proprietary sources:** All schematic inputs are minimal, tooling-owned
   fixtures; no project checkout or project-specific expectation is included.
+
+## LINT-517 — Default-review unanchored named power-input opens across exact peers
+
+- **Priority and status:** P1 policy improvement for the existing
+  `connector.footprint_named_power_input_open_outlier_unanchored` heuristic. No
+  predicate or electrical requirement is added.
+- **Coverage gap:** The predicate already recognized fitted connectors with
+  exact value and footprint matches, complete identical pin inventories, and
+  matching native pin-function/electrical-type metadata. An explicit,
+  non-generic `power_in` contact could be assigned to one exact net on some
+  peers and left open on another without any shared-net anchor. The `off`
+  default hid that review clue unless a project opted in.
+- **Change:** Default the existing candidate to `REVIEW`. The report lists the
+  assigned and open peers and asks whether the omission is intentional.
+  Projects can still choose `off`, promote the prompt to `block`, or ignore an
+  exact source-bound fingerprint. CLI/MCP parity and both project gates use
+  the same catalog default.
+- **Controls and limits:** A common-net anchor remains with the anchored
+  named-power-input rule. The same-net control is quiet. Generic, all-open,
+  recognized supply/return, `power_out`, ambiguous, split-assignment,
+  incomplete-metadata, DNP, and `PART_ID` cases remain outside this predicate.
+  Similarity does not prove that peers share a supply domain, that the contact
+  must connect, or that PCB copper is continuous.
+- **Verification:** Existing two- and three-peer native fault/control
+  fixtures use only synthetic schematic sources and passed with repeated
+  normalized netlist exports on digest-pinned KiCad 10.0.0 and 10.0.5. Both
+  `verify` and `check_all` now have default-review fault, common-net control,
+  `off`, `block`, and exact-ignore regressions. The exact tag selector passed
+  97 tests with 9,472 deselected; local lint, format, Rumdl, `mdrepo`, catalog,
+  and selector checks passed. Hosted acceptance remains pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.footprint_named_power_input_open_outlier_unanchored")`.
+  The tagged gate declares
+  `Native-Fixture: KICAD_RUN_NATIVE_CONNECTOR_FIXTURES` as required by the
+  catalog.
+- **No proprietary sources:** The schematic inputs are minimal,
+  tooling-owned fixtures. The public template is used only as disposable test
+  scaffolding; no board source or project-specific expectation is included.
 
 ## Completion and release gate
 

@@ -1656,8 +1656,8 @@ KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
 
 ### Review unanchored named power inputs left open across connector peers
 
-`connector.footprint_named_power_input_open_outlier_unanchored` adds an
-opt-in prompt when matching fitted connector aliases have complete matching
+`connector.footprint_named_power_input_open_outlier_unanchored` adds a
+default-REVIEW prompt when matching fitted connector aliases have complete matching
 inventories and native metadata, an explicit non-generic `power_in` contact
 assigned to one exact net on at least one peer and left open on another, and
 no common exact-net assignment anywhere in the peer scope. It uses the current
@@ -1665,8 +1665,8 @@ source-matched peer group when one is declared. The anchored named power-input
 open rule owns cases with a common-net pin.
 
 This is a heuristic review cue, not a connection requirement. Connector
-similarity cannot prove that connectors share a power domain. The rule defaults
-to `off`; projects may choose `review`, `block`, or `off`, and may ignore an
+similarity cannot prove that connectors share a power domain or that an open
+contact must be connected. Projects may choose `off` or `block`, or ignore an
 exact source-bound finding. Generic pins, recognized supply and return names,
 all-open groups, ambiguous assignments, split assignments on the partially
 open contact, incomplete metadata, DNP parts, and `PART_ID`-bearing parts are
@@ -1677,13 +1677,17 @@ source hashes are recorded in the [fixture README][lint-462-fixture]. The
 three-peer fault connects two matching inputs to one net and leaves the third
 open, while keeping each peer's other pin on a distinct net; its control joins
 all three named inputs. This checks peer-group scaling without asserting that
-the corresponding real ports should share a supply.
-Select the focused synthetic, parity, and exact-version Docker checks with:
+the corresponding real ports should share a supply. Mocked `verify` and
+`check_all` regressions confirm that the default finding survives both project
+gates and that their common-net control stays quiet.
+Select the focused synthetic, parity, project-gate, and exact-version Docker
+checks with:
 
 ```sh
 .venv/bin/python -I -m pytest \
   tests/test_connector_footprint_named_power_input_unanchored_open.py \
   tests/test_connector_footprint_named_power_input_unanchored_open_parity.py \
+  tests/test_verify_connector_named_power_input_open.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.footprint_named_power_input_open_outlier_unanchored")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \

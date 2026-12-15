@@ -7,10 +7,11 @@ inventory, and native pin metadata. The fault assigns explicit `BIAS_IN`
 `power_in` to one peer and leaves the matching peer open; the other contact is
 assigned to separate exact nets, so the peer group has no common-net anchor.
 
-The rule defaults to `off` because footprint similarity does not prove that two
-connectors serve the same power domain. A project may select REVIEW or BLOCK
-after reviewing its connector intent. The diagnostic does not declare the open
-contact incorrect, require a connection, or establish PCB copper continuity.
+The rule defaults to `REVIEW` because footprint similarity does not prove that
+two connectors serve the same power domain. A project may suppress the prompt,
+promote it to BLOCK, or ignore an exact reviewed finding. The diagnostic does
+not declare the open contact incorrect, require a connection, or establish PCB
+copper continuity.
 
 The control connects the named power input on both aliases to one common net.
 

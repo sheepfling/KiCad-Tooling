@@ -1,4 +1,4 @@
-"""Opt-in review for unanchored named power-input opens across connector aliases."""
+"""Review unanchored named power-input opens across connector aliases."""
 
 from __future__ import annotations
 
@@ -20,14 +20,14 @@ pytestmark = [
 ]
 
 
-def test_unanchored_named_power_input_open_is_opt_in_review_candidate() -> None:
+def test_unanchored_named_power_input_open_is_reviewed_by_default() -> None:
     source = unanchored_named_power_input_open_netlist()
     report = lint_report(source)
     finding = next(item for item in report.findings if item.rule_id == RULE_ID)
 
-    assert report.status == "PASS"
-    assert finding.mode == "off"
-    assert finding.disposition == "RULE_OFF"
+    assert report.status == "REVIEW"
+    assert finding.mode == "review"
+    assert finding.disposition == "OPEN"
     assert finding.evidence["assignments"] == ("J1.1=BIAS_RAIL", "J2.1=<unassigned>")
     assert finding.evidence["common_anchor_pin_numbers"] == ()
     assert "no common-net anchor" in finding.message
@@ -41,16 +41,7 @@ def test_unanchored_named_power_input_open_is_opt_in_review_candidate() -> None:
 
 
 def test_three_peer_power_input_open_is_reviewed_and_common_control_is_quiet() -> None:
-    policy = DesignLintPolicy(
-        rules=(
-            DesignLintRuleOverride(
-                rule_id=RULE_ID,
-                mode="review",
-                reason="Synthetic project requests review of three similar connector peers.",
-            ),
-        )
-    )
-    fault = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=True), policy)
+    fault = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=True))
     findings = tuple(item for item in fault.findings if item.rule_id == RULE_ID)
     assert fault.status == "REVIEW"
     assert len(findings) == 1
@@ -61,7 +52,7 @@ def test_three_peer_power_input_open_is_reviewed_and_common_control_is_quiet() -
     )
     assert findings[0].evidence["common_anchor_pin_numbers"] == ()
 
-    control = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=False), policy)
+    control = lint_report(three_peer_named_power_input_open_netlist(third_peer_open=False))
     assert not any(item.rule_id == RULE_ID for item in control.findings)
 
 
@@ -105,16 +96,7 @@ def test_anchored_or_ineligible_power_input_opens_are_controls() -> None:
 
 def test_unanchored_named_power_input_open_obeys_mode_and_exact_ignore() -> None:
     source = unanchored_named_power_input_open_netlist()
-    review_policy = DesignLintPolicy(
-        rules=(
-            DesignLintRuleOverride(
-                rule_id=RULE_ID,
-                mode="review",
-                reason="Synthetic project requests review of unlike connector power peers.",
-            ),
-        )
-    )
-    reviewed = lint_report(source, review_policy)
+    reviewed = lint_report(source)
     finding = next(item for item in reviewed.findings if item.rule_id == RULE_ID)
     blocked = lint_report(
         source,
@@ -128,10 +110,21 @@ def test_unanchored_named_power_input_open_obeys_mode_and_exact_ignore() -> None
             )
         ),
     )
+    off = lint_report(
+        source,
+        DesignLintPolicy(
+            rules=(
+                DesignLintRuleOverride(
+                    rule_id=RULE_ID,
+                    mode="off",
+                    reason="Synthetic project intentionally suppresses this connector prompt.",
+                ),
+            )
+        ),
+    )
     ignored = lint_report(
         source,
         DesignLintPolicy(
-            rules=review_policy.rules,
             ignores=(
                 DesignLintIgnore(
                     rule_id=RULE_ID,
@@ -143,10 +136,13 @@ def test_unanchored_named_power_input_open_obeys_mode_and_exact_ignore() -> None
     )
 
     assert reviewed.status == "REVIEW"
+    assert finding.mode == "review"
     assert finding.disposition == "OPEN"
     assert blocked.status == "FAIL"
     assert next(item for item in blocked.findings if item.rule_id == RULE_ID).mode == "block"
-    assert ignored.status == "PASS"
+    off_finding = next(item for item in off.findings if item.rule_id == RULE_ID)
+    assert off_finding.mode == "off"
+    assert off_finding.disposition == "RULE_OFF"
     assert next(item for item in ignored.findings if item.rule_id == RULE_ID).disposition == (
         "IGNORED"
     )

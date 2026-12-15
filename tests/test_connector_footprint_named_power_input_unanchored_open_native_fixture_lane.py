@@ -105,7 +105,6 @@ def test_native_unanchored_named_power_input_open_fault_control_repeatably(
         log=log,
         case_names=FIXTURE_CASES,
         stage_prefix="named-power-input-unanchored-open-fixture",
-        rule_overrides_by_case={FAULT_CASE: (RULE_ID,), THREE_PEER_FAULT_CASE: (RULE_ID,)},
     )
     events = tuple(json.loads(line) for line in log.events.read_text(encoding="utf-8").splitlines())
     native_events = tuple(

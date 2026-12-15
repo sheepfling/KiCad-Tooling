@@ -18,7 +18,7 @@ def test_rule_selector_collects_only_its_power_input_open_regressions() -> None:
     expected = {
         (
             "tests/test_connector_footprint_named_power_input_unanchored_open.py::"
-            "test_unanchored_named_power_input_open_is_opt_in_review_candidate"
+            "test_unanchored_named_power_input_open_is_reviewed_by_default"
         ),
         (
             "tests/test_connector_footprint_named_power_input_unanchored_open.py::"
@@ -49,6 +49,7 @@ def test_rule_selector_collects_only_its_power_input_open_regressions() -> None:
         "tests/test_connector_footprint_named_power_input_unanchored_open.py",
         "tests/test_connector_footprint_named_power_input_unanchored_open_parity.py",
         "tests/test_connector_footprint_named_power_input_unanchored_open_native_fixture_lane.py",
+        "tests/test_verify_connector_named_power_input_open.py",
     }
 
     assert expected <= selected
@@ -60,4 +61,12 @@ def test_rule_selector_collects_only_its_power_input_open_regressions() -> None:
     assert any(
         "test_unanchored_named_power_input_sources_are_registered_for_native_capture" in item
         for item in selected
+    )
+    assert any(
+        "test_unanchored_named_power_input_open_is_visible_by_default_at_both_gates" in item
+        for item in selected
+    )
+    assert any("test_common_power_input_control_is_quiet" in item for item in selected)
+    assert any(
+        "test_named_power_input_peer_policy_is_respected_at_both_gates" in item for item in selected
     )
