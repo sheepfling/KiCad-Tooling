@@ -27138,7 +27138,12 @@ acceptance threads while new lint features proceed:
   and 10.0.5; only the targeted microvia diagnostic was counted. Ruff,
   formatting, Rumdl, Python compilation, JSON parsing, catalog/selector
   reachability, fixture hashes, and `git diff --check` passed. The focused
-  pytest modules were not run locally; the hosted tagged gate remains pending.
+  pytest modules were not run locally because the development dependency
+  install could not reach PyPI.
+- **Hosted acceptance (2026-12-15):** The tagged gate passed on
+  `v0.5.3rc1365` in GitHub Actions run `49519195868`, including the scoped
+  unit tests and installed-wheel checks against the separate external project
+  checkout. Preview and package jobs were skipped by the prerelease policy.
 - **No proprietary sources:** The boards and settings are tooling-owned
   synthetic fixtures; no product project or customer source is used.
 
