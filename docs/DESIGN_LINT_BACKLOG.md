@@ -804,7 +804,10 @@ standalone parity work when it closes a demonstrated feature regression.
   Pyright reported **0 errors** for changed runtime modules; Ruff, formatting,
   Rumdl, and `git diff --check` passed. These are tooling-owned fixtures; the
   rule remains opt-in and does not establish that similar contacts must
-  connect. Tagged hosted acceptance is pending.
+  connect. Tagged run #1864 on `v0.5.3rc1388` passed the focused prerelease
+  acceptance, including scoped Pyright, Windows type checks, wheel/sdist
+  builds, and installed-package verification against a separate project
+  checkout. Package and preview jobs were skipped under prerelease policy.
 - **LINT-524 local and hosted acceptance passed (2026-12-15) — Carry anchored all-open
   generic power-output peer review through project gates.** The existing
   `connector.generic_peer_power_output_all_open` rule remains OFF by default;
@@ -28346,7 +28349,11 @@ acceptance threads while new lint features proceed:
   the standalone native connector acceptance test passed **2 cases** in 375.15
   seconds across exact KiCad 10.0.0 and 10.0.5 images. Pyright reported **0
   errors** for changed runtime modules; Ruff, formatting, Rumdl, and
-  `git diff --check` passed. Hosted acceptance remains pending.
+  `git diff --check` passed. Tagged run #1864 on `v0.5.3rc1388` passed the
+  focused prerelease acceptance, including scoped Pyright, Windows type
+  checks, wheel/sdist builds, and installed-package verification against a
+  separate project checkout. Package and preview jobs were skipped under
+  prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_pin_all_open")` with
   `design_lint` and `connector_lint`. Its catalogued native fixture lane uses
