@@ -410,7 +410,7 @@ intended requirement.
 
 ## Existing baseline
 
-The following 328 rules are implemented with synthetic regression coverage.
+The following 329 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
 The catalog currently contains 328 active rules.
@@ -716,6 +716,7 @@ skipped under prerelease policy.
 - `pcb.minimum_track_width`
 - `pcb.track_width_minimum_underconfigured`
 - `pcb.clearance_minimum_underconfigured`
+- `pcb.copper_edge_clearance_minimum_underconfigured`
 - `pcb.reference_plane_coverage`
 - `pcb.reference_plane_net_transition`
 - `pcb.switching_loop_geometry`
@@ -779,6 +780,14 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-509 local acceptance passed (2026-12-15) — Compare authored
+  board-wide copper-to-edge minimum with native DRC settings:** The scoped
+  lint and integrity selection passed **90 tests** with 9,294 deselected; all
+  **329 active rules** passed fixture reachability. The exact KiCad 10.0.0 and
+  10.0.5 native lanes reported the 0.3 mm edge gap at 0.4 mm and the audited
+  absent-setting 0.5 mm default, while accepting the exact 0.3 mm boundary and
+  missing the gap at 0.2 mm. Targeted Pyright passed, as did repository-wide
+  Ruff check/format, Rumdl, and `mdrepo` in Docker.
 - **LINT-508 local acceptance passed (2026-12-15) — Compare authored
   board-wide copper-clearance minimum with native DRC settings:** The focused
   lint, parity, catalog, marker, and architecture selection passed 507 tests.
@@ -27374,6 +27383,42 @@ acceptance threads while new lint features proceed:
   Pyright, wheel and sdist builds, and installed-wheel verification against a
   separate public project checkout. General package and preview jobs were
   skipped by prerelease policy.
+
+## LINT-509 — Compare authored board-wide copper-to-edge minimum with native DRC settings
+
+- **Status:** Implemented as `pcb.copper_edge_clearance_minimum_underconfigured`;
+  local acceptance passed and hosted acceptance is pending. It adds a
+  source-bound `REVIEW` check and does not infer a project edge-clearance
+  requirement.
+- **Coverage gap:** `pcb.mechanical_edge_clearance_rule_coverage` checks exact
+  project-mapped custom rules for selected mechanical or signal paths. It does
+  not compare an authored board-wide copper-to-edge fabrication minimum with
+  KiCad's global `min_copper_edge_clearance` setting.
+- **Predicate and policy:** An authoritative PCB may declare
+  `design_lint.pcb_copper_edge_clearance_minimum_map.minimum_copper_edge_clearance_nm`
+  with its source basis. Compare it with the source-hashed `.kicad_pro`
+  `board.design_settings.rules.min_copper_edge_clearance`. When the key is
+  absent, use the audited 500000 nm default for exactly KiCad 10.0.0 and 10.0.5.
+  Emit one source-bound `REVIEW` only when the effective native value is below
+  the project-authored minimum; equal or stricter values are quiet. No map
+  means not applicable, and the existing block/off/exact-ignore policy applies.
+- **Synthetic native evidence:** A tooling-owned board places a 1 mm pad
+  0.3 mm from a rectangular edge. Digest-pinned KiCad 10.0.0 and 10.0.5 report
+  `copper_edge_clearance` at 0.4 mm and for the implicit 0.5 mm default, accept
+  the exact 0.3 mm boundary, and miss it at 0.2 mm. Other DRC results on the
+  intentionally minimal board are not interpreted.
+- **Limits:** The rule does not set a universal edge margin, inspect all edge
+  segments or routed holes, resolve custom-rule exceptions, run DRC, verify the
+  `copper_edge_clearance` severity, or establish actual fabricated spacing.
+  Native DRC and the separate core severity review remain necessary.
+- **Selection:** Use `tests/test_pcb_copper_edge_clearance_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_copper_edge_clearance_minimum.py` with
+  the `design_lint`, `pcb_lint`, and exact rule selectors. The native lane is
+  `tests/test_pcb_copper_edge_clearance_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_COPPER_EDGE_CLEARANCE_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** The board and settings are tooling-owned synthetic
+  fixtures; no product project source is used.
 
 ## Completion and release gate
 

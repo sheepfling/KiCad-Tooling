@@ -276,6 +276,7 @@ DesignLintRuleId = Literal[
     "pcb.minimum_track_width",
     "pcb.track_width_minimum_underconfigured",
     "pcb.clearance_minimum_underconfigured",
+    "pcb.copper_edge_clearance_minimum_underconfigured",
     "pcb.reference_plane_coverage",
     "pcb.reference_plane_net_transition",
     "pcb.switching_loop_geometry",

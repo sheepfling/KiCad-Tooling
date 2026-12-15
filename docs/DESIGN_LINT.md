@@ -5823,6 +5823,62 @@ The exact-native lane adds `tests/test_pcb_clearance_minimum_native.py`, the
 `native_kicad` and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_CLEARANCE_MINIMUM_FIXTURES=1`.
 
+## Review an underconfigured project-authored board-wide copper-to-edge minimum
+
+`pcb.copper_edge_clearance_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_copper_edge_clearance_minimum_map`. The map records a reviewed
+board-wide copper-to-edge minimum in integer nanometers and its source basis.
+The lint compares it with the exact source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_copper_edge_clearance`. A missing explicit
+value uses the version-audited KiCad 10.0.0/10.0.5 default of 500000 nm. One
+`REVIEW` is produced only when the effective native minimum is below the
+project requirement; an equal or stricter value is quiet. Projects can set
+`block`, `off`, or an exact fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_copper_edge_clearance_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_copper_edge_clearance_nm": 300000
+    }
+  }
+}
+```
+
+The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native
+fixtures place a synthetic SMD pad 0.3 mm from a rectangular board edge: DRC
+reports `copper_edge_clearance` at a 0.4 mm floor and with the absent-setting
+0.5 mm default, accepts the exact 0.3 mm boundary, and misses it with a 0.2 mm
+floor. This check compares only the board-wide project setting; it does not inspect every edge,
+routed hole, custom-rule exception, copper geometry, or fabricated clearance.
+It also does not verify that the native `copper_edge_clearance` severity
+remains Error. Native DRC and the separate core severity review remain
+necessary. Tooling-owned synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-copper-edge-clearance-minimum/`](../tests/fixtures/design_lint/pcb-copper-edge-clearance-minimum/README.md).
+
+KiCad 10 documents the board-level copper-to-edge constraint and the
+`copper_edge_clearance` DRC check in its
+[PCB Editor reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_copper_edge_clearance_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_copper_edge_clearance_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.copper_edge_clearance_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_copper_edge_clearance_minimum_native.py`, the `native_kicad`
+and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_COPPER_EDGE_CLEARANCE_MINIMUM_FIXTURES=1`.
+
 ## Review downgraded signal-integrity DRC checks
 
 `pcb.signal_integrity_drc_check_downgraded` prompts when a KiCad 10.0.x PCB

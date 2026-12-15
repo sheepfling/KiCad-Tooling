@@ -29,6 +29,7 @@ tooling fixtures; their source boundary and pinned hashes are recorded in the
 Additional synthetic native fixtures record the
 [connector power-input comparison](fixtures/design_lint/connector-footprint-same-voltage-power-input-native/README.md),
 [differential-pair edge clearance](fixtures/design_lint/differential-pair-edge-clearance/README.md),
+[board-wide copper-to-edge minimum](fixtures/design_lint/pcb-copper-edge-clearance-minimum/README.md),
 [custom-rule text variables](fixtures/design_lint/drc-text-variables/README.md), and
 [native clearance clamp](fixtures/design_lint/drc-clearance-clamp/README.md).
 The non-connector named supply/return-pin faults and assigned control have a separate

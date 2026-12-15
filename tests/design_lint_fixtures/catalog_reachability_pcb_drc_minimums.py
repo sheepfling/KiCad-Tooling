@@ -8,6 +8,12 @@ from tempfile import TemporaryDirectory
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
 from kicad_tooling.hwrepo.pcb_clearance_minimum_models import PcbClearanceMinimumMap
 from kicad_tooling.hwrepo.pcb_clearance_minimum_review import clearance_minimum_candidates
+from kicad_tooling.hwrepo.pcb_copper_edge_clearance_minimum_models import (
+    PcbCopperEdgeClearanceMinimumMap,
+)
+from kicad_tooling.hwrepo.pcb_copper_edge_clearance_minimum_review import (
+    copper_edge_clearance_minimum_candidates,
+)
 from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
@@ -43,6 +49,15 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             ),
             "pcb_track_width_minimum_map",
             track_width_minimum_candidates,
+        ),
+        (
+            "pcb-copper-edge-clearance-minimum",
+            PcbCopperEdgeClearanceMinimumMap(
+                basis="Synthetic reviewed copper-to-edge fabrication capability",
+                minimum_copper_edge_clearance_nm=300_000,
+            ),
+            "pcb_copper_edge_clearance_minimum_map",
+            copper_edge_clearance_minimum_candidates,
         ),
         (
             "pcb-drill-minimum",
