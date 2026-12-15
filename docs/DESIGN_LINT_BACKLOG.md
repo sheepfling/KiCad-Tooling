@@ -786,7 +786,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-518 local acceptance passed (2026-12-15) — Surface split return
+- **LINT-518 local and hosted acceptance passed (2026-12-15) — Surface split return
   domains across different connector identities by default.** The existing
   `connector.return_domains_across_interfaces` predicate found explicit,
   passive return pins assigned to different exact nets on distinct USB, UART,
@@ -797,8 +797,11 @@ standalone parity work when it closes a demonstrated feature regression.
   returns. The rule selector passed **99 tests** with **9,478 deselected**,
   including repeated native fault/control exports on digest-pinned KiCad
   10.0.0 and 10.0.5. A separate focused synthetic, project-gate, catalog, and
-  architecture slice passed 22 tests. Hosted acceptance is pending. This
-  review cue does not declare that interfaces should share a return.
+  architecture slice passed 22 tests. Tagged acceptance passed in
+  [hosted run #1856](https://github.com/sheepfling/KiCad-Tooling/actions/runs/49626806160),
+  including the scoped unit gate, Pyright, wheel/sdist builds, and installed-
+  wheel checks against separate and adapted project checkouts. This review cue
+  does not declare that interfaces should share a return.
 - **LINT-517 local and hosted acceptance passed (2026-12-15) — Surface unanchored named
   power-input opens across exact connector peers by default.** The existing
   predicate recognized a fitted, metadata-matched peer group where a named
@@ -27965,7 +27968,9 @@ acceptance threads while new lint features proceed:
   including synthetic controls, CLI/MCP parity, project-gate default REVIEW,
   BLOCK/OFF/exact-ignore decisions, and repeated digest-pinned native exports
   on KiCad 10.0.0 and 10.0.5. The focused synthetic, project-gate, catalog,
-  and architecture slice passed 22 tests. Hosted acceptance remains pending.
+  and architecture slice passed 22 tests. Hosted run #1856 passed tag-scope
+  resolution, the scoped unit gate, Pyright, wheel/sdist builds, and installed-
+  wheel checks against separate and adapted project checkouts.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.return_domains_across_interfaces")`.
   The annotated tag declares
