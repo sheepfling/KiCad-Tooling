@@ -26,11 +26,15 @@ from kicad_tooling.hwrepo.native_project_check_models import NativeProjectCheckR
 from kicad_tooling.hwrepo.native_project_validation_models import NativeProjectValidationRequest
 from kicad_tooling.validate import hashes
 from kicad_tooling.verify import verify
+from tests.verify_cross_interface_vbus_netlist import cross_interface_vbus_netlist_xml
 from tests.verify_support import create_reference_project, native_summary, runner_environment
 
 
 def _synthetic_netlist_xml(scenario: str) -> bytes:
     """Serialize a small deterministic connector netlist for gate regressions."""
+    if scenario in {"three-interface-vbus-split-fault", "three-interface-vbus-common-control"}:
+        return cross_interface_vbus_netlist_xml(scenario)
+
     export = ET.Element("export")
     components = ET.SubElement(export, "components")
     libparts = ET.SubElement(export, "libparts")

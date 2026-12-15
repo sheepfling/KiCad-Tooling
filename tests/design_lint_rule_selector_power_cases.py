@@ -2,6 +2,14 @@
 
 POWER_RULE_NODE_CASES = (
     (
+        "connector.repeated_pin_function",
+        "tests/test_verify_connector_power_peer_lint.py::test_cross_interface_vbus_split_reaches_verify_and_ci",
+    ),
+    (
+        "connector.repeated_pin_function",
+        "tests/test_verify_connector_power_peer_lint.py::test_common_cross_interface_vbus_control_clears_peer_prompt",
+    ),
+    (
         "connector.unconnected_named_power_input",
         "tests/test_connector_unconnected_named_power_input.py::test_custom_named_native_power_input_open_adds_the_missing_review",
     ),

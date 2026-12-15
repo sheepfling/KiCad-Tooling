@@ -1514,6 +1514,11 @@ that power-input cue. This is why the cross-interface `VBUS` scenario does
 not need a duplicate lint rule. The native fixture details and source digests
 are in the
 [cross-interface connector fixture record](../tests/fixtures/design_lint/connector-return-domains-native/README.md).
+The same split/common cases also pass through `verify` and `check_all`: the
+fault reaches the project gate as an open REVIEW finding, while the common-net
+control clears this peer prompt. Both keep the empty connector-requirement
+coverage visible as `UNDECLARED`; the heuristic does not replace an authored
+pinout or domain requirement.
 The same fault/control netlists also exercise the finding through `verify` and
 project CI. Without an authored connector review, both cases remain blocked
 for `UNDECLARED` coverage; the control only demonstrates that this rule stays

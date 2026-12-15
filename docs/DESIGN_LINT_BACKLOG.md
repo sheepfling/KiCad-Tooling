@@ -26899,6 +26899,41 @@ acceptance threads while new lint features proceed:
   exports additionally use `return_path_lint`, `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
+## LINT-501 — Carry cross-interface VBUS review through project gates
+
+- **Priority and status:** P1 project-gate evidence for the existing
+  `connector.repeated_pin_function` rule; no new predicate.
+- **Gap:** LINT-500 established the split-VBUS cue in direct evaluation and
+  exact-version native schematic exports. It did not prove that this exact
+  three-interface fault and common-net control survive `verify` and
+  `check_all` with their report status and coverage evidence.
+- **Change:** Added tooling-owned synthetic netlist evidence for distinct USB,
+  serial, and RS-485 connector symbols. The split fault must reach both
+  project gates as one `REVIEW` finding with the three exact VBUS assignments;
+  the common-net control clears that peer finding. The tests keep connector
+  requirement coverage `UNDECLARED`, showing that the heuristic does not
+  satisfy or hide a missing authored pinout/domain contract.
+- **Policy and limits:** The finding remains governed by the existing
+  `connector.repeated_pin_function` rule and project policy. The tests do not
+  assert that different assigned domains must be joined. The native schematic
+  boundary remains covered separately by LINT-500's pinned KiCad 10.0.0 and
+  10.0.5 Docker fixtures.
+- **Selection:** The fault and control live in
+  `tests/test_verify_connector_power_peer_lint.py`, marked with
+  `design_lint_rule(rule_id="connector.repeated_pin_function")` and
+  `rule_gate_integrity`. Select them with `design_lint`, `connector_lint`,
+  `power_lint`, and the exact rule selector.
+- **Local verification (2026-12-14):** The four focused
+  `connector.repeated_pin_function` project-gate tests passed. The expanded
+  project-gate, catalog-fixture, exact-selector, tag-scope, marker, and suite-
+  size slice passed **254 tests**. Ruff formatting/checks and Markdown lint
+  passed. The tag-equivalent Docker selector passed **163 tests** with 9,036
+  deselected, including pinned KiCad 10.0.0 and 10.0.5 connector fixtures.
+  `pip install -e '.[dev]'` could not resolve its build dependency from
+  `pypi.org`; the existing environment installed this checkout editably with
+  dependencies disabled, using its already-installed test tools. Hosted tag
+  acceptance remains the clean-install and external-project check.
+
 ## Completion and release gate
 
 A backlog item is complete only when its evidence adapter and exact version
