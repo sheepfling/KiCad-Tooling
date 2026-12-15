@@ -27729,7 +27729,11 @@ acceptance threads while new lint features proceed:
   Package CI regressions passed **83 tests**. Targeted Pyright 1.1.411 passed
   for Linux and Windows with zero diagnostics; Ruff check/format, Rumdl,
   `mdrepo`, and `git diff --check` passed.
-- **Hosted acceptance:** Pending annotated rule tag.
+- **Hosted acceptance (2026-12-15):** Annotated tag `v0.5.3rc1375` passed
+  GitHub Actions run #1851 (`49596598635`). Tag-scope resolution, the scoped
+  lint gate, wheel packaging and installed-wheel checks, and external-template
+  verification passed. Package and preview jobs were skipped by prerelease
+  policy.
 
 ## Completion and release gate
 
