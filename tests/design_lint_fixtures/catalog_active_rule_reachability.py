@@ -13,6 +13,7 @@ import tests.design_lint_fixtures.catalog_reachability_generic_peer_power as _ge
 import tests.design_lint_fixtures.component_peer_pin_all_open as _component_peer_pin_all_open
 import tests.design_lint_fixtures.component_return_domains as _component_return_domains
 import tests.design_lint_fixtures.connector_mapped_supply_return_net as _mapped_supply_return_net
+import tests.design_lint_fixtures.connector_return_domains as _connector_return_domains
 import tests.design_lint_fixtures.connector_return_supply as _connector_return_supply_fixtures
 import tests.design_lint_fixtures.connector_role_sharing_reachability as _connector_role_sharing_reachability
 import tests.design_lint_fixtures.gpio_control_voltage as _gpio_control_voltage_fixtures
@@ -53,6 +54,7 @@ import tests.test_usb_c_ports as _tests_test_usb_c_ports
 import tests.usb_data_path_support as _usb_data_path_support
 import tests.usb_peer_reference_support as _usb_peer_reference_support
 from kicad_tooling.hwrepo.design_lint import candidates, evaluate
+from kicad_tooling.hwrepo.design_lint_return_domain_candidates import return_domain_candidates
 from kicad_tooling.hwrepo.external_protection import evaluate as evaluate_external_protection
 from kicad_tooling.hwrepo.i2c_addressing import scan_i2c_address_map
 from kicad_tooling.hwrepo.i2c_pullup_heuristics import i2c_pullup_heuristic_coverage
@@ -75,6 +77,9 @@ from tests.design_lint_fixtures.catalog_reachability_connector import (
     connector_peer_rule_ids,
 )
 from tests.design_lint_fixtures.catalog_reachability_pcb import pcb_rule_ids
+from tests.design_lint_fixtures.catalog_reachability_pcb_drc_minimums import (
+    pcb_drc_minimum_rule_ids,
+)
 from tests.design_lint_fixtures.catalog_reachability_schematic_property import (
     schematic_property_rule_ids,
 )
@@ -166,6 +171,10 @@ def reachable_active_rule_ids() -> set[str]:
         _usb_peer_reference_support.usb_peer_netlist(),
     )
     emitted = {item.rule_id for source in cases for item in candidates(source)}
+    emitted.update(
+        item.rule_id
+        for item in return_domain_candidates(_connector_return_domains.connector_return_domains())
+    )
     emitted.update(connector_peer_rule_ids())
     emitted.update(schematic_property_rule_ids())
     mapped_supply_source = _mapped_supply_return_net.mapped_supply_return_net_netlist()
@@ -258,6 +267,7 @@ def reachable_active_rule_ids() -> set[str]:
         )
     )
     emitted.update(pcb_rule_ids())
+    emitted.update(pcb_drc_minimum_rule_ids())
     emitted.update(mapped_connector_rule_ids())
     scoped_returns, scoped_coverage = _tests_test_scope_singleton.two_usb_one_serial_return_case(
         common_return=True,

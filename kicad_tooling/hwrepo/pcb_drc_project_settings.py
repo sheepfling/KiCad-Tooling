@@ -122,6 +122,7 @@ class _PcbDesignSettingsRules(BaseModel):
 
     min_through_hole_diameter: int | float | None = None
     min_microvia_drill: int | float | None = None
+    min_via_annular_width: int | float | None = None
 
 
 class _PcbDesignSettings(BaseModel):
@@ -200,8 +201,10 @@ def source_bound_pcb_drc_project_settings(
     )
 
 
-def _configured_minimum_drill_nm(document: str, setting_name: str, description: str) -> int | None:
-    """Return one explicitly configured KiCad drill floor in integer nanometers."""
+def _configured_minimum_measure_nm(
+    document: str, setting_name: str, description: str
+) -> int | None:
+    """Return one explicitly configured KiCad distance floor in integer nanometers."""
     settings = parse_model_text(document, _PcbProjectSettings)
     if settings.board is None or settings.board.design_settings is None:
         return None
@@ -224,15 +227,22 @@ def _configured_minimum_drill_nm(document: str, setting_name: str, description: 
 
 def configured_minimum_plated_hole_drill_nm(document: str) -> int | None:
     """Return the explicitly configured KiCad plated-hole minimum in integer nanometers."""
-    return _configured_minimum_drill_nm(
+    return _configured_minimum_measure_nm(
         document, "min_through_hole_diameter", "KiCad minimum plated-hole drill"
     )
 
 
 def configured_minimum_microvia_drill_nm(document: str) -> int | None:
     """Return the explicitly configured KiCad microvia minimum in integer nanometers."""
-    return _configured_minimum_drill_nm(
+    return _configured_minimum_measure_nm(
         document, "min_microvia_drill", "KiCad minimum microvia drill"
+    )
+
+
+def configured_minimum_via_annular_width_nm(document: str) -> int | None:
+    """Return the explicitly configured KiCad via annular-width floor in integer nanometers."""
+    return _configured_minimum_measure_nm(
+        document, "min_via_annular_width", "KiCad minimum via annular width"
     )
 
 

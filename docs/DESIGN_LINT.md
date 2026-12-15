@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 323 active rules.
+The catalog currently contains 325 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5629,6 +5629,55 @@ validate the capability record, or verify that `microvia_drill_out_of_range`
 remains enabled. Native DRC and the separate DFM severity review remain
 necessary. Tooling-owned synthetic fault/control inputs are documented in
 [`tests/fixtures/design_lint/pcb-microvia-drill-minimum/`](../tests/fixtures/design_lint/pcb-microvia-drill-minimum/README.md).
+
+## Review an underconfigured project-authored via annular-width minimum
+
+`pcb.via_annular_width_minimum_underconfigured` applies only when an
+authoritative PCB project declares `design_lint.pcb_via_annular_width_map`.
+The map records a reviewed minimum via annular width in integer nanometers and
+its source basis. The lint compares that requirement with the exact
+source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_via_annular_width`. A missing explicit value
+or a value below the project minimum produces one `REVIEW`; an equal or stricter
+native minimum is quiet. Projects can set `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_via_annular_width_map": {
+      "schema_version": "1",
+      "basis": "Approved via-plating capability record",
+      "minimum_via_annular_width_nm": 200000
+    }
+  }
+}
+```
+
+The rule supports exact KiCad 10.0.0 and 10.0.5 settings. Digest-pinned native fixtures verify that
+`annular_width` reports the 0.05 mm fault with a configured 0.2 mm minimum, accepts the exact 0.2 mm
+control, and misses the fault when configured at 0.05 mm. KiCad's
+[Board Setup constraints](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html) include a minimum
+annular-width setting, and the DRC reference defines the `annular_width` check for annular rings.
+This lint compares project-authored configuration; it does not inspect actual board geometry,
+validate the capability record, or verify that the DRC severity remains Error. Native DRC and the
+separate DFM severity review remain necessary. Synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-via-annular-width-minimum/`](../tests/fixtures/design_lint/pcb-via-annular-width-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_via_annular_width_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_via_annular_width_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.via_annular_width_minimum_underconfigured")'
+```
+
+The exact-native lane adds `tests/test_pcb_via_annular_width_minimum_native.py`,
+the `native_kicad` and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_VIA_ANNULAR_WIDTH_FIXTURES=1`.
 
 ## Review downgraded signal-integrity DRC checks
 

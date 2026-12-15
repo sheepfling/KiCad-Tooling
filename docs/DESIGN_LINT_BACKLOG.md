@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 323 rules are implemented with synthetic regression coverage.
+The following 325 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 323 active rules.
+The catalog currently contains 325 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -732,6 +732,8 @@ skipped under prerelease policy.
 - `pcb.dfm_drc_check_ignored`
 - `pcb.dfm_drc_check_warning`
 - `pcb.plated_hole_drill_minimum_underconfigured`
+- `pcb.microvia_drill_minimum_underconfigured`
+- `pcb.via_annular_width_minimum_underconfigured`
 - `pcb.signal_integrity_drc_check_downgraded`
 - `pcb.electrical_drc_check_downgraded`
 - `pcb.miscellaneous_drc_check_downgraded`
@@ -4356,7 +4358,7 @@ is not a reason by itself to expand its scope or change its default policy.
   readers continue accepting version 1 as unreviewed. Catalog validation
   resolves and runs registered cases; the catalog suite rejects an unreviewed
   active rule and keeps the backlog inventory synchronized. Current catalog
-  audit: 323 covered, 0 not applicable, 0 unreviewed. The connector-peer
+  audit: 325 covered, 0 not applicable, 0 unreviewed. The connector-peer
   hash-seed regression is linked to the named-complementary-pair rule it also
   asserts, so catalog metadata covers every finding checked by that report.
   Control-input metamorphic coverage now relabels both nets, reverses net and
@@ -27147,6 +27149,59 @@ acceptance threads while new lint features proceed:
   were skipped by the prerelease policy.
 - **No proprietary sources:** The boards and settings are tooling-owned
   synthetic fixtures; no product project or customer source is used.
+
+## LINT-505 — Compare authored via annular-width minimum with native DRC settings
+
+- **Priority and status:** P1 cohort-informed fabrication-configuration check;
+  implemented as `pcb.via_annular_width_minimum_underconfigured`; scoped local
+  Docker verification passed, with hosted tag acceptance pending.
+- **Cohort input and disposition:** Cohort DFM checks prompted review of the
+  board-wide minimums KiCad exposes. The existing checks cover plated-hole and
+  microvia drill settings, but not `min_via_annular_width`. This adds no cohort
+  runtime or geometry analyzer; it compares an independently authored
+  requirement with KiCad's own native setting.
+- **Coverage gap:** A project can keep `annular_width` at Error while setting
+  KiCad's minimum via annular width below its reviewed fabrication capability.
+  The native check then permits a synthetic 0.05 mm via ring that the authored
+  0.2 mm requirement rejects.
+- **Predicate and policy:** A project may author
+  `design_lint.pcb_via_annular_width_map.minimum_via_annular_width_nm` with its
+  evidence basis. Against the exact source-hashed `.kicad_pro`, compare it with
+  `board.design_settings.rules.min_via_annular_width`. A missing explicit
+  setting or a value below the authored minimum yields one source-bound
+  `REVIEW`; equal or stricter settings are quiet. The map is optional, no
+  universal value is supplied, and existing project policy controls
+  `review`/`block`/`off`/exact-ignore behavior.
+- **Exact-native evidence:** Tooling-owned four-layer boards use a 0.05 mm
+  annular-width fault and a 0.2 mm inclusive control. Digest-pinned KiCad
+  10.0.0 and 10.0.5 runs report `annular_width` with a configured 0.2 mm
+  minimum, accept the exact boundary, and miss the fault when configured at
+  0.05 mm. Other DRC diagnostics are ignored by the native regression.
+- **Limits:** This compares one board-wide via setting; it does not inspect
+  individual via/pad geometry, validate the capability basis, or prove plating
+  thickness or process capability. It does not verify that `annular_width`
+  remains Error; the separate DFM severity lint and native DRC are required.
+  A finding is a configuration mismatch, not proof of a board defect.
+- **Selection:** Use `tests/test_pcb_via_annular_width_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_via_annular_width_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.via_annular_width_minimum_underconfigured")`.
+  The exact native lane is
+  `tests/test_pcb_via_annular_width_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_VIA_ANNULAR_WIDTH_FIXTURES=1`.
+- **No proprietary sources:** All board and setting files are tooling-owned
+  synthetic fixtures; no product project or customer source is used.
+- **Local verification (2026-12-15):** The focused synthetic, CLI/MCP parity,
+  architecture, and exact-native KiCad 10.0.0/10.0.5 selection passed 24 tests.
+  Adjacent plated-hole and microvia minimum regressions passed 31 tests. Catalog
+  reachability, fixture integrity, marker/selector architecture, theme-size,
+  lint-gate scope, release scope, and the new architecture checks passed 410
+  tests. The exact annotated-tag selection, run with the pinned public template
+  checkout, passed 88 tests. Ruff, Rumdl, and `mdrepo check .` passed.
+  Pyright remains unverified:
+  the offline container has no Node.js, and the host interpreter lacks the
+  project's installed dependencies. Hosted CI must supply that result.
 
 ## Completion and release gate
 

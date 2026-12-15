@@ -1,0 +1,64 @@
+"""Source-bound reachability cases for authored PCB DRC fabrication minima."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
+from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
+from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_via_annular_width_models import PcbViaAnnularWidthMap
+from kicad_tooling.hwrepo.pcb_via_annular_width_review import via_annular_width_minimum_candidates
+from tests.pcb_drill_minimum_support import synthetic_pcb_settings_project
+
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
+
+
+def pcb_drc_minimum_rule_ids() -> set[str]:
+    """Emit all three project-authored fabrication-minimum findings from hashed settings."""
+    cases = (
+        (
+            "pcb-drill-minimum",
+            PcbDrillMinimumMap(
+                basis="Synthetic reviewed PTH capability", minimum_plated_hole_drill_nm=200_000
+            ),
+            "pcb_drill_minimum_map",
+            plated_hole_drill_minimum_candidates,
+        ),
+        (
+            "pcb-microvia-drill-minimum",
+            PcbMicroviaDrillMinimumMap(
+                basis="Synthetic reviewed microvia capability", minimum_microvia_drill_nm=200_000
+            ),
+            "pcb_microvia_drill_minimum_map",
+            microvia_drill_minimum_candidates,
+        ),
+        (
+            "pcb-via-annular-width-minimum",
+            PcbViaAnnularWidthMap(
+                basis="Synthetic reviewed via annular capability",
+                minimum_via_annular_width_nm=200_000,
+            ),
+            "pcb_via_annular_width_map",
+            via_annular_width_minimum_candidates,
+        ),
+    )
+    emitted: set[str] = set()
+    with TemporaryDirectory(prefix="design-lint-pcb-drc-minimums-") as temporary:
+        root = Path(temporary)
+        for name, requirement, policy_field, scan in cases:
+            settings = (FIXTURE_ROOT / name / "underconfigured.kicad_pro").read_text(
+                encoding="utf-8"
+            )
+            project_root, _project, config, source_hashes = synthetic_pcb_settings_project(
+                root / name,
+                settings,
+            )
+            policy = DesignLintPolicy(**{policy_field: requirement})
+            emitted.update(
+                item.rule_id for item in scan(project_root, config, policy, source_hashes)
+            )
+    return emitted

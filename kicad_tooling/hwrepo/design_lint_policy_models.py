@@ -32,6 +32,7 @@ from .pcb_switching_loop_models import PcbSwitchingLoopMap
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
 from .pcb_track_width_models import PcbTrackWidthMap
+from .pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from .pcb_via_under_body_models import PcbViaUnderBodyConfig
 from .power_path_models import PowerPathMap
 from .power_sequence_models import PowerSequenceMap
@@ -78,6 +79,7 @@ class DesignLintPolicy(StrictModel):
     pcb_signal_path_rule_map: PcbSignalPathRuleMap | None = None
     pcb_drill_minimum_map: PcbDrillMinimumMap | None = None
     pcb_microvia_drill_minimum_map: PcbMicroviaDrillMinimumMap | None = None
+    pcb_via_annular_width_map: PcbViaAnnularWidthMap | None = None
     pcb_keepout_map: PcbKeepoutMap | None = None
     pcb_mechanical_edge_clearance_map: PcbMechanicalEdgeClearanceMap | None = None
     pcb_rf_module_antenna_map: PcbRfModuleAntennaMap | None = None

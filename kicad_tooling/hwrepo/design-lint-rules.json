@@ -13797,6 +13797,54 @@
       ]
     },
     {
+      "rule_id": "pcb.via_annular_width_minimum_underconfigured",
+      "title": "Project-authored via annular-width minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_via_annular_width_review.py#via_annular_width_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbViaAnnularWidthMap and the exact source-hashed KiCad 10.0 .kicad_pro rules.min_via_annular_width value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbViaAnnularWidthMap, compare its minimum_via_annular_width_nm with KiCad's explicitly configured board/design_settings/rules/min_via_annular_width. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not guess via plating or fabricator capabilities or supply a universal limit.",
+        "The rule compares only the board-wide minimum via annular-width setting. It does not inspect via or pad geometry, actual plated ring dimensions, or a fabricator process record.",
+        "It compares project settings and does not run DRC or verify that annular_width remains at Error; native DRC and the separate DFM severity review remain necessary.",
+        "The review reports a configuration mismatch, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_via_annular_width_minimum.test_underconfigured_via_annular_minimum_is_source_bound_to_explicit_contract",
+        "tests.test_pcb_via_annular_width_minimum.test_missing_explicit_minimum_is_reviewed_as_unknown",
+        "tests.test_design_lint_mcp_parity_pcb_via_annular_width_minimum.test_authored_via_annular_width_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_via_annular_width_minimum_native.test_native_drc_enforces_via_annular_minimum_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_via_annular_width_minimum.test_matching_or_stricter_minimum_is_a_valid_control",
+        "tests.test_pcb_via_annular_width_minimum.test_missing_authored_requirement_is_not_applicable",
+        "tests.test_pcb_via_annular_width_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_via_annular_width_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_via_annular_width_minimum_native.test_native_drc_enforces_via_annular_minimum_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_via_annular_width_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_VIA_ANNULAR_WIDTH_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_via_annular_width_models.py#PcbViaAnnularWidthMap",
+        "kicad_tooling/hwrepo/pcb_via_annular_width_review.py#via_annular_width_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_via_annular_width_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
       "rule_id": "pcb.plated_hole_drill_minimum_underconfigured",
       "title": "Project-authored plated-hole minimum below KiCad DRC setting needs review",
       "theme": "pcb",

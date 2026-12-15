@@ -311,6 +311,7 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_mcp_parity_pcb_drc_global_severity_review.py",
                 "tests/test_design_lint_mcp_parity_pcb_drill_minimum.py",
                 "tests/test_design_lint_mcp_parity_pcb_microvia_drill_minimum.py",
+                "tests/test_design_lint_mcp_parity_pcb_via_annular_width_minimum.py",
                 "tests/test_design_lint_mcp_parity_pcb_drc_global_warning_review.py",
                 "tests/test_design_lint_mcp_parity_pcb_drc_dfm_warning_review.py",
                 "tests/test_design_lint_mcp_parity_pcb_drc_dfm_ignored_review.py",
