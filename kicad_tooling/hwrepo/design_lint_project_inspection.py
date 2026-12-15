@@ -81,6 +81,9 @@ from .pcb_hole_to_hole_clearance_minimum_review import (
 )
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from .pcb_silkscreen_clearance_minimum_review import (
+    silkscreen_clearance_minimum_candidates,
+)
 from .pcb_silkscreen_text_height_minimum_review import (
     silkscreen_text_height_minimum_candidates,
 )
@@ -172,8 +175,16 @@ def inspect_design_lint_request(
             coach.source_hashes,
             native_summary,
         )
+        silkscreen_clearance_rule_candidates = silkscreen_clearance_minimum_candidates(
+            root,
+            config,
+            policy,
+            coach.source_hashes,
+            native_summary,
+        )
         pcb_dru_rule_candidates = (
             *mechanical_edge_rule_candidates,
+            *silkscreen_clearance_rule_candidates,
             *ignored_custom_drc_rule_candidates(root, config, coach.source_hashes),
             *excluded_custom_drc_rule_candidates(root, config, coach.source_hashes),
             *text_variable_custom_drc_rule_candidates(root, config, coach.source_hashes),

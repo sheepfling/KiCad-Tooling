@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from kicad_tooling.hwrepo.design_lint_policy_models import DesignLintPolicy
+from kicad_tooling.hwrepo.design_lint_project_inspection import inspect_design_lint_summary
 from kicad_tooling.hwrepo.pcb_clearance_minimum_models import PcbClearanceMinimumMap
 from kicad_tooling.hwrepo.pcb_clearance_minimum_review import clearance_minimum_candidates
 from kicad_tooling.hwrepo.pcb_copper_edge_clearance_minimum_models import (
@@ -54,6 +55,9 @@ from kicad_tooling.hwrepo.pcb_via_diameter_models import PcbViaDiameterMinimumMa
 from kicad_tooling.hwrepo.pcb_via_diameter_review import via_diameter_minimum_candidates
 from tests.pcb_board_settings_support import synthetic_pcb_board_settings_project
 from tests.pcb_drill_minimum_support import synthetic_pcb_settings_project
+from tests.test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum import (
+    _project as _silk_clearance_project,
+)
 
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/design_lint"
 
@@ -163,9 +167,12 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
     with TemporaryDirectory(prefix="design-lint-pcb-drc-minimums-") as temporary:
         root = Path(temporary)
         for name, requirement, policy_field, scan in cases:
-            settings = (FIXTURE_ROOT / name / "underconfigured.kicad_pro").read_text(
-                encoding="utf-8"
+            settings_name = (
+                "weaker.kicad_pro"
+                if name == "pcb-hole-to-hole-clearance-minimum"
+                else "underconfigured.kicad_pro"
             )
+            settings = (FIXTURE_ROOT / name / settings_name).read_text(encoding="utf-8")
             project_root, _project, config, source_hashes = synthetic_pcb_settings_project(
                 root / name,
                 settings,
@@ -190,4 +197,8 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             item.rule_id
             for item in solder_mask_web_minimum_candidates(root, config, policy, source_hashes)
         )
+    with TemporaryDirectory(prefix="design-lint-pcb-silk-clearance-rule-") as temporary:
+        root, native_summary = _silk_clearance_project(Path(temporary), "fault.kicad_dru")
+        report = inspect_design_lint_summary(root, "controller", native_summary)
+        emitted.update(item.rule_id for item in report.findings)
     return emitted

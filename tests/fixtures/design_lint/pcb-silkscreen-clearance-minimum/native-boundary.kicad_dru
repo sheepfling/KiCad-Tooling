@@ -1,0 +1,5 @@
+(version 1)
+(rule "SYNTHETIC_SILK_CLEARANCE"
+  (severity error)
+  (constraint silk_clearance (min 0.075mm))
+)

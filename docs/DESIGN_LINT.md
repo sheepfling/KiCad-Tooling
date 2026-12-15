@@ -5499,6 +5499,7 @@ settings are in
 [`tests/fixtures/design_lint/pcb-core-drc-disabled/`](../tests/fixtures/design_lint/pcb-core-drc-disabled/README.md).
 
 [kicad-10-drc]: https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#drc-configuration
+[kicad-10-custom-drc-rules]: https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#custom-design-rules
 
 ## Review Error-default core DRC checks downgraded to Warning
 
@@ -5990,6 +5991,78 @@ The exact-native lane adds
 `tests/test_pcb_hole_to_hole_clearance_minimum_native.py`, the `native_kicad`
 and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_HOLE_TO_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
+
+## Review incomplete project-authored silkscreen clearance coverage
+
+`pcb.silkscreen_clearance_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_silkscreen_clearance_minimum_map`. The map records an
+independently reviewed, board-wide silkscreen-to-other-object minimum in
+integer nanometers, its basis, and the exact name of the intended custom DRC
+rule:
+
+```json
+{
+  "design_lint": {
+    "pcb_silkscreen_clearance_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved manufacturer silkscreen clearance capability",
+      "rule_name": "SILK_TO_MASK_CLEARANCE",
+      "minimum_silkscreen_clearance_nm": 300000
+    }
+  }
+}
+```
+
+The matching `.kicad_dru` rule must be named exactly as declared, have no
+condition or layer restriction, contain exactly one `silk_clearance` minimum
+at least as strict as the authored value, and use `error` severity. For
+example:
+
+```lisp
+(version 1)
+(rule "SILK_TO_MASK_CLEARANCE"
+  (severity error)
+  (constraint silk_clearance (min 0.3mm)))
+```
+
+The source-bound REVIEW finding identifies missing, weak, warning-level,
+conditional, layer-restricted, ambiguous, or unresolved coverage. KiCad
+evaluates custom rules in reverse file order and stops at the first matching
+rule, so a later `silk_clearance` rule leaves this broad requirement
+unconfirmed. The checker does not evaluate custom-rule conditions or prove
+that every observed placement is covered. The native DRC run remains the
+geometry check.
+
+KiCad documents its board-level silkscreen minimum item clearance for spacing
+between silkscreen objects; custom `silk_clearance` rules can specify clearance
+between silkscreen and objects on other layers. In the tooling-owned test
+board, the `.kicad_pro` `board.design_settings.rules.min_silk_clearance` value
+alone, even set to 2.0 mm, did not report the synthetic 0.075 mm line-to-pad
+mask gap in either tested version. The digest-pinned native fixtures confirm
+that the custom rule does report it at 0.2 mm, while 0.075 mm and 0.05 mm
+minimums accept the measured gap. The rule does not choose a manufacturer
+minimum, establish mask expansion, or prove fabricated spacing. It is limited
+to KiCad 10.0.0 and 10.0.5; no other version is enabled without exact native
+evidence. See the [KiCad 10 DRC configuration][kicad-10-drc] and
+[custom design rules][kicad-10-custom-drc-rules].
+
+Tooling-owned synthetic inputs and hashes are documented in
+[`tests/fixtures/design_lint/pcb-silkscreen-clearance-minimum/`](../tests/fixtures/design_lint/pcb-silkscreen-clearance-minimum/README.md).
+Select the focused gate with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_silkscreen_clearance_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.silkscreen_clearance_minimum_underconfigured")'
+```
+
+The native lane adds
+`tests/test_pcb_silkscreen_clearance_minimum_native.py`, the `native_kicad`
+and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_SILKSCREEN_CLEARANCE_MINIMUM_FIXTURES=1`. The existing
+project rule override, `off`, and exact-fingerprint ignore controls apply.
 
 ## Review an underconfigured project-authored solder-mask web minimum
 

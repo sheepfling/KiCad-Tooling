@@ -29,6 +29,7 @@ PYTEST_NATIVE_LINT_SUITES = MappingProxyType(
         "test_pcb_copper_edge_clearance_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_copper_hole_clearance_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_hole_to_hole_clearance_minimum_native.py": frozenset({"pcb_lint"}),
+        "test_pcb_silkscreen_clearance_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_solder_mask_web_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_silkscreen_text_height_minimum_native.py": frozenset({"pcb_lint"}),
         "test_pcb_silkscreen_text_thickness_minimum_native.py": frozenset({"pcb_lint"}),

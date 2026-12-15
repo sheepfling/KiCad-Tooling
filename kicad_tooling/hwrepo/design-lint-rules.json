@@ -14098,6 +14098,60 @@
       ]
     },
     {
+      "rule_id": "pcb.silkscreen_clearance_minimum_underconfigured",
+      "title": "Project-authored silkscreen clearance minimum lacks confirmed custom DRC coverage",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_silkscreen_clearance_minimum_review.py#silkscreen_clearance_rule_coverage_issue",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbSilkscreenClearanceMinimumMap compared with a source-bound unconditional KiCad 10 .kicad_dru silk_clearance constraint, its severity and later-rule scope; native DRC report and command are hash-bound",
+      "predicate": "When an authoritative PCB project declares a board-wide PcbSilkscreenClearanceMinimumMap, require exactly one named unconditional native silk_clearance rule with an error severity and a minimum at least as strict as the authored value. A conditional or layer-restricted rule, weaker or malformed bound, ignored core check, unresolved variable, duplicate constraint, or later silk_clearance rule leaves coverage incomplete. A board-level min_silk_clearance setting alone does not prove the pad-to-soldermask gap is checked. No requirement map means not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project custom-rule semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project owner must author the board-wide minimum and exact custom-rule name from independent manufacturing evidence. The lint does not choose a universal silkscreen clearance.",
+        "The v1 rule is intentionally limited to an unconditional, all-layer silk_clearance rule with error severity. It does not evaluate custom-rule condition expressions, layer filters, or conditional precedence as complete coverage.",
+        "The rule checks source-bound configuration coverage; it does not measure every PCB silkscreen-to-mask gap. Native DRC remains the geometry detector.",
+        "The project min_silk_clearance field is not credited as pad-mask coverage by this rule. The synthetic native control shows the configured value alone does not report the tested nonzero text-to-pad gap.",
+        "Only KiCad 10.0.0 and 10.0.5 are supported until exact-version fault/control evidence is added for other versions."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_silkscreen_clearance_minimum.test_missing_or_limited_rule_does_not_claim_coverage",
+        "tests.test_pcb_silkscreen_clearance_minimum.test_duplicate_constraint_and_later_override_are_reviewed",
+        "tests.test_pcb_silkscreen_clearance_minimum.test_ignored_core_silk_check_does_not_claim_coverage",
+        "tests.test_pcb_silkscreen_clearance_minimum.test_unresolved_rule_variables_do_not_claim_coverage",
+        "tests.test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum.test_underconfigured_rule_evidence_matches_cli_and_mcp",
+        "tests.test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum.test_project_min_silk_setting_without_custom_rule_remains_incomplete",
+        "tests.test_pcb_silkscreen_clearance_minimum_native.test_custom_silk_clearance_rule_enforces_pad_mask_gap"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_silkscreen_clearance_minimum.test_exact_unconditional_blocking_rule_covers_authored_minimum",
+        "tests.test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum.test_equal_or_stricter_custom_rule_clears_finding",
+        "tests.test_pcb_silkscreen_clearance_minimum_native.test_custom_silk_clearance_rule_enforces_pad_mask_gap"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_silkscreen_clearance_minimum.test_unrelated_native_rule_order_does_not_change_clearance_coverage"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_SILKSCREEN_CLEARANCE_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_silkscreen_clearance_minimum_models.py#PcbSilkscreenClearanceMinimumMap",
+        "kicad_tooling/hwrepo/pcb_silkscreen_clearance_minimum_review.py#silkscreen_clearance_rule_coverage_issue",
+        "kicad_tooling/hwrepo/pcb_silkscreen_clearance_minimum_review.py#silkscreen_clearance_minimum_candidates",
+        "kicad_tooling/hwrepo/design_lint_pcb_silkscreen_clearance_evidence.py#PcbSilkscreenClearanceFindingEvidence",
+        "kicad_tooling/hwrepo/design_lint_pcb_silkscreen_clearance_evidence.py#PcbSilkscreenClearanceCandidate",
+        "kicad_tooling/hwrepo/design_lint_pcb_silkscreen_clearance_evidence.py#project_pcb_silkscreen_clearance_evidence",
+        "kicad_tooling/hwrepo/pcb_drc_rule_parser.py#native_constraints",
+        "kicad_tooling/hwrepo/pcb_drc_source_evidence.py#source_bound_drc_evidence",
+        "kicad_tooling/hwrepo/pcb_drc_source_evidence.py#verify_source_bound_drc_unchanged",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_request"
+      ]
+    },
+    {
       "rule_id": "pcb.solder_mask_web_minimum_underconfigured",
       "title": "Project-authored solder-mask web minimum below KiCad setting needs review",
       "theme": "pcb",

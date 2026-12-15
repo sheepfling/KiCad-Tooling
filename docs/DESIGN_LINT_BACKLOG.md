@@ -413,7 +413,7 @@ intended requirement.
 The following 334 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 334 active rules.
+The catalog currently contains 335 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -759,6 +759,7 @@ skipped under prerelease policy.
 - `net.return_labels_without_pin_roles`
 - `mcu.stm32_cubemx_pin_map`
 - `pcb.copper_hole_clearance_minimum_underconfigured`
+- `pcb.silkscreen_clearance_minimum_underconfigured`
 - `pcb.solder_mask_web_minimum_underconfigured`
 - `pcb.silkscreen_text_height_minimum_underconfigured`
 - `pcb.silkscreen_text_thickness_minimum_underconfigured`
@@ -784,6 +785,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-515 local acceptance passed (2026-12-15) — Confirm custom DRC coverage
+  for an authored silkscreen-to-other-object minimum.** The focused lint,
+  source-bound CLI/MCP parity, architecture, marker-registry, catalog-fixture,
+  and package-asset checks passed **125 tests**. The annotated-tag selector
+  passed separately, and synthetic reachability passed for all **335 active
+  rules**. Digest-pinned KiCad 10.0.0 and 10.0.5 each reported
+  `silk_over_copper` for the 0.075 mm synthetic line-to-pad-mask gap with the
+  strict custom rule, and accepted the 0.075 mm boundary, 0.05 mm minimum, and
+  tested project setting without the custom rule. Ruff passed. Hosted
+  acceptance is pending publication of the annotated gate tag. A raw local
+  run of the full tag expression reached 90 passes and four fixture setup
+  errors because it did not receive `KICAD_TEMPLATE_ROOT`; those four tests
+  require the separate public template that `scripts/ci.py --project-root`
+  supplies in hosted acceptance.
 - **LINT-513 local and hosted acceptance passed (2026-12-15) — Compare a
   project-authored silkscreen text-thickness minimum with KiCad's explicit
   project setting.** Focused predicate, parity, architecture, tag-selection,
@@ -27734,6 +27749,64 @@ acceptance threads while new lint features proceed:
   lint gate, wheel packaging and installed-wheel checks, and external-template
   verification passed. Package and preview jobs were skipped by prerelease
   policy.
+
+## LINT-515 — Confirm authored silkscreen clearance coverage in custom DRC rules
+
+- **Priority and status:** P1 fabrication-configuration coverage check,
+  implemented as `pcb.silkscreen_clearance_minimum_underconfigured`. It is
+  opt-in, source-bound, defaults to `REVIEW`, and does not choose a universal
+  manufacturer minimum.
+- **Coverage gap:** The board-level minimum item setting documents clearance
+  between silkscreen objects; an independently stated requirement for space
+  between silk and pad-mask openings needs the custom `silk_clearance` DRC
+  constraint. The `.kicad_pro`
+  `board.design_settings.rules.min_silk_clearance` value alone did not report
+  the tested synthetic line-to-pad-mask gap in the native fixtures.
+- **Predicate and policy:** An authoritative PCB may declare
+  `design_lint.pcb_silkscreen_clearance_minimum_map` with a positive minimum in
+  integer nanometers, a basis, and an exact `.kicad_dru` rule name. Coverage is
+  confirmed only by one unconditional, all-layer named rule with exactly one
+  `silk_clearance` minimum at least as strict as the requirement and `error`
+  severity, with no later `silk_clearance` rule or ignored core
+  `silk_over_copper` check. Missing, weaker, conditional, restricted,
+  ambiguous, ignored, or unresolved rule evidence yields a source-bound
+  `REVIEW`. No map means not applicable. Existing block/off/exact-ignore
+  controls apply.
+- **Exact-native evidence:** The minimal synthetic board contains an F.SilkS
+  line 0.075 mm from an SMD pad's solder-mask aperture. Digest-pinned KiCad
+  10.0.0 and 10.0.5 report `silk_over_copper` with a custom 0.2 mm
+  `silk_clearance` minimum and accept 0.075 mm and 0.05 mm minima. With the
+  tested `.kicad_pro` setting alone, both versions emit no such finding.
+- **Limits:** Native DRC checks the actual board geometry; this lint only
+  checks whether an authored requirement has broad, blocking custom-rule
+  coverage. It does not interpret conditions or layer filters as complete
+  coverage, prove the custom rule matches every relevant object pair, set mask
+  expansion, choose the manufacturer requirement, or establish fabricated
+  spacing. KiCad custom rules use reverse file order, so later matching rules
+  can take precedence; the v1 check conservatively reviews any later
+  `silk_clearance` rule rather than evaluating its condition. Support is
+  limited to KiCad 10.0.0 and 10.0.5 until exact-version native evidence is
+  added for other versions.
+- **Selection:** Use
+  `tests/test_pcb_silkscreen_clearance_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_silkscreen_clearance_minimum.py`
+  with `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.silkscreen_clearance_minimum_underconfigured")`.
+  The native lane is
+  `tests/test_pcb_silkscreen_clearance_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_SILKSCREEN_CLEARANCE_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** The synthetic board, settings, and custom DRC
+  files are minimal, tooling-owned fixtures.
+- **Local validation (2026-12-15):** The focused selection passed **125 tests**
+  across predicate and policy behavior, CLI/MCP parity, architecture, marker
+  registries, and package assets. The annotated-tag selector passed separately;
+  full synthetic reachability passed for all **335 active rules**. Two native
+  fixture cases passed on the digest-pinned KiCad 10.0.0 and 10.0.5 images.
+  The raw tag expression also ran 90 checks before four external-template
+  fixture setup errors; the hosted runner supplies that separate checkout.
+  Ruff and targeted Linux Pyright passed. Rumdl passed in Docker. Hosted
+  acceptance is pending.
 
 ## Completion and release gate
 

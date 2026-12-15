@@ -32,6 +32,7 @@ from .pcb_protection_path_models import PcbProtectionPathMap
 from .pcb_reference_plane_models import PcbReferencePlaneMap
 from .pcb_required_fitted_reference_models import PcbRequiredFittedReferenceMap
 from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
+from .pcb_silkscreen_clearance_minimum_models import PcbSilkscreenClearanceMinimumMap
 from .pcb_silkscreen_text_height_minimum_models import PcbSilkscreenTextHeightMinimumMap
 from .pcb_silkscreen_text_thickness_minimum_models import PcbSilkscreenTextThicknessMinimumMap
 from .pcb_solder_mask_web_minimum_models import PcbSolderMaskWebMinimumMap
@@ -86,6 +87,7 @@ class DesignLintPolicy(StrictModel):
     pcb_copper_edge_clearance_minimum_map: PcbCopperEdgeClearanceMinimumMap | None = None
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
     pcb_hole_to_hole_clearance_minimum_map: PcbHoleToHoleClearanceMinimumMap | None = None
+    pcb_silkscreen_clearance_minimum_map: PcbSilkscreenClearanceMinimumMap | None = None
     pcb_solder_mask_web_minimum_map: PcbSolderMaskWebMinimumMap | None = None
     pcb_silkscreen_text_height_minimum_map: PcbSilkscreenTextHeightMinimumMap | None = None
     pcb_silkscreen_text_thickness_minimum_map: PcbSilkscreenTextThicknessMinimumMap | None = None

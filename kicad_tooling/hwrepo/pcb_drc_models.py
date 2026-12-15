@@ -240,6 +240,7 @@ PcbDrcConstraintName = Literal[
     "length",
     "physical_clearance",
     "edge_clearance",
+    "silk_clearance",
 ]
 
 PcbDrcConstraintCoverageStatus = Literal[

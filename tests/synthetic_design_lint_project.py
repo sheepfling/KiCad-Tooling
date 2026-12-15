@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -57,6 +58,7 @@ def synthetic_design_lint_project(
     custom_rules_source: str | None = None,
     project_settings_source: str | None = None,
     pcb_source: str | None = None,
+    include_drc_evidence: bool = False,
 ) -> tuple[Path, Path]:
     """Create source-bound synthetic evidence, optionally including custom DRC rules."""
     root = base / "repository"
@@ -157,6 +159,57 @@ def synthetic_design_lint_project(
             returncode=0,
         ),
     )
+    artifacts_sha256 = {
+        "netlist.xml": digest(netlist_path),
+        "netlist.command.json": digest(command_path),
+    }
+    checks = {
+        "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
+        "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
+        "toolchain": CheckEvidence(status="PASS", observed_version=kicad_version, image=image),
+        "netlist": CheckEvidence(status="PASS", returncode=0),
+    }
+    if include_drc_evidence:
+        board_path = project_dir / source_paths[2]
+        drc_path = native_dir / "drc.json"
+        drc_path.write_text(
+            json.dumps(
+                {
+                    "kicad_version": kicad_version,
+                    "source": board_path.as_posix(),
+                    "ignored_checks": [],
+                    "violations": [],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        drc_command_path = native_dir / "drc.command.json"
+        write_model(
+            drc_command_path,
+            CommandEvidence(
+                argv=(
+                    "kicad-cli",
+                    "pcb",
+                    "drc",
+                    "--format",
+                    "json",
+                    "--severity-all",
+                    "--output",
+                    drc_path.as_posix(),
+                    board_path.as_posix(),
+                ),
+                started_utc="synthetic fixture",
+                returncode=0,
+            ),
+        )
+        checks["drc"] = CheckEvidence(status="PASS", returncode=0)
+        artifacts_sha256.update(
+            {
+                "drc.json": digest(drc_path),
+                "drc.command.json": digest(drc_command_path),
+            }
+        )
     summary_path = native_dir / "summary.json"
     write_model(
         summary_path,
@@ -167,19 +220,9 @@ def synthetic_design_lint_project(
             assurance_profile="training",
             not_for_manufacture=True,
             project_kind=ProjectKind.PCB,
-            checks={
-                "source_scope": CheckEvidence(status="PASS", source_hashes=source_hashes),
-                "source_unchanged": CheckEvidence(status="PASS", source_hashes=source_hashes),
-                "toolchain": CheckEvidence(
-                    status="PASS", observed_version=kicad_version, image=image
-                ),
-                "netlist": CheckEvidence(status="PASS", returncode=0),
-            },
+            checks=checks,
             status="FAIL",
-            artifacts_sha256={
-                "netlist.xml": digest(netlist_path),
-                "netlist.command.json": digest(command_path),
-            },
+            artifacts_sha256=artifacts_sha256,
         ),
     )
     return root, summary_path
