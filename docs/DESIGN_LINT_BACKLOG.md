@@ -777,12 +777,13 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-506 local acceptance passed (2026-12-15); hosted acceptance pending —
-  Compare authored via-diameter minimum with native DRC settings:** The exact
-  tagged selector passed **92 tests** with 9,218 deselected, including
-  source-bound policy cases, CLI/MCP parity, DFM severity review, and pinned
-  KiCad 10.0.0/10.0.5 native checks. The hosted run will also exercise the
-  installed wheel against the separate public template checkout.
+- **LINT-506 local and hosted acceptance passed (2026-12-15) — Compare
+  authored via-diameter minimum with native DRC settings:** The exact tagged
+  selector passed **92 tests** with 9,218 deselected, including source-bound
+  policy cases, CLI/MCP parity, DFM severity review, and pinned KiCad
+  10.0.0/10.0.5 native checks. Tag `v0.5.3rc1367` passed GitHub Actions run
+  `49535041464` (run #1843), including the installed-wheel check against the
+  separate public template checkout.
 - **LINT-499 local and hosted acceptance passed (2026-12-14) — Review unassigned
   custom-function connector power inputs:** The rule-scoped selector passed
   **86 tests** with 9,113 unrelated tests deselected, including the exact KiCad
@@ -27209,8 +27210,8 @@ acceptance threads while new lint features proceed:
 ## LINT-506 — Compare authored via diameter minimum with native DRC settings
 
 - **Priority and status:** P1 fabrication-configuration check, implemented as
-  `pcb.via_diameter_minimum_underconfigured`; synthetic coverage and native
-  KiCad behavior are locally verified, with hosted tag acceptance pending.
+  `pcb.via_diameter_minimum_underconfigured`; local and hosted tag acceptance
+  passed on `v0.5.3rc1367`.
 - **Coverage gap:** KiCad exposes the board-wide `min_via_diameter` setting
   and the `via_diameter` DRC check. Existing source-bound minimum rules covered
   plated-hole drills, microvia drills, and via annular width, but did not check
@@ -27249,6 +27250,11 @@ acceptance threads while new lint features proceed:
   reviews, and pinned KiCad 10.0.0/10.0.5 runs for the minimum boundary and
   default Error severity. Ruff check/format, `mdrepo check .`, catalog fixture
   reachability, marker architecture, and `git diff --check` passed.
+- **Hosted acceptance (2026-12-15):** GitHub Actions run `49535041464`
+  (run #1843) passed the tag-scoped gate, Pyright, Ruff/format, Rumdl,
+  `mdrepo`, wheel and sdist builds, and installed-wheel integration against
+  the separate public template checkout. Package and preview jobs were skipped
+  by the prerelease workflow policy.
 - **No proprietary sources:** The native boards and settings are tooling-owned
   synthetic fixtures; no product project source is used.
 
