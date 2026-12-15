@@ -26791,6 +26791,14 @@ acceptance threads while new lint features proceed:
   pinned `pydantic==2.13.5` dependency in this sandbox; the hosted tag gate is
   required for the external installed-wheel rehearsal. No package was
   published.
+- **Hosted attempt and correction:** The `v0.5.3rc1351` rule gate failed its
+  architecture suite because the new selector samples raised
+  `tests/test_design_lint_architecture_rule_selectors.py` to 509 lines. The
+  lint and report tests passed, but the repository's 500-line module guard
+  rejected the selector suite. Move the new selector assertions to the
+  return-evidence architecture suite; the selector module is now 497 lines
+  and its module-size guard passes. Hosted acceptance is being retried under
+  the next scoped tag.
 - **Selection:** Run the synthetic, CLI/MCP parity, catalog/owner architecture,
   and native fixture suites with `design_lint`, `connector_lint`,
   `return_path_lint`, and the exact selector. Native exports additionally use

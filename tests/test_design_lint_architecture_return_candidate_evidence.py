@@ -7,6 +7,7 @@ import ast
 import pytest
 
 from kicad_tooling.hwrepo.design_lint_catalog import rule_catalog
+from tests.design_lint_rule_selector_support import collect_rule_nodes
 from tests.lint_architecture_support import HWREPO, IMPLEMENTATION_MAX_LINES, line_count
 
 pytestmark = [
@@ -157,3 +158,16 @@ def test_cross_interface_return_rule_owns_a_bounded_connector_predicate() -> Non
         "tests.test_connector_return_domains_across_interfaces.test_one_connector_split_across_return_nets_is_not_cross_interface_evidence"
         in rule.valid_control_fixtures
     )
+
+
+def test_cross_interface_return_selector_includes_fault_parity_and_native_cases() -> None:
+    result = collect_rule_nodes("connector.return_domains_across_interfaces")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    for expected in (
+        "tests/test_connector_return_domains_across_interfaces.py::test_split_unindexed_connector_returns_are_visible_as_an_opt_in_review",
+        "tests/test_design_lint_mcp_parity_cross_interface_return_domains.py::test_cross_interface_return_review_matches_cli_and_mcp",
+        "tests/test_connector_return_domains_native_fixture_lane.py::test_native_cross_interface_return_fault_and_common_control_are_repeatable",
+    ):
+        assert expected in result.stdout
+    assert "tests/test_power_paths.py::" not in result.stdout
