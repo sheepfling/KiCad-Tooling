@@ -786,7 +786,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-520 local acceptance passed (2026-12-15) — Default-review
+- **LINT-520 local and hosted acceptance passed (2026-12-15) — Default-review
   unanchored named power-output peer opens.** The existing
   `connector.footprint_named_power_output_open_outlier_unanchored` predicate
   now defaults to REVIEW. Synthetic project tests show the finding through
@@ -799,7 +799,10 @@ standalone parity work when it closes a demonstrated feature regression.
   including repeated native fixtures under KiCad 10.0.0 and 10.0.5. Ruff passed
   for the changed Python files. This is a default-visibility change to a
   heuristic REVIEW cue, not confirmation that similar connectors must share
-  power or that their pads are continuous.
+  power or that their pads are continuous. Hosted run #1858 passed the tagged
+  acceptance, Pyright and Windows type checks, wheel/sdist builds, and
+  installed-package checks against separate and adapted public-template
+  checkouts. The package and preview jobs were skipped under prerelease policy.
 - **LINT-519 local and hosted acceptance passed (2026-12-15) — Carry partial
   generic power-input peer review through both gates.**
   The existing default-off heuristic and predicate remain unchanged. Synthetic
@@ -28067,7 +28070,11 @@ acceptance threads while new lint features proceed:
   catalog-reachability checks passed 344; and the catalog fixture suite
   passed 17. The Docker rule and `rule_gate_integrity` selector passed 102
   tests with 9,499 deselected, including exact KiCad 10.0.0 and 10.0.5 native
-  fixture runs. Ruff passed on changed Python files.
+  fixture runs. Ruff passed on changed Python files. Tagged hosted run #1858
+  passed its scoped acceptance, Pyright and Windows type checks, wheel/sdist
+  builds, and installed-package checks against separate and adapted public-
+  template checkouts. The package and preview jobs were skipped under
+  prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.footprint_named_power_output_open_outlier_unanchored")`.
   The native fixture lane requires
