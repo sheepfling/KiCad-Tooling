@@ -780,7 +780,7 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-510 local rule and native acceptance passed (2026-12-15) — Compare
+- **LINT-510 local and hosted acceptance passed (2026-12-15) — Compare
   authored board-wide copper-to-hole minimum with native DRC settings:** The
   scoped gate passed **21 tests** with 334 deselected; all **330 active rules**
   passed fixture reachability. Exact digest-pinned KiCad 10.0.5 reports the
@@ -788,8 +788,11 @@ standalone parity work when it closes a demonstrated feature regression.
   0.25 mm default, while accepting the exact 0.2 mm boundary and 0.1 mm
   minimum. KiCad 10.0.0 did not produce this `hole_clearance` diagnostic and
   remains outside this rule's boundary. Targeted Pyright and repository-wide
-  Ruff check/format, Rumdl, and `mdrepo` in Docker passed; hosted tag acceptance
-  is pending.
+  Ruff check/format, Rumdl, and `mdrepo` in Docker passed. Tag
+  `v0.5.3rc1371` passed GitHub Actions run #1847 (`49560791570`), including
+  tag scope resolution, the scoped lint gate, and installed-wheel verification
+  against a separate public project checkout. Package and preview jobs were
+  skipped by prerelease policy.
 - **LINT-509 local acceptance passed (2026-12-15) — Compare authored
   board-wide copper-to-edge minimum with native DRC settings:** The scoped
   lint and integrity selection passed **90 tests** with 9,294 deselected; all
@@ -27482,6 +27485,11 @@ acceptance threads while new lint features proceed:
   KiCad 10.0.5 Docker fixture. All 330 active rules passed fixture reachability.
   Targeted Pyright, repo-wide Ruff check/format, Rumdl, `mdrepo`, and
   `git diff --check` passed.
+- **Hosted acceptance (2026-12-15):** Annotated tag `v0.5.3rc1371` passed
+  GitHub Actions run #1847 (`49560791570`). Tag scope resolution, the scoped
+  lint gate, and installed-wheel verification against the separate public
+  project checkout passed. Package and preview jobs were skipped by prerelease
+  policy.
 
 ## Completion and release gate
 
