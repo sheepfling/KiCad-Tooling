@@ -1424,15 +1424,20 @@ equivalent contract):
 The synthetic fault/control schematics and their exact source hashes are
 recorded in the
 [fixture README](../tests/fixtures/design_lint/generic-peer-pin-all-open-unanchored-native/README.md).
-Select the fast, parity, and pinned-native checks with:
+The project-gate regression also proves the explicit opt-in reaches both
+`verify` and `check_all`, while the catalog default stays off and a connected
+target-pin control stays quiet. Select the fast, project-gate, parity, and
+pinned-native checks with:
 
 ```sh
-.venv/bin/python -I -m pytest \
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test .venv/bin/python -I -m pytest \
   tests/test_connector_peer_pin_all_open_unanchored.py \
+  tests/test_verify_connector_generic_peer_pin_all_open_unanchored.py \
   tests/test_design_lint_mcp_parity_connector_all_open.py \
   -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")'
 
-KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+KICAD_TEMPLATE_ROOT=/path/to/KiCad-Test KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1 \
+  .venv/bin/python -I -m pytest \
   tests/test_connector_peer_pin_all_open_unanchored_native_fixture_lane.py \
   -m 'design_lint and connector_lint and native_kicad and design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")'
 ```

@@ -3411,7 +3411,9 @@
       "fault_fixtures": [
         "tests.test_connector_peer_pin_all_open_unanchored.test_unanchored_all_open_generic_peer_is_an_opt_in_review",
         "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
-        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
+        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat",
+        "tests.test_verify_connector_generic_peer_pin_all_open_unanchored.test_project_review_exposes_unanchored_generic_peer",
+        "tests.test_verify_connector_generic_peer_pin_all_open_unanchored.test_project_policy_controls_unanchored_generic_peer_at_both_gates"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_peer_pin_all_open_unanchored.test_shared_anchor_is_left_to_the_existing_all_open_rule",
@@ -3419,7 +3421,8 @@
         "tests.test_connector_peer_pin_all_open_unanchored.test_distinct_reviewed_peer_groups_are_not_compared",
         "tests.test_connector_peer_pin_all_open_unanchored.test_population_and_metadata_controls_stay_quiet",
         "tests.test_design_lint_mcp_parity_connector_all_open.test_unanchored_all_open_peer_pin_lint_cli_mcp_parity",
-        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat"
+        "tests.test_connector_peer_pin_all_open_unanchored_native_fixture_lane.test_unanchored_peer_fault_and_control_repeat",
+        "tests.test_verify_connector_generic_peer_pin_all_open_unanchored.test_assigned_target_is_a_valid_project_gate_control"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_peer_pin_all_open_unanchored.test_candidate_order_and_fingerprint_ignore_input_mapping_order",

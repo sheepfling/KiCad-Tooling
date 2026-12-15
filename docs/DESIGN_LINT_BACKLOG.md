@@ -786,6 +786,19 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-526 local gate acceptance passed (2026-12-15) — Carry unanchored
+  generic all-open peer review through `verify` and `check_all`.** The existing
+  `connector.generic_peer_pin_all_open_unanchored` heuristic remains OFF by
+  default. A tooling-owned synthetic gate fixture proves explicit REVIEW is
+  visible through both gates, a connected target pin stays quiet, and project
+  BLOCK/OFF/exact-ignore decisions retain their recorded dispositions. The
+  focused gate module passed **16 tests** against the separate public template
+  checkout. The focused rule slice passed **25 tests** with **2 native cases
+  skipped**; catalog fixture, selector, marker, and architecture checks passed
+  **110 tests**. The Docker native fixture passed **2 cases** on exact KiCad
+  10.0.0 and 10.0.5. Hosted tag acceptance is pending. This closes an
+  operational coverage gap; it does not change the predicate or claim that
+  unanchored similar contacts should connect.
 - **LINT-525 local rule-gate acceptance passed (2026-12-15) — Carry generic
   peer all-open review through project gates, and keep peer context from
   duplicating pin prompts.** The existing
@@ -28360,6 +28373,41 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 - **No proprietary sources:** Regressions use tooling-owned synthetic
   netlists, schematics, and the public template checkout only.
+
+## LINT-526 — Carry unanchored generic all-open peer review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing
+  default-OFF `connector.generic_peer_pin_all_open_unanchored` heuristic. No
+  predicate or default-policy changes.
+- **Coverage gap:** The heuristic already had deterministic synthetic,
+  CLI/MCP, and exact-version native fault/control evidence, but lacked a
+  focused regression proving that project-authored opt-in and policy
+  dispositions reach `verify` and `check_all`.
+- **Change:** Add a source-bound synthetic project-gate suite with three exact
+  native-symbol connector peers, distinct assignments on their other contact,
+  and one generic passive contact open on every peer. Cover catalog-default
+  OFF, explicit REVIEW, an assigned-contact control, project BLOCK/OFF, and an
+  exact-fingerprint ignore through both gates. Register the gate fault/control
+  nodes in catalog metadata, focused pytest selection, and connector marker
+  architecture.
+- **Interpretation and limits:** The rule remains OFF by default because an
+  unanchored all-open contact may be intentionally unused. Opt-in REVIEW asks
+  for disposition only; it does not identify the pin's role, require a
+  connection, or prove PCB copper or off-board continuity. The project-owned
+  pinout or grounding contract remains authoritative for required connectivity.
+- **Verification:** The focused project-gate module passed **16 tests** against
+  the separate public template checkout. The rule-focused slice passed **25
+  tests** with **2 native cases skipped**; catalog fixture, selector, marker,
+  and architecture checks passed **110 tests**. The Docker native fixture
+  passed **2 cases** on digest-pinned KiCad 10.0.0 and 10.0.5. Hosted tagged
+  acceptance remains pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_pin_all_open_unanchored")`
+  with `design_lint` and `connector_lint`; set `KICAD_TEMPLATE_ROOT` for the
+  project-gate module. The exact native fixture continues to require
+  `KICAD_RUN_NATIVE_UNANCHORED_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** Gate evidence uses generated synthetic netlist
+  data and the separate public template checkout.
 
 ## Completion and release gate
 
