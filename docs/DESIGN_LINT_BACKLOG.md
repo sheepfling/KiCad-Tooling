@@ -786,8 +786,8 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-522 local acceptance passed (2026-12-15) — Default-review anchored
-  generic power-input peer opens.** The existing
+- **LINT-522 local and hosted acceptance passed (2026-12-15) — Default-review
+  anchored generic power-input peer opens.** The existing
   `connector.generic_peer_power_input_open_outlier` predicate now defaults to
   REVIEW. It requires exact PART_ID and native metadata, a partial-open generic
   `power_in` peer pin, and a separate shared-net anchor. Synthetic project-gate
@@ -799,7 +799,10 @@ standalone parity work when it closes a demonstrated feature regression.
   passed **111 tests** with **9,512 deselected**, including native fixtures for
   KiCad 10.0.0 and 10.0.5. This adds default visibility to review evidence; it
   does not establish physical identity, required connectivity, or copper
-  continuity. Tagged hosted acceptance is pending.
+  continuity. Tagged run #1861 on `v0.5.3rc1385` passed the scoped lint gate,
+  Pyright and Windows type checks, wheel and sdist builds, and installed-package
+  verification against external and adapted public-template checkouts. Package
+  and preview jobs were skipped under prerelease policy.
 - **LINT-521 local and hosted acceptance passed (2026-12-15) — Default-review anchored
   generic power-output peer opens.** The existing
   `connector.generic_peer_power_output_open_outlier` predicate now defaults
@@ -28186,7 +28189,10 @@ acceptance threads while new lint features proceed:
   architecture checks passed 125; Ruff and `git diff --check` passed. The Docker
   rule and `rule_gate_integrity` selector passed 111 tests with 9,512 deselected,
   including exact KiCad 10.0.0 and 10.0.5 native fault/control fixtures.
-  Tagged hosted acceptance is pending.
+  Tagged run #1861 on `v0.5.3rc1385` passed the scoped lint gate, Pyright and
+  Windows type checks, wheel and sdist builds, and installed-package checks
+  against separate and adapted public-template checkouts. Package and preview
+  jobs were skipped under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_power_input_open_outlier")`
   with `design_lint`, `connector_lint`, and `power_lint`. The native fixture
