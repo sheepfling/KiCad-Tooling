@@ -75,6 +75,7 @@ from .pcb_dru_rule_review import (
 )
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
+from .pcb_track_width_minimum_review import track_width_minimum_candidates
 from .pcb_via_annular_width_review import via_annular_width_minimum_candidates
 from .pcb_via_diameter_review import via_diameter_minimum_candidates
 from .project_models import ProjectManifest
@@ -171,6 +172,7 @@ def inspect_design_lint_request(
         pcb_native_drc_candidates = (
             *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *microvia_drill_minimum_candidates(root, config, policy, coach.source_hashes),
+            *track_width_minimum_candidates(root, config, policy, coach.source_hashes),
             *via_annular_width_minimum_candidates(root, config, policy, coach.source_hashes),
             *via_diameter_minimum_candidates(root, config, policy, coach.source_hashes),
             *ignored_core_native_drc_check_candidates(root, config, coach.source_hashes),

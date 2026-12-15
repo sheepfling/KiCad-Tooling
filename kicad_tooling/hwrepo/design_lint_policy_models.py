@@ -31,7 +31,7 @@ from .pcb_rf_antenna_models import PcbRfModuleAntennaMap
 from .pcb_switching_loop_models import PcbSwitchingLoopMap
 from .pcb_thermal_via_models import PcbThermalViaMap
 from .pcb_touch_pad_clearance_models import PcbTouchPadClearanceMap
-from .pcb_track_width_models import PcbTrackWidthMap
+from .pcb_track_width_models import PcbTrackWidthMap, PcbTrackWidthMinimumMap
 from .pcb_via_annular_width_models import PcbViaAnnularWidthMap
 from .pcb_via_diameter_models import PcbViaDiameterMinimumMap
 from .pcb_via_under_body_models import PcbViaUnderBodyConfig
@@ -74,6 +74,7 @@ class DesignLintPolicy(StrictModel):
     pcb_decoupling_map: PcbDecouplingMap | None = None
     pcb_protection_path_map: PcbProtectionPathMap | None = None
     pcb_track_width_map: PcbTrackWidthMap | None = None
+    pcb_track_width_minimum_map: PcbTrackWidthMinimumMap | None = None
     pcb_reference_plane_map: PcbReferencePlaneMap | None = None
     pcb_switching_loop_map: PcbSwitchingLoopMap | None = None
     pcb_differential_pair_rule_map: PcbDifferentialPairRuleMap | None = None

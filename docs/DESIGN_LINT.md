@@ -5727,6 +5727,53 @@ The exact-native lane adds `tests/test_pcb_via_diameter_minimum_native.py`,
 the `native_kicad` and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_VIA_DIAMETER_MINIMUM_FIXTURES=1`.
 
+## Review an underconfigured project-authored board-wide track-width minimum
+
+`pcb.track_width_minimum_underconfigured` applies when a PCB project declares
+`design_lint.pcb_track_width_minimum_map`. The map records an independently
+reviewed board-wide minimum track width in integer nanometers and its source
+basis. The lint compares it with the exact source-hashed `.kicad_pro` value at
+`board.design_settings.rules.min_track_width`. A missing explicit value or a
+value below the project minimum produces one `REVIEW`; an equal or stricter
+native minimum is quiet. Project policy can set `block`, `off`, or an exact
+fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_track_width_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_track_width_nm": 300000
+    }
+  }
+}
+```
+
+Exact-version native fixtures on KiCad 10.0.0 and 10.0.5 verify that
+`track_width` reports four synthetic 0.3 mm tracks with a 0.4 mm floor, accepts
+the exact 0.3 mm boundary, and misses the tracks with a 0.2 mm floor or no
+explicit minimum. The board-wide setting does not replace project-authored
+per-net width screens, calculate ampacity, inspect copper continuity, or verify
+that `track_width` remains at Error. Native DRC and the separate DFM severity
+review remain necessary. Tooling-owned synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-track-width-minimum/`](../tests/fixtures/design_lint/pcb-track-width-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_track_width_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_track_width_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.track_width_minimum_underconfigured")'
+```
+
+The exact-native lane adds `tests/test_pcb_track_width_minimum_native.py`,
+the `native_kicad` and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_TRACK_WIDTH_MINIMUM_FIXTURES=1`.
+
 ## Review downgraded signal-integrity DRC checks
 
 `pcb.signal_integrity_drc_check_downgraded` prompts when a KiCad 10.0.x PCB

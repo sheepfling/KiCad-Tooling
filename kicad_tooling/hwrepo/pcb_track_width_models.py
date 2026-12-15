@@ -47,6 +47,14 @@ class PcbTrackWidthMap(StrictModel):
         return self
 
 
+class PcbTrackWidthMinimumMap(StrictModel):
+    """Board-wide minimum width that the native KiCad setting must enforce."""
+
+    schema_version: Literal["1"] = "1"
+    basis: NonEmptyText
+    minimum_track_width_nm: PositiveCount
+
+
 class PcbTrackWidthMeasurement(StrictModel):
     """Exact native track segment width compared with a project-authored screen."""
 

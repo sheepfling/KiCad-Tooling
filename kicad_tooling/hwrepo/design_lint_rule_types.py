@@ -274,6 +274,7 @@ DesignLintRuleId = Literal[
     "pcb.decoupling_proximity",
     "pcb.protection_entry_path",
     "pcb.minimum_track_width",
+    "pcb.track_width_minimum_underconfigured",
     "pcb.reference_plane_coverage",
     "pcb.reference_plane_net_transition",
     "pcb.switching_loop_geometry",
