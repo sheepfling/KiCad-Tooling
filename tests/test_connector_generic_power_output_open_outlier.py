@@ -1,4 +1,4 @@
-"""Opt-in review for partially open generic connector power-output peers."""
+"""Review partially open generic connector power-output peers by default."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def _policy(mode: str = "review") -> DesignLintPolicy:
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)
-def test_partial_open_generic_power_output_peers_emit_default_off_review_cue() -> None:
+def test_partial_open_generic_power_output_peers_are_reviewed_by_default() -> None:
     observed = _fault()
     (candidate,) = connector_generic_power_output_open_outlier_candidates(observed)
 
@@ -60,11 +60,8 @@ def test_partial_open_generic_power_output_peers_emit_default_off_review_cue() -
 
     default = evaluate("synthetic-partial-power-output", coach(observed), DesignLintPolicy())
     default_finding = next(item for item in default.findings if item.rule_id == RULE_ID)
-    assert (default_finding.mode, default_finding.disposition) == ("off", "RULE_OFF")
-
-    reviewed = evaluate("synthetic-partial-power-output", coach(observed), _policy())
-    review_finding = next(item for item in reviewed.findings if item.rule_id == RULE_ID)
-    assert (review_finding.mode, review_finding.disposition) == ("review", "OPEN")
+    assert default.status == "REVIEW"
+    assert (default_finding.mode, default_finding.disposition) == ("review", "OPEN")
 
 
 @pytest.mark.design_lint_rule(rule_id=RULE_ID)

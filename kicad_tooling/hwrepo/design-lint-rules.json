@@ -3212,10 +3212,10 @@
       "theme": "connectors",
       "status": "active",
       "maturity": "synthetic_validated",
-      "default_mode": "off",
+      "default_mode": "review",
       "metamorphic_status": "covered",
       "evidence_adapter": "KiCad 10 native XML netlist normalized by kicad_tooling.validate.read_netlist and revalidated against the exact PART_ID peer scan",
-      "predicate": "Among fitted connector instances using distinct native symbols that share a nonempty PART_ID, matching nonempty value and footprint, complete identical pin inventories, and matching nonempty function and electrical-type metadata for every pin, compare a same-numbered generic or numeric-only function with native power_out type. Emit an opt-in REVIEW candidate when that pin is assigned to one exact net on some peers and left open on others, all assigned peers use the same exact net, and a separate pin has one exact common-net assignment across the same peer group. Current source-matched peer_assignment_group evidence partitions peers when present.",
+      "predicate": "Among fitted connector instances using distinct native symbols that share a nonempty PART_ID, matching nonempty value and footprint, complete identical pin inventories, and matching nonempty function and electrical-type metadata for every pin, compare a same-numbered generic or numeric-only function with native power_out type. Emit a REVIEW candidate when that pin is assigned to one exact net on some peers and left open on others, all assigned peers use the same exact net, and a separate pin has one exact common-net assignment across the same peer group. Current source-matched peer_assignment_group evidence partitions peers when present.",
       "supported_kicad_versions": [
         "KiCad 10 CLI profile; the selected project exact catalogued version is checked before export"
       ],
@@ -3223,17 +3223,19 @@
         "Generic pin names and native power_out type do not identify the intended connector function or required net. Matching PART_ID, value, footprint, pin inventory, and metadata are similarity evidence, not proof of physical identity or electrical intent.",
         "The separate common-net anchor provides peer context only. It does not establish that the target contact is required or should use the peers assigned net.",
         "This complements the per-pin unconnected_power_output prompt with grouped peer context; it is a review aid, not independent proof that connector aliases must match.",
-        "Partial-open contacts may be intentional on variant, optional, or isolated interfaces. The rule is disabled by default; project policy may select REVIEW or BLOCK, leave it OFF, or ignore an exact finding fingerprint.",
+        "Partial-open contacts may be intentional on variant, optional, or isolated interfaces. The rule defaults to REVIEW; project policy may select BLOCK, leave it at REVIEW, set it OFF, or ignore an exact finding fingerprint.",
         "The predicate requires at least two fitted peers with distinct symbols, complete identical pin inventories and metadata, one generic power_out target pin with both single-net and open assignments, all assigned peers on one exact net, and another pin on one exact common net. DNP, stale or mismatched identity, incomplete metadata, split assigned nets, multiply assigned contacts, unanchored groups, and scopes that separate the open peer are excluded.",
         "A schematic netlist does not establish PCB copper continuity, off-board wiring, assembly, or manufacturing readiness. A reviewed project-authored pinout and connectivity requirement remain authoritative."
       ],
       "fault_fixtures": [
-        "tests.test_connector_generic_power_output_open_outlier.test_partial_open_generic_power_output_peers_emit_default_off_review_cue",
+        "tests.test_connector_generic_power_output_open_outlier.test_partial_open_generic_power_output_peers_are_reviewed_by_default",
+        "tests.test_verify_connector_generic_power_output_open_outlier.test_generic_power_output_open_is_visible_by_default_at_both_gates",
         "tests.test_design_lint_mcp_parity_connector_generic_power_output_open_outlier.test_generic_power_output_open_outlier_matches_between_cli_and_mcp",
         "tests.test_connector_generic_power_output_open_outlier_native.test_native_generic_power_output_open_outlier_fault_and_control_repeat"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_generic_power_output_open_outlier.test_partial_open_rule_rejects_incomplete_or_ambiguous_peer_evidence",
+        "tests.test_verify_connector_generic_power_output_open_outlier.test_common_generic_power_output_assignment_is_quiet_at_both_gates",
         "tests.test_connector_generic_power_output_open_outlier_native.test_native_generic_power_output_open_outlier_fault_and_control_repeat"
       ],
       "metamorphic_fixtures": [

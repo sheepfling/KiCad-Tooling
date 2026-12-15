@@ -786,6 +786,20 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-521 local acceptance passed (2026-12-15) — Default-review anchored
+  generic power-output peer opens.** The existing
+  `connector.generic_peer_power_output_open_outlier` predicate now defaults
+  to REVIEW. It requires exact `PART_ID`, complete matching peer pin
+  inventories and native metadata, a partially open generic `power_out` pin,
+  and a different pin assigned to one common net. Synthetic tests show the
+  finding through both `verify` and `check_all`, keep a fully assigned peer
+  group quiet, and exercise project BLOCK/OFF and exact-fingerprint ignores.
+  The focused rule/gate slice passed **24 tests**; catalog fixture checks
+  passed **17**; selector, catalog architecture, and marker checks passed
+  **106**; Ruff passed. The Docker selector passed **112 tests** with **9,500
+  deselected**, including native fixtures for KiCad 10.0.0 and 10.0.5. This
+  adds default visibility to a review cue; matching connectors and an anchor
+  do not prove the open contact is required or electrically connected.
 - **LINT-520 local and hosted acceptance passed (2026-12-15) — Default-review
   unanchored named power-output peer opens.** The existing
   `connector.footprint_named_power_output_open_outlier_unanchored` predicate
@@ -26556,13 +26570,14 @@ acceptance threads while new lint features proceed:
 
 ## LINT-488 — Review partially open generic power-output peers
 
-- **Priority and status:** P2 lower-confidence, default-off connector
-  heuristic. Projects can explicitly choose REVIEW, BLOCK, or OFF and ignore
-  an exact finding fingerprint.
+- **Priority and status:** P2 lower-confidence connector heuristic. The rule
+  was initially default-off; LINT-521 promotes it to default REVIEW. Projects
+  can choose BLOCK or OFF and ignore an exact finding fingerprint.
 - **Coverage gap:** A generic native `power_out` contact may be assigned on
   some otherwise matching connector peers and left open on another. Native
-  ERC cannot determine whether the open contact is intentional; per-pin power
-  output review does not summarize the exact-part peer pattern.
+  ERC cannot determine whether the open contact is intentional. The old
+  default hid this exact-part peer context from routine reports; per-pin power
+  output review alone does not summarize the peer pattern.
 - **Predicate and evidence:** Require distinct fitted connector symbols with
   one exact nonempty `PART_ID`, matching nonempty value and footprint, complete
   matching native pin inventories and per-pin function/type metadata. The
@@ -26587,7 +26602,9 @@ acceptance threads while new lint features proceed:
 - **Focused selection:** Run the unit, cross-process determinism, and CLI/MCP
   parity modules with `design_lint`, `connector_lint`, `power_lint`, and
   `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier")`.
-  The native suite additionally requires `native_kicad`, `slow`, and
+  Project-gate coverage is in
+  `tests/test_verify_connector_generic_power_output_open_outlier.py`. The
+  native suite additionally requires `native_kicad`, `slow`, and
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 
 ## LINT-489 — Review all-open generic power-output pins across exact-part peers
@@ -28082,6 +28099,41 @@ acceptance threads while new lint features proceed:
 - **No proprietary sources:** Tests use minimal tooling-owned synthetic
   netlists and schematics. No customer project source or project-authored
   expectation is included.
+
+## LINT-521 — Default-review anchored generic power-output peer opens
+
+- **Priority and status:** P2 review-visibility improvement for the existing
+  `connector.generic_peer_power_output_open_outlier` heuristic. Its predicate
+  is unchanged; its catalog default changes from OFF to REVIEW.
+- **Coverage gap:** The existing check already required an exact shared
+  `PART_ID`, distinct native connector symbols, matching value and footprint,
+  complete identical pin inventories, matching native function/type metadata,
+  one generic `power_out` pin assigned to one net on some peers and open on
+  another, and a different pin assigned to one exact common net. With the
+  rule defaulted OFF, routine reports did not show that bounded peer context.
+- **Change:** Promote this anchored partial-open pattern to default REVIEW.
+  Add source-bound synthetic project-gate fault/control coverage through both
+  `verify` and `check_all`, plus project BLOCK/OFF and exact-fingerprint ignore
+  behavior. Include the suite in rule fixture reachability, focused power
+  selection, and connector/power marker registries.
+- **Interpretation and limits:** Exact part identity and a shared anchor make
+  the comparison narrower but do not prove the connectors are used the same
+  way or that the open contact must be wired. Optional, variant, or isolated
+  outputs may be valid. No destination net or PCB copper continuity is
+  inferred. This is added default visibility for existing review evidence,
+  not a new predicate or independent physical confirmation.
+- **Verification:** On 2026-12-15, the focused rule/project-gate slice passed
+  24 tests; catalog fixture checks passed 17; selector, catalog architecture,
+  and marker checks passed 106; and Ruff passed for changed Python files. The
+  Docker rule and `rule_gate_integrity` selector passed 112 tests with 9,500
+  deselected, including exact KiCad 10.0.0 and 10.0.5 native fixture runs.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier")`.
+  The native fixture lane requires
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** The tests use minimal tooling-owned synthetic
+  netlists and schematics. No customer project source or expectation was
+  included.
 
 ## Completion and release gate
 

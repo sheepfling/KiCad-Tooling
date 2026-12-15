@@ -115,7 +115,19 @@ POWER_RULE_NODE_CASES = (
     ),
     (
         "connector.generic_peer_power_output_open_outlier",
-        "tests/test_connector_generic_power_output_open_outlier.py::test_partial_open_generic_power_output_peers_emit_default_off_review_cue",
+        "tests/test_connector_generic_power_output_open_outlier.py::test_partial_open_generic_power_output_peers_are_reviewed_by_default",
+    ),
+    (
+        "connector.generic_peer_power_output_open_outlier",
+        "tests/test_verify_connector_generic_power_output_open_outlier.py::test_generic_power_output_open_is_visible_by_default_at_both_gates[verify]",
+    ),
+    (
+        "connector.generic_peer_power_output_open_outlier",
+        "tests/test_verify_connector_generic_power_output_open_outlier.py::test_common_generic_power_output_assignment_is_quiet_at_both_gates[verify]",
+    ),
+    (
+        "connector.generic_peer_power_output_open_outlier",
+        "tests/test_verify_connector_generic_power_output_open_outlier.py::test_project_policy_controls_generic_power_output_open_at_both_gates[exact-ignore-verify]",
     ),
     (
         "connector.generic_peer_power_output_open_outlier_unanchored",

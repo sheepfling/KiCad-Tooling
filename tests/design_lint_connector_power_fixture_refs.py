@@ -219,7 +219,7 @@ CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
                 "fault_fixtures": (
                     (
                         "tests.test_connector_generic_power_output_open_outlier."
-                        "test_partial_open_generic_power_output_peers_emit_default_off_review_cue"
+                        "test_partial_open_generic_power_output_peers_are_reviewed_by_default"
                     ),
                     (
                         "tests.test_design_lint_mcp_parity_connector_generic_power_output_open_outlier."
@@ -228,6 +228,10 @@ CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
                     (
                         "tests.test_connector_generic_power_output_open_outlier_native."
                         "test_native_generic_power_output_open_outlier_fault_and_control_repeat"
+                    ),
+                    (
+                        "tests.test_verify_connector_generic_power_output_open_outlier."
+                        "test_generic_power_output_open_is_visible_by_default_at_both_gates"
                     ),
                 ),
                 "valid_control_fixtures": (
@@ -238,6 +242,10 @@ CONNECTOR_POWER_FIXTURE_REFS = MappingProxyType(
                     (
                         "tests.test_connector_generic_power_output_open_outlier_native."
                         "test_native_generic_power_output_open_outlier_fault_and_control_repeat"
+                    ),
+                    (
+                        "tests.test_verify_connector_generic_power_output_open_outlier."
+                        "test_common_generic_power_output_assignment_is_quiet_at_both_gates"
                     ),
                 ),
                 "metamorphic_fixtures": (

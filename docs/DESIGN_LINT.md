@@ -1228,7 +1228,7 @@ fingerprint ignores. See the
 
 ### Review partially open generic power-output pins across connector peers
 
-`connector.generic_peer_power_output_open_outlier` is a default-off review cue
+`connector.generic_peer_power_output_open_outlier` defaults to REVIEW for
 for fitted connector aliases with the same exact `PART_ID`, matching value,
 footprint, complete pin inventory, and matching native pin metadata. It
 prompts when a generic `power_out` pin is assigned to one exact net on some
@@ -1244,6 +1244,7 @@ slices with:
 ```sh
 .venv/bin/python -I -m pytest \
   tests/test_connector_generic_power_output_open_outlier.py \
+  tests/test_verify_connector_generic_power_output_open_outlier.py \
   tests/test_design_lint_determinism_connector_generic_power_output_open_outlier.py \
   tests/test_design_lint_mcp_parity_connector_generic_power_output_open_outlier.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_output_open_outlier")'
