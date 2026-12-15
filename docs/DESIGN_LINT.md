@@ -1109,6 +1109,7 @@ slices with:
   tests/test_connector_generic_power_output_all_open.py \
   tests/test_design_lint_determinism_connector_generic_power_output_all_open.py \
   tests/test_design_lint_mcp_parity_connector_generic_power_output_all_open.py \
+  tests/test_verify_connector_generic_power_output_all_open.py \
   -m 'design_lint and connector_lint and power_lint and design_lint_rule(rule_id="connector.generic_peer_power_output_all_open")'
 
 KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \

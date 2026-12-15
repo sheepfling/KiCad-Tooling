@@ -786,6 +786,18 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-524 local acceptance passed (2026-12-15) — Carry anchored all-open
+  generic power-output peer review through project gates.** The existing
+  `connector.generic_peer_power_output_all_open` rule remains OFF by default;
+  synthetic tests prove explicit REVIEW reaches `verify` and `check_all`, a
+  fully assigned control stays quiet, and BLOCK/OFF/exact-ignore policy
+  choices are honored. The focused rule/gate slice passed **23 tests**; catalog
+  fixture, selector, marker, and architecture checks passed **127**; Ruff, Rumdl,
+  and `git diff --check` passed. The Docker rule and `rule_gate_integrity`
+  selector passed **111 tests** with **9,538 deselected**, including exact KiCad
+  10.0.0 and 10.0.5 native fixtures. Because every target contact is open and
+  intent is unknown, the rule stays OFF by default. Tagged hosted acceptance is
+  pending.
 - **LINT-523 local and hosted acceptance passed (2026-12-15) — Carry anchored
   all-open generic power-input peer review through project gates.** The existing
   `connector.generic_peer_power_input_all_open` rule remains OFF by default; a
@@ -28249,6 +28261,38 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 - **No proprietary sources:** Regressions use tooling-owned synthetic
   netlists and schematics only.
+
+## LINT-524 — Carry anchored all-open generic power-output peer review through gates
+
+- **Priority and status:** P1 project-gate coverage for the existing
+  default-OFF `connector.generic_peer_power_output_all_open` heuristic. No
+  predicate or default policy changes.
+- **Coverage gap:** The anchored all-open rule already had synthetic predicate,
+  CLI/MCP parity, deterministic, and exact-native fault/control fixtures, but
+  lacked a focused project-level regression for explicit opt-in through
+  `verify` and `check_all`.
+- **Change:** Add a source-bound synthetic scenario with four exact-part
+  connector peers, complete matching metadata, an all-open generic `power_out`
+  contact, and a separate shared-net anchor. Test explicit REVIEW through both
+  gates, an all-assigned control, catalog-default OFF, project BLOCK/OFF, and
+  exact-fingerprint ignore behavior. Register the fault/control suite in the
+  catalog, focused selector, and connector/power marker architecture.
+- **Interpretation and limits:** All peers leaving the contact open does not
+  establish that the output is used or required. The anchor supplies comparison
+  context only and does not prove pin function, required connectivity, or PCB
+  copper continuity. Keep the rule OFF by default until a project opts in.
+- **Verification:** The focused rule/gate slice passed 23 tests; catalog
+  fixture, selector, marker, and architecture checks passed 127; Ruff, Rumdl,
+  and `git diff --check` passed. The Docker rule and `rule_gate_integrity`
+  selector passed 111 tests with 9,538 deselected, including exact KiCad
+  10.0.0 and 10.0.5 native fixtures. Tagged hosted acceptance is pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_power_output_all_open")`
+  with `design_lint`, `connector_lint`, and `power_lint`. The native fixture
+  lane additionally requires `native_kicad` and
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** Tests use tooling-owned synthetic netlists and
+  schematics only.
 
 ## Completion and release gate
 
