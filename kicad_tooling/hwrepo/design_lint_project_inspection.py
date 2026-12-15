@@ -49,6 +49,7 @@ from .native_project_validation_models import ValidationSummary
 from .native_summary_binding import validate_native_toolchain
 from .pcb_clearance_minimum_review import clearance_minimum_candidates
 from .pcb_copper_edge_clearance_minimum_review import copper_edge_clearance_minimum_candidates
+from .pcb_copper_hole_clearance_minimum_review import copper_hole_clearance_minimum_candidates
 from .pcb_drc_exclusion_review import source_bound_pcb_drc_exclusion_candidates
 from .pcb_drc_global_severity_review import (
     downgraded_electrical_drc_check_candidates,
@@ -174,6 +175,7 @@ def inspect_design_lint_request(
         pcb_native_drc_candidates = (
             *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
+            *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *plated_hole_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *microvia_drill_minimum_candidates(root, config, policy, coach.source_hashes),
             *track_width_minimum_candidates(root, config, policy, coach.source_hashes),

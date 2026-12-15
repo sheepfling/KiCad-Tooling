@@ -780,6 +780,16 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
+- **LINT-510 local rule and native acceptance passed (2026-12-15) — Compare
+  authored board-wide copper-to-hole minimum with native DRC settings:** The
+  scoped gate passed **21 tests** with 334 deselected; all **330 active rules**
+  passed fixture reachability. Exact digest-pinned KiCad 10.0.5 reports the
+  synthetic 0.2 mm drilled-hole gap at 0.4 mm and the audited absent-setting
+  0.25 mm default, while accepting the exact 0.2 mm boundary and 0.1 mm
+  minimum. KiCad 10.0.0 did not produce this `hole_clearance` diagnostic and
+  remains outside this rule's boundary. Targeted Pyright and repository-wide
+  Ruff check/format, Rumdl, and `mdrepo` in Docker passed; hosted tag acceptance
+  is pending.
 - **LINT-509 local acceptance passed (2026-12-15) — Compare authored
   board-wide copper-to-edge minimum with native DRC settings:** The scoped
   lint and integrity selection passed **90 tests** with 9,294 deselected; all
@@ -27427,6 +27437,51 @@ acceptance threads while new lint features proceed:
   run #1846 (`49553944389`). The tag-scoped gate passed Pyright, wheel and sdist
   builds, installed-wheel checks, and the external-project check. Preview and
   general package jobs were skipped by prerelease policy.
+
+## LINT-510 — Compare authored board-wide copper-to-hole minimum with native DRC settings
+
+- **Status:** Implemented as
+  `pcb.copper_hole_clearance_minimum_underconfigured`; local rule/native
+  acceptance passed. It adds an opt-in, source-bound `REVIEW` check and never
+  infers a universal copper-to-hole requirement.
+- **Coverage gap:** Existing `pcb.clearance_minimum_underconfigured` compares
+  a reviewed general copper-to-copper minimum with KiCad's `min_clearance`.
+  It does not compare an authored copper-to-hole floor with the separate
+  `min_hole_clearance` board constraint.
+- **Predicate and policy:** An authoritative PCB may declare
+  `design_lint.pcb_copper_hole_clearance_minimum_map.minimum_copper_hole_clearance_nm`
+  with its source basis. Compare it with the source-hashed `.kicad_pro`
+  `board.design_settings.rules.min_hole_clearance`. KiCad 10.0.5's absent-key
+  default is audited at 250000 nm. A missing explicit setting or value below
+  the authored minimum yields one source-bound `REVIEW`; equal or stricter
+  settings are quiet. The existing block/off/exact-ignore policy applies.
+- **Exact-native evidence:** The tooling-owned synthetic board uses an unplated
+  1 mm mounting hole with a separate-net pad 0.2 mm from its edge. Digest-pinned
+  KiCad 10.0.5 reports `hole_clearance` at 0.4 mm and with the implicit
+  0.25 mm default, accepts the exact 0.2 mm boundary, and misses it at 0.1 mm.
+  Other minimal-board DRC messages are ignored. KiCad 10.0.0 did not produce
+  this diagnostic for the synthetic case; it is deliberately outside the
+  support boundary until its native behavior is established.
+- **Limits:** The rule checks the board-wide setting only; it does not inspect
+  each hole/copper pair, resolve custom-rule exceptions, run DRC, or verify the
+  `hole_clearance` severity. Native DRC and the separate DFM severity review
+  remain necessary. It does not establish fabricated spacing.
+- **Selection:** Use `tests/test_pcb_copper_hole_clearance_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_copper_hole_clearance_minimum.py` with
+  `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.copper_hole_clearance_minimum_underconfigured")`.
+  The exact native lane is
+  `tests/test_pcb_copper_hole_clearance_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_COPPER_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** The board and settings are tooling-owned synthetic
+  fixtures; no product project source is used.
+- **Local acceptance (2026-12-15):** The focused gate passed **21 tests** with
+  334 deselected, including source-bound policy cases, project override and
+  ignore behavior, CLI/MCP parity, architecture, tag selection, and the exact
+  KiCad 10.0.5 Docker fixture. All 330 active rules passed fixture reachability.
+  Targeted Pyright, repo-wide Ruff check/format, Rumdl, `mdrepo`, and
+  `git diff --check` passed.
 
 ## Completion and release gate
 

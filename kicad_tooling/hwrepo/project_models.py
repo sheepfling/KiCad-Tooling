@@ -230,6 +230,7 @@ class ProjectConfig(StrictModel):
                 or self.design_lint.pcb_track_width_map is not None
                 or self.design_lint.pcb_clearance_minimum_map is not None
                 or self.design_lint.pcb_copper_edge_clearance_minimum_map is not None
+                or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_reference_plane_map is not None
                 or self.design_lint.pcb_switching_loop_map is not None
                 or self.design_lint.pcb_differential_pair_rule_map is not None
@@ -344,6 +345,7 @@ class ProjectTestContract(StrictModel):
                 or self.design_lint.pcb_track_width_map is not None
                 or self.design_lint.pcb_clearance_minimum_map is not None
                 or self.design_lint.pcb_copper_edge_clearance_minimum_map is not None
+                or self.design_lint.pcb_copper_hole_clearance_minimum_map is not None
                 or self.design_lint.pcb_reference_plane_map is not None
                 or self.design_lint.pcb_switching_loop_map is not None
                 or self.design_lint.pcb_differential_pair_rule_map is not None

@@ -123,6 +123,7 @@ class _PcbDesignSettingsRules(BaseModel):
 
     min_through_hole_diameter: int | float | None = None
     min_clearance: int | float | None = None
+    min_hole_clearance: int | float | None = None
     min_track_width: int | float | None = None
     min_microvia_drill: int | float | None = None
     min_via_diameter: int | float | None = None
@@ -245,6 +246,13 @@ def configured_minimum_track_width_nm(document: str) -> int | None:
 def configured_minimum_clearance_nm(document: str) -> int | None:
     """Return the explicitly configured KiCad board-wide clearance floor in integer nanometers."""
     return _configured_minimum_measure_nm(document, "min_clearance", "KiCad minimum clearance")
+
+
+def configured_minimum_copper_hole_clearance_nm(document: str) -> int | None:
+    """Return the explicit KiCad copper-to-hole floor in integer nanometers."""
+    return _configured_minimum_measure_nm(
+        document, "min_hole_clearance", "KiCad minimum copper-to-hole clearance"
+    )
 
 
 def configured_minimum_copper_edge_clearance_nm(document: str) -> int | None:

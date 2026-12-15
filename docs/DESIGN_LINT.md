@@ -5879,6 +5879,63 @@ The exact-native lane adds
 and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_COPPER_EDGE_CLEARANCE_MINIMUM_FIXTURES=1`.
 
+## Review an underconfigured project-authored copper-to-hole minimum
+
+`pcb.copper_hole_clearance_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_copper_hole_clearance_minimum_map`. The map records the
+independently reviewed board-wide copper-to-hole minimum in integer nanometers
+and its source basis. The lint compares it with the exact source-hashed
+`.kicad_pro` setting at
+`board.design_settings.rules.min_hole_clearance`. A missing explicit setting
+uses the version-audited 250000 nm default for KiCad 10.0.5. One
+`REVIEW` is produced only when the effective native value is below the project
+requirement; an equal or stricter value is quiet. Projects can set `block`,
+`off`, or an exact fingerprint ignore.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_copper_hole_clearance_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_copper_hole_clearance_nm": 300000
+    }
+  }
+}
+```
+
+Digest-pinned native fixtures place a synthetic mounting hole 0.2 mm from a
+separate-net copper pad. KiCad reports `hole_clearance` at a 0.4 mm minimum,
+accepts the exact 0.2 mm boundary, and accepts the gap at 0.1 mm. With the
+setting absent, KiCad 10.0.5 reports the audited 0.25 mm default. KiCad 10.0.0
+did not report the synthetic `hole_clearance` case, so that version is outside
+this rule's support boundary.
+The rule does not choose a universal clearance, inspect every hole/copper
+pair, account for custom-rule exceptions, or run DRC. It does not verify that
+the native `hole_clearance` severity remains Error; native DRC and the separate
+DFM severity review remain necessary. The `hole_clearance` constraint and
+setting are documented in the
+[KiCad 10 PCB Editor reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html).
+Tooling-owned synthetic inputs are documented in
+[`tests/fixtures/design_lint/pcb-copper-hole-clearance-minimum/`](../tests/fixtures/design_lint/pcb-copper-hole-clearance-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_copper_hole_clearance_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_copper_hole_clearance_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.copper_hole_clearance_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_copper_hole_clearance_minimum_native.py`, the `native_kicad`
+and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_COPPER_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
+
 ## Review downgraded signal-integrity DRC checks
 
 `pcb.signal_integrity_drc_check_downgraded` prompts when a KiCad 10.0.x PCB
