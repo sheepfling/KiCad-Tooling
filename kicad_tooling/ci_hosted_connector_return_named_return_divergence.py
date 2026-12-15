@@ -26,7 +26,8 @@ def verify_footprint_alias_named_return_divergence(
         coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[FAULT_CASE, "first"]
         or finding is None
-        or finding.disposition not in {"RULE_OFF", "REVIEW"}
+        or finding.mode != "review"
+        or finding.disposition != "OPEN"
         or observed.components["J1"].part_id is not None
         or observed.components["J2"].part_id is not None
         or observed.components["J1"].value != "Synthetic named return divergence peer"
@@ -94,7 +95,8 @@ def _verify_three_peer_named_return_divergence(ctx: ConnectorReturnFixtureContex
         coverage is None
         or coverage.netlist_sha256 != ctx.netlist_hashes[THREE_PEER_FAULT_CASE, "first"]
         or finding is None
-        or finding.disposition not in {"RULE_OFF", "REVIEW"}
+        or finding.mode != "review"
+        or finding.disposition != "OPEN"
         or any(observed.components[ref].part_id is not None for ref in ("J1", "J2", "J3"))
         or any(
             observed.components[ref].value != "Synthetic named return divergence peer"

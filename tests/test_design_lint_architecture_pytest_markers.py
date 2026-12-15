@@ -186,6 +186,8 @@ def test_cross_theme_architecture_suites_do_not_claim_area_markers() -> None:
         "test_design_lint_architecture_pytest_collection.py",
         "test_design_lint_fixture_reachability.py",
         "test_design_lint_architecture_rule_selectors.py",
+        "test_design_lint_architecture_connector_generic_peer_all_open_selectors.py",
+        "test_design_lint_architecture_connector_named_power_peer_suppression.py",
         "test_design_lint_architecture_theme_suites.py",
     ):
         tree = ast.parse((tests_root / filename).read_text(encoding="utf-8"))

@@ -52,6 +52,8 @@ _LINT_AREA_MODULES = MappingProxyType(
                 "tests/test_design_lint_architecture_pytest_markers.py",
                 "tests/test_design_lint_architecture_pytest_collection.py",
                 "tests/test_design_lint_architecture_rule_selectors.py",
+                "tests/test_design_lint_architecture_connector_generic_peer_all_open_selectors.py",
+                "tests/test_design_lint_architecture_connector_named_power_peer_suppression.py",
                 "tests/test_design_lint_architecture_rule_selector_named_signal_unanchored.py",
                 "tests/test_design_lint_architecture_rule_selector_named_power_output_divergence_unanchored.py",
                 "tests/test_design_lint_architecture_rule_selector_named_power_input_divergence_unanchored.py",

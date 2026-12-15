@@ -1217,13 +1217,15 @@
       "fault_fixtures": [
         "tests.test_connector_footprint_power_input.test_named_power_input_contact_open_on_one_alias_is_reviewed",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
-        "tests.test_ci_hosted_connector_returns.test_footprint_alias_open_peer_is_validated_on_pinned_native_versions"
+        "tests.test_ci_hosted_connector_returns.test_footprint_alias_open_peer_is_validated_on_pinned_native_versions",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_peer_open_pin_finding_replaces_duplicate_single_pin_prompt"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_footprint_power_input.test_common_named_power_input_peer_is_quiet",
         "tests.test_connector_footprint_power_input.test_named_power_input_open_prompt_requires_anchor_and_shared_assigned_net",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
-        "tests.test_ci_hosted_connector_returns.test_footprint_alias_open_peer_is_validated_on_pinned_native_versions"
+        "tests.test_ci_hosted_connector_returns.test_footprint_alias_open_peer_is_validated_on_pinned_native_versions",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_single_pin_prompt_remains_when_peer_evidence_is_ineligible"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_footprint_power_input.test_named_power_input_open_is_stable_under_mapping_order"
@@ -1238,6 +1240,7 @@
         "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#ConnectorNamedOpenCandidate",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#_validate_current_named_open_evidence",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_named_open_evidence.py#project_connector_named_open_evidence",
+        "kicad_tooling/hwrepo/design_lint_connector_peer_open_suppressions.py#suppress_peer_named_power_input_duplicates",
         "kicad_tooling/hwrepo/connector_coverage.py#source_matched_connector_peer_assignment_groups",
         "kicad_tooling/hwrepo/connector_comparison_scope_types.py#connector_comparison_scopes_by_reference"
       ],
@@ -2182,6 +2185,7 @@
       ],
       "fault_fixtures": [
         "tests.test_connector_footprint_named_power_input_all_open.test_named_power_input_open_on_every_alias_is_reviewed_with_common_anchor",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_all_open_peer_finding_replaces_duplicate_single_pin_prompts",
         "tests.test_connector_footprint_peer_parity.test_footprint_alias_review_matches_cli_and_mcp",
         "tests.test_verify_connector_footprint_named_power_input_all_open_lint.test_named_footprint_power_input_all_open_reaches_verify_and_ci",
         "tests.test_connector_footprint_named_power_input_all_open_native_fixture_lane.test_named_power_input_all_open_validator_checks_fault_and_control",
@@ -2204,6 +2208,7 @@
         "kicad_tooling/hwrepo/design_lint_connector_footprint_all_open_candidate_evidence.py#ConnectorFootprintAllOpenEvidence",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_all_open_candidate_evidence.py#project_connector_footprint_all_open_evidence",
         "kicad_tooling/hwrepo/connector_footprint_named_power_input_all_open.py#evaluate_footprint_named_power_input_all_open",
+        "kicad_tooling/hwrepo/design_lint_connector_peer_open_suppressions.py#suppress_peer_named_power_input_duplicates",
         "kicad_tooling/hwrepo/design_lint_connector_footprint_candidates.py#connector_footprint_peer_pin_candidates",
         "kicad_tooling/hwrepo/connector_peer_pin_coverage.py#connector_peer_pin_heuristic_coverage",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
@@ -3347,7 +3352,9 @@
         "tests.test_connector_peer_pin_all_open.test_exact_symbol_peer_can_use_absent_native_pin_function_metadata",
         "tests.test_connector_peer_pin_all_open.test_guarded_part_id_aliases_prompt_once_for_an_all_open_generic_pin",
         "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
-        "tests.test_design_lint_mcp_parity_connector_all_open.test_all_open_generic_peer_pin_lint_cli_mcp_parity"
+        "tests.test_design_lint_mcp_parity_connector_all_open.test_all_open_generic_peer_pin_lint_cli_mcp_parity",
+        "tests.test_verify_connector_generic_peer_pin_all_open.test_project_review_exposes_anchored_generic_all_open_peer",
+        "tests.test_verify_connector_generic_peer_pin_all_open.test_project_policy_controls_generic_all_open_peer_review"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_peer_pin_all_open.test_common_assignment_clears_the_all_open_prompt",
@@ -3361,7 +3368,8 @@
         "tests.test_connector_signal_peer_pin_all_open.test_exact_symbol_signal_peers_require_a_matching_pin_type",
         "tests.test_connector_peer_pin_all_open.test_rule_supports_block_off_and_exact_ignore_policy",
         "tests.test_ci_hosted_connector_returns.test_peer_pin_assignments_and_offboard_scope",
-        "tests.test_design_lint_mcp_parity_connector_all_open.test_all_open_generic_peer_pin_lint_cli_mcp_parity"
+        "tests.test_design_lint_mcp_parity_connector_all_open.test_all_open_generic_peer_pin_lint_cli_mcp_parity",
+        "tests.test_verify_connector_generic_peer_pin_all_open.test_common_target_assignment_is_a_valid_project_gate_control"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_peer_pin_all_open.test_candidate_fingerprint_is_stable_under_input_reordering",
@@ -5945,14 +5953,17 @@
         "tests.test_connector_unconnected_named_power_input.test_custom_named_native_power_input_open_adds_the_missing_review",
         "tests.test_design_lint_connector_power_pins.test_named_power_input_open_on_all_connector_peers_needs_review",
         "tests.test_connector_unconnected_named_power_input_native.test_native_custom_named_power_input_fault_and_assigned_control_repeatably",
-        "tests.test_design_lint_mcp_parity_unconnected_named_power_input.test_named_power_input_open_matches_between_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_unconnected_named_power_input.test_named_power_input_open_matches_between_cli_and_mcp",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_single_pin_prompt_remains_when_peer_evidence_is_ineligible"
       ],
       "valid_control_fixtures": [
         "tests.test_connector_unconnected_named_power_input.test_native_and_classified_controls_stay_outside_the_new_rule",
         "tests.test_connector_unconnected_named_power_input.test_native_generic_and_recognized_supply_opens_keep_their_existing_rules",
         "tests.test_design_lint_connector_power_pins.test_common_named_power_input_connector_peer_assignment_is_quiet",
         "tests.test_connector_unconnected_named_power_input_native.test_native_custom_named_power_input_fault_and_assigned_control_repeatably",
-        "tests.test_design_lint_mcp_parity_unconnected_named_power_input.test_named_power_input_open_matches_between_cli_and_mcp"
+        "tests.test_design_lint_mcp_parity_unconnected_named_power_input.test_named_power_input_open_matches_between_cli_and_mcp",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_peer_open_pin_finding_replaces_duplicate_single_pin_prompt",
+        "tests.test_connector_named_power_peer_duplicate_suppression.test_all_open_peer_finding_replaces_duplicate_single_pin_prompts"
       ],
       "metamorphic_fixtures": [
         "tests.test_connector_unconnected_named_power_input.test_source_evidence_rejects_changed_assignments_and_selection_is_stable",
@@ -5965,6 +5976,7 @@
         "kicad_tooling/hwrepo/casefold_mapping_lookup.py#casefolded_unique_index",
         "kicad_tooling/hwrepo/design_lint_connector_pin_candidates.py#connector_pin_candidates",
         "kicad_tooling/hwrepo/design_lint_connector_candidates.py#connector_candidates",
+        "kicad_tooling/hwrepo/design_lint_connector_peer_open_suppressions.py#suppress_peer_named_power_input_duplicates",
         "kicad_tooling/hwrepo/design_lint_candidate_aggregation.py#candidates"
       ],
       "theme": "connectors",

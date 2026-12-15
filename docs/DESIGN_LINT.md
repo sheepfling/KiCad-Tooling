@@ -1299,6 +1299,37 @@ block, off, and exact-fingerprint ignore through verify and check_all;
 connector coverage remains UNDECLARED until the project authors its pinout
 and connectivity requirements.
 
+### Review generic peer contacts left open across connector families
+
+`connector.generic_peer_pin_all_open` is an opt-in review cue for a generic
+passive or signal contact that is open across exact-symbol peers, or across
+cross-symbol peers with matching native `PART_ID`, value, footprint, complete
+pin inventory, and per-pin metadata. It requires another pin that is assigned
+to the same exact single net on every compared peer. Source-matched peer
+groups partition the comparison when present. The rule remains OFF by
+default: repeated symbols and a common anchor do not establish that an open
+contact needs a connection or that the connectors share an electrical role.
+Project policy can select REVIEW, BLOCK, or OFF and can ignore an exact
+source-bound finding. It does not infer a net, ground domain, or PCB continuity.
+
+The project-gate suite exercises opt-in behavior through both `verify` and
+`check_all`, plus the default-OFF, connected-control, BLOCK/OFF, and
+exact-fingerprint ignore cases:
+
+```sh
+.venv/bin/python -I -m pytest tests/test_verify_connector_generic_peer_pin_all_open.py \
+  -m 'design_lint and connector_lint and design_lint_rule(rule_id="connector.generic_peer_pin_all_open")'
+```
+
+The catalogued native connector lane runs repeatable synthetic schematic
+exports against the digest-pinned KiCad 10.0.0 and 10.0.5 images:
+
+```sh
+KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1 .venv/bin/python -I -m pytest \
+  tests/test_ci_hosted_connector_returns.py::test_peer_pin_assignments_and_offboard_scope \
+  -m 'design_lint and connector_lint and interface_lint and native_kicad'
+```
+
 ### Review unanchored open contacts across connector aliases
 
 `connector.footprint_peer_pin_unanchored_open_outlier` is an opt-in prompt
@@ -9810,8 +9841,11 @@ exported inventory stay with their existing checks or outside this rule. A
 matching repeated-role peer may still produce a separate contextual finding.
 When every pin in a repeated supply role is already represented by these open
 pin findings, the repeated-role prompt is suppressed to avoid duplicate
-review. This rule does not infer a voltage, source, peer relationship, or PCB
-continuity.
+review. If an eligible footprint-peer all-open or mixed open-outlier finding
+already covers the same named `power_in` pin, the richer peer-context finding
+also replaces the duplicate single-pin prompt. Exact pin identity is required;
+standalone open named inputs still receive their single-pin review. This rule
+does not infer a voltage, source, peer relationship, or PCB continuity.
 
 The digest-pinned fault and assigned control schematics are documented in the
 [fixture README](../tests/fixtures/design_lint/connector-unconnected-named-power-input-native/README.md).

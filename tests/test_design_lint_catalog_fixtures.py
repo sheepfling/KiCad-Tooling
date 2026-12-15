@@ -155,10 +155,19 @@ _PARITY_FIXTURES_BY_RULE = MappingProxyType(
                 "fault_fixtures": _refs(
                     "tests.test_design_lint_mcp_parity_connector_all_open",
                     "test_all_open_generic_peer_pin_lint_cli_mcp_parity",
+                )
+                + _refs(
+                    "tests.test_verify_connector_generic_peer_pin_all_open",
+                    "test_project_review_exposes_anchored_generic_all_open_peer",
+                    "test_project_policy_controls_generic_all_open_peer_review",
                 ),
                 "valid_control_fixtures": _refs(
                     "tests.test_design_lint_mcp_parity_connector_all_open",
                     "test_all_open_generic_peer_pin_lint_cli_mcp_parity",
+                )
+                + _refs(
+                    "tests.test_verify_connector_generic_peer_pin_all_open",
+                    "test_common_target_assignment_is_a_valid_project_gate_control",
                 ),
             }
         ),

@@ -786,7 +786,26 @@ standalone parity work when it closes a demonstrated feature regression.
 
 ### Current execution focus
 
-- **LINT-524 local acceptance passed (2026-12-15) — Carry anchored all-open
+- **LINT-525 local rule-gate acceptance passed (2026-12-15) — Carry generic
+  peer all-open review through project gates, and keep peer context from
+  duplicating pin prompts.** The existing
+  `connector.generic_peer_pin_all_open` heuristic remains OFF by default. New
+  project-gate coverage proves explicit REVIEW reaches `verify` and
+  `check_all`, with a connected control and BLOCK/OFF/exact-ignore policy
+  cases. When typed footprint-peer evidence already identifies the same open
+  named power-input pin, retain that peer-context finding and suppress the
+  duplicate single-pin prompt; keep the single-pin finding when peer evidence
+  does not apply. The focused gate suite passed **14 tests**, the suppression
+  regressions passed **3**, and catalog fixture/selector/architecture/marker
+  checks passed **129**. The focused rule plus `rule_gate_integrity` selector
+  passed **144 tests** with **9,525 deselected** in 406.60 seconds. The Docker
+  connector acceptance test passed **2 cases** in 375.15 seconds, running
+  synthetic native fixtures against exact KiCad 10.0.0 and 10.0.5 images.
+  Pyright reported **0 errors** for changed runtime modules; Ruff, formatting,
+  Rumdl, and `git diff --check` passed. These are tooling-owned fixtures; the
+  rule remains opt-in and does not establish that similar contacts must
+  connect. Tagged hosted acceptance is pending.
+- **LINT-524 local and hosted acceptance passed (2026-12-15) — Carry anchored all-open
   generic power-output peer review through project gates.** The existing
   `connector.generic_peer_power_output_all_open` rule remains OFF by default;
   synthetic tests prove explicit REVIEW reaches `verify` and `check_all`, a
@@ -796,8 +815,9 @@ standalone parity work when it closes a demonstrated feature regression.
   and `git diff --check` passed. The Docker rule and `rule_gate_integrity`
   selector passed **111 tests** with **9,538 deselected**, including exact KiCad
   10.0.0 and 10.0.5 native fixtures. Because every target contact is open and
-  intent is unknown, the rule stays OFF by default. Tagged hosted acceptance is
-  pending.
+  intent is unknown, the rule stays OFF by default. Tagged run #1863 on
+  `v0.5.3rc1387` passed the scoped prerelease lint gate; package and preview
+  jobs were skipped under prerelease policy.
 - **LINT-523 local and hosted acceptance passed (2026-12-15) — Carry anchored
   all-open generic power-input peer review through project gates.** The existing
   `connector.generic_peer_power_input_all_open` rule remains OFF by default; a
@@ -877,7 +897,7 @@ standalone parity work when it closes a demonstrated feature regression.
   deselected**, including exact-version native fixtures in KiCad 10.0.0 and
   10.0.5 Docker images. This closes policy propagation coverage; it does not
   add independent defect detection because the per-pin rule already reports
-  the open endpoint. Hosted run [#1857][lint-519-hosted-run] passed the tagged
+  the open endpoint. Hosted run #1857 passed the tagged
   selector, Pyright, wheel/sdist, and installed-wheel checks
   against a separate public-template checkout.
 - **LINT-518 local and hosted acceptance passed (2026-12-15) — Surface split return
@@ -892,8 +912,7 @@ standalone parity work when it closes a demonstrated feature regression.
   including repeated native fault/control exports on digest-pinned KiCad
   10.0.0 and 10.0.5. A separate focused synthetic, project-gate, catalog, and
   architecture slice passed 22 tests. Tagged acceptance passed in
-  [hosted run #1856](https://github.com/sheepfling/KiCad-Tooling/actions/runs/49626806160),
-  including the scoped unit gate, Pyright, wheel/sdist builds, and installed-
+  hosted run #1856, including the scoped unit gate, Pyright, wheel/sdist builds, and installed-
   wheel checks against separate and adapted project checkouts. This review cue
   does not declare that interfaces should share a return.
 - **LINT-517 local and hosted acceptance passed (2026-12-15) — Surface unanchored named
@@ -910,8 +929,7 @@ standalone parity work when it closes a demonstrated feature regression.
   connector return project-gate regressions passed 12 tests after their gate
   runner was extracted for reuse. Catalog and selector checks passed 17 tests.
   Ruff, format, Rumdl, and `mdrepo` passed. Tagged acceptance passed in
-  [hosted run #1855](https://github.com/sheepfling/KiCad-Tooling/actions/runs/49623483925),
-  including the scoped unit gate, Pyright, wheel build, and installed-wheel
+  hosted run #1855, including the scoped unit gate, Pyright, wheel build, and installed-wheel
   checks against a separate project. The rule only asks for review: connector
   similarity does not prove that an open power contact must be connected.
 - **LINT-516 local acceptance passed (2026-12-15) — Surface split passive
@@ -926,7 +944,7 @@ standalone parity work when it closes a demonstrated feature regression.
   the pinned public template; catalog integrity passed **15 tests**. Native
   two-, three-, and four-peer fault/control exports passed on digest-pinned
   KiCad 10.0.0 and 10.0.5. Tagged hosted acceptance passed in
-  [`v0.5.3rc1378`, GitHub run #1854][lint-516-hosted-run],
+  `v0.5.3rc1378`, hosted run #1854,
   including the focused unit gate, Pyright, wheel/sdist builds, installed-wheel
   checks against external and adapted template checkouts, and external
   playtest. The separate, default-off cross-interface return heuristic also passed its
@@ -27989,7 +28007,7 @@ acceptance threads while new lint features proceed:
   `verify`/`check_all`, and digest-pinned native two-, three-, and four-peer
   fault/control fixtures pass on KiCad 10.0.0 and 10.0.5. The project gates
   use the exact public template revision configured in CI. Tagged hosted
-  acceptance passed in [`v0.5.3rc1378`, run #1854][lint-516-hosted-run],
+  acceptance passed in `v0.5.3rc1378`, hosted run #1854,
   with focused tests, Pyright, wheel/sdist, installed-wheel external/adapted
   template checks, and external playtest. The adjacent cross-interface return
   rule remains default-off and its 18-test focused regression selection still
@@ -28100,7 +28118,7 @@ acceptance threads while new lint features proceed:
 - **Verification:** The focused synthetic/catalog/architecture slice passed
   118 tests. The annotated rule selector passed 111 tests with 9,479
   deselected, including repeated native fault/control exports using the exact
-  KiCad 10.0.0 and 10.0.5 Docker images. Hosted run [#1857][lint-519-hosted-run]
+  KiCad 10.0.0 and 10.0.5 Docker images. Hosted run #1857
   passed the tagged selector, Pyright, wheel/sdist, and installed-wheel checks
   against a separate public-template checkout.
 - **Selection:** Use
@@ -28285,7 +28303,9 @@ acceptance threads while new lint features proceed:
   fixture, selector, marker, and architecture checks passed 127; Ruff, Rumdl,
   and `git diff --check` passed. The Docker rule and `rule_gate_integrity`
   selector passed 111 tests with 9,538 deselected, including exact KiCad
-  10.0.0 and 10.0.5 native fixtures. Tagged hosted acceptance is pending.
+  10.0.0 and 10.0.5 native fixtures. Tagged run #1863 on `v0.5.3rc1387`
+  passed the scoped prerelease lint gate; package and preview jobs were skipped
+  under prerelease policy.
 - **Selection:** Use
   `design_lint_rule(rule_id="connector.generic_peer_power_output_all_open")`
   with `design_lint`, `connector_lint`, and `power_lint`. The native fixture
@@ -28293,6 +28313,46 @@ acceptance threads while new lint features proceed:
   `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
 - **No proprietary sources:** Tests use tooling-owned synthetic netlists and
   schematics only.
+
+## LINT-525 — Carry generic all-open peer review through project gates
+
+- **Priority and status:** P1 project-gate coverage for the existing default-OFF
+  `connector.generic_peer_pin_all_open` heuristic, plus removal of duplicate
+  single-pin review prompts when an exact named-power peer finding already
+  covers that contact. No heuristic default changes.
+- **Coverage gap:** The heuristic had synthetic, parity, and native coverage,
+  but no focused `verify` and `check_all` regression for project opt-in and
+  policy overrides. In addition, a native connector fixture exposed duplicate
+  prompts for the same named `power_in` pin when a richer all-open peer finding
+  already covered it.
+- **Change:** Add an anchored generic peer all-open project-gate fault/control
+  suite covering default OFF, explicit REVIEW, connected control, project
+  BLOCK/OFF, and exact-fingerprint ignore. Suppress a direct named-power-input
+  prompt only when typed all-open or mixed open-outlier peer evidence covers
+  that exact pin; keep it when the peer comparison is ineligible. Register the
+  fault/control cases in the rule catalog and selector architecture. Update
+  native fixture receipt expectations for eight existing unanchored generic
+  power-peer cases, and align the native return-review validator with the
+  report's `mode=review` / `disposition=OPEN` contract.
+- **Interpretation and limits:** Generic all-open similarity is a review clue,
+  not proof of shared intent or required connectivity; the rule stays OFF by
+  default. A peer finding replaces only an overlapping per-pin prompt. An
+  unmatched named power input remains independently reviewable. No check infers
+  PCB copper continuity or off-board wiring.
+- **Verification:** The project-gate suite passed **14 tests** and the
+  suppression regressions passed **3**. Catalog fixture, selector, marker, and
+  architecture checks passed **129**. The rule and `rule_gate_integrity`
+  selector passed **144 tests** with **9,525 deselected** in 406.60 seconds;
+  the standalone native connector acceptance test passed **2 cases** in 375.15
+  seconds across exact KiCad 10.0.0 and 10.0.5 images. Pyright reported **0
+  errors** for changed runtime modules; Ruff, formatting, Rumdl, and
+  `git diff --check` passed. Hosted acceptance remains pending.
+- **Selection:** Use
+  `design_lint_rule(rule_id="connector.generic_peer_pin_all_open")` with
+  `design_lint` and `connector_lint`. Its catalogued native fixture lane uses
+  `KICAD_RUN_NATIVE_CONNECTOR_FIXTURES=1`.
+- **No proprietary sources:** Regressions use tooling-owned synthetic
+  netlists, schematics, and the public template checkout only.
 
 ## Completion and release gate
 
@@ -28341,7 +28401,6 @@ quality, or first-article continuity.
 [lint-466-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-output-splits-across-connector-peers
 [lint-467-rule-guide]: DESIGN_LINT.md#review-unanchored-named-power-inputs-outside-voltage-specific-categories
 [lint-368-roundrect]: ../tests/fixtures/fabrication-copper-review/roundrect-pad/README.md
-[lint-519-hosted-run]: https://github.com/sheepfling/KiCad-Tooling/actions/runs/49630703342
 
 [calcumaker-hardware]: https://github.com/calcumaker/calcumaker/tree/113a283/hardware
 [antmicro-cm4]: https://github.com/antmicro/cm4-baseboard/tree/d248c2921e8e7f4c9b30c96ea5f376d9b2780f1e
@@ -28371,7 +28430,6 @@ quality, or first-article continuity.
 [lint086-cp2102]: https://github.com/MAATHES-THILAK-K/USB_TO_UART-CP2102
 [lint086-fusb302]: https://github.com/bentwire/USB-C-FUSB302-PI/tree/7d95292262b42767bbeefebadb6bafe055923d50
 [lint086-16nx]: https://github.com/16n-faderbank/16nx/tree/ca7de2233011407fdd791839d711547bf41d33d3
-[lint-516-hosted-run]: https://github.com/sheepfling/KiCad-Tooling/actions/runs/49617905284
 [rs485-ti-pin-functions]: https://www.ti.com/lit/ds/symlink/sn65hvd485e.pdf
 [rs485-adi-pin-functions]: https://www.analog.com/media/en/technical-documentation/data-sheets/max1487-max491.pdf
 [happy-bootstrap-commit]: https://github.com/aklofas/kicad-happy/commit/4701c26eba7b9788874a0bf9b45c0a3e81db1628

@@ -14,6 +14,9 @@ from .connector_stateful_contacts import stateful_connector_contact_findings
 from .design_lint_connector_footprint_candidates import (
     connector_footprint_peer_pin_candidates,
 )
+from .design_lint_connector_peer_open_suppressions import (
+    suppress_peer_named_power_input_duplicates,
+)
 from .design_lint_connector_pin_candidates import connector_pin_candidates
 from .design_lint_connectors_supply_domains import (
     mapped_supply_domains_shared_net_candidates,
@@ -32,21 +35,27 @@ def connector_candidates(
     stateful_contact_map: ConnectorStatefulContactMap | None = None,
 ) -> tuple[Candidate, ...]:
     """Collect connector pin findings followed by return-domain review prompts."""
+    pin_candidates = connector_pin_candidates(
+        observed,
+        connector_coverage=connector_coverage,
+        reviewed_connector_references=reviewed_connector_references,
+        power_output_review_enabled=power_output_review_enabled,
+    )
+    footprint_candidates = connector_footprint_peer_pin_candidates(
+        observed,
+        reviewed_connector_references,
+        source_matched_connector_peer_assignment_groups(observed, connector_coverage),
+        connector_coverage,
+    )
+    pin_candidates = suppress_peer_named_power_input_duplicates(
+        pin_candidates,
+        footprint_candidates,
+    )
     return (
-        *connector_pin_candidates(
-            observed,
-            connector_coverage=connector_coverage,
-            reviewed_connector_references=reviewed_connector_references,
-            power_output_review_enabled=power_output_review_enabled,
-        ),
+        *pin_candidates,
         *mapped_supply_domains_shared_net_candidates(observed, connector_coverage),
         *connector_scope_singleton_candidates(observed, connector_coverage),
-        *connector_footprint_peer_pin_candidates(
-            observed,
-            reviewed_connector_references,
-            source_matched_connector_peer_assignment_groups(observed, connector_coverage),
-            connector_coverage,
-        ),
+        *footprint_candidates,
         *return_domain_candidates(
             observed,
             connector_coverage=connector_coverage,
