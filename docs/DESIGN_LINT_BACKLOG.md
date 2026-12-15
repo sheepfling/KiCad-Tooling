@@ -27154,7 +27154,7 @@ acceptance threads while new lint features proceed:
 
 - **Priority and status:** P1 cohort-informed fabrication-configuration check;
   implemented as `pcb.via_annular_width_minimum_underconfigured`; scoped local
-  Docker verification passed, with hosted tag acceptance pending.
+  Docker verification and hosted tag acceptance passed.
 - **Cohort input and disposition:** Cohort DFM checks prompted review of the
   board-wide minimums KiCad exposes. The existing checks cover plated-hole and
   microvia drill settings, but not `min_via_annular_width`. This adds no cohort
@@ -27199,9 +27199,12 @@ acceptance threads while new lint features proceed:
   lint-gate scope, release scope, and the new architecture checks passed 410
   tests. The exact annotated-tag selection, run with the pinned public template
   checkout, passed 88 tests. Ruff, Rumdl, and `mdrepo check .` passed.
-  Pyright remains unverified:
-  the offline container has no Node.js, and the host interpreter lacks the
-  project's installed dependencies. Hosted CI must supply that result.
+  Local Pyright was unavailable because the offline container has no Node.js
+  and the host interpreter lacks the project's installed dependencies. Hosted
+  prerelease run 49528328827 passed the focused pytest, Pyright, Ruff, Rumdl,
+  `mdrepo`, Windows type checks, wheel/sdist build and install, and external
+  project integration/playtest stages. The package and preview jobs were
+  skipped by the prerelease workflow.
 
 ## Completion and release gate
 
