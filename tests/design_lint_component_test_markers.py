@@ -23,6 +23,7 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_component_power_input_native_fixture_lane.py",
         "tests/test_component_unconnected_pin_candidate_evidence.py",
         "tests/test_component_peer_pin_all_open.py",
+        "tests/test_lint_tag_selection_component_generic_peer_all_open.py",
         "tests/test_verify_component_generic_peer_pin_all_open.py",
         "tests/test_design_lint_architecture_component_generic_peer_all_open_selectors.py",
         "tests/test_component_peer_pin_mixed_open.py",

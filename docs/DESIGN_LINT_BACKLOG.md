@@ -28442,10 +28442,13 @@ acceptance threads while new lint features proceed:
   integrity slice passed **20 tests**. The Docker native fixture passed on
   exact KiCad 10.0.0 and 10.0.5. After isolating the unrelated schematic scans,
   both generic all-open and mixed-open CLI/MCP parity regressions passed. The
-  broad rule plus `rule_gate_integrity` selector passed **130 tests** with
+  broad rule plus `rule_gate_integrity` selector passed **131 tests** with
   **9,573 deselected**, including the exact-version native fixture. Ruff,
-  formatting, and `git diff --check` passed. Hosted tagged acceptance is
-  pending.
+  formatting, and `git diff --check` passed. Hosted run **#1866** on
+  `v0.5.3rc1390` failed the module-size architecture check because adding the
+  fixture-switch case grew the shared tag-selection catalog to 502 lines. Move
+  that case into its own 49-line component rule test; the shared catalog is
+  back to 498 lines. Corrected hosted acceptance on `v0.5.3rc1391` is pending.
 - **Selection:** Use
   `design_lint_rule(rule_id="component.generic_peer_pin_all_open")` with
   `design_lint` and `component_lint`; its native fixture is
