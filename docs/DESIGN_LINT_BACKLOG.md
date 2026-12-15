@@ -27012,6 +27012,10 @@ acceptance threads while new lint features proceed:
   parity, catalog, pytest marker, and architecture selection passed **46 tests**.
   The exact digest-pinned Docker fault/control lane passed **2 tests** on KiCad
   10.0.0 and 10.0.5. No product or proprietary project source was used.
+- **Hosted acceptance (2026-12-14):** Passed on `v0.5.3rc1360` in GitHub
+  Actions run `49457230288`. Tag-scope resolution, the scoped lint gate, and
+  installed-wheel acceptance against a separate public project checkout passed;
+  package and preview jobs were skipped under prerelease policy.
 - **Incremental value:** This is project-gate/report-retention evidence for an
   existing heuristic, not an additional detector. It proves the configured
   review remains visible while undeclared connector requirements continue to
