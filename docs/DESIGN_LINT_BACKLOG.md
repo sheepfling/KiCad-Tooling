@@ -27066,7 +27066,9 @@ acceptance threads while new lint features proceed:
   Host and Windows-targeted strict Pyright reported zero diagnostics. Ruff,
   formatting, changed-document Rumdl, repository mdrepo, tag-scope preflight,
   and `git diff --check` passed. Full packaged rule-scoped acceptance and
-  hosted tagged acceptance remain pending.
+  hosted tagged acceptance remain pending. The first hosted attempt found five
+  MD060 alignment diagnostics in the synthetic fixture README; the table was
+  formatted, and full-repository Rumdl subsequently passed on all 348 files.
 - **No proprietary sources:** All fixture boards and settings are synthetic
   and tooling-owned; no product project source or customer fixture is used.
 
