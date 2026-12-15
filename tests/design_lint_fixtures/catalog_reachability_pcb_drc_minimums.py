@@ -22,6 +22,12 @@ from kicad_tooling.hwrepo.pcb_copper_hole_clearance_minimum_review import (
 )
 from kicad_tooling.hwrepo.pcb_drill_minimum_models import PcbDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_drill_minimum_review import plated_hole_drill_minimum_candidates
+from kicad_tooling.hwrepo.pcb_hole_to_hole_clearance_minimum_models import (
+    PcbHoleToHoleClearanceMinimumMap,
+)
+from kicad_tooling.hwrepo.pcb_hole_to_hole_clearance_minimum_review import (
+    hole_to_hole_clearance_minimum_candidates,
+)
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
 from kicad_tooling.hwrepo.pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from kicad_tooling.hwrepo.pcb_silkscreen_text_height_minimum_models import (
@@ -90,6 +96,15 @@ def pcb_drc_minimum_rule_ids() -> set[str]:
             ),
             "pcb_copper_hole_clearance_minimum_map",
             copper_hole_clearance_minimum_candidates,
+        ),
+        (
+            "pcb-hole-to-hole-clearance-minimum",
+            PcbHoleToHoleClearanceMinimumMap(
+                basis="Synthetic reviewed hole-to-hole fabrication capability",
+                minimum_hole_to_hole_clearance_nm=400_000,
+            ),
+            "pcb_hole_to_hole_clearance_minimum_map",
+            hole_to_hole_clearance_minimum_candidates,
         ),
         (
             "pcb-drill-minimum",

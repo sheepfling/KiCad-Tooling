@@ -76,6 +76,9 @@ from .pcb_dru_rule_review import (
     ignored_custom_drc_rule_candidates,
     text_variable_custom_drc_rule_candidates,
 )
+from .pcb_hole_to_hole_clearance_minimum_review import (
+    hole_to_hole_clearance_minimum_candidates,
+)
 from .pcb_mechanical_edge_clearance import mechanical_edge_rule_coverage_candidates
 from .pcb_microvia_drill_minimum_review import microvia_drill_minimum_candidates
 from .pcb_silkscreen_text_height_minimum_review import (
@@ -183,6 +186,7 @@ def inspect_design_lint_request(
             *clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_edge_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *copper_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
+            *hole_to_hole_clearance_minimum_candidates(root, config, policy, coach.source_hashes),
             *solder_mask_web_minimum_candidates(root, config, policy, coach.source_hashes),
             *silkscreen_text_height_minimum_candidates(root, config, policy, coach.source_hashes),
             *silkscreen_text_thickness_minimum_candidates(

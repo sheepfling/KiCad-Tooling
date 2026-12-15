@@ -24,6 +24,7 @@ from .pcb_copper_hole_clearance_minimum_models import PcbCopperHoleClearanceMini
 from .pcb_decoupling_models import PcbDecouplingMap
 from .pcb_drc_models import PcbDifferentialPairRuleMap, PcbSignalPathRuleMap
 from .pcb_drill_minimum_models import PcbDrillMinimumMap
+from .pcb_hole_to_hole_clearance_minimum_models import PcbHoleToHoleClearanceMinimumMap
 from .pcb_keepout_models import PcbKeepoutMap
 from .pcb_mechanical_edge_models import PcbMechanicalEdgeClearanceMap
 from .pcb_microvia_drill_minimum_models import PcbMicroviaDrillMinimumMap
@@ -84,6 +85,7 @@ class DesignLintPolicy(StrictModel):
     pcb_clearance_minimum_map: PcbClearanceMinimumMap | None = None
     pcb_copper_edge_clearance_minimum_map: PcbCopperEdgeClearanceMinimumMap | None = None
     pcb_copper_hole_clearance_minimum_map: PcbCopperHoleClearanceMinimumMap | None = None
+    pcb_hole_to_hole_clearance_minimum_map: PcbHoleToHoleClearanceMinimumMap | None = None
     pcb_solder_mask_web_minimum_map: PcbSolderMaskWebMinimumMap | None = None
     pcb_silkscreen_text_height_minimum_map: PcbSilkscreenTextHeightMinimumMap | None = None
     pcb_silkscreen_text_thickness_minimum_map: PcbSilkscreenTextThicknessMinimumMap | None = None

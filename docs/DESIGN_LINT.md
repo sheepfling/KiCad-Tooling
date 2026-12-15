@@ -976,7 +976,7 @@ The read-only MCP tool `list_design_lint_rules` returns the same typed catalog.
 Use this view before adding project overrides; `review`, `block`, and `off`
 are explicit project decisions, and the rule metadata states what each check
 can and cannot establish.
-The catalog currently contains 333 active rules.
+The catalog currently contains 334 active rules.
 
 ### Review separate return domains across different connector interfaces
 
@@ -5935,6 +5935,61 @@ The exact-native lane adds
 `tests/test_pcb_copper_hole_clearance_minimum_native.py`, the `native_kicad`
 and `slow` markers, and
 `KICAD_RUN_NATIVE_PCB_COPPER_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
+
+## Review an underconfigured project-authored hole-to-hole minimum
+
+`pcb.hole_to_hole_clearance_minimum_underconfigured` applies when an
+authoritative PCB project declares
+`design_lint.pcb_hole_to_hole_clearance_minimum_map`. The map records an
+independently reviewed minimum spacing between mechanically drilled holes in
+integer nanometers and its source basis. The lint compares it with the exact
+source-hashed `.kicad_pro` setting at
+`board.design_settings.rules.min_hole_to_hole`. An absent setting produces a
+`REVIEW`; tooling does not infer a KiCad default. A lower configured value also
+produces one `REVIEW`, while an equal or stricter value is quiet. Projects can
+use the existing `block`, `off`, or exact-fingerprint ignore policy.
+The full design-lint scan currently requires the shared DRC-exclusion reader's
+supported `design_settings.meta.version` 2; unsupported metadata versions stop
+inspection before this rule runs, even when the exclusions list is empty.
+
+For example, a project manifest may carry:
+
+```json
+{
+  "design_lint": {
+    "pcb_hole_to_hole_clearance_minimum_map": {
+      "schema_version": "1",
+      "basis": "Approved fabrication capability record",
+      "minimum_hole_to_hole_clearance_nm": 400000
+    }
+  }
+}
+```
+
+The native regression uses two tooling-owned non-plated round holes with
+0.8 mm drills and 1.1 mm center spacing. KiCad 10.0.0 and 10.0.5 report
+`hole_to_hole` with a 0.4 mm floor and accept the exact 0.3 mm boundary and a
+weaker 0.2 mm setting. The rule compares the project-wide minimum only. It
+does not inspect every hole pair, infer a fabrication capability, resolve
+custom-rule exceptions, run DRC, verify DRC severity, or establish fabricated
+spacing. KiCad's mechanical hole check scope is described in the
+[KiCad 10 PCB Editor reference](https://docs.kicad.org/10.0/en/pcbnew/pcbnew.html#drc-configuration).
+The test inputs are documented in
+[`tests/fixtures/design_lint/pcb-hole-to-hole-clearance-minimum/`](../tests/fixtures/design_lint/pcb-hole-to-hole-clearance-minimum/README.md).
+
+Select the focused rule and CLI/MCP parity tests with:
+
+```sh
+python -I -m pytest -q \
+  tests/test_pcb_hole_to_hole_clearance_minimum.py \
+  tests/test_design_lint_mcp_parity_pcb_hole_to_hole_clearance_minimum.py \
+  -m 'design_lint and pcb_lint and design_lint_rule(rule_id="pcb.hole_to_hole_clearance_minimum_underconfigured")'
+```
+
+The exact-native lane adds
+`tests/test_pcb_hole_to_hole_clearance_minimum_native.py`, the `native_kicad`
+and `slow` markers, and
+`KICAD_RUN_NATIVE_PCB_HOLE_TO_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
 
 ## Review an underconfigured project-authored solder-mask web minimum
 

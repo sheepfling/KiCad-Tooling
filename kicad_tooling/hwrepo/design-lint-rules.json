@@ -13763,7 +13763,7 @@
       "evidence_adapter": "Project-authored PcbMicroviaDrillMinimumMap and the exact source-hashed KiCad 10.0 .kicad_pro rules.min_microvia_drill value, represented in integer nanometers",
       "predicate": "When a PCB project has an explicit PcbMicroviaDrillMinimumMap, compare its minimum_microvia_drill_nm with KiCad's explicitly configured board/design_settings/rules/min_microvia_drill. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter native minima are quiet. No map means the rule is not applicable.",
       "supported_kicad_versions": [
-        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+        "KiCad 10.0.0 and 10.0.5 .kicad_pro setting semantics with shared design_settings metadata version 2, each exercised with digest-pinned native DRC fixtures"
       ],
       "limitations": [
         "The project-authored minimum is required; the rule does not guess fabricator capabilities or use generic laser-drill limits.",
@@ -14041,6 +14041,57 @@
         "kicad_tooling/hwrepo/pcb_copper_hole_clearance_minimum_models.py#PcbCopperHoleClearanceMinimumMap",
         "kicad_tooling/hwrepo/pcb_copper_hole_clearance_minimum_review.py#copper_hole_clearance_minimum_candidates",
         "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_copper_hole_clearance_nm",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
+        "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
+        "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"
+      ]
+    },
+    {
+      "rule_id": "pcb.hole_to_hole_clearance_minimum_underconfigured",
+      "title": "Project-authored hole-to-hole minimum below KiCad DRC setting needs review",
+      "theme": "pcb",
+      "implementation_owner": "kicad_tooling/hwrepo/pcb_hole_to_hole_clearance_minimum_review.py#hole_to_hole_clearance_minimum_candidates",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "metamorphic_status": "covered",
+      "evidence_adapter": "Project-authored PcbHoleToHoleClearanceMinimumMap and exact source-hashed KiCad 10.0 .kicad_pro rules.min_hole_to_hole value, represented in integer nanometers",
+      "predicate": "When an authoritative PCB project has an explicit PcbHoleToHoleClearanceMinimumMap, compare its minimum_hole_to_hole_clearance_nm with the explicitly configured board/design_settings/rules/min_hole_to_hole value. Emit one REVIEW candidate when the setting is absent or below the project-authored minimum; equal or stricter configured minima are quiet. No KiCad default is assumed. No map means the rule is not applicable.",
+      "supported_kicad_versions": [
+        "KiCad 10.0.0 and 10.0.5 project JSON setting semantics, each exercised with digest-pinned native DRC fixtures"
+      ],
+      "limitations": [
+        "The project-authored minimum is required; the rule does not infer a universal hole-to-hole clearance or select a limit from hole type, net name, voltage, or manufacturer capability.",
+        "KiCad's effective value when min_hole_to_hole is absent is not inferred or audited; absence remains an explicit REVIEW candidate.",
+        "The full design-lint scan also requires the shared DRC-exclusion reader's supported design_settings metadata version 2. Unsupported metadata versions stop inspection before this predicate runs, even when no exclusions are present.",
+        "KiCad's hole_to_hole check covers mechanically drilled holes by drill-diameter spacing and excludes laser-drilled microvias and milled oval holes; this rule compares only the project-wide minimum setting.",
+        "The rule does not inspect every hole pair, custom-rule exception, board geometry, DRC severity, or fabricated spacing. Native DRC and the separate severity review remain necessary.",
+        "The review reports a configuration mismatch or missing explicit setting, not an observed board defect or fabrication rejection."
+      ],
+      "fault_fixtures": [
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_underconfigured_minimum_is_bound_to_authored_requirement",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_missing_setting_is_reviewed_without_assuming_default",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_stale_project_settings_are_rejected",
+        "tests.test_design_lint_mcp_parity_pcb_hole_to_hole_clearance_minimum.test_authored_hole_to_hole_minimum_matches_cli_and_mcp",
+        "tests.test_pcb_hole_to_hole_clearance_minimum_native.test_native_drc_enforces_hole_to_hole_floor_and_exact_boundary"
+      ],
+      "valid_control_fixtures": [
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_matching_or_stricter_minimum_is_quiet",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_missing_requirement_is_not_applicable",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_unreviewed_native_versions_are_out_of_scope",
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_non_pcb_project_is_out_of_scope",
+        "tests.test_pcb_hole_to_hole_clearance_minimum_native.test_native_drc_enforces_hole_to_hole_floor_and_exact_boundary"
+      ],
+      "metamorphic_fixtures": [
+        "tests.test_pcb_hole_to_hole_clearance_minimum.test_json_key_order_preserves_review_semantics"
+      ],
+      "required_native_fixtures": [
+        "KICAD_RUN_NATIVE_PCB_HOLE_TO_HOLE_CLEARANCE_MINIMUM_FIXTURES"
+      ],
+      "implementation_refs": [
+        "kicad_tooling/hwrepo/pcb_hole_to_hole_clearance_minimum_models.py#PcbHoleToHoleClearanceMinimumMap",
+        "kicad_tooling/hwrepo/pcb_hole_to_hole_clearance_minimum_review.py#hole_to_hole_clearance_minimum_candidates",
+        "kicad_tooling/hwrepo/pcb_drc_project_settings.py#configured_minimum_hole_to_hole_clearance_nm",
         "kicad_tooling/hwrepo/pcb_drc_project_settings.py#source_bound_pcb_drc_project_settings",
         "kicad_tooling/hwrepo/design_lint_project_inspection.py#inspect_design_lint_summary",
         "kicad_tooling/hwrepo/design_lint_evaluation_candidates.py#scan_evaluation_candidates"

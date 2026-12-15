@@ -410,10 +410,10 @@ intended requirement.
 
 ## Existing baseline
 
-The following 333 rules are implemented with synthetic regression coverage.
+The following 334 rules are implemented with synthetic regression coverage.
 Their actual recognition limits are documented in
 [DESIGN_LINT.md](DESIGN_LINT.md):
-The catalog currently contains 333 active rules.
+The catalog currently contains 334 active rules.
 
 The mapped-topology execution receipt now has a focused model owner; internal
 coverage, evaluation, and report code import it directly while the shared model
@@ -27680,6 +27680,56 @@ acceptance threads while new lint features proceed:
   packaging checks, installed-origin/version checks, and external-template and
   adapted-project verification passed. Package and preview jobs were skipped
   by prerelease policy.
+
+## LINT-514 — Compare authored hole-to-hole minimum with KiCad settings
+
+- **Priority and status:** P1 fabrication-configuration check, implemented as
+  `pcb.hole_to_hole_clearance_minimum_underconfigured`. It is opt-in,
+  source-bound, defaults to `REVIEW`, and never infers a universal minimum.
+- **Coverage gap:** Existing rules compare copper-to-copper and copper-to-hole
+  minima, but do not check KiCad's separate board-level minimum hole-to-hole
+  distance against a project-authored fabrication capability.
+- **Predicate and policy:** An authoritative PCB may declare
+  `design_lint.pcb_hole_to_hole_clearance_minimum_map.minimum_hole_to_hole_clearance_nm`
+  with its basis. Compare it with the source-hashed `.kicad_pro`
+  `board.design_settings.rules.min_hole_to_hole`. A missing explicit setting
+  or configured value below the authored minimum yields one source-bound
+  `REVIEW`; equal or stricter values are quiet. No KiCad default is assumed.
+  Existing block/off/exact-ignore controls apply.
+- **Exact-native evidence:** A tooling-owned synthetic board contains two
+  non-plated round mounting holes, each with a 0.8 mm drill and 1.1 mm center
+  spacing, for a 0.3 mm gap. Digest-pinned KiCad 10.0.0 and 10.0.5 report
+  `hole_to_hole` with a 0.4 mm configured floor and accept the exact 0.3 mm
+  boundary and the weaker 0.2 mm setting. Other DRC findings do not satisfy
+  this assertion.
+- **Limits:** The lint compares the exact board-wide project setting; it does
+  not infer a fabrication capability, inspect every hole pair, account for
+  custom-rule exceptions, run DRC, verify severity, or establish fabricated
+  spacing. The supported native versions are exact and limited to KiCad 10.0.0
+  and 10.0.5 with shared `design_settings.meta.version` 2. The broader design-
+  lint scan stops on unsupported DRC-exclusion metadata before this predicate
+  runs, even when no exclusions are present. KiCad's absent hole minimum is not
+  assigned an inferred default.
+- **Selection:** Use
+  `tests/test_pcb_hole_to_hole_clearance_minimum.py` and
+  `tests/test_design_lint_mcp_parity_pcb_hole_to_hole_clearance_minimum.py`
+  with `design_lint`, `pcb_lint`, and
+  `design_lint_rule(rule_id="pcb.hole_to_hole_clearance_minimum_underconfigured")`.
+  The native lane is
+  `tests/test_pcb_hole_to_hole_clearance_minimum_native.py`, selected with
+  `native_kicad`, `slow`, and
+  `KICAD_RUN_NATIVE_PCB_HOLE_TO_HOLE_CLEARANCE_MINIMUM_FIXTURES=1`.
+- **No proprietary sources:** The board and project settings are minimal,
+  tooling-owned synthetic fixtures.
+- **Local validation (2026-12-15):** The focused rule gate passed **21 tests**
+  across the synthetic predicate, CLI/MCP parity, architecture, tag selection,
+  and digest-pinned KiCad 10.0.0/10.0.5 DRC fixtures. The annotated-rule scope
+  plus catalog integrity passed **94 tests** with 9,434 unrelated tests
+  deselected; synthetic fixture reachability covered all **334 active rules**.
+  Package CI regressions passed **83 tests**. Targeted Pyright 1.1.411 passed
+  for Linux and Windows with zero diagnostics; Ruff check/format, Rumdl,
+  `mdrepo`, and `git diff --check` passed.
+- **Hosted acceptance:** Pending annotated rule tag.
 
 ## Completion and release gate
 
