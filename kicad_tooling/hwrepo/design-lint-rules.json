@@ -2,6 +2,27 @@
   "schema_version": "3",
   "rules": [
     {
+      "rule_id": "connector.board_side_endpoint_missing",
+      "title": "Mapped connector supply or return lacks a fitted board-side endpoint",
+      "status": "active",
+      "maturity": "synthetic_validated",
+      "default_mode": "review",
+      "theme": "connectors",
+      "evidence_adapter": "Native KiCad XML netlist and source-matched project connector interface coverage",
+      "predicate": "A fitted source-matched mapped supply or return contact has one assigned native net with no fitted non-connector, non-power-symbol pin on that net. Unknown peer identity or ambiguous peer assignment suppresses the prompt.",
+      "supported_kicad_versions": ["10.0.0", "10.0.5"],
+      "limitations": [
+        "External wiring, connector-only distribution and intentional isolation can be valid. A board-side endpoint does not prove correct voltage, current, copper or physical continuity.",
+        "Only current complete project interface maps classify contacts. DNP peers and KiCad power symbols do not count as fitted board endpoints."
+      ],
+      "fault_fixtures": ["tests.test_connector_board_side_contacts.test_connector_only_net_requests_review"],
+      "valid_control_fixtures": ["tests.test_connector_board_side_contacts.test_fitted_board_endpoint_clears_review"],
+      "metamorphic_status": "covered",
+      "metamorphic_fixtures": ["tests.test_connector_board_side_contacts.test_order_and_net_names_do_not_change_detection"],
+      "implementation_refs": ["kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"],
+      "implementation_owner": "kicad_tooling/hwrepo/connector_board_side_contacts.py#_unbacked_contacts"
+    },
+    {
       "rule_id": "connector.repeated_pin_function",
       "title": "Repeated connector pin functions differ",
       "status": "active",

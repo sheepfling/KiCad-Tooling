@@ -10518,3 +10518,12 @@ the mapped result; it does not establish oscillator startup or layout.
 [crystal-native]: ../tests/fixtures/design_lint/crystal-network-native/README.md
 
 [rc-capacitor-functions-fixture]: ../tests/fixtures/design_lint/rc-capacitor-functions-native/README.md
+
+## Review connector contacts without a board-side endpoint
+
+`connector.board_side_endpoint_missing` reviews source-matched mapped supply
+and return contacts whose native net has no known fitted non-connector endpoint.
+Power symbols and DNP components do not count. Unknown or ambiguous peer
+metadata suppresses the prompt. Connector-only distribution and off-board
+connections can be intentional. The rule defaults to REVIEW and cannot prove
+voltage, copper continuity, or required electrical intent.

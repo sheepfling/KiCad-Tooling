@@ -29306,6 +29306,14 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-709 — Review mapped connector contacts without board endpoints
+
+A source-matched supply or return contact on a net with no known fitted
+non-connector endpoint prompts review. Power symbols and DNP peers do not
+count. Synthetic controls cover intentional external distribution, fitted
+loads, unknown evidence, and ordering. The result does not establish intent
+or copper continuity.
+
 ## LINT-708 — Reconcile mapped I2C address finding evidence
 
 Report reload recomputes mapped address mismatches and collision groups from

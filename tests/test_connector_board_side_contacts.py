@@ -1,0 +1,97 @@
+"""Synthetic mapped connector supply/return contacts without a board endpoint."""
+
+import pytest
+
+from kicad_tooling.hwrepo.connector_board_side_contacts import connector_board_side_candidates
+from kicad_tooling.hwrepo.design_lint import evaluate
+from kicad_tooling.hwrepo.models import ContractCoachReport, DesignLintPolicy
+from tests.design_lint_fixtures.connector_return_distribution import (
+    connector_coverage,
+    observed_link,
+)
+
+pytestmark = [
+    pytest.mark.design_lint,
+    pytest.mark.connector_lint,
+    pytest.mark.design_lint_rule(rule_id="connector.board_side_endpoint_missing"),
+]
+
+
+def _source(*, board: bool = False, dnp: bool = False, power_symbol: bool = False, net="VCC"):
+    roles = ("signal", "supply", "return")
+    observed = observed_link(roles)
+    nets = {"SIGNAL": ("J1.1",), net: ("J1.2",), "GND": ("J1.3",)}
+    symbols = dict(observed.component_symbols)
+    inventory = dict(observed.component_pin_numbers)
+    if board or dnp or power_symbol:
+        nets[net] = ("J1.2", "U1.1")
+        symbols["U1"] = "power:VCC" if power_symbol else "Synthetic:Load"
+        inventory["U1"] = ("1",)
+    observed = observed.model_copy(
+        update={
+            "nets": nets,
+            "component_symbols": symbols,
+            "component_pin_numbers": inventory,
+            "dnp_components": ("U1",) if dnp else (),
+        }
+    )
+    return observed, connector_coverage(roles, observed=observed)
+
+
+def _findings(**kwargs):
+    observed, coverage = _source(**kwargs)
+    return connector_board_side_candidates(observed, coverage)
+
+
+def test_connector_only_net_requests_review() -> None:
+    found = _findings()
+    assert {item.evidence["contact"] for item in found} == {("J1.2",), ("J1.3",)}
+    observed, coverage = _source()
+    result = evaluate(
+        "synthetic",
+        ContractCoachReport(
+            status="READY_FOR_REVIEW",
+            project_id="synthetic",
+            observed=observed,
+            netlist_sha256="a" * 64,
+        ),
+        DesignLintPolicy(),
+        connector_coverage=coverage,
+    )
+    assert result.status == "REVIEW"
+    assert any(item.rule_id == "connector.board_side_endpoint_missing" for item in result.findings)
+
+
+def test_fitted_board_endpoint_clears_review() -> None:
+    assert tuple(item.evidence["contact"] for item in _findings(board=True)) == (("J1.3",),)
+
+
+@pytest.mark.parametrize("variant", ("dnp", "power_symbol"))
+def test_nonphysical_peers_do_not_clear_review(variant: str) -> None:
+    found = _findings(**{variant: True})
+    assert ("J1.2",) in {item.evidence["contact"] for item in found}
+
+
+def test_order_and_net_names_do_not_change_detection() -> None:
+    observed, coverage = _source(net="RAIL")
+    reverse = observed.model_copy(update={"nets": dict(reversed(tuple(observed.nets.items())))})
+    original = connector_board_side_candidates(observed, coverage)
+    reordered = connector_board_side_candidates(reverse, coverage)
+    assert original == reordered
+    assert {item.evidence["contact"] for item in original} == {
+        item.evidence["contact"] for item in _findings()
+    }
+
+
+def test_unknown_peer_and_stale_mapping_do_not_infer_missing_endpoint() -> None:
+    observed, coverage = _source(board=True)
+    unknown = observed.model_copy(
+        update={
+            "component_symbols": {"J1": observed.component_symbols["J1"]},
+        }
+    )
+    assert ("J1.2",) not in {
+        item.evidence["contact"] for item in connector_board_side_candidates(unknown, coverage)
+    }
+    stale = observed.model_copy(update={"nets": {"OTHER": ("J1.2",)}})
+    assert connector_board_side_candidates(stale, coverage) == ()

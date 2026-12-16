@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .connector_board_side_contacts import connector_board_side_candidates
 from .connector_coverage import source_matched_connector_peer_assignment_groups
 from .connector_coverage_models import ConnectorCoverageReport
 from .connector_mapped_return_domains_shared import shared_return_domain_candidates
@@ -54,6 +55,7 @@ def connector_candidates(
     )
     return (
         *pin_candidates,
+        *connector_board_side_candidates(observed, connector_coverage),
         *mapped_supply_domains_shared_net_candidates(observed, connector_coverage),
         *shared_return_domain_candidates(observed, connector_coverage),
         *connector_scope_singleton_candidates(observed, connector_coverage),
