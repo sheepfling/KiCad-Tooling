@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
+from itertools import product
 
 
 def feedback_exact_voltage_range(
@@ -13,6 +14,8 @@ def feedback_exact_voltage_range(
     lower_ohms: float,
     upper_percent: float = 0,
     lower_percent: float = 0,
+    current_minimum_a: float = 0,
+    current_maximum_a: float = 0,
 ) -> tuple[Fraction, Fraction]:
     """Compute exact bounds from authored decimal values."""
     values = (reference_minimum_v, reference_maximum_v, upper_ohms, lower_ohms)
@@ -22,13 +25,23 @@ def feedback_exact_voltage_range(
         0 <= upper_percent < 100 and 0 <= lower_percent < 100
     ):
         raise ValueError("Invalid feedback reference range or resistor tolerance")
+    if (
+        not math.isfinite(current_minimum_a)
+        or not math.isfinite(current_maximum_a)
+        or current_minimum_a > current_maximum_a
+    ):
+        raise ValueError("Invalid signed feedback input current range")
     low, high, upper, lower, ut, lt = (
         Fraction(str(value)) for value in (*values, upper_percent, lower_percent)
     )
-    return (
-        low * (1 + upper * (1 - ut / 100) / (lower * (1 + lt / 100))),
-        high * (1 + upper * (1 + ut / 100) / (lower * (1 - lt / 100))),
-    )
+    currents = (Fraction(str(current_minimum_a)), Fraction(str(current_maximum_a)))
+    upper_bounds = (upper * (1 - ut / 100), upper * (1 + ut / 100))
+    lower_bounds = (lower * (1 - lt / 100), lower * (1 + lt / 100))
+    corners = [
+        ref * (1 + top / bottom) + current * top
+        for ref, top, bottom, current in product((low, high), upper_bounds, lower_bounds, currents)
+    ]
+    return min(corners), max(corners)
 
 
 def divider_tap_fraction(top_resistance_ohms: float, bottom_resistance_ohms: float) -> float:

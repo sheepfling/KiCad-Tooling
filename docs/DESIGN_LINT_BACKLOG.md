@@ -28805,6 +28805,19 @@ acceptance threads while new lint features proceed:
   Evidence artifact: `tooling-lint-gate-49732202338-1`. Package and preview jobs were
   skipped under prerelease policy.
 
+## LINT-580 — Bound signed regulator feedback input current
+
+- **Change:** Allow a project to supply signed FB input-current bounds and a
+  source basis. Evaluate independent current, reference voltage and resistor
+  tolerance corners using exact decimal arithmetic. Positive current flows into
+  the FB pin. An omitted bound retains the zero-current assumption.
+- **Verification:** Synthetic signed-current, zero-current, invalid-bound and
+  nonpositive-output controls cover the calculation and evidence. Both project
+  gates retain the source basis. The pinned native fixture lane exercises the
+  mapped current and tolerance together on KiCad 10.0.0 and 10.0.5.
+- **Limits:** The project supplies the limits and operating conditions; the
+  check does not establish loop stability or actual device behavior.
+
 ## LINT-572 — Compare rating utilization at decimal boundaries
 
 - **Change:** Voltage and power rating contracts compare authored decimal

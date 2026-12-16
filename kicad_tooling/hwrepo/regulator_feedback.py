@@ -198,6 +198,7 @@ def _entry(
     calculated_minimum: float | None = None
     calculated_maximum: float | None = None
     calculation_valid = True
+    current = requirement.feedback_input_current
     if identity_valid and pins_valid and nets_valid and values_valid and len(nominal_values) == 2:
         try:
             upper = nominal_values[requirement.upper_resistor.reference]
@@ -211,12 +212,19 @@ def _entry(
                 lower,
                 upper_tolerance or 0,
                 lower_tolerance or 0,
+                current.minimum_a if current else 0,
+                current.maximum_a if current else 0,
             )
             minimum, maximum = float(exact_minimum), float(exact_maximum)
         except (OverflowError, ValueError):
             calculation_valid = False
         else:
-            if not math.isfinite(minimum) or not math.isfinite(maximum):
+            if (
+                not math.isfinite(minimum)
+                or not math.isfinite(maximum)
+                or minimum <= 0
+                or maximum <= 0
+            ):
                 calculation_valid = False
             else:
                 calculated_minimum = minimum
@@ -225,14 +233,14 @@ def _entry(
                     str(requirement.minimum_target_output_voltage_v)
                 ) or exact_maximum > Fraction(str(requirement.maximum_target_output_voltage_v)):
                     issues.append(
-                        f"Calculated nominal output range {calculated_minimum:g}–"
+                        f"Calculated output range {calculated_minimum:g}–"
                         f"{calculated_maximum:g} V is outside authored target "
                         f"{requirement.minimum_target_output_voltage_v:g}–"
                         f"{requirement.maximum_target_output_voltage_v:g} V"
                     )
         if not calculation_valid:
             issues.append(
-                "Calculated nominal output range exceeds the supported finite numeric range"
+                "Calculated output range is nonpositive or exceeds the supported finite numeric range"
             )
 
     value_out_of_range = any("authored nominal range" in issue for issue in issues)
@@ -257,6 +265,8 @@ def _entry(
         output_net=requirement.output_net,
         reference_net=requirement.reference_net,
         feedback_net=feedback_net,
+        formula=("Vref*(1+Rupper/Rlower)+I_FB*Rupper" if current else "Vref*(1+Rupper/Rlower)"),
+        feedback_input_current=current,
         feedback_reference_minimum_v=requirement.minimum_feedback_reference_voltage_v,
         feedback_reference_maximum_v=requirement.maximum_feedback_reference_voltage_v,
         target_output_minimum_v=requirement.minimum_target_output_voltage_v,

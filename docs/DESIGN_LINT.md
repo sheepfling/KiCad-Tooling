@@ -4178,9 +4178,14 @@ is incomplete and the report omits the calculated interval.
 For a worst-case resistor interval, set `tolerance_percent` and
 `tolerance_basis` on both mapped resistors. The calculation uses independent
 upper/lower resistor extremes and reports the authored tolerance bases.
-Omitting both retains the nominal calculation.
+Omitting both retains the nominal calculation. Optionally supply
+`feedback_input_current` with `minimum_a`, `maximum_a`, and `basis` to bound
+signed current flowing into the FB pin. Positive current increases the required
+output. The calculation adds `I_FB*Rupper` and evaluates independent voltage,
+resistance and current corners. Without this field the calculation assumes zero
+FB input current. Use reviewed limits for the relevant operating conditions.
 
-This static check does not derive resistor tolerance or model FB bias current, loop
+This static check does not derive resistor tolerance or FB current limits, loop
 stability, compensation, startup, load response, device ratings, copper
 continuity, or feedback routing. Compensation capacitors do not affect the
 nominal DC equation and are not evaluated. Existing power-connectivity checks

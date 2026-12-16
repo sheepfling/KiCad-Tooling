@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .model_primitives import (
     Digest,
     ElectricalPositive,
+    FiniteMeasure,
     Identifier,
     NetName,
     NonEmptyText,
@@ -17,6 +18,20 @@ from .model_primitives import (
     ResistorReference,
     StrictModel,
 )
+
+
+class FeedbackInputCurrentBounds(StrictModel):
+    """Signed current into the FB pin, bounded by a reviewed source."""
+
+    minimum_a: FiniteMeasure
+    maximum_a: FiniteMeasure
+    basis: NonEmptyText
+
+    @model_validator(mode="after")
+    def ordered(self) -> FeedbackInputCurrentBounds:
+        if self.minimum_a > self.maximum_a:
+            raise ValueError("Feedback input current range is reversed")
+        return self
 
 
 class RegulatorFeedbackCoverageEntry(StrictModel):
@@ -28,7 +43,10 @@ class RegulatorFeedbackCoverageEntry(StrictModel):
     output_net: NetName
     reference_net: NetName
     feedback_net: NetName | None = None
-    formula: Literal["Vref*(1+Rupper/Rlower)"] = "Vref*(1+Rupper/Rlower)"
+    formula: Literal["Vref*(1+Rupper/Rlower)", "Vref*(1+Rupper/Rlower)+I_FB*Rupper"] = (
+        "Vref*(1+Rupper/Rlower)"
+    )
+    feedback_input_current: FeedbackInputCurrentBounds | None = None
     feedback_reference_minimum_v: ElectricalPositive
     feedback_reference_maximum_v: ElectricalPositive
     target_output_minimum_v: ElectricalPositive
@@ -51,8 +69,8 @@ class RegulatorFeedbackCoverageReport(StrictModel):
     status: Literal["NOT_REQUESTED", "COMPLETE", "INCOMPLETE", "BLOCKED"] = "NOT_REQUESTED"
     scope: NonEmptyText = (
         "Only explicitly mapped conventional two-resistor adjustable feedback dividers are "
-        "checked. The nominal DC estimate does not establish stability, compensation, startup, "
-        "load response, resistor tolerance, IC ratings, or PCB feedback routing."
+        "checked. The DC estimate uses authored bounds where supplied and does not establish "
+        "stability, compensation, startup, load response, IC ratings, or PCB feedback routing."
     )
     netlist_sha256: Digest | None = None
     entries: tuple[RegulatorFeedbackCoverageEntry, ...] = ()
@@ -127,6 +145,7 @@ class RegulatorFeedbackRequirement(StrictModel):
     maximum_feedback_reference_voltage_v: ElectricalPositive
     minimum_target_output_voltage_v: ElectricalPositive
     maximum_target_output_voltage_v: ElectricalPositive
+    feedback_input_current: FeedbackInputCurrentBounds | None = None
     basis: NonEmptyText
 
     @model_validator(mode="after")

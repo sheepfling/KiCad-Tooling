@@ -75,6 +75,16 @@ def project_regulator_feedback_evidence(
         evidence["resistor_tolerance_basis"] = tuple(
             f"{ref}: {basis}" for ref, basis in sorted(entry.resistor_tolerance_basis.items())
         )
+    if entry.feedback_input_current is not None:
+        current = entry.feedback_input_current
+        range_key = (
+            "calculated_tolerance_output_range_v"
+            if entry.resistor_tolerance_percent
+            else "calculated_nominal_output_range_v"
+        )
+        evidence["calculated_output_range_v"] = evidence.pop(range_key)
+        evidence["feedback_input_current_a"] = (f"{current.minimum_a:g}–{current.maximum_a:g} A",)
+        evidence["feedback_input_current_basis"] = (current.basis,)
     return CandidateEvidenceProjection(rule_id=RULE_ID, evidence=evidence)
 
 
