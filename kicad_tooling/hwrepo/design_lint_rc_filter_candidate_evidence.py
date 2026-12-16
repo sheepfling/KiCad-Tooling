@@ -102,6 +102,15 @@ def project_rc_filter_evidence(
             if entry.loaded_corner_minimum_hz is None or entry.loaded_corner_maximum_hz is None
             else f"{entry.loaded_corner_minimum_hz:g}–{entry.loaded_corner_maximum_hz:g} Hz",
         )
+    if entry.expected_capacitor_signal_function is not None:
+        evidence["expected_capacitor_functions"] = (
+            entry.expected_capacitor_signal_function,
+            str(entry.expected_capacitor_reference_function),
+        )
+        evidence["observed_capacitor_functions"] = (
+            entry.capacitor_signal_function or "unknown",
+            entry.capacitor_reference_function or "unknown",
+        )
     if entry.dc_gain_basis is not None:
         evidence["dc_gain_basis"] = (entry.dc_gain_basis,)
         evidence["target_dc_gain"] = (f"{entry.minimum_dc_gain}–{entry.maximum_dc_gain}",)

@@ -4533,6 +4533,12 @@ mapping evidence is `INCOMPLETE`; an out-of-range value or corner emits a
 finding that project policy can set to `block` or `off`. Exact finding ignores
 are tied to the evidence fingerprint.
 
+For a polarized capacitor, supply both `expected_capacitor_signal_function` and
+`expected_capacitor_reference_function` using the exact native symbol function
+names. The check compares each mapped terminal with its authored function and
+marks missing or changed functions incomplete. Omit both for nonpolar parts.
+This checks symbol metadata and does not establish physical assembly polarity.
+
 Optionally supply `resistor_tolerance_percent`, `capacitor_tolerance_percent`,
 and `tolerance_basis` together. The check evaluates the lowest and highest
 corner frequency from independent component tolerances against the target.

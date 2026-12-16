@@ -288,6 +288,8 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
                             "minimum_dc_gain": 0.99,
                             "maximum_dc_gain": 1.0,
                             "dc_gain_basis": "Synthetic gain window",
+                            "expected_capacitor_signal_function": "1",
+                            "expected_capacitor_reference_function": "2",
                         }
                     ),
                 )

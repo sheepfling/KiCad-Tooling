@@ -72,6 +72,10 @@ class RcFilterCoverageEntry(StrictModel):
     nominal_resistance_range_ohms: tuple[ElectricalPositive, ElectricalPositive]
     nominal_capacitance_range_pf: tuple[CapacitancePf, CapacitancePf]
     pin_nets: Mapping[Reference, tuple[NetName, ...]] = Field(default_factory=dict)
+    expected_capacitor_signal_function: NonEmptyText | None = None
+    expected_capacitor_reference_function: NonEmptyText | None = None
+    capacitor_signal_function: NonEmptyText | None = None
+    capacitor_reference_function: NonEmptyText | None = None
     unlisted_parallel_components: tuple[Identifier, ...] = ()
     basis: NonEmptyText
     issues: tuple[NonEmptyText, ...] = ()
@@ -124,6 +128,8 @@ class RcFilterRequirement(StrictModel):
     expected_capacitor_footprint: NonEmptyText
     capacitor_signal_pin: Reference
     capacitor_reference_pin: Reference
+    expected_capacitor_signal_function: NonEmptyText | None = None
+    expected_capacitor_reference_function: NonEmptyText | None = None
     input_net: NetName
     filtered_net: NetName
     reference_net: NetName
@@ -148,6 +154,10 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if (self.expected_capacitor_signal_function is None) != (
+            self.expected_capacitor_reference_function is None
+        ):
+            raise ValueError("RC capacitor functions must be supplied together")
         gain_fields = (
             self.minimum_dc_gain is not None,
             self.maximum_dc_gain is not None,

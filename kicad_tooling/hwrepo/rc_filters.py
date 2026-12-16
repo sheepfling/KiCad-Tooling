@@ -141,6 +141,17 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
         )
     )
 
+    for pin, expected in (
+        (requirement.capacitor_signal_pin, requirement.expected_capacitor_signal_function),
+        (requirement.capacitor_reference_pin, requirement.expected_capacitor_reference_function),
+    ):
+        if expected is not None:
+            actual = _lookup(observed.pin_functions, pin)
+            if actual != expected:
+                structural_issues.append(
+                    f"{pin} function is {actual or '<unknown>'}; expected {expected}"
+                )
+
     mapped_pins = (
         requirement.resistor_first_pin,
         requirement.resistor_second_pin,
@@ -388,6 +399,18 @@ def _entry(requirement: RcFilterRequirement, observed: NetlistContract) -> RcFil
             requirement.maximum_nominal_capacitance_pf,
         ),
         pin_nets=pin_nets,
+        expected_capacitor_signal_function=requirement.expected_capacitor_signal_function,
+        expected_capacitor_reference_function=requirement.expected_capacitor_reference_function,
+        capacitor_signal_function=(
+            None
+            if requirement.expected_capacitor_signal_function is None
+            else _lookup(observed.pin_functions, requirement.capacitor_signal_pin)
+        ),
+        capacitor_reference_function=(
+            None
+            if requirement.expected_capacitor_reference_function is None
+            else _lookup(observed.pin_functions, requirement.capacitor_reference_pin)
+        ),
         unlisted_parallel_components=extras,
         basis=requirement.basis,
         issues=(*structural_issues, *range_issues),

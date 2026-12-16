@@ -29306,6 +29306,15 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-649 — Bind polarized RC capacitor terminal functions
+
+- **Change:** Optionally compare both mapped capacitor terminal functions with
+  exact native symbol metadata. Missing and changed functions make coverage
+  incomplete, with expected and observed functions retained in evidence.
+- **Verification:** Synthetic reversed, missing and matching controls and the
+  CLI/MCP analog parity case cover the authored mapping.
+- **Limits:** Symbol function names do not establish physical assembly polarity.
+
 ## LINT-648 — Compare nominal RC cutoff before display rounding
 
 - **Change:** Compare the decimal nominal cutoff with the authored limits before
