@@ -124,6 +124,16 @@ def project_rc_filter_evidence(
         evidence["calculated_dc_gain"] = (
             f"{entry.loaded_dc_gain_minimum}–{entry.loaded_dc_gain_maximum}",
         )
+    if entry.stopband is not None:
+        stopband = entry.stopband
+        evidence["stopband_basis"] = (stopband.basis,)
+        evidence["stopband_frequency_hz"] = (f"{stopband.frequency_hz:g}",)
+        evidence["stopband_maximum_gain"] = (f"{stopband.maximum_gain:g}",)
+        evidence["calculated_stopband_gain_maximum"] = (
+            "unavailable"
+            if entry.calculated_stopband_gain_maximum is None
+            else f"{entry.calculated_stopband_gain_maximum:g}",
+        )
     if entry.settling_budget is not None:
         budget = entry.settling_budget
         evidence["settling_basis"] = (budget.basis,)

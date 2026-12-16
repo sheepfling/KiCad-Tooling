@@ -22,6 +22,7 @@ from .model_primitives import (
 from .rc_capacitor_voltage import RcCapacitorVoltageLimit
 from .rc_resistor_power import RcResistorPowerLimit
 from .rc_settling import RcSettlingBudget
+from .rc_stopband import RcStopbandRequirement
 
 
 class RcFilterTerminations(StrictModel):
@@ -65,6 +66,8 @@ class RcFilterCoverageEntry(StrictModel):
     terminations: RcFilterTerminations | None = None
     loaded_corner_minimum_hz: ElectricalPositive | None = None
     loaded_corner_maximum_hz: ElectricalPositive | None = None
+    stopband: RcStopbandRequirement | None = None
+    calculated_stopband_gain_maximum: ElectricalPositive | None = None
     settling_budget: RcSettlingBudget | None = None
     calculated_settling_maximum_ns: ElectricalPositive | None = None
     capacitor_voltage_limit: RcCapacitorVoltageLimit | None = None
@@ -162,6 +165,7 @@ class RcFilterRequirement(StrictModel):
     ) = None
     tolerance_basis: NonEmptyText | None = None
     terminations: RcFilterTerminations | None = None
+    stopband: RcStopbandRequirement | None = None
     settling_budget: RcSettlingBudget | None = None
     capacitor_voltage_limit: RcCapacitorVoltageLimit | None = None
     power_limit: RcResistorPowerLimit | None = None
@@ -172,6 +176,12 @@ class RcFilterRequirement(StrictModel):
 
     @model_validator(mode="after")
     def complete_first_order_map(self) -> RcFilterRequirement:
+        if self.stopband is not None and (
+            self.terminations is None
+            or self.resistor_tolerance_percent is None
+            or self.capacitor_tolerance_percent is None
+        ):
+            raise ValueError("RC stopband requires terminations and component tolerances")
         if self.settling_budget is not None and (
             self.terminations is None
             or self.resistor_tolerance_percent is None

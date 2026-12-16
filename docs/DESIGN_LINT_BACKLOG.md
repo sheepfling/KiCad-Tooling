@@ -29306,6 +29306,13 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-700 — Bound mapped RC stopband gain
+
+An optional reviewed frequency and absolute gain limit bound the ideal
+first-order response using independent component and termination extremes.
+Synthetic, project-gate and native controls retain the source basis.
+Parasitics and broadband anti-alias performance remain outside scope.
+
 ## LINT-699 — Bound terminated RC settling time
 
 An optional reviewed time-constant count and time budget bound the ideal

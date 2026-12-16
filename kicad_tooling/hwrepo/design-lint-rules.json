@@ -13167,9 +13167,10 @@
       "limitations": [
         "The rule checks only project-mapped first-order series-R/shunt-C networks. It does not infer filters from references, values, or signal names, and does not model active, higher-order, or alternate topologies.",
         "Only recognized two-pin resistor and capacitor references with supported nominal value spellings can be included in the extra-component scan; arrays, hidden paths, and unrecognized branches can evade it.",
-        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. Optional reviewed input voltage and derated allowances bound resistor DC dissipation and capacitor DC voltage. An authored time-constant budget bounds ideal first-order settling time. The estimate does not model reactive terminations, transient behavior, ripple, anti-alias performance, PCB copper, or analog-front-end safety."
+        "Optional authored R and C tolerances and resistive source/load bounds support a loaded cutoff interval and DC gain window. Optional reviewed input voltage and derated allowances bound resistor DC dissipation and capacitor DC voltage. An authored time-constant budget bounds ideal first-order settling time. An optional reviewed stopband limit bounds absolute gain at one frequency. The estimate does not model reactive terminations, transient behavior, ripple, anti-alias performance, PCB copper, or analog-front-end safety."
       ],
       "fault_fixtures": [
+        "tests.test_rc_stopband.test_stopband_is_source_bound",
         "tests.test_rc_settling.test_settling_budget_is_source_bound",
         "tests.test_rc_capacitor_voltage.test_voltage_limit_is_source_bound",
         "tests.test_rc_resistor_power.test_rc_power_limit_is_source_bound",
@@ -13186,6 +13187,7 @@
         "tests.test_rc_filters.test_wrong_assignment_dnp_missing_inventory_and_extra_parts_need_review"
       ],
       "valid_control_fixtures": [
+        "tests.test_rc_stopband.test_gain_squared_uses_worst_case_bounds",
         "tests.test_rc_settling.test_settling_uses_upper_resistance_and_capacitance",
         "tests.test_rc_capacitor_voltage.test_voltage_uses_minimum_series_and_maximum_load",
         "tests.test_rc_resistor_power.test_power_maximum_includes_interior_resistance",

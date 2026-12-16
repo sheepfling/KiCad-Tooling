@@ -4630,6 +4630,12 @@ time constants using `((Rsource+R)||Rload)*C`. The project determines the
 required time constants and applicable step conditions. Higher-order and
 nonideal response are outside scope.
 
+An optional `stopband` supplies `frequency_hz`, `maximum_gain` (absolute
+voltage ratio), and `basis`. With terminations and both tolerances, the
+check bounds the ideal absolute gain at that frequency. It uses minimum
+series resistance and capacitance and maximum load. It does not establish
+broadband anti-alias performance or account for parasitics.
+
 ## Review connector return-contact distribution
 
 `connector.return_distribution` runs only for an interface that has an
