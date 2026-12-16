@@ -126,6 +126,7 @@ POWER_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_determinism_power_connectivity.py",
         "tests/test_design_lint_determinism_regulator.py",
         "tests/test_design_lint_mcp_parity_analog.py",
+        "tests/test_design_lint_mcp_parity_rc_filter.py",
         "tests/test_design_lint_mcp_parity_components.py",
         "tests/test_led_current_range.py",
         "tests/test_design_lint_mcp_parity_led_current.py",

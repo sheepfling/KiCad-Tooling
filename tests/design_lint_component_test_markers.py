@@ -94,6 +94,7 @@ COMPONENT_LINT_TEST_MODULES = frozenset(
         "tests/test_design_lint_mcp_parity_oscillator_output_paths.py",
         "tests/test_design_lint_determinism_analog.py",
         "tests/test_design_lint_mcp_parity_analog.py",
+        "tests/test_design_lint_mcp_parity_rc_filter.py",
         "tests/test_design_lint_mcp_parity_crystal.py",
         "tests/test_design_lint_mcp_parity_components.py",
         "tests/test_design_lint_mcp_parity_mapped_custom_passive.py",
