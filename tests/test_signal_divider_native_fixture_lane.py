@@ -33,6 +33,7 @@ RULE_ID = "interface.signal_divider_input_range_mismatch"
 FIXTURES = MappingProxyType(
     {
         "control": "signal-divider-native/control.kicad_sch",
+        "unknown-resistor-fault": "signal-divider-native/unknown-resistor-fault.kicad_sch",
         "value-fault": "signal-divider-native/value-fault.kicad_sch",
         "split-tap-fault": "signal-divider-native/split-tap-fault.kicad_sch",
         "tap-capacitor-fault": "signal-divider-native/tap-capacitor-fault.kicad_sch",
@@ -40,6 +41,7 @@ FIXTURES = MappingProxyType(
 )
 EXPECTED_SOURCE_HASHES = MappingProxyType(
     {
+        "unknown-resistor-fault": "f5c2726b89f9ca5a1d69c07e7710a944c4b6f9cf28689c362fe5eb23cccd4a88",
         "control": "d3d6187c851d42f8df539f2d31e285a6e134bb1207b1adf87d69e4efe7000202",
         "value-fault": "927bd13fd05e173f6e2d2e11550a1abe0eec25ec551cbc21669079c9b209e1ff",
         "split-tap-fault": "ef0e1dab588b49abaf79eaa4ca6614869c01ba2079c231e93fd0c7ea7e3d7f61",
@@ -49,6 +51,7 @@ EXPECTED_SOURCE_HASHES = MappingProxyType(
 EXPECTED_SUBJECTS = MappingProxyType(
     {
         "control": None,
+        "unknown-resistor-fault": "U1: mapped signal-input divider",
         "value-fault": "U1: mapped signal-input divider",
         "split-tap-fault": "U1: mapped signal-input divider",
         "tap-capacitor-fault": "U1: mapped signal-input divider",
@@ -156,6 +159,7 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert set(results) == {
         "signal-divider-fixture/native-export",
         "signal-divider-fixture/control",
+        "signal-divider-fixture/unknown-resistor-fault",
         "signal-divider-fixture/value-fault",
         "signal-divider-fixture/split-tap-fault",
         "signal-divider-fixture/tap-capacitor-fault",
@@ -227,6 +231,10 @@ def test_native_signal_divider_faults_and_control_are_source_bound(
     assert cap_fault.status == "INCOMPLETE"
     assert cap_fault.unmodeled_capacitors == ("C1",)
     assert cap_fault.calculated_acquisition_required_ns is None
+
+    unknown = reports["unknown-resistor-fault"].signal_divider_coverage.entries[0]
+    assert unknown.status == "INCOMPLETE"
+    assert any("unsupported values" in issue and "R3" in issue for issue in unknown.issues)
 
     for case in FIXTURES:
         result = results[f"signal-divider-fixture/{case}"]

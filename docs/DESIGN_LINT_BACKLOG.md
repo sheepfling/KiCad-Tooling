@@ -29306,6 +29306,12 @@ The fixtures are synthetic and do not establish oscillator startup or layout.
 - **Limits:** The project supplies the limits and operating conditions; the
   check does not establish loop stability or actual device behavior.
 
+## LINT-676 — Exercise unknown divider branches in native exports
+
+A synthetic fitted resistor with an unsupported value connects the mapped
+signal-divider tap to ground. Both pinned KiCad versions must preserve the
+branch in repeatable native exports and report incomplete coverage.
+
 ## LINT-675 — Review unknown LED resistor branches
 
 An unparsed fitted resistor on a mapped LED path makes the current estimate

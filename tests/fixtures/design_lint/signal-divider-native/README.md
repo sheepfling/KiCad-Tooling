@@ -27,3 +27,6 @@ KICAD_RUN_NATIVE_SIGNAL_DIVIDER_FIXTURES=1 \
 
 The tap-capacitor fault adds a fitted 1 nF capacitor at the ADC input.
 The single pole acquisition model must report incomplete coverage.
+
+The unknown-resistor fault adds a fitted resistor between the tap and ground
+with an unsupported value. Coverage must remain incomplete.
