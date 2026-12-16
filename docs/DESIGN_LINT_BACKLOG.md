@@ -28735,6 +28735,53 @@ acceptance threads while new lint features proceed:
   included. Gate netlists are synthetic, and the public template is only
   disposable scaffolding.
 
+## LINT-537 — Carry mapped regulator feedback requirements through project gates
+
+- **Priority and status:** P1 source-bound gate coverage for the existing
+  project-authored `power.regulator_feedback_mismatch` check. Its predicate and
+  default REVIEW policy remain unchanged.
+- **Coverage gap:** The divider comparison had direct deterministic,
+  CLI/MCP-parity, and exact-version native fault/control tests, but no dedicated
+  `verify` or `check_all` regression proved that the project's authored map and
+  current native netlist reached the report together.
+- **Change:** Add both-gate regressions for an out-of-range upper resistor,
+  wrong output or reference assignment, split feedback node, DNP lower
+  resistor, and an additional unmapped feedback resistor. Exercise REVIEW,
+  BLOCK, OFF, exact-fingerprint ignore, exact and compensation-capacitor
+  controls, and the no-map case. Assert the complete check-contract file's
+  SHA-256 through `policy_path`/`policy_sha256`, plus the native netlist digest
+  in the design-lint and regulator-feedback coverage reports. Add focused-tag
+  native-fixture enforcement, catalog reachability, and selector architecture
+  coverage. Move the regulator CLI/MCP parity entry point into a dedicated
+  power-themed test module so the mixed analog suite remains correctly scoped.
+- **Interpretation and limits:** The project-owned map supplies the exact
+  regulator identity, output and feedback pins, expected functions, divider
+  resistor identities and ranges, feedback-reference interval, and target
+  output range. A mismatch is REVIEW by default and may be made blocking by
+  project policy. The nominal calculation does not validate its source,
+  resistor tolerance, feedback bias, stability, compensation, startup, load
+  response, ratings, PCB feedback routing, or manufacturing readiness. Without
+  a map, the rule does not infer adjustable regulators or requirements from
+  names and values.
+- **Fixtures:** Gate netlists and maps reuse tooling-owned synthetic builders
+  from `tests/test_regulator_feedback.py`; the separate public KiCad-Test
+  checkout is disposable scaffold only. The exact KiCad 10.0.0 and 10.0.5
+  schematic fault/control fixtures remain under
+  `tests/fixtures/design_lint/regulator-feedback-native/`. No proprietary board
+  source or expectation is used.
+- **Verification (local, 2026-12-15):** The new project-gate module passed
+  **26 tests** through `verify` and `check_all`. The full rule and
+  `rule_gate_integrity` selector passed **208 tests**, with **9,732
+  deselected**, including exact-version Docker fixtures on KiCad **10.0.0**
+  and **10.0.5**. Rule-scoped Linux and Windows Pyright reported zero errors.
+  Ruff lint and formatting, `mdrepo`, JSON parsing, and `git diff --check`
+  passed.
+- **Selection:** Set `KICAD_TEMPLATE_ROOT` to the public KiCad-Test checkout.
+  Set `KICAD_RUN_NATIVE_REGULATOR_FEEDBACK_FIXTURES=1` for the pinned Docker
+  fixtures. Use `design_lint_rule(rule_id="power.regulator_feedback_mismatch")`
+  with `design_lint`, `power_lint`, and `rule_gate_integrity` for the complete
+  focused slice.
+
 ## LINT-536 — Carry mapped regulator passive topologies through project gates
 
 - **Priority and status:** P1 source-bound gate coverage for the existing

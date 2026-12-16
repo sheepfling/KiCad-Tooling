@@ -12757,12 +12757,19 @@
         "tests.test_regulator_feedback.test_wrong_output_or_feedback_net_is_reported",
         "tests.test_regulator_feedback.test_stale_identity_missing_pin_dnp_and_unsupported_value_need_review",
         "tests.test_regulator_feedback.test_unmapped_fitted_resistor_on_feedback_node_makes_coverage_incomplete",
+        "tests.test_verify_regulator_feedback.test_feedback_value_fault_reaches_source_bound_project_gates",
+        "tests.test_verify_regulator_feedback.test_project_policy_controls_regulator_feedback_finding",
+        "tests.test_verify_regulator_feedback.test_feedback_mapping_faults_remain_reviewable_through_project_gates",
+        "tests.test_design_lint_mcp_parity_regulator_feedback.test_regulator_feedback_map_parity",
         "tests.test_regulator_feedback_native_fixture.test_native_regulator_feedback_faults_and_control_are_source_bound"
       ],
       "valid_control_fixtures": [
         "tests.test_regulator_feedback.test_exact_network_and_reference_bounds_pass",
         "tests.test_regulator_feedback.test_compensation_cap_does_not_change_nominal_dc_divider_check",
         "tests.test_regulator_feedback.test_unmapped_fixed_output_regulator_is_not_inferred",
+        "tests.test_verify_regulator_feedback.test_valid_feedback_topologies_remain_quiet",
+        "tests.test_verify_regulator_feedback.test_unconfigured_feedback_map_does_not_infer_from_regulator_values",
+        "tests.test_design_lint_mcp_parity_regulator_feedback.test_regulator_feedback_map_parity",
         "tests.test_regulator_feedback_native_fixture.test_native_regulator_feedback_faults_and_control_are_source_bound"
       ],
       "metamorphic_status": "covered",

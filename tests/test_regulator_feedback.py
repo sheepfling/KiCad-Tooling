@@ -38,6 +38,7 @@ from kicad_tooling.hwrepo.regulator_feedback_models import RegulatorFeedbackCove
 pytestmark = [
     pytest.mark.design_lint,
     pytest.mark.power_lint,
+    pytest.mark.design_lint_rule(rule_id="power.regulator_feedback_mismatch"),
 ]
 
 

@@ -409,10 +409,6 @@ class _DesignLintMcpParityAnalogCases(McpParityHarness):
             )
 
 
-def test_regulator_feedback_map_parity() -> None:
-    run_mcp_parity(_DesignLintMcpParityAnalogCases, "_case_test_regulator_feedback_map_parity")
-
-
 def test_rc_filter_map_parity() -> None:
     run_mcp_parity(_DesignLintMcpParityAnalogCases, "_case_test_rc_filter_map_parity")
 
