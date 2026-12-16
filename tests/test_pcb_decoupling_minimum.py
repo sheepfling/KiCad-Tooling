@@ -36,6 +36,7 @@ def test_minimum_selects_nearest_acceptable_candidates_deterministically() -> No
     )[0]
     assert failed.status == "INCOMPLETE"
     assert failed.selected_capacitors == ("C1", "C2")
+    assert "2 mapped capacitors meet all placement limits; the project requires 3" in failed.issues
 
 
 def test_minimum_count_must_be_authored_and_within_inventory() -> None:

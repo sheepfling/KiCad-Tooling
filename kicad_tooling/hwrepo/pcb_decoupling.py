@@ -351,6 +351,11 @@ def pcb_decoupling_entries(
             capacitors_satisfied = len(selected) == len(requirement.capacitors)
         issues = list(common_issues)
         if not capacitors_satisfied:
+            if requirement.selection == "minimum":
+                issues.append(
+                    f"{len(selected)} mapped capacitors meet all placement limits; "
+                    f"the project requires {requirement.minimum_capacitors}"
+                )
             if combined_threshold_nm is not None and not any(acceptable.values()):
                 issues.append(
                     f"No capacitor meets the configured placement limits including the {requirement.max_combined_pad_distance_um} um combined center-distance limit"

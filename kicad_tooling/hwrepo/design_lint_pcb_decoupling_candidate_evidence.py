@@ -65,6 +65,17 @@ def project_pcb_decoupling_evidence(
                 else {}
             ),
             **(
+                {
+                    "minimum_selection_candidates": tuple(
+                        f"{candidate.reference} ({'selected' if candidate.reference in entry.selected_capacitors else 'not selected'}): "
+                        + ("; ".join(candidate.issues) or "no individual issues")
+                        for candidate in entry.candidates
+                    )
+                }
+                if entry.selection == "minimum"
+                else {}
+            ),
+            **(
                 {"return_via_spans": tuple(f"{a}–{b}" for a, b in entry.return_via_spans)}
                 if entry.return_via_spans is not None
                 else {}
